@@ -690,6 +690,17 @@ pipeline; the broader jQuery/select2 bundle split (needs interactive-widget QA).
   An AI relevance pass (`FactMining.Relevance`, see `docs/implementation/fact_mining.md`) now
   hides off-topic facts from the curated list and drops misleading study-design chips. Run
   "Classify N unclassified" on `/professional/compound-pipeline` once after deploy.
+- **Trust pages (E-E-A-T / YMYL):** `/:locale/about` (who runs the site — Nikolaos Galerakis, an
+  independent developer, explicitly *not* a clinician; editorial approach; `#disclaimer` medical
+  disclaimer; `#corrections` error-report path) and `/:locale/methodology` (USDA FDC values per
+  100 g, recipe calculation, EU 1169/2011 badge thresholds, the fact-miner + verification labels +
+  AI relevance filter, recipe/image/translation sources, and each one's limits) —
+  `MehungryWeb.TrustLive`, EN + EL as per-locale function components, `AboutPage`/`WebPage`
+  JSON-LD with a `Person` author, in the sitemap, linked from the landing footer and from every
+  food page's research section ("How we check findings"). Deliberately **no** invented reviewers
+  or credentials: honesty about a solo developer + a documented, checkable method is the trust
+  signal. **Keep these pages true to the code** — when a data rule changes, update the paragraph
+  in `trust_live.ex`. The operator details mirror `/legal`.
 
 ---
 

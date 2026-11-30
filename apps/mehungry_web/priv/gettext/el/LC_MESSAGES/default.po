@@ -9896,3 +9896,24 @@ msgstr "Χρησιμοποιούμε cookies για να παραμένετε σ
 #, elixir-autogen, elixir-format
 msgid "Cookie Policy"
 msgstr "Πολιτική cookies"
+
+msgid "About M3Hungry"
+msgstr "Σχετικά με το M3Hungry"
+
+msgid "Who runs M3Hungry, how the content is made, the medical disclaimer, and how to report an error."
+msgstr "Ποιος διαχειρίζεται το M3Hungry, πώς δημιουργείται το περιεχόμενο, η ιατρική αποποίηση ευθύνης και πώς να αναφέρετε ένα λάθος."
+
+msgid "How our data works"
+msgstr "Πώς λειτουργούν τα δεδομένα μας"
+
+msgid "Where M3Hungry's nutrition numbers, nutrient badges, research findings, recipes and images come from — and their limits."
+msgstr "Από πού προέρχονται οι διατροφικές τιμές, οι ενδείξεις θρεπτικών συστατικών, τα ερευνητικά ευρήματα, οι συνταγές και οι εικόνες του M3Hungry — και ποιοι είναι οι περιορισμοί τους."
+
+msgid "Last updated"
+msgstr "Τελευταία ενημέρωση"
+
+msgid "About this site"
+msgstr "Σχετικά με τον ιστότοπο"
+
+msgid "How we check findings"
+msgstr "Πώς ελέγχουμε τα ευρήματα"

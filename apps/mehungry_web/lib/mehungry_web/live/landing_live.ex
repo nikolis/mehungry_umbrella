@@ -1126,6 +1126,15 @@ defmodule MehungryWeb.LandingLive do
             <a href="#pricing" class="transition-colors hover:text-parchment">
               {gettext("Pricing")}
             </a>
+            <a href={"/#{@current_language}/about"} class="transition-colors hover:text-parchment">
+              {gettext("About")}
+            </a>
+            <a
+              href={"/#{@current_language}/methodology"}
+              class="transition-colors hover:text-parchment"
+            >
+              {gettext("How our data works")}
+            </a>
             <a href="/privacy_policy" class="transition-colors hover:text-parchment">
               {gettext("Privacy")}
             </a>

@@ -702,6 +702,10 @@ defmodule MehungryWeb.Router do
       )
 
       localized_live("/feedback", FeedbackLive, :index)
+
+      # Trust pages: who runs the site + how the data is made (see TrustLive).
+      localized_live("/about", TrustLive, :about)
+      localized_live("/methodology", TrustLive, :methodology)
     end
 
     get("/login", UserSessionController, :new)

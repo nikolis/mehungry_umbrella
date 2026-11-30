@@ -275,6 +275,12 @@
         {gettext(
           "Each finding is a claim distilled from a published study, with an honest verdict on how strongly the wider literature backs it."
         )}
+        <a
+          href={"/#{@current_language}/methodology#research"}
+          class="text-paprika-soft hover:underline whitespace-nowrap"
+        >
+          {gettext("How we check findings")}
+        </a>
       </p>
       <%= cond do %>
         <% @research.loading -> %>
