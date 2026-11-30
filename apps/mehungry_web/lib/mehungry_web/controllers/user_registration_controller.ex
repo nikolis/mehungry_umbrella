@@ -5,12 +5,35 @@ defmodule MehungryWeb.UserRegistrationController do
   alias Mehungry.Accounts.User
   alias MehungryWeb.Turnstile
 
-  def new(conn, _params) do
+  def new(conn, params) do
     changeset = Accounts.change_user_registration(%User{})
 
+    conn
+    |> remember_plan(params)
+    |> render_new(changeset)
+  end
+
+  # A visitor arriving from the landing page's "Start your practice" buttons
+  # (`/register?plan=pro`) is a nutritionist: after they confirm and sign in,
+  # send them straight to the Pro plan on the upgrade page instead of the
+  # consumer home. `UserAuth.log_in_user/3` honors `:user_return_to` for every
+  # sign-in path (password and OAuth), so that is all this needs to set;
+  # `:signup_plan` only drives the hint on the form.
+  defp remember_plan(conn, %{"plan" => "pro"}) do
+    locale = MehungryWeb.Locale.detect(conn)
+
+    conn
+    |> put_session(:signup_plan, "pro")
+    |> put_session(:user_return_to, "/#{locale}/upgrade#pro")
+  end
+
+  defp remember_plan(conn, _params), do: conn
+
+  defp render_new(conn, changeset) do
     render(conn, "new.html",
       changeset: changeset,
       turnstile_site_key: Turnstile.site_key(),
+      pro_intent: get_session(conn, :signup_plan) == "pro",
       page_title: "Create Your Free Account"
     )
   end
@@ -29,11 +52,7 @@ defmodule MehungryWeb.UserRegistrationController do
 
         conn
         |> put_flash(:error, "Captcha verification failed. Please try again.")
-        |> render("new.html",
-          changeset: changeset,
-          turnstile_site_key: Turnstile.site_key(),
-          page_title: "Create Your Free Account"
-        )
+        |> render_new(changeset)
     end
   end
 
@@ -58,11 +77,7 @@ defmodule MehungryWeb.UserRegistrationController do
         |> redirect(to: Routes.user_session_path(conn, :new))
 
       {:error, %Ecto.Changeset{} = changeset} ->
-        render(conn, "new.html",
-          changeset: changeset,
-          turnstile_site_key: Turnstile.site_key(),
-          page_title: "Create Your Free Account"
-        )
+        render_new(conn, changeset)
     end
   end
 

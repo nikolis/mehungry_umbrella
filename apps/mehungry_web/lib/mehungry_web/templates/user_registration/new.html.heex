@@ -8,7 +8,13 @@
     </div>
     <div class="text-center">
       <h1 class="font-display font-medium text-2xl text-parchment">Register</h1>
-      <p class="text-parchment-dim text-sm mt-1">Explore your taste</p>
+      <%= if assigns[:pro_intent] do %>
+        <p class="text-parchment-dim text-sm mt-1">
+          Step 1 of 2 — create your account. Next, start Pro for your practice.
+        </p>
+      <% else %>
+        <p class="text-parchment-dim text-sm mt-1">Explore your taste</p>
+      <% end %>
     </div>
 
     <.form

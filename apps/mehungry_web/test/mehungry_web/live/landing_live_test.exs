@@ -153,6 +153,23 @@ defmodule MehungryWeb.LandingLiveTest do
       assert has_element?(lv, ~s(#footer-logo-wrap[style*="--logo-text-color"]))
     end
 
+    test "practice buttons carry the Pro intent; the Free card does not", %{conn: conn} do
+      {:ok, lv, _html} = live(conn, "/welcome")
+
+      assert has_element?(
+               lv,
+               ~s(section[aria-labelledby="hero-heading"] a[href="/register?plan=pro"])
+             )
+
+      assert has_element?(
+               lv,
+               ~s(section[aria-labelledby="cta-heading"] a[href="/register?plan=pro"])
+             )
+
+      assert has_element?(lv, ~s(#pricing a[href="/register?plan=pro"]), "Start Pro")
+      assert has_element?(lv, ~s(#pricing a[href="/register"]), "Create a free account")
+    end
+
     test "the Greek page is translated, including the evidence ladder", %{conn: conn} do
       {:ok, _lv, html} = live(conn, "/el/welcome")
 

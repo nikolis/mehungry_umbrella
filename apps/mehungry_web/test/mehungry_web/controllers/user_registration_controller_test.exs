@@ -13,6 +13,32 @@ defmodule MehungryWeb.UserRegistrationControllerTest do
       assert response =~ "Log in"
       # The password-reset link does not belong on the registration form.
       refute response =~ "Forgot your password?"
+      refute response =~ "start Pro for your practice"
+      assert is_nil(get_session(conn, :user_return_to))
+    end
+
+    test "?plan=pro remembers the nutritionist intent for after sign-in", %{conn: conn} do
+      conn = get(conn, Routes.user_registration_path(conn, :new), %{"plan" => "pro"})
+      response = html_response(conn, 200)
+
+      assert response =~ "start Pro for your practice"
+      assert get_session(conn, :user_return_to) =~ ~r{^/(en|el)/upgrade#pro$}
+    end
+
+    test "a sign-in after ?plan=pro lands on the Pro plan of the upgrade page", %{conn: conn} do
+      user = user_fixture()
+      # Sign-in requires a confirmed email.
+      {:ok, _} = Mehungry.Repo.transaction(Accounts.confirm_user_multi(user))
+
+      conn =
+        conn
+        |> get(Routes.user_registration_path(conn, :new), %{"plan" => "pro"})
+        |> recycle()
+        |> post(Routes.user_session_path(conn, :create), %{
+          "user" => %{"email" => user.email, "password" => valid_user_password()}
+        })
+
+      assert redirected_to(conn) =~ ~r{^/(en|el)/upgrade#pro$}
     end
   end
 

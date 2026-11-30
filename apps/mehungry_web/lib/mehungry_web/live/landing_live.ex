@@ -14,6 +14,11 @@ defmodule MehungryWeb.LandingLive do
       `Subscriptions.nutritionist_trial_length_days/0` (the same figure checkout
       grants a first-time subscriber) and is not advertised at 0;
     * research proof numbers come from the mined facts and are hidden at 0.
+
+  The "Start your practice" / "Start Pro" buttons go to `/register?plan=pro`, which
+  remembers the intent so the new nutritionist lands on the Pro plan of the upgrade
+  page after signing in (`UserRegistrationController.remember_plan/2`). The Free
+  card's button is a plain `/register`.
   """
   use MehungryWeb, :live_view
   use MehungryWeb.Presence, :user_tracking
@@ -156,7 +161,7 @@ defmodule MehungryWeb.LandingLive do
             {gettext("Sign in")}
           </a>
           <a
-            href="/register"
+            href="/register?plan=pro"
             class="hidden whitespace-nowrap rounded-md border border-paprika/40 px-4 py-2 text-sm font-semibold text-paprika-soft transition-colors hover:border-paprika hover:text-parchment focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-paprika sm:block"
           >
             {gettext("Get started")}
@@ -189,7 +194,7 @@ defmodule MehungryWeb.LandingLive do
                 {label}
               </a>
               <a
-                href="/register"
+                href="/register?plan=pro"
                 class="mt-1 flex min-h-[44px] items-center justify-center rounded-lg bg-paprika px-3 text-sm font-bold text-ink sm:hidden"
               >
                 {gettext("Start your practice")}
@@ -279,7 +284,7 @@ defmodule MehungryWeb.LandingLive do
           </p>
 
           <div class="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
-            <a href="/register" class={primary_button_class()}>
+            <a href="/register?plan=pro" class={primary_button_class()}>
               {gettext("Start your practice")}
             </a>
             <a
@@ -971,7 +976,7 @@ defmodule MehungryWeb.LandingLive do
               gettext("%{count} AI meal plans / month", count: @pro_limits.meal_plans)
             ]}
             cta_label={gettext("Start Pro")}
-            cta_href={"/#{@current_language}/upgrade"}
+            cta_href="/register?plan=pro"
           />
         </div>
 
@@ -1078,7 +1083,7 @@ defmodule MehungryWeb.LandingLive do
           {gettext("Create your account, then start Pro to open your profile and workspace.")}
           {pro_terms(@pro_trial_days, @pro_price)}
         </p>
-        <a href="/register" class={["mt-8 inline-block", primary_button_class()]}>
+        <a href="/register?plan=pro" class={["mt-8 inline-block", primary_button_class()]}>
           {gettext("Start your practice")}
         </a>
       </div>
