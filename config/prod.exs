@@ -35,3 +35,6 @@ config :mehungry_web, MehungryWeb.Endpoint,
   # runtime scheme/port (https/443). Host must match so the session cookie is
   # scoped consistently (apex vs www would otherwise drop the session).
   url: [host: "www.m3hungry.com", port: 4000]
+
+# HSTS: one year, no includeSubDomains/preload (see MehungryWeb.Plugs.Hsts).
+config :mehungry_web, :hsts_max_age, 31_536_000

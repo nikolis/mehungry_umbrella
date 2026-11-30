@@ -61,10 +61,15 @@ defmodule MehungryWeb.PublicNutritionistLive.Index do
     |> assign(:page_title, title)
     |> assign(:page_description, description)
     |> assign(:canonical_path, "/nutritionists")
-    |> assign(:structured_data, [item_list_jsonld(profiles)])
+    # An ItemList with no items is noise to a validator — omit it until there
+    # are public profiles to list.
+    |> assign(
+      :structured_data,
+      if(profiles == [], do: nil, else: [item_list_jsonld(profiles, socket.assigns[:locale])])
+    )
   end
 
-  defp item_list_jsonld(profiles) do
+  defp item_list_jsonld(profiles, locale) do
     %{
       "@type" => "ItemList",
       "itemListElement" =>
@@ -74,7 +79,7 @@ defmodule MehungryWeb.PublicNutritionistLive.Index do
           %{
             "@type" => "ListItem",
             "position" => i,
-            "url" => url(~p"/nutritionists/#{p.slug}"),
+            "url" => MehungryWeb.SeoUrls.url(locale, "/nutritionists/#{p.slug}"),
             "name" => p.display_name || p.specialization
           }
         end)

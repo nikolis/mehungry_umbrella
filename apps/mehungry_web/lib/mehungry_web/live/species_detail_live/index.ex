@@ -81,7 +81,7 @@ defmodule MehungryWeb.SpeciesDetailLive.Index do
            socket,
            :structured_data,
            build_structured_data(
-             socket.assigns.nutrient_tree,
+             species,
              display_name,
              language,
              cur_slug,
@@ -332,13 +332,32 @@ defmodule MehungryWeb.SpeciesDetailLive.Index do
 
   # ── JSON-LD structured data (head reads @structured_data) ─────────────────
   # BreadcrumbList (the real rich-result win, mirrors the visible "Foods › name"
-  # trail) + a WebPage whose MenuItem mainEntity carries a NutritionInformation.
-  # NutritionInformation has NO schema.org fields for individual sugars or fatty
-  # acids, so JSON-LD intentionally covers macros / level-1 only — the deep
-  # breakdown's SEO value comes from the crawlable visible text, not here.
-  defp build_structured_data(tree, name, language, slug, title, description) do
+  # trail) + a WebPage `about` the food. It used to carry a `MenuItem` with a
+  # NutritionInformation, but a raw food is not a menu item and no rich result
+  # reads that pairing (schema.org has no "food with nutrition" type outside
+  # Recipe/MenuItem), so the nutrition numbers live in the crawlable visible
+  # table only — which is what search engines and AI answers quote anyway.
+  defp build_structured_data(species, name, language, slug, title, description) do
     foods_url = "#{@base_url}/#{language}/foods"
     food_url = "#{foods_url}/#{slug}"
+
+    about =
+      %{"@type" => "Thing", "name" => name}
+      |> maybe_put("alternateName", present(species.scientific_name))
+      |> maybe_put("image", present(species.image_url))
+
+    page =
+      %{
+        "@type" => "WebPage",
+        "@id" => food_url,
+        "name" => title,
+        "url" => food_url,
+        "description" => description,
+        "inLanguage" => language,
+        "isPartOf" => %{"@id" => @base_url <> "/#website"},
+        "about" => about
+      }
+      |> maybe_put("dateModified", iso_date(species.updated_at))
 
     [
       %{
@@ -348,55 +367,19 @@ defmodule MehungryWeb.SpeciesDetailLive.Index do
           %{"@type" => "ListItem", "position" => 2, "name" => name, "item" => food_url}
         ]
       },
-      %{
-        "@type" => "WebPage",
-        "name" => title,
-        "url" => food_url,
-        "description" => description,
-        "mainEntity" => %{
-          "@type" => "MenuItem",
-          "name" => name,
-          "nutrition" => nutrition_information(tree)
-        }
-      }
+      page
     ]
   end
 
-  defp nutrition_information(tree) do
-    fat_node = top_node(tree, "Total Fat")
-    carbs_node = top_node(tree, "Carbohydrates")
-
-    unsat =
-      [
-        child_amount(fat_node, "Monounsaturated Fat"),
-        child_amount(fat_node, "Polyunsaturated Fat")
-      ]
-      |> Enum.filter(&is_number/1)
-      |> Enum.sum()
-
-    %{"@type" => "NutritionInformation", "servingSize" => "100 g"}
-    |> put_nutrient("calories", top_node(tree, "Energy"))
-    |> put_nutrient("proteinContent", top_node(tree, "Protein"))
-    |> put_nutrient("fatContent", fat_node)
-    |> put_nutrient("saturatedFatContent", child_node(fat_node, "Saturated Fat"))
-    |> put_nutrient("transFatContent", child_node(fat_node, "Trans Fat"))
-    |> maybe_put("unsaturatedFatContent", if(unsat > 0, do: "#{format_amount(unsat)} g"))
-    |> put_nutrient("carbohydrateContent", carbs_node)
-    |> put_nutrient("sugarContent", find_desc(carbs_node, ["Total Sugars"]))
-    |> put_nutrient(
-      "fiberContent",
-      find_desc(carbs_node, ["Fiber", "Dietary Fiber", "Fiber, total dietary"])
-    )
-    |> put_nutrient("sodiumContent", find_desc(top_node(tree, "Minerals"), ["Sodium"]))
-    |> put_nutrient("cholesterolContent", top_node(tree, "Cholesterol"))
+  defp present(value) when is_binary(value) do
+    if String.trim(value) == "", do: nil, else: String.trim(value)
   end
 
-  defp put_nutrient(map, key, node) do
-    case node_grams(node) do
-      nil -> map
-      value -> Map.put(map, key, value)
-    end
-  end
+  defp present(_), do: nil
+
+  defp iso_date(%NaiveDateTime{} = dt), do: dt |> NaiveDateTime.to_date() |> Date.to_iso8601()
+  defp iso_date(%DateTime{} = dt), do: dt |> DateTime.to_date() |> Date.to_iso8601()
+  defp iso_date(_), do: nil
 
   defp maybe_put(map, _key, nil), do: map
   defp maybe_put(map, key, value), do: Map.put(map, key, value)
@@ -413,19 +396,6 @@ defmodule MehungryWeb.SpeciesDetailLive.Index do
   defdelegate normalize_unit(unit), to: SpeciesNutritionSummary
   defdelegate format_amount(amount), to: SpeciesNutritionSummary
   defdelegate macro_unit(unit), to: SpeciesNutritionSummary
-
-  # "<amount> <unit>" for schema.org, or nil for a missing / non-positive node.
-  defp node_grams(node) when is_map(node) do
-    amount = node["amount"]
-
-    if is_number(amount) and amount > 0 do
-      unit = normalize_unit(node["measurement_unit"])
-      unit_suffix = if unit != "", do: " #{unit}", else: ""
-      "#{format_amount(amount)}#{unit_suffix}"
-    end
-  end
-
-  defp node_grams(_), do: nil
 
   @doc """
   Headline-macro formatting for the stat cards: at most one decimal, with a

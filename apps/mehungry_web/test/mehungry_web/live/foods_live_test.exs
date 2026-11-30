@@ -90,7 +90,17 @@ defmodule MehungryWeb.FoodsLiveTest do
       # Title leads with the nutrient-query intent the GSC data shows.
       assert body =~ "Spinach Calories &amp; Nutrition Facts (per 100g)"
       assert body =~ ~s("@type":"BreadcrumbList")
-      assert body =~ ~s("@type":"NutritionInformation")
+      # The page is `about` the food — not a MenuItem (a raw food isn't one).
+      assert body =~ ~s("about":{)
+      refute body =~ "MenuItem"
+    end
+
+    test "the foods index carries a locale-prefixed CollectionPage + breadcrumbs", %{conn: conn} do
+      body = conn |> get("/el/foods") |> html_response(200)
+
+      assert body =~ ~s("@type":"CollectionPage")
+      assert body =~ ~s("url":"https://www.m3hungry.com/el/foods")
+      assert body =~ ~s("@type":"BreadcrumbList")
     end
 
     test "the dead render consolidates every slug/locale variant onto one canonical per locale",

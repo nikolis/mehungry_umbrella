@@ -78,6 +78,21 @@ defmodule MehungryWeb.BrowserLiveTest do
       assert html =~ "Publicly Visible Recipe"
     end
 
+    test "recipe JSON-LD uses the locale-prefixed URL and carries breadcrumbs + publisher",
+         %{conn: conn} do
+      author = user_fixture()
+      recipe = recipe_fixture(author, %{title: "Schema Soup"})
+
+      body = conn |> get("/el/browse/#{recipe.id}") |> html_response(200)
+
+      assert body =~ ~s("@type":"Recipe")
+      assert body =~ ~s("url":"https://www.m3hungry.com/el/browse/#{recipe.id}")
+      refute body =~ ~s("https://www.m3hungry.com/browse/#{recipe.id}")
+      assert body =~ ~s("@type":"BreadcrumbList")
+      assert body =~ ~s("publisher":{"@id":"https://www.m3hungry.com/#organization"})
+      assert body =~ ~s("author":)
+    end
+
     test "saving a recipe while unauthenticated shows login modal", %{conn: conn} do
       author = user_fixture()
       recipe = recipe_fixture(author)

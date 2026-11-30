@@ -98,6 +98,12 @@ defmodule MehungryWeb.PublicNutritionistLiveTest do
 
       assert body =~ ~s("@type":"ItemList")
       assert body =~ "SEO Maria"
+      assert body =~ "https://www.m3hungry.com/en/nutritionists/"
+    end
+
+    test "dead render omits the ItemList when there are no public profiles", %{conn: conn} do
+      body = conn |> get(~p"/nutritionists") |> html_response(200)
+      refute body =~ ~s("@type":"ItemList")
     end
   end
 

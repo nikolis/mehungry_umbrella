@@ -222,7 +222,7 @@ Same idea as Open Graph but specifically for Twitter/X previews.
 
 ### 4. JSON-LD structured data — Recipe rich results
 
-**Where it's generated**: `MehungryWeb.RecipeSeo` (`apps/mehungry_web/lib/mehungry_web/recipe_seo.ex`) — `jsonld/1`. This is the **shared** builder: every route that renders a single recipe (`/browse/:id` via `RecipeBrowserLive.Index`, `/home/:id` + `/show_recipe/:id` via `HomeLive.Index`) calls `RecipeSeo.assign/2`, which sets `:page_title`, `:page_seo_data` (→ canonical `/browse/:id`), `:page_description`, and `:recipe_jsonld` in one call — so all recipe surfaces emit the same rich meta + JSON-LD instead of each copying it. *(Previously only `/browse/:id` carried the full data; the `/home` variant set a bare title, so a crawler landing there directly saw no structured data. Now the canonical consolidates to `/browse/:id` **and** the data is present either way.)*
+**Where it's generated**: `MehungryWeb.RecipeSeo` (`apps/mehungry_web/lib/mehungry_web/recipe_seo.ex`) — `jsonld/1`. This is the **shared** builder: every route that renders a single recipe (`/browse/:id` via `RecipeBrowserLive.Index`, `/home/:id` + `/show_recipe/:id` via `HomeLive.Index`) calls `RecipeSeo.assign/2`, which sets `:page_title`, `:page_seo_data` (→ canonical `/browse/:id`), `:page_description`, and `:recipe_jsonld` in one call. Since 2026-11-30 `jsonld/2` takes the page locale and returns an `@graph` of the `Recipe` (with `@id`, the **locale-prefixed** canonical `url` via `MehungryWeb.SeoUrls`, `publisher` → the sitewide Organization, and `author` falling back to that Organization when the recipe has none) plus a `BreadcrumbList` (Recipes › title) — so all recipe surfaces emit the same rich meta + JSON-LD instead of each copying it. *(Previously only `/browse/:id` carried the full data; the `/home` variant set a bare title, so a crawler landing there directly saw no structured data. Now the canonical consolidates to `/browse/:id` **and** the data is present either way.)*
 
 **Where it's rendered**: `head.html.heex` — injected when `@recipe_jsonld` assign is set
 
@@ -446,7 +446,7 @@ SEO on the species page:
 - **Answer-first sentence** (`answer_sentence/2`, `#species-answer`) directly under the H1 in the dead render — *"Per 100 g, Carrots, raw has 41 kcal, 0.9 g protein, 9.6 g carbs and 0.2 g fat (USDA FoodData Central)."* — so the answer precedes the variant picker (on multi-variant pages the kcal used to sit ~120 words down, behind the option list).
 - **No `page_seo_data` map**: the map form in `head.html.heex` hardcodes canonical as `/browse/<id>` (recipe-specific), and species have no image for an OG slot — so food pages use the plain-string `page_title` path. Canonical resolves correctly via `@conn.request_path`.
 - **Canonical + hreflang are handled generically.** The app now has locale-prefixed routes (`/en/...`, `/el/...`), and `head.html.heex` emits a locale-aware canonical (`Locale.swap_path/2`) plus one `<link rel="alternate" hreflang>` per supported locale (+ `x-default`) for **any** page where `@locale` is assigned — food pages qualify via the `:browser`/`RestoreLocale` pipeline, so no per-page work is needed. *(This supersedes the old "hreflang not implemented" note.)*
-- **JSON-LD** (`:structured_data`, `build_structured_data/6` → `@graph`, rendered by `head.html.heex`): a `BreadcrumbList` (Foods › name — the real rich-result win) + a `WebPage` whose `MenuItem` `mainEntity` carries a `NutritionInformation`. The nutrition node reflects the **default-selected ingredient's** tree (the one painted on first load; switching ingredients happens over the socket, after the head is sent). **Only macro / level-1 fields** map, because `NutritionInformation` has no schema.org fields for individual sugars or fatty acids: `calories`, `proteinContent`, `fatContent`/`saturatedFatContent`/`transFatContent`/`unsaturatedFatContent`, `carbohydrateContent`/`sugarContent`/`fiberContent`, `sodiumContent`, `cholesterolContent`, `servingSize: "100 g"` (units normalized to `kcal`/`g`/`mg`/`µg`). We deliberately do **not** emit `schema.org/Recipe` for a food (no ingredients/instructions — Google would flag it as misleading). The deep sugar/fatty-acid breakdown's SEO value comes from the crawlable visible text, not the JSON-LD.
+- **JSON-LD** (`:structured_data`, `build_structured_data/6` → `@graph`, rendered by `head.html.heex`): a `BreadcrumbList` (Foods › name — the real rich-result win) + a `WebPage` (`@id`/`url` = the locale-prefixed canonical, `inLanguage`, `isPartOf` → the sitewide WebSite, `dateModified` from the species row) that is **`about`** a `Thing` (name, `alternateName` = scientific name, `image` when licensed). **Until 2026-11-30** the WebPage's `mainEntity` was a `MenuItem` carrying a `NutritionInformation`; a raw food is not a menu item and no rich result reads that pairing, so it was removed — schema.org has no "food with nutrition" type outside `Recipe`/`MenuItem`, and the numbers' SEO/AI-citation value comes from the crawlable visible nutrition table. We deliberately do **not** emit `schema.org/Recipe` for a food (no ingredients/instructions — Google would flag it as misleading). The `/foods` index emits a `CollectionPage` + `BreadcrumbList` (Home › Foods).
 - Food pages **are** in `sitemap.xml` (publicly indexable, not in the `noindex` prefix list).
 
 **The full breakdown is the shared hierarchical accordion.** The "Full Nutrition Breakdown — per 100g" section renders the string-keyed, nested per-100g tree (`Food.NutrientCalculation.ingredient_nutrient_tree(ingredient, 100)`) through `MehungryWeb.NutritionAccordion` — the *same* component the calendar/recipe "Nutrition Facts" uses, so the presentation is identical. Carbohydrates → Total Sugars → individual sugars (glucose/fructose) and Total Fat → saturated/mono/poly/trans → fatty acids are all present. The accordion's collapsed children are **`display:none` but in the DOM**, so every sugar/fatty-acid leaf is crawler-visible once the tree is server-rendered (see below). A short, deterministic **composition summary** `<p>` above the accordion (`build_composition_summary/2`, e.g. *"Per 100 g, … provides … g carbohydrate … almost entirely sugars, led by fructose and glucose"*) is the highest-value indexable prose, carrying the long-tail nutrient terms with one line of clutter.
@@ -523,7 +523,9 @@ recipe-blog listicle can match on nutrition accuracy.
   plain-string page can set a custom OG image without the recipe `page_seo_data`
   map (which hardcodes a `/browse/:id` canonical).
 - **JSON-LD** (`:structured_data`): a `BreadcrumbList` (Home › Meal Plans › title)
-  + an `ItemList` of the plan's recipes (each `url` → `/browse/:id`). There is **no
+  + an `ItemList` of the plan's recipes (each `url` → the locale-prefixed `/<locale>/browse/:id`;
+  every URL in the graph is locale-prefixed via `MehungryWeb.SeoUrls` since 2026-11-30 — the
+  bare `/meal-plans` / `/browse` forms cost crawlers a redirect hop). There is **no
   schema.org `MealPlan` type and no meal-plan rich result** — the win is ranking +
   CTR + internal links, not a SERP card. We deliberately do **not** fabricate
   `aggregateRating` (same policy trap as recipes).
@@ -542,8 +544,9 @@ following links, not sitemap-only:
   not `assign_async`) so the dead render already carries every
   `<a>`→`/meal-plans/:slug` card. It sets plain-string `:page_title` /
   `:page_description` / `:canonical_path` (`/meal-plans`) and emits
-  `CollectionPage`-style JSON-LD: a `BreadcrumbList` (Home › Meal Plans) + an
-  `ItemList` of the plans (truthful nodes only — no fabricated `aggregateRating`).
+  a `CollectionPage` (since 2026-11-30 a real node, with the `BreadcrumbList`
+  (Home › Meal Plans) as its `breadcrumb` and the `ItemList` of the plans as its
+  `mainEntity`) (truthful nodes only — no fabricated `aggregateRating`).
   It's routed via `localized_live("/meal-plans", …)` and is the `/meal-plans`
   entry already in the sitemap. This closes the "index itself can rank for
   *weekly meal plans* **and** is an internal crawl path to every plan" gap.
@@ -655,6 +658,27 @@ Still open (not code — business/content): seed real **nutritionist profiles** 
 `/nutritionists` is a live empty `index,follow` page and no `/nutritionists/:slug` exist); add a
 demand→supply CTA from food/recipe pages to the directory; recipe `author` backfill in the bot
 pipeline; the broader jQuery/select2 bundle split (needs interactive-widget QA).
+
+---
+
+## Audit fixes — 2026-11-30 (HSTS + structured data)
+
+- **HSTS:** `MehungryWeb.Plugs.Hsts` (in `endpoint.ex`) sends
+  `Strict-Transport-Security: max-age=31536000`, enabled only by
+  `config :mehungry_web, :hsts_max_age` in `config/prod.exs`. Not `force_ssl`: TLS ends at
+  Fly's proxy and the internal `/health` check is plain HTTP, which `Plug.SSL` would
+  redirect. `includeSubDomains`/`preload` are deliberately off until every `*.m3hungry.com`
+  host is confirmed HTTPS-only.
+- **Locale-prefixed URLs in all JSON-LD** via the shared `MehungryWeb.SeoUrls.url/2`: the
+  Recipe `url` (was a hardcoded bare `/browse/:id`), the meal-plan index/detail graphs, and the
+  nutritionist directory `ItemList`.
+- **Recipe:** `publisher` + `author` fallback to the Organization, `@id`, and a `BreadcrumbList`.
+- **Food pages:** `MenuItem` + `NutritionInformation` replaced by `WebPage.about`; `/foods`
+  index gains a `CollectionPage`. **Meal-plans index:** real `CollectionPage` node.
+- **Nutritionist directory:** the `ItemList` is omitted when there are no public profiles
+  (it was emitted with an empty `itemListElement`).
+- **Organization:** gained a `description`. `sameAs` is still empty — waiting on the real social
+  profile URLs (the Play listing stays out of it, see above).
 
 ---
 

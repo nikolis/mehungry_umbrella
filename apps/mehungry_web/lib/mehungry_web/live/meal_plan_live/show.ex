@@ -19,7 +19,7 @@ defmodule MehungryWeb.MealPlanLive.Show do
   alias Mehungry.PublishedPlans
   alias MehungryWeb.CalendarLive.Calendar.Locale
 
-  @base_url "https://www.m3hungry.com"
+  alias MehungryWeb.SeoUrls
 
   @impl true
   def mount(_params, _session, socket) do
@@ -47,7 +47,10 @@ defmodule MehungryWeb.MealPlanLive.Show do
     codes = Mehungry.Languages.Locale.data_codes(locale)
 
     ingredient_names_by_id =
-      merge_by_codes(codes, &Mehungry.Food.ingredient_display_names(page_ingredient_ids(plan), &1))
+      merge_by_codes(
+        codes,
+        &Mehungry.Food.ingredient_display_names(page_ingredient_ids(plan), &1)
+      )
 
     ingredient_names =
       merge_by_codes(
@@ -869,22 +872,27 @@ defmodule MehungryWeb.MealPlanLive.Show do
     |> assign(:page_description, String.slice(plan.summary_text || plan.title, 0, 155))
     |> assign(:canonical_path, "/meal-plans/#{plan.slug}")
     |> assign(:og_image, plan.og_image_url)
-    |> assign(:structured_data, structured_data(plan))
+    |> assign(:structured_data, structured_data(plan, socket.assigns[:locale]))
   end
 
   # BreadcrumbList (Home › Meal Plans › title) + an ItemList of the plan's
   # recipes (each pointing at its own indexable page). No fabricated ratings or
   # a non-existent "MealPlan" schema type — only truthful nodes.
-  defp structured_data(plan) do
+  defp structured_data(plan, locale) do
     breadcrumb = %{
       "@type" => "BreadcrumbList",
       "itemListElement" => [
-        %{"@type" => "ListItem", "position" => 1, "name" => "Home", "item" => @base_url <> "/"},
+        %{
+          "@type" => "ListItem",
+          "position" => 1,
+          "name" => "Home",
+          "item" => SeoUrls.url(locale, "/welcome")
+        },
         %{
           "@type" => "ListItem",
           "position" => 2,
           "name" => "Meal Plans",
-          "item" => @base_url <> "/meal-plans"
+          "item" => SeoUrls.url(locale, "/meal-plans")
         },
         %{"@type" => "ListItem", "position" => 3, "name" => plan.title}
       ]
@@ -905,7 +913,7 @@ defmodule MehungryWeb.MealPlanLive.Show do
         %{
           "@type" => "ListItem",
           "position" => pos,
-          "url" => @base_url <> "/browse/" <> to_string(item["recipe_id"]),
+          "url" => SeoUrls.url(locale, "/browse/" <> to_string(item["recipe_id"])),
           "name" => item["title"]
         }
       end)

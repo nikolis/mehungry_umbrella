@@ -197,8 +197,9 @@ ga_enabled =
        logo and search endpoint for Google's Knowledge Graph on every page. Both
        carry stable @ids so page-level graphs (Recipe, LocalBusiness, …) can
        reference them as publisher. The MobileApplication node points search
-       engines at the published Android app (Google Play listing). TODO: populate `sameAs` with the real public
-       Instagram/Facebook/Pinterest profile URLs once confirmed. --%>
+       engines at the published Android app (Google Play listing) — deliberately NOT
+       a `sameAs` (a store page is not an identity profile). TODO: populate `sameAs`
+       with the real public Instagram/Facebook/Pinterest profile URLs once confirmed. --%>
   <script type="application/ld+json">
     <%= raw(Jason.encode!(%{
       "@context" => "https://schema.org",
@@ -208,7 +209,9 @@ ga_enabled =
           "@id" => base_url <> "/#organization",
           "name" => "M3Hungry",
           "url" => base_url <> "/",
-          "logo" => base_url <> "/images/m3hungry_icon_512.png"
+          "logo" => base_url <> "/images/m3hungry_icon_512.png",
+          "description" =>
+            "USDA-backed nutrition platform connecting people who watch their diet with professional nutritionists."
         },
         %{
           "@type" => "WebSite",

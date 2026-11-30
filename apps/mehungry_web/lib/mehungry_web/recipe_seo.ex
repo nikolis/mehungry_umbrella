@@ -31,7 +31,7 @@ defmodule MehungryWeb.RecipeSeo do
       id: Integer.to_string(recipe.id)
     })
     |> assign(:page_description, description(recipe))
-    |> assign(:recipe_jsonld, jsonld(recipe))
+    |> assign(:recipe_jsonld, jsonld(recipe, socket.assigns[:locale]))
   end
 
   @doc """
@@ -68,15 +68,39 @@ defmodule MehungryWeb.RecipeSeo do
   end
 
   @doc """
-  A schema.org `Recipe` structured-data map for Google rich results. Only
-  emits fields backed by real data (never fabricated numbers).
+  A schema.org graph for a recipe page: the `Recipe` (for Google rich results)
+  plus a `BreadcrumbList` (Recipes › title). Only emits fields backed by real
+  data (never fabricated numbers). URLs are the locale-prefixed canonical form.
   """
-  def jsonld(recipe) do
-    base = %{
+  def jsonld(recipe, locale \\ nil) do
+    url = MehungryWeb.SeoUrls.url(locale, "/browse/#{recipe.id}")
+
+    breadcrumb = %{
+      "@type" => "BreadcrumbList",
+      "itemListElement" => [
+        %{
+          "@type" => "ListItem",
+          "position" => 1,
+          "name" => "Recipes",
+          "item" => MehungryWeb.SeoUrls.url(locale, "/browse")
+        },
+        %{"@type" => "ListItem", "position" => 2, "name" => recipe.title, "item" => url}
+      ]
+    }
+
+    %{
       "@context" => "https://schema.org",
+      "@graph" => [recipe_node(recipe, url), breadcrumb]
+    }
+  end
+
+  defp recipe_node(recipe, url) do
+    base = %{
       "@type" => "Recipe",
+      "@id" => url <> "#recipe",
       "name" => recipe.title,
-      "url" => "https://www.m3hungry.com/browse/#{recipe.id}",
+      "url" => url,
+      "publisher" => MehungryWeb.SeoUrls.organization_ref(),
       # Reuse the cleaned meta description (prose, never a raw hashtag dump) so
       # the rich-result snippet and AI-citation text are a real sentence.
       "description" => description(recipe)
@@ -133,10 +157,11 @@ defmodule MehungryWeb.RecipeSeo do
         nutrition -> Map.put(base, "nutrition", nutrition)
       end
 
-    # author — recipe.author (free-text) falls back to the recipe owner's name.
+    # author — recipe.author (free-text) falls back to the recipe owner's name,
+    # then to the M3Hungry Organization (Google flags a Recipe with no author).
     base =
       case jsonld_author(recipe) do
-        nil -> base
+        nil -> Map.put(base, "author", MehungryWeb.SeoUrls.organization_ref())
         name -> Map.put(base, "author", %{"@type" => "Person", "name" => name})
       end
 

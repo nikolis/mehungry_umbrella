@@ -15,7 +15,7 @@ defmodule MehungryWeb.MealPlanLive.Index do
 
   alias Mehungry.PublishedPlans
 
-  @base_url "https://www.m3hungry.com"
+  alias MehungryWeb.SeoUrls
 
   @impl true
   def mount(_params, _session, socket) do
@@ -89,12 +89,14 @@ defmodule MehungryWeb.MealPlanLive.Index do
         "grocery lists. Copy any plan straight to your own calendar."
     )
     |> assign(:canonical_path, "/meal-plans")
-    |> assign(:structured_data, structured_data(plans))
+    |> assign(:structured_data, structured_data(plans, socket.assigns[:locale]))
   end
 
   # CollectionPage + an ItemList of the published plans, each pointing at its own
   # indexable page — truthful nodes only (no fabricated ratings).
-  defp structured_data(plans) do
+  defp structured_data(plans, locale) do
+    index_url = SeoUrls.url(locale, "/meal-plans")
+
     items =
       plans
       |> Enum.with_index(1)
@@ -102,7 +104,7 @@ defmodule MehungryWeb.MealPlanLive.Index do
         %{
           "@type" => "ListItem",
           "position" => pos,
-          "url" => @base_url <> "/meal-plans/" <> plan.slug,
+          "url" => SeoUrls.url(locale, "/meal-plans/" <> plan.slug),
           "name" => plan.title
         }
       end)
@@ -110,13 +112,13 @@ defmodule MehungryWeb.MealPlanLive.Index do
     breadcrumb = %{
       "@type" => "BreadcrumbList",
       "itemListElement" => [
-        %{"@type" => "ListItem", "position" => 1, "name" => "Home", "item" => @base_url <> "/"},
         %{
           "@type" => "ListItem",
-          "position" => 2,
-          "name" => "Meal Plans",
-          "item" => @base_url <> "/meal-plans"
-        }
+          "position" => 1,
+          "name" => "Home",
+          "item" => SeoUrls.url(locale, "/welcome")
+        },
+        %{"@type" => "ListItem", "position" => 2, "name" => "Meal Plans", "item" => index_url}
       ]
     }
 
@@ -127,6 +129,16 @@ defmodule MehungryWeb.MealPlanLive.Index do
       "itemListElement" => items
     }
 
-    [breadcrumb, item_list]
+    collection = %{
+      "@type" => "CollectionPage",
+      "@id" => index_url,
+      "url" => index_url,
+      "name" => "Weekly Meal Plans",
+      "isPartOf" => %{"@id" => SeoUrls.base_url() <> "/#website"},
+      "breadcrumb" => breadcrumb,
+      "mainEntity" => item_list
+    }
+
+    [collection]
   end
 end

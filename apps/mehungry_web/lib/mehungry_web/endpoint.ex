@@ -60,6 +60,8 @@ defmodule MehungryWeb.Endpoint do
     cookie_key: "request_logger"
 
   plug Plug.RequestId
+  # Strict-Transport-Security (prod only, see the plug moduledoc).
+  plug MehungryWeb.Plugs.Hsts
   # plug MehungryWeb.PathPlug
 
   # 301 the bare apex m3hungry.com → www.m3hungry.com before any session/router

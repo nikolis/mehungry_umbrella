@@ -69,9 +69,12 @@ defmodule MehungryWeb.MealPlanLiveTest do
       assert html =~ ~s(<meta name="robots" content="index, follow")
       assert html =~ ~s(rel="canonical")
 
-      # JSON-LD describes the plan's recipes.
+      # JSON-LD describes the plan's recipes, with locale-prefixed URLs only.
       assert html =~ ~s("@type":"BreadcrumbList")
       assert html =~ ~s("@type":"ItemList")
+      assert html =~ "https://www.m3hungry.com/en/browse/"
+      refute html =~ ~s("https://www.m3hungry.com/browse/)
+      refute html =~ ~s("https://www.m3hungry.com/meal-plans)
     end
 
     test "breadcrumb back-link returns to the origin carried in `from`", %{conn: conn} do
@@ -208,6 +211,8 @@ defmodule MehungryWeb.MealPlanLiveTest do
       assert html =~ ~s(rel="canonical")
       assert html =~ ~s("@type":"BreadcrumbList")
       assert html =~ ~s("@type":"ItemList")
+      assert html =~ ~s("@type":"CollectionPage")
+      assert html =~ "https://www.m3hungry.com/en/meal-plans/#{plan.slug}"
     end
 
     test "empty state renders when there are no public plans", %{conn: conn} do

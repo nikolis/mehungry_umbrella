@@ -21,7 +21,40 @@ defmodule MehungryWeb.FoodsLive.Index do
          "Browse our database of food species with detailed nutrition facts and the research behind them."
        )
      )
-     |> assign(:directory, build_directory(language))}
+     |> assign(:directory, build_directory(language))
+     |> assign(:structured_data, structured_data(language))}
+  end
+
+  # CollectionPage + BreadcrumbList for the foods hub. The individual food
+  # pages carry their own graphs; listing every species here would bloat the
+  # head, so the collection points at the crawlable directory below instead.
+  defp structured_data(language) do
+    url = MehungryWeb.SeoUrls.url(language, "/foods")
+
+    breadcrumb = %{
+      "@type" => "BreadcrumbList",
+      "itemListElement" => [
+        %{
+          "@type" => "ListItem",
+          "position" => 1,
+          "name" => "Home",
+          "item" => MehungryWeb.SeoUrls.url(language, "/welcome")
+        },
+        %{"@type" => "ListItem", "position" => 2, "name" => "Foods", "item" => url}
+      ]
+    }
+
+    [
+      %{
+        "@type" => "CollectionPage",
+        "@id" => url,
+        "url" => url,
+        "name" => gettext("Foods & Nutrition Database"),
+        "inLanguage" => language,
+        "isPartOf" => %{"@id" => MehungryWeb.SeoUrls.base_url() <> "/#website"},
+        "breadcrumb" => breadcrumb
+      }
+    ]
   end
 
   @impl true
