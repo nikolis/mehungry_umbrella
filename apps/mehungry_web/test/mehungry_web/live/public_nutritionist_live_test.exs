@@ -83,12 +83,14 @@ defmodule MehungryWeb.PublicNutritionistLiveTest do
       refute html =~ "Rethymno Person"
     end
 
-    test "shows an empty state when nothing matches", %{conn: conn} do
+    test "a search with no match shows the waitlist form, city prefilled", %{conn: conn} do
       public_profile(%{display_name: "Someone", city: "Rethymno"})
 
       {:ok, _view, html} = live(conn, ~p"/nutritionists?city=Nowhere")
 
-      assert html =~ "No nutritionists found"
+      assert html =~ "No nutritionist in Nowhere yet"
+      assert html =~ ~s(id="nutritionist-waitlist-form")
+      assert html =~ ~s(value="Nowhere")
     end
 
     test "dead render carries ItemList JSON-LD for crawlers", %{conn: conn} do
@@ -213,9 +215,7 @@ defmodule MehungryWeb.PublicNutritionistLiveTest do
       service = hd(Professionals.list_active_services(profile.user_id))
 
       view
-      |> element(
-        ~s|button[phx-click="select_booking_service"][phx-value-id="#{service.id}"]|
-      )
+      |> element(~s|button[phx-click="select_booking_service"][phx-value-id="#{service.id}"]|)
       |> render_click()
 
       today = Date.utc_today()

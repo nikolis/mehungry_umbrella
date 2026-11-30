@@ -38,6 +38,18 @@ defmodule MehungryWeb.SpeciesDetailAnswerTest do
     assert html =~ ~r/<option value="#{raw.id}" selected/
   end
 
+  test "links diet-watchers to the nutritionist waitlist (locale-prefixed)", %{
+    conn: conn,
+    slug: slug
+  } do
+    html = conn |> get(~p"/en/foods/#{slug}") |> html_response(200)
+
+    assert html =~ ~s(id="find-nutritionist-cta")
+    assert html =~ ~s(href="/en/nutritionists?from=food#find-help")
+    # The footer no longer publishes a personal address.
+    refute html =~ "nikolisgal@gmail.com"
+  end
+
   test "Greek page gets a Greek title and answer", %{conn: conn, slug: slug, name: name} do
     html = conn |> get(~p"/el/foods/#{slug}") |> html_response(200)
 

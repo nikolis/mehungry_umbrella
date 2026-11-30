@@ -265,6 +265,12 @@ defmodule MehungryWeb.LayoutView do
             label="Android Beta"
           />
           <.admin_link
+            href="/professional/nutritionist-waitlist"
+            icon="hero-user-group"
+            label="Nutritionist waitlist"
+            badge={Mehungry.NutritionistWaitlist.waiting_count()}
+          />
+          <.admin_link
             href="/professional/taxonomy/review"
             icon="hero-rectangle-stack"
             label="Taxonomy"

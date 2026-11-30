@@ -7,7 +7,7 @@ defmodule MehungryWeb.PrivacyPolicyLive do
   # upon in production, and the substantive risks (health claims, Art. 9 basis,
   # erasure cascade) in docs/implementation/legal/legal_review_2026-10.md remain open.
 
-  @last_updated "20 November 2026"
+  @last_updated "30 November 2026"
 
   @impl true
   def mount(_params, _session, socket) do
@@ -37,10 +37,11 @@ defmodule MehungryWeb.PrivacyPolicyLive do
           web and as a mobile app. Creating an account and using the app — including onboarding —
           involves only your account details and dietary preferences; we do not collect health or
           body-measurement data at sign-up. Health data arises only from optional features — chiefly
-          nutritionist client records — and is collected only with your
-          <strong class="text-parchment">explicit consent</strong>, never during normal sign-up or
-          onboarding. We treat it with extra care — see
-          <a href="#health-data" class="text-paprika hover:underline">section 4</a>.
+          nutritionist client records — and is collected only with your <strong class="text-parchment">explicit consent</strong>, never during normal sign-up or
+          onboarding. We treat it with extra care — see <a
+            href="#health-data"
+            class="text-paprika hover:underline"
+          >section 4</a>.
         </div>
 
         <.toc entries={[
@@ -74,46 +75,78 @@ defmodule MehungryWeb.PrivacyPolicyLive do
           </ul>
           <p class="mt-3">
             For some features we act jointly with, or on behalf of, other parties — most notably
-            nutritionists who keep client records on the platform (see
-            <a href="#health-data" class="text-paprika hover:underline">section 4</a>).
+            nutritionists who keep client records on the platform (see <a
+              href="#health-data"
+              class="text-paprika hover:underline"
+            >section 4</a>).
           </p>
         </.section>
 
         <.section id="data-we-collect" title="2. What data we collect">
           <p>Depending on how you use M3Hungry, we may process:</p>
           <.data_table rows={[
-            {"Account data", "Email, password (hashed), display name, and — if you sign in with Facebook, Google or Instagram — the basic profile fields that provider returns."},
-            {"Profile & preferences", "Dietary preferences, diet type, survey answers, daily calorie target, and any health-condition badges you choose to opt into."},
-            {"Content you create", "Recipes, comments, votes, posts, meal plans, shopping baskets, images and media you upload."},
-            {"Shared shopping lists", "If you share a shopping list, the people you invite who accept can see and change its items, and see your display name and profile picture next to what you add or tick off (never your email). If you invite someone by email, we use that address to send the invitation and keep it with the invitation so you can see and revoke it."},
-            {"Nutritionist client records", "If you are (or are a client of) a nutritionist: intake data such as height, weight, BMI/BMR/TDEE, goals, free-text notes and consultation notes."},
-            {"Moderation records", "If you report a recipe, comment or user: what you reported, the reason you chose, any note you add, and a copy of the reported text as it was at that moment. If you block a user: the fact that you blocked them. The person you report or block is never told it was you."},
-            {"Payment data", "Subscription tier and billing status. Card details are handled directly by Stripe — we do not store full card numbers."},
-            {"Usage & device data", "If you accept analytics cookies, Google Analytics processes usage data (pages visited, referrer, approximate location, device/browser type). We ourselves keep only an anonymous daily session counter that stores no IP, cookie or identifier."},
-            {"Crash & error diagnostics (mobile app)", "When the mobile app crashes or hits an unexpected error, we send a diagnostic report to our error-monitoring provider (Sentry): the app version, your device model and operating system, and a technical stack trace. Sentry derives an approximate, city-level location from your network connection. We configure Sentry so that it does not store your IP address and does not attach your name, email or account identity to the report."}
+            {"Account data",
+             "Email, password (hashed), display name, and — if you sign in with Facebook, Google or Instagram — the basic profile fields that provider returns."},
+            {"Profile & preferences",
+             "Dietary preferences, diet type, survey answers, daily calorie target, and any health-condition badges you choose to opt into."},
+            {"Content you create",
+             "Recipes, comments, votes, posts, meal plans, shopping baskets, images and media you upload."},
+            {"Shared shopping lists",
+             "If you share a shopping list, the people you invite who accept can see and change its items, and see your display name and profile picture next to what you add or tick off (never your email). If you invite someone by email, we use that address to send the invitation and keep it with the invitation so you can see and revoke it."},
+            {"Nutritionist client records",
+             "If you are (or are a client of) a nutritionist: intake data such as height, weight, BMI/BMR/TDEE, goals, free-text notes and consultation notes."},
+            {"Moderation records",
+             "If you report a recipe, comment or user: what you reported, the reason you chose, any note you add, and a copy of the reported text as it was at that moment. If you block a user: the fact that you blocked them. The person you report or block is never told it was you."},
+            {"Payment data",
+             "Subscription tier and billing status. Card details are handled directly by Stripe — we do not store full card numbers."},
+            {"Usage & device data",
+             "If you accept analytics cookies, Google Analytics processes usage data (pages visited, referrer, approximate location, device/browser type). We ourselves keep only an anonymous daily session counter that stores no IP, cookie or identifier."},
+            {"Crash & error diagnostics (mobile app)",
+             "When the mobile app crashes or hits an unexpected error, we send a diagnostic report to our error-monitoring provider (Sentry): the app version, your device model and operating system, and a technical stack trace. Sentry derives an approximate, city-level location from your network connection. We configure Sentry so that it does not store your IP address and does not attach your name, email or account identity to the report."}
           ]} />
         </.section>
 
         <.section id="why-and-legal-basis" title="3. Why we use it & legal bases">
           <p>We only process personal data where we have a legal basis under GDPR Art. 6:</p>
           <.data_table rows={[
-            {"Provide the service", "Performance of our contract with you (Art. 6(1)(b)) — accounts, recipes, meal plans, baskets, subscriptions."},
-            {"Keep the service secure", "Legitimate interests (Art. 6(1)(f)) — fraud/abuse prevention, request-forgery protection, rate limiting."},
-            {"Moderate user content", "Legitimate interests (Art. 6(1)(f)) and our obligations as a hosting service — reviewing reports of objectionable content, removing it, and removing accounts that post it. Reports and blocks are visible only to our administrator. We look at who has been blocked only to identify accounts that many people have blocked."},
-            {"Analytics & improvement", "Your consent (Art. 6(1)(a)) — collected via the cookie banner; you can withdraw it at any time."},
-            {"Health-condition features & nutritionist records", "Your explicit consent (Art. 9(2)(a)) and/or provision of health care (Art. 9(2)(h)) — see section 4."},
-            {"Marketing / beta invitations", "Your consent (Art. 6(1)(a)) — e.g. the trial/beta signup; you can unsubscribe from every email."},
-            {"Legal obligations", "Compliance with law (Art. 6(1)(c)) — e.g. tax and accounting records for paid subscriptions."}
+            {"Provide the service",
+             "Performance of our contract with you (Art. 6(1)(b)) — accounts, recipes, meal plans, baskets, subscriptions."},
+            {"Keep the service secure",
+             "Legitimate interests (Art. 6(1)(f)) — fraud/abuse prevention, request-forgery protection, rate limiting."},
+            {"Moderate user content",
+             "Legitimate interests (Art. 6(1)(f)) and our obligations as a hosting service — reviewing reports of objectionable content, removing it, and removing accounts that post it. Reports and blocks are visible only to our administrator. We look at who has been blocked only to identify accounts that many people have blocked."},
+            {"Analytics & improvement",
+             "Your consent (Art. 6(1)(a)) — collected via the cookie banner; you can withdraw it at any time."},
+            {"Health-condition features & nutritionist records",
+             "Your explicit consent (Art. 9(2)(a)) and/or provision of health care (Art. 9(2)(h)) — see section 4."},
+            {"Nutritionist waitlist (matching you with a nutritionist)",
+             "Your explicit consent (Art. 9(2)(a)) — see section 4."},
+            {"Marketing / beta invitations",
+             "Your consent (Art. 6(1)(a)) — e.g. the trial/beta signup; you can unsubscribe from every email."},
+            {"Legal obligations",
+             "Compliance with law (Art. 6(1)(c)) — e.g. tax and accounting records for paid subscriptions."}
           ]} />
         </.section>
 
         <.section id="health-data" title="4. Health data (special category)">
           <p>
             Nutritionist client records (and any health-condition information) are
-            <strong class="text-parchment">"data concerning health"</strong> — a special category
+            <strong class="text-parchment">"data concerning health"</strong>
+            — a special category
             under GDPR Art. 9, which is protected more strictly. We collect this data only within an
-            established nutritionist–client relationship you choose to enter; it is never requested
-            when you create an account or during app onboarding.
+            established nutritionist–client relationship you choose to enter, or when you ask us to
+            find you a nutritionist (below); it is never requested when you create an account or
+            during app onboarding.
+          </p>
+          <p id="nutritionist-waitlist" class="mt-3">
+            <strong class="text-parchment">Nutritionist waitlist.</strong>
+            If no nutritionist in our directory fits you yet, you can leave your email, city (or
+            "online is fine"), language, the broad area you want help with (e.g. "blood sugar /
+            diabetes") and an optional note, so we can introduce you to a suitable nutritionist when
+            one joins. We store this only with your explicit consent (Art. 9(2)(a)), use it only for
+            that introduction — never for marketing — and only our administrator sees it. It is
+            deleted automatically 12 months after you consent, or immediately via the removal link in
+            our confirmation email.
           </p>
           <ul class="mt-3 list-disc space-y-2 pl-5">
             <li>
@@ -122,12 +155,17 @@ defmodule MehungryWeb.PrivacyPolicyLive do
             </li>
             <li>
               You can withdraw that consent at any time; doing so stops future processing and you can
-              delete the associated data (see <a href="#your-rights" class="text-paprika hover:underline">section 8</a>).
+              delete the associated data (see <a
+                href="#your-rights"
+                class="text-paprika hover:underline"
+              >section 8</a>).
             </li>
             <li>
               Condition-related information on M3Hungry is general nutritional information, not medical
-              advice, diagnosis or treatment. See the health disclaimer in our
-              <a href="/terms" class="text-paprika hover:underline">Terms of Service</a>.
+              advice, diagnosis or treatment. See the health disclaimer in our <a
+                href="/terms"
+                class="text-paprika hover:underline"
+              >Terms of Service</a>.
             </li>
           </ul>
         </.section>
@@ -139,21 +177,28 @@ defmodule MehungryWeb.PrivacyPolicyLive do
             data-processing agreement and only as needed to deliver the service:
           </p>
           <.data_table rows={[
-            {"Stripe", "Payment processing for subscription billing and paid nutritionist consultations (Stripe Connect). For consultations, Stripe also collects nutritionists' identity and bank details directly to enable payouts, and processes clients' card payments — we never see or store full card numbers."},
+            {"Stripe",
+             "Payment processing for subscription billing and paid nutritionist consultations (Stripe Connect). For consultations, Stripe also collects nutritionists' identity and bank details directly to enable payouts, and processes clients' card payments — we never see or store full card numbers."},
             {"Supabase", "Object/media storage (images and uploads)."},
-            {"Amazon Web Services (AWS)", "Hosting-adjacent infrastructure and the USDA seed-data import bucket."},
+            {"Amazon Web Services (AWS)",
+             "Hosting-adjacent infrastructure and the USDA seed-data import bucket."},
             {"Anthropic", "AI generation (recipes, meal plans, assistant features)."},
             {"OpenAI", "AI embeddings and cover-image generation (optional features)."},
-            {"Google", "Sign-in (OAuth) and Google Analytics 4 (only after you accept analytics cookies)."},
-            {"Meta (Facebook / Instagram)", "Sign-in (OAuth) and, if you choose, social-media publishing integrations."},
+            {"Google",
+             "Sign-in (OAuth) and Google Analytics 4 (only after you accept analytics cookies)."},
+            {"Meta (Facebook / Instagram)",
+             "Sign-in (OAuth) and, if you choose, social-media publishing integrations."},
             {"Pinterest", "Social-media publishing integration (only if you connect it)."},
             {"Cloudflare Turnstile", "Bot/abuse protection on sign-up forms."},
-            {"Sentry", "Crash and error monitoring for the mobile app, hosted in the EU region (reports are stored in the European Union). A report contains app and device diagnostics and an approximate, city-level location Sentry derives from your connection; we disable IP-address storage and attach no account identity."}
+            {"Sentry",
+             "Crash and error monitoring for the mobile app, hosted in the EU region (reports are stored in the European Union). A report contains app and device diagnostics and an approximate, city-level location Sentry derives from your connection; we disable IP-address storage and attach no account identity."}
           ]} />
           <p class="mt-3">
             We may also disclose data where required by law, or to protect our rights, users or the
-            public. A current list of sub-processors is maintained in our
-            <a href="/legal" class="text-paprika hover:underline">Legal Notice</a>.
+            public. A current list of sub-processors is maintained in our <a
+              href="/legal"
+              class="text-paprika hover:underline"
+            >Legal Notice</a>.
           </p>
         </.section>
 
@@ -170,7 +215,9 @@ defmodule MehungryWeb.PrivacyPolicyLive do
         <.section id="retention" title="7. How long we keep data">
           <ul class="list-disc space-y-2 pl-5">
             <li>Account and content data: for as long as your account is active.</li>
-            <li>Analytics: handled by Google Analytics under its own retention; we keep only an anonymous, non-identifying daily session counter.</li>
+            <li>
+              Analytics: handled by Google Analytics under its own retention; we keep only an anonymous, non-identifying daily session counter.
+            </li>
             <li>Billing and tax records: as required by applicable accounting/tax law.</li>
             <li>
               Moderation records: a report is deleted 12 months after we resolve it. A block lasts
@@ -188,12 +235,26 @@ defmodule MehungryWeb.PrivacyPolicyLive do
         <.section id="your-rights" title="8. Your rights">
           <p>Under GDPR you have the right to:</p>
           <ul class="mt-3 list-disc space-y-2 pl-5">
-            <li><strong class="text-parchment">Access</strong> — a copy of the data we hold about you.</li>
+            <li>
+              <strong class="text-parchment">Access</strong> — a copy of the data we hold about you.
+            </li>
             <li><strong class="text-parchment">Rectification</strong> — correct inaccurate data.</li>
-            <li><strong class="text-parchment">Erasure</strong> — delete your account and associated data.</li>
-            <li><strong class="text-parchment">Portability</strong> — receive your data in a portable format.</li>
-            <li><strong class="text-parchment">Restriction / objection</strong> — limit or object to certain processing.</li>
-            <li><strong class="text-parchment">Withdraw consent</strong> — at any time, without affecting prior lawful processing.</li>
+            <li>
+              <strong class="text-parchment">Erasure</strong>
+              — delete your account and associated data.
+            </li>
+            <li>
+              <strong class="text-parchment">Portability</strong>
+              — receive your data in a portable format.
+            </li>
+            <li>
+              <strong class="text-parchment">Restriction / objection</strong>
+              — limit or object to certain processing.
+            </li>
+            <li>
+              <strong class="text-parchment">Withdraw consent</strong>
+              — at any time, without affecting prior lawful processing.
+            </li>
           </ul>
           <p class="mt-3">
             You can manage your profile and delete your account from your account settings, or contact
@@ -216,8 +277,10 @@ defmodule MehungryWeb.PrivacyPolicyLive do
           <p>
             We use strictly necessary cookies to keep you logged in and secure, and — only with your
             consent — Google Analytics to understand how the site is used. Full details, and the
-            controls to withdraw consent, are in our
-            <a href="/cookies" class="text-paprika hover:underline">Cookie Policy</a>.
+            controls to withdraw consent, are in our <a
+              href="/cookies"
+              class="text-paprika hover:underline"
+            >Cookie Policy</a>.
           </p>
         </.section>
 
@@ -238,8 +301,10 @@ defmodule MehungryWeb.PrivacyPolicyLive do
 
         <.section id="contact" title="13. How to contact us / complain">
           <p>
-            For any privacy question or to exercise your rights, contact
-            <a href="mailto:nikolisgal@gmail.com" class="text-paprika hover:underline">nikolisgal@gmail.com</a>.
+            For any privacy question or to exercise your rights, contact <a
+              href="mailto:nikolisgal@gmail.com"
+              class="text-paprika hover:underline"
+            >nikolisgal@gmail.com</a>.
             You also have the right to lodge a complaint with your national data-protection authority —
             in our case the Hellenic Data Protection Authority (HDPA, <span class="whitespace-nowrap">www.dpa.gr</span>) —
             if you believe we have not handled your data lawfully.

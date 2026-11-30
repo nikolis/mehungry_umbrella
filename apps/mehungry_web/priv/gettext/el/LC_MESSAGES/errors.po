@@ -85,3 +85,15 @@ msgstr "πρέπει να είναι μεγαλύτερο ή ίσο με %{numbe
 
 msgid "must be equal to %{number}"
 msgstr "πρέπει να είναι ίσο με %{number}"
+
+msgid "pick at least one"
+msgstr "επιλέξτε τουλάχιστον ένα"
+
+msgid "tell us your city, or tick “online is fine”"
+msgstr "πείτε μας την πόλη σας ή επιλέξτε ότι σας βολεύουν οι διαδικτυακές συνεδρίες"
+
+msgid "is needed so we can store your request"
+msgstr "απαιτείται για να αποθηκεύσουμε το αίτημά σας"
+
+msgid "must be a valid email"
+msgstr "πρέπει να είναι έγκυρο email"

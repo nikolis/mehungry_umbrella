@@ -9917,3 +9917,96 @@ msgstr "Σχετικά με τον ιστότοπο"
 
 msgid "How we check findings"
 msgstr "Πώς ελέγχουμε τα ευρήματα"
+
+msgid "You're on the list"
+msgstr "Είστε στη λίστα"
+
+msgid "Thanks! We've emailed you a confirmation. As soon as a nutritionist who fits your request joins M3Hungry, we'll write to introduce you."
+msgstr "Ευχαριστούμε! Σας στείλαμε email επιβεβαίωσης. Μόλις εγγραφεί στο M3Hungry διατροφολόγος που ταιριάζει στο αίτημά σας, θα σας γράψουμε για να σας συστήσουμε."
+
+msgid "Explore foods meanwhile →"
+msgstr "Εξερευνήστε τα τρόφιμα στο μεταξύ →"
+
+msgid "No nutritionist in %{city} yet"
+msgstr "Δεν υπάρχει ακόμη διατροφολόγος στην περιοχή %{city}"
+
+msgid "Looking for a nutritionist?"
+msgstr "Ψάχνετε διατροφολόγο;"
+
+msgid "We're onboarding nutritionists across Greece. Tell us what you need and we'll introduce you when the right one joins."
+msgstr "Εντάσσουμε διατροφολόγους σε όλη την Ελλάδα. Πείτε μας τι χρειάζεστε και θα σας συστήσουμε μόλις εγγραφεί ο κατάλληλος."
+
+msgid "What would you like help with?"
+msgstr "Σε τι θα θέλατε βοήθεια;"
+
+msgid "e.g. Athens"
+msgstr "π.χ. Αθήνα"
+
+msgid "Online sessions are fine"
+msgstr "Οι διαδικτυακές συνεδρίες με βολεύουν"
+
+msgid "Your email"
+msgstr "Το email σας"
+
+msgid "Anything else we should know? (optional)"
+msgstr "Κάτι άλλο που πρέπει να γνωρίζουμε; (προαιρετικό)"
+
+msgid "I agree that M3Hungry stores what I need help with and my email, only to introduce me to a suitable nutritionist. Deleted after 12 months, or anytime via the link in our email."
+msgstr "Συμφωνώ να αποθηκεύσει το M3Hungry σε τι χρειάζομαι βοήθεια και το email μου, αποκλειστικά για να μου συστήσει κατάλληλο διατροφολόγο. Διαγράφονται μετά από 12 μήνες ή οποτεδήποτε μέσω του συνδέσμου στο email μας."
+
+msgid "Privacy policy"
+msgstr "Πολιτική απορρήτου"
+
+msgid "Find me a nutritionist"
+msgstr "Βρείτε μου διατροφολόγο"
+
+msgid "Weight management"
+msgstr "Διαχείριση βάρους"
+
+msgid "Blood sugar / diabetes"
+msgstr "Σάκχαρο / διαβήτης"
+
+msgid "Cholesterol & heart health"
+msgstr "Χοληστερίνη & υγεία της καρδιάς"
+
+msgid "Digestion / IBS"
+msgstr "Πέψη / ευερέθιστο έντερο"
+
+msgid "Kidney health"
+msgstr "Υγεία των νεφρών"
+
+msgid "Pregnancy & breastfeeding"
+msgstr "Εγκυμοσύνη & θηλασμός"
+
+msgid "Food allergies & intolerances"
+msgstr "Τροφικές αλλεργίες & δυσανεξίες"
+
+msgid "Sports performance"
+msgstr "Αθλητική απόδοση"
+
+msgid "Eating healthier in general"
+msgstr "Γενικά πιο υγιεινή διατροφή"
+
+msgid "Something else"
+msgstr "Κάτι άλλο"
+
+msgid "Too many requests. Please try again later."
+msgstr "Πάρα πολλά αιτήματα. Δοκιμάστε ξανά αργότερα."
+
+msgid "Captcha verification failed. Please try again."
+msgstr "Η επαλήθευση captcha απέτυχε. Δοκιμάστε ξανά."
+
+msgid "Search name or specialization"
+msgstr "Αναζήτηση ονόματος ή ειδικότητας"
+
+msgid "This link is invalid or your request was already removed."
+msgstr "Ο σύνδεσμος δεν είναι έγκυρος ή το αίτημά σας έχει ήδη διαγραφεί."
+
+msgid "Your request and its details have been deleted."
+msgstr "Το αίτημά σας και τα στοιχεία του διαγράφηκαν."
+
+msgid "Watching your diet for a health reason?"
+msgstr "Προσέχετε τη διατροφή σας για λόγους υγείας;"
+
+msgid "Tell us what you need, we'll match you with a nutritionist"
+msgstr "Πείτε μας τι χρειάζεστε, θα σας βρούμε διατροφολόγο"

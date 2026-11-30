@@ -26,6 +26,9 @@ defmodule Mehungry.Accounts do
   defdelegate deliver_trial_welcome(recipient, unsubscribe_url), to: UserNotifier
   defdelegate deliver_trial_welcome(recipient, unsubscribe_url, platforms), to: UserNotifier
 
+  defdelegate deliver_nutritionist_waitlist_confirmation(recipient, locale, remove_url),
+    to: UserNotifier
+
   defdelegate deliver_client_onboarding_invite(
                 recipient,
                 professional_name,

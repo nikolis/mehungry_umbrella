@@ -401,6 +401,7 @@ defmodule MehungryWeb.Router do
       live("/moderation", ProfessionalLive.ModerationLive, :index)
 
       live("/android-beta", ProfessionalLive.AndroidBetaLive, :index)
+      live("/nutritionist-waitlist", ProfessionalLive.NutritionistWaitlistLive, :index)
 
       live("/ai-bot", AiBotLive.Config, :index)
       live("/ai-bot/new", AiBotLive.Config, :new)
@@ -636,6 +637,10 @@ defmodule MehungryWeb.Router do
     # emails). A plain GET controller so it works without JS and runs exactly
     # once (a LiveView mount would run on both the HTTP and WS passes).
     get("/trial/unsubscribe/:token", TrialController, :unsubscribe)
+
+    # One-click removal from the nutritionist waitlist (link in the
+    # confirmation email) — same plain-GET reasoning as above.
+    get("/nutritionist-waitlist/remove/:token", NutritionistWaitlistController, :remove)
 
     # Opt-in, revocable share link for a (private-bucket) progress photo:
     # token → 302 to a fresh short-lived signed URL. Unshare revokes the token.

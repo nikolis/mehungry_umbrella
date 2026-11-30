@@ -3,14 +3,32 @@ defmodule MehungryWeb.PublicNutritionistLive.Index do
   Public, SEO-indexed nutritionist directory at `/nutritionists`. Lists
   published professional profiles and lets visitors filter by city and free
   text — the city filter drives local-intent queries like "nutritionist Rethymno".
+
+  When a search finds nobody (today: always, until enough profiles are public)
+  the page shows the nutritionist **waitlist** form instead of a dead end —
+  `MehungryWeb.PublicNutritionistLive.WaitlistForm`, stored via
+  `Mehungry.NutritionistWaitlist`. Food pages link to it at `#find-help`
+  with `?from=food`.
   """
   use MehungryWeb, :live_view
 
-  alias Mehungry.Professionals
+  alias Mehungry.{Accounts, NutritionistWaitlist, Professionals}
+  alias MehungryWeb.PublicNutritionistLive.WaitlistForm
+  alias MehungryWeb.Turnstile
+
+  # Per-IP cap on waitlist submissions (on top of Turnstile).
+  @waitlist_limit 5
+  @waitlist_window :timer.hours(1)
 
   @impl true
   def mount(_params, _session, socket) do
-    {:ok, assign(socket, :cities, Professionals.list_professional_cities())}
+    {:ok,
+     socket
+     |> assign(:cities, Professionals.list_professional_cities())
+     |> assign(:client_ip, client_ip(socket))
+     |> assign(:turnstile_site_key, Turnstile.site_key())
+     |> assign(:waitlist_submitted, false)
+     |> assign(:waitlist_form, nil)}
   end
 
   @impl true
@@ -24,6 +42,8 @@ defmodule MehungryWeb.PublicNutritionistLive.Index do
      |> assign(:city, city)
      |> assign(:q, q)
      |> assign(:profiles, profiles)
+     |> assign(:waitlist_source, if(params["from"] == "food", do: "food_page", else: "directory"))
+     |> maybe_init_waitlist(profiles, city)
      |> assign_seo(city, q, profiles)}
   end
 
@@ -40,6 +60,96 @@ defmodule MehungryWeb.PublicNutritionistLive.Index do
     to = if query == [], do: ~p"/nutritionists", else: ~p"/nutritionists?#{query}"
     {:noreply, push_patch(socket, to: to)}
   end
+
+  def handle_event("waitlist_validate", %{"entry" => params}, socket) do
+    form =
+      params
+      |> NutritionistWaitlist.change_entry()
+      |> Map.put(:action, :validate)
+      |> to_form(as: :entry)
+
+    {:noreply, assign(socket, :waitlist_form, form)}
+  end
+
+  def handle_event("waitlist_submit", %{"entry" => params} = payload, socket) do
+    with :ok <- rate_limit(socket),
+         :ok <- Turnstile.verify(payload["cf-turnstile-response"], socket.assigns.client_ip) do
+      join_waitlist(socket, params)
+    else
+      {:error, :rate_limited} ->
+        {:noreply,
+         put_flash(socket, :error, gettext("Too many requests. Please try again later."))}
+
+      {:error, _captcha} ->
+        {:noreply,
+         put_flash(socket, :error, gettext("Captcha verification failed. Please try again."))}
+    end
+  end
+
+  defp join_waitlist(socket, params) do
+    attrs =
+      Map.merge(params, %{
+        "locale" => if(socket.assigns[:locale] == "el", do: "el", else: "en"),
+        "source" => socket.assigns.waitlist_source
+      })
+
+    case NutritionistWaitlist.join(attrs) do
+      {:ok, entry} ->
+        Accounts.deliver_nutritionist_waitlist_confirmation(
+          entry.email,
+          entry.locale,
+          MehungryWeb.Endpoint.url() <>
+            "/nutritionist-waitlist/remove/" <> entry.unsubscribe_token
+        )
+
+        {:noreply, assign(socket, :waitlist_submitted, true)}
+
+      {:error, changeset} ->
+        {:noreply, assign(socket, :waitlist_form, to_form(changeset, as: :entry))}
+    end
+  end
+
+  defp rate_limit(socket) do
+    key = "nutritionist_waitlist:" <> (socket.assigns.client_ip || "unknown")
+    Mehungry.RateLimit.hit(key, @waitlist_limit, @waitlist_window)
+  end
+
+  # Only build the form when it will show, and don't clobber what the visitor
+  # has typed when a filter patch re-runs handle_params.
+  defp maybe_init_waitlist(socket, [], city) do
+    case socket.assigns.waitlist_form do
+      nil ->
+        form = NutritionistWaitlist.change_entry(%{"city" => city}) |> to_form(as: :entry)
+        assign(socket, :waitlist_form, form)
+
+      _ ->
+        socket
+    end
+  end
+
+  defp maybe_init_waitlist(socket, _profiles, _city), do: socket
+
+  # Behind Fly's proxy the socket peer is the proxy, so prefer the first hop of
+  # x-forwarded-for (same rule as MehungryWeb.Presence). connect_info is only
+  # readable during mount and only on the connected render.
+  defp client_ip(socket) do
+    if connected?(socket) do
+      x_headers = get_connect_info(socket, :x_headers) || []
+
+      forwarded =
+        case List.keyfind(x_headers, "x-forwarded-for", 0) do
+          {_, value} -> value |> String.split(",") |> List.first() |> String.trim()
+          _ -> nil
+        end
+
+      forwarded || peer_ip(get_connect_info(socket, :peer_data))
+    end
+  end
+
+  defp peer_ip(%{address: address}) when is_tuple(address),
+    do: address |> :inet.ntoa() |> to_string()
+
+  defp peer_ip(_), do: nil
 
   defp blank_to_nil(nil), do: nil
   defp blank_to_nil(""), do: nil
@@ -99,9 +209,15 @@ defmodule MehungryWeb.PublicNutritionistLive.Index do
 
       <.nutritionist_recruit_cta current_user={assigns[:current_user]} variant={:banner} />
 
-      <form phx-change="filter" phx-submit="filter" class="flex flex-wrap gap-3 mb-8">
+      <form
+        id="nutritionist-filter-form"
+        phx-change="filter"
+        phx-submit="filter"
+        class="flex flex-wrap gap-3 mb-8"
+      >
         <select
           name="city"
+          aria-label={gettext("City")}
           class="border border-ink-panel2 rounded-lg px-3 py-2 text-sm bg-ink-panel text-parchment focus:outline-none focus:border-paprika"
         >
           <option value="">All cities</option>
@@ -111,13 +227,21 @@ defmodule MehungryWeb.PublicNutritionistLive.Index do
           type="text"
           name="q"
           value={@q}
+          aria-label={gettext("Search name or specialization")}
           placeholder="Search name or specialization"
           class="flex-1 min-w-[12rem] border border-ink-panel2 rounded-lg px-3 py-2 text-sm bg-ink-panel text-parchment placeholder-parchment-dim focus:outline-none focus:border-paprika"
         />
       </form>
 
       <%= if @profiles == [] do %>
-        <p class="text-parchment-dim">No nutritionists found. Try a different city or search.</p>
+        <WaitlistForm.waitlist
+          form={@waitlist_form}
+          submitted={@waitlist_submitted}
+          city={@city}
+          filtered={not is_nil(@city) or not is_nil(@q)}
+          locale={@locale}
+          turnstile_site_key={@turnstile_site_key}
+        />
       <% else %>
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
           <.nutritionist_card :for={p <- @profiles} profile={p} variant={:directory_link} />

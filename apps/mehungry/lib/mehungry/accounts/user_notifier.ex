@@ -453,6 +453,66 @@ defmodule Mehungry.Accounts.UserNotifier do
     deliver(recipient, "Thanks for signing up for Mehungry", text, html)
   end
 
+  @doc """
+  Confirmation for someone who joined the nutritionist waitlist (the empty
+  `/nutritionists` directory form): what we stored, why, how long, and the
+  one-click removal link (`remove_url`). Localized EN/EL by `locale`.
+  """
+  def deliver_nutritionist_waitlist_confirmation(recipient, locale, remove_url) do
+    l = if locale == "el", do: "el", else: "en"
+
+    remove_link =
+      "<a href=\"#{remove_url}\" style=\"color:#E8622C;text-decoration:underline;\">" <>
+        tr(l, "Remove my request", "Διαγραφή του αιτήματός μου") <> "</a>"
+
+    body =
+      tr(
+        l,
+        "Thanks for telling us what you need. We're onboarding nutritionists across Greece, " <>
+          "and we'll email you to introduce one as soon as someone who fits your request " <>
+          "joins M3Hungry. We only use your answers to match you, never for marketing, " <>
+          "and we delete them after 12 months.",
+        "Ευχαριστούμε που μας είπατε τι χρειάζεστε. Εντάσσουμε διατροφολόγους σε όλη την " <>
+          "Ελλάδα και θα σας γράψουμε για να σας συστήσουμε κάποιον μόλις εγγραφεί στο " <>
+          "M3Hungry κάποιος που ταιριάζει στο αίτημά σας. Χρησιμοποιούμε τις απαντήσεις σας " <>
+          "μόνο για την αντιστοίχιση, ποτέ για προώθηση, και τις διαγράφουμε μετά από 12 μήνες."
+      )
+
+    footer_note =
+      tr(l, "Changed your mind? ", "Αλλάξατε γνώμη; ") <> remove_link <> "."
+
+    html =
+      html_layout(
+        tr(l, "You're on the list", "Είστε στη λίστα"),
+        tr(l, "We'll introduce you to a nutritionist", "Θα σας συστήσουμε σε διατροφολόγο"),
+        tr(l, "Hi there,", "Γεια σας,"),
+        body,
+        tr(l, "Explore foods meanwhile", "Εξερευνήστε τα τρόφιμα"),
+        "https://www.m3hungry.com/#{l}/foods",
+        footer_note,
+        l
+      )
+
+    text = """
+    #{tr(l, "Hi there,", "Γεια σας,")}
+
+    #{body}
+
+    #{tr(l, "Remove your request anytime:", "Διαγράψτε το αίτημά σας οποτεδήποτε:")} #{remove_url}
+    """
+
+    deliver(
+      recipient,
+      tr(
+        l,
+        "You're on the M3Hungry nutritionist list",
+        "Είστε στη λίστα διατροφολόγων του M3Hungry"
+      ),
+      text,
+      html
+    )
+  end
+
   # The Google Play listing, tagged with the email it was sent in.
   defp android_app_url(placement, locale \\ "en"),
     do: Mehungry.AppLinks.android_url("email", placement, locale)
@@ -470,7 +530,12 @@ defmodule Mehungry.Accounts.UserNotifier do
   `professional_name` personalises the copy; `personal_message` is the optional
   note the nutritionist typed, shown as a quoted intro.
   """
-  def deliver_client_onboarding_invite(recipient, professional_name, claim_url, personal_message \\ nil) do
+  def deliver_client_onboarding_invite(
+        recipient,
+        professional_name,
+        claim_url,
+        personal_message \\ nil
+      ) do
     note = personal_message |> to_string() |> String.trim()
 
     intro_fragment =
@@ -657,7 +722,8 @@ defmodule Mehungry.Accounts.UserNotifier do
     ics =
       Mehungry.Professionals.ICS.build(appointment,
         attendee_email: client.email,
-        summary: tr(locale, "Consultation with #{professional_name}", "Συνεδρία με #{professional_name}")
+        summary:
+          tr(locale, "Consultation with #{professional_name}", "Συνεδρία με #{professional_name}")
       )
 
     {cta_label, cta_target} =
@@ -704,7 +770,11 @@ defmodule Mehungry.Accounts.UserNotifier do
     html =
       html_layout(
         tr(locale, "Your appointment is confirmed", "Το ραντεβού σας επιβεβαιώθηκε"),
-        tr(locale, "#{professional_name} accepted your request", "Ο/Η #{professional_name} αποδέχτηκε το αίτημά σας"),
+        tr(
+          locale,
+          "#{professional_name} accepted your request",
+          "Ο/Η #{professional_name} αποδέχτηκε το αίτημά σας"
+        ),
         tr(locale, "Hi #{client.email},", "Γεια σας #{client.email},"),
         tr(
           locale,
@@ -717,7 +787,8 @@ defmodule Mehungry.Accounts.UserNotifier do
           "Το ραντεβού σας με τον/την <strong>#{professional_name}</strong> επιβεβαιώθηκε για " <>
             "<strong>#{when_str}</strong>." <>
             if(meeting && meeting != "",
-              do: " Ο σύνδεσμος της κλήσης βίντεο περιλαμβάνεται παρακάτω και στην επισυναπτόμενη πρόσκληση ημερολογίου.",
+              do:
+                " Ο σύνδεσμος της κλήσης βίντεο περιλαμβάνεται παρακάτω και στην επισυναπτόμενη πρόσκληση ημερολογίου.",
               else: " Μια πρόσκληση ημερολογίου επισυνάπτεται σε αυτό το email."
             )
         ),
@@ -735,7 +806,11 @@ defmodule Mehungry.Accounts.UserNotifier do
 
     deliver_with_ics(
       client.email,
-      tr(locale, "Your Mehungry appointment is confirmed", "Το ραντεβού σας στο Mehungry επιβεβαιώθηκε"),
+      tr(
+        locale,
+        "Your Mehungry appointment is confirmed",
+        "Το ραντεβού σας στο Mehungry επιβεβαιώθηκε"
+      ),
       text,
       html,
       ics
@@ -778,13 +853,21 @@ defmodule Mehungry.Accounts.UserNotifier do
         ),
         tr(locale, "Pick another time", "Επιλέξτε άλλη ώρα"),
         cta_url,
-        tr(locale, "No charge was made for this request.", "Δεν έγινε καμία χρέωση για αυτό το αίτημα."),
+        tr(
+          locale,
+          "No charge was made for this request.",
+          "Δεν έγινε καμία χρέωση για αυτό το αίτημα."
+        ),
         locale
       )
 
     deliver(
       client.email,
-      tr(locale, "Update on your Mehungry appointment", "Ενημέρωση για το ραντεβού σας στο Mehungry"),
+      tr(
+        locale,
+        "Update on your Mehungry appointment",
+        "Ενημέρωση για το ραντεβού σας στο Mehungry"
+      ),
       text,
       html
     )
@@ -842,7 +925,11 @@ defmodule Mehungry.Accounts.UserNotifier do
 
     deliver(
       prof.email,
-      tr(locale, "An appointment was cancelled on Mehungry", "Ένα ραντεβού ακυρώθηκε στο Mehungry"),
+      tr(
+        locale,
+        "An appointment was cancelled on Mehungry",
+        "Ένα ραντεβού ακυρώθηκε στο Mehungry"
+      ),
       text,
       html
     )
@@ -852,7 +939,12 @@ defmodule Mehungry.Accounts.UserNotifier do
   Notify the client that the nutritionist cancelled — the client is **fully
   refunded**. `appointment` must have `:professional` and `:client` preloaded.
   """
-  def deliver_appointment_cancelled_by_professional(appointment, professional_name, cta_url, locale \\ "en") do
+  def deliver_appointment_cancelled_by_professional(
+        appointment,
+        professional_name,
+        cta_url,
+        locale \\ "en"
+      ) do
     client = appointment.client
     when_str = format_dt(appointment.scheduled_at, appt_tz(appointment), locale)
 
@@ -876,7 +968,11 @@ defmodule Mehungry.Accounts.UserNotifier do
     html =
       html_layout(
         tr(locale, "Your appointment was cancelled", "Το ραντεβού σας ακυρώθηκε"),
-        tr(locale, "#{professional_name} had to cancel", "Ο/Η #{professional_name} χρειάστηκε να ακυρώσει"),
+        tr(
+          locale,
+          "#{professional_name} had to cancel",
+          "Ο/Η #{professional_name} χρειάστηκε να ακυρώσει"
+        ),
         tr(locale, "Hi #{client.email},", "Γεια σας #{client.email},"),
         tr(
           locale,
@@ -897,7 +993,11 @@ defmodule Mehungry.Accounts.UserNotifier do
 
     deliver(
       client.email,
-      tr(locale, "Your Mehungry appointment was cancelled", "Το ραντεβού σας στο Mehungry ακυρώθηκε"),
+      tr(
+        locale,
+        "Your Mehungry appointment was cancelled",
+        "Το ραντεβού σας στο Mehungry ακυρώθηκε"
+      ),
       text,
       html
     )

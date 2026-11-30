@@ -66,6 +66,7 @@ Both live in the public, localized `:maybe` live_session:
 - `/nutritionists` → `PublicNutritionistLive.Index` — lists published profiles; filters by
   **city** and free text. Filtered titles ("Nutritionists in Rethymno") target local intent.
   Emits `ItemList` JSON-LD.
+- **Empty results → waitlist.** When the directory (or a city/search filter) has nobody to show, the page renders the nutritionist waitlist form (`#find-help`) instead of "No nutritionists found" — see `docs/features/nutritionist_waitlist.md`.
 - `/nutritionists/:slug` → `PublicNutritionistLive.Show` — full profile + booking sidebar.
   Emits **`LocalBusiness` + `Person` JSON-LD** (address/`areaServed` = city, telephone,
   specialty) for local ranking ("nutritionist Rethymno").

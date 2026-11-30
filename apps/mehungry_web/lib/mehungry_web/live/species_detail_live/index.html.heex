@@ -531,10 +531,28 @@
       <% end %>
     </section>
 
+    <%!-- Diet-watcher on-ramp: content → a nutritionist. Deliberately general
+          (no condition named) — condition-specific advice stays off public pages.
+          Lands on the directory's waitlist form while it has nobody to list. --%>
+    <a
+      id="find-nutritionist-cta"
+      href={"/#{assigns[:current_language] || "en"}/nutritionists?from=food#find-help"}
+      class="mt-12 flex flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-4 rounded-2xl border border-basil/30 bg-gradient-to-r from-basil/10 to-transparent hover:border-basil/60 transition-colors"
+    >
+      <span class="h-2.5 w-2.5 rounded-full bg-basil shadow-[0_0_0_4px_rgba(69,196,174,0.18)] shrink-0"></span>
+      <span class="text-sm text-parchment">
+        {gettext("Watching your diet for a health reason?")}
+      </span>
+      <span class="ml-auto inline-flex items-center gap-1 text-sm font-semibold text-basil-soft whitespace-nowrap">
+        {gettext("Tell us what you need, we'll match you with a nutritionist")}
+        <.icon name="hero-arrow-right" class="h-4 w-4" />
+      </span>
+    </a>
+
     <.nutritionist_recruit_cta
       current_user={assigns[:current_user]}
       variant={:inline}
-      class="mt-12"
+      class="mt-4"
     />
   </div>
 </div>
