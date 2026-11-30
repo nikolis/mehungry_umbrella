@@ -653,6 +653,12 @@ thousands of facts; the rest is reached through `…/research?q=`):
   disclosure. `mechanistic_count` is the size of that pile before the cap of 10.
 - When `relevant` is empty but `mechanistic` is not, the corroborated evidence is
   preclinical only — show `mechanistic` with a note saying so.
+- Both lists also exclude facts the server's AI relevance pass judged off-topic for a
+  diet/health reader (plant genetics, ecology, veterinary findings…;
+  `FactMining.Relevance`, since 2026-11-30). Those stay reachable via `…/research?q=`.
+- A fact's `study_design` is **`null`** when that pass judged the paper's design misleading
+  for this specific claim (e.g. a background sentence from an RCT's introduction) — render
+  no design chip then. Same value the web page shows (`FactMining.display_study_design/1`).
 
 Each fact: distilled `text`, PMID (`https://pubmed.ncbi.nlm.nih.gov/<pmid>`), the
 verification `label` (`verified` / `contradicted` / `unverified_quality` /

@@ -218,6 +218,40 @@ wipe-then-replace). Two complementary layers, symmetric across species + conditi
   tracking row is deleted (no orphan `pending` row) and `:already_running` is returned. The dormant
   bulk `mine_all_*/0` keeps `enqueue_batch/2` + `insert_all` unchanged.
 
+## Research relevance pass — the food-page filter (2026-11-30)
+
+The miner keeps **every** grounded fact a paper asserts and stamps each with the
+*paper's* study design. On the public `/foods/:slug` page that surfaced plant genetics
+("subdioecy in *Sagittaria latifolia*"), environmental chemistry (triclosan in wetland
+plants) and veterinary findings as "Research findings", and tagged background sentences
+from trial papers "RCT" (a kale nutrient description) or plant work "Cohort study".
+The miner's own `lay_tier` hint can't fix this: it asks "is this about the subject?" —
+those facts *are* about arrowhead — and it is NULL on every fact mined before the miner
+exposed it (all of prod at the time). The miner has since also gained PubMed-pubtype
+design capping (`_design.py`), which only takes effect on a re-mine.
+
+`Mehungry.FactMining.Relevance` adds our own per-fact judgement, by Claude Haiku
+(`AI.FactRelevanceClassifier`, `:fact_relevance_classifier` seam, 40 facts per call):
+
+| Column on `species_mined_facts` | Meaning | Effect |
+|---|---|---|
+| `diet_relevant` | About the food as people eat it (nutrients/compounds, processing, human health effects incl. well-grounded lab/animal findings, bioavailability, allergy, food safety of the edible part)? | `false` → excluded from `curated_facts_for_species/2` + `top_facts_for_species/2` (web page **and** `/api/v1/species`); still findable via search |
+| `design_supported` | Does the paper's study design honestly describe this claim? | `false` → `display_study_design/1` returns nil → no design chip (web + API), and the fact is bucketed as "unclassified" not "RCT/cohort" |
+| `relevance_classified_at` | Attempted | Stamped on every attempted fact, so a run always ends |
+
+- **Eligible** = `verified` and not miner-`hide` (the only facts the curated set can show).
+- **NULL = unclassified = shown as before**, so a page is never emptier than before the pass.
+- **Triggers:** the admin **"Classify N unclassified"** card on `/professional/compound-pipeline`
+  (tracked `fact_relevance_runs` row, live progress, Oban-UI-connected pattern), and
+  automatically after every `mine_species/2` (the wipe-insert leaves new facts unclassified →
+  `Relevance.enqueue_for_species/1`, an untracked species-scoped job).
+- **Worker:** `ObanWorkers.FactRelevanceWorker` on `:ai_agents`, self-re-enqueueing 40-fact
+  batches (`run_id` mode = all species, `species_id` mode = one).
+- **Cost:** one Haiku call per 40 facts (≈2k input / ≈0.5k output tokens) — a full prod
+  catch-up is on the order of a few dollars.
+- Condition facts (nutritionist research) are **not** classified — that surface is
+  condition-scoped already and read by professionals.
+
 ## Condition mining — the admin trigger on `/professional/health`
 
 The condition branch mirrors the species path exactly, from a different admin surface. The **"Mine
@@ -334,6 +368,8 @@ resolves to). See `docs/features/professionals/research_search.md`.
 | `FactMining.SpeciesFactMiningRuns` / `ConditionFactMiningRuns` | `fact_mining/…_fact_mining_runs.ex` | `mine_species/2` · `mine_condition/2` single-entity enqueue (query → row + job args) via `enqueue_one/2` (one `Oban.insert/1` with the uniqueness backstop) + progress + PubSub + cancel; `active_mine_for_{species,condition}/1` pre-check → `{:error, {:already_running, id}}` on a duplicate trigger; dormant `mine_all_*/0` bulk fan-out shares the private `enqueue_batch/2`. |
 | `Mehungry.ObanWorkers.{Species,Condition}FactMiningWorker` | `oban_workers/…` | One job == one entity (`:fact_mining`), `unique` keyed on the entity id across non-terminal states (one in-flight mine per entity); forwards `args["query"]` to `mine_*/2`; snoozes on a miner 429 (`{:rate_limited, s}`), reverting its row to `pending` (also on a non-final error retry) so a yielded slot doesn't leave the row stuck `processing`. |
 | `FactMining.QueueLeader` | `fact_mining/queue_leader.ex` | Per-node poller: resumes `:fact_mining` only on the Oban leader (paused elsewhere) → one miner call at a time cluster-wide. |
+| `FactMining.Relevance` / `FactRelevanceRun` | `fact_mining/relevance.ex`, `fact_mining/schemas/fact_relevance_run.ex` | AI relevance pass over species facts (pending/coverage, `apply_verdicts/2`, tracked runs, `enqueue_for_species/1` post-mine) — see "Research relevance pass". |
+| `AI.FactRelevanceClassifier` · `ObanWorkers.FactRelevanceWorker` | `ai/fact_relevance_classifier.ex`, `oban_workers/fact_relevance_worker.ex` | Haiku `relevant`/`design_ok` verdicts per fact · 40-fact self-re-enqueueing batches on `:ai_agents`. |
 | `MehungryWeb.ProfessionalLive.FactMiningPipeline` | `…/professional_live/fact_mining_pipeline.ex` | Admin "Mine one species" form (searchable `SelectComponent` picker annotated with each species' mined-fact state + editable prompt) + live progress (counts incl. neutral `cancelled`). |
 | `MehungryWeb.ProfessionalLive.HealthConditions` | `…/professional_live/health_conditions.ex` | Admin Conditions list; per-condition "Mine facts" button → prompt modal (`open_mine_modal` → `mine_condition/2`) + live card state. |
 

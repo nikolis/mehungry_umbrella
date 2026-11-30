@@ -18,7 +18,7 @@ defmodule MehungryWeb.ProfessionalLive.FactMiningPipeline do
 
   alias Mehungry.Food
   alias Mehungry.FactMining
-  alias Mehungry.FactMining.Settings
+  alias Mehungry.FactMining.{Relevance, Settings}
   alias Mehungry.FactMining.SpeciesFactMiningRuns, as: Runs
 
   @flush_ms 400
@@ -27,6 +27,7 @@ defmodule MehungryWeb.ProfessionalLive.FactMiningPipeline do
   def mount(_params, _session, socket) do
     if connected?(socket) do
       Phoenix.PubSub.subscribe(Mehungry.PubSub, Runs.topic())
+      Phoenix.PubSub.subscribe(Mehungry.PubSub, Relevance.topic())
     end
 
     batch_id = Runs.latest_batch_id()
@@ -51,6 +52,8 @@ defmodule MehungryWeb.ProfessionalLive.FactMiningPipeline do
       |> assign(:processing_ids, MapSet.new())
       |> assign(:flush_scheduled?, false)
       |> assign_settings_form()
+      |> assign(:relevance_run, Relevance.latest_run())
+      |> assign(:relevance_coverage, Relevance.coverage())
       |> stream(:rows, Runs.list_batch_rows(batch_id))
 
     socket =
@@ -111,6 +114,19 @@ defmodule MehungryWeb.ProfessionalLive.FactMiningPipeline do
   end
 
   @impl true
+  def handle_event("classify_relevance", _params, socket) do
+    case Relevance.enqueue_classification() do
+      {:ok, run} ->
+        {:noreply, assign(socket, :relevance_run, run)}
+
+      {:error, :already_running} ->
+        {:noreply, put_flash(socket, :info, "A relevance run is already in progress.")}
+
+      {:error, :nothing_pending} ->
+        {:noreply, put_flash(socket, :info, "Every eligible fact is already classified.")}
+    end
+  end
+
   def handle_event("cancel", _params, socket) do
     Runs.cancel_batch(socket.assigns.batch_id)
     {:noreply, reload_batch(socket, socket.assigns.batch_id)}
@@ -211,6 +227,13 @@ defmodule MehungryWeb.ProfessionalLive.FactMiningPipeline do
     end
   end
 
+  def handle_info({:fact_relevance_run, run}, socket) do
+    {:noreply,
+     socket
+     |> assign(:relevance_run, run)
+     |> assign(:relevance_coverage, Relevance.coverage())}
+  end
+
   def handle_info({:fact_mining_processing, batch_id, species_id}, socket) do
     if batch_id == socket.assigns.batch_id do
       {:noreply, socket |> buffer_processing(species_id) |> maybe_schedule_flush()}
@@ -295,9 +318,14 @@ defmodule MehungryWeb.ProfessionalLive.FactMiningPipeline do
       count = Map.get(fact_counts, s.id, 0)
 
       cond do
-        count > 0 -> Map.put(acc, Integer.to_string(s.id), %{subtitle: fact_subtitle(count)})
-        MapSet.member?(mined, s.id) -> Map.put(acc, Integer.to_string(s.id), %{subtitle: "mined · 0 facts"})
-        true -> acc
+        count > 0 ->
+          Map.put(acc, Integer.to_string(s.id), %{subtitle: fact_subtitle(count)})
+
+        MapSet.member?(mined, s.id) ->
+          Map.put(acc, Integer.to_string(s.id), %{subtitle: "mined · 0 facts"})
+
+        true ->
+          acc
       end
     end)
   end
@@ -306,6 +334,12 @@ defmodule MehungryWeb.ProfessionalLive.FactMiningPipeline do
   defp fact_subtitle(n), do: "#{n} facts"
 
   # ── View helpers (used by the template) ──────────────────────────────────────
+
+  @doc false
+  def progress_pct(%{total: total, processed: processed}) when total > 0,
+    do: min(100, round(processed * 100 / total))
+
+  def progress_pct(_run), do: 0
 
   @doc false
   def in_flight?(counts), do: counts.pending + counts.processing > 0

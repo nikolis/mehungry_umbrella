@@ -199,7 +199,8 @@ defmodule MehungryWeb.Api.V1.FoodJSON do
       reason: presence(fact.reason),
       certainty: fact.certainty,
       claim_type: fact.claim_type,
-      study_design: fact.study_design,
+      # nil when the relevance pass judged the paper's design misleading for this claim.
+      study_design: Mehungry.FactMining.display_study_design(fact),
       source: fact.source,
       pmid: fact.pmid,
       license: fact.license,

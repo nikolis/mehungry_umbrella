@@ -80,6 +80,9 @@ config :mehungry, :meal_role_classifier, Mehungry.AI.RecipeMealRoleClassifierStu
 # Recipe prep/cook time estimator is stubbed in tests — no AI/API calls
 config :mehungry, :recipe_time_estimator, Mehungry.AI.RecipeTimeEstimatorStub
 
+# Mined-fact relevance classifier is stubbed in tests — no AI/API calls
+config :mehungry, :fact_relevance_classifier, Mehungry.AI.FactRelevanceClassifierStub
+
 # S3 seed-file fetcher is stubbed in tests — no S3/network calls
 config :mehungry, :seed_file_fetcher, Mehungry.FoodData.Usda.SeedFileFetcherStub
 

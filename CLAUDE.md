@@ -201,7 +201,7 @@ Stripe events are handled via `POST /webhooks/stripe` → `StripeWebhookControll
 
 ```
 default:             5 concurrent  — ingredient translation, recipe publishing
-ai_agents:           1 concurrent  — recipe generation, translation, image generation, nutritionist agent, meal-role classification + recipe time estimation sweeps
+ai_agents:           1 concurrent  — recipe generation, translation, image generation, nutritionist agent, meal-role classification + recipe time estimation + mined-fact relevance (`FactRelevanceWorker`) sweeps
 ai_interactive:      1 concurrent  — user-facing AI a person is waiting on: every own-plan run of UserMealPlanAgent (MehungryWeb.Api.MealPlanWorker) — web calendar, blueprint plans, and the mobile "Plan with AI" job. Its own slot so it never queues behind batch work on :ai_agents; killed after 8 min (timeout/1), and an orphaned `generating` tracking row is failed on the next poll (MealPlanJobs.fail_if_stale/1)
 mailers:             3 concurrent  — appointment emails/ICS (AppointmentMailerWorker), Google Calendar push sync (AppointmentCalendarSyncWorker), Expo push (PushNotificationWorker)
 imports:             1 concurrent  — condition-seeded literature crawl; **dormant**: extractor bulk research ingestion (ResearchIngestionWorker), species crawl, PubTator

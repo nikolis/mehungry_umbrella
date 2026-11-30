@@ -140,6 +140,10 @@ defmodule Mehungry.FactMining do
           if rows != [], do: Repo.insert_all(SpeciesMinedFact, rows)
         end)
 
+        # The wipe-insert leaves the new facts unclassified — queue the AI
+        # relevance pass so off-topic ones drop out of the food page on their own.
+        __MODULE__.Relevance.enqueue_for_species(species.id)
+
         {:ok, counts}
 
       {:error, reason} ->
@@ -377,6 +381,7 @@ defmodule Mehungry.FactMining do
       |> where([f], f.foundemental_species_id == ^species_id)
       |> where([f], f.label == "verified")
       |> where([f], is_nil(f.lay_tier) or f.lay_tier != "hide")
+      |> diet_relevant_only()
 
     base
     |> top_order(term)
@@ -415,14 +420,15 @@ defmodule Mehungry.FactMining do
       |> where([f], f.foundemental_species_id == ^species_id)
       |> where([f], f.label == "verified")
       |> where([f], is_nil(f.lay_tier) or f.lay_tier != "hide")
+      |> diet_relevant_only()
       |> top_order(term)
       |> limit(^@curated_pool_limit)
       |> Repo.all()
 
     {mechanistic, relevant} =
       pool
-      |> Enum.sort_by(&ResearchType.order(ResearchType.bucket(&1.study_design)))
-      |> Enum.split_with(&(ResearchType.bucket(&1.study_design) == :preclinical_other))
+      |> Enum.sort_by(&ResearchType.order(ResearchType.bucket(display_study_design(&1))))
+      |> Enum.split_with(&(ResearchType.bucket(display_study_design(&1)) == :preclinical_other))
 
     %{
       relevant: Enum.take(relevant, limit),
@@ -430,6 +436,24 @@ defmodule Mehungry.FactMining do
       mechanistic_count: length(mechanistic)
     }
   end
+
+  # Facts the AI relevance pass (`FactMining.Relevance`) judged off-topic for a
+  # diet/health reader (plant genetics, ecology, veterinary…) never reach the
+  # curated set. NULL = not yet classified → kept, so a page is never emptier than
+  # before the pass ran. Search (`search_facts_for_species/3`) still finds them.
+  defp diet_relevant_only(query) do
+    where(query, [f], is_nil(f.diet_relevant) or f.diet_relevant == true)
+  end
+
+  @doc """
+  The study design to *display* for a mined fact: its `study_design`, or `nil`
+  when the relevance pass judged that design misleading for this claim (e.g. a
+  background sentence from an RCT's introduction, or plant work tagged "cohort").
+  The web page and `/api/v1/species` both read this, so they can't drift.
+  """
+  def display_study_design(%{design_supported: false}), do: nil
+  def display_study_design(%{study_design: design}), do: design
+  def display_study_design(_), do: nil
 
   # Postgres sorts booleans false < true, so `desc:` on a boolean expression puts
   # the matches (lead tier / name mention) first; NULL clarity coalesces to 0 (last).

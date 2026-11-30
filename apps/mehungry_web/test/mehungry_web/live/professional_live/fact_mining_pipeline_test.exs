@@ -134,4 +134,26 @@ defmodule MehungryWeb.ProfessionalLive.FactMiningPipelineTest do
     conn = log_in_user(build_conn(), plain)
     assert {:error, {:redirect, _}} = live(conn, ~p"/professional/compound-pipeline")
   end
+
+  describe "research relevance card" do
+    test "shows coverage and starts a run over unclassified facts", %{conn: conn, species: species} do
+      %Mehungry.FactMining.SpeciesMinedFact{}
+      |> Mehungry.FactMining.SpeciesMinedFact.changeset(%{
+        foundemental_species_id: species.id,
+        fact_id: "f1",
+        text: "Acerola is rich in vitamin C.",
+        label: "verified",
+        certainty: "high"
+      })
+      |> Mehungry.Repo.insert!()
+
+      {:ok, view, html} = live(conn, ~p"/professional/compound-pipeline")
+      assert html =~ "Research relevance (food pages)"
+      assert html =~ "Classify 1 unclassified"
+
+      html = view |> element("#fact-relevance button", "Classify") |> render_click()
+      assert html =~ "0 / 1 facts"
+      assert Mehungry.FactMining.Relevance.running?(Mehungry.FactMining.Relevance.latest_run())
+    end
+  end
 end

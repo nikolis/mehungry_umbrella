@@ -685,6 +685,11 @@ pipeline; the broader jQuery/select2 bundle split (needs interactive-widget QA).
   endpoint with `srcset`/`sizes` (`MehungryWeb.ImageUrls`, see
   `docs/implementation/infrastructure/object_storage.md`); the recipe and meal-plan heroes get
   `fetchpriority="high"`, thumbnails `loading="lazy"`. Re-measure with PageSpeed after deploy.
+- **Off-topic "Research findings" (YMYL credibility):** food pages led with plant genetics,
+  environmental chemistry and veterinary findings, and labelled background sentences "RCT".
+  An AI relevance pass (`FactMining.Relevance`, see `docs/implementation/fact_mining.md`) now
+  hides off-topic facts from the curated list and drops misleading study-design chips. Run
+  "Classify N unclassified" on `/professional/compound-pipeline` once after deploy.
 
 ---
 

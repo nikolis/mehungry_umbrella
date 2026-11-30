@@ -518,7 +518,7 @@ defmodule MehungryWeb.SpeciesDetailLive.Index do
     assigns =
       assign(assigns,
         group: verdict_group(assigns.fact.label),
-        design: study_design_label(assigns.fact.study_design)
+        design: study_design_label(Mehungry.FactMining.display_study_design(assigns.fact))
       )
 
     ~H"""
@@ -540,7 +540,7 @@ defmodule MehungryWeb.SpeciesDetailLive.Index do
             :if={@design}
             class={[
               "inline-flex items-center rounded px-1.5 py-0.5 font-medium",
-              if(rct?(@fact.study_design),
+              if(rct?(Mehungry.FactMining.display_study_design(@fact)),
                 do: "bg-basil/10 text-basil-soft",
                 else: "bg-ink-panel2 text-parchment-dim"
               )

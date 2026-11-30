@@ -56,6 +56,14 @@ defmodule Mehungry.FactMining.SpeciesMinedFact do
     field :lay_clarity, :float
     field :lay_flags, {:array, :string}
 
+    # Our own AI relevance pass (`Mehungry.FactMining.Relevance`), not the miner's:
+    # `diet_relevant` false → off-topic for a diet/health reader (hidden from the
+    # curated set); `design_supported` false → the paper's study design doesn't
+    # describe this claim (chip dropped). NULL on both = not yet classified.
+    field :diet_relevant, :boolean
+    field :design_supported, :boolean
+    field :relevance_classified_at, :utc_datetime
+
     belongs_to :species, FoundementalFoodSpecies, foreign_key: :foundemental_species_id
 
     timestamps()

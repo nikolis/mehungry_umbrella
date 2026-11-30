@@ -8,11 +8,12 @@
       </.link>
     </div>
     <p class="text-parchment-dim text-sm max-w-3xl">
-      Mine per-species biomedical facts from the external
-      <span class="font-medium">biomed-fact-miner</span>. Pick a species, edit the question
+      Mine per-species biomedical facts from the external <span class="font-medium">biomed-fact-miner</span>. Pick a species, edit the question
       sent to the miner (pre-filled with the default), and mine it — the returned
-      PMID-cited claims (verified / contradicted / unverified) <span class="font-medium">replace</span>
-      that species' stored facts. One Oban job on the <code class="text-parchment">:fact_mining</code>
+      PMID-cited claims (verified / contradicted / unverified)
+      <span class="font-medium">replace</span>
+      that species' stored facts. One Oban job on the
+      <code class="text-parchment">:fact_mining</code>
       queue — watch it finish live below.
     </p>
   </div>
@@ -47,7 +48,13 @@
     </div>
 
     <%!-- Mine one species (searchable picker, rows annotated with mined state) + editable prompt --%>
-    <.form for={@mine_form} id="mine-form" phx-change="mine_changed" phx-submit="mine_species" class="space-y-3">
+    <.form
+      for={@mine_form}
+      id="mine-form"
+      phx-change="mine_changed"
+      phx-submit="mine_species"
+      class="space-y-3"
+    >
       <div class="space-y-1">
         <label class="text-xs text-parchment-dim">Species</label>
         <.live_component
@@ -69,8 +76,7 @@
           class="w-full rounded-md border border-ink-panel2 bg-ink-panel2 text-parchment text-sm px-3 py-2 placeholder:text-parchment-dim"
         >{@mine_query}</textarea>
         <p class="text-xs text-parchment-dim">
-          Edit freely — leave blank to fall back to the default
-          <em>"tell me all the facts about {"{name}"} ({"{scientific_name}"})"</em>.
+          Edit freely — leave blank to fall back to the default <em>"tell me all the facts about {"{name}"} ({"{scientific_name}"})"</em>.
         </p>
       </div>
 
@@ -84,10 +90,12 @@
     </.form>
 
     <%!-- connection config: miner base URL + optional JWT/bearer token --%>
-    <details class="rounded-md border border-ink-panel2 bg-ink-panel2/40" open={@reachable == {:error, :probe_crashed} or match?({:error, _}, @reachable)}>
+    <details
+      class="rounded-md border border-ink-panel2 bg-ink-panel2/40"
+      open={@reachable == {:error, :probe_crashed} or match?({:error, _}, @reachable)}
+    >
       <summary class="cursor-pointer select-none px-3 py-2 text-sm text-parchment-dim hover:text-parchment">
-        Miner connection
-        <span class="text-parchment-dim/70">— {@settings.base_url}</span>
+        Miner connection <span class="text-parchment-dim/70">— {@settings.base_url}</span>
       </summary>
       <.form
         for={@settings_form}
@@ -109,8 +117,9 @@
           placeholder="sent as Authorization: Bearer …"
         />
         <p class="text-xs text-parchment-dim">
-          Saved to the database (overrides the <code>FACT_MINER_BASE_URL</code> /
-          <code>FACT_MINER_AUTH_TOKEN</code> env fallback). Leave the token blank for an
+          Saved to the database (overrides the <code>FACT_MINER_BASE_URL</code>
+          / <code>FACT_MINER_AUTH_TOKEN</code>
+          env fallback). Leave the token blank for an
           unauthenticated miner.
         </p>
         <button
@@ -124,6 +133,73 @@
   </section>
 
   <%!-- ── Per-species stream ───────────────────────────────────────────────────── --%>
+  <%!-- ── AI relevance pass (food-page filter) ─────────────────────────────── --%>
+  <section
+    id="fact-relevance"
+    class="rounded-lg border border-ink-panel2 bg-ink-panel p-4 space-y-3"
+  >
+    <div class="flex flex-wrap items-start justify-between gap-3">
+      <div class="space-y-1 max-w-3xl">
+        <h2 class="text-lg font-medium text-parchment">Research relevance (food pages)</h2>
+        <p class="text-parchment-dim text-sm">
+          Claude Haiku judges each corroborated fact: is it about this food as people eat it
+          (nutrition, health, food safety) — off-topic ones (plant genetics, ecology, veterinary…)
+          leave the food page's curated list — and does the paper's study design honestly fit
+          the claim (a misleading "RCT"/"Cohort study" chip is dropped). Newly mined species are
+          classified automatically; this button catches up everything unclassified.
+        </p>
+      </div>
+      <button
+        type="button"
+        phx-click="classify_relevance"
+        disabled={
+          @relevance_coverage.pending == 0 or
+            Mehungry.FactMining.Relevance.running?(@relevance_run)
+        }
+        class="rounded-md bg-basil text-ink px-4 py-1.5 text-sm font-medium hover:bg-basil/90 disabled:opacity-40 disabled:cursor-not-allowed"
+      >
+        Classify {@relevance_coverage.pending} unclassified
+      </button>
+    </div>
+
+    <dl class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
+      <div class="rounded-md bg-ink-panel2/50 p-2">
+        <dt class="text-parchment-dim text-xs">Eligible facts</dt>
+        <dd class="text-parchment font-medium">{@relevance_coverage.eligible}</dd>
+      </div>
+      <div class="rounded-md bg-ink-panel2/50 p-2">
+        <dt class="text-parchment-dim text-xs">Classified</dt>
+        <dd class="text-parchment font-medium">{@relevance_coverage.classified}</dd>
+      </div>
+      <div class="rounded-md bg-ink-panel2/50 p-2">
+        <dt class="text-parchment-dim text-xs">Off-topic (hidden)</dt>
+        <dd class="text-paprika font-medium">{@relevance_coverage.irrelevant}</dd>
+      </div>
+      <div class="rounded-md bg-ink-panel2/50 p-2">
+        <dt class="text-parchment-dim text-xs">Study label dropped</dt>
+        <dd class="text-parchment font-medium">{@relevance_coverage.design_unsupported}</dd>
+      </div>
+    </dl>
+
+    <div :if={@relevance_run} id="fact-relevance-run" class="space-y-1 text-sm">
+      <div class="flex items-center gap-2">
+        <span class={"rounded px-1.5 py-0.5 text-xs #{status_badge_class(@relevance_run.status)}"}>
+          {@relevance_run.status}
+        </span>
+        <span class="text-parchment-dim">
+          {@relevance_run.processed} / {@relevance_run.total} facts
+        </span>
+      </div>
+      <div class="h-1.5 rounded-full bg-ink-panel2 overflow-hidden">
+        <div
+          class="h-full bg-basil transition-all"
+          style={"width: #{progress_pct(@relevance_run)}%"}
+        />
+      </div>
+      <p :if={@relevance_run.error} class="text-paprika text-xs">{@relevance_run.error}</p>
+    </div>
+  </section>
+
   <section class="rounded-lg border border-ink-panel2 bg-ink-panel p-4 space-y-3">
     <header class="flex flex-wrap items-baseline gap-x-4 gap-y-2">
       <div class="flex items-baseline gap-2">
@@ -133,12 +209,18 @@
 
       <%!-- progress summary --%>
       <div class="flex flex-wrap items-baseline gap-4 text-sm ml-auto">
-        <span class="text-parchment-dim">Pending <span class="text-parchment font-medium">{@counts.pending}</span></span>
-        <span class="text-parchment-dim">Processing <span class="text-amber-300 font-medium">{@counts.processing}</span></span>
-        <span class="text-parchment-dim">Completed <span class="text-basil font-medium">{@counts.completed}</span></span>
-        <span class="text-parchment-dim">Failed <span class="text-paprika font-medium">{@counts.failed}</span></span>
-        <span class="text-parchment-dim">Cancelled <span class="text-parchment-dim font-medium">{@counts.cancelled}</span></span>
-        <span class="text-parchment-dim">Facts mined <span class="text-parchment font-medium">{@counts.facts_total}</span></span>
+        <span class="text-parchment-dim">Pending
+        <span class="text-parchment font-medium">{@counts.pending}</span></span>
+        <span class="text-parchment-dim">Processing
+        <span class="text-amber-300 font-medium">{@counts.processing}</span></span>
+        <span class="text-parchment-dim">Completed
+        <span class="text-basil font-medium">{@counts.completed}</span></span>
+        <span class="text-parchment-dim">Failed
+        <span class="text-paprika font-medium">{@counts.failed}</span></span>
+        <span class="text-parchment-dim">Cancelled
+        <span class="text-parchment-dim font-medium">{@counts.cancelled}</span></span>
+        <span class="text-parchment-dim">Facts mined
+        <span class="text-parchment font-medium">{@counts.facts_total}</span></span>
       </div>
     </header>
 
@@ -165,14 +247,19 @@
           <span :if={row.contradicted_count > 0} class="text-paprika ml-1">{row.contradicted_count} contradicted</span>
         </span>
 
-        <span :if={row.status == "failed" and row.error} class="text-xs text-paprika truncate max-w-[20rem]" title={row.error}>
+        <span
+          :if={row.status == "failed" and row.error}
+          class="text-xs text-paprika truncate max-w-[20rem]"
+          title={row.error}
+        >
           {row.error}
         </span>
       </div>
     </div>
 
     <p :if={@counts.total == 0} class="text-parchment-dim text-sm">
-      No mine yet — pick a species above and click <span class="font-medium">Mine species</span> to start.
+      No mine yet — pick a species above and click <span class="font-medium">Mine species</span>
+      to start.
     </p>
   </section>
 </div>
