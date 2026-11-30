@@ -244,7 +244,10 @@ defmodule MehungryWeb.MealPlanLive.Show do
                 calendar share flow). --%>
           <img
             :if={@plan.og_image_url}
-            src={@plan.og_image_url}
+            src={MehungryWeb.ImageUrls.resized(@plan.og_image_url, 720)}
+            srcset={MehungryWeb.ImageUrls.srcset(@plan.og_image_url, [480, 720, 1440])}
+            sizes="(min-width: 800px) 720px, 100vw"
+            fetchpriority="high"
             alt={@plan.title}
             class="w-full rounded-xl border border-ink-panel2 mb-5"
           />

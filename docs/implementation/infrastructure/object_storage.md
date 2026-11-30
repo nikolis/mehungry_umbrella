@@ -64,6 +64,25 @@ row's `url`. Idempotent; old public URLs may linger briefly in the CDN cache.
 > `FoodData.Usda.SeedFiles`) is a *separate* S3 concern — it browses the USDA
 > data bucket and is intentionally **not** part of this facade or the migration.
 
+## Resized images for display (`MehungryWeb.ImageUrls`)
+
+Photos are stored at their uploaded size (phone originals up to ~3000px, 0.2–3 MB) and
+are never resized on upload. For display, `MehungryWeb.ImageUrls.resized/2` and
+`srcset/2` rewrite our own public URLs
+(`…/storage/v1/object/public/<bucket>/<key>`) to Supabase's image-transformation
+endpoint (`…/storage/v1/render/image/public/<bucket>/<key>?width=W&resize=contain&quality=75`).
+`resize=contain` keeps the aspect ratio and never upscales (width alone defaults to
+`cover`, which **crops** to the original height — don't drop it). Browsers that send
+`Accept: image/webp` get WebP: e.g. 935 KB → 38 KB at 640px.
+
+- Only `https://*.supabase.co/storage/v1/object/public/…` URLs without a query are
+  rewritten; OAuth avatars, `/images/*`, signed/private URLs and remote origins pass through.
+- Used by the feed cards, recipe cards + recipe hero (`fetchpriority="high"`, the LCP
+  element), food pages + `/foods` gallery, meal-plan cards/hero, blueprint recipe lines.
+- Requires a paid Supabase plan (transformations). Billing is per distinct origin image
+  transformed per month beyond the included quota, not per request; variants are CDN-cached.
+- Kill switch: `config :mehungry_web, :image_transforms, false` → original URLs everywhere.
+
 ## Config / env
 
 ```

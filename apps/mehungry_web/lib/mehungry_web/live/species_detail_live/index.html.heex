@@ -13,7 +13,7 @@
     <div class="mb-8 flex items-start gap-4 sm:gap-5">
       <%= if @species.image_url && @species.image_url != "" do %>
         <img
-          src={@species.image_url}
+          src={MehungryWeb.ImageUrls.resized(@species.image_url, 192)}
           alt={@display_name}
           width="96"
           height="96"
@@ -475,8 +475,10 @@
                 <div class="w-16 h-16 rounded-lg overflow-hidden flex-shrink-0 bg-ink-panel2">
                   <%= if recipe.image_url do %>
                     <img
-                      src={recipe.image_url}
+                      src={MehungryWeb.ImageUrls.resized(recipe.image_url, 128)}
                       alt={recipe.title}
+                      loading="lazy"
+                      decoding="async"
                       class="w-full h-full object-cover"
                     />
                   <% else %>

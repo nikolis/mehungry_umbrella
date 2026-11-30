@@ -105,7 +105,9 @@ defmodule MehungryWeb.BlueprintComponents do
               photo in the week; falls back to the calendar icon when neither. --%>
         <img
           :if={@image_url}
-          src={@image_url}
+          src={MehungryWeb.ImageUrls.resized(@image_url, 640)}
+          srcset={MehungryWeb.ImageUrls.srcset(@image_url, [400, 640, 960])}
+          sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
           alt={@plan.title}
           loading="lazy"
           class="w-full rounded-lg border border-ink-panel2 mb-3"
@@ -317,12 +319,10 @@ defmodule MehungryWeb.BlueprintComponents do
 
   defp day_calorie_badge(assigns) do
     ~H"""
-    <span
-      class={[
-        "inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded-full [font-variant-numeric:tabular-nums]",
-        calorie_badge_class(@report.calorie_status)
-      ]}
-    >
+    <span class={[
+      "inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded-full [font-variant-numeric:tabular-nums]",
+      calorie_badge_class(@report.calorie_status)
+    ]}>
       {@report.calorie_total} / {@report.calorie_target} kcal
       <span :if={@report.calorie_status != :ok}>{calorie_delta_label(@report.calorie_delta)}</span>
     </span>
@@ -559,8 +559,9 @@ defmodule MehungryWeb.BlueprintComponents do
       <div class="w-9 h-9 rounded-md overflow-hidden bg-ink-panel2 shrink-0">
         <img
           :if={@m.recipe.image_url}
-          src={@m.recipe.image_url}
+          src={MehungryWeb.ImageUrls.resized(@m.recipe.image_url, 96)}
           alt={@m.recipe.title}
+          loading="lazy"
           class="w-full h-full object-cover"
         />
         <div

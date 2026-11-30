@@ -257,7 +257,15 @@ defmodule MehungryWeb.RecipeDetailsComponent do
           <!-- Image -->
           <div class="relative aspect-video bg-ink-panel2">
             <%= if hero_image do %>
-              <img src={hero_image} alt={@recipe.title} class="w-full h-full object-cover" />
+              <%!-- The hero is the page's LCP element: resized + high priority. --%>
+              <img
+                src={MehungryWeb.ImageUrls.resized(hero_image, 896)}
+                srcset={MehungryWeb.ImageUrls.srcset(hero_image, [480, 896, 1344])}
+                sizes="(min-width: 928px) 896px, 100vw"
+                fetchpriority="high"
+                alt={@recipe.title}
+                class="w-full h-full object-cover"
+              />
             <% else %>
               <div class="w-full h-full flex items-center justify-center">
                 <svg
@@ -337,8 +345,7 @@ defmodule MehungryWeb.RecipeDetailsComponent do
               <span
                 :if={@recipe.cousine not in [nil, ""]}
                 class="w-1 h-1 rounded-full bg-parchment-dim/60"
-              >
-              </span>
+              ></span>
               <span class="inline-flex items-center gap-1.5">
                 <span class={["w-1.5 h-1.5 rounded-full", diff_dot]}></span>{diff_label}
               </span>
@@ -519,8 +526,10 @@ defmodule MehungryWeb.RecipeDetailsComponent do
                   style={"width: #{min(claim["percent_nrv"] || 0, 100)}%"}
                 >
                 </div>
-                <span class="absolute -top-0.5 -bottom-0.5 w-0.5 bg-parchment-dim/60" style="left: 15%">
-                </span>
+                <span
+                  class="absolute -top-0.5 -bottom-0.5 w-0.5 bg-parchment-dim/60"
+                  style="left: 15%"
+                ></span>
                 <span class="absolute -top-0.5 -bottom-0.5 w-0.5 bg-paprika" style="left: 30%"></span>
               </div>
               <span class={[

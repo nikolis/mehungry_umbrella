@@ -723,7 +723,10 @@ defmodule MehungryWeb.RecipeComponents do
         <div class="relative aspect-video overflow-hidden bg-ink-panel2 w-full">
           <%= if @recipe.image_url do %>
             <img
-              src={@recipe.image_url}
+              src={MehungryWeb.ImageUrls.resized(@recipe.image_url, 640)}
+              srcset={MehungryWeb.ImageUrls.srcset(@recipe.image_url, [400, 640, 960])}
+              sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+              decoding="async"
               alt={@recipe.title}
               class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
             />

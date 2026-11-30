@@ -28,7 +28,14 @@
       navigate={~p"/meal-plans/#{@post.published_meal_plan.slug}?#{[from: "home"]}"}
       class="block overflow-hidden bg-ink-panel2 group"
     >
-      <img src={@post.md_media_url} alt={@post.title} class="w-full object-contain" />
+      <img
+        src={MehungryWeb.ImageUrls.resized(@post.md_media_url, 800)}
+        srcset={MehungryWeb.ImageUrls.srcset(@post.md_media_url, [480, 800, 1280])}
+        sizes="(min-width: 704px) 640px, 100vw"
+        decoding="async"
+        alt={@post.title}
+        class="w-full object-contain"
+      />
     </.link>
     <a
       :if={is_nil(@post.published_meal_plan)}
@@ -37,7 +44,14 @@
       rel="noopener"
       class="block overflow-hidden bg-ink-panel2"
     >
-      <img src={@post.md_media_url} alt={@post.title} class="w-full object-contain" />
+      <img
+        src={MehungryWeb.ImageUrls.resized(@post.md_media_url, 800)}
+        srcset={MehungryWeb.ImageUrls.srcset(@post.md_media_url, [480, 800, 1280])}
+        sizes="(min-width: 704px) 640px, 100vw"
+        decoding="async"
+        alt={@post.title}
+        class="w-full object-contain"
+      />
     </a>
 
     <.link
@@ -368,7 +382,10 @@
         >
           <%= if @post.md_media_url do %>
             <img
-              src={@post.md_media_url}
+              src={MehungryWeb.ImageUrls.resized(@post.md_media_url, 800)}
+              srcset={MehungryWeb.ImageUrls.srcset(@post.md_media_url, [480, 800, 1280])}
+              sizes="(min-width: 704px) 640px, 100vw"
+              decoding="async"
               alt={@post.title}
               class="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
             />

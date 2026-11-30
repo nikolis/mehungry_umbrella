@@ -679,6 +679,12 @@ pipeline; the broader jQuery/select2 bundle split (needs interactive-widget QA).
   (it was emitted with an empty `itemListElement`).
 - **Organization:** gained a `description`. `sameAs` is still empty — waiting on the real social
   profile URLs (the Play listing stays out of it, see above).
+- **Images (LCP):** the audit measured 12.1 s (`/en/home`) and 16.6 s (recipe page) Largest
+  Contentful Paint on a simulated slow phone, caused by full-size originals (up to 3024px shown at
+  378px). Cards, heroes and thumbnails now request resized WebP through Supabase's transform
+  endpoint with `srcset`/`sizes` (`MehungryWeb.ImageUrls`, see
+  `docs/implementation/infrastructure/object_storage.md`); the recipe and meal-plan heroes get
+  `fetchpriority="high"`, thumbnails `loading="lazy"`. Re-measure with PageSpeed after deploy.
 
 ---
 
