@@ -317,7 +317,12 @@ defmodule Mehungry.Food.NutrientCalculation do
 
   Scaling formula: `usda_amount_per_100g × (gram_weight / 100.0)`.
 
-  Energy duplicates are removed first so calories are not double-counted
+  Rows USDA reported without an amount are dropped first: the USDA importers
+  store them as `-1.0` (`FoodData.Usda.FoodParser`, `SeedFileParser`), and
+  summing that placeholder showed "Vitamin A -1.0 mg" on food pages and pulled
+  recipe totals down by 1 per missing nutrient (see `not_reported?/1`).
+
+  Energy duplicates are removed next so calories are not double-counted
   (see `filter_energy_duplicates/1`), and overlapping USDA variants of the
   same nutrient are collapsed to one row (see `select_nutrient_variants/1`).
   """
@@ -325,6 +330,7 @@ defmodule Mehungry.Food.NutrientCalculation do
     scaling_factor = safe_to_float(gram_weight) / 100.0
 
     ingredient.ingredient_nutrients
+    |> Enum.reject(&not_reported?/1)
     |> filter_energy_duplicates()
     |> Enum.map(fn nutrient_entry ->
       amount = safe_nutrient_amount(nutrient_entry.amount)
@@ -361,6 +367,11 @@ defmodule Mehungry.Food.NutrientCalculation do
     end)
     |> select_nutrient_variants()
   end
+
+  # A negative amount is the importers' "USDA gave no amount" placeholder
+  # (-1.0), never a real quantity — treat the nutrient as not reported.
+  defp not_reported?(%{amount: amount}) when is_number(amount), do: amount < 0
+  defp not_reported?(_), do: false
 
   # USDA ships several rows per vitamin/component that `NutrientNameNormalizer`
   # folds onto one label: a total plus its subsets ("Folate, food", "Vitamin B-12,

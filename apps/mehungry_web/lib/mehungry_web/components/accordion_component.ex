@@ -1,6 +1,8 @@
 defmodule MehungryWeb.AccordionComponent do
   use Phoenix.Component
 
+  alias Mehungry.Food.SpeciesNutritionSummary
+
   # ============================================================================
   # get_value Helpers - Safely access both atom and string keys
   # ============================================================================
@@ -64,22 +66,17 @@ defmodule MehungryWeb.AccordionComponent do
       "#{get_value(assigns, :accordion_id)}-l#{get_value(assigns, :level)}-i#{get_value(assigns, :index)}"
 
     # Safely extract values using get_value
+    # Formatted here, not interpolated raw: a bare float renders through
+    # Float.to_string ("5.4e3"), and USDA unit names are long ("milligram").
     amount =
       case get_value(assigns.item, :amount) do
-        a when is_number(a) ->
-          if(is_float(a)) do
-            Float.round(a, 1)
-          else
-            a
-          end
-
-        _ ->
-          0.0
+        a when is_number(a) -> format_amount(a)
+        _ -> "0"
       end
 
     unit =
       case get_value(assigns.item, :measurement_unit) do
-        u when is_binary(u) -> u
+        u when is_binary(u) -> SpeciesNutritionSummary.normalize_unit(u)
         _ -> ""
       end
 
@@ -203,4 +200,11 @@ defmodule MehungryWeb.AccordionComponent do
     </div>
     """
   end
+
+  # One decimal at ≥ 1, three below (via SpeciesNutritionSummary.format_amount/1,
+  # the food page's own formatter), and a plain "0" for a zero amount.
+  @doc false
+  def format_amount(a) when a == 0, do: "0"
+  def format_amount(a) when is_integer(a), do: Integer.to_string(a)
+  def format_amount(a) when is_float(a), do: SpeciesNutritionSummary.format_amount(a)
 end

@@ -112,6 +112,21 @@ defmodule Mehungry.Food.SpeciesNutritionSummaryTest do
       assert Summary.default_ingredient([boiled, plain]) == plain
     end
 
+    test "the whole egg beats egg white and yolk (prod showed egg white's 52 kcal as 'Egg')" do
+      white = ing(1, "Egg, white, raw, fresh")
+      yolk = ing(2, "Egg, yolk, raw, fresh")
+      whole = ing(3, "Egg, whole, raw, fresh")
+
+      assert Summary.default_ingredient([white, yolk, whole]) == whole
+    end
+
+    test "'white' is not penalised: white mushrooms stay the default" do
+      white = ing(1, "Mushrooms, white, raw")
+      cooked = ing(2, "Mushrooms, white, cooked, boiled, drained, without salt")
+
+      assert Summary.default_ingredient([cooked, white]) == white
+    end
+
     test "falls back to a processed form when that's all there is" do
       juice = ing(1, "Cherry juice, tart")
       assert Summary.default_ingredient([juice]) == juice

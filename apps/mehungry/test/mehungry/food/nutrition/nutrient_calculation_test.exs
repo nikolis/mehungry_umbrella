@@ -137,6 +137,29 @@ defmodule Mehungry.Food.NutrientCalculationTest do
       assert sodium.measurement_unit == "mg"
     end
 
+    test "drops the importers' -1.0 'no amount reported' placeholder" do
+      ing = %Ingredient{
+        ingredient_nutrients: [
+          ing_nutrient("Protein", 25.0, "g", number: "203"),
+          ing_nutrient("Vitamin A, RAE", -1.0, "µg", number: "320"),
+          ing_nutrient("Iron, Fe", 2.0, "mg", number: "303")
+        ]
+      }
+
+      names = ing |> NC.build_nutrient_list(100.0) |> Enum.map(& &1.name)
+
+      assert "Protein" in names
+      assert "Iron, Fe" in names
+      refute Enum.any?(names, &String.starts_with?(&1, "Vitamin A"))
+
+      # …so the Vitamins group in the tree never goes negative.
+      tree = NC.ingredient_nutrient_tree(ing, 100.0)
+
+      refute Enum.any?(Map.values(tree), fn node ->
+               is_number(node["amount"]) and node["amount"] < 0
+             end)
+    end
+
     test "yields an empty list for an ingredient with no nutrients" do
       assert NC.build_nutrient_list(%Ingredient{ingredient_nutrients: []}, 100.0) == []
     end

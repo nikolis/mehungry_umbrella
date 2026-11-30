@@ -61,13 +61,20 @@ defmodule Mehungry.Food.SpeciesNutritionSummary do
   # so a boiled vegetable still beats its seed oil or juice.
   @cooked_forms ~w(cooked boiled roasted baked stewed steamed braised grilled)
 
+  # A separated part of the food — never what "<food> calories" means ("egg"
+  # is the whole egg, not the yolk). "white" is deliberately absent: white
+  # mushrooms/beans/rice are legitimate plain varieties. Egg white loses to the
+  # whole egg through the `whole` bonus instead.
+  @part_forms ~w(yolk yolks)
+
   @doc """
   The ingredient shown first — the plain food people search for ("carrot
   calories 100g" means raw carrot, not "Carrots, frozen, unprepared").
 
   Ranked, lowest wins: a processed form (juice, paste, milk, flour, canned,
-  frozen, dried, "with salt", …) is pushed to the back, a cooked form (boiled,
-  roasted, …) behind the uncooked one; `raw`/`uncooked` is preferred, and
+  frozen, dried, "with salt", …) is pushed to the back, a separated part (egg
+  yolk) behind the whole food, a cooked form (boiled, roasted, …) behind the
+  uncooked one; `raw`/`uncooked` and `whole` are preferred, and
   USDA's generic averaged entry ("…, year round average") above a named cultivar; a USDA
   Foundation-class food (most complete nutrient data) breaks near-ties; then the
   plainest name (fewest comma qualifiers), then alphabetical. Falls back to a
@@ -87,11 +94,14 @@ defmodule Mehungry.Food.SpeciesNutritionSummary do
       Enum.any?(words, &(&1 in @processed_forms)) or String.contains?(name, "with salt")
 
     cooked? = Enum.any?(words, &(&1 in @cooked_forms))
+    part? = Enum.any?(words, &(&1 in @part_forms))
 
     score =
       if(processed?, do: 100, else: 0) +
+        if(part?, do: 30, else: 0) +
         if(cooked?, do: 20, else: 0) +
         if("raw" in words or "uncooked" in words, do: -10, else: 0) +
+        if("whole" in words, do: -5, else: 0) +
         if("average" in words, do: -5, else: 0) +
         if(Map.get(ingredient, :food_class) == "Foundation", do: -3, else: 0)
 
