@@ -27,7 +27,7 @@ Never hard-code the URL; give each new placement its own `placement` name.
 | `client_hub` | `/my-nutritionist` (`MyNutritionistLive.Index`), above Messages | Clients connected to a nutritionist | Card: "Get notified when your nutritionist replies" |
 | `profile` | `/profile` hero links (`ProfileLive.Show`) | The profile owner | Text link |
 | `nutritionist_share` | `/nutritionist/invitations` | Nutritionists | Copyable link to pass to clients |
-| `landing` | `/welcome`, "A consumer app your clients already want" | Nutritionists evaluating the product | Official badge |
+| `landing` | `/welcome`, the **Clients** audience card ("Your nutritionist's plan, in your pocket.") | Clients and nutritionists evaluating the product | Official badge |
 | `landing_footer` | `/welcome` footer | Anyone | Text link |
 | `trial` | `/trial` hero | Anyone with the link | Official badge |
 | `trial_email` | `deliver_trial_welcome/3` | `/trial` signups who ticked Android | Email button |

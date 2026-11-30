@@ -139,6 +139,12 @@ Nutritionist (Pro, pays)
   was the `LandingLive` hero. Rationale, ranked roadmap, and the one tension to respect (don't
   abandon the consumer `/foods` demand) are captured in **memory → *Nutritionist Repositioning***
   and in [`professionals/professional_profiles.md`](professionals/professional_profiles.md).
+- **2026-11-30:** the landing (`/welcome`) was rebuilt around **three audiences**, each with
+  its own way in: **Nutritionists** (Pro → the practice), **Clients** (Free → find a
+  nutritionist + the Android app) and the **Self-guided** (Free → `/foods`). Anonymous `/`
+  lands here, so the diet-watcher is no longer met by a nutritionist-only pitch. The AI copy
+  was corrected at the same time: a client meal-plan draft is written straight onto the
+  client's calendar, so the page no longer promises an approval step before the client sees it.
 
 ## Business model (summary)
 

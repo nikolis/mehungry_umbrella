@@ -1,9 +1,19 @@
 defmodule MehungryWeb.LandingLive do
   @moduledoc """
-  The public landing page (`/welcome`), led by the professional nutritionist.
+  The public landing page (`/welcome`). It speaks to the three people the product
+  serves: the **nutritionist**, their **client**, and the **self-guided** person
+  changing how they eat on their own.
 
-  Six sections: hero (the evidence ladder) → from paper to client → the practice →
-  AI drafts → why switch → pricing + closing call to action.
+  Sections, in scroll order: hero → story (a pinned sequence with a plate ring
+  that draws as you scroll) → who it's for (three audience cards) → statement
+  (words light up with scroll) → the practice (a slider of four nutritionist
+  benefits, pinned on desktop) → pricing → questions → closing call to action.
+
+  Motion is progressive enhancement driven by the `LandingScroll` hook
+  (`assets/js/hooks.js`) and `assets/css/landing.css`. The dead render, which
+  crawlers index, is the complete static page; the hook adds `lp-enhanced` to
+  turn on reveals and pinning, and `lp-reduced` switches it all off for
+  `prefers-reduced-motion`.
 
   **Every claim on this page must be true today.** Numbers and offers are read
   from the code that enforces them, never typed in:
@@ -14,6 +24,10 @@ defmodule MehungryWeb.LandingLive do
       `Subscriptions.nutritionist_trial_length_days/0` (the same figure checkout
       grants a first-time subscriber) and is not advertised at 0;
     * research proof numbers come from the mined facts and are hidden at 0.
+
+  The AI copy says what the code does: a client meal-plan draft is written
+  straight onto the client's calendar (`NutritionistAgentWorker`), so the page
+  never promises an approval step before the client sees it.
 
   The "Start your practice" / "Start Pro" buttons go to `/register?plan=pro`, which
   remembers the intent so the new nutritionist lands on the Pro plan of the upgrade
@@ -28,25 +42,25 @@ defmodule MehungryWeb.LandingLive do
   alias Mehungry.Subscriptions
   alias MehungryWeb.UpgradeLive.Index, as: Upgrade
 
+  # Radius of the story's plate ring (SVG user units, viewBox 0 0 400 400).
+  @plate_r 176
+
   @impl true
   def mount(_params, _session, socket) do
     %{
       featured_professional: featured_professional,
-      ingredient_count: ingredient_count,
       research_condition_count: research_condition_count,
       research_paper_count: research_paper_count
     } = landing_data()
 
     {:ok,
      assign(socket,
-       page_title: gettext("M3Hungry — Grow Your Nutrition Practice"),
+       page_title: gettext("M3Hungry — Nutritionists, their clients, and you"),
        page_description:
          gettext(
-           "A public profile that brings clients in, a workspace for records and appointments, graded PubMed evidence, and AI meal-plan drafts you approve."
+           "For nutritionists: a public profile, client records, graded PubMed evidence and AI meal-plan drafts. For everyone else: find a nutritionist, or learn what's in your food."
          ),
        featured_professional: featured_professional,
-       # Honest, verifiable counts for the hero fact line + evidence section.
-       ingredient_count: ingredient_count,
        research_condition_count: research_condition_count,
        research_paper_count: research_paper_count,
        # The real evidence-grading scheme the research search applies (pure, no
@@ -82,10 +96,9 @@ defmodule MehungryWeb.LandingLive do
   # synchronous (not assign_async) so the content stays in the crawler-indexed
   # dead render.
   defp landing_data do
-    Mehungry.ReferenceCache.fetch(:landing_bundle_v2, fn ->
+    Mehungry.ReferenceCache.fetch(:landing_bundle_v3, fn ->
       %{
         featured_professional: List.first(Mehungry.Professionals.list_public_professionals()),
-        ingredient_count: Mehungry.Food.count_ingredients(),
         research_condition_count: Mehungry.FactMining.count_conditions_with_mined_facts(),
         research_paper_count: Mehungry.FactMining.count_publications_with_condition_facts()
       }
@@ -95,23 +108,24 @@ defmodule MehungryWeb.LandingLive do
   @impl true
   def render(assigns) do
     ~H"""
-    <div class="landing-page bg-ink text-parchment">
+    <div id="landing" phx-hook="LandingScroll" class="landing-page bg-ink text-parchment">
       <.site_nav current_language={@current_language} />
       <.hero
         current_language={@current_language}
-        featured_professional={@featured_professional}
-        research_buckets={@research_buckets}
-        ingredient_count={@ingredient_count}
         pro_trial_days={@pro_trial_days}
         pro_price={@pro_price}
       />
-      <.evidence
+      <.story />
+      <.audiences current_language={@current_language} featured_professional={@featured_professional} />
+      <.statement />
+      <.practice
+        current_language={@current_language}
+        featured_professional={@featured_professional}
+        research_buckets={@research_buckets}
         research_condition_count={@research_condition_count}
         research_paper_count={@research_paper_count}
+        pro_limits={@pro_limits}
       />
-      <.practice current_language={@current_language} featured_professional={@featured_professional} />
-      <.ai_drafts pro_limits={@pro_limits} />
-      <.difference pro_trial_days={@pro_trial_days} pro_price={@pro_price} />
       <.pricing
         current_language={@current_language}
         pro_trial_days={@pro_trial_days}
@@ -123,6 +137,11 @@ defmodule MehungryWeb.LandingLive do
         plus_yearly_price={@plus_yearly_price}
         pro_price={@pro_price}
         pro_yearly_price={@pro_yearly_price}
+      />
+      <.faq
+        current_language={@current_language}
+        pro_trial_days={@pro_trial_days}
+        pro_price={@pro_price}
       />
       <.closing pro_trial_days={@pro_trial_days} pro_price={@pro_price} />
       <.site_footer current_language={@current_language} />
@@ -216,11 +235,11 @@ defmodule MehungryWeb.LandingLive do
 
   defp nav_links(lang) do
     [
-      {"#literature", gettext("Literature assistant")},
-      {"#practice", gettext("The practice")},
-      {"#difference", gettext("Why switch")},
+      {"#for-you", gettext("Who it's for")},
+      {"#practice", gettext("For nutritionists")},
       {"#pricing", gettext("Pricing")},
-      {"/#{lang}/browse", gettext("Browse Recipes")}
+      {"#faq", gettext("Questions")},
+      {"/#{lang}/nutritionists", gettext("Find a nutritionist")}
     ]
   end
 
@@ -251,650 +270,828 @@ defmodule MehungryWeb.LandingLive do
     """
   end
 
-  # ── 1. Hero — the evidence ladder ───────────────────────────────────────────
+  # ── 1. Hero ─────────────────────────────────────────────────────────────────
+  # Plays a CSS load sequence (no JS needed), so the first screen never waits on
+  # the hook and never flashes.
 
   attr :current_language, :string, required: true
-  attr :featured_professional, :any, required: true
-  attr :research_buckets, :list, required: true
-  attr :ingredient_count, :integer, required: true
   attr :pro_trial_days, :integer, required: true
   attr :pro_price, :string, required: true
 
   defp hero(assigns) do
     ~H"""
-    <section class="relative pb-20 pt-28 sm:pt-40" aria-labelledby="hero-heading">
-      <div class="mx-auto grid max-w-6xl grid-cols-1 items-center gap-12 px-4 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:gap-16">
-        <div>
-          <p class="mb-5 text-sm font-medium text-basil">
-            {gettext("For nutritionists & dietitians")}
-          </p>
+    <section
+      class="relative flex min-h-[100svh] flex-col justify-end overflow-hidden pb-14 pt-32 sm:pb-20"
+      aria-labelledby="hero-heading"
+    >
+      <svg
+        class="lp-hero-rings pointer-events-none absolute -right-48 top-16 h-[44rem] w-[44rem] text-parchment sm:-right-24 lg:top-8"
+        viewBox="0 0 400 400"
+        fill="none"
+        aria-hidden="true"
+      >
+        <circle cx="200" cy="200" r="196" stroke="currentColor" stroke-opacity="0.07" />
+        <circle
+          cx="200"
+          cy="200"
+          r="150"
+          stroke="currentColor"
+          stroke-opacity="0.05"
+          stroke-dasharray="2 7"
+        />
+        <circle
+          class="lp-hero-arc"
+          cx="200"
+          cy="200"
+          r="196"
+          pathLength="1"
+          stroke-width="1.5"
+          transform="rotate(-90 200 200)"
+        />
+      </svg>
 
-          <h1
-            id="hero-heading"
-            class="font-display text-[2.6rem] font-medium leading-[1.08] tracking-tight text-parchment sm:text-6xl"
-          >
-            {gettext("Grow your nutrition practice.")}
-            <span class="block text-paprika-soft">{gettext("Keep it 100% yours.")}</span>
-          </h1>
+      <div class="relative mx-auto w-full max-w-6xl px-4 sm:px-6">
+        <p class="lp-eyebrow lp-rise text-basil">
+          <span class="lp-rule" aria-hidden="true"></span>
+          {gettext("For nutritionists, their clients, and anyone changing how they eat")}
+        </p>
 
-          <p class="mt-6 max-w-xl text-lg leading-relaxed text-parchment-dim">
+        <h1
+          id="hero-heading"
+          class="mt-6 max-w-6xl font-display text-[2.6rem] font-medium leading-[1.02] tracking-tight text-parchment sm:text-7xl lg:text-[5.6rem]"
+        >
+          <span class="lp-line"><span class="lp-rise-line" style="--d: 120ms">{gettext(
+            "Every change on your plate"
+          )}</span></span>
+          <span class="lp-line"><span class="lp-rise-line italic text-paprika-soft" style="--d: 260ms">{gettext(
+            "begins with a reason."
+          )}</span></span>
+        </h1>
+
+        <div class="mt-10 grid gap-8 border-t border-ink-panel2 pt-8 lg:grid-cols-[1fr_auto] lg:items-end lg:gap-16">
+          <p class="lp-rise max-w-xl text-lg leading-relaxed text-parchment-dim" style="--d: 420ms">
             {gettext(
-              "A public profile that brings clients in, one workspace for their records and appointments, PubMed evidence graded by study quality, and AI that drafts the meal plans. You review, adjust and approve."
+              "A diagnosis, a blood test, a goal. M3Hungry brings together the people who need to change how they eat and the nutritionists who know how, and gives both the tools to keep going."
             )}
           </p>
-
-          <div class="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
+          <div class="lp-rise flex flex-col gap-3 sm:flex-row sm:items-center" style="--d: 540ms">
             <a href="/register?plan=pro" class={primary_button_class()}>
               {gettext("Start your practice")}
             </a>
-            <a
-              href={profile_href(@featured_professional, @current_language)}
-              class="rounded-lg px-2 py-3 text-center text-base font-medium text-parchment-dim underline decoration-ink-panel2 underline-offset-8 transition-colors hover:text-parchment hover:decoration-parchment-dim focus-visible:outline focus-visible:outline-2 focus-visible:outline-paprika"
-            >
-              {gettext("See a live profile")}
+            <a href={"/#{@current_language}/nutritionists"} class={secondary_button_class()}>
+              {gettext("Find a nutritionist")}
             </a>
           </div>
-          <p class="mt-4 text-sm text-parchment-dim">{pro_terms(@pro_trial_days, @pro_price)}</p>
-
-          <%!-- Fact line — only verifiable numbers. --%>
-          <p class="mt-10 border-t border-ink-panel2 pt-5 text-sm text-parchment-dim">
-            <span class="font-semibold text-parchment [font-variant-numeric:tabular-nums]">
-              {fmt_count(@ingredient_count)}
-            </span>
-            {gettext("foods in the database")}
-            <span class="mx-2 text-ink-panel2" aria-hidden="true">/</span>
-            <span class="font-semibold text-parchment [font-variant-numeric:tabular-nums]">168</span>
-            {gettext("nutrients tracked")}
-            <span class="mx-2 text-ink-panel2" aria-hidden="true">/</span>
-            {gettext("USDA FoodData Central")}
-          </p>
         </div>
-
-        <%!-- The signature: the real evidence hierarchy, and one finding landing as
-             a note on a client. Rungs come from ResearchType.buckets/0. --%>
-        <div aria-label={gettext("Evidence hierarchy and a saved note — example")}>
-          <div class="rounded-2xl border border-ink-panel2 bg-ink-panel p-5 shadow-2xl shadow-black/40 sm:p-6">
-            <div class="mb-4 flex items-center justify-between gap-3 text-xs text-parchment-dim">
-              <span class="truncate rounded-md border border-ink-panel2 bg-ink px-3 py-1.5">
-                {gettext("Ulcerative colitis")}
-              </span>
-              <span class="shrink-0">{gettext("Ranked by study quality")}</span>
-            </div>
-
-            <ol class="space-y-1.5">
-              <li
-                :for={{key, _label, order} <- @research_buckets}
-                class={[
-                  "flex items-center justify-between gap-3 rounded-md border px-3 py-2 text-sm motion-safe:animate-rung-in",
-                  if(order == 1,
-                    do: "border-paprika/50 bg-paprika/10 font-medium text-parchment",
-                    else: "border-ink-panel2 bg-ink text-parchment-dim"
-                  )
-                ]}
-                style={"width: #{max(100 - (order - 1) * 6, 58)}%; animation-delay: #{(order - 1) * 70}ms;"}
-              >
-                <span class="truncate">{bucket_label(key)}</span>
-                <span
-                  :if={order == 1}
-                  class="shrink-0 text-[10px] font-semibold uppercase tracking-wide text-paprika-soft"
-                >
-                  {gettext("Strongest")}
-                </span>
-              </li>
-            </ol>
-
-            <div class="mt-5 rounded-xl border border-basil/25 bg-basil/5 p-4 motion-safe:animate-note-land">
-              <p class="mb-1 text-xs font-medium text-basil">{gettext("Your saved note")}</p>
-              <p class="font-display text-base text-parchment">
-                {gettext("\"Low-residue during flares; reintroduce fibre gradually in remission.\"")}
-              </p>
-              <p class="mt-2 text-xs text-parchment-dim">
-                {gettext("Now on the file of every client with ulcerative colitis")}
-              </p>
-            </div>
-          </div>
-          <p class="mt-3 text-xs text-parchment-dim/70">
-            {gettext("Example. The hierarchy is the one the research search groups findings into.")}
-          </p>
-        </div>
+        <p class="lp-rise mt-4 text-sm text-parchment-dim lg:text-right" style="--d: 640ms">
+          {pro_terms(@pro_trial_days, @pro_price)}
+        </p>
       </div>
     </section>
     """
   end
 
-  # ── 2. From paper to client ─────────────────────────────────────────────────
+  # ── 2. Story — the plate ring draws as you scroll ───────────────────────────
+  # The checkpoints are ordinary flowing blocks (indexable, readable without JS);
+  # the ring sits in a sticky column beside them (behind them on phones). The hook
+  # writes the scroll progress to `--p` and marks the active step.
 
-  attr :research_condition_count, :integer, required: true
-  attr :research_paper_count, :integer, required: true
+  defp story(assigns) do
+    steps = story_steps()
+    count = length(steps)
 
-  defp evidence(assigns) do
+    assigns =
+      assign(assigns,
+        steps: Enum.with_index(steps),
+        count: count,
+        ticks: plate_ticks(count),
+        plate_r: @plate_r
+      )
+
     ~H"""
     <section
-      id="literature"
-      class="scroll-mt-24 border-y border-ink-panel2 bg-ink-panel py-20 sm:py-24"
-      aria-labelledby="literature-heading"
+      id="story"
+      class="lp-story relative border-t border-ink-panel2"
+      data-track="pin"
+      data-steps={@count}
+      aria-label={gettext("Why M3Hungry exists")}
     >
-      <div class="mx-auto grid max-w-6xl grid-cols-1 gap-12 px-4 sm:px-6 lg:grid-cols-[1.1fr_1fr] lg:gap-16">
-        <div>
-          <p class="mb-3 text-xs font-semibold uppercase tracking-widest text-basil">
-            {gettext("Literature assistant")}
-          </p>
-          <h2
-            id="literature-heading"
-            class="font-display text-4xl font-medium leading-tight text-parchment sm:text-5xl"
-          >
-            {gettext("The evidence, graded.")}
-            <span class="block text-paprika-soft">{gettext("The conclusion, yours.")}</span>
-          </h2>
-          <p class="mt-5 max-w-xl text-parchment-dim">
-            {gettext(
-              "Pick a condition and get the findings from PubMed, grouped by paper and ordered by study quality: meta-analyses first, then trials, then cohorts. Every finding links to its source. Save what matters as your own notes."
-            )}
-          </p>
-
-          <%!-- Real proof numbers — shown only once research has been mined. --%>
-          <p :if={@research_paper_count > 0} class="mt-5 text-sm text-parchment-dim">
-            <span class="font-semibold text-parchment [font-variant-numeric:tabular-nums]">
-              {fmt_count(@research_paper_count)}
-            </span>
-            {gettext("papers cited")}
-            <span :if={@research_condition_count > 0}>
-              <span class="mx-2 text-ink-panel2" aria-hidden="true">/</span>
-              <span class="font-semibold text-parchment [font-variant-numeric:tabular-nums]">
-                {fmt_count(@research_condition_count)}
-              </span>
-              {gettext("conditions covered")}
-            </span>
-          </p>
-
-          <ol class="mt-10 space-y-5">
-            <li
-              :for={
-                {step, title, text} <- [
-                  {1, gettext("Search a condition"),
-                   gettext("Ulcerative colitis, PCOS, IBS: start from what your client lives with.")},
-                  {2, gettext("Read the findings"),
-                   gettext(
-                     "Grouped by paper, strongest study designs first, each cited to PubMed. Verbatim quotes where the paper's licence allows."
-                   )},
-                  {3, gettext("Save a note"),
-                   gettext("Keep a finding in your own words, or write a note from scratch.")},
-                  {4, gettext("Meet it at the appointment"),
-                   gettext("Your notes appear on the file of every client who has that condition.")}
-                ]
-              }
-              class="flex gap-4"
-            >
-              <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-basil/30 font-display text-sm text-basil [font-variant-numeric:tabular-nums]">
-                {step}
-              </span>
-              <div>
-                <p class="font-medium text-parchment">{title}</p>
-                <p class="mt-0.5 text-sm text-parchment-dim">{text}</p>
+      <div class="mx-auto grid max-w-6xl grid-cols-1 px-4 sm:px-6 lg:grid-cols-[1fr_1.15fr] lg:gap-16">
+        <div class="pointer-events-none [grid-area:1/1] lg:[grid-area:auto]" aria-hidden="true">
+          <div class="sticky top-0 flex h-[100svh] items-center justify-center">
+            <div class="lp-plate relative aspect-square w-[min(84vw,30rem)] opacity-25 lg:opacity-100">
+              <svg viewBox="0 0 400 400" class="h-full w-full" fill="none">
+                <circle cx="200" cy="200" r={@plate_r} class="lp-plate-rim" />
+                <circle cx="200" cy="200" r="126" class="lp-plate-well" />
+                <circle
+                  cx="200"
+                  cy="200"
+                  r={@plate_r}
+                  pathLength="1"
+                  class="lp-plate-ring"
+                  transform="rotate(-90 200 200)"
+                />
+                <circle
+                  :for={{x, y, i} <- @ticks}
+                  cx={x}
+                  cy={y}
+                  r="7"
+                  class="lp-plate-tick"
+                  data-step={i}
+                />
+              </svg>
+              <div class="absolute inset-0 grid place-items-center">
+                <span
+                  :for={{_step, i} <- @steps}
+                  class="lp-plate-count font-display [font-variant-numeric:tabular-nums]"
+                  data-step={i}
+                >
+                  {i + 1}<span class="text-parchment-dim">/{@count}</span>
+                </span>
               </div>
-            </li>
-          </ol>
-        </div>
-
-        <%!-- Illustrative: a condition on a client file surfacing a saved note. --%>
-        <div class="lg:pt-16">
-          <div
-            class="rounded-2xl border border-ink-panel2 bg-ink p-5 sm:p-6"
-            aria-label={gettext("Client record with a saved research note — example")}
-          >
-            <div class="flex items-center gap-3 border-b border-ink-panel2 pb-4">
-              <div
-                class="flex h-10 w-10 items-center justify-center rounded-full bg-paprika/10 font-bold text-paprika"
-                aria-hidden="true"
-              >
-                MK
-              </div>
-              <div>
-                <p class="font-display font-medium text-parchment">{gettext("Client file")}</p>
-                <p class="text-xs text-parchment-dim">{gettext("Dietary history · Visits")}</p>
-              </div>
-            </div>
-            <p class="mb-2 mt-4 text-xs text-parchment-dim">{gettext("Conditions")}</p>
-            <div class="flex flex-wrap gap-2">
-              <span class="rounded-md border border-paprika/30 bg-paprika/10 px-2.5 py-1 text-xs text-paprika-soft">
-                {gettext("Ulcerative colitis")}
-              </span>
-              <span class="rounded-md border border-ink-panel2 px-2.5 py-1 text-xs text-parchment-dim">
-                {gettext("Iron deficiency")}
-              </span>
-            </div>
-            <div class="mt-4 rounded-xl border border-basil/20 bg-basil/5 p-4">
-              <p class="mb-1 text-xs font-medium text-basil">{gettext("Your saved note")}</p>
-              <p class="text-sm text-parchment">
-                {gettext("\"Low-residue during flares; reintroduce fibre gradually in remission.\"")}
-              </p>
-              <p class="mt-2 text-xs text-parchment-dim">
-                {gettext("Saved from a 2021 systematic review · your words")}
-              </p>
             </div>
           </div>
-          <p class="mt-5 text-sm text-parchment-dim">
-            {gettext(
-              "No fabricated verdicts on conditions — we surface the evidence and its provenance. You reach the conclusion, and it stays defensibly yours."
-            )}
-          </p>
+        </div>
+
+        <div class="relative [grid-area:1/1] lg:[grid-area:auto]">
+          <div
+            :for={{{title, body}, i} <- @steps}
+            class="lp-checkpoint flex min-h-[85svh] flex-col justify-center py-16"
+            data-step={i}
+          >
+            <h2
+              class={[
+                "font-display text-4xl font-medium leading-[1.05] tracking-tight sm:text-6xl",
+                if(i == @count - 1, do: "text-paprika-soft", else: "text-parchment")
+              ]}
+              data-reveal
+            >
+              {title}
+            </h2>
+            <p
+              class="mt-5 max-w-md text-lg leading-relaxed text-parchment-dim"
+              data-reveal
+              style="--d: 120ms"
+            >
+              {body}
+            </p>
+          </div>
         </div>
       </div>
     </section>
     """
   end
 
-  # ── 3. The practice ─────────────────────────────────────────────────────────
+  defp story_steps do
+    [
+      {gettext("A doctor tells you to watch what you eat."),
+       gettext(
+         "A diagnosis, a blood test, a number on a scale. Suddenly every meal is a decision."
+       )},
+      {gettext("So you search."),
+       gettext(
+         "A hundred articles, a hundred opinions. Very few of them say where their claims come from."
+       )},
+      {gettext("The right nutritionist is hard to find."),
+       gettext("The good ones are busy, and most can't be found online when you need them.")},
+      {gettext("Between visits, it slips."),
+       gettext(
+         "A plan on paper meets a week of real life. Motivation fades fastest when nobody sees the progress."
+       )},
+      {gettext("This is where M3Hungry comes in."),
+       gettext(
+         "One place for you and your nutritionist, from the first search to the hundredth meal."
+       )}
+    ]
+  end
+
+  # One tick per story step, spaced evenly round the rim, starting at 12 o'clock.
+  defp plate_ticks(count) do
+    for i <- 0..(count - 1) do
+      angle = -:math.pi() / 2 + 2 * :math.pi() * i / count
+
+      {Float.round(200 + @plate_r * :math.cos(angle), 2),
+       Float.round(200 + @plate_r * :math.sin(angle), 2), i}
+    end
+  end
+
+  # ── 3. Who it's for ─────────────────────────────────────────────────────────
+  # The page's one light section: a deliberate break after the story. The tag on
+  # each card is the plan that person actually uses.
 
   attr :current_language, :string, required: true
   attr :featured_professional, :any, required: true
 
+  defp audiences(assigns) do
+    ~H"""
+    <section
+      id="for-you"
+      class="scroll-mt-20 bg-parchment py-24 text-ink sm:py-32"
+      aria-labelledby="for-you-heading"
+    >
+      <div class="mx-auto max-w-6xl px-4 sm:px-6">
+        <header class="grid gap-6 lg:grid-cols-[1.4fr_1fr] lg:items-end lg:gap-16">
+          <div data-reveal>
+            <p class="lp-eyebrow text-[#2E8C7B]">
+              <span class="lp-rule" aria-hidden="true"></span>{gettext("Who it's for")}
+            </p>
+            <h2
+              id="for-you-heading"
+              class="mt-4 font-display text-4xl font-medium leading-[1.05] tracking-tight sm:text-6xl"
+            >
+              {gettext("Made for the way you eat.")}
+            </h2>
+          </div>
+          <p class="max-w-md text-ink/70" data-reveal style="--d: 120ms">
+            {gettext(
+              "Whether you run a practice, work with a nutritionist, or are finding your own way, M3Hungry gives you tools built around what you need."
+            )}
+          </p>
+        </header>
+
+        <ul class="mt-14 grid grid-cols-1 gap-6 md:grid-cols-2 lg:mt-20 lg:grid-cols-3">
+          <.audience_card
+            delay={0}
+            plan="Pro"
+            title={gettext("Nutritionists")}
+            lead={gettext("Run your whole practice in one place.")}
+            points={[
+              gettext("A public profile search engines index"),
+              gettext("Booking, client files and measurements"),
+              gettext("Graded PubMed evidence and AI meal-plan drafts")
+            ]}
+            cta_label={gettext("See what's in Pro")}
+            cta_href="#practice"
+          >
+            <:visual>
+              <.profile_card featured_professional={@featured_professional} />
+            </:visual>
+          </.audience_card>
+
+          <.audience_card
+            delay={120}
+            plan={gettext("Free")}
+            title={gettext("Clients")}
+            lead={gettext("Your nutritionist's plan, in your pocket.")}
+            points={[
+              gettext("Follow the week your nutritionist planned"),
+              gettext("Log meals and track your measurements"),
+              gettext("Share a shopping list with your household")
+            ]}
+            cta_label={gettext("Find a nutritionist")}
+            cta_href={"/#{@current_language}/nutritionists"}
+          >
+            <:visual>
+              <.client_day_card />
+            </:visual>
+            <:extra>
+              <.google_play_badge placement="landing" class="mt-5 h-12" />
+            </:extra>
+          </.audience_card>
+
+          <.audience_card
+            delay={240}
+            plan={gettext("Free")}
+            title={gettext("Self-guided")}
+            lead={gettext("Learn what's in your food, and plan around it.")}
+            points={[
+              gettext("168 nutrients per food, from USDA data"),
+              gettext("Recipes with their nutrition worked out"),
+              gettext("A meal calendar that adds up your day")
+            ]}
+            cta_label={gettext("Explore foods")}
+            cta_href={"/#{@current_language}/foods"}
+          >
+            <:visual>
+              <.food_card />
+            </:visual>
+          </.audience_card>
+        </ul>
+        <p class="mt-6 text-xs text-ink/50">{gettext("Card illustrations are examples.")}</p>
+      </div>
+    </section>
+    """
+  end
+
+  attr :delay, :integer, required: true
+  attr :plan, :string, required: true
+  attr :title, :string, required: true
+  attr :lead, :string, required: true
+  attr :points, :list, required: true
+  attr :cta_label, :string, required: true
+  attr :cta_href, :string, required: true
+  slot :visual, required: true
+  slot :extra
+
+  defp audience_card(assigns) do
+    ~H"""
+    <li class="lp-card flex flex-col" data-reveal style={"--d: #{@delay}ms"}>
+      <div
+        class="lp-card-visual relative h-64 overflow-hidden rounded-[1.75rem] bg-ink p-5 text-parchment"
+        aria-hidden="true"
+      >
+        {render_slot(@visual)}
+      </div>
+      <div class="flex flex-1 flex-col px-1 pt-6">
+        <p class="text-xs font-semibold uppercase tracking-widest text-ink/50">{@plan}</p>
+        <h3 class="mt-2 font-display text-3xl font-medium tracking-tight">{@title}</h3>
+        <p class="mt-2 text-ink/75">{@lead}</p>
+        <ul class="mt-5 space-y-2.5 border-t border-ink/10 pt-5 text-sm text-ink/80">
+          <li :for={point <- @points} class="flex items-start gap-2.5">
+            <.check_icon class="mt-0.5 h-4 w-4 shrink-0 text-[#2E8C7B]" />
+            {point}
+          </li>
+        </ul>
+        {render_slot(@extra)}
+        <a
+          href={@cta_href}
+          class="lp-arrow-link mt-auto inline-flex items-center gap-2 pt-6 font-semibold text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-paprika"
+        >
+          {@cta_label}<span aria-hidden="true" class="lp-arrow">→</span>
+        </a>
+      </div>
+    </li>
+    """
+  end
+
+  # ── 4. Statement — the words light up as you scroll ─────────────────────────
+
+  defp statement(assigns) do
+    words =
+      gettext(
+        "Nutrition is a relationship between two people. Good software makes it easier, then gets out of the way."
+      )
+      |> String.split(~r/\s+/, trim: true)
+
+    assigns = assign(assigns, words: Enum.with_index(words), word_count: length(words))
+
+    ~H"""
+    <section
+      class="lp-words border-y border-ink-panel2 py-28 sm:py-40"
+      data-track="words"
+      aria-labelledby="statement-heading"
+    >
+      <div class="mx-auto max-w-6xl px-4 sm:px-6">
+        <p class="lp-eyebrow text-basil" data-reveal>
+          <span class="lp-rule" aria-hidden="true"></span>{gettext("Why we built it")}
+        </p>
+        <h2
+          id="statement-heading"
+          class="mt-6 max-w-5xl font-display text-[2rem] font-medium leading-[1.15] tracking-tight text-parchment sm:text-5xl lg:text-6xl"
+          style={"--n: #{@word_count}"}
+        >
+          <span :for={{word, i} <- @words} class="lp-word" style={"--i: #{i}"}>{word}</span>
+        </h2>
+      </div>
+    </section>
+    """
+  end
+
+  # ── 5. The practice — four benefits, pinned on desktop ──────────────────────
+
+  attr :current_language, :string, required: true
+  attr :featured_professional, :any, required: true
+  attr :research_buckets, :list, required: true
+  attr :research_condition_count, :integer, required: true
+  attr :research_paper_count, :integer, required: true
+  attr :pro_limits, :map, required: true
+
   defp practice(assigns) do
     ~H"""
-    <section id="practice" class="scroll-mt-24 py-20 sm:py-24" aria-labelledby="practice-heading">
+    <section
+      id="practice"
+      class="scroll-mt-20 bg-ink-panel pt-24 sm:pt-32"
+      aria-labelledby="practice-heading"
+    >
       <div class="mx-auto max-w-6xl px-4 sm:px-6">
-        <div class="max-w-2xl">
-          <p class="mb-3 text-xs font-semibold uppercase tracking-widest text-basil">
-            {gettext("The practice")}
+        <div class="max-w-3xl" data-reveal>
+          <p class="lp-eyebrow text-basil">
+            <span class="lp-rule" aria-hidden="true"></span>{gettext("For nutritionists")}
           </p>
           <h2
             id="practice-heading"
-            class="font-display text-4xl font-medium leading-tight text-parchment sm:text-5xl"
+            class="mt-4 font-display text-4xl font-medium leading-[1.05] tracking-tight text-parchment sm:text-6xl"
           >
-            {gettext("Everything in one place.")}
+            {gettext("Your whole practice.")}
+            <span class="block italic text-paprika-soft">{gettext("One place.")}</span>
           </h2>
-          <p class="mt-4 text-parchment-dim">
-            {gettext(
-              "One platform runs the whole practice — from getting found, to the first appointment, to the evidence behind every plan."
-            )}
-          </p>
         </div>
+      </div>
 
-        <div class="mt-12 grid grid-cols-1 gap-6 lg:grid-cols-3">
-          <%!-- Getting found: the real published profile when one exists. --%>
-          <article class="flex flex-col">
-            <div class="flex-1 rounded-2xl border border-ink-panel2 bg-ink-panel p-5">
-              <p class="mb-4 truncate rounded-md border border-ink-panel2 bg-ink px-3 py-1.5 text-xs text-parchment-dim">
-                m3hungry.com/nutritionists<span :if={
-                  @featured_professional && @featured_professional.slug
-                }>/{@featured_professional.slug}</span>
-              </p>
-              <div class="flex items-center gap-4">
-                <%= if @featured_professional && @featured_professional.photo_url do %>
-                  <img
-                    src={@featured_professional.photo_url}
-                    alt={profile_display_name(@featured_professional)}
-                    class="h-14 w-14 rounded-full object-cover ring-2 ring-basil/30"
-                    loading="lazy"
-                    width="56"
-                    height="56"
-                  />
-                <% else %>
-                  <div
-                    class="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-paprika/15 font-display text-lg font-bold text-paprika-soft"
-                    aria-hidden="true"
-                  >
-                    {profile_initials(@featured_professional)}
-                  </div>
-                <% end %>
-                <div class="min-w-0">
-                  <p class="truncate font-display font-medium text-parchment">
-                    {profile_display_name(@featured_professional)}
-                  </p>
-                  <p class="truncate text-sm text-parchment-dim">
-                    {profile_tagline(@featured_professional)}
-                  </p>
-                </div>
-              </div>
-              <a
-                href={profile_href(@featured_professional, @current_language)}
-                class="mt-5 inline-block text-sm font-semibold text-paprika-soft transition-colors hover:text-paprika focus-visible:outline focus-visible:outline-2 focus-visible:outline-paprika"
+      <div class="lp-benefits" data-track="pin" data-steps="4" style="--steps: 4">
+        <div class="lp-benefits-stage">
+          <div class="mx-auto w-full max-w-6xl px-4 sm:px-6">
+            <div class="lp-benefits-meta" aria-hidden="true">
+              <span class="text-xs font-semibold uppercase tracking-widest text-parchment-dim">
+                {gettext("Pro")}
+              </span>
+              <span class="flex flex-1 gap-1.5">
+                <span :for={i <- 0..3} class="lp-seg" data-step={i}></span>
+              </span>
+            </div>
+
+            <div class="lp-slides">
+              <.benefit_slide
+                step={0}
+                id="literature"
+                eyebrow={gettext("Literature assistant")}
+                title={gettext("The evidence, graded.")}
+                title_accent={gettext("The conclusion, yours.")}
               >
-                {gettext("Open this profile")}
-              </a>
-            </div>
-            <h3 class="mt-5 font-display text-xl font-medium text-parchment">
-              {gettext("Discoverable profile")}
-            </h3>
-            <p class="mt-1 text-sm text-parchment-dim">
-              {gettext(
-                "A public profile and directory listing that search engines index, so clients looking in your city find you. Publish evidence-referenced articles under your name."
-              )}
-            </p>
-          </article>
-
-          <%!-- Booking (illustrative). --%>
-          <article class="flex flex-col">
-            <div
-              class="flex-1 rounded-2xl border border-ink-panel2 bg-ink-panel p-5"
-              aria-hidden="true"
-            >
-              <p class="mb-3 text-xs text-parchment-dim">{gettext("Thursday")}</p>
-              <div class="grid grid-cols-3 gap-2 text-center text-sm [font-variant-numeric:tabular-nums]">
-                <span class="rounded-md border border-ink-panel2 py-2 text-parchment-dim/50 line-through">
-                  09:00
-                </span>
-                <span class="rounded-md border border-basil/30 bg-basil/10 py-2 text-basil">10:00</span>
-                <span class="rounded-md border border-ink-panel2 py-2 text-parchment">11:00</span>
-                <span class="rounded-md border border-ink-panel2 py-2 text-parchment">12:00</span>
-                <span class="rounded-md border border-ink-panel2 py-2 text-parchment-dim/50 line-through">
-                  16:00
-                </span>
-                <span class="rounded-md border border-ink-panel2 py-2 text-parchment">17:00</span>
-              </div>
-              <p class="mt-4 rounded-md border border-basil/20 bg-basil/5 px-3 py-2 text-xs text-basil-soft">
-                {gettext("Request for 10:00 — accept to send the calendar invite")}
-              </p>
-            </div>
-            <h3 class="mt-5 font-display text-xl font-medium text-parchment">
-              {gettext("Online booking")}
-            </h3>
-            <p class="mt-1 text-sm text-parchment-dim">
-              {gettext(
-                "Set your weekly availability. Clients request a slot, you accept, and a calendar invite goes out. Optional two-way Google Calendar sync."
-              )}
-            </p>
-          </article>
-
-          <%!-- Client file (illustrative). --%>
-          <article class="flex flex-col">
-            <div
-              class="flex-1 rounded-2xl border border-ink-panel2 bg-ink-panel p-5"
-              aria-hidden="true"
-            >
-              <div class="flex items-end justify-between">
-                <div>
-                  <p class="text-xs text-parchment-dim">{gettext("Weight")}</p>
-                  <p class="font-display text-2xl text-parchment [font-variant-numeric:tabular-nums]">
-                    78.4 <span class="text-sm text-parchment-dim">kg</span>
-                  </p>
-                </div>
-                <svg viewBox="0 0 120 40" class="h-10 w-28 text-basil" fill="none">
-                  <polyline
-                    points="2,8 22,11 42,10 62,18 82,24 100,27 118,33"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  />
-                  <circle cx="118" cy="33" r="3" fill="currentColor" />
-                </svg>
-              </div>
-              <dl class="mt-4 grid grid-cols-3 gap-2 border-t border-ink-panel2 pt-4 text-center">
-                <div :for={{label, value} <- [{"BMI", "25.6"}, {"BMR", "1,640"}, {"TDEE", "2,250"}]}>
-                  <dt class="text-[11px] uppercase tracking-wide text-parchment-dim">{label}</dt>
-                  <dd class="text-sm font-semibold text-parchment [font-variant-numeric:tabular-nums]">
-                    {value}
-                  </dd>
-                </div>
-              </dl>
-            </div>
-            <h3 class="mt-5 font-display text-xl font-medium text-parchment">
-              {gettext("Client records")}
-            </h3>
-            <p class="mt-1 text-sm text-parchment-dim">
-              {gettext(
-                "A file per client: intake, visits, conditions and measurements over time. BMI, BMR and TDEE are calculated for you."
-              )}
-            </p>
-          </article>
-        </div>
-        <p class="mt-3 text-xs text-parchment-dim/70">
-          {gettext("Booking and client-record figures are examples.")}
-        </p>
-
-        <%!-- The client side ships as a real store app. Google's own badge, never a
-             paprika call to action. --%>
-        <div class="mt-12 flex flex-col items-start gap-4 border-t border-ink-panel2 pt-8 sm:flex-row sm:items-center sm:justify-between">
-          <div class="max-w-xl">
-            <p class="font-display text-xl text-parchment">
-              {gettext("Your clients get it on Google Play.")}
-            </p>
-            <p class="mt-1 text-sm text-parchment-dim">
-              {gettext(
-                "They log food, follow the week you planned and keep a shopping list, in the same platform you work in."
-              )}
-            </p>
-          </div>
-          <.google_play_badge placement="landing" class="h-16 shrink-0" />
-        </div>
-      </div>
-    </section>
-    """
-  end
-
-  # ── 4. AI drafts, you approve ───────────────────────────────────────────────
-
-  attr :pro_limits, :map, required: true
-
-  defp ai_drafts(assigns) do
-    ~H"""
-    <section
-      class="border-y border-ink-panel2 bg-ink-panel py-20 sm:py-24"
-      aria-labelledby="ai-heading"
-    >
-      <div class="mx-auto grid max-w-6xl grid-cols-1 items-start gap-12 px-4 sm:px-6 lg:grid-cols-2 lg:gap-16">
-        <div>
-          <h2
-            id="ai-heading"
-            class="font-display text-4xl font-medium leading-tight text-parchment sm:text-5xl"
-          >
-            {gettext("Draft the busywork. You keep the final say.")}
-          </h2>
-          <p class="mt-5 text-parchment-dim">
-            {gettext(
-              "Describe a client's goal, a cuisine, a constraint. The AI drafts their week from recipes whose nutrition is calculated from USDA data. You review, adjust and approve before anything reaches the client."
-            )}
-          </p>
-          <ul class="mt-6 space-y-3 text-sm text-parchment">
-            <li class="flex items-start gap-2.5">
-              <.check_icon class="mt-0.5 h-4 w-4 shrink-0 text-basil-soft" />
-              {gettext("%{count} client meal-plan drafts a month on Pro",
-                count: @pro_limits.client_drafts
-              )}
-            </li>
-            <li class="flex items-start gap-2.5">
-              <.check_icon class="mt-0.5 h-4 w-4 shrink-0 text-basil-soft" />
-              {gettext("Respects the client's diet and the foods they avoid")}
-            </li>
-            <li class="flex items-start gap-2.5">
-              <.check_icon class="mt-0.5 h-4 w-4 shrink-0 text-basil-soft" />
-              {gettext("Nutrition calculated from USDA FoodData Central, not estimated")}
-            </li>
-            <li class="flex items-start gap-2.5">
-              <.check_icon class="mt-0.5 h-4 w-4 shrink-0 text-basil-soft" />
-              {gettext("Nothing reaches a client until you approve it")}
-            </li>
-          </ul>
-
-          <%!-- USDA depth, folded in. --%>
-          <div class="mt-10 space-y-4 border-t border-ink-panel2 pt-8">
-            <div>
-              <p class="mb-2 text-xs text-parchment-dim">{gettext("What most apps track")}</p>
-              <div class="flex flex-wrap gap-1.5">
-                <span
-                  :for={
-                    nutrient <- [
-                      gettext("Calories"),
-                      gettext("Protein"),
-                      gettext("Carbohydrates"),
-                      gettext("Total Fat")
-                    ]
-                  }
-                  class="rounded-md bg-ink-panel2 px-2.5 py-1 text-xs text-parchment-dim"
-                >
-                  {nutrient}
-                </span>
-              </div>
-            </div>
-            <div>
-              <p class="mb-2 text-xs text-basil">{gettext("What M3Hungry tracks")}</p>
-              <div class="flex flex-wrap gap-1.5">
-                <span
-                  :for={
-                    nutrient <- [
-                      gettext("Dietary Fiber"),
-                      gettext("Saturated Fat"),
-                      gettext("Linoleic acid"),
-                      "DHA",
-                      gettext("Vitamin K"),
-                      gettext("Folate"),
-                      gettext("Selenium"),
-                      gettext("Iron")
-                    ]
-                  }
-                  class="rounded-md border border-basil/20 bg-basil/10 px-2.5 py-1 text-xs text-parchment"
-                >
-                  {nutrient}
-                </span>
-                <span class="rounded-md border border-dashed border-basil/30 px-2.5 py-1 text-xs font-medium text-basil [font-variant-numeric:tabular-nums]">
-                  {gettext("+ 156 more")}
-                </span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <%!-- Example draft — labelled as an example. --%>
-        <div aria-label={gettext("AI meal-plan draft — example")}>
-          <div class="rounded-2xl border border-ink-panel2 bg-ink p-5 sm:p-6">
-            <div class="flex justify-end">
-              <p class="max-w-sm rounded-2xl rounded-tr-sm border border-paprika/20 bg-paprika/10 px-4 py-2.5 text-sm text-parchment">
-                {gettext("A week for Maria: 1,900 kcal, Mediterranean, more iron, no shellfish.")}
-              </p>
-            </div>
-
-            <div class="mt-4 rounded-xl border border-ink-panel2 bg-ink-panel">
-              <div class="flex items-center justify-between border-b border-ink-panel2 px-4 py-3">
-                <p class="text-sm font-semibold text-parchment">{gettext("Monday")}</p>
-                <p class="text-xs text-parchment-dim [font-variant-numeric:tabular-nums]">
-                  1,890 kcal
+                <:visual>
+                  <.evidence_card research_buckets={@research_buckets} />
+                </:visual>
+                <p>
+                  {gettext(
+                    "Pick a condition and get the findings from PubMed, grouped by paper and ordered by study quality: meta-analyses first, then trials, then cohorts. Every finding links to its source, with verbatim quotes where the paper's licence allows."
+                  )}
                 </p>
-              </div>
-              <dl class="divide-y divide-ink-panel2 text-sm">
-                <div
-                  :for={
-                    {slot, meal} <- [
-                      {gettext("Breakfast"), gettext("Greek yoghurt, walnuts, orange")},
-                      {gettext("Lunch"), gettext("Lentil soup, green salad, fruit")},
-                      {gettext("Snack"), gettext("Almonds and a pear")},
-                      {gettext("Dinner"), gettext("Leftover lentil soup")}
-                    ]
-                  }
-                  class="flex gap-4 px-4 py-2.5"
-                >
-                  <dt class="w-20 shrink-0 text-parchment-dim">{slot}</dt>
-                  <dd class="text-parchment">{meal}</dd>
-                </div>
-              </dl>
-            </div>
+                <p :if={@research_paper_count > 0} class="mt-4 text-sm">
+                  <span class="font-semibold text-parchment [font-variant-numeric:tabular-nums]">
+                    {fmt_count(@research_paper_count)}
+                  </span>
+                  {gettext("papers cited")}
+                  <span :if={@research_condition_count > 0}>
+                    <span class="mx-2 text-ink-panel2" aria-hidden="true">/</span>
+                    <span class="font-semibold text-parchment [font-variant-numeric:tabular-nums]">
+                      {fmt_count(@research_condition_count)}
+                    </span>
+                    {gettext("conditions covered")}
+                  </span>
+                </p>
+                <p class="mt-4 text-sm">
+                  {gettext(
+                    "No fabricated verdicts on conditions — we surface the evidence and its provenance. You reach the conclusion, and it stays defensibly yours."
+                  )}
+                </p>
+              </.benefit_slide>
 
-            <div class="mt-4 flex items-center justify-between gap-3">
-              <p class="text-xs text-parchment-dim">{gettext("AI draft — for your review")}</p>
-              <div class="flex gap-2 text-xs" aria-hidden="true">
-                <span class="rounded-md border border-ink-panel2 px-3 py-1.5 text-parchment-dim">
-                  {gettext("Adjust")}
-                </span>
-                <span class="rounded-md bg-basil px-3 py-1.5 font-semibold text-ink">
-                  {gettext("Approve")}
-                </span>
-              </div>
+              <.benefit_slide
+                step={1}
+                eyebrow={gettext("Client records")}
+                title={gettext("A file for every client.")}
+              >
+                <:visual>
+                  <.client_file_card />
+                </:visual>
+                <p>
+                  {gettext(
+                    "Intake, visits, conditions and measurements over time, with BMI, BMR and TDEE worked out for you. The research notes you saved for a client's condition are one click from their file."
+                  )}
+                </p>
+              </.benefit_slide>
+
+              <.benefit_slide
+                step={2}
+                eyebrow={gettext("AI meal-plan drafts")}
+                title={gettext("Draft the week.")}
+                title_accent={gettext("Then make it yours.")}
+              >
+                <:visual>
+                  <.draft_card />
+                </:visual>
+                <p>
+                  {gettext(
+                    "Describe the goal, a cuisine, a constraint. The AI writes a week onto your client's calendar from recipes whose nutrition is calculated from USDA data, keeping to their diet and the foods they avoid. Change any meal, any time."
+                  )}
+                </p>
+                <ul class="mt-5 space-y-2.5 text-sm text-parchment">
+                  <li class="flex items-start gap-2.5">
+                    <.check_icon class="mt-0.5 h-4 w-4 shrink-0 text-basil-soft" />
+                    {gettext("%{count} client meal-plan drafts a month on Pro",
+                      count: @pro_limits.client_drafts
+                    )}
+                  </li>
+                  <li class="flex items-start gap-2.5">
+                    <.check_icon class="mt-0.5 h-4 w-4 shrink-0 text-basil-soft" />
+                    {gettext("Nutrition calculated from USDA FoodData Central, not estimated")}
+                  </li>
+                </ul>
+              </.benefit_slide>
+
+              <.benefit_slide
+                step={3}
+                eyebrow={gettext("Getting found")}
+                title={gettext("Clients find you.")}
+                title_accent={gettext("Then they book.")}
+              >
+                <:visual>
+                  <.booking_card featured_professional={@featured_professional} />
+                </:visual>
+                <p>
+                  {gettext(
+                    "A public profile and directory listing that search engines index, so clients looking in your city find you. Set your weekly hours; clients request a slot, you accept, and a calendar invite goes out. Optional two-way Google Calendar sync."
+                  )}
+                </p>
+                <a
+                  href={profile_href(@featured_professional, @current_language)}
+                  class="lp-arrow-link mt-5 inline-flex items-center gap-2 text-sm font-semibold text-paprika-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-paprika"
+                >
+                  {gettext("See a live profile")}<span aria-hidden="true" class="lp-arrow">→</span>
+                </a>
+              </.benefit_slide>
             </div>
           </div>
-          <p class="mt-3 text-xs text-parchment-dim/70">
-            {gettext("Example draft. Yours depends on the client and the request.")}
-          </p>
         </div>
       </div>
+      <div class="pb-24 sm:pb-32"></div>
     </section>
     """
   end
 
-  # ── 5. Why switch ───────────────────────────────────────────────────────────
+  attr :step, :integer, required: true
+  attr :id, :string, default: nil
+  attr :eyebrow, :string, required: true
+  attr :title, :string, required: true
+  attr :title_accent, :string, default: nil
+  slot :visual, required: true
+  slot :inner_block, required: true
 
-  attr :pro_trial_days, :integer, required: true
-  attr :pro_price, :string, required: true
-
-  defp difference(assigns) do
+  defp benefit_slide(assigns) do
     ~H"""
-    <section id="difference" class="scroll-mt-24 py-20 sm:py-24" aria-labelledby="difference-heading">
-      <div class="mx-auto max-w-5xl px-4 sm:px-6">
-        <div class="max-w-2xl">
-          <p class="mb-3 text-xs font-semibold uppercase tracking-widest text-basil">
-            {gettext("Why switch")}
-          </p>
-          <h2
-            id="difference-heading"
-            class="font-display text-4xl font-medium leading-tight text-parchment sm:text-5xl"
+    <article
+      id={@id}
+      class="lp-slide grid scroll-mt-28 grid-cols-1 items-center gap-10 py-12 lg:grid-cols-[1.05fr_1fr] lg:gap-16"
+      data-step={@step}
+    >
+      <div class="lp-slide-visual" data-reveal>{render_slot(@visual)}</div>
+      <div class="lp-slide-copy" data-reveal style="--d: 120ms">
+        <p class="text-xs font-semibold uppercase tracking-widest text-basil">{@eyebrow}</p>
+        <h3 class="mt-3 font-display text-3xl font-medium leading-[1.08] tracking-tight text-parchment sm:text-5xl">
+          {@title}
+          <span :if={@title_accent} class="block italic text-paprika-soft">{@title_accent}</span>
+        </h3>
+        <div class="mt-5 max-w-lg leading-relaxed text-parchment-dim">
+          {render_slot(@inner_block)}
+        </div>
+      </div>
+    </article>
+    """
+  end
+
+  # ── Illustrations (all labelled as examples where they show sample data) ───
+
+  attr :featured_professional, :any, required: true
+
+  defp profile_card(assigns) do
+    ~H"""
+    <p class="truncate rounded-md border border-ink-panel2 bg-ink-panel px-3 py-1.5 text-xs text-parchment-dim">
+      m3hungry.com/nutritionists<span :if={@featured_professional && @featured_professional.slug}>/{@featured_professional.slug}</span>
+    </p>
+    <div class="mt-6 flex items-center gap-4">
+      <%= if @featured_professional && @featured_professional.photo_url do %>
+        <img
+          src={@featured_professional.photo_url}
+          alt=""
+          class="h-16 w-16 rounded-full object-cover ring-2 ring-basil/30"
+          loading="lazy"
+          width="64"
+          height="64"
+        />
+      <% else %>
+        <div class="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-paprika/15 font-display text-xl font-bold text-paprika-soft">
+          {profile_initials(@featured_professional)}
+        </div>
+      <% end %>
+      <div class="min-w-0">
+        <p class="truncate font-display text-lg text-parchment">
+          {profile_display_name(@featured_professional)}
+        </p>
+        <p class="truncate text-sm text-parchment-dim">{profile_tagline(@featured_professional)}</p>
+      </div>
+    </div>
+    <div class="mt-6 flex gap-2 text-xs">
+      <span class="rounded-full border border-basil/30 bg-basil/10 px-3 py-1 text-basil-soft">
+        {gettext("Book a visit")}
+      </span>
+      <span class="rounded-full border border-ink-panel2 px-3 py-1 text-parchment-dim">
+        {gettext("Articles")}
+      </span>
+    </div>
+    """
+  end
+
+  defp client_day_card(assigns) do
+    ~H"""
+    <div class="flex items-center justify-between text-xs text-parchment-dim">
+      <span class="font-semibold text-parchment">{gettext("Today")}</span>
+      <span class="rounded-full border border-paprika/30 px-2.5 py-0.5 text-paprika-soft">
+        {gettext("From your nutritionist")}
+      </span>
+    </div>
+    <ul class="mt-4 space-y-2 text-sm">
+      <li
+        :for={
+          {slot, meal, done} <- [
+            {gettext("Breakfast"), gettext("Greek yoghurt, walnuts, orange"), true},
+            {gettext("Lunch"), gettext("Lentil soup, green salad"), true},
+            {gettext("Snack"), gettext("Almonds and a pear"), false},
+            {gettext("Dinner"), gettext("Leftover lentil soup"), false}
+          ]
+        }
+        class="flex items-center gap-3 rounded-lg bg-ink-panel px-3 py-2"
+      >
+        <span class={[
+          "grid h-4 w-4 shrink-0 place-items-center rounded-full border",
+          if(done, do: "border-basil bg-basil text-ink", else: "border-ink-panel2")
+        ]}>
+          <.check_icon :if={done} class="h-3 w-3" />
+        </span>
+        <span class="w-[5.5rem] shrink-0 truncate text-xs text-parchment-dim">{slot}</span>
+        <span class="truncate text-parchment">{meal}</span>
+      </li>
+    </ul>
+    """
+  end
+
+  defp food_card(assigns) do
+    ~H"""
+    <p class="font-display text-lg text-parchment">{gettext("Lentils, cooked")}</p>
+    <p class="text-xs text-parchment-dim">{gettext("per 100 g · USDA FoodData Central")}</p>
+    <dl class="mt-5 space-y-3 text-xs">
+      <div :for={
+        {name, width} <- [
+          {gettext("Folate"), 45},
+          {gettext("Dietary Fiber"), 28},
+          {gettext("Iron"), 18},
+          {gettext("Protein"), 16}
+        ]
+      }>
+        <div class="flex justify-between text-parchment-dim">
+          <dt>{name}</dt>
+        </div>
+        <dd class="mt-1 h-1.5 rounded-full bg-ink-panel2">
+          <span class="lp-bar block h-full rounded-full bg-basil" style={"--w: #{width}%"}></span>
+        </dd>
+      </div>
+    </dl>
+    """
+  end
+
+  attr :research_buckets, :list, required: true
+
+  defp evidence_card(assigns) do
+    ~H"""
+    <div
+      class="rounded-2xl border border-ink-panel2 bg-ink p-5 shadow-2xl shadow-black/40 sm:p-6"
+      aria-label={gettext("Evidence hierarchy and a saved note — example")}
+    >
+      <div class="mb-4 flex items-center justify-between gap-3 text-xs text-parchment-dim">
+        <span class="truncate rounded-md border border-ink-panel2 bg-ink-panel px-3 py-1.5">
+          {gettext("Ulcerative colitis")}
+        </span>
+        <span class="shrink-0">{gettext("Ranked by study quality")}</span>
+      </div>
+      <ol class="space-y-1.5">
+        <li
+          :for={{key, _label, order} <- @research_buckets}
+          class={[
+            "lp-rung flex items-center justify-between gap-3 rounded-md border px-3 py-2 text-sm",
+            if(order == 1,
+              do: "border-paprika/50 bg-paprika/10 font-medium text-parchment",
+              else: "border-ink-panel2 bg-ink-panel text-parchment-dim"
+            )
+          ]}
+          style={"width: #{max(100 - (order - 1) * 6, 58)}%; --d: #{(order - 1) * 70}ms;"}
+        >
+          <span class="truncate">{bucket_label(key)}</span>
+          <span
+            :if={order == 1}
+            class="shrink-0 text-[10px] font-semibold uppercase tracking-wide text-paprika-soft"
           >
-            {gettext("Not another practice manager.")}
-            <span class="block text-paprika-soft">{gettext("An evidence engine.")}</span>
-          </h2>
-          <p class="mt-4 text-parchment-dim">
-            {gettext(
-              "Conventional nutrition software runs your schedule and your notes. M3Hungry does that too, then adds the layer they leave out: graded science wired straight into the client in front of you."
-            )}
+            {gettext("Strongest")}
+          </span>
+        </li>
+      </ol>
+      <div class="mt-5 rounded-xl border border-basil/25 bg-basil/5 p-4">
+        <p class="mb-1 text-xs font-medium text-basil">{gettext("Your saved note")}</p>
+        <p class="font-display text-base text-parchment">
+          {gettext("\"Low-residue during flares; reintroduce fibre gradually in remission.\"")}
+        </p>
+        <p class="mt-2 text-xs text-parchment-dim">
+          {gettext("Saved from a 2021 systematic review · your words")}
+        </p>
+      </div>
+    </div>
+    <p class="mt-3 text-xs text-parchment-dim/70">
+      {gettext("Example. The hierarchy is the one the research search groups findings into.")}
+    </p>
+    """
+  end
+
+  defp client_file_card(assigns) do
+    ~H"""
+    <div class="rounded-2xl border border-ink-panel2 bg-ink p-5 sm:p-6" aria-hidden="true">
+      <div class="flex items-center gap-3 border-b border-ink-panel2 pb-4">
+        <div class="flex h-10 w-10 items-center justify-center rounded-full bg-paprika/10 font-bold text-paprika">
+          MK
+        </div>
+        <div>
+          <p class="font-display font-medium text-parchment">{gettext("Client file")}</p>
+          <p class="text-xs text-parchment-dim">{gettext("Dietary history · Visits")}</p>
+        </div>
+      </div>
+      <div class="mt-5 flex items-end justify-between">
+        <div>
+          <p class="text-xs text-parchment-dim">{gettext("Weight")}</p>
+          <p class="font-display text-3xl text-parchment [font-variant-numeric:tabular-nums]">
+            78.4 <span class="text-sm text-parchment-dim">kg</span>
           </p>
         </div>
-
-        <div class="mt-12 hidden grid-cols-[1.1fr_1fr_1fr] gap-4 px-5 sm:grid">
-          <div></div>
-          <p class="text-xs font-semibold uppercase tracking-widest text-parchment-dim">
-            {gettext("Conventional software")}
-          </p>
-          <p class="text-xs font-semibold uppercase tracking-widest text-paprika-soft">M3Hungry</p>
+        <svg viewBox="0 0 120 40" class="h-12 w-36 text-basil" fill="none">
+          <polyline
+            class="lp-draw"
+            pathLength="1"
+            points="2,8 22,11 42,10 62,18 82,24 100,27 118,33"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+          <circle cx="118" cy="33" r="3" fill="currentColor" />
+        </svg>
+      </div>
+      <dl class="mt-5 grid grid-cols-3 gap-2 border-t border-ink-panel2 pt-4 text-center">
+        <div :for={{label, value} <- [{"BMI", "25.6"}, {"BMR", "1,640"}, {"TDEE", "2,250"}]}>
+          <dt class="text-[11px] uppercase tracking-wide text-parchment-dim">{label}</dt>
+          <dd class="text-sm font-semibold text-parchment [font-variant-numeric:tabular-nums]">
+            {value}
+          </dd>
         </div>
+      </dl>
+      <div class="mt-5 flex flex-wrap items-center gap-2 border-t border-ink-panel2 pt-4 text-xs">
+        <span class="rounded-md border border-paprika/30 bg-paprika/10 px-2.5 py-1 text-paprika-soft">
+          {gettext("Ulcerative colitis")}
+        </span>
+        <span class="text-basil">{gettext("Notes")} →</span>
+      </div>
+    </div>
+    <p class="mt-3 text-xs text-parchment-dim/70">{gettext("Client-record figures are examples.")}</p>
+    """
+  end
 
-        <div class="mt-3 space-y-3 sm:space-y-0">
+  defp draft_card(assigns) do
+    ~H"""
+    <div
+      class="rounded-2xl border border-ink-panel2 bg-ink p-5 sm:p-6"
+      aria-label={gettext("AI meal-plan draft — example")}
+    >
+      <div class="flex justify-end">
+        <p class="max-w-sm rounded-2xl rounded-tr-sm border border-paprika/20 bg-paprika/10 px-4 py-2.5 text-sm text-parchment">
+          {gettext("A week for Maria: 1,900 kcal, Mediterranean, more iron, no shellfish.")}
+        </p>
+      </div>
+      <div class="mt-4 rounded-xl border border-ink-panel2 bg-ink-panel">
+        <div class="flex items-center justify-between border-b border-ink-panel2 px-4 py-3">
+          <p class="text-sm font-semibold text-parchment">{gettext("Monday")}</p>
+          <p class="text-xs text-parchment-dim [font-variant-numeric:tabular-nums]">1,890 kcal</p>
+        </div>
+        <dl class="divide-y divide-ink-panel2 text-sm">
           <div
             :for={
-              {dimension, them, us} <- [
-                {gettext("The science"),
-                 gettext("A static library of condition handouts, written once."),
-                 gettext(
-                   "PubMed findings per condition, ordered by study quality and each cited to its paper."
-                 )},
-                {gettext("At the point of care"),
-                 gettext("Research and client records sit in separate tabs."),
-                 gettext("The notes you saved surface on the exact client who has that condition.")},
-                {gettext("Getting found"),
-                 gettext("A closed workspace — you bring your own clients."),
-                 gettext("A public, search-indexed profile and directory that brings clients to you.")},
-                {gettext("Meal plans"), gettext("Copy-paste templates you adapt by hand."),
-                 gettext("AI drafts a first plan from USDA data; you review, adjust, approve.")},
-                {gettext("Commitment"), gettext("A four-figure up-front licence."),
-                 pro_terms(@pro_trial_days, @pro_price)}
+              {slot, meal} <- [
+                {gettext("Breakfast"), gettext("Greek yoghurt, walnuts, orange")},
+                {gettext("Lunch"), gettext("Lentil soup, green salad, fruit")},
+                {gettext("Snack"), gettext("Almonds and a pear")},
+                {gettext("Dinner"), gettext("Leftover lentil soup")}
               ]
             }
-            class="grid grid-cols-1 overflow-hidden rounded-xl border border-ink-panel2 sm:grid-cols-[1.1fr_1fr_1fr] sm:rounded-none sm:border-x-0 sm:border-b sm:border-t-0"
+            class="flex gap-4 px-4 py-2.5"
           >
-            <div class="bg-ink-panel px-5 py-4 sm:bg-transparent">
-              <p class="font-display font-medium text-parchment">{dimension}</p>
-            </div>
-            <div class="border-t border-ink-panel2 bg-ink-panel px-5 py-4 sm:border-0 sm:bg-transparent">
-              <p class="text-sm text-parchment-dim">
-                <span class="mb-1 block text-[11px] uppercase tracking-wide sm:hidden">
-                  {gettext("Conventional software")}
-                </span>
-                {them}
-              </p>
-            </div>
-            <div class="border-t border-ink-panel2 bg-paprika/5 px-5 py-4 sm:border-0">
-              <p class="flex items-start gap-2.5 text-sm text-parchment">
-                <.check_icon class="mt-0.5 h-4 w-4 shrink-0 text-basil-soft" />
-                {us}
-              </p>
-            </div>
+            <dt class="w-20 shrink-0 text-parchment-dim">{slot}</dt>
+            <dd class="text-parchment">{meal}</dd>
           </div>
-        </div>
+        </dl>
+      </div>
+      <p class="mt-4 text-xs text-parchment-dim">
+        {gettext("On the client's calendar · edit any meal")}
+      </p>
+    </div>
+    <p class="mt-3 text-xs text-parchment-dim/70">
+      {gettext("Example draft. Yours depends on the client and the request.")}
+    </p>
+    """
+  end
 
-        <p class="mt-10 max-w-xl text-sm text-parchment-dim">
-          {gettext(
-            "The schedule and the records are table stakes. The evidence engine is why you switch."
-          )}
+  attr :featured_professional, :any, required: true
+
+  defp booking_card(assigns) do
+    ~H"""
+    <div class="rounded-2xl border border-ink-panel2 bg-ink p-5 sm:p-6" aria-hidden="true">
+      <.profile_card featured_professional={@featured_professional} />
+      <div class="mt-6 border-t border-ink-panel2 pt-5">
+        <p class="mb-3 text-xs text-parchment-dim">{gettext("Thursday")}</p>
+        <div class="grid grid-cols-3 gap-2 text-center text-sm [font-variant-numeric:tabular-nums]">
+          <span class="rounded-md border border-ink-panel2 py-2 text-parchment-dim/50 line-through">09:00</span>
+          <span class="rounded-md border border-basil/30 bg-basil/10 py-2 text-basil">10:00</span>
+          <span class="rounded-md border border-ink-panel2 py-2 text-parchment">11:00</span>
+        </div>
+        <p class="mt-4 rounded-md border border-basil/20 bg-basil/5 px-3 py-2 text-xs text-basil-soft">
+          {gettext("Request for 10:00 — accept to send the calendar invite")}
         </p>
       </div>
-    </section>
+    </div>
+    <p class="mt-3 text-xs text-parchment-dim/70">{gettext("Booking times are examples.")}</p>
     """
   end
 
@@ -915,29 +1112,32 @@ defmodule MehungryWeb.LandingLive do
     ~H"""
     <section
       id="pricing"
-      class="scroll-mt-24 border-t border-ink-panel2 bg-ink-panel py-20 sm:py-24"
+      class="scroll-mt-20 border-t border-ink-panel2 py-24 sm:py-32"
       aria-labelledby="pricing-heading"
     >
       <div class="mx-auto max-w-6xl px-4 sm:px-6">
-        <div class="mb-12 text-center">
-          <p class="mb-3 text-xs font-semibold uppercase tracking-widest text-basil">
-            {gettext("Pricing")}
-          </p>
-          <h2
-            id="pricing-heading"
-            class="font-display text-4xl font-medium text-parchment sm:text-5xl"
-          >
-            {gettext("Nutritionists work on Pro.")}
-          </h2>
-          <p class="mt-3 text-parchment-dim">
+        <div class="mb-14 grid gap-6 lg:grid-cols-[1.4fr_1fr] lg:items-end lg:gap-16" data-reveal>
+          <div>
+            <p class="lp-eyebrow text-basil">
+              <span class="lp-rule" aria-hidden="true"></span>{gettext("Pricing")}
+            </p>
+            <h2
+              id="pricing-heading"
+              class="mt-4 font-display text-4xl font-medium tracking-tight text-parchment sm:text-6xl"
+            >
+              {gettext("Nutritionists work on Pro.")}
+            </h2>
+          </div>
+          <p class="max-w-md text-parchment-dim">
             {gettext("Your clients can stay on Free for as long as they like.")}
           </p>
         </div>
 
         <div class="grid grid-cols-1 items-start gap-6 md:grid-cols-3">
           <.plan_card
+            delay={0}
             name={gettext("Free")}
-            audience={gettext("For your clients")}
+            audience={gettext("For clients and the self-guided")}
             price="€0"
             note={gettext("No credit card required")}
             features={free_features(@free_meal_plans, @free_recipe_generations)}
@@ -945,6 +1145,7 @@ defmodule MehungryWeb.LandingLive do
             cta_href="/register"
           />
           <.plan_card
+            delay={120}
             name="M3Hungry Plus"
             audience={gettext("For people who cook and plan a lot")}
             price={@plus_price}
@@ -958,6 +1159,7 @@ defmodule MehungryWeb.LandingLive do
             cta_href={"/#{@current_language}/upgrade"}
           />
           <.plan_card
+            delay={240}
             name="Pro"
             audience={gettext("For nutritionists")}
             price={@pro_price}
@@ -988,6 +1190,7 @@ defmodule MehungryWeb.LandingLive do
     """
   end
 
+  attr :delay, :integer, default: 0
   attr :name, :string, required: true
   attr :audience, :string, required: true
   attr :price, :string, required: true
@@ -999,19 +1202,23 @@ defmodule MehungryWeb.LandingLive do
 
   defp plan_card(assigns) do
     ~H"""
-    <div class={[
-      "rounded-2xl bg-ink p-6",
-      if(@featured,
-        do: "border-2 border-paprika shadow-xl shadow-black/30",
-        else: "border border-ink-panel2"
-      )
-    ]}>
-      <h3 class="font-display text-xl font-medium text-parchment">{@name}</h3>
+    <div
+      class={[
+        "rounded-[1.75rem] p-6 sm:p-7",
+        if(@featured,
+          do: "border-2 border-paprika bg-ink-panel shadow-xl shadow-black/30",
+          else: "border border-ink-panel2 bg-ink-panel/50"
+        )
+      ]}
+      data-reveal
+      style={"--d: #{@delay}ms"}
+    >
+      <h3 class="font-display text-2xl font-medium text-parchment">{@name}</h3>
       <p class={["mt-0.5 text-xs", if(@featured, do: "text-paprika-soft", else: "text-parchment-dim")]}>
         {@audience}
       </p>
-      <div class="mt-4 flex items-baseline gap-1">
-        <span class="font-display text-4xl text-parchment [font-variant-numeric:tabular-nums]">
+      <div class="mt-5 flex items-baseline gap-1">
+        <span class="font-display text-5xl text-parchment [font-variant-numeric:tabular-nums]">
           {@price}
         </span>
         <span class="text-sm text-parchment-dim">{gettext("/month")}</span>
@@ -1026,7 +1233,7 @@ defmodule MehungryWeb.LandingLive do
       <a
         href={@cta_href}
         class={[
-          "block w-full rounded-lg py-2.5 text-center text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-paprika",
+          "block w-full rounded-full py-3 text-center text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-paprika",
           if(@featured,
             do: "bg-paprika font-bold text-ink hover:bg-paprika-soft",
             else: "border border-ink-panel2 font-medium text-parchment hover:border-parchment-dim"
@@ -1067,6 +1274,85 @@ defmodule MehungryWeb.LandingLive do
   defp pro_note(_trial_days, yearly_price),
     do: gettext("or %{price} a year", price: yearly_price)
 
+  # ── 7. Questions ────────────────────────────────────────────────────────────
+  # <details> so the answers open without JavaScript and stay in the crawled page.
+
+  attr :current_language, :string, required: true
+  attr :pro_trial_days, :integer, required: true
+  attr :pro_price, :string, required: true
+
+  defp faq(assigns) do
+    assigns =
+      assign(assigns,
+        items: [
+          {gettext("Do my clients have to pay?"),
+           gettext(
+             "No. Clients use M3Hungry on the Free plan: they follow the week you plan, log meals and keep a shopping list. Only the nutritionist needs Pro."
+           )},
+          {gettext("Does the AI decide what my client eats?"),
+           gettext(
+             "No. It writes a first draft of the week onto your client's calendar, from recipes whose nutrition is calculated from USDA data and within their diet and avoid list. You change any meal, any time; the plan is yours."
+           )},
+          {gettext("Is the research a recommendation?"),
+           gettext(
+             "No. We show what published papers found, with the study type and a link to the source. The clinical judgement stays with you."
+           )},
+          {gettext("Where does the nutrition data come from?"),
+           gettext(
+             "From USDA FoodData Central. Recipe nutrition is calculated from each ingredient's USDA values, not estimated by AI."
+           )},
+          {gettext("What does it cost to start?"),
+           gettext("No up-front licence. %{terms}",
+             terms: pro_terms(assigns.pro_trial_days, assigns.pro_price)
+           )}
+        ]
+      )
+
+    ~H"""
+    <section
+      id="faq"
+      class="scroll-mt-20 border-t border-ink-panel2 bg-ink-panel py-24 sm:py-32"
+      aria-labelledby="faq-heading"
+    >
+      <div class="mx-auto grid max-w-6xl gap-12 px-4 sm:px-6 lg:grid-cols-[1fr_1.6fr] lg:gap-16">
+        <div data-reveal>
+          <p class="lp-eyebrow text-basil">
+            <span class="lp-rule" aria-hidden="true"></span>{gettext("Questions")}
+          </p>
+          <h2
+            id="faq-heading"
+            class="mt-4 font-display text-4xl font-medium tracking-tight text-parchment sm:text-5xl"
+          >
+            {gettext("Before you start.")}
+          </h2>
+          <p class="mt-4 text-sm text-parchment-dim">
+            <a
+              href={"/#{@current_language}/methodology"}
+              class="underline decoration-ink-panel2 underline-offset-4 hover:text-parchment"
+            >
+              {gettext("How our data works")}
+            </a>
+          </p>
+        </div>
+        <div class="border-t border-ink-panel2" data-reveal style="--d: 120ms">
+          <details :for={{q, a} <- @items} class="lp-faq group border-b border-ink-panel2">
+            <summary class="flex cursor-pointer list-none items-center justify-between gap-6 py-5 font-display text-lg text-parchment focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-paprika sm:text-xl [&::-webkit-details-marker]:hidden">
+              {q}
+              <span
+                class="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-ink-panel2 text-parchment-dim transition-transform group-open:rotate-45"
+                aria-hidden="true"
+              >
+                +
+              </span>
+            </summary>
+            <p class="max-w-2xl pb-6 leading-relaxed text-parchment-dim">{a}</p>
+          </details>
+        </div>
+      </div>
+    </section>
+    """
+  end
+
   # ── Closing call to action ──────────────────────────────────────────────────
 
   attr :pro_trial_days, :integer, required: true
@@ -1074,16 +1360,19 @@ defmodule MehungryWeb.LandingLive do
 
   defp closing(assigns) do
     ~H"""
-    <section class="py-20 sm:py-24" aria-labelledby="cta-heading">
-      <div class="mx-auto max-w-2xl px-4 text-center sm:px-6">
-        <h2 id="cta-heading" class="font-display text-4xl font-medium text-parchment sm:text-5xl">
+    <section class="py-24 sm:py-32" aria-labelledby="cta-heading">
+      <div class="mx-auto max-w-3xl px-4 text-center sm:px-6" data-reveal>
+        <h2
+          id="cta-heading"
+          class="font-display text-4xl font-medium tracking-tight text-parchment sm:text-6xl"
+        >
           {gettext("Build a practice that's unmistakably yours.")}
         </h2>
-        <p class="mt-4 text-parchment-dim">
+        <p class="mt-5 text-parchment-dim">
           {gettext("Create your account, then start Pro to open your profile and workspace.")}
           {pro_terms(@pro_trial_days, @pro_price)}
         </p>
-        <a href="/register?plan=pro" class={["mt-8 inline-block", primary_button_class()]}>
+        <a href="/register?plan=pro" class={["mt-9 inline-block", primary_button_class()]}>
           {gettext("Start your practice")}
         </a>
       </div>
@@ -1116,6 +1405,9 @@ defmodule MehungryWeb.LandingLive do
           >
             <a href={"/#{@current_language}/browse"} class="transition-colors hover:text-parchment">
               {gettext("Browse")}
+            </a>
+            <a href={"/#{@current_language}/foods"} class="transition-colors hover:text-parchment">
+              {gettext("Foods")}
             </a>
             <a
               href={"/#{@current_language}/nutritionists"}
@@ -1163,7 +1455,9 @@ defmodule MehungryWeb.LandingLive do
         <div class="mt-8 flex flex-col items-center gap-4 border-t border-ink-panel2 pt-6 text-center text-xs text-parchment-dim/70">
           <.language_switch current_language={@current_language} />
           <p>
-            {gettext("© 2026 M3Hungry. Nutrition data from USDA FoodData Central.")}
+            {gettext("© %{year} M3Hungry. Nutrition data from USDA FoodData Central.",
+              year: Date.utc_today().year
+            )}
             <.google_play_trademark class="mt-1 block" />
           </p>
         </div>
@@ -1176,7 +1470,11 @@ defmodule MehungryWeb.LandingLive do
 
   defp primary_button_class,
     do:
-      "rounded-lg bg-paprika px-8 py-3 text-center text-base font-bold text-ink shadow-lg shadow-black/30 transition-colors hover:bg-paprika-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-parchment"
+      "rounded-full bg-paprika px-8 py-3.5 text-center text-base font-bold text-ink shadow-lg shadow-black/30 transition-colors hover:bg-paprika-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-parchment"
+
+  defp secondary_button_class,
+    do:
+      "rounded-full border border-parchment/25 px-8 py-3.5 text-center text-base font-semibold text-parchment transition-colors hover:border-parchment hover:bg-parchment hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-parchment"
 
   # The Pro terms in one sentence. Advertises the free trial checkout grants a
   # first-time subscriber (`Subscriptions.nutritionist_trial_length_days/0`).

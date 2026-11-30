@@ -23,30 +23,52 @@ defmodule MehungryWeb.LandingLiveTest do
   end
 
   describe "GET /welcome (nutritionist-led landing)" do
-    test "renders the six sections, led by the evidence ladder", %{conn: conn} do
+    test "renders the story, the three audiences and the practice", %{conn: conn} do
       {:ok, _lv, html} = live(conn, "/welcome")
 
       # Hero.
-      assert html =~ "Grow your nutrition practice."
-      assert html =~ "Keep it 100% yours."
+      assert html =~ "Every change on your plate"
+      assert html =~ "begins with a reason."
 
-      # From paper to client.
+      # Story (the pinned plate-ring sequence).
+      assert html =~ ~s(id="story")
+      assert html =~ "This is where M3Hungry comes in."
+
+      # The three audiences, each with its own way in.
+      assert html =~ ~s(id="for-you")
+      assert html =~ "Made for the way you eat."
+      assert html =~ "Nutritionists"
+      assert html =~ "Clients"
+      assert html =~ "Self-guided"
+
+      # The practice slider, with the literature assistant.
+      assert html =~ ~s(id="practice")
       assert html =~ ~s(id="literature")
       assert html =~ "The evidence, graded."
       assert html =~ "The conclusion, yours."
       assert html =~ "it stays defensibly yours"
 
-      # The practice.
-      assert html =~ ~s(id="practice")
-      assert html =~ "Everything in one place."
-
-      # AI drafts, why switch, pricing, closing.
-      assert html =~ "Draft the busywork. You keep the final say."
-      assert html =~ ~s(id="difference")
-      assert html =~ "An evidence engine."
+      # Pricing, questions, closing.
       assert html =~ ~s(id="pricing")
       assert html =~ "Nutritionists work on Pro."
+      assert html =~ ~s(id="faq")
       assert html =~ "unmistakably yours."
+    end
+
+    test "each audience card leads somewhere real", %{conn: conn} do
+      {:ok, lv, _html} = live(conn, "/en/welcome")
+
+      assert has_element?(lv, ~s(#for-you a[href="#practice"]))
+      assert has_element?(lv, ~s(#for-you a[href="/en/nutritionists"]))
+      assert has_element?(lv, ~s(#for-you a[href="/en/foods"]))
+    end
+
+    test "scroll motion is a hook over a complete static page", %{conn: conn} do
+      {:ok, lv, html} = live(conn, "/welcome")
+
+      assert has_element?(lv, ~s(#landing[phx-hook="LandingScroll"]))
+      # The dead render carries no hidden-until-JS state.
+      refute html =~ "lp-enhanced"
     end
 
     test "makes no claim the product does not keep", %{conn: conn} do
@@ -62,6 +84,15 @@ defmodule MehungryWeb.LandingLiveTest do
       # Unverifiable badge and the removed consumer blocks.
       refute html =~ "Most popular"
       refute html =~ "Follow creators"
+      # A client draft is written straight onto the client's calendar
+      # (NutritionistAgentWorker), so there is no approval gate to promise.
+      refute html =~ "Nothing reaches a client until you approve it"
+      refute html =~ "before anything reaches the client"
+      refute html =~ ">Approve<"
+      # Research notes are a link from the client file, not shown on it.
+      refute html =~ "Your notes appear on the file"
+      # No unverifiable competitor pricing.
+      refute html =~ "four-figure"
     end
 
     test "renders the real evidence-hierarchy ladder, without the filing bucket", %{conn: conn} do
@@ -123,19 +154,18 @@ defmodule MehungryWeb.LandingLiveTest do
       days = Mehungry.Subscriptions.nutritionist_trial_length_days()
       assert days > 0
 
-      # Hero, comparison row and closing CTA share one sentence; the Pro card
+      # Hero, the cost question and closing CTA share one sentence; the Pro card
       # carries the short form.
       assert html =~ "First #{days} days free, then €29.90 a month. Cancel anytime."
       assert html =~ "First #{days} days free · or €290 a year"
       refute html =~ "Pro is €29.90 a month."
     end
 
-    test "shows the Android app as client-side proof and in the footer, not as a CTA", %{
+    test "shows the Android app on the clients card and in the footer, not as a CTA", %{
       conn: conn
     } do
       {:ok, _lv, html} = live(conn, "/welcome")
 
-      assert html =~ "Your clients get it on Google Play."
       assert html =~ "/images/google-play-badge-en.png"
       assert html =~ "utm_medium%3Dlanding"
       assert html =~ "utm_medium%3Dlanding_footer"
@@ -175,6 +205,10 @@ defmodule MehungryWeb.LandingLiveTest do
 
       assert html =~ "Συστηματικές ανασκοπήσεις"
       assert html =~ "Οι διατροφολόγοι δουλεύουν με το Pro."
+      assert html =~ "Φτιαγμένο για τον τρόπο που τρώτε."
+      assert html =~ "Εδώ μπαίνει το M3Hungry."
+      refute html =~ "Made for the way you eat."
+      refute html =~ "This is where M3Hungry comes in."
       refute html =~ "Systematic reviews"
       refute html =~ "Cohort studies"
       refute html =~ "Saturated Fat"

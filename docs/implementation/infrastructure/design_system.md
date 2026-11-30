@@ -104,10 +104,30 @@ is git-ignored, so the two font files must be **force-added** (`git add -f`), th
 same way `priv/static/images` is tracked. To adopt Literata everywhere, put
 `'Literata'` first in `fontFamily.display` and delete the scoping rule.
 
-The landing page (`MehungryWeb.LandingLive`) also defines two one-shot keyframes in
-`tailwind.config.js` — `rung-in` and `note-land` (the hero's evidence ladder and the
-saved note landing under it) — always used with `motion-safe:` so they are off under
-`prefers-reduced-motion`. The cookie-consent banner (`LayoutView.cookie_consent_banner/1`)
+**Landing page motion (2026-11-30 redesign).** `MehungryWeb.LandingLive` is organised
+around three audiences (nutritionists, their clients, the self-guided) and its motion lives
+in `assets/css/landing.css` + the `LandingScroll` hook (`assets/js/hooks.js`), as
+**progressive enhancement over a complete static page** (the dead render search engines
+index has nothing hidden):
+
+- the hero plays a pure-CSS load sequence (masked line rise, eyebrow rule draw, an arc on
+  the background rings), so the first screen never waits on JS;
+- the hook adds `lp-enhanced` to the root, which turns on `[data-reveal]` reveals
+  (IntersectionObserver → `is-in`), and `lp-reduced` under `prefers-reduced-motion`,
+  which forces everything visible and static;
+- `[data-track="pin"]` sections get `--p` (scroll progress 0..1) and their `[data-step]`
+  children `is-active` / `is-lit`. The **story** uses it for the signature: a **plate
+  ring** in a sticky column that draws itself (`stroke-dashoffset: calc(1 - var(--p))`)
+  and lights one rim tick per story beat. The **practice** slider pins and cross-fades its
+  four slides on desktop only (`min-width: 1024px`); phones get a plain list;
+- `[data-track="words"]` (the statement) lights each word with
+  `opacity: clamp(.14, calc(var(--p) * (var(--n) + 3) - var(--i)), 1)`.
+
+The section rhythm is ink → ink (story) → **parchment** (the one light section, the
+audience cards) → ink → ink-panel (practice) → ink (pricing) → ink-panel (FAQ). The old
+`rung-in` / `note-land` keyframes in `tailwind.config.js` are no longer used by the landing.
+
+The cookie-consent banner (`LayoutView.cookie_consent_banner/1`)
 is on the ink/parchment tokens with a filled parchment **Accept** and an outlined
 **Decline** of equal size.
 

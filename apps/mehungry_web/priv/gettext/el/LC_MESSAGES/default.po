@@ -10010,3 +10010,368 @@ msgstr "Προσέχετε τη διατροφή σας για λόγους υγ
 
 msgid "Tell us what you need, we'll match you with a nutritionist"
 msgstr "Πείτε μας τι χρειάζεστε, θα σας βρούμε διατροφολόγο"
+
+#: lib/mehungry_web/live/landing_live.ex
+#, elixir-autogen, elixir-format
+msgid "168 nutrients per food, from USDA data"
+msgstr "168 θρεπτικά συστατικά ανά τρόφιμο, από δεδομένα USDA"
+
+#: lib/mehungry_web/live/landing_live.ex
+#, elixir-autogen, elixir-format
+msgid "A diagnosis, a blood test, a goal. M3Hungry brings together the people who need to change how they eat and the nutritionists who know how, and gives both the tools to keep going."
+msgstr "Μια διάγνωση, μια εξέταση αίματος, ένας στόχος. Το M3Hungry φέρνει κοντά όσους χρειάζεται να αλλάξουν τη διατροφή τους και τους διατροφολόγους που ξέρουν πώς, και δίνει και στους δύο τα εργαλεία για να συνεχίσουν."
+
+#: lib/mehungry_web/live/landing_live.ex
+#, elixir-autogen, elixir-format
+msgid "A diagnosis, a blood test, a number on a scale. Suddenly every meal is a decision."
+msgstr "Μια διάγνωση, μια εξέταση αίματος, ένας αριθμός στη ζυγαριά. Ξαφνικά κάθε γεύμα είναι μια απόφαση."
+
+#: lib/mehungry_web/live/landing_live.ex
+#, elixir-autogen, elixir-format
+msgid "A doctor tells you to watch what you eat."
+msgstr "Ο γιατρός σας λέει να προσέχετε τι τρώτε."
+
+#: lib/mehungry_web/live/landing_live.ex
+#, elixir-autogen, elixir-format
+msgid "A file for every client."
+msgstr "Ένας φάκελος για κάθε πελάτη."
+
+#: lib/mehungry_web/live/landing_live.ex
+#, elixir-autogen, elixir-format
+msgid "A hundred articles, a hundred opinions. Very few of them say where their claims come from."
+msgstr "Εκατό άρθρα, εκατό απόψεις. Ελάχιστα λένε από πού προέρχονται όσα ισχυρίζονται."
+
+#: lib/mehungry_web/live/landing_live.ex
+#, elixir-autogen, elixir-format
+msgid "A meal calendar that adds up your day"
+msgstr "Ένα ημερολόγιο γευμάτων που αθροίζει τη μέρα σας"
+
+#: lib/mehungry_web/live/landing_live.ex
+#, elixir-autogen, elixir-format
+msgid "A plan on paper meets a week of real life. Motivation fades fastest when nobody sees the progress."
+msgstr "Ένα πρόγραμμα στο χαρτί συναντά μια εβδομάδα πραγματικής ζωής. Το κίνητρο σβήνει πιο γρήγορα όταν κανείς δεν βλέπει την πρόοδο."
+
+#: lib/mehungry_web/live/landing_live.ex
+#, elixir-autogen, elixir-format
+msgid "A public profile and directory listing that search engines index, so clients looking in your city find you. Set your weekly hours; clients request a slot, you accept, and a calendar invite goes out. Optional two-way Google Calendar sync."
+msgstr "Δημόσιο προφίλ και καταχώριση στον κατάλογο που ευρετηριάζουν οι μηχανές αναζήτησης, ώστε να σας βρίσκουν πελάτες στην πόλη σας. Ορίζετε τις εβδομαδιαίες ώρες σας· ο πελάτης ζητά ραντεβού, εσείς το αποδέχεστε και φεύγει πρόσκληση ημερολογίου. Προαιρετικός αμφίδρομος συγχρονισμός με το Google Calendar."
+
+#: lib/mehungry_web/live/landing_live.ex
+#, elixir-autogen, elixir-format
+msgid "A public profile search engines index"
+msgstr "Δημόσιο προφίλ που ευρετηριάζουν οι μηχανές αναζήτησης"
+
+#: lib/mehungry_web/live/landing_live.ex
+#, elixir-autogen, elixir-format
+msgid "AI meal-plan drafts"
+msgstr "Προσχέδια διατροφικών προγραμμάτων με AI"
+
+#: lib/mehungry_web/live/landing_live.ex
+#, elixir-autogen, elixir-format
+msgid "Before you start."
+msgstr "Πριν ξεκινήσετε."
+
+#: lib/mehungry_web/live/landing_live.ex
+#, elixir-autogen, elixir-format
+msgid "Between visits, it slips."
+msgstr "Ανάμεσα στις επισκέψεις, ξεφεύγει."
+
+#: lib/mehungry_web/live/landing_live.ex
+#, elixir-autogen, elixir-format
+msgid "Book a visit"
+msgstr "Κλείστε ραντεβού"
+
+#: lib/mehungry_web/live/landing_live.ex
+#, elixir-autogen, elixir-format
+msgid "Booking times are examples."
+msgstr "Οι ώρες ραντεβού είναι ενδεικτικές."
+
+#: lib/mehungry_web/live/landing_live.ex
+#, elixir-autogen, elixir-format
+msgid "Booking, client files and measurements"
+msgstr "Ραντεβού, φάκελοι πελατών και μετρήσεις"
+
+#: lib/mehungry_web/live/landing_live.ex
+#, elixir-autogen, elixir-format
+msgid "Card illustrations are examples."
+msgstr "Οι εικόνες στις κάρτες είναι ενδεικτικές."
+
+#: lib/mehungry_web/live/landing_live.ex
+#, elixir-autogen, elixir-format
+msgid "Client-record figures are examples."
+msgstr "Τα στοιχεία του φακέλου είναι ενδεικτικά."
+
+#: lib/mehungry_web/live/landing_live.ex
+#, elixir-autogen, elixir-format
+msgid "Clients find you."
+msgstr "Οι πελάτες σας βρίσκουν."
+
+#: lib/mehungry_web/live/landing_live.ex
+#, elixir-autogen, elixir-format
+msgid "Describe the goal, a cuisine, a constraint. The AI writes a week onto your client's calendar from recipes whose nutrition is calculated from USDA data, keeping to their diet and the foods they avoid. Change any meal, any time."
+msgstr "Περιγράψτε τον στόχο, μια κουζίνα, έναν περιορισμό. Το AI γράφει μια εβδομάδα στο ημερολόγιο του πελάτη σας από συνταγές με διατροφική αξία υπολογισμένη από δεδομένα USDA, τηρώντας τη διατροφή του και τα τρόφιμα που αποφεύγει. Αλλάζετε όποιο γεύμα θέλετε, όποτε θέλετε."
+
+#: lib/mehungry_web/live/landing_live.ex
+#, elixir-autogen, elixir-format
+msgid "Do my clients have to pay?"
+msgstr "Πρέπει να πληρώνουν οι πελάτες μου;"
+
+#: lib/mehungry_web/live/landing_live.ex
+#, elixir-autogen, elixir-format
+msgid "Does the AI decide what my client eats?"
+msgstr "Αποφασίζει το AI τι θα τρώει ο πελάτης μου;"
+
+#: lib/mehungry_web/live/landing_live.ex
+#, elixir-autogen, elixir-format
+msgid "Draft the week."
+msgstr "Ένα προσχέδιο για την εβδομάδα."
+
+#: lib/mehungry_web/live/landing_live.ex
+#, elixir-autogen, elixir-format
+msgid "Every change on your plate"
+msgstr "Κάθε αλλαγή στο πιάτο σας"
+
+#: lib/mehungry_web/live/landing_live.ex
+#, elixir-autogen, elixir-format
+msgid "Explore foods"
+msgstr "Εξερευνήστε τρόφιμα"
+
+#: lib/mehungry_web/live/landing_live.ex
+#, elixir-autogen, elixir-format
+msgid "Follow the week your nutritionist planned"
+msgstr "Ακολουθήστε την εβδομάδα που σχεδίασε ο διατροφολόγος σας"
+
+#: lib/mehungry_web/live/landing_live.ex
+#, elixir-autogen, elixir-format
+msgid "For clients and the self-guided"
+msgstr "Για πελάτες και όσους προχωρούν μόνοι"
+
+#: lib/mehungry_web/live/landing_live.ex
+#, elixir-autogen, elixir-format
+msgid "For nutritionists, their clients, and anyone changing how they eat"
+msgstr "Για διατροφολόγους, τους πελάτες τους και όποιον αλλάζει τη διατροφή του"
+
+#: lib/mehungry_web/live/landing_live.ex
+#, elixir-autogen, elixir-format
+msgid "For nutritionists: a public profile, client records, graded PubMed evidence and AI meal-plan drafts. For everyone else: find a nutritionist, or learn what's in your food."
+msgstr "Για διατροφολόγους: δημόσιο προφίλ, φάκελοι πελατών, βαθμολογημένα στοιχεία από το PubMed και προσχέδια προγραμμάτων με AI. Για όλους τους άλλους: βρείτε διατροφολόγο ή μάθετε τι περιέχει το φαγητό σας."
+
+#: lib/mehungry_web/live/landing_live.ex
+#, elixir-autogen, elixir-format
+msgid "From USDA FoodData Central. Recipe nutrition is calculated from each ingredient's USDA values, not estimated by AI."
+msgstr "Από το USDA FoodData Central. Η διατροφική αξία των συνταγών υπολογίζεται από τις τιμές USDA κάθε υλικού, δεν εκτιμάται από AI."
+
+#: lib/mehungry_web/live/landing_live.ex
+#, elixir-autogen, elixir-format
+msgid "From your nutritionist"
+msgstr "Από τον διατροφολόγο σας"
+
+#: lib/mehungry_web/live/landing_live.ex
+#, elixir-autogen, elixir-format
+msgid "Graded PubMed evidence and AI meal-plan drafts"
+msgstr "Βαθμολογημένα στοιχεία PubMed και προσχέδια προγραμμάτων με AI"
+
+#: lib/mehungry_web/live/landing_live.ex
+#, elixir-autogen, elixir-format
+msgid "Intake, visits, conditions and measurements over time, with BMI, BMR and TDEE worked out for you. The research notes you saved for a client's condition are one click from their file."
+msgstr "Αρχική αξιολόγηση, επισκέψεις, παθήσεις και μετρήσεις στον χρόνο, με BMI, BMR και TDEE υπολογισμένα για εσάς. Οι ερευνητικές σημειώσεις που κρατήσατε για την πάθηση ενός πελάτη απέχουν ένα κλικ από τον φάκελό του."
+
+#: lib/mehungry_web/live/landing_live.ex
+#, elixir-autogen, elixir-format
+msgid "Is the research a recommendation?"
+msgstr "Είναι η έρευνα σύσταση;"
+
+#: lib/mehungry_web/live/landing_live.ex
+#, elixir-autogen, elixir-format
+msgid "Learn what's in your food, and plan around it."
+msgstr "Μάθετε τι περιέχει το φαγητό σας και οργανωθείτε γύρω από αυτό."
+
+#: lib/mehungry_web/live/landing_live.ex
+#, elixir-autogen, elixir-format
+msgid "Lentil soup, green salad"
+msgstr "Φακές, πράσινη σαλάτα"
+
+#: lib/mehungry_web/live/landing_live.ex
+#, elixir-autogen, elixir-format
+msgid "Lentils, cooked"
+msgstr "Φακές, μαγειρεμένες"
+
+#: lib/mehungry_web/live/landing_live.ex
+#, elixir-autogen, elixir-format
+msgid "Log meals and track your measurements"
+msgstr "Καταγράψτε γεύματα και παρακολουθήστε τις μετρήσεις σας"
+
+#: lib/mehungry_web/live/landing_live.ex
+#, elixir-autogen, elixir-format
+msgid "M3Hungry — Nutritionists, their clients, and you"
+msgstr "M3Hungry — Διατροφολόγοι, οι πελάτες τους, κι εσείς"
+
+#: lib/mehungry_web/live/landing_live.ex
+#, elixir-autogen, elixir-format
+msgid "Made for the way you eat."
+msgstr "Φτιαγμένο για τον τρόπο που τρώτε."
+
+#: lib/mehungry_web/live/landing_live.ex
+#, elixir-autogen, elixir-format
+msgid "No up-front licence. %{terms}"
+msgstr "Χωρίς προκαταβολή άδειας χρήσης. %{terms}"
+
+#: lib/mehungry_web/live/landing_live.ex
+#, elixir-autogen, elixir-format
+msgid "No. Clients use M3Hungry on the Free plan: they follow the week you plan, log meals and keep a shopping list. Only the nutritionist needs Pro."
+msgstr "Όχι. Οι πελάτες χρησιμοποιούν το M3Hungry στο δωρεάν πρόγραμμα: ακολουθούν την εβδομάδα που σχεδιάζετε, καταγράφουν γεύματα και κρατούν λίστα αγορών. Pro χρειάζεται μόνο ο διατροφολόγος."
+
+#: lib/mehungry_web/live/landing_live.ex
+#, elixir-autogen, elixir-format
+msgid "No. It writes a first draft of the week onto your client's calendar, from recipes whose nutrition is calculated from USDA data and within their diet and avoid list. You change any meal, any time; the plan is yours."
+msgstr "Όχι. Γράφει ένα πρώτο προσχέδιο της εβδομάδας στο ημερολόγιο του πελάτη σας, από συνταγές με διατροφική αξία υπολογισμένη από δεδομένα USDA, μέσα στη διατροφή του και τη λίστα αποφυγής του. Αλλάζετε όποιο γεύμα θέλετε, όποτε θέλετε· το πρόγραμμα είναι δικό σας."
+
+#: lib/mehungry_web/live/landing_live.ex
+#, elixir-autogen, elixir-format
+msgid "No. We show what published papers found, with the study type and a link to the source. The clinical judgement stays with you."
+msgstr "Όχι. Δείχνουμε τι βρήκαν οι δημοσιευμένες μελέτες, με τον τύπο μελέτης και σύνδεσμο στην πηγή. Η κλινική κρίση μένει σε εσάς."
+
+#: lib/mehungry_web/live/landing_live.ex
+#, elixir-autogen, elixir-format
+msgid "Nutrition is a relationship between two people. Good software makes it easier, then gets out of the way."
+msgstr "Η διατροφή είναι μια σχέση ανάμεσα σε δύο ανθρώπους. Το καλό λογισμικό την κάνει πιο εύκολη και μετά κάνει στην άκρη."
+
+#: lib/mehungry_web/live/landing_live.ex
+#, elixir-autogen, elixir-format
+msgid "On the client's calendar · edit any meal"
+msgstr "Στο ημερολόγιο του πελάτη · αλλάξτε όποιο γεύμα θέλετε"
+
+#: lib/mehungry_web/live/landing_live.ex
+#, elixir-autogen, elixir-format
+msgid "One place for you and your nutritionist, from the first search to the hundredth meal."
+msgstr "Ένα μέρος για εσάς και τον διατροφολόγο σας, από την πρώτη αναζήτηση ως το εκατοστό γεύμα."
+
+#: lib/mehungry_web/live/landing_live.ex
+#, elixir-autogen, elixir-format
+msgid "One place."
+msgstr "Ένα μέρος."
+
+#: lib/mehungry_web/live/landing_live.ex
+#, elixir-autogen, elixir-format
+msgid "Pick a condition and get the findings from PubMed, grouped by paper and ordered by study quality: meta-analyses first, then trials, then cohorts. Every finding links to its source, with verbatim quotes where the paper's licence allows."
+msgstr "Επιλέξτε μια πάθηση και δείτε τα ευρήματα από το PubMed, ομαδοποιημένα ανά μελέτη και ταξινομημένα κατά ποιότητα: πρώτα οι μετα-αναλύσεις, μετά οι κλινικές δοκιμές, μετά οι μελέτες κοορτής. Κάθε εύρημα συνδέεται με την πηγή του, με αυτούσια αποσπάσματα όπου το επιτρέπει η άδεια της μελέτης."
+
+#: lib/mehungry_web/live/landing_live.ex
+#, elixir-autogen, elixir-format
+msgid "Pro"
+msgstr "Pro"
+
+#: lib/mehungry_web/live/landing_live.ex
+#, elixir-autogen, elixir-format
+msgid "Questions"
+msgstr "Ερωτήσεις"
+
+#: lib/mehungry_web/live/landing_live.ex
+#, elixir-autogen, elixir-format
+msgid "Recipes with their nutrition worked out"
+msgstr "Συνταγές με υπολογισμένη διατροφική αξία"
+
+#: lib/mehungry_web/live/landing_live.ex
+#, elixir-autogen, elixir-format
+msgid "Run your whole practice in one place."
+msgstr "Όλο το ιατρείο σας σε ένα μέρος."
+
+#: lib/mehungry_web/live/landing_live.ex
+#, elixir-autogen, elixir-format
+msgid "See what's in Pro"
+msgstr "Δείτε τι περιλαμβάνει το Pro"
+
+#: lib/mehungry_web/live/landing_live.ex
+#, elixir-autogen, elixir-format
+msgid "Self-guided"
+msgstr "Μόνοι σας"
+
+#: lib/mehungry_web/live/landing_live.ex
+#, elixir-autogen, elixir-format
+msgid "Share a shopping list with your household"
+msgstr "Μοιραστείτε λίστα αγορών με το σπίτι σας"
+
+#: lib/mehungry_web/live/landing_live.ex
+#, elixir-autogen, elixir-format
+msgid "So you search."
+msgstr "Κι έτσι ψάχνετε."
+
+#: lib/mehungry_web/live/landing_live.ex
+#, elixir-autogen, elixir-format
+msgid "The good ones are busy, and most can't be found online when you need them."
+msgstr "Οι καλοί είναι απασχολημένοι, και οι περισσότεροι δεν βρίσκονται online όταν τους χρειάζεστε."
+
+#: lib/mehungry_web/live/landing_live.ex
+#, elixir-autogen, elixir-format
+msgid "The right nutritionist is hard to find."
+msgstr "Ο σωστός διατροφολόγος δεν βρίσκεται εύκολα."
+
+#: lib/mehungry_web/live/landing_live.ex
+#, elixir-autogen, elixir-format
+msgid "Then make it yours."
+msgstr "Μετά κάντε το δικό σας."
+
+#: lib/mehungry_web/live/landing_live.ex
+#, elixir-autogen, elixir-format
+msgid "Then they book."
+msgstr "Μετά κλείνουν ραντεβού."
+
+#: lib/mehungry_web/live/landing_live.ex
+#, elixir-autogen, elixir-format
+msgid "This is where M3Hungry comes in."
+msgstr "Εδώ μπαίνει το M3Hungry."
+
+#: lib/mehungry_web/live/landing_live.ex
+#, elixir-autogen, elixir-format
+msgid "What does it cost to start?"
+msgstr "Πόσο κοστίζει για να ξεκινήσω;"
+
+#: lib/mehungry_web/live/landing_live.ex
+#, elixir-autogen, elixir-format
+msgid "Where does the nutrition data come from?"
+msgstr "Από πού προέρχονται τα διατροφικά δεδομένα;"
+
+#: lib/mehungry_web/live/landing_live.ex
+#, elixir-autogen, elixir-format
+msgid "Whether you run a practice, work with a nutritionist, or are finding your own way, M3Hungry gives you tools built around what you need."
+msgstr "Είτε έχετε ιατρείο, είτε συνεργάζεστε με διατροφολόγο, είτε βρίσκετε τον δικό σας δρόμο, το M3Hungry σας δίνει εργαλεία φτιαγμένα γύρω από ό,τι χρειάζεστε."
+
+#: lib/mehungry_web/live/landing_live.ex
+#, elixir-autogen, elixir-format
+msgid "Who it's for"
+msgstr "Για ποιον είναι"
+
+#: lib/mehungry_web/live/landing_live.ex
+#, elixir-autogen, elixir-format
+msgid "Why M3Hungry exists"
+msgstr "Γιατί υπάρχει το M3Hungry"
+
+#: lib/mehungry_web/live/landing_live.ex
+#, elixir-autogen, elixir-format
+msgid "Why we built it"
+msgstr "Γιατί το φτιάξαμε"
+
+#: lib/mehungry_web/live/landing_live.ex
+#, elixir-autogen, elixir-format
+msgid "Your nutritionist's plan, in your pocket."
+msgstr "Το πρόγραμμα του διατροφολόγου σας, στην τσέπη σας."
+
+#: lib/mehungry_web/live/landing_live.ex
+#, elixir-autogen, elixir-format
+msgid "Your whole practice."
+msgstr "Όλο το ιατρείο σας."
+
+#: lib/mehungry_web/live/landing_live.ex
+#, elixir-autogen, elixir-format
+msgid "begins with a reason."
+msgstr "για κάποιο λόγο."
+
+#: lib/mehungry_web/live/landing_live.ex
+#, elixir-autogen, elixir-format
+msgid "per 100 g · USDA FoodData Central"
+msgstr "ανά 100 g · USDA FoodData Central"
+
+#: lib/mehungry_web/live/landing_live.ex
+#, elixir-autogen, elixir-format
+msgid "© %{year} M3Hungry. Nutrition data from USDA FoodData Central."
+msgstr "© %{year} M3Hungry. Διατροφικά δεδομένα από το USDA FoodData Central."

@@ -22,6 +22,85 @@ Hooks.VisitEngagement = {
   }
 }
 
+// Landing page (/welcome) scroll motion — progressive enhancement over a page
+// that is complete without JS (see MehungryWeb.LandingLive + css/landing.css).
+//   [data-reveal]        → gets `is-in` once when it scrolls into view
+//   [data-track="pin"]   → `--p` = progress through the section (0..1); the
+//                          step under it ([data-step]) gets `is-active`, it and
+//                          the ones before it get `is-lit`
+//   [data-track="words"] → `--p` = progress of the section across the viewport
+Hooks.LandingScroll = {
+  mounted() {
+    const root = this.el
+    this.reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    root.classList.add("lp-enhanced")
+    if (this.reduced) root.classList.add("lp-reduced")
+
+    this.io = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("is-in")
+          this.io.unobserve(entry.target)
+        }
+      })
+    }, { rootMargin: "0px 0px -10% 0px", threshold: 0.12 })
+    root.querySelectorAll("[data-reveal]").forEach((el) => this.io.observe(el))
+
+    this.tracks = Array.from(root.querySelectorAll("[data-track]")).map((el) => ({
+      el,
+      mode: el.dataset.track,
+      steps: Array.from(el.querySelectorAll("[data-step]")),
+      count: parseInt(el.dataset.steps || "0", 10),
+      active: -1
+    }))
+
+    this.onScroll = () => {
+      if (this.frame) return
+      this.frame = requestAnimationFrame(() => {
+        this.frame = null
+        this.update()
+      })
+    }
+    window.addEventListener("scroll", this.onScroll, { passive: true })
+    window.addEventListener("resize", this.onScroll)
+    this.update()
+  },
+
+  update() {
+    const vh = window.innerHeight
+    const clamp = (n) => Math.min(1, Math.max(0, n))
+
+    this.tracks.forEach((track) => {
+      const r = track.el.getBoundingClientRect()
+      if (r.bottom < -vh || r.top > 2 * vh) return
+
+      if (track.mode === "words") {
+        // 0 as the heading enters the bottom of the screen, 1 by mid-screen.
+        track.el.style.setProperty("--p", clamp((vh - r.top) / (vh * 0.55 + r.height * 0.45)).toFixed(3))
+        return
+      }
+
+      const p = clamp(-r.top / Math.max(1, r.height - vh))
+      track.el.style.setProperty("--p", p.toFixed(3))
+      const active = Math.min(track.count - 1, Math.floor(p * track.count))
+      if (active === track.active) return
+      track.active = active
+      track.steps.forEach((s) => {
+        const i = parseInt(s.dataset.step, 10)
+        s.classList.toggle("is-active", i === active)
+        s.classList.toggle("is-lit", i <= active)
+      })
+    })
+  },
+
+  destroyed() {
+    window.removeEventListener("scroll", this.onScroll)
+    window.removeEventListener("resize", this.onScroll)
+    if (this.frame) cancelAnimationFrame(this.frame)
+    if (this.io) this.io.disconnect()
+  }
+}
+
 import "vega"
 import "vega-lite"
 import vegaEmbed from "vega-embed"
