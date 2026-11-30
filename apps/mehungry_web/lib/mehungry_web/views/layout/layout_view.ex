@@ -16,13 +16,14 @@ defmodule MehungryWeb.LayoutView do
   Shown only on public live surfaces when **all** hold: not logged in, the
   visitor has not already picked a language this session, the request URL
   carries no explicit `/:locale` prefix (a bare entry — a prefixed URL already
-  expresses a language), and a supported locale is in play (nil on the
+  expresses a language) *or* the visitor was sent to a prefixed URL by `/` on a
+  guessed locale (`:offer_language_choice`), and a supported locale is in play (nil on the
   English-only admin/nutritionist surfaces, which never prompt).
   """
   def show_language_chooser?(assigns) do
     is_nil(assigns[:current_user]) and
       assigns[:locale_selected] != true and
-      assigns[:url_locale_present] != true and
+      (assigns[:url_locale_present] != true or assigns[:offer_language_choice] == true) and
       MehungryWeb.Locale.supported?(assigns[:locale])
   end
 
@@ -41,6 +42,7 @@ defmodule MehungryWeb.LayoutView do
   attr :locale, :string, default: nil
   attr :locale_selected, :boolean, default: false
   attr :url_locale_present, :boolean, default: false
+  attr :offer_language_choice, :boolean, default: false
 
   def language_chooser(assigns) do
     ~H"""

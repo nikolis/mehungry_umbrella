@@ -2,12 +2,14 @@ defmodule MehungryWeb.LocaleRoutingTest do
   use MehungryWeb.ConnCase, async: true
 
   describe "locale-prefixed routing" do
-    test "bare / sends an unrecognized visitor to the bare welcome page (so the chooser shows)",
+    test "bare / sends an unrecognized visitor to a prefixed welcome and still offers the chooser",
          %{conn: conn} do
       conn = get(conn, "/")
-      # No explicit language choice yet → land on the bare (unprefixed) welcome
-      # so the first-visit language chooser can trigger.
-      assert redirected_to(conn) == "/welcome"
+      # No bare `/welcome` hop any more (an unprefixed duplicate of the
+      # canonical page): go straight to the guessed locale, and flag the session
+      # so the landing still offers the first-visit language chooser.
+      assert redirected_to(conn) == "/en/welcome"
+      assert get_session(conn, "offer_language_choice") == true
     end
 
     test "bare / sends a visitor who already chose a language to their localized welcome",

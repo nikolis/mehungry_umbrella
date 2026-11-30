@@ -659,6 +659,11 @@ defmodule MehungryWeb.Router do
         MehungryWeb.SessionMetrics
       ] do
       get("/", HomePageController, :home)
+      # Bare locale roots (`/en`, `/el`, also `/en/`) used to 404; they now
+      # funnel like `/`, in the named language. Listed literally (not
+      # `/:locale`) so they can't swallow the `/@handle` catch-all below.
+      get("/en", HomePageController, :locale_root, assigns: %{root_locale: "en"})
+      get("/el", HomePageController, :locale_root, assigns: %{root_locale: "el"})
 
       localized_live("/home", HomeLive.Index, :index)
       localized_live("/home/:id", HomeLive.Index, :show_recipe)

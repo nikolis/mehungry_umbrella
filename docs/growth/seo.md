@@ -636,8 +636,10 @@ items fixed in code (verified against a running server):
 - **Apex → www:** `MehungryWeb.Plugs.CanonicalHost` (new, wired in `endpoint.ex`) **301s the bare
   apex `m3hungry.com` → `www.m3hungry.com`** (path + query preserved). The apex now has a valid
   cert and served full duplicate content; this makes consolidation a directive, not just a
-  `rel=canonical` hint. (The `/` → `/welcome` hop stays a 302 — it is session/auth-dependent, so a
-  301 would be incorrectly hard-cached.)
+  `rel=canonical` hint. (The `/` redirect stays a 302 — it is session/auth/language-dependent, so a
+  301 would be incorrectly hard-cached. Since 2026-11-30 it goes straight to the prefixed
+  `/{locale}/welcome` instead of the unprefixed `/welcome` duplicate, and `/en` · `/el` no longer
+  404 — they 302 to their landing; see `docs/implementation/localization.md`.)
 - **Old food slugs → clean slug (2026-11-20):** `MehungryWeb.Plugs.CanonicalFoodSlug` (browser
   pipeline) **301s** punctuated legacy `/foods/:slug` URLs (`/en/foods/Duck-(domesticated)`,
   `/en/foods/Dates,-medjool`, `/en/foods/Cabbage--`) to the clean slug the shared

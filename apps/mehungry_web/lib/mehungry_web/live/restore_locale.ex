@@ -18,6 +18,9 @@ defmodule MehungryWeb.RestoreLocale do
     * `:locale_selected` — the visitor has explicitly chosen a language before
       (persisted in the session by `UserLanguageController`), so we never prompt
       again.
+    * `:offer_language_choice` — set by `HomePageController` when a first-time
+      visitor hits `/` and is redirected to a *guessed* `/:locale/welcome`; the
+      chooser is offered even though that URL carries a locale prefix.
   """
   import Phoenix.Component, only: [assign: 3]
 
@@ -40,6 +43,7 @@ defmodule MehungryWeb.RestoreLocale do
      |> assign(:locale, locale)
      |> assign(:current_language, locale)
      |> assign(:url_locale_present, url_locale_present)
-     |> assign(:locale_selected, session["locale_selected"] == true)}
+     |> assign(:locale_selected, session["locale_selected"] == true)
+     |> assign(:offer_language_choice, session["offer_language_choice"] == true)}
   end
 end

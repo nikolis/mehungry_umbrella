@@ -104,9 +104,19 @@ prefixed (`/:locale/browse`). This is deliberate:
 - Duplicate-content is handled by `rel=canonical` pointing crawlers at the prefixed URL.
 
 Localized live_sessions: `:maybe` (public), `:default3` (`/welcome`), `:default`
-(authenticated app). Bare `/` → `HomePageController` redirects to `/{locale}/home` (or
-`/welcome`). There is intentionally **no** bare `/:locale` index route (it would greedily
-shadow single-segment routes like `/login`).
+(authenticated app). Bare `/` → `HomePageController` 302s straight to a **prefixed** URL:
+`/{locale}/welcome` (anonymous), `/{locale}/home` (consumer) or `/nutritionist` (pro), where
+`{locale}` is session → profile → `Accept-Language` → default. It never goes through the
+unprefixed `/welcome` duplicate (changed 2026-11-30). A first-time anonymous visitor (no
+`locale_selected`) also gets a `offer_language_choice` session flag: `RestoreLocale` assigns it
+and `LayoutView.show_language_chooser?/1` shows the first-visit chooser even though the URL is
+prefixed, because the locale was only guessed.
+
+The bare locale roots `/en` and `/el` (also `/en/`) used to 404. They are now **literal** routes
+→ `HomePageController.locale_root/2` (the locale comes from the route's `assigns:`), which funnel
+like `/` in the named language. There is still intentionally **no** `/:locale` index route: it
+would greedily shadow single-segment routes like `/login` and the `/@handle` catch-all. Add a
+line per locale when a new one is supported.
 
 ### Language switcher — `UserLanguageController` + menus
 `GET /users/language/:lang` (public — anonymous users can switch). It persists the
@@ -289,7 +299,7 @@ See also `docs/seo.md`.
 - `apps/mehungry_web/test/mehungry_web/locale_test.exs` — `Locale` unit tests
   (`supported?`, `swap_path`, `data_language_name`).
 - `apps/mehungry_web/test/mehungry_web/locale_routing_test.exs` — end-to-end:
-  `/` → `/en/welcome`; `/el/welcome` sets the session locale; `/xx/…` redirects to
+  `/` → `/en/welcome` (with the chooser still offered); `/el/welcome` sets the session locale; `/xx/…` redirects to
   default; bare paths still resolve; language switch swaps the referer's prefix; and a
   localized page renders `<html lang="el">` + the Greek menu label + hreflang.
 

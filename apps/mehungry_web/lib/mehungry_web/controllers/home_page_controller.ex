@@ -1,21 +1,52 @@
 defmodule MehungryWeb.HomePageController do
+  @moduledoc """
+  The single funnel for the site root (`/`) and the bare locale roots
+  (`/en`, `/el`).
+
+  Every target is a locale-prefixed, canonical URL, so crawlers and visitors
+  never pass through the unprefixed `/welcome` duplicate. These are `302`s on
+  purpose: where `/` sends you depends on who you are (anonymous → landing,
+  consumer → home feed, nutritionist → practice workspace) and on your
+  language, so a permanent redirect would be cached wrongly.
+  """
   use MehungryWeb, :controller
 
-  def home(conn, _params) do
-    locale = conn.assigns[:locale] || MehungryWeb.Locale.default()
+  alias MehungryWeb.Locale
 
+  # `/` — language comes from session → profile → Accept-Language → default
+  # (already resolved into `conn.assigns.locale` by the SetLocale plug).
+  def home(conn, _params) do
+    locale = conn.assigns[:locale] || Locale.default()
+
+    conn =
+      if is_nil(conn.assigns[:current_user]) and get_session(conn, "locale_selected") != true do
+        # First visit, no language chosen yet: the locale above is only a guess
+        # (usually from Accept-Language), so let the landing page offer the
+        # language chooser even though its URL carries a `/:locale` prefix.
+        put_session(conn, "offer_language_choice", true)
+      else
+        conn
+      end
+
+    redirect(conn, to: target(conn, locale))
+  end
+
+  # `/en`, `/el` — an explicit language root. Used to 404; now it lands on the
+  # same place `/` would, in the language the URL names.
+  def locale_root(conn, _params) do
+    locale = conn.assigns.root_locale
+
+    Gettext.put_locale(MehungryWeb.Gettext, locale)
+
+    conn
+    |> put_session("locale", locale)
+    |> redirect(to: target(conn, locale))
+  end
+
+  defp target(conn, locale) do
     case conn.assigns[:current_user] do
       nil ->
-        # Not logged in - show the nutritionist-led landing page. An
-        # unrecognized visitor who has never picked a language lands on the
-        # *bare* `/welcome` so the first-visit language chooser triggers (the
-        # bare URL carries no `/:locale`, which is what the chooser keys off);
-        # once they've chosen, go straight to their locale-prefixed landing.
-        if get_session(conn, "locale_selected") do
-          redirect(conn, to: "/#{locale}/welcome")
-        else
-          redirect(conn, to: "/welcome")
-        end
+        "/#{locale}/welcome"
 
       user ->
         # The product is nutritionist-led: a pro lands in their practice
@@ -24,9 +55,9 @@ defmodule MehungryWeb.HomePageController do
         # bookmarks all resolve `/` here), so `user_return_to` deep links are
         # already honored upstream in UserAuth.log_in_user before we get here.
         if Mehungry.Subscriptions.nutritionist?(user.id) do
-          redirect(conn, to: "/nutritionist")
+          "/nutritionist"
         else
-          redirect(conn, to: "/#{locale}/home")
+          "/#{locale}/home"
         end
     end
   end
