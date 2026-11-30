@@ -667,8 +667,11 @@ counts `0` until the admin "Mine all species" sweep has run for the species.
 *(`research` was the full fact array before 2026-11-19; it replaced the former `compounds[]`
 block when the species↔compound graph was retired.)*
 
-`ingredients` are the USDA foods curated onto the species, name-sorted; exactly one carries
-`default: true` (a Foundation-class food when there is one, else the first) — the one
+`ingredients` are the USDA foods curated onto the species — the default first, the rest
+name-sorted; exactly one carries `default: true` (the plain raw food: processed forms such as
+juice/paste/milk/flour/canned/frozen/dried/"with salt" rank last, cooked forms behind
+uncooked ones, `raw` first, Foundation class breaks
+ties — `SpeciesNutritionSummary.default_ingredient/1`, shared with the web page) — the one
 `…/nutrition` serves when no `ingredient_id` is given. Empty when none are curated.
 
 `recipes_count` is the true number of distinct recipes using any of those ingredients;

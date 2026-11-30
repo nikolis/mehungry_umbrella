@@ -612,6 +612,7 @@ defmodule MehungryWeb.Router do
     live("/privacy_policy", PrivacyPolicyLive, :index)
     get("/health", HealthController, :check)
     get("/sitemap.xml", SitemapController, :index)
+    get("/robots.txt", RobotsController, :index)
     post("/cookie-consent/accept", ConsentController, :accept)
     post("/cookie-consent/decline", ConsentController, :decline)
     # /cookies route goes to CookiesPolicyController, created in Task 4

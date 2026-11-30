@@ -31,24 +31,71 @@ defmodule Mehungry.Food.SpeciesNutritionSummary do
 
   # ── Ingredient selection ──────────────────────────────────────────────────
 
-  @doc "A species' curated ingredients (USDA foods), name-sorted — the picker order."
+  @doc """
+  A species' curated ingredients (USDA foods) — the picker order: the
+  `default_ingredient/1` first, the rest name-sorted.
+  """
   def species_ingredients(%{foundemental_foods: foods}) when is_list(foods) do
-    foods
-    |> Enum.map(& &1.ingredient)
-    |> Enum.reject(&is_nil/1)
-    |> Enum.sort_by(& &1.name)
+    sorted =
+      foods
+      |> Enum.map(& &1.ingredient)
+      |> Enum.reject(&is_nil/1)
+      |> Enum.sort_by(& &1.name)
+
+    case default_ingredient(sorted) do
+      nil -> sorted
+      default -> [default | List.delete(sorted, default)]
+    end
   end
 
   def species_ingredients(_), do: []
 
+  # Processed forms a "<food> calories 100g" searcher does NOT mean. Matched as
+  # whole words so "oil" never hits "boiled" and "meal" never hits "oatmeal".
+  @processed_forms ~w(juice juices flour canned frozen dried dehydrated powder powdered
+                      oil sauce pickled fried meal chips concentrate syrup paste puree
+                      milk beverage beverages butter)
+
+  # Cooked forms: still the food, but not the per-100g default a searcher means
+  # ("tomato calories" is raw tomato). Penalized less than a processed product,
+  # so a boiled vegetable still beats its seed oil or juice.
+  @cooked_forms ~w(cooked boiled roasted baked stewed steamed braised grilled)
+
   @doc """
-  The ingredient shown first: a Foundation-class one (most complete nutrient data),
-  else the first of the list. `nil` for an empty list.
+  The ingredient shown first — the plain food people search for ("carrot
+  calories 100g" means raw carrot, not "Carrots, frozen, unprepared").
+
+  Ranked, lowest wins: a processed form (juice, paste, milk, flour, canned,
+  frozen, dried, "with salt", …) is pushed to the back, a cooked form (boiled,
+  roasted, …) behind the uncooked one; `raw`/`uncooked` is preferred, and
+  USDA's generic averaged entry ("…, year round average") above a named cultivar; a USDA
+  Foundation-class food (most complete nutrient data) breaks near-ties; then the
+  plainest name (fewest comma qualifiers), then alphabetical. Falls back to a
+  processed form only when that's all the species has. `nil` for an empty list.
   """
   def default_ingredient([]), do: nil
 
   def default_ingredient(ingredients) do
-    Enum.find(ingredients, &(&1.food_class == "Foundation")) || hd(ingredients)
+    Enum.min_by(ingredients, &default_rank/1)
+  end
+
+  defp default_rank(ingredient) do
+    name = ingredient |> Map.get(:name) |> Kernel.||("") |> String.downcase()
+    words = String.split(name, ~r/[^\p{L}]+/u, trim: true)
+
+    processed? =
+      Enum.any?(words, &(&1 in @processed_forms)) or String.contains?(name, "with salt")
+
+    cooked? = Enum.any?(words, &(&1 in @cooked_forms))
+
+    score =
+      if(processed?, do: 100, else: 0) +
+        if(cooked?, do: 20, else: 0) +
+        if("raw" in words or "uncooked" in words, do: -10, else: 0) +
+        if("average" in words, do: -5, else: 0) +
+        if(Map.get(ingredient, :food_class) == "Foundation", do: -3, else: 0)
+
+    {score, length(String.split(name, ",")), name}
   end
 
   # ── Headline macros ───────────────────────────────────────────────────────

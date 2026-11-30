@@ -50,12 +50,88 @@ defmodule Mehungry.Food.SpeciesNutritionSummaryTest do
     assert Summary.micronutrient_summary("Eggplant", %{}) == nil
   end
 
-  test "default_ingredient/1 prefers a Foundation-class food, else the first" do
-    a = %{id: 1, food_class: "Survey"}
-    b = %{id: 2, food_class: "Foundation"}
+  describe "default_ingredient/1" do
+    defp ing(id, name, class \\ "SR Legacy"), do: %{id: id, name: name, food_class: class}
 
-    assert Summary.default_ingredient([a, b]) == b
-    assert Summary.default_ingredient([a]) == a
-    assert Summary.default_ingredient([]) == nil
+    test "prefers the plain raw food over cooked-with-salt variants" do
+      cooked = ing(1, "Kale, cooked, boiled, drained, with salt")
+      frozen = ing(2, "Kale, frozen, unprepared")
+      raw = ing(3, "Kale, raw")
+
+      assert Summary.default_ingredient([cooked, frozen, raw]) == raw
+    end
+
+    test "a raw food beats a Foundation-class processed one" do
+      frozen = ing(1, "Carrots, frozen, unprepared", "Foundation")
+      baby = ing(2, "Carrots, baby, raw")
+      raw = ing(3, "Carrots, raw")
+
+      assert Summary.default_ingredient([frozen, baby, raw]) == raw
+    end
+
+    test "Foundation breaks a tie between equally plain foods" do
+      a = ing(1, "Fennel, bulb, raw")
+      b = ing(2, "Fennel, leaves, raw", "Foundation")
+
+      assert Summary.default_ingredient([a, b]) == b
+    end
+
+    test "'oil'/'meal' match whole words only" do
+      boiled = ing(1, "Celery, cooked, boiled, drained, without salt")
+      oil = ing(2, "Celery seed oil")
+
+      assert Summary.default_ingredient([oil, boiled]) == boiled
+    end
+
+    test "raw tomato beats tomato paste and juice (prod showed paste kcal as 'Tomato')" do
+      paste = ing(1, "Tomato products, canned, paste, without salt added", "Foundation")
+      juice = ing(2, "Tomato juice, canned, without salt added")
+      raw = ing(3, "Tomatoes, red, ripe, raw, year round average")
+
+      assert Summary.default_ingredient([paste, juice, raw]) == raw
+    end
+
+    test "almonds beat almond milk" do
+      milk = ing(1, "Beverages, almond milk, unsweetened, shelf stable")
+      nuts = ing(2, "Nuts, almonds")
+
+      assert Summary.default_ingredient([milk, nuts]) == nuts
+    end
+
+    test "a raw apple beats apple juice with added vitamin C" do
+      juice = ing(1, "Apple juice, with added vitamin C, from concentrate, shelf stable")
+      raw = ing(2, "Apples, fuji, with skin, raw")
+
+      assert Summary.default_ingredient([juice, raw]) == raw
+    end
+
+    test "an uncooked food beats a cooked one even without a 'raw' marker" do
+      boiled = ing(1, "Broccoli, cooked, boiled, drained, without salt")
+      plain = ing(2, "Broccoli, leaves")
+
+      assert Summary.default_ingredient([boiled, plain]) == plain
+    end
+
+    test "falls back to a processed form when that's all there is" do
+      juice = ing(1, "Cherry juice, tart")
+      assert Summary.default_ingredient([juice]) == juice
+    end
+
+    test "nil for an empty list" do
+      assert Summary.default_ingredient([]) == nil
+    end
+  end
+
+  test "species_ingredients/1 leads with the default, rest name-sorted" do
+    foods =
+      for name <- [
+            "Kale, frozen, unprepared",
+            "Kale, raw",
+            "Kale, cooked, boiled, drained, with salt"
+          ],
+          do: %{ingredient: %{name: name, food_class: "SR Legacy"}}
+
+    assert Summary.species_ingredients(%{foundemental_foods: foods}) |> Enum.map(& &1.name) ==
+             ["Kale, raw", "Kale, cooked, boiled, drained, with salt", "Kale, frozen, unprepared"]
   end
 end

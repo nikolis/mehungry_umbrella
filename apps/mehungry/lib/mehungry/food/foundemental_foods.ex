@@ -253,9 +253,31 @@ defmodule Mehungry.Food.FoundementalFoods do
     Repo.all(
       from(t in FoundementalFoodSpeciesTranslation,
         where: t.language_name == ^language_name and t.foundemental_species_id == ^species_id,
+        # Deterministic: the first name is the one the /foods page derives its
+        # canonical slug from, and the sitemap (`species_translation_names/2`)
+        # must pick the same one.
+        order_by: [asc: t.id],
         select: t.name
       )
     )
+  end
+
+  @doc """
+  Batched `find_species_translation/2`: `%{species_id => first_name}` for every
+  species in `species_ids` that has a `language_name` translation. "First" uses
+  the same ordering as `find_species_translation/2`, so a caller building URLs
+  in bulk (the sitemap) gets the same per-locale slug the page canonicalizes to.
+  """
+  def species_translation_names(_language_name, []), do: %{}
+
+  def species_translation_names(language_name, species_ids) when is_list(species_ids) do
+    from(t in FoundementalFoodSpeciesTranslation,
+      where: t.language_name == ^language_name and t.foundemental_species_id in ^species_ids,
+      order_by: [asc: t.id],
+      select: {t.foundemental_species_id, t.name}
+    )
+    |> Repo.all()
+    |> Enum.reduce(%{}, fn {id, name}, acc -> Map.put_new(acc, id, name) end)
   end
 
   @doc """

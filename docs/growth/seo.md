@@ -59,7 +59,7 @@ When someone searches, Google picks the best pages from its index. Ranking facto
 
 ### 1. `robots.txt` — telling crawlers what to visit
 
-**File**: `apps/mehungry_web/priv/static/robots.txt`
+**File**: `apps/mehungry_web/lib/mehungry_web/controllers/robots_controller.ex` (route `GET /robots.txt`)
 
 ```
 User-agent: *
@@ -67,10 +67,21 @@ Disallow: /profile
 Disallow: /basket
 Disallow: /calendar
 ...
-Allow: /browse
-Allow: /search
+Disallow: /*/calendar      # locale-prefixed private pages (/en/calendar, /el/calendar)
+...
 Sitemap: https://www.m3hungry.com/sitemap.xml
 ```
+
+> **2026-11-30 — served from code, not `priv/static`.** It used to be the static file
+> `apps/mehungry_web/priv/static/robots.txt`, but `priv/static/` is gitignored (it's the
+> digest output), so the file never reached a clean build and **production answered
+> `/robots.txt` with a 404** — no `Sitemap:` hint and no `Disallow` rules at all. It's now a
+> controller (`robots.txt` was dropped from `MehungryWeb.static_paths/0` so a stray local
+> file can't shadow it). It also disallows the **locale-prefixed** private pages
+> (`/*/profile`, `/*/basket`, `/*/calendar`, `/*/create_recipe`, `/*/upgrade`), which the
+> old unprefixed-only rules missed. Public surfaces (`/foods`, `/browse`, `/search`,
+> `/meal-plans`, `/nutritionists`, `/welcome`) are left open — everything not disallowed is
+> crawlable, so no `Allow:` lines are needed.
 
 **What it does**: Every crawler that visits your site first checks `/robots.txt`. The `Disallow` lines tell bots to skip those pages entirely. The `Sitemap` line tells them where to find the list of all your pages.
 
@@ -100,6 +111,17 @@ Sitemap: https://www.m3hungry.com/sitemap.xml
   ...
 </urlset>
 ```
+
+> **2026-11-30 — food URLs match the page canonicals.** Food pages canonicalize per locale
+> (`SpeciesDetailLive`: `/en/foods/<English slug>`, `/el/foods/<Greek-name slug>`), but the
+> sitemap listed the English slug under `/el/` too, so ~165 of 166 Greek food `<loc>`s were
+> non-canonical URLs. It now batch-loads the Greek names
+> (`Food.species_translation_names/2`, first name by id — the same one
+> `find_species_translation/2` now deterministically returns) and emits the Greek slug,
+> percent-encoded, in both `<loc>` and the `hreflang="el"` alternates. Food entries are
+> also de-duplicated by slug (distinct names like `"Cabbage"`/`"Cabbage "` used to list the
+> same URL several times), and the `/welcome` landing page (where `/` redirects) is now
+> listed in both locales.
 
 **What it does**: A sitemap is a list of every URL you want indexed. Without a sitemap, Google discovers your pages only by following links — it might miss thousands of recipe pages. With a sitemap, you hand Google the complete list directly.
 
@@ -417,7 +439,9 @@ This is exactly the fix applied to both condition pages and the species detail p
 
 SEO on the species page:
 
-- **`page_title` / `page_description`**: plain strings, language-aware (English or Greek depending on `current_language`). Title is `"<name> — Nutrition, Research & Compounds"`.
+- **`page_title` / `page_description`**: plain strings, localized via gettext (EN/EL). Title is `seo_title/2` → `"<name> Calories per 100g (<kcal> kcal) & Macros"` — the number in the blue link, because the GSC queries are almost all `"<food> calories 100g"` (falls back to `"<name> Calories & Nutrition Facts (per 100g)"` when the default food has no kcal). The description (`seo_description/2`) carries the per-100g kcal/protein/carbs/fat.
+- **Default variant = the plain raw food** (`SpeciesNutritionSummary.default_ingredient/1`, shared with the mobile API): processed forms (juice, paste, milk/beverage, butter, flour, canned, frozen, dried, "with salt", …) rank last, cooked forms (boiled, roasted, baked, …) behind uncooked ones, `raw` first, Foundation class breaks ties, then the plainest name. It leads the `<select>`. Before 2026-11-26 it was "first Foundation-class, else alphabetical", which showed e.g. Carrot → *frozen*, Kale/Brussels sprouts/Celery → *cooked, boiled, with salt*, Corn → *masa flour* — a headline number that didn't answer the query (those pages lost 5–18 positions in the week after the Nov 2026 impressions spike while raw-default Fennel/Cucumber held). **2026-11-30 audit:** prod was still on the old rule (the fix hadn't shipped) — `/en/foods/Apples` advertised apple-juice numbers (47.2 kcal) in its title/meta/JSON-LD, Tomato showed paste, "almond" showed almond milk; `paste`/`puree`/`milk`/`beverage(s)`/`butter` and the milder cooked-form tier were added then.
+- **Answer-first sentence** (`answer_sentence/2`, `#species-answer`) directly under the H1 in the dead render — *"Per 100 g, Carrots, raw has 41 kcal, 0.9 g protein, 9.6 g carbs and 0.2 g fat (USDA FoodData Central)."* — so the answer precedes the variant picker (on multi-variant pages the kcal used to sit ~120 words down, behind the option list).
 - **No `page_seo_data` map**: the map form in `head.html.heex` hardcodes canonical as `/browse/<id>` (recipe-specific), and species have no image for an OG slot — so food pages use the plain-string `page_title` path. Canonical resolves correctly via `@conn.request_path`.
 - **Canonical + hreflang are handled generically.** The app now has locale-prefixed routes (`/en/...`, `/el/...`), and `head.html.heex` emits a locale-aware canonical (`Locale.swap_path/2`) plus one `<link rel="alternate" hreflang>` per supported locale (+ `x-default`) for **any** page where `@locale` is assigned — food pages qualify via the `:browser`/`RestoreLocale` pipeline, so no per-page work is needed. *(This supersedes the old "hreflang not implemented" note.)*
 - **JSON-LD** (`:structured_data`, `build_structured_data/6` → `@graph`, rendered by `head.html.heex`): a `BreadcrumbList` (Foods › name — the real rich-result win) + a `WebPage` whose `MenuItem` `mainEntity` carries a `NutritionInformation`. The nutrition node reflects the **default-selected ingredient's** tree (the one painted on first load; switching ingredients happens over the socket, after the head is sent). **Only macro / level-1 fields** map, because `NutritionInformation` has no schema.org fields for individual sugars or fatty acids: `calories`, `proteinContent`, `fatContent`/`saturatedFatContent`/`transFatContent`/`unsaturatedFatContent`, `carbohydrateContent`/`sugarContent`/`fiberContent`, `sodiumContent`, `cholesterolContent`, `servingSize: "100 g"` (units normalized to `kcal`/`g`/`mg`/`µg`). We deliberately do **not** emit `schema.org/Recipe` for a food (no ingredients/instructions — Google would flag it as misleading). The deep sugar/fatty-acid breakdown's SEO value comes from the crawlable visible text, not the JSON-LD.
