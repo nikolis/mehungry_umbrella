@@ -56,5 +56,40 @@ defmodule Mehungry.AndroidBetaInviteTest do
       # branded shell
       assert email.html_body =~ "HUNGRY"
     end
+
+    @play "play.google.com/store/apps/details?id=com.mehungry.app"
+
+    test "an Android signup is handed the published app's Google Play link" do
+      assert {:ok, email} =
+               Accounts.deliver_trial_welcome("tester@example.com", "https://u", ["android", "ios"])
+
+      assert email.html_body =~ @play
+      assert email.text_body =~ @play
+      assert email.text_body =~ "utm_source%3Demail"
+      assert email.text_body =~ "other versions"
+    end
+
+    test "an iOS/Web-only signup gets no Android pitch" do
+      assert {:ok, email} =
+               Accounts.deliver_trial_welcome("tester@example.com", "https://u", ["ios", "web"])
+
+      refute email.html_body =~ @play
+      refute email.text_body =~ @play
+      assert email.text_body =~ "https://u"
+    end
+  end
+
+  describe "deliver_client_onboarding_invite/4" do
+    test "never links the app: the account must be claimed on the web first" do
+      assert {:ok, email} =
+               Accounts.deliver_client_onboarding_invite(
+                 "client@example.com",
+                 "Dr Smith",
+                 "https://www.m3hungry.com/claim/tok"
+               )
+
+      refute email.html_body =~ "play.google.com"
+      refute email.text_body =~ "play.google.com"
+    end
   end
 end

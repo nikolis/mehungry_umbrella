@@ -157,6 +157,14 @@ defmodule MehungryWeb.ProfileLive.Show do
           <.link patch={~p"/profile?#{[tab: "ingredients"]}"} phx-click={JS.push_focus()} class="inline-flex items-center gap-1.5 text-sm text-parchment-dim hover:text-parchment transition-colors motion-reduce:transition-none">
             <.icon name="hero-beaker" class="w-4 h-4 flex-none" /> My ingredients
           </.link>
+          <a
+            href={MehungryWeb.AppLinks.android_url("profile")}
+            target="_blank"
+            rel="noopener"
+            class="inline-flex items-center gap-1.5 text-sm text-parchment-dim hover:text-parchment transition-colors motion-reduce:transition-none"
+          >
+            <.icon name="hero-device-phone-mobile" class="w-4 h-4 flex-none" /> {gettext("Android app")}
+          </a>
           <%= if @current_user && @current_user.email == "nikolisgal@gmail.com" do %>
             <.link patch={~p"/professional/activeusers"} phx-click={JS.push_focus()} class="inline-flex items-center gap-1.5 text-sm text-parchment-dim hover:text-parchment transition-colors motion-reduce:transition-none">
               <.icon name="hero-wrench-screwdriver" class="w-4 h-4 flex-none" /> Professional

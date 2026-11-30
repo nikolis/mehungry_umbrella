@@ -171,6 +171,153 @@ defmodule MehungryWeb.ShoppingBasketLiveTest do
     assert html =~ "Weekly groceries"
   end
 
+  describe "sync_ticks (ticks queued in the browser on a bad connection)" do
+    test "sets the stated state, acknowledges it, and is safe to repeat", %{
+      conn: conn,
+      basket: basket
+    } do
+      {:ok, item} = Inventory.add_item(basket.id, plain_item("Oats", nil))
+      {:ok, view, _html} = live(conn, ~p"/basket")
+
+      tick = %{"type" => "item", "id" => to_string(item.id), "acquired" => true, "n" => 7}
+      html = render_hook(view, "sync_ticks", %{"ticks" => [tick]})
+
+      assert_reply view, %{acked: [%{key: key, n: 7}]}
+      assert key == "item:#{item.id}"
+      assert html =~ ~s(data-server-acquired="true")
+      assert Inventory.get_basket_item!(item.id).in_storage
+
+      # The same tick delivered again (no answer reached the browser the first
+      # time) leaves it ticked instead of flipping it back.
+      render_hook(view, "sync_ticks", %{"ticks" => [tick]})
+      assert_reply view, %{acked: [%{n: 7}]}
+      assert Inventory.get_basket_item!(item.id).in_storage
+    end
+
+    test "reaches a line in a list that is not the open one", %{conn: conn, user: user} do
+      {:ok, other} = Inventory.create_shopping_basket(%{user_id: user.id, title: "Other list"})
+      {:ok, item} = Inventory.add_item(other.id, plain_item("Lentils", nil))
+
+      # Newest first, so "Other list" is not what opens here.
+      {:ok, view, _html} = live(conn, ~p"/basket?basket_id=#{user_first_basket_id(user)}")
+
+      render_hook(view, "sync_ticks", %{
+        "ticks" => [%{"type" => "item", "id" => to_string(item.id), "acquired" => true, "n" => 1}]
+      })
+
+      assert_reply view, %{acked: [_]}
+      assert Inventory.get_basket_item!(item.id).in_storage
+    end
+
+    test "does not touch another user's line, and still acknowledges it", %{conn: conn} do
+      stranger = Mehungry.AccountsFixtures.user_fixture()
+      {:ok, theirs} = Inventory.create_shopping_basket(%{user_id: stranger.id, title: "Theirs"})
+      {:ok, item} = Inventory.add_item(theirs.id, plain_item("Not yours", nil))
+
+      {:ok, view, _html} = live(conn, ~p"/basket")
+
+      render_hook(view, "sync_ticks", %{
+        "ticks" => [%{"type" => "item", "id" => to_string(item.id), "acquired" => true, "n" => 1}]
+      })
+
+      assert_reply view, %{acked: [%{n: 1}]}
+      refute Inventory.get_basket_item!(item.id).in_storage
+    end
+
+    test "acknowledges a tick for a line that was deleted meanwhile", %{
+      conn: conn,
+      basket: basket
+    } do
+      {:ok, item} = Inventory.add_item(basket.id, plain_item("Gone soon", nil))
+      {:ok, view, _html} = live(conn, ~p"/basket")
+
+      Mehungry.Repo.delete!(item)
+
+      html =
+        render_hook(view, "sync_ticks", %{
+          "ticks" => [
+            %{"type" => "item", "id" => to_string(item.id), "acquired" => true, "n" => 3}
+          ]
+        })
+
+      assert_reply view, %{acked: [%{n: 3}]}
+      refute html =~ "Gone soon"
+    end
+  end
+
+  describe "week lists (?week= from the calendar's Shopping list button)" do
+    test "the calendar button only navigates; the list page offers to build", %{
+      conn: conn,
+      user: user
+    } do
+      monday = Date.beginning_of_week(Date.utc_today())
+
+      {:ok, calendar, _html} = live(conn, ~p"/calendar")
+
+      assert {:error, {:live_redirect, %{to: to}}} =
+               render_click(calendar, "create_week_basket", %{})
+
+      assert to =~ "week=#{Date.to_iso8601(monday)}"
+      # A press delivered late (bad connection) must not be able to create a list.
+      assert Inventory.get_basket_for_week(user.id, monday) == nil
+
+      {:ok, view, html} = live(conn, to)
+      assert html =~ "week-offer"
+      assert Inventory.get_basket_for_week(user.id, monday) == nil
+
+      render_click(view, "build_week_basket", %{})
+      assert %{id: id} = Inventory.get_basket_for_week(user.id, monday)
+      assert_patch(view, ~p"/basket?basket_id=#{id}")
+      refute render(view) =~ "week-offer"
+
+      # Pressed again (or delivered twice): still one list for the week.
+      render_click(view, "build_week_basket", %{})
+      assert [_one] = week_lists(user, monday)
+    end
+
+    test "an existing week list is opened, with no offer", %{conn: conn, user: user} do
+      monday = Date.beginning_of_week(Date.utc_today())
+
+      {:ok, basket} =
+        Inventory.create_basket_for_range(user.id, monday, Date.add(monday, 6), "Week list")
+
+      {:ok, _} = Inventory.add_item(basket.id, plain_item("Week only item", nil))
+
+      {:ok, _view, html} = live(conn, ~p"/basket?week=#{Date.to_iso8601(monday)}")
+
+      assert html =~ "Week only item"
+      refute html =~ "week-offer"
+    end
+
+    test "a deleted week list is not rebuilt by reloading its page", %{conn: conn, user: user} do
+      monday = Date.beginning_of_week(Date.utc_today())
+
+      {:ok, basket} =
+        Inventory.create_basket_for_range(user.id, monday, Date.add(monday, 6), "Week list")
+
+      {:ok, view, _html} = live(conn, ~p"/basket?week=#{Date.to_iso8601(monday)}")
+      render_click(view, "delete_basket", %{"id" => to_string(basket.id)})
+
+      {:ok, _view, html} = live(conn, ~p"/basket?week=#{Date.to_iso8601(monday)}")
+      assert html =~ "week-offer"
+      assert week_lists(user, monday) == []
+    end
+  end
+
+  test "a list deleted in another session is not an error to delete again", %{
+    conn: conn,
+    user: user
+  } do
+    {:ok, doomed} = Inventory.create_shopping_basket(%{user_id: user.id, title: "Twice"})
+    {:ok, view, _html} = live(conn, ~p"/basket")
+
+    assert {:ok, _} = Inventory.delete_shopping_basket(doomed)
+    assert {:ok, _} = Inventory.delete_shopping_basket(doomed)
+
+    html = render_click(view, "delete_basket", %{"id" => to_string(doomed.id)})
+    refute html =~ "Twice"
+  end
+
   test "a user with no lists sees the first-run call to action", %{conn: conn} do
     loner = Mehungry.AccountsFixtures.user_fixture()
     {:ok, _view, html} = live(log_in_user(conn, loner), ~p"/basket")
@@ -189,6 +336,18 @@ defmodule MehungryWeb.ShoppingBasketLiveTest do
   test "the import-from-calendar route renders the builder", %{conn: conn, basket: basket} do
     {:ok, _view, html} = live(conn, ~p"/basket/import_items/#{basket.id}")
     assert html =~ "Build from a calendar week"
+  end
+
+  defp week_lists(user, monday) do
+    start = NaiveDateTime.new!(monday, ~T[00:00:00])
+
+    user.id
+    |> Inventory.list_shopping_baskets_for_user()
+    |> Enum.filter(&(&1.start_dt == start))
+  end
+
+  defp user_first_basket_id(user) do
+    user.id |> Inventory.list_shopping_baskets_for_user() |> List.first() |> Map.fetch!(:id)
   end
 
   defp plain_item(name, unit_id) do

@@ -30,6 +30,7 @@ defmodule MehungryWeb.UpgradeLive.Index do
      socket
      |> assign(:user, user)
      |> assign(:subscription, subscription)
+     |> assign(:nutritionist_trial_days, Subscriptions.nutritionist_trial_days(user.id))
      |> assign(:recipe_used, recipe_used)
      |> assign(:recipe_limit, recipe_limit)
      |> assign(search_query: "")
@@ -91,7 +92,8 @@ defmodule MehungryWeb.UpgradeLive.Index do
            price_id,
            success_url,
            cancel_url,
-           "pro"
+           "pro",
+           trial_days: Subscriptions.nutritionist_trial_days(user.id)
          ) do
       {:ok, checkout_url} ->
         socket =

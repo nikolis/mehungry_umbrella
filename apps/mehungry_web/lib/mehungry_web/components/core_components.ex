@@ -1627,6 +1627,55 @@ defmodule MehungryWeb.CoreComponents do
   end
 
   @doc """
+  The official "Get it on Google Play" badge, linking to the Android app's
+  listing. Google's artwork, unmodified (English or Greek by the current
+  locale) — the PNG carries its own clear space, so size it by height only and
+  never recolor or crop it. For marketing surfaces only; in app chrome and
+  emails use a plain text link to `MehungryWeb.AppLinks.android_url/2`. A page
+  showing the badge must also carry `google_play_trademark/1`.
+
+  `placement` names the surface for install attribution.
+  """
+  attr :placement, :string, required: true
+  attr :class, :string, default: "h-16"
+  attr :rest, :global
+
+  def google_play_badge(assigns) do
+    locale = Gettext.get_locale(MehungryWeb.Gettext)
+    assigns = assign(assigns, :lang, if(locale == "el", do: "el", else: "en"))
+
+    ~H"""
+    <a
+      href={MehungryWeb.AppLinks.android_url(@placement)}
+      target="_blank"
+      rel="noopener"
+      class="inline-block rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-paprika"
+      {@rest}
+    >
+      <img
+        src={"/images/google-play-badge-#{@lang}.png"}
+        alt={gettext("Get it on Google Play")}
+        width="646"
+        height="250"
+        loading="lazy"
+        class={["w-auto", @class]}
+      />
+    </a>
+    """
+  end
+
+  @doc "The attribution line Google requires wherever its badge is shown."
+  attr :class, :string, default: nil
+
+  def google_play_trademark(assigns) do
+    ~H"""
+    <span class={@class}>
+      {gettext("Google Play and the Google Play logo are trademarks of Google LLC.")}
+    </span>
+    """
+  end
+
+  @doc """
   Renders a [Heroicon](https://heroicons.com).
 
   Heroicons come in three styles – outline, solid, and mini.

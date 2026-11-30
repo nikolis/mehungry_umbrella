@@ -24,6 +24,13 @@ defmodule Mehungry.Billing.StripeHandler do
   in the session metadata so the `checkout.session.completed` webhook can activate
   the correct tier. Defaults to "m3hungry_plus" (consumer premium).
 
+  Options:
+    * `:trial_days` — when > 0, the subscription starts with that many free days
+      (`subscription_data[trial_period_days]`). The card is still collected up
+      front (Checkout's default `payment_method_collection: always`), and Stripe
+      charges it automatically when the trial ends. Callers decide eligibility
+      (`Subscriptions.nutritionist_trial_days/1`).
+
   Returns {:ok, checkout_url} or {:error, reason}.
   """
   def create_checkout_session(
@@ -32,9 +39,22 @@ defmodule Mehungry.Billing.StripeHandler do
         price_id,
         success_url,
         cancel_url,
-        tier \\ "m3hungry_plus"
+        tier \\ "m3hungry_plus",
+        opts \\ []
       ) do
-    params = %{
+    params = checkout_params(user_id, user_email, price_id, success_url, cancel_url, tier, opts)
+
+    case post("/checkout/sessions", params) do
+      {:ok, %{"url" => url}} -> {:ok, url}
+      {:ok, body} -> {:error, "unexpected response: #{inspect(body)}"}
+      {:error, reason} -> {:error, reason}
+    end
+  end
+
+  @doc false
+  # The form params for a subscription Checkout Session (public for tests).
+  def checkout_params(user_id, user_email, price_id, success_url, cancel_url, tier, opts \\ []) do
+    base = %{
       "mode" => "subscription",
       "customer_email" => user_email,
       "line_items[0][price]" => price_id,
@@ -47,10 +67,12 @@ defmodule Mehungry.Billing.StripeHandler do
       "subscription_data[metadata][tier]" => tier
     }
 
-    case post("/checkout/sessions", params) do
-      {:ok, %{"url" => url}} -> {:ok, url}
-      {:ok, body} -> {:error, "unexpected response: #{inspect(body)}"}
-      {:error, reason} -> {:error, reason}
+    case Keyword.get(opts, :trial_days, 0) do
+      days when is_integer(days) and days > 0 ->
+        Map.put(base, "subscription_data[trial_period_days]", Integer.to_string(days))
+
+      _ ->
+        base
     end
   end
 
@@ -523,8 +545,9 @@ defmodule Mehungry.Billing.StripeHandler do
     stripe_subscription_id = session["subscription"]
 
     if user_id && stripe_subscription_id do
-      period_end = fetch_subscription_period_end(stripe_subscription_id)
-      activate_tier(tier, user_id, stripe_customer_id, stripe_subscription_id, period_end)
+      %{period_end: period_end, status: status} = fetch_subscription_state(stripe_subscription_id)
+
+      activate_tier(tier, user_id, stripe_customer_id, stripe_subscription_id, period_end, status)
     end
 
     :ok
@@ -585,12 +608,12 @@ defmodule Mehungry.Billing.StripeHandler do
   # Routes checkout completion to the correct tier activation based on the tier
   # stored in session metadata. Unknown/missing tiers fall back to the consumer
   # premium tier so pre-existing checkout links keep working.
-  defp activate_tier("pro", user_id, customer_id, subscription_id, period_end) do
-    Subscriptions.activate_nutritionist(user_id, customer_id, subscription_id, period_end)
-    Logger.info("Activated Pro (nutritionist) for user #{user_id}")
+  defp activate_tier("pro", user_id, customer_id, subscription_id, period_end, status) do
+    Subscriptions.activate_nutritionist(user_id, customer_id, subscription_id, period_end, status)
+    Logger.info("Activated Pro (nutritionist, #{status}) for user #{user_id}")
   end
 
-  defp activate_tier(_tier, user_id, customer_id, subscription_id, period_end) do
+  defp activate_tier(_tier, user_id, customer_id, subscription_id, period_end, _status) do
     Subscriptions.activate_pro(user_id, customer_id, subscription_id, period_end)
     Logger.info("Activated m3hungry_plus for user #{user_id}")
   end
@@ -756,29 +779,37 @@ defmodule Mehungry.Billing.StripeHandler do
   defp idempotency_header(nil), do: []
   defp idempotency_header(key), do: [{"Idempotency-Key", to_string(key)}]
 
-  # The period-end fetcher can be overridden in tests via the
-  # :stripe_period_end_fetcher app config key (a fun/1) so webhook dispatch can
-  # be exercised without hitting the live Stripe API.
-  defp fetch_subscription_period_end(subscription_id) do
-    case Application.get_env(:mehungry, :stripe_period_end_fetcher) do
-      fun when is_function(fun, 1) -> fun.(subscription_id)
-      _ -> fetch_subscription_period_end_via_api(subscription_id)
+  # The subscription fetcher can be overridden in tests via the
+  # :stripe_period_end_fetcher app config key (a fun/1 returning either a
+  # NaiveDateTime period end, or `%{period_end: _, status: _}`) so webhook
+  # dispatch can be exercised without hitting the live Stripe API.
+  #
+  # During a free trial Stripe reports `status: "trialing"` and
+  # `current_period_end` = the trial end.
+  defp fetch_subscription_state(subscription_id) do
+    result =
+      case Application.get_env(:mehungry, :stripe_period_end_fetcher) do
+        fun when is_function(fun, 1) -> fun.(subscription_id)
+        _ -> fetch_subscription_state_via_api(subscription_id)
+      end
+
+    case result do
+      %{period_end: _, status: _} = state -> state
+      period_end -> %{period_end: period_end, status: "active"}
     end
   end
 
-  defp fetch_subscription_period_end_via_api(subscription_id) do
-    secret_key = config(:stripe_secret_key)
-    headers = [{"Authorization", "Bearer #{secret_key}"}]
-
-    case HTTPoison.get("#{@stripe_api}/subscriptions/#{subscription_id}", headers) do
-      {:ok, %HTTPoison.Response{status_code: 200, body: body}} ->
-        case Jason.decode(body) do
-          {:ok, %{"current_period_end" => ts}} -> unix_to_naive(ts)
-          _ -> nil
-        end
+  defp fetch_subscription_state_via_api(subscription_id) do
+    case get("/subscriptions/#{subscription_id}") do
+      {:ok, %{"current_period_end" => ts} = sub} ->
+        # Only "trialing" changes the pre-trial behaviour (always "active") —
+        # anything else at checkout completion is a paid, live subscription;
+        # later transitions arrive via customer.subscription.updated.
+        status = if sub["status"] == "trialing", do: "trialing", else: "active"
+        %{period_end: unix_to_naive(ts), status: status}
 
       _ ->
-        nil
+        %{period_end: nil, status: "active"}
     end
   end
 

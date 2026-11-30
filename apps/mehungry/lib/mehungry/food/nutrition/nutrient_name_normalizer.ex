@@ -105,13 +105,16 @@ defmodule Mehungry.Food.NutrientNameNormalizer do
         original_name
 
       # ===== OMEGA-3 FATTY ACIDS =====
-      String.contains?(name_lower, "dha") or String.contains?(name_lower, "22:6") ->
+      # Whole-word abbreviations only: a bare substring match on "ala" folded
+      # Alanine, Phenylalanine and Galactose into omega-3.
+      Regex.match?(~r/\bdha\b/, name_lower) or String.contains?(name_lower, "22:6") ->
         "DHA (Docosahexaenoic Acid, Omega-3)"
 
-      String.contains?(name_lower, "epa") or String.contains?(name_lower, "20:5") ->
+      Regex.match?(~r/\bepa\b/, name_lower) or String.contains?(name_lower, "20:5") ->
         "EPA (Eicosapentaenoic Acid, Omega-3)"
 
-      String.contains?(name_lower, "ala") or
+      Regex.match?(~r/\bala\b/, name_lower) or
+        String.contains?(name_lower, "alpha-linolenic") or
           (String.contains?(name_lower, "18:3") and String.contains?(name_lower, "n-3")) ->
         "ALA (Alpha-Linolenic Acid, Omega-3)"
 
@@ -173,11 +176,21 @@ defmodule Mehungry.Food.NutrientNameNormalizer do
       # ===== VITAMINS =====
       true ->
         cond do
-          String.contains?(name_lower, "vitamin a") -> "Vitamin A"
-          String.contains?(name_lower, "vitamin c") -> "Vitamin C"
-          String.contains?(name_lower, "vitamin d") -> "Vitamin D"
-          String.contains?(name_lower, "vitamin e") -> "Vitamin E"
-          String.contains?(name_lower, "vitamin k") -> "Vitamin K"
+          String.contains?(name_lower, "vitamin a") ->
+            "Vitamin A"
+
+          String.contains?(name_lower, "vitamin c") ->
+            "Vitamin C"
+
+          String.contains?(name_lower, "vitamin d") ->
+            "Vitamin D"
+
+          String.contains?(name_lower, "vitamin e") ->
+            "Vitamin E"
+
+          String.contains?(name_lower, "vitamin k") ->
+            "Vitamin K"
+
           # USDA writes these hyphenated ("Vitamin B-12", "Vitamin B-6").
           String.contains?(name_lower, "vitamin b12") or
               String.contains?(name_lower, "vitamin b-12") ->
@@ -186,14 +199,30 @@ defmodule Mehungry.Food.NutrientNameNormalizer do
           String.contains?(name_lower, "vitamin b6") or
               String.contains?(name_lower, "vitamin b-6") ->
             "Vitamin B6"
-          String.contains?(name_lower, "thiamin") -> "Vitamin B1 (Thiamin)"
-          String.contains?(name_lower, "riboflavin") -> "Vitamin B2 (Riboflavin)"
-          String.contains?(name_lower, "niacin") -> "Vitamin B3 (Niacin)"
-          String.contains?(name_lower, "pantothenic") -> "Vitamin B5 (Pantothenic Acid)"
-          String.contains?(name_lower, "biotin") -> "Vitamin B7 (Biotin)"
-          String.contains?(name_lower, "folate") -> "Folate (Vitamin B9)"
-          String.contains?(name_lower, "choline") -> "Choline"
-          true -> nil
+
+          String.contains?(name_lower, "thiamin") ->
+            "Vitamin B1 (Thiamin)"
+
+          String.contains?(name_lower, "riboflavin") ->
+            "Vitamin B2 (Riboflavin)"
+
+          String.contains?(name_lower, "niacin") ->
+            "Vitamin B3 (Niacin)"
+
+          String.contains?(name_lower, "pantothenic") ->
+            "Vitamin B5 (Pantothenic Acid)"
+
+          String.contains?(name_lower, "biotin") ->
+            "Vitamin B7 (Biotin)"
+
+          String.contains?(name_lower, "folate") ->
+            "Folate (Vitamin B9)"
+
+          String.contains?(name_lower, "choline") ->
+            "Choline"
+
+          true ->
+            nil
         end
     end
   end

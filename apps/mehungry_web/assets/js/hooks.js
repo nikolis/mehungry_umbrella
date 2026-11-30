@@ -80,6 +80,40 @@ Hooks.RecipeDetailTimer = {
   }
 }
 
+// "Get the Android app" strip (live layout, logged-in users only). Rendered
+// hidden; shown only in an Android browser, never on a return trip from the
+// app itself (?booking= / ?src=app), and not again for 90 days once the person
+// closes it or taps through to the store.
+Hooks.AndroidAppBanner = {
+  mounted() {
+    const KEY = "mh:android_app_banner_dismissed_at";
+    const TTL_MS = 90 * 24 * 60 * 60 * 1000;
+
+    if (!/Android/i.test(navigator.userAgent)) return;
+
+    const params = new URLSearchParams(window.location.search);
+    if (params.has("booking") || params.get("src") === "app") return;
+
+    let dismissedAt = 0;
+    try {
+      dismissedAt = parseInt(localStorage.getItem(KEY) || "0", 10) || 0;
+    } catch (_e) {}
+    if (Date.now() - dismissedAt < TTL_MS) return;
+
+    const dismiss = () => {
+      try {
+        localStorage.setItem(KEY, String(Date.now()));
+      } catch (_e) {}
+      this.el.classList.add("hidden");
+    };
+
+    this.el.querySelectorAll("[data-dismiss]").forEach((el) => {
+      el.addEventListener("click", dismiss);
+    });
+    this.el.classList.remove("hidden");
+  },
+}
+
 Hooks.Copy = {
   mounted() {
     let { to } = this.el.dataset;
@@ -991,6 +1025,155 @@ Hooks.EnterToSend = {
       })
     }
   }
+}
+
+// Shopping list (/basket): ticking an item off works on a bad connection.
+//
+// A tick is shown at once, written to localStorage, and sent to the server
+// ("sync_ticks") until the server acknowledges it. The server sets the state it
+// is given rather than flipping, so sending a tick twice is harmless. Ticks
+// survive a dropped socket and a page reload; they are sent again on mount, on
+// reconnect, and on a slow timer while any are waiting.
+//
+// Only ticks are queued. Adding, editing and deleting still need a connection.
+// See docs/implementation/inventory_basket.md § "Ticking on a bad connection".
+Hooks.BasketTicks = {
+	mounted() {
+		this.storageKey = "mh:basket-ticks:" + (this.el.dataset.userId || "")
+		this.inFlight = false
+		this.offline = false
+
+		// Capture phase, so LiveView's own click handling (the button keeps
+		// phx-click="toggle_basket" for pages without this hook) never sees it.
+		this.onClick = (e) => {
+			const button = e.target.closest && e.target.closest("[data-tick]")
+			const row = button && button.closest("[data-tick-row]")
+			if (!row || !this.el.contains(row)) return
+			e.preventDefault()
+			e.stopPropagation()
+
+			const pending = this.read()
+			pending[row.dataset.tickRow] = {
+				acquired: row.dataset.acquired !== "true",
+				n: Date.now()
+			}
+			this.write(pending)
+			this.paint()
+			this.flush()
+		}
+		this.el.addEventListener("click", this.onClick, true)
+
+		this.retry = setInterval(() => this.flush(), 10000)
+		this.paint()
+		this.flush()
+	},
+	updated() {
+		// The server just re-rendered: put ticks it has not seen yet back on top.
+		this.paint()
+	},
+	disconnected() {
+		this.offline = true
+		this.inFlight = false
+		this.paint()
+	},
+	reconnected() {
+		this.offline = false
+		this.inFlight = false
+		this.paint()
+		this.flush()
+	},
+	destroyed() {
+		clearInterval(this.retry)
+		clearTimeout(this.unanswered)
+		this.el.removeEventListener("click", this.onClick, true)
+	},
+	read() {
+		if (this.memory) return Object.assign({}, this.memory)
+		try {
+			return JSON.parse(localStorage.getItem(this.storageKey)) || {}
+		} catch (_e) {
+			return {}
+		}
+	},
+	write(pending) {
+		try {
+			if (Object.keys(pending).length) {
+				localStorage.setItem(this.storageKey, JSON.stringify(pending))
+			} else {
+				localStorage.removeItem(this.storageKey)
+			}
+			this.memory = null
+		} catch (_e) {
+			// Storage full or blocked: the tick still shows and is sent, it just
+			// would not survive a reload.
+			this.memory = pending
+		}
+	},
+	// Shows each row as its waiting tick says, else as the server rendered it,
+	// and recounts the header (left to buy, progress bar, waiting line).
+	paint() {
+		const pending = this.read()
+		const rows = this.el.querySelectorAll("[data-tick-row]")
+		let done = 0
+		rows.forEach((row) => {
+			const tick = pending[row.dataset.tickRow]
+			const acquired = tick ? tick.acquired : row.dataset.serverAcquired === "true"
+			row.dataset.acquired = acquired ? "true" : "false"
+			if (acquired) done += 1
+		})
+
+		const left = this.el.querySelector("[data-ticks-left]")
+		if (left) left.textContent = rows.length - done
+		const bar = this.el.querySelector("[data-ticks-bar]")
+		if (bar && rows.length) bar.style.width = Math.round((done / rows.length) * 100) + "%"
+
+		const status = this.el.querySelector("#basket-ticks-status")
+		if (!status) return
+		const waiting = Object.keys(pending).length
+		status.hidden = !(this.offline || waiting)
+		status.querySelector("[data-ticks-offline]").hidden = !this.offline
+		status.querySelector("[data-ticks-waiting]").hidden = !waiting
+		status.querySelector("[data-ticks-pending]").textContent = waiting
+	},
+	flush() {
+		const pending = this.read()
+		const keys = Object.keys(pending)
+		if (this.inFlight || !keys.length || !this.liveSocket.isConnected()) return
+
+		const ticks = keys.map((key) => {
+			const [type, id] = key.split(":")
+			return {type, id, acquired: pending[key].acquired, n: pending[key].n}
+		})
+
+		// A stalled socket accepts the push and never answers; let the timer
+		// send again rather than wait on it for ever.
+		this.inFlight = true
+		clearTimeout(this.unanswered)
+		this.unanswered = setTimeout(() => { this.inFlight = false }, 8000)
+
+		this.pushEvent("sync_ticks", {ticks})
+			.then((reply) => {
+				clearTimeout(this.unanswered)
+				this.inFlight = false
+				// Forget a tick only if it is still the one that was sent: the
+				// same item may have been ticked again while this was in the air.
+				const now = this.read()
+				;((reply && reply.acked) || []).forEach(({key, n}) => {
+					if (now[key] && now[key].n === n) delete now[key]
+				})
+				this.write(now)
+				this.paint()
+				// More waiting (ticked meanwhile, or over the server's batch
+				// size): go again, unless this round changed nothing, which
+				// would only repeat it; the timer retries those.
+				const unsent = Object.keys(now).some((key) => !pending[key] || pending[key].n !== now[key].n)
+				if (unsent || Object.keys(now).length < keys.length) this.flush()
+			})
+			.catch(() => {
+				clearTimeout(this.unanswered)
+				this.inFlight = false
+			})
+	}
 }
 
 export {Hooks}

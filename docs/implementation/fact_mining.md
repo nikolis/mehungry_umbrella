@@ -277,6 +277,9 @@ The nutritionist then reads it offline: `FactMining.research_for_condition/1` gr
 `pmid` into **publications**, tagged **presentable** when `license == "commercial_ok"` (shown with their
 verbatim quotes, grouped by research type) vs a flat **free-claims** section (distilled wording + a
 source link, no quote). `conditions_for_search/1` powers the `/nutritionist/research` landing count.
+The public `/welcome` page's proof line ("N papers cited / M conditions covered") reads
+`count_publications_with_condition_facts/0` (distinct PMIDs) and
+`count_conditions_with_mined_facts/0`, and is hidden while either is 0.
 
 **Within-condition search (2026-11-18).** `FactMining.search_condition_research/2` is a full-text
 search over one condition's research, returning a flat **rank-ordered** list of the same

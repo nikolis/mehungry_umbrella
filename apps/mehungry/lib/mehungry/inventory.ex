@@ -632,9 +632,12 @@ defmodule Mehungry.Inventory do
 
   """
   def delete_shopping_basket(%ShoppingBasket{} = shopping_basket) do
-    result = Repo.delete(shopping_basket)
-    broadcast_change(shopping_basket.id, :basket_deleted)
-    result
+    # `allow_stale`: a list already deleted from another session (or by a press
+    # delivered twice on a bad connection) is a success, not a crash.
+    with {:ok, _} = result <- Repo.delete(shopping_basket, allow_stale: true) do
+      broadcast_change(shopping_basket.id, :basket_deleted)
+      result
+    end
   end
 
   def delete_all_baskets_for_user(user_id) do

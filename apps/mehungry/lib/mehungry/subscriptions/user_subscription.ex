@@ -11,6 +11,9 @@ defmodule Mehungry.Subscriptions.UserSubscription do
     field :stripe_subscription_id, :string
     field :period_start, :naive_datetime
     field :period_end, :naive_datetime
+    # Set the first time the user activates "pro" via Stripe; the nutritionist
+    # free month is offered only while this is nil (once per user, ever).
+    field :nutritionist_trial_used_at, :naive_datetime
 
     belongs_to :user, Mehungry.Accounts.User
 
@@ -26,7 +29,8 @@ defmodule Mehungry.Subscriptions.UserSubscription do
       :stripe_customer_id,
       :stripe_subscription_id,
       :period_start,
-      :period_end
+      :period_end,
+      :nutritionist_trial_used_at
     ])
     |> validate_required([:user_id, :tier, :status])
     |> validate_inclusion(:tier, ["free", "m3hungry_plus", "pro"])

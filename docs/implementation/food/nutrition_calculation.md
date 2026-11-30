@@ -94,7 +94,25 @@ HTTP request.
      5. unresolved → logs a warning and contributes **0 g**.
    - **`build_nutrient_list/2`** (`:266`) — scales each nutrient by `gram_weight / 100`,
      after **`filter_energy_duplicates/1`** (`:322`) collapses USDA's multiple Energy
-     rows to one (Atwater Specific > Atwater General > kcal > first) to avoid 3–4× calorie inflation.
+     rows to one (Atwater Specific > Atwater General > kcal > first) to avoid 3–4× calorie inflation,
+     then **`select_nutrient_variants/1`** does the same for every other nutrient: per
+     normalized label, keep the USDA total row (`@preferred_numbers`: Vitamin A RAE `320`,
+     Vitamin D `328`, Folate total `417`>DFE>food, B12 `418`, E `323`, Choline total `421`,
+     Total lipid `204`, Carbohydrate `205`); else drop IU rows when a mass row exists
+     (Vitamin D IU-only → µg at 0.025 µg/IU; Vitamin A IU-only dropped — no fixed factor);
+     else sum (distinct forms, e.g. Vitamin K1 + dihydro-K1 + MK-4). USDA section-header rows
+     (`300` Minerals, `500`, `950`, `951`, `952`; always 0) are dropped.
+     > **2026-11-30 fix.** Before this, every USDA row folded onto a label was summed: an egg's
+     > Vitamin D was 82 IU + 2 µg D3 + 2 µg total = "86 µg" (the 1240%-NRV shakshuka badge),
+     > folate ×3, spinach Vitamin A 469 µg RAE + 9377 IU, choline total + its 5 components,
+     > `Total lipid` + `Total fat (NLEA)`. `NutrientNameNormalizer` also matched the substring
+     > "ala", folding Alanine/Phenylalanine/Galactose into omega-3 ALA (now whole-word `ala`,
+     > "alpha-linolenic", or 18:3 n-3; same for `dha`/`epa`), and the Foundation-food "Minerals"
+     > header node overwrote the computed Minerals group (iron/calcium vanished). The
+     > `Vitamins`/`Minerals` group totals now sum children converted to mg (IU skipped) instead
+     > of adding µg + mg + IU raw numbers. **Stored data predates the fix:** run
+     > `Food.enqueue_nutrient_recalculation_for_all/0` (recipes + `recipes.badges`) and
+     > `History.start_ingredient_nutrient_backfill/0` (calendar `ingredient_user_meals.nutrients`).
 2. **`calculate_nutrition_for_recipe/1`** (`:370`) — flattens all per-ingredient nutrients,
    groups by **`NutrientNameNormalizer.normalize/1`**, sums, builds the tree via
    **`NutrientHierarchyBuilder.build_hierarchy/1`**, sorts via `sort_nutrients_by_priority/1`
@@ -258,7 +276,7 @@ NutrientUtils.summarize_meals_nutrients                  (calendar aggregation)
 
 | Suite | File | Covers |
 |---|---|---|
-| `NutrientCalculationTest` | `test/mehungry/food/nutrition/nutrient_calculation_test.exs` | `calculate_gram_weight/5` (gram unit, portion-by-id, portion-by-unit, `amount` divisor, nil amount, string quantity, missing-portion → 0 g), `build_nutrient_list/2` scaling + unit fallback, `filter_energy_duplicates/1` (Atwater Specific/General/kcal precedence), `calculate_nutrition_for_recipe/1` aggregation + priority sort, `calculate_total_calories/1`, `sort_nutrients_by_priority/1`, `safe_to_float/1`, `safe_nutrient_amount/1`, `get_value/2`, `calculate_recipe_nutrition_value/1` guards, and DB-backed `validate_ingredient_units/1` |
+| `NutrientCalculationTest` | `test/mehungry/food/nutrition/nutrient_calculation_test.exs` | `calculate_gram_weight/5` (gram unit, portion-by-id, portion-by-unit, `amount` divisor, nil amount, string quantity, missing-portion → 0 g), `build_nutrient_list/2` scaling + unit fallback, `filter_energy_duplicates/1` (Atwater Specific/General/kcal precedence), `select_nutrient_variants/1` (one USDA total row per vitamin, IU handling, Vitamin K forms summed, no amino acids in ALA, Minerals header dropped, mg group totals), `calculate_nutrition_for_recipe/1` aggregation + priority sort, `calculate_total_calories/1`, `sort_nutrients_by_priority/1`, `safe_to_float/1`, `safe_nutrient_amount/1`, `get_value/2`, `calculate_recipe_nutrition_value/1` guards, and DB-backed `validate_ingredient_units/1` |
 | `NutrientUtilsTest` | `test/mehungry/nutrient_utils_test.exs` | `to_grams/2`, `macronutrient?/1`, `consumed_fraction/1`, `scale_nutrient_map/2`, `summarize_meals_nutrients/1` (portion scaling, recipe+ingredient merge, synonym normalization, empty), `normalize_nutrient_name/1`, `merge_nutrients_with_normalization/1`, `macro_bucket/1`, `macro_totals/1`, `sort_nutrients_for_display/1`, `macro_buckets/0` |
 | `NutrientMergerTest` | `test/mehungry/food/nutrition/nutrient_merger_test.exs` | `normalize_nutrient_name/1`, `to_string_keys/1` ↔ `to_atom_keys/1` |
 | `RecipeUtilsTest` | `test/mehungry/food/recipe_utils_test.exs` | the surviving helper: `sort_nutrients_from_db/1` |

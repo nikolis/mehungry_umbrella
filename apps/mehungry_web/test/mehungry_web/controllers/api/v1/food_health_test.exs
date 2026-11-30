@@ -138,9 +138,10 @@ defmodule MehungryWeb.Api.V1.FoodHealthTest do
       conn = get(conn, ~p"/api/v1/species/#{String.downcase(sp.name)}")
       assert %{"data" => detail} = json_response(conn, 200)
 
-      # Name-sorted; exactly one is flagged default.
-      assert Enum.map(detail["ingredients"], & &1["id"]) == [cooked.id, raw.id]
-      assert Enum.count(detail["ingredients"], & &1["default"]) == 1
+      # The default (the plain raw food) leads, the rest name-sorted; exactly one is flagged default.
+      assert Enum.map(detail["ingredients"], & &1["id"]) == [raw.id, cooked.id]
+      assert [%{"id" => default_id}] = Enum.filter(detail["ingredients"], & &1["default"])
+      assert default_id == raw.id
 
       assert detail["recipes_count"] == 1
 
@@ -317,15 +318,15 @@ defmodule MehungryWeb.Api.V1.FoodHealthTest do
 
       conn1 = get(conn, ~p"/api/v1/species/#{slug}/nutrition")
       assert %{"data" => data} = json_response(conn1, 200)
-      # No Foundation-class food here, so the default is the first by name.
-      assert data["ingredient"] == %{"id" => cooked.id, "name" => cooked.name}
+      # The default is the plain raw food (SpeciesNutritionSummary.default_ingredient/1).
+      assert data["ingredient"] == %{"id" => raw.id, "name" => raw.name}
       assert is_list(data["top"])
       assert is_map(data["nutrients"])
       assert is_list(data["summary"])
 
-      conn2 = get(conn, ~p"/api/v1/species/#{slug}/nutrition?ingredient_id=#{raw.id}")
+      conn2 = get(conn, ~p"/api/v1/species/#{slug}/nutrition?ingredient_id=#{cooked.id}")
       assert %{"data" => %{"ingredient" => %{"id" => id}}} = json_response(conn2, 200)
-      assert id == raw.id
+      assert id == cooked.id
     end
 
     test "GET /api/v1/species/:slug/nutrition 404s for a foreign ingredient or none",

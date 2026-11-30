@@ -156,7 +156,15 @@ defmodule MehungryWeb.ShoppingBasketLive.Components do
   def render_basket_items(assigns) do
     ~H"""
     <div class="flex-1">
-      <div class="bg-ink-panel rounded-xl border border-ink-panel2 overflow-hidden">
+      <%!-- `BasketTicks` (hooks.js) applies a tick in the browser at once, keeps
+      it on the device and sends it until the server acknowledges it, so ticking
+      works on a bad connection. It reads `data-tick-row` / `data-tick` below. --%>
+      <div
+        id="basket-panel"
+        phx-hook="BasketTicks"
+        data-user-id={@current_user_id}
+        class="bg-ink-panel rounded-xl border border-ink-panel2 overflow-hidden"
+      >
         <%= if is_nil(@shopping_basket.id) do %>
           <.first_run_cta />
         <% else %>
@@ -169,7 +177,10 @@ defmodule MehungryWeb.ShoppingBasketLive.Components do
                   {@shopping_basket.title}
                 </h2>
                 <p class="text-parchment-dim text-sm mt-1">
-                  <span class="font-bold text-basil [font-variant-numeric:tabular-nums]">
+                  <span
+                    data-ticks-left
+                    class="font-bold text-basil [font-variant-numeric:tabular-nums]"
+                  >
                     {total - done}
                   </span>
                   {gettext("to buy")}
@@ -239,12 +250,29 @@ defmodule MehungryWeb.ShoppingBasketLive.Components do
             <%= if total > 0 do %>
               <div class="mt-3 h-1.5 w-full rounded-full bg-ink-panel2 overflow-hidden">
                 <div
+                  data-ticks-bar
                   class="h-full bg-basil transition-all"
                   style={"width: #{progress_pct(done, total)}%"}
                 >
                 </div>
               </div>
             <% end %>
+            <%!-- Shown by the hook while ticks are waiting to reach the server. --%>
+            <p
+              id="basket-ticks-status"
+              phx-update="ignore"
+              hidden
+              role="status"
+              class="mt-2 text-xs text-paprika-soft"
+            >
+              <span data-ticks-offline hidden>
+                {gettext("No connection. You can keep ticking items off.")}
+              </span>
+              <span data-ticks-waiting hidden>
+                {gettext("Ticks waiting to be saved:")}
+                <span data-ticks-pending class="font-bold [font-variant-numeric:tabular-nums]"></span>
+              </span>
+            </p>
           </div>
 
           <!-- Items, grouped by aisle -->
@@ -329,38 +357,36 @@ defmodule MehungryWeb.ShoppingBasketLive.Components do
         </button>
       </form>
     <% else %>
-      <div class="flex items-center gap-4 p-4 hover:bg-black/20 transition group">
+      <%!-- The ticked look hangs off `data-acquired` alone, so the BasketTicks
+      hook can show a tick before the server has answered. `data-server-acquired`
+      is what the server last rendered. --%>
+      <div
+        data-tick-row={"#{entry_type(@item)}:#{@item.id}"}
+        data-acquired={to_string(@item.in_storage == true)}
+        data-server-acquired={to_string(@item.in_storage == true)}
+        class="flex items-center gap-4 p-4 hover:bg-black/20 transition group"
+      >
         <button
+          data-tick
           phx-click="toggle_basket"
           phx-value-id={@item.id}
           phx-value-type={entry_type(@item)}
           aria-label={gettext("Toggle acquired")}
-          class={[
-            "w-6 h-6 rounded border-2 flex-shrink-0 transition flex items-center justify-center",
-            if(@item.in_storage,
-              do: "bg-paprika border-paprika hover:border-paprika-soft",
-              else: "border-ink-panel2 hover:border-paprika-soft"
-            )
-          ]}
+          class="w-6 h-6 rounded border-2 flex-shrink-0 transition flex items-center justify-center border-ink-panel2 hover:border-paprika-soft group-data-[acquired=true]:bg-paprika group-data-[acquired=true]:border-paprika"
         >
-          <%= if @item.in_storage do %>
-            <svg class="w-4 h-4 text-ink" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="3"
-                d="M5 13l4 4L19 7"
-              />
-            </svg>
-          <% end %>
+          <svg
+            class="w-4 h-4 text-ink hidden group-data-[acquired=true]:block"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7" />
+          </svg>
         </button>
 
         <div class="flex-1 min-w-0">
           <div class="flex items-center gap-2">
-            <span class={[
-              "text-parchment truncate",
-              @item.in_storage && "line-through text-parchment-dim"
-            ]}>
+            <span class="text-parchment truncate group-data-[acquired=true]:line-through group-data-[acquired=true]:text-parchment-dim">
               {ingredient_name(@item, @current_language)}
             </span>
             <.provenance_chip item={@item} />

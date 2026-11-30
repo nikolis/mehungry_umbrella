@@ -429,7 +429,10 @@ defmodule MehungryWeb.Api.V1.MealTest do
   end
 
   describe "plan-with-ai" do
-    test "403 upgrade when out of quota (free tier)", %{conn: conn} do
+    test "403 upgrade when out of quota (free tier, trial used up)", %{conn: conn, user: user} do
+      for _ <- 1..Mehungry.Subscriptions.free_trial_meal_plans(),
+          do: Mehungry.Subscriptions.record_usage(user.id, "meal_plan")
+
       conn = post(conn, ~p"/api/v1/meals/plan-with-ai", %{"start" => "2026-08-11", "days" => 5})
       assert %{"errors" => %{"upgrade" => true}} = json_response(conn, 403)
     end

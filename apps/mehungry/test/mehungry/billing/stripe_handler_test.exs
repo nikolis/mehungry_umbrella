@@ -212,6 +212,53 @@ defmodule Mehungry.Billing.StripeHandlerTest do
     end
   end
 
+  describe "nutritionist free month" do
+    test "a trialing subscription activates pro as trialing and uses up the trial",
+         %{user: user} do
+      trial_end = ~N[2026-12-30 00:00:00]
+
+      Application.put_env(:mehungry, :stripe_period_end_fetcher, fn _ ->
+        %{period_end: trial_end, status: "trialing"}
+      end)
+
+      assert Subscriptions.nutritionist_trial_days(user.id) == 30
+
+      body = checkout_completed_body(user.id, %{"tier" => "pro"})
+      assert :ok = StripeHandler.handle_webhook(body, sign(body))
+
+      sub = Subscriptions.get_subscription(user.id)
+      assert sub.tier == "pro"
+      assert sub.status == "trialing"
+      assert sub.period_end == trial_end
+      assert sub.nutritionist_trial_used_at
+
+      # Cancel, then come back: no second free month.
+      Subscriptions.cancel_subscription("sub_#{user.id}")
+      assert Subscriptions.nutritionist_trial_days(user.id) == 0
+    end
+
+    test "checkout params carry trial_period_days only when asked" do
+      args = [1, "a@b.c", "price_x", "https://s", "https://c", "pro"]
+
+      with_trial = apply(StripeHandler, :checkout_params, args ++ [[trial_days: 30]])
+      assert with_trial["subscription_data[trial_period_days]"] == "30"
+
+      for opts <- [[], [trial_days: 0]] do
+        params = apply(StripeHandler, :checkout_params, args ++ [opts])
+        refute Map.has_key?(params, "subscription_data[trial_period_days]")
+      end
+    end
+
+    test "an admin-comped or current pro user is not offered a trial", %{user: user} do
+      {:ok, _} = Subscriptions.grant_nutritionist(user.id)
+      assert Subscriptions.nutritionist_trial_days(user.id) == 0
+
+      {:ok, _} = Subscriptions.revoke_subscription(user.id)
+      # A comp never went through Stripe, so the free month is still available.
+      assert Subscriptions.nutritionist_trial_days(user.id) == 30
+    end
+  end
+
   describe "subscription lifecycle events" do
     setup %{user: user} do
       {:ok, _sub} =

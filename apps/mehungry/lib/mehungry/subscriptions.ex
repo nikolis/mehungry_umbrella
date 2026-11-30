@@ -2,7 +2,7 @@ defmodule Mehungry.Subscriptions do
   @moduledoc """
   Manages user subscription tiers and AI feature quota enforcement.
 
-  Tiers: "free"          (0 recipe / 0 meal_plan per month),
+  Tiers: "free"          (0 recipe / 0 meal_plan per month; a confirmed user gets 2 meal plans total as a free trial),
          "m3hungry_plus" (15 recipe / 4 meal_plan per month — consumer premium),
          "pro"           (30 recipe / 10 meal_plan per month — professional/nutritionist).
 
@@ -12,6 +12,10 @@ defmodule Mehungry.Subscriptions do
       blueprint plans, mobile "Plan with AI").
     * `"nutritionist_meal_plan"` — a nutritionist drafting a **client's** week
       (`NutritionistMealPlanAgent`). Pro only: 40 per month.
+
+  **Free trial:** a free-tier user with a **confirmed** email gets
+  2 own meal-plan generations **in total** (lifetime, not per month) before
+  they need M3Hungry Plus — see `check_quota/3` / `quota_status/2`.
   """
 
   import Ecto.Query
@@ -73,15 +77,56 @@ defmodule Mehungry.Subscriptions do
     })
   end
 
-  def activate_nutritionist(user_id, stripe_customer_id, stripe_subscription_id, period_end) do
+  @doc """
+  Activates the nutritionist ("pro") tier after a Stripe checkout.
+
+  `status` is the Stripe subscription status (`"trialing"` during the free
+  month, else `"active"`). Any Stripe `pro` activation uses up the free month
+  (`nutritionist_trial_used_at` is stamped if still nil), so cancelling and
+  re-subscribing later never yields a second trial.
+  """
+  def activate_nutritionist(
+        user_id,
+        stripe_customer_id,
+        stripe_subscription_id,
+        period_end,
+        status \\ "active"
+      ) do
+    now = NaiveDateTime.utc_now() |> NaiveDateTime.truncate(:second)
+    existing = Repo.get_by(UserSubscription, user_id: user_id)
+
     upsert_subscription(user_id, %{
       tier: "pro",
-      status: "active",
+      status: status,
       stripe_customer_id: stripe_customer_id,
       stripe_subscription_id: stripe_subscription_id,
-      period_start: NaiveDateTime.utc_now() |> NaiveDateTime.truncate(:second),
-      period_end: period_end
+      period_start: now,
+      period_end: period_end,
+      nutritionist_trial_used_at: (existing && existing.nutritionist_trial_used_at) || now
     })
+  end
+
+  @nutritionist_trial_days 30
+
+  @doc """
+  Length in days of the nutritionist ("pro") free trial a first-time subscriber
+  gets — the figure public pages (the landing page) advertise. Per-user
+  eligibility is `nutritionist_trial_days/1`.
+  """
+  def nutritionist_trial_length_days, do: @nutritionist_trial_days
+
+  @doc """
+  Days of free trial a user's next nutritionist ("pro") checkout should get:
+  `#{@nutritionist_trial_days}` if they have never activated `pro` through Stripe
+  and are not on `pro` now, else `0`. One free month per user, ever.
+  """
+  def nutritionist_trial_days(user_id) do
+    case Repo.get_by(UserSubscription, user_id: user_id) do
+      nil -> @nutritionist_trial_days
+      %UserSubscription{tier: "pro"} -> 0
+      %UserSubscription{nutritionist_trial_used_at: nil} -> @nutritionist_trial_days
+      _ -> 0
+    end
   end
 
   @doc """
@@ -155,6 +200,12 @@ defmodule Mehungry.Subscriptions do
 
   @owner_email "nikolisgal@gmail.com"
 
+  # Lifetime (not monthly) own-meal-plan generations a confirmed free user gets
+  # before having to subscribe to M3Hungry Plus.
+  @free_trial_meal_plans 2
+
+  def free_trial_meal_plans, do: @free_trial_meal_plans
+
   # ── Quota ─────────────────────────────────────────────────────────────────────
 
   @doc """
@@ -167,20 +218,43 @@ defmodule Mehungry.Subscriptions do
     if user.email == @owner_email do
       :ok
     else
-      subscription = get_subscription(user_id)
-      limit = monthly_limit(subscription.tier, feature)
+      {used, limit} = allowance(user, get_subscription(user_id), feature)
 
       cond do
-        limit == 0 ->
-          {:error, :quota_exceeded}
-
-        get_usage_this_month(user_id, feature) + in_flight < limit ->
-          :ok
-
-        true ->
-          {:error, :quota_exceeded}
+        limit == 0 -> {:error, :quota_exceeded}
+        used + in_flight < limit -> :ok
+        true -> {:error, :quota_exceeded}
       end
     end
+  end
+
+  # {used, limit} for the user's current allowance. A confirmed free-tier user's
+  # own meal plans are a lifetime trial (counted over all time); every other
+  # tier/feature is the monthly limit counted over the current month.
+  defp allowance(user, subscription, feature) do
+    if free_trial?(user, subscription, feature) do
+      {get_usage_all_time(user.id, feature), @free_trial_meal_plans}
+    else
+      case monthly_limit(subscription.tier, feature) do
+        0 -> {0, 0}
+        limit -> {get_usage_this_month(user.id, feature), limit}
+      end
+    end
+  end
+
+  defp free_trial?(user, subscription, "meal_plan") do
+    monthly_limit(subscription.tier, "meal_plan") == 0 and not is_nil(user.confirmed_at)
+  end
+
+  defp free_trial?(_user, _subscription, _feature), do: false
+
+  @doc "How many times a user has ever used a feature."
+  def get_usage_all_time(user_id, feature) do
+    Repo.one(
+      from u in AiUsage,
+        where: u.user_id == ^user_id and u.feature == ^feature,
+        select: count(u.id)
+    )
   end
 
   @doc "Records one use of a feature for the user."
@@ -209,12 +283,16 @@ defmodule Mehungry.Subscriptions do
     )
   end
 
-  @doc "Returns {used, limit} for a user+feature this month."
+  @doc """
+  Returns {used, limit} for a user+feature: this month's usage against the
+  monthly limit, or — for a confirmed free user's `"meal_plan"` — lifetime usage
+  against the free trial allowance.
+  """
   def quota_status(user_id, feature) do
-    subscription = get_subscription(user_id)
-    limit = monthly_limit(subscription.tier, feature)
-    used = if limit > 0, do: get_usage_this_month(user_id, feature), else: 0
-    {used, limit}
+    case Repo.get(Mehungry.Accounts.User, user_id) do
+      nil -> {0, 0}
+      user -> allowance(user, get_subscription(user_id), feature)
+    end
   end
 
   def monthly_limit(tier, feature) do

@@ -165,9 +165,11 @@ Beyond the grid + add/edit/delete meal form, the self-tracker shipped (see memor
 The calendar is the source for two adjacent features that each deserve (and currently
 lack — see `architecture_audit_2026-10-27.md`) their own doc:
 
-- **Shopping list for the week** → `Inventory.create_basket_for_range/4` (re-opens the
-  week's existing list via `get_basket_for_week/2` rather than duplicating). One click on
-  the calendar → `/basket?basket_id=`.
+- **Shopping list for the week** → the button only navigates: `/basket?basket_id=` when
+  the week already has a list (`get_basket_for_week/2`), else `/basket?week=<Monday>`,
+  where the list page offers to build it (`Inventory.create_basket_for_range/4`). The
+  calendar never creates the list itself — see
+  [`inventory_basket.md`](inventory_basket.md) → *"Shopping list for the week"* for why.
 - **Weekly-plan share card + feed post** → a deterministic SVG share card + a
   `WEEKLY_PLAN` `Post`, with macro parity via `NutrientUtils.macro_summary/1` (backed by
   `PublishedPlans`; see memory *Weekly-Plan Share Card + Post*).

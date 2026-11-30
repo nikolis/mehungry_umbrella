@@ -22,7 +22,7 @@ defmodule MehungryWeb.Api.V1.SubscriptionController do
       conn,
       data(%{
         tier: subscription.tier,
-        plans: plans(),
+        plans: plans(user_id),
         quota: quota(user_id)
       })
     )
@@ -42,7 +42,8 @@ defmodule MehungryWeb.Api.V1.SubscriptionController do
              price_id,
              base <> "/upgrade?stripe_status=success&tier=#{plan}&interval=#{interval}",
              base <> "/upgrade?stripe_status=cancel",
-             plan
+             plan,
+             trial_days: trial_days(plan, user.id)
            ) do
       json(conn, data(%{checkout_url: url}))
     else
@@ -84,7 +85,11 @@ defmodule MehungryWeb.Api.V1.SubscriptionController do
     }
   end
 
-  defp plans do
+  # The nutritionist free month applies to "pro" checkouts only, once per user.
+  defp trial_days("pro", user_id), do: Subscriptions.nutritionist_trial_days(user_id)
+  defp trial_days(_plan, _user_id), do: 0
+
+  defp plans(user_id) do
     [
       %{key: "free", name: "Free", price: nil, recipe_generations: 0, meal_plans: 0},
       %{
@@ -94,7 +99,17 @@ defmodule MehungryWeb.Api.V1.SubscriptionController do
         recipe_generations: 15,
         meal_plans: 4
       },
-      %{key: "pro", name: "Pro", price: %{monthly: "€19.99"}, recipe_generations: 30, meal_plans: 10}
+      %{
+        key: "pro",
+        name: "Pro",
+        price: %{
+          monthly: MehungryWeb.UpgradeLive.Index.nutritionist_monthly_price(),
+          yearly: MehungryWeb.UpgradeLive.Index.nutritionist_yearly_price()
+        },
+        recipe_generations: 30,
+        meal_plans: 10,
+        trial_days: trial_days("pro", user_id)
+      }
     ]
   end
 

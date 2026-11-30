@@ -172,6 +172,7 @@ and gating UI).
   "onboarding_level": 3,
   "tier": "free",
   "quota": { "recipe_generations": {"used": 0, "limit": 0}, "meal_plans": {"used": 0, "limit": 0} },
+  // meal_plans for a confirmed free-tier user is the lifetime free trial: {"used": <all-time>, "limit": 2}
   "counts": { "posted_recipes": 0, "followers": 0, "following": 0 }
 } }
 ```
@@ -1064,13 +1065,21 @@ The Upgrade screen and profile gating. Backed by `Subscriptions` + `Billing`.
   "plans": [
     { "key":"free","name":"Free","price":null,"features":["…"],"recipe_generations":0,"meal_plans":0 },
     { "key":"m3hungry_plus","name":"M3Hungry Plus","price":{"monthly":"€9.99"},"recipe_generations":15,"meal_plans":4 },
-    { "key":"pro","name":"Pro","price":{"monthly":"…"},"recipe_generations":30,"meal_plans":10 } ],
+    { "key":"pro","name":"Pro","price":{"monthly":"€29.90","yearly":"€290"},"recipe_generations":30,"meal_plans":10,
+      "trial_days":30 } ],
+  // trial_days (pro only): free days the caller's next pro checkout gets — 30 until the
+  // user has ever activated pro through Stripe, then 0 (one free month per user)
   "quota": { "recipe_generations": {"used":0,"limit":0}, "meal_plans": {"used":0,"limit":0} }
+  // quota.meal_plans for a confirmed free-tier user = lifetime free trial {"used": <all-time>, "limit": 2};
+  // plans[].meal_plans stays the per-month catalog figure (0 for free)
 } }
 ```
 ### `POST /api/v1/subscription/checkout` 🔒
 `{ "plan": "m3hungry_plus", "interval": "monthly" }` →
 `{ "data": { "checkout_url": "https://checkout.stripe.com/…" } }`.
+For `"plan": "pro"` the checkout starts with a free trial of `trial_days` (30 when
+eligible): the card is collected but nothing is charged until the trial ends; the tier
+is active immediately with `status: "trialing"`.
 The mobile client opens the Stripe URL in a web view / in-app browser; the
 existing `POST /webhooks/stripe` webhook activates the tier. (Native IAP is a
 later consideration — out of scope for MVP.)

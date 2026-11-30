@@ -92,6 +92,25 @@ should read like a recipe card rather than a form label. Body copy, form
 inputs, and UI chrome keep the existing system sans (`font-family: var(--ff-base)` /
 Tailwind default) — don't introduce a second body face.
 
+**Landing page display face (2026-11-30): Literata.** The system stack renders a
+different serif on every OS (Iowan on macOS, Palatino on Windows, a generic serif
+on Android/Linux) and has no guaranteed Greek. On `/welcome` only, `font-display`
+resolves to **Literata** (variable 400–700, OFL, full Greek), self-hosted as two
+subset files — `priv/static/fonts/literata-{latin,greek}.woff2` (~86 KB + ~32 KB),
+`@font-face` + the scoping rule `.landing-page .font-display` in
+`assets/css/app.css`, `font-display: swap`, and a `<link rel="preload">` for the
+page's locale subset emitted by `head.html.heex` on `/welcome` only. `priv/static`
+is git-ignored, so the two font files must be **force-added** (`git add -f`), the
+same way `priv/static/images` is tracked. To adopt Literata everywhere, put
+`'Literata'` first in `fontFamily.display` and delete the scoping rule.
+
+The landing page (`MehungryWeb.LandingLive`) also defines two one-shot keyframes in
+`tailwind.config.js` — `rung-in` and `note-land` (the hero's evidence ladder and the
+saved note landing under it) — always used with `motion-safe:` so they are off under
+`prefers-reduced-motion`. The cookie-consent banner (`LayoutView.cookie_consent_banner/1`)
+is on the ink/parchment tokens with a filled parchment **Accept** and an outlined
+**Decline** of equal size.
+
 Numbers get `[font-variant-numeric:tabular-nums]` + `text-basil` +
 `font-bold`, consistently, wherever they appear.
 

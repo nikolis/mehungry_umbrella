@@ -153,6 +153,22 @@ defmodule MehungryWeb.MyNutritionistLive.IndexTest do
     assert reply.sender_user_id == client.id
   end
 
+  test "connected: offers the Android app beside the thread; unconnected does not",
+       %{conn: conn, user: client} do
+    {:ok, _view, html} = live(conn, "/en/my-nutritionist")
+    refute html =~ "android-app-card"
+
+    assign_nutritionist(client, Mehungry.AccountsFixtures.user_fixture())
+    {:ok, _view, html} = live(conn, "/en/my-nutritionist")
+
+    assert html =~ "android-app-card"
+    assert html =~ "play.google.com/store/apps/details?id=com.mehungry.app"
+    assert html =~ "utm_medium%3Dclient_hub"
+    # The Android-only strip ships hidden in the logged-in layout (the hook shows it).
+    assert html =~ ~s(id="android-app-banner")
+    assert html =~ "utm_medium%3Dmobile_strip"
+  end
+
   test "unconnected: no message thread is shown", %{conn: conn} do
     {:ok, _view, html} = live(conn, "/en/my-nutritionist")
     refute html =~ "send_message"

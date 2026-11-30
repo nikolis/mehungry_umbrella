@@ -166,6 +166,10 @@ defmodule MehungryWeb.AiMealPlanFlowTest do
 
     test "out of quota: nothing is enqueued", %{conn: conn, user: user} do
       {:ok, _} = Subscriptions.upsert_subscription(user.id, %{tier: "free"})
+      # a confirmed free user's lifetime trial is used up
+      for _ <- 1..Subscriptions.free_trial_meal_plans(),
+          do: Subscriptions.record_usage(user.id, "meal_plan")
+
       {:ok, view, _html} = live(conn, ~p"/calendar")
 
       html = render_submit(view, "ai_plan_week", %{"prompt" => "high protein"})

@@ -76,23 +76,79 @@ defmodule Mehungry.Food.Nutrition.FattyAcidMatcher do
 
     # ===== Polyunsaturated (PUFA) =====
     %{c: 18, d: 2, name: "Linoleic acid", omega: 6, omega_family: "Omega-6"},
-    %{c: 18, d: 3, name: "Alpha-Linolenic acid", abbrev: "ALA", omega: 3, omega_family: "Omega-3"},
-    %{c: 18, d: 3, name: "Gamma-Linolenic acid", abbrev: "GLA", omega: 6, omega_family: "Omega-6"},
+    %{
+      c: 18,
+      d: 3,
+      name: "Alpha-Linolenic acid",
+      abbrev: "ALA",
+      omega: 3,
+      omega_family: "Omega-3"
+    },
+    %{
+      c: 18,
+      d: 3,
+      name: "Gamma-Linolenic acid",
+      abbrev: "GLA",
+      omega: 6,
+      omega_family: "Omega-6"
+    },
     %{c: 18, d: 4, name: "Stearidonic acid", abbrev: "SDA", omega: 3, omega_family: "Omega-3"},
     %{c: 20, d: 2, name: "Eicosadienoic acid", omega: 6, omega_family: "Omega-6"},
-    %{c: 20, d: 3, name: "Dihomo-gamma-linolenic acid", abbrev: "DGLA", omega: 6, omega_family: "Omega-6"},
+    %{
+      c: 20,
+      d: 3,
+      name: "Dihomo-gamma-linolenic acid",
+      abbrev: "DGLA",
+      omega: 6,
+      omega_family: "Omega-6"
+    },
     %{c: 20, d: 3, name: "Eicosatrienoic acid", abbrev: "ETE", omega: 3, omega_family: "Omega-3"},
     %{c: 20, d: 3, name: "Mead acid", omega: 9, omega_family: "Omega-9"},
     %{c: 20, d: 4, name: "Arachidonic acid", abbrev: "ARA", omega: 6, omega_family: "Omega-6"},
-    %{c: 20, d: 4, name: "Eicosatetraenoic acid", abbrev: "ETA", omega: 3, omega_family: "Omega-3"},
-    %{c: 20, d: 5, name: "Eicosapentaenoic acid", abbrev: "EPA", omega: 3, omega_family: "Omega-3"},
-    %{c: 21, d: 5, name: "Heneicosapentaenoic acid", abbrev: "HPA", omega: 3, omega_family: "Omega-3"},
+    %{
+      c: 20,
+      d: 4,
+      name: "Eicosatetraenoic acid",
+      abbrev: "ETA",
+      omega: 3,
+      omega_family: "Omega-3"
+    },
+    %{
+      c: 20,
+      d: 5,
+      name: "Eicosapentaenoic acid",
+      abbrev: "EPA",
+      omega: 3,
+      omega_family: "Omega-3"
+    },
+    %{
+      c: 21,
+      d: 5,
+      name: "Heneicosapentaenoic acid",
+      abbrev: "HPA",
+      omega: 3,
+      omega_family: "Omega-3"
+    },
     %{c: 22, d: 2, name: "Docosadienoic acid"},
     %{c: 22, d: 3, name: "Docosatrienoic acid"},
     %{c: 22, d: 4, name: "Adrenic acid", abbrev: "DTA", omega: 6, omega_family: "Omega-6"},
-    %{c: 22, d: 5, name: "Docosapentaenoic acid", abbrev: "DPA", omega: 3, omega_family: "Omega-3"},
+    %{
+      c: 22,
+      d: 5,
+      name: "Docosapentaenoic acid",
+      abbrev: "DPA",
+      omega: 3,
+      omega_family: "Omega-3"
+    },
     %{c: 22, d: 5, name: "Osbond acid", omega: 6, omega_family: "Omega-6"},
-    %{c: 22, d: 6, name: "Docosahexaenoic acid", abbrev: "DHA", omega: 3, omega_family: "Omega-3"},
+    %{
+      c: 22,
+      d: 6,
+      name: "Docosahexaenoic acid",
+      abbrev: "DHA",
+      omega: 3,
+      omega_family: "Omega-3"
+    },
 
     # ===== Trans isomers (TFA) =====
     %{c: 16, d: 1, name: "Palmitelaidic acid", trans: true},
@@ -145,10 +201,10 @@ defmodule Mehungry.Food.Nutrition.FattyAcidMatcher do
     with {carbons, bonds, omega} <- parse_lipid_number(name) do
       trans? = trans?(name)
 
+      # A name flagged trans with no dedicated trans entry still resolves to
+      # the cis skeleton rather than failing.
       entry =
         lookup(carbons, bonds, omega, trans?) ||
-          # A name flagged trans with no dedicated trans entry still resolves to
-          # the cis skeleton rather than failing.
           if(trans?, do: lookup(carbons, bonds, omega, false))
 
       case entry do

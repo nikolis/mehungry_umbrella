@@ -14,6 +14,41 @@
       </.link>
     </nav>
   </div>
+  <%!-- "Get the Android app" — logged-in people only (an anonymous search
+        visitor is here to read). Floats above the bottom bar so it never
+        shifts the page; hidden until the AndroidAppBanner hook confirms an
+        Android browser and no recent dismissal. phx-update="ignore" keeps the
+        hook's show/hide across patches. --%>
+  <div
+    :if={assigns[:current_user]}
+    id="android-app-banner"
+    phx-hook="AndroidAppBanner"
+    phx-update="ignore"
+    class="hidden md:hidden fixed inset-x-3 bottom-32 z-50 flex items-center gap-3 rounded-xl border border-ink-panel2 bg-ink-panel px-4 py-3 shadow-lg shadow-black/40"
+  >
+    <a
+      href={MehungryWeb.AppLinks.android_url("mobile_strip")}
+      target="_blank"
+      rel="noopener"
+      data-dismiss
+      class="min-w-0 flex-1"
+    >
+      <span class="block text-sm text-parchment">
+        {gettext("Your plan and your nutritionist's messages, on your phone")}
+      </span>
+      <span class="mt-0.5 block text-sm font-semibold text-paprika-soft">
+        {gettext("Get the Android app")} →
+      </span>
+    </a>
+    <button
+      type="button"
+      data-dismiss
+      aria-label={gettext("close")}
+      class="-mr-1 flex-none rounded-lg p-2 text-parchment-dim hover:text-parchment"
+    >
+      <.icon name="hero-x-mark" class="h-5 w-5" />
+    </button>
+  </div>
   <.get_menu
     current_user={assigns[:current_user]}
     current_language={assigns[:current_language] || "en"}

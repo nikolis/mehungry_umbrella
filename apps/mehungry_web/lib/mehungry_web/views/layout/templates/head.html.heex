@@ -22,8 +22,13 @@ structured_data = @conn.assigns[:structured_data]
         "/browse/" <> to_string(page_title_data[:id] || "")
       }
 
+    # A title that already names the brand is used as-is (no "… | M3Hungry" twice).
     is_binary(page_title_data) and page_title_data != "" ->
-      {page_title_data <> " | M3Hungry", nil, @conn.request_path}
+      if String.contains?(String.downcase(page_title_data), "m3hungry") do
+        {page_title_data, nil, @conn.request_path}
+      else
+        {page_title_data <> " | M3Hungry", nil, @conn.request_path}
+      end
 
     true ->
       {"M3Hungry — Discover & Analyze Recipes", nil, @conn.request_path}
@@ -191,7 +196,8 @@ ga_enabled =
   <%!-- Sitewide brand entity: Organization + WebSite anchor the "M3Hungry" name,
        logo and search endpoint for Google's Knowledge Graph on every page. Both
        carry stable @ids so page-level graphs (Recipe, LocalBusiness, …) can
-       reference them as publisher. TODO: populate `sameAs` with the real public
+       reference them as publisher. The MobileApplication node points search
+       engines at the published Android app (Google Play listing). TODO: populate `sameAs` with the real public
        Instagram/Facebook/Pinterest profile URLs once confirmed. --%>
   <script type="application/ld+json">
     <%= raw(Jason.encode!(%{
@@ -218,6 +224,16 @@ ga_enabled =
             },
             "query-input" => "required name=search_term_string"
           }
+        },
+        %{
+          "@type" => "MobileApplication",
+          "@id" => base_url <> "/#android-app",
+          "name" => "M3Hungry",
+          "operatingSystem" => "ANDROID",
+          "applicationCategory" => "HealthApplication",
+          "installUrl" => Mehungry.AppLinks.android_base_url(),
+          "publisher" => %{"@id" => base_url <> "/#organization"},
+          "offers" => %{"@type" => "Offer", "price" => "0", "priceCurrency" => "EUR"}
         }
       ]
     })) %>
@@ -290,6 +306,21 @@ ga_enabled =
        this ~222KB CDN library was a render-blocking download on every page with
        no runtime user. --%>
 
+  <%!-- Display face for headlines (self-hosted). Preloaded only on the landing
+       page, whose hero headline is the LCP element; elsewhere it loads on demand
+       with `font-display: swap`. Greek pages preload the Greek subset. --%>
+  <link
+    :if={String.ends_with?(@conn.request_path, "/welcome")}
+    rel="preload"
+    href={
+      if locale == "el",
+        do: "/fonts/literata-greek.woff2",
+        else: "/fonts/literata-latin.woff2"
+    }
+    as="font"
+    type="font/woff2"
+    crossorigin
+  />
   <link phx-track-static rel="stylesheet" href={Routes.static_path(@conn, "/css/app.css")} />
   <script
     defer

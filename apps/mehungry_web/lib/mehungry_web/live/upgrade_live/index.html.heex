@@ -37,7 +37,9 @@
       Unlock AI Features
     </h1>
     <p class="text-parchment-dim text-center mb-8">
-      Generate recipes and meal plans with AI — or go <span class="text-parchment font-medium">Pro</span> to run your whole nutrition practice: a discoverable profile, clients, appointments, and payouts.
+      Generate recipes and meal plans with AI — or go
+      <span class="text-parchment font-medium">Pro</span>
+      to run your whole nutrition practice: a discoverable profile, clients, appointments, and payouts.
     </p>
 
     <%= if @subscription.tier == "free" do %>
@@ -54,9 +56,13 @@
           <div>
             <div class="text-2xl">
               <span class="font-bold text-basil [font-variant-numeric:tabular-nums]">{@plan_used}</span>
-              <span class="text-parchment-dim text-base font-normal">/ 0</span>
+              <span class="text-parchment-dim text-base font-normal">/ {@plan_limit}</span>
             </div>
-            <div class="text-parchment-dim text-xs mt-0.5">AI meal plans</div>
+            <div class="text-parchment-dim text-xs mt-0.5">
+              {if @plan_limit > 0,
+                do: "Free AI meal plans (total)",
+                else: "AI meal plans — confirm your email for 2 free"}
+            </div>
           </div>
         </div>
       </div>
@@ -81,7 +87,7 @@
           <.feature_row text="Unlimited manual recipe creation" included={true} />
           <.feature_row text="Calendar & nutrition tracking" included={true} />
           <.feature_row text="3 AI recipe generations / month" included={true} />
-          <.feature_row text="AI meal plan generator" included={false} />
+          <.feature_row text="2 free AI meal plans (confirmed email)" included={true} />
         </ul>
       </div>
 
@@ -152,10 +158,16 @@
           <h2 class="text-parchment font-bold text-lg">For Nutritionists</h2>
           <p class="text-parchment-dim text-sm">Professional tools for client management</p>
         </div>
-        <%= if @subscription.tier == "pro" do %>
-          <span class="px-2.5 py-0.5 rounded-full bg-ink-panel2 text-parchment-dim text-xs font-medium">
-            Current plan
-          </span>
+        <%= cond do %>
+          <% @subscription.tier == "pro" -> %>
+            <span class="px-2.5 py-0.5 rounded-full bg-ink-panel2 text-parchment-dim text-xs font-medium">
+              Current plan
+            </span>
+          <% @nutritionist_trial_days > 0 -> %>
+            <span class="px-2.5 py-0.5 rounded-full bg-basil/15 text-basil text-xs font-semibold">
+              First month free
+            </span>
+          <% true -> %>
         <% end %>
       </div>
       <div class="text-3xl font-bold text-basil [font-variant-numeric:tabular-nums] mb-1">
@@ -185,15 +197,28 @@
             phx-value-interval="monthly"
             class="w-full py-2.5 rounded-xl border border-ink-panel2 text-parchment hover:border-parchment-dim text-sm font-medium transition-colors"
           >
-            Subscribe monthly — {MehungryWeb.UpgradeLive.Index.nutritionist_monthly_price()}/mo
+            <%= if @nutritionist_trial_days > 0 do %>
+              Start free month — then {MehungryWeb.UpgradeLive.Index.nutritionist_monthly_price()}/mo
+            <% else %>
+              Subscribe monthly — {MehungryWeb.UpgradeLive.Index.nutritionist_monthly_price()}/mo
+            <% end %>
           </button>
           <button
             phx-click="subscribe_nutritionist"
             phx-value-interval="yearly"
             class="w-full py-2.5 rounded-xl border border-ink-panel2 text-parchment hover:border-parchment-dim text-sm font-medium transition-colors"
           >
-            Subscribe yearly — {MehungryWeb.UpgradeLive.Index.nutritionist_yearly_price()}/yr
+            <%= if @nutritionist_trial_days > 0 do %>
+              Start free month — then {MehungryWeb.UpgradeLive.Index.nutritionist_yearly_price()}/yr
+            <% else %>
+              Subscribe yearly — {MehungryWeb.UpgradeLive.Index.nutritionist_yearly_price()}/yr
+            <% end %>
           </button>
+          <%= if @nutritionist_trial_days > 0 do %>
+            <p class="text-parchment-dim text-xs text-center mt-1">
+              No charge for {@nutritionist_trial_days} days. Your card is billed when the free month ends — cancel any time before then and you pay nothing.
+            </p>
+          <% end %>
         </div>
       <% end %>
     </div>

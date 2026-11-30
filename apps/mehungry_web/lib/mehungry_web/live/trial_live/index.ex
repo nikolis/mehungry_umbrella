@@ -1,6 +1,8 @@
 defmodule MehungryWeb.TrialLive.Index do
   @moduledoc """
-  Public, shareable signup page for the Android closed-testing programme.
+  Public, shareable "get the app" page. The Android app is published, so the
+  page leads with its Google Play listing; the signup form below is for people
+  waiting on iOS or willing to test new builds.
 
   Visitors register their email (saved to `Mehungry.BetaSignups`) and receive a
   branded welcome email with a one-click unsubscribe link. A secondary "remove
@@ -19,7 +21,7 @@ defmodule MehungryWeb.TrialLive.Index do
   def mount(_params, _session, socket) do
     {:ok,
      socket
-     |> assign(:page_title, "Join the Mehungry beta")
+     |> assign(:page_title, "Get the M3Hungry app")
      |> assign(:owner_email, @owner_email)
      |> assign(:form, to_form(BetaSignups.change_beta_signup()))
      |> assign(:submitted, false)
@@ -68,7 +70,11 @@ defmodule MehungryWeb.TrialLive.Index do
 
     case BetaSignups.create_beta_signup(attrs) do
       {:ok, signup} ->
-        Accounts.deliver_trial_welcome(signup.email, unsubscribe_url(signup.unsubscribe_token))
+        Accounts.deliver_trial_welcome(
+          signup.email,
+          unsubscribe_url(signup.unsubscribe_token),
+          signup.platforms
+        )
         {:noreply, assign(socket, :submitted, true)}
 
       {:error, changeset} ->
@@ -105,18 +111,26 @@ defmodule MehungryWeb.TrialLive.Index do
         <div class="mb-8 text-center">
           <img src="/images/logo2.svg" alt="Mehungry" class="w-14 h-14 mx-auto mb-5" />
           <h1 class="text-3xl font-display font-medium text-parchment">
-            Help us test the Mehungry app
+            The M3Hungry Android app is live
           </h1>
           <p class="text-parchment-dim text-base mt-3 leading-relaxed">
-            I'm building <span class="text-paprika font-medium">Mehungry</span> — a food &
-            recipe app that analyzes nutrition, builds meal plans, and connects you with a
-            community of cooks. It's in early testing, and I'd love your help.
+            <span class="text-paprika font-medium">M3Hungry</span>
+            analyzes the nutrition in what you eat, builds your meal plans, and keeps you
+            connected with your nutritionist — now on your phone.
           </p>
-          <p class="text-parchment-dim text-sm mt-3">
-            Drop your email below to join the testing group — or email me directly at
-            <a href={"mailto:#{@owner_email}"} class="text-paprika hover:text-paprika-soft underline">
-              {@owner_email}
-            </a>.
+          <div class="mt-5">
+            <.google_play_badge placement="trial" class="h-20" />
+          </div>
+        </div>
+
+        <div class="mb-4 text-center">
+          <h2 class="text-lg font-display font-medium text-parchment">
+            On iPhone, or happy to test new builds?
+          </h2>
+          <p class="text-parchment-dim text-sm mt-2">
+            Leave your email and I'll write when the iOS app is ready or a new build needs
+            testers — or email me directly at
+            <a href={"mailto:#{@owner_email}"} class="text-paprika hover:text-paprika-soft underline">{@owner_email}</a>.
           </p>
         </div>
 
@@ -127,8 +141,8 @@ defmodule MehungryWeb.TrialLive.Index do
             </div>
             <h2 class="text-lg font-display font-medium text-parchment">You're on the list!</h2>
             <p class="text-parchment-dim text-sm mt-1">
-              Thanks for signing up. We sent you a confirmation email and will be in touch with an
-              invitation to join the beta soon.
+              Thanks for signing up. We sent you a confirmation email and will write when there
+              is something new for you to try.
             </p>
           </div>
         <% else %>
@@ -192,7 +206,7 @@ defmodule MehungryWeb.TrialLive.Index do
                 type="submit"
                 class="w-full py-2.5 rounded-lg bg-paprika hover:bg-paprika-soft text-ink font-bold transition-colors"
               >
-                Join the beta
+                Keep me posted
               </button>
             </.form>
           </div>
@@ -225,6 +239,10 @@ defmodule MehungryWeb.TrialLive.Index do
           </div>
         <% end %>
       </div>
+
+      <p class="mt-10 text-center text-xs text-parchment-dim/60">
+        <.google_play_trademark />
+      </p>
     </div>
     """
   end

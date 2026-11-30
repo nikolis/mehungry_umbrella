@@ -655,37 +655,22 @@ defmodule MehungryWeb.CalendarLive.Index do
     end
   end
 
-  # "Shopping list" — build a shopping basket from the ingredients of every meal
-  # in the week currently in view (same Monday–Sunday span as the grid, via
-  # `week_bounds/1`), reusing the shared `Inventory` aggregation, then take the
-  # user to their baskets to see/edit it.
+  # "Shopping list" — open the shopping list for the week in view (the same
+  # Monday–Sunday span as the grid, via `week_bounds/1`). This event only
+  # navigates. When the week has no list yet, `/basket?week=…` offers to build
+  # it there, behind its own button: on a stalled connection a press is not
+  # lost but delivered when the network returns, and a press that could create
+  # used to rebuild a week list the user had deleted in the meantime.
   @impl true
   def handle_event("create_week_basket", _params, socket) do
     user_id = socket.assigns.user.id
-    {first, last} = week_bounds(current_calendar_date(socket))
+    {first, _last} = week_bounds(current_calendar_date(socket))
 
     case Mehungry.Inventory.get_basket_for_week(user_id, first) do
       nil ->
-        locale = current_language(socket)
-
-        date_label =
-          "#{first.day} #{MehungryWeb.CalendarLive.Calendar.Locale.month_short(first, locale)}"
-
-        title = gettext("Week of %{date}", date: date_label)
-
-        case Mehungry.Inventory.create_basket_for_range(user_id, first, last, title) do
-          {:ok, basket} ->
-            {:noreply,
-             socket
-             |> put_flash(:info, gettext("Shopping list created for this week"))
-             |> push_navigate(to: ~p"/basket?#{[basket_id: basket.id]}")}
-
-          {:error, _changeset} ->
-            {:noreply, put_flash(socket, :error, gettext("Could not create a shopping list"))}
-        end
+        {:noreply, push_navigate(socket, to: ~p"/basket?#{[week: Date.to_iso8601(first)]}")}
 
       existing ->
-        # Already have a list for this week — just open it, don't duplicate.
         {:noreply, push_navigate(socket, to: ~p"/basket?#{[basket_id: existing.id]}")}
     end
   end

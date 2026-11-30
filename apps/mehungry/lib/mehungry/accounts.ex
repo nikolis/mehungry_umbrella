@@ -24,6 +24,7 @@ defmodule Mehungry.Accounts do
   defdelegate android_beta_group_email(), to: UserNotifier
   defdelegate android_beta_current_version(), to: UserNotifier
   defdelegate deliver_trial_welcome(recipient, unsubscribe_url), to: UserNotifier
+  defdelegate deliver_trial_welcome(recipient, unsubscribe_url, platforms), to: UserNotifier
 
   defdelegate deliver_client_onboarding_invite(
                 recipient,

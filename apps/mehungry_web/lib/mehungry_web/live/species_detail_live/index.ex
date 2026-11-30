@@ -63,7 +63,7 @@ defmodule MehungryWeb.SpeciesDetailLive.Index do
         # Title + description lead with the query intent the GSC data shows
         # (calories / protein / fat "per 100g") and the description carries the
         # real macro numbers — numbers in the snippet lift CTR on nutrient queries.
-        page_title = "#{display_name} Calories & Nutrition Facts (per 100g)"
+        page_title = seo_title(display_name, socket.assigns.top_nutrients)
         page_description = seo_description(display_name, socket.assigns.top_nutrients)
 
         socket =
@@ -90,6 +90,73 @@ defmodule MehungryWeb.SpeciesDetailLive.Index do
            )
          )}
     end
+  end
+
+  # The kcal number leads the title — the GSC queries are "<food> calories 100g",
+  # so the answer in the blue link is what earns the click. Localized (EL pages
+  # used to carry an English title). Falls back to the generic title when the
+  # selected food has no kcal value, never asserting a number we don't have.
+  defp seo_title(name, top_nutrients) do
+    case macro_amount(top_nutrients, "Calories") do
+      nil ->
+        gettext("%{name} Calories & Nutrition Facts (per 100g)", name: name)
+
+      kcal ->
+        gettext("%{name} Calories per 100g (%{kcal} kcal) & Macros",
+          name: name,
+          kcal: format_macro(kcal)
+        )
+    end
+  end
+
+  @doc """
+  The answer-first sentence under the H1 — "Per 100 g, Carrots, raw has 41 kcal,
+  0.9 g protein, 9.6 g carbs and 0.2 g fat (USDA FoodData Central)." Rendered in
+  the dead render so the crawler sees the answer before the variant picker.
+  `nil` when the selected food has no macros (zero/absent ones are dropped, as in
+  the meta description).
+  """
+  def answer_sentence(nil, _top_nutrients), do: nil
+
+  def answer_sentence(ingredient, top_nutrients) do
+    parts =
+      [
+        {"Calories", &gettext("%{n} kcal", n: &1)},
+        {"Protein", &gettext("%{n} g protein", n: &1)},
+        {"Carbs", &gettext("%{n} g carbs", n: &1)},
+        {"Fat", &gettext("%{n} g fat", n: &1)}
+      ]
+      |> Enum.flat_map(fn {label, fmt} ->
+        case macro_amount(top_nutrients, label) do
+          nil -> []
+          amount -> [fmt.(format_macro(amount))]
+        end
+      end)
+
+    case parts do
+      [] ->
+        nil
+
+      _ ->
+        gettext("Per 100 g, %{food} has %{facts} (USDA FoodData Central).",
+          food: ingredient.name,
+          facts: join_with_and(parts)
+        )
+    end
+  end
+
+  defp join_with_and([one]), do: one
+
+  defp join_with_and(parts) do
+    {init, [last]} = Enum.split(parts, -1)
+    Enum.join(init, ", ") <> " " <> gettext("and") <> " " <> last
+  end
+
+  defp macro_amount(top_nutrients, label) do
+    Enum.find_value(top_nutrients, fn
+      %{label: ^label, amount: amount} when is_number(amount) and amount > 0 -> amount
+      _ -> nil
+    end)
   end
 
   # One-line meta description carrying the selected ingredient's real per-100g

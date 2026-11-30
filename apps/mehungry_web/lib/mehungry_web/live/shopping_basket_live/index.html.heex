@@ -72,6 +72,37 @@
       <!-- Main panel -->
       <div class="w-full min-w-0">
         <.my_invitations invitations={@my_invitations} />
+        <%!-- Arrived from the calendar for a week that has no list: building it
+        is this explicit button, never the navigation itself. --%>
+        <div
+          :if={@week_offer}
+          id="week-offer"
+          class="mb-4 p-4 rounded-xl border border-basil/40 bg-ink-panel flex flex-wrap items-center justify-between gap-3"
+        >
+          <p class="text-parchment text-sm">
+            {gettext("There is no shopping list for the week of %{date} yet.",
+              date: week_offer_label(@week_offer, @current_language)
+            )}
+          </p>
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              id="build-week-basket"
+              phx-click="build_week_basket"
+              phx-disable-with={gettext("Building…")}
+              class="px-3 py-2 rounded-lg bg-paprika hover:bg-paprika-soft text-ink font-bold text-sm transition"
+            >
+              {gettext("Build it from my meals")}
+            </button>
+            <button
+              type="button"
+              phx-click="dismiss_week_offer"
+              class="px-3 py-2 text-parchment-dim hover:text-parchment text-sm transition"
+            >
+              {gettext("Not now")}
+            </button>
+          </div>
+        </div>
         <.render_basket_items
           shopping_basket={@shopping_basket}
           current_language={@current_language}

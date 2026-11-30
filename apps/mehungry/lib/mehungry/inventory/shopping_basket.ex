@@ -31,5 +31,8 @@ defmodule Mehungry.Inventory.ShoppingBasket do
     |> cast(attrs, [:start_dt, :end_dt, :user_id, :title])
     |> cast_assoc(:basket_ingredients, with: &BasketIngredient.changeset/2)
     |> validate_required([:user_id, :title])
+    # A user's list titles are unique (index `shopping_baskets_title_user_id_index`):
+    # a clash is a changeset error, not a raised constraint violation.
+    |> unique_constraint([:title, :user_id])
   end
 end

@@ -114,6 +114,12 @@ preference for logged-in users, then redirects to the **same page** under the ne
 by `swap_path`-ing the referer. The switcher UI lives in
 `views/layout/templates/menu/main_menu.html.heex` (shown to everyone now) and nav links
 in both `main_menu` and `mobile_menu` are locale-prefixed via `@current_language`.
+The `/welcome` landing page has no app menu, so it carries its own **EN / ΕΛ** switch
+(`LandingLive.language_switch/1`) in the desktop nav, the phone menu and the footer —
+plain links to the same endpoint with an explicit `?return_to=/<locale>/welcome`. The
+landing's evidence-ladder labels are translated web-side (`LandingLive.bucket_label/1`,
+gettext per bucket key) because the core `Literature.ResearchType` labels are
+English-only.
 
 ---
 

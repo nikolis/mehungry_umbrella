@@ -32,6 +32,8 @@ defmodule Mehungry.Accounts.UserNotifierAppointmentTest do
       assert email.subject == "Your Mehungry appointment is confirmed"
       assert email.html_body =~ "Your appointment with"
       assert email.html_body =~ "Monday 5 January 2026"
+      assert email.html_body =~ "play.google.com/store/apps/details?id=com.mehungry.app&hl=en"
+      assert email.text_body =~ "utm_medium%3Dappointment_accepted_email"
     end
 
     test "Greek when locale is el (subject, body, date, and .ics summary)" do
@@ -41,6 +43,7 @@ defmodule Mehungry.Accounts.UserNotifierAppointmentTest do
       assert email.subject == "Το ραντεβού σας στο Mehungry επιβεβαιώθηκε"
       assert email.html_body =~ "Το ραντεβού σας με τον/την"
       assert email.html_body =~ "Δευτέρα 5 Ιανουαρίου 2026"
+      assert email.html_body =~ "id=com.mehungry.app&hl=el"
 
       ics = Enum.find(email.attachments, &(&1.filename == "appointment.ics"))
       assert ics

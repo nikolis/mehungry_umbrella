@@ -1030,6 +1030,19 @@ defmodule Mehungry.FactMining do
     |> Kernel.||(0)
   end
 
+  @doc """
+  How many distinct publications (PMIDs) back the mined condition facts — the
+  honest "papers" figure for public proof lines (the landing page). One cheap
+  aggregate; `0` on empty data, never `nil`.
+  """
+  def count_publications_with_condition_facts do
+    ConditionMinedFact
+    |> where([f], not is_nil(f.pmid))
+    |> select([f], count(f.pmid, :distinct))
+    |> Repo.one()
+    |> Kernel.||(0)
+  end
+
   # Tolerant condition filter: each whitespace token must match (AND — order
   # independent) either the unaccented `name` or any unaccented `synonym` as a
   # substring. Blank → identity (full catalog).

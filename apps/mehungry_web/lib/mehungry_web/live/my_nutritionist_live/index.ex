@@ -368,6 +368,29 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
           </section>
       <% end %>
 
+      <%!-- The Android app: push is its real advantage for a connected client,
+           so the pitch is the reply notification, not "we have an app". --%>
+      <section
+        :if={@assignment}
+        id="android-app-card"
+        class="mb-10 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-ink-panel2 bg-ink-panel px-5 py-4"
+      >
+        <div class="flex min-w-0 items-center gap-3">
+          <.icon name="hero-device-phone-mobile" class="h-6 w-6 flex-none text-basil" />
+          <p class="text-sm text-parchment">
+            {gettext("Get notified when your nutritionist replies — your plan and messages, on your phone.")}
+          </p>
+        </div>
+        <a
+          href={MehungryWeb.AppLinks.android_url("client_hub")}
+          target="_blank"
+          rel="noopener"
+          class="flex-none text-sm font-semibold text-paprika-soft transition-colors hover:text-parchment"
+        >
+          {gettext("Get the Android app")} →
+        </a>
+      </section>
+
       <%!-- Messages — the client↔nutritionist thread, embedded here (no standalone
            page): messaging is only meaningful once a client is connected. --%>
       <section :if={@assignment} id="messages" class="mb-10">

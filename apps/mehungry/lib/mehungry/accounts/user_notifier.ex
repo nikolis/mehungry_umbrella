@@ -373,43 +373,89 @@ defmodule Mehungry.Accounts.UserNotifier do
   end
 
   @doc """
-  Welcome email sent when someone registers on the public `/trial` page. Thanks
-  them, tells them an invite is coming, and carries the one-click unsubscribe
-  link (`unsubscribe_url`).
+  Welcome email sent when someone registers on the public `/trial` page, with
+  the one-click unsubscribe link (`unsubscribe_url`). `platforms` is what they
+  ticked: with `"android"` it hands them the published app's Google Play link;
+  an iOS/Web-only signup is told we'll write when their version is ready (no
+  Android pitch).
   """
-  def deliver_trial_welcome(recipient, unsubscribe_url) do
-    text = """
-    Hi there,
-
-    Thanks for signing up to test the Mehungry Android app! We're in closed
-    testing and will email you an invitation to join soon.
-
-    In the meantime, explore Mehungry on the web: https://www.m3hungry.com
-
-    Changed your mind? Remove yourself anytime: #{unsubscribe_url}
-    """
+  def deliver_trial_welcome(recipient, unsubscribe_url, platforms \\ ["android"]) do
+    android? = "android" in List.wrap(platforms)
+    waiting_on_more? = Enum.any?(List.wrap(platforms), &(&1 != "android"))
 
     footer_note =
-      "You signed up to test the Mehungry app. " <>
+      "You signed up to hear about the Mehungry app. " <>
         "Not interested anymore? " <>
         "<a href=\"#{unsubscribe_url}\" style=\"color:#E8622C;text-decoration:underline;\">" <>
         "Unsubscribe</a>."
 
-    html =
-      html_layout(
-        "You're on the list!",
-        "Thanks for signing up to test Mehungry",
-        "Hi there,",
-        "Thanks for your interest in testing the <strong style=\"color:#F4EEDD;\">Mehungry</strong> " <>
-          "Android app! We're in closed testing and will email you an invitation to join soon. " <>
-          "In the meantime, feel free to explore Mehungry on the web.",
-        "Explore Mehungry",
-        "https://www.m3hungry.com",
-        footer_note
-      )
+    {text, html} =
+      if android? do
+        app_url = android_app_url("trial_email")
 
-    deliver(recipient, "Thanks for signing up to test Mehungry", text, html)
+        more =
+          if waiting_on_more?,
+            do: " We'll also write when the other versions you asked about are ready.",
+            else: ""
+
+        text = """
+        Hi there,
+
+        Thanks for signing up! The Mehungry Android app is live on Google Play:
+
+        #{app_url}
+        #{if waiting_on_more?, do: "\n" <> String.trim(more) <> "\n", else: ""}
+        Changed your mind? Remove yourself anytime: #{unsubscribe_url}
+        """
+
+        html =
+          html_layout(
+            "The app is live!",
+            "Mehungry for Android is on Google Play",
+            "Hi there,",
+            "Thanks for signing up! The <strong style=\"color:#F4EEDD;\">Mehungry</strong> " <>
+              "Android app is live on Google Play — install it and sign in with your " <>
+              "Mehungry account." <> more,
+            "Get the Android app",
+            app_url,
+            footer_note
+          )
+
+        {text, html}
+      else
+        text = """
+        Hi there,
+
+        Thanks for signing up! We'll email you as soon as the version you asked
+        about is ready.
+
+        In the meantime, explore Mehungry on the web: https://www.m3hungry.com
+
+        Changed your mind? Remove yourself anytime: #{unsubscribe_url}
+        """
+
+        html =
+          html_layout(
+            "You're on the list!",
+            "Thanks for signing up for the Mehungry app",
+            "Hi there,",
+            "Thanks for your interest in the <strong style=\"color:#F4EEDD;\">Mehungry</strong> " <>
+              "app! We'll email you as soon as the version you asked about is ready. " <>
+              "In the meantime, feel free to explore Mehungry on the web.",
+            "Explore Mehungry",
+            "https://www.m3hungry.com",
+            footer_note
+          )
+
+        {text, html}
+      end
+
+    deliver(recipient, "Thanks for signing up for Mehungry", text, html)
   end
+
+  # The Google Play listing, tagged with the email it was sent in.
+  defp android_app_url(placement, locale \\ "en"),
+    do: Mehungry.AppLinks.android_url("email", placement, locale)
 
   # ── Nutritionist client onboarding invite ────────────────────────────────────
 
@@ -631,6 +677,9 @@ defmodule Mehungry.Accounts.UserNotifier do
         #{if meeting && meeting != "", do: "Video call: #{meeting}", else: ""}
 
         A calendar invite is attached to this email.
+
+        Follow your plan and messages on your phone — get the Android app:
+        #{android_app_url("appointment_accepted_email", locale)}
         """,
         """
         Γεια σας #{client.email},
@@ -641,8 +690,16 @@ defmodule Mehungry.Accounts.UserNotifier do
         #{if meeting && meeting != "", do: "Κλήση βίντεο: #{meeting}", else: ""}
 
         Μια πρόσκληση ημερολογίου επισυνάπτεται σε αυτό το email.
+
+        Ακολουθήστε το πλάνο και τα μηνύματά σας από το κινητό — κατεβάστε την εφαρμογή για Android:
+        #{android_app_url("appointment_accepted_email", locale)}
         """
       )
+
+    app_link =
+      "<a href=\"#{android_app_url("appointment_accepted_email", locale)}\" " <>
+        "style=\"color:#E8622C;text-decoration:underline;\">" <>
+        tr(locale, "Get the Android app", "Κατεβάστε την εφαρμογή για Android") <> "</a>"
 
     html =
       html_layout(
@@ -668,8 +725,10 @@ defmodule Mehungry.Accounts.UserNotifier do
         cta_target,
         tr(
           locale,
-          "Add the attached invite to your calendar so you don't miss it.",
-          "Προσθέστε την επισυναπτόμενη πρόσκληση στο ημερολόγιό σας για να μην το ξεχάσετε."
+          "Add the attached invite to your calendar so you don't miss it. " <>
+            "Follow your plan and messages on your phone: " <> app_link <> ".",
+          "Προσθέστε την επισυναπτόμενη πρόσκληση στο ημερολόγιό σας για να μην το ξεχάσετε. " <>
+            "Ακολουθήστε το πλάνο και τα μηνύματά σας από το κινητό: " <> app_link <> "."
         ),
         locale
       )

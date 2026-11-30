@@ -17,7 +17,7 @@ defmodule MehungryWeb.SocialOAuthController do
 
   # Facebook Page-publishing scopes, requested ONLY on connect — kept out of the
   # login flow (config default scope) so plain login never asks for them.
-  @facebook_connect_scope "public_profile,email,pages_manage_engagement,pages_manage_posts,pages_read_engagement"
+  @facebook_connect_scope "public_profile,email,pages_manage_engagement,pages_manage_posts,pages_read_engagement,read_insights"
 
   @doc "Connect the logged-in user's own social account (profile page)."
   def connect(conn, %{"provider" => provider}) do

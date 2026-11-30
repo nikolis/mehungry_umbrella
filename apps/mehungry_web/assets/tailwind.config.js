@@ -95,9 +95,20 @@ module.exports = {
           '0%': { transform: 'translateX(-120%)' },
           '100%': { transform: 'translateX(420%)' },
         },
+        // Landing hero: a finding leaves the evidence ladder and lands as a note.
+        'note-land': {
+          '0%': { opacity: '0', transform: 'translateY(-28px) scale(0.97)' },
+          '100%': { opacity: '1', transform: 'translateY(0) scale(1)' },
+        },
+        'rung-in': {
+          '0%': { opacity: '0', transform: 'translateX(-12px)' },
+          '100%': { opacity: '1', transform: 'translateX(0)' },
+        },
       },
       animation: {
         sweep: 'sweep 1s ease-in-out infinite',
+        'note-land': 'note-land 700ms cubic-bezier(0.2, 0.8, 0.2, 1) 900ms both',
+        'rung-in': 'rung-in 420ms ease-out both',
       },
     },
   },

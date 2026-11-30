@@ -64,11 +64,24 @@ set by the context from the acting user, never cast from client params.
 
 ## "Shopping list for the week"
 
-The calendar's one-click action → `create_basket_for_range/4`: builds (or re-opens) a
-basket covering a date range by aggregating that week's meals. It is **non-duplicating** —
-`get_basket_for_week/2` returns the week's existing list instead of making a second one;
-the calendar lands the user on `/basket?basket_id=…` with a localized title. Driven from
-[`history_calendar.md`](history_calendar.md); see memory *Calendar Self-Tracker Roadmap*.
+The calendar's **Shopping list** button (`create_week_basket` in `CalendarLive.Index`)
+**only navigates**: to `/basket?basket_id=…` when `get_basket_for_week/2` finds the
+week's list, else to `/basket?week=YYYY-MM-DD` (the week's Monday). Arriving with
+`?week=` creates nothing: `ShoppingBasketLive.Index` opens the week's list if there is
+one, otherwise shows an offer ("There is no shopping list for the week of 30 Nov yet")
+with **Build it from my meals** (`build_week_basket`) and **Not now**. Only that button
+calls `create_basket_for_range/4`, which aggregates the week's meals into a list with a
+localized "Week of …" title; it re-checks `get_basket_for_week/2` first, so it is
+**non-duplicating**, and the week it builds is the server's own assign, never a client
+value. A title clash (`shopping_baskets_title_user_id_index`) is a changeset error
+(`unique_constraint` on `ShoppingBasket`), shown as a flash.
+
+**Why the button does not build (2026-11-30).** On a stalled mobile connection a
+LiveView click is not lost: the socket still looks open, the frame is sent, and the
+server receives it when the network returns. A late `create_week_basket` that could
+create found no list for the week — because the user had deleted it in the meantime —
+and rebuilt it with the same title and items, so a deleted week list "came back". A
+late press can now only navigate. Driven from [`history_calendar.md`](history_calendar.md).
 
 ## Sharing (`Mehungry.Inventory.Sharing`)
 
@@ -145,7 +158,9 @@ that retheme — layout + the mobile Lists drawer are Tailwind utilities).
   delete (with a `data-confirm`) / switch. Reads go through
   `get_accessible_basket/2` (owned or shared); rename / delete / calendar rebuild
   through the owner-only `get_user_shopping_basket/2`. Deleting the active list
-  falls back to another. A list someone else owns shows "Shared by …" and a
+  falls back to another. `delete_shopping_basket/1` uses `allow_stale` (deleting a
+  list that is already gone succeeds) and broadcasts `:basket_deleted` only when
+  the delete succeeded; a failed delete shows an error flash. A list someone else owns shows "Shared by …" and a
   **Leave** button in place of the owner controls.
 - **Sharing:** the header **Share** button opens a `core_components` modal
   (`share_panel/1`): invite form (email optional), the freshly created link with a
@@ -170,6 +185,31 @@ that retheme — layout + the mobile Lists drawer are Tailwind utilities).
   (`assign_unit_labels/1`), not in the basket preload, so lines patched in from a
   tick or another session get the same labels; it re-queries only when a new unit
   or portion appears.
+- **Ticking on a bad connection** (`Hooks.BasketTicks` in `assets/js/hooks.js`,
+  mounted on `#basket-panel`). A tick is shown in the browser at once, written to
+  `localStorage` (`mh:basket-ticks:<user id>`, one entry per line: the wanted state
+  and a send number), and sent as a `sync_ticks` event until the server
+  acknowledges it. It is sent again on mount (so it survives a reload), on
+  reconnect, and every 10 s while any are waiting; a push with no answer in 8 s is
+  treated as unanswered. The server (`handle_event("sync_ticks", …)`) looks each
+  line up in **every** list the user can see, writes the stated state with
+  `set_acquired/3` (skipped when already in that state), and replies
+  `%{acked: [%{key, n}]}` — also for a line that is gone or not theirs, so it
+  leaves the queue. The browser forgets a tick only when the acknowledged `n` is
+  still the one stored, so a second tick on the same line made meanwhile is kept.
+  The row's ticked look hangs off one attribute, `data-acquired` (Tailwind
+  `group-data-[acquired=true]:` variants); `data-server-acquired` is what the
+  server rendered, and the hook repaints waiting ticks over every server patch.
+  A line under the progress bar says when there is no connection and how many
+  ticks are waiting. The button keeps `phx-click="toggle_basket"` for a page
+  without the hook; the hook stops the click before LiveView sees it.
+  **Why it is needed:** on a stalled mobile connection the socket still looks
+  open, so LiveView sends the click and gets no answer; on a dropped one the
+  click is discarded. A stalled click is also **not lost** — it is delivered when
+  the network returns — which is why the tick states an outcome and never a flip.
+  **Not covered:** opening the page with no connection, and adding, editing or
+  deleting lines offline. A tick sent on an old socket that arrives after a newer
+  tick sent on a new socket can still win; the window is the reconnect itself.
 - **Add item:** one modal with three sources — USDA search (`SearchClient`, with a
   searching spinner + a "no matches → add manually" state), the user's own custom
   ingredients (reusing the USDA confirm panel), and manual entry (name + quantity +

@@ -318,7 +318,8 @@ defmodule Mehungry.Food.NutrientCalculation do
   Scaling formula: `usda_amount_per_100g × (gram_weight / 100.0)`.
 
   Energy duplicates are removed first so calories are not double-counted
-  (see `filter_energy_duplicates/1`).
+  (see `filter_energy_duplicates/1`), and overlapping USDA variants of the
+  same nutrient are collapsed to one row (see `select_nutrient_variants/1`).
   """
   def build_nutrient_list(ingredient, gram_weight) do
     scaling_factor = safe_to_float(gram_weight) / 100.0
@@ -358,6 +359,96 @@ defmodule Mehungry.Food.NutrientCalculation do
         nutrient_number: nutrient_number
       }
     end)
+    |> select_nutrient_variants()
+  end
+
+  # USDA ships several rows per vitamin/component that `NutrientNameNormalizer`
+  # folds onto one label: a total plus its subsets ("Folate, food", "Vitamin B-12,
+  # added", choline's five components), the same quantity in another unit
+  # ("Vitamin A, IU" next to "Vitamin A, RAE" µg) or another measure ("Folate,
+  # DFE"). `calculate_nutrition_for_recipe/1` sums every row under a label, so
+  # each one was counted several times — e.g. Vitamin D = 82 IU + 2 µg D3 + 2 µg
+  # total = "86 µg" for one egg, folate ×3, spinach vitamin A ×21. Per label,
+  # the first USDA number listed here that the ingredient has wins outright.
+  @preferred_numbers %{
+    "Vitamin A" => ["320"],
+    "Vitamin D" => ["328"],
+    "Folate (Vitamin B9)" => ["417", "435", "432"],
+    "Vitamin B12" => ["418"],
+    "Vitamin E" => ["323"],
+    "Choline" => ["421"],
+    "Total Fat" => ["204", "298"],
+    "Carbohydrates" => ["205"]
+  }
+
+  # 1 IU of vitamin D = 0.025 µg (exact, by definition). Vitamin A has no
+  # single IU→RAE factor (it depends on retinol vs carotenoid source), so an
+  # IU-only vitamin A row is dropped rather than guessed.
+  @vitamin_d_ug_per_iu 0.025
+
+  # USDA Foundation foods carry empty section-header rows ("Minerals" 300,
+  # "Amino acids" 500, "Lipids" 950, "Proximates" 951, "Vitamins and Other
+  # Components" 952; always 0). In the recipe tree the "Minerals" header node
+  # overwrote the computed Minerals group, dropping iron/calcium/potassium.
+  @usda_section_headers ~w(300 500 950 951 952)
+
+  @doc """
+  Collapses overlapping USDA variants of one nutrient (as grouped by
+  `NutrientNameNormalizer.normalize/1`) within a **single ingredient's** scaled
+  nutrient list, so the recipe sum counts each nutrient once and in one unit.
+
+  USDA section-header rows (`@usda_section_headers`) are dropped first. For a
+  label with several rows:
+
+    1. if the ingredient has a preferred USDA number for that label (the total,
+       e.g. Vitamin A RAE `320`, Vitamin D `328`, Folate total `417`), that row
+       alone is kept;
+    2. otherwise rows in a non-mass unit (IU) are dropped when a mass-unit row
+       exists — Vitamin D in IU only is converted to µg;
+    3. the remaining rows are kept and summed — they are genuinely distinct
+       forms (Vitamin K1 + dihydro-K1 + MK-4).
+
+  A Vitamin A row in IU is always dropped (no fixed conversion), as is a lone
+  Vitamin D IU row's unit, which becomes `"microgram"`.
+  """
+  def select_nutrient_variants(nutrients) do
+    nutrients
+    |> Enum.reject(&(&1.nutrient_number in @usda_section_headers))
+    |> Enum.group_by(&NutrientNameNormalizer.normalize(&1.name))
+    |> Enum.flat_map(fn {label, rows} -> pick_variants(label, rows) end)
+  end
+
+  defp pick_variants(label, rows) do
+    preferred =
+      @preferred_numbers
+      |> Map.get(label, [])
+      |> Enum.find_value(fn num -> Enum.find(rows, &(&1.nutrient_number == num)) end)
+
+    cond do
+      preferred ->
+        [preferred]
+
+      true ->
+        {mass, other} = Enum.split_with(rows, &mass_unit?/1)
+
+        cond do
+          label == "Vitamin A" -> mass
+          mass != [] -> mass
+          label == "Vitamin D" -> Enum.map(other, &vitamin_d_iu_to_ug/1)
+          true -> other
+        end
+    end
+  end
+
+  defp mass_unit?(%{measurement_unit: unit}),
+    do: match?({:ok, _}, Mehungry.NutrientUtils.to_grams(1, unit || ""))
+
+  defp vitamin_d_iu_to_ug(row) do
+    if String.downcase(row.measurement_unit || "") in ["iu", "international unit"] do
+      %{row | amount: (row.amount || 0.0) * @vitamin_d_ug_per_iu, measurement_unit: "microgram"}
+    else
+      row
+    end
   end
 
   @doc """

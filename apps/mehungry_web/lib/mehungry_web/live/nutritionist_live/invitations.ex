@@ -189,6 +189,36 @@ defmodule MehungryWeb.NutritionistLive.Invitations do
     <div class="max-w-3xl mx-auto">
       <h1 class="text-2xl font-display font-bold text-parchment mb-6">{gettext("Invitations")}</h1>
 
+      <!-- The client app link, for the nutritionist to pass on -->
+      <div class="bg-ink-panel border border-ink-panel2 rounded-xl p-6 mb-8">
+        <h2 class="text-parchment font-display font-semibold mb-1">
+          {gettext("Share the Android app")}
+        </h2>
+        <p class="text-parchment-dim text-sm mb-3">
+          {gettext(
+            "Your clients can follow your plan from their phone. Send them the link once they have created their account."
+          )}
+        </p>
+        <div class="flex gap-2">
+          <input
+            type="text"
+            id="android-app-link"
+            readonly
+            value={MehungryWeb.AppLinks.android_url("nutritionist_share")}
+            class="flex-1 min-w-0 bg-ink-panel2 border border-ink-panel2 rounded-lg px-3 py-2 text-parchment text-sm"
+          />
+          <button
+            type="button"
+            id="copy-android-app-link"
+            phx-hook="Copy"
+            data-to="#android-app-link"
+            class="px-3 py-2 rounded-lg border border-ink-panel2 text-parchment hover:bg-ink-panel2 text-sm transition"
+          >
+            <span>{gettext("Copy")}</span>
+          </button>
+        </div>
+      </div>
+
       <!-- Invite form -->
       <div class="bg-ink-panel border border-ink-panel2 rounded-xl p-6 mb-8">
         <h2 class="text-parchment font-display font-semibold mb-4">{gettext("Invite a client")}</h2>

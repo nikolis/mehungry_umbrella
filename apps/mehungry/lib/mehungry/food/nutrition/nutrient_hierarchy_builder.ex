@@ -180,7 +180,7 @@ defmodule Mehungry.Food.NutrientHierarchyBuilder do
 
     result =
       if categorized.vitamins != [] do
-        children_sum = sum_amounts(categorized.vitamins)
+        children_sum = sum_amounts_mg(categorized.vitamins)
 
         Map.put(result, :vitamins, %{
           name: "Vitamins",
@@ -195,7 +195,7 @@ defmodule Mehungry.Food.NutrientHierarchyBuilder do
 
     result =
       if categorized.minerals != [] do
-        children_sum = sum_amounts(categorized.minerals)
+        children_sum = sum_amounts_mg(categorized.minerals)
 
         Map.put(result, :minerals, %{
           name: "Minerals",
@@ -654,6 +654,21 @@ defmodule Mehungry.Food.NutrientHierarchyBuilder do
     end
 
     {official_amount, children_sum}
+  end
+
+  # The Vitamins / Minerals group total is labelled "mg", but its children are in
+  # µg, mg and IU — a raw sum added 160 µg to 1.05 mg as "161 mg". Convert each
+  # mass amount to mg; a child with no mass unit (IU) can't be added and is skipped.
+  defp sum_amounts_mg(items) do
+    Enum.reduce(items, 0.0, fn item, acc ->
+      amount = Map.get(item, :amount) || Map.get(item, "amount") || 0
+      unit = Map.get(item, :measurement_unit) || Map.get(item, "measurement_unit") || ""
+
+      case Mehungry.NutrientUtils.to_grams(amount, unit) do
+        {:ok, grams} -> acc + grams * 1000
+        :error -> acc
+      end
+    end)
   end
 
   defp sum_amounts(items) do

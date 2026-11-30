@@ -78,6 +78,11 @@ Declining is silent — the inviter is not told. After accepting, the owner gets
 - **Two people at once.** Ticking a line sets it to ticked rather than flipping it,
   so two shoppers ticking the same line both leave it ticked. Editing is
   last-write-wins. Acting on a line someone else just deleted does nothing.
+- **Bad connection (website).** Ticking works without a connection once the page is
+  open: the tick shows at once, is kept on the device and is saved when the
+  connection returns, including after a reload. The list says how many ticks are
+  waiting. Adding, editing and deleting lines still need a connection. (The mobile
+  app has its own offline queue.)
 
 ## Leaving, removing, deleting
 
@@ -92,7 +97,9 @@ Declining is silent — the inviter is not told. After accepting, the owner gets
 ## Week lists
 
 A list built from a calendar week ("Shopping list for the week") holds the **owner's**
-meals for that week. Sharing it works like any other list; a member can add their own
+meals for that week. The calendar's **Shopping list** button opens the week's list; if
+there is none yet, the list page asks before building it, so a deleted week list stays
+deleted until its owner builds it again. Sharing it works like any other list; a member can add their own
 meals to it with the meal import.
 
 ## Not in this version

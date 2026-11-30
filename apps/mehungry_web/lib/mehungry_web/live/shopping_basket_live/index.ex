@@ -11,6 +11,9 @@ defmodule MehungryWeb.ShoppingBasketLive.Index do
   alias MehungryWeb.BasketSharing
   import MehungryWeb.ShoppingBasketLive.Components
 
+  # Ticks taken from one `sync_ticks` event; the client sends the rest next.
+  @max_ticks_per_sync 200
+
   @impl true
   def mount(params, _session, socket) do
     user = socket.assigns.current_user
@@ -23,9 +26,16 @@ defmodule MehungryWeb.ShoppingBasketLive.Index do
     # it or it is shared with them (e.g. arriving from the calendar's "Shopping
     # list" button, or from accepting an invitation); otherwise fall back to the
     # most-recently-updated one.
+    # `?week=` (the calendar's "Shopping list" button): open that week's list, or
+    # offer to build it. Nothing is created by arriving here.
+    week = parse_week(params["week"])
+    week_basket = week && Enum.find(shopping_baskets, &week_list?(&1, user.id, week))
+
     shopping_basket =
-      shopping_baskets
-      |> select_initial_basket(params["basket_id"])
+      case week_basket do
+        nil -> select_initial_basket(shopping_baskets, params["basket_id"])
+        basket -> basket
+      end
       |> blank_basket_fallback(user)
 
     {:ok,
@@ -34,6 +44,7 @@ defmodule MehungryWeb.ShoppingBasketLive.Index do
      |> assign(:change_basket, change_basket)
      |> assign(:shopping_basket, shopping_basket)
      |> assign(:shopping_baskets, shopping_baskets)
+     |> assign(:week_offer, if(week_basket, do: nil, else: week))
      |> assign_unit_labels()
      |> assign(:processing_basket, %ShoppingBasket{})
      |> assign(:basket_form, nil)
@@ -72,6 +83,48 @@ defmodule MehungryWeb.ShoppingBasketLive.Index do
 
   def handle_event("cancel_basket_form", _params, socket) do
     {:noreply, assign(socket, :basket_form, nil)}
+  end
+
+  # Builds the list for the week offered by `?week=` from that week's meals.
+  # The week comes from the server's own assign, never from the client, and an
+  # existing list for the week is opened rather than duplicated.
+  def handle_event("build_week_basket", _params, %{assigns: %{week_offer: %Date{}}} = socket) do
+    user = socket.assigns.current_user
+    first = socket.assigns.week_offer
+
+    result =
+      case Inventory.get_basket_for_week(user.id, first) do
+        nil ->
+          Inventory.create_basket_for_range(
+            user.id,
+            first,
+            Date.add(first, 6),
+            week_title(socket, first)
+          )
+
+        existing ->
+          {:ok, existing}
+      end
+
+    case result do
+      {:ok, basket} ->
+        {:noreply,
+         socket
+         |> assign(:week_offer, nil)
+         |> assign(:shopping_basket, %ShoppingBasket{id: basket.id})
+         |> refresh_active_basket()
+         |> put_flash(:info, gettext("Shopping list created for this week"))
+         |> push_patch(to: ~p"/basket?#{[basket_id: basket.id]}")}
+
+      {:error, _changeset} ->
+        {:noreply, put_flash(socket, :error, gettext("Could not create a shopping list"))}
+    end
+  end
+
+  def handle_event("build_week_basket", _params, socket), do: {:noreply, socket}
+
+  def handle_event("dismiss_week_offer", _params, socket) do
+    {:noreply, socket |> assign(:week_offer, nil) |> push_patch(to: ~p"/basket")}
   end
 
   def handle_event("select_shopping_basket", %{"id" => id}, socket) do
@@ -191,8 +244,8 @@ defmodule MehungryWeb.ShoppingBasketLive.Index do
 
   def handle_event("delete_basket", %{"id" => id}, socket) do
     with {id, _} <- Integer.parse(id),
-         %ShoppingBasket{} = basket <- owned_basket(socket, id) do
-      Inventory.delete_shopping_basket(basket)
+         %ShoppingBasket{} = basket <- owned_basket(socket, id),
+         {:ok, _} <- Inventory.delete_shopping_basket(basket) do
       shopping_baskets = load_baskets(socket.assigns.current_user.id)
 
       # If the deleted basket was the one on screen, fall back to another.
@@ -211,7 +264,14 @@ defmodule MehungryWeb.ShoppingBasketLive.Index do
        |> assign(:basket_form, nil)
        |> put_flash(:info, gettext("List deleted"))}
     else
-      _ -> {:noreply, socket}
+      {:error, _} ->
+        {:noreply,
+         socket
+         |> refresh_active_basket()
+         |> put_flash(:error, gettext("Could not delete the list"))}
+
+      _ ->
+        {:noreply, socket}
     end
   end
 
@@ -357,6 +417,30 @@ defmodule MehungryWeb.ShoppingBasketLive.Index do
           {:error, :not_found} -> {:noreply, apply_entry(socket, basket_id, :delete, entry)}
         end
     end
+  end
+
+  # Ticks from the `BasketTicks` hook, which applies them in the browser first
+  # and keeps sending them until this acknowledges them — so the same tick can
+  # arrive more than once, late, or after a reload that opened a different list.
+  # Each one states the outcome wanted (`acquired`), never a flip, and is looked
+  # up in every list this user can see. Every tick that was understood is
+  # acknowledged, including one whose line is gone, so it leaves the queue.
+  def handle_event("sync_ticks", %{"ticks" => ticks}, socket) when is_list(ticks) do
+    {socket, acked} =
+      ticks
+      |> Enum.take(@max_ticks_per_sync)
+      |> Enum.reduce({socket, []}, fn tick, {socket, acked} ->
+        case tick do
+          %{"type" => type, "id" => id, "acquired" => acquired} when is_boolean(acquired) ->
+            ack = %{key: "#{type}:#{id}", n: tick["n"]}
+            {apply_tick(socket, find_entry_in_lists(socket, type, id), acquired), [ack | acked]}
+
+          _ ->
+            {socket, acked}
+        end
+      end)
+
+    {:reply, %{acked: acked}, socket}
   end
 
   def handle_event("edit_item", %{"id" => id, "type" => type}, socket) do
@@ -584,6 +668,39 @@ defmodule MehungryWeb.ShoppingBasketLive.Index do
   end
 
   defp select_initial_basket(baskets, _id), do: List.first(baskets)
+
+  # The Monday of the week named by `?week=YYYY-MM-DD`, or nil.
+  defp parse_week(value) when is_binary(value) do
+    case Date.from_iso8601(value) do
+      {:ok, date} -> Date.beginning_of_week(date)
+      _ -> nil
+    end
+  end
+
+  defp parse_week(_), do: nil
+
+  # A week list is one this user owns whose `start_dt` is that Monday at 00:00
+  # (what `Inventory.create_basket_for_range/4` stamps and
+  # `Inventory.get_basket_for_week/2` matches).
+  defp week_list?(
+         %ShoppingBasket{user_id: user_id, start_dt: %NaiveDateTime{} = start},
+         user_id,
+         week
+       ),
+       do: start == NaiveDateTime.new!(week, ~T[00:00:00])
+
+  defp week_list?(_basket, _user_id, _week), do: false
+
+  # "30 Nov" — the same label the week list's title carries.
+  defp week_offer_label(%Date{} = first, locale) do
+    "#{first.day} #{MehungryWeb.CalendarLive.Calendar.Locale.month_short(first, locale)}"
+  end
+
+  defp week_title(socket, first) do
+    gettext("Week of %{date}",
+      date: week_offer_label(first, socket.assigns[:current_language])
+    )
+  end
 
   # A brand-new user with no baskets gets an empty, unsaved basket so the panel
   # renders its first-run state.
@@ -836,6 +953,30 @@ defmodule MehungryWeb.ShoppingBasketLive.Index do
   end
 
   defp find_entry(_socket, _type, _id), do: nil
+
+  # Like `find_entry/3`, but across every list the user can see.
+  defp find_entry_in_lists(socket, type, id) when type in ["item", "ingredient"] do
+    key = if type == "item", do: :basket_items, else: :basket_ingredients
+
+    Enum.find_value(socket.assigns.shopping_baskets, fn basket ->
+      Enum.find(Map.fetch!(basket, key), &(to_string(&1.id) == to_string(id)))
+    end)
+  end
+
+  defp find_entry_in_lists(_socket, _type, _id), do: nil
+
+  defp apply_tick(socket, nil, _acquired), do: socket
+  # Already in that state (a repeat of a tick that did arrive): nothing to write.
+  defp apply_tick(socket, %{in_storage: acquired}, acquired), do: socket
+
+  defp apply_tick(socket, entry, acquired) do
+    basket_id = entry.shopping_basket_id
+
+    case Inventory.set_acquired(entry, acquired, socket.assigns.current_user.id) do
+      {:ok, updated} -> apply_entry(socket, basket_id, :upsert, updated)
+      {:error, :not_found} -> apply_entry(socket, basket_id, :delete, entry)
+    end
+  end
 
   defp get_nutrition_value(food, nutrient_name) do
     Enum.find_value(food["food_nutrients"] || [], fn n ->

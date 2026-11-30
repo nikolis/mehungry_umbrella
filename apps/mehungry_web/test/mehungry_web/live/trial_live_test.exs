@@ -6,11 +6,15 @@ defmodule MehungryWeb.TrialLiveTest do
   alias Mehungry.BetaSignups
 
   describe "public trial signup page" do
-    test "renders the pitch and owner mailto", %{conn: conn} do
+    test "leads with the published Android app, then the signup form", %{conn: conn} do
       {:ok, _lv, html} = live(conn, "/trial")
-      assert html =~ "Help us test the Mehungry app"
+      assert html =~ "The M3Hungry Android app is live"
+      assert html =~ "play.google.com/store/apps/details?id=com.mehungry.app"
+      assert html =~ "utm_medium%3Dtrial"
+      assert html =~ "/images/google-play-badge-en.png"
+      assert html =~ "trademarks of Google LLC"
       assert html =~ "mailto:nikolisgal@gmail.com"
-      assert html =~ "Join the beta"
+      assert html =~ "Keep me posted"
     end
 
     test "registering stores the email and shows a thank-you", %{conn: conn} do

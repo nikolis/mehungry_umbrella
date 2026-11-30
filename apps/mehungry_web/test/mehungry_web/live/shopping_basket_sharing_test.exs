@@ -230,11 +230,11 @@ defmodule MehungryWeb.ShoppingBasketSharingTest do
       [item] = Inventory.get_shopping_basket!(basket.id).basket_items
       params = %{"id" => to_string(item.id), "type" => "item"}
 
-      refute render(owner_view) =~ "line-through"
+      refute render(owner_view) =~ ~s(data-server-acquired="true")
 
       # The friend's own view updates from the result, the owner's from the event.
-      assert render_click(friend_view, "toggle_basket", params) =~ "line-through"
-      assert render(owner_view) =~ "line-through"
+      assert render_click(friend_view, "toggle_basket", params) =~ ~s(data-server-acquired="true")
+      assert render(owner_view) =~ ~s(data-server-acquired="true")
 
       render_click(friend_view, "edit_item", params)
 

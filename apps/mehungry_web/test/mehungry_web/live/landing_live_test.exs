@@ -1,41 +1,166 @@
 defmodule MehungryWeb.LandingLiveTest do
-  use MehungryWeb.ConnCase, async: true
+  # Not async: these tests read (and one clears) the shared `ReferenceCache`
+  # landing bundle.
+  use MehungryWeb.ConnCase, async: false
 
   import Phoenix.LiveViewTest
 
+  alias Mehungry.FactMining.ConditionMinedFact
+  alias Mehungry.Repo
+
+  defp mine_fact(condition, pmid) do
+    %ConditionMinedFact{}
+    |> ConditionMinedFact.changeset(%{
+      condition_id: condition.id,
+      pmid: to_string(pmid),
+      fact_id: "f-#{System.unique_integer([:positive])}",
+      text: "A mined finding.",
+      label: "verified",
+      certainty: "high",
+      scope_kind: "relational"
+    })
+    |> Repo.insert!()
+  end
+
   describe "GET /welcome (nutritionist-led landing)" do
-    test "leads with the literature assistant and the complete practice", %{conn: conn} do
+    test "renders the six sections, led by the evidence ladder", %{conn: conn} do
       {:ok, _lv, html} = live(conn, "/welcome")
 
-      # The signature section — the literature assistant — is present and named.
-      assert html =~ "Literature assistant"
+      # Hero.
+      assert html =~ "Grow your nutrition practice."
+      assert html =~ "Keep it 100% yours."
+
+      # From paper to client.
+      assert html =~ ~s(id="literature")
       assert html =~ "The evidence, graded."
       assert html =~ "The conclusion, yours."
+      assert html =~ "it stays defensibly yours"
 
-      # The empower-the-professional spine, not baked condition advice.
-      assert html =~ "the judgment stays with you" or
-               html =~ "it stays defensibly yours"
-
-      # Completeness + the point-of-care loop.
+      # The practice.
+      assert html =~ ~s(id="practice")
       assert html =~ "Everything in one place."
-      assert html =~ "Your notes find your client."
+
+      # AI drafts, why switch, pricing, closing.
+      assert html =~ "Draft the busywork. You keep the final say."
+      assert html =~ ~s(id="difference")
+      assert html =~ "An evidence engine."
+      assert html =~ ~s(id="pricing")
+      assert html =~ "Nutritionists work on Pro."
+      assert html =~ "unmistakably yours."
     end
 
-    test "renders cleanly with an empty research DB (no fabricated 0 counts)", %{conn: conn} do
-      # No conditions/analyses seeded: the real research proof numbers are omitted
-      # rather than shown as "0".
+    test "makes no claim the product does not keep", %{conn: conn} do
       {:ok, _lv, html} = live(conn, "/welcome")
 
-      refute html =~ "papers digested"
-      refute html =~ "conditions covered"
+      # The in-app full-text reader is a legacy shell; research is not "live".
+      refute html =~ "Read the full text in-app"
+      refute html =~ "updated as the evidence moves"
+      # Pro-gated tools are never promised for free; payments are not switched on.
+      refute html =~ "Join free"
+      refute html =~ "Payouts"
+      refute html =~ "billing"
+      # Unverifiable badge and the removed consumer blocks.
+      refute html =~ "Most popular"
+      refute html =~ "Follow creators"
     end
 
-    test "renders the real evidence-hierarchy ladder from the grading scheme", %{conn: conn} do
+    test "renders the real evidence-hierarchy ladder, without the filing bucket", %{conn: conn} do
       {:ok, _lv, html} = live(conn, "/welcome")
 
       # Rungs come straight from Mehungry.Literature.ResearchType.buckets/0.
       assert html =~ "Systematic reviews &amp; meta-analyses"
       assert html =~ "Randomized &amp; controlled trials"
+      assert html =~ "Preclinical &amp; other"
+      refute html =~ "Unclassified"
+    end
+
+    test "omits the research proof numbers on an empty research DB", %{conn: conn} do
+      {:ok, _lv, html} = live(conn, "/welcome")
+
+      refute html =~ "papers cited"
+      refute html =~ "conditions covered"
+    end
+
+    test "counts mined facts for the research proof numbers", %{conn: conn} do
+      {:ok, condition} = Mehungry.Health.create_condition(%{name: "Ulcerative Colitis"})
+      mine_fact(condition, 55_001)
+      mine_fact(condition, 55_002)
+      # Two facts from the same paper count once.
+      mine_fact(condition, 55_002)
+      Mehungry.ReferenceCache.clear()
+
+      {:ok, _lv, html} = live(conn, "/welcome")
+
+      assert html =~ "papers cited"
+      assert html =~ "conditions covered"
+      assert Mehungry.FactMining.count_publications_with_condition_facts() == 2
+      assert Mehungry.FactMining.count_conditions_with_mined_facts() == 1
+    end
+
+    test "plan allowances are read from Subscriptions", %{conn: conn} do
+      {:ok, _lv, html} = live(conn, "/welcome")
+
+      trial = Mehungry.Subscriptions.free_trial_meal_plans()
+      drafts = Mehungry.Subscriptions.monthly_limit("pro", "nutritionist_meal_plan")
+
+      assert html =~ "#{trial} AI meal plans to try"
+      assert html =~ "#{drafts} client meal-plan drafts / month"
+      assert html =~ "#{drafts} client meal-plan drafts a month on Pro"
+
+      # Plans run cheapest to dearest, so "Everything in …" always refers back.
+      [free, plus, pro] =
+        Enum.map(["Create a free account", "Get M3Hungry Plus", "Start Pro"], fn label ->
+          {pos, _} = :binary.match(html, label)
+          pos
+        end)
+
+      assert free < plus and plus < pro
+    end
+
+    test "advertises the Pro free trial that checkout really grants", %{conn: conn} do
+      {:ok, _lv, html} = live(conn, "/welcome")
+
+      days = Mehungry.Subscriptions.nutritionist_trial_length_days()
+      assert days > 0
+
+      # Hero, comparison row and closing CTA share one sentence; the Pro card
+      # carries the short form.
+      assert html =~ "First #{days} days free, then €29.90 a month. Cancel anytime."
+      assert html =~ "First #{days} days free · or €290 a year"
+      refute html =~ "Pro is €29.90 a month."
+    end
+
+    test "shows the Android app as client-side proof and in the footer, not as a CTA", %{
+      conn: conn
+    } do
+      {:ok, _lv, html} = live(conn, "/welcome")
+
+      assert html =~ "Your clients get it on Google Play."
+      assert html =~ "/images/google-play-badge-en.png"
+      assert html =~ "utm_medium%3Dlanding"
+      assert html =~ "utm_medium%3Dlanding_footer"
+      assert html =~ "trademarks of Google LLC"
+    end
+
+    test "nav offers sign in, a menu and a language switch; footer logo is legible", %{conn: conn} do
+      {:ok, lv, html} = live(conn, "/welcome")
+
+      assert has_element?(lv, ~s(nav a[href="/login"]))
+      assert has_element?(lv, ~s(details#landing-menu a[href="#pricing"]))
+      assert html =~ "/users/language/el?return_to="
+      assert html =~ "/users/language/en?return_to="
+      # The footer wordmark overrides its dark default fill on the ink background.
+      assert has_element?(lv, ~s(#footer-logo-wrap[style*="--logo-text-color"]))
+    end
+
+    test "the Greek page is translated, including the evidence ladder", %{conn: conn} do
+      {:ok, _lv, html} = live(conn, "/el/welcome")
+
+      assert html =~ "Συστηματικές ανασκοπήσεις"
+      assert html =~ "Οι διατροφολόγοι δουλεύουν με το Pro."
+      refute html =~ "Systematic reviews"
+      refute html =~ "Cohort studies"
+      refute html =~ "Saturated Fat"
     end
   end
 end

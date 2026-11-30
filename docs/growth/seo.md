@@ -161,7 +161,9 @@ The title is the **most important on-page SEO element**. It appears as the blue 
 - Include the main keyword
 - Include your brand name at the end
 
-**In this codebase**, title comes from the LiveView `page_title` assign. If it's a map (recipe page), we use `title.title`. If it's a string, we append `" | M3Hungry"`. If nothing is set, we use the default.
+**In this codebase**, title comes from the LiveView `page_title` assign. If it's a map (recipe page), we use `title.title`. If it's a string, we append `" | M3Hungry"` — unless the string already names the brand (the landing page's "M3Hungry — Grow Your Nutrition Practice"), in which case it is used as-is so the brand never appears twice. If nothing is set, we use the default.
+
+**Landing page (`/welcome`)**: title `M3Hungry — Grow Your Nutrition Practice`; the description is kept under ~155 characters so search results don't truncate it. Its content rules — every claim read from the code that enforces it, six sections, what was removed — are in the `MehungryWeb.LandingLive` moduledoc.
 
 #### b) `<meta name="description">`
 
@@ -612,6 +614,12 @@ items fixed in code (verified against a running server):
 - **Sitewide `Organization` + `WebSite` + `SearchAction` JSON-LD** added to `head.html.heex`
   (renders on every page, stable `@id`s) — the brand-entity anchor for Google's Knowledge Graph
   that was previously absent everywhere. `sameAs` is a TODO (fill with real social URLs).
+- **Sitewide `MobileApplication` JSON-LD** (same `@graph`, `@id` `…/#android-app`): the
+  published Android app — `operatingSystem: ANDROID`, `applicationCategory:
+  HealthApplication`, `installUrl` = the Google Play listing
+  (`Mehungry.AppLinks.android_base_url/0`), a free `Offer`, publisher → the Organization.
+  The listing is deliberately **not** in `sameAs` (a store page is not an identity
+  profile). Visible links to the app are catalogued in `android_app_links.md`.
 - **Recipe meta/JSON-LD descriptions** no longer emit raw hashtag dumps: `RecipeSeo.description/1`
   detects a hashtag-line description (`hashtag_dump?/1`) and falls back to a constructed prose
   sentence; the JSON-LD `description` reuses it. Hashtags still feed `keywords`.

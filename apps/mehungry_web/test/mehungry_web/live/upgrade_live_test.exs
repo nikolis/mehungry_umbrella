@@ -49,4 +49,24 @@ defmodule MehungryWeb.UpgradeLiveTest do
     assert html =~ "Subscribe monthly — "
     refute html =~ "Included in your Pro plan"
   end
+
+  test "a nutritionist who never had pro is offered the free month", %{conn: conn} do
+    {:ok, _index_live, html} = live(conn, "/upgrade")
+
+    assert html =~ "First month free"
+    assert html =~ "Start free month — then €29.90/mo"
+  end
+
+  test "a user who already used the free month is not offered it again", %{
+    conn: conn,
+    user: user
+  } do
+    {:ok, _} = Subscriptions.activate_nutritionist(user.id, "cus_x", "sub_x", nil, "trialing")
+    {:ok, _} = Subscriptions.cancel_subscription("sub_x")
+
+    {:ok, _index_live, html} = live(conn, "/upgrade")
+
+    refute html =~ "First month free"
+    assert html =~ "Subscribe monthly — €29.90/mo"
+  end
 end

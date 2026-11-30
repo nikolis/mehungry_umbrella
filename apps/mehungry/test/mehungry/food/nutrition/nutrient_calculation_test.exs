@@ -282,6 +282,88 @@ defmodule Mehungry.Food.NutrientCalculationTest do
     end
   end
 
+  describe "select_nutrient_variants/1 (via build_nutrient_list/2)" do
+    # Real USDA rows for "Egg, whole, raw, fresh" (per 100 g). They used to be
+    # summed per label: Vitamin D "86 µg" (82 IU + 2 µg D3 + 2 µg total) — the
+    # 1240% NRV shakshuka badge — folate ×3, vitamin A IU + RAE.
+    defp egg do
+      %Ingredient{
+        ingredient_nutrients: [
+          ing_nutrient("Vitamin D (D2 + D3), International Units", 82.0, "International Unit",
+            number: "324"
+          ),
+          ing_nutrient("Vitamin D3 (cholecalciferol)", 2.0, "microgram", number: "326"),
+          ing_nutrient("Vitamin D (D2 + D3)", 2.0, "microgram", number: "328"),
+          ing_nutrient("Vitamin A, IU", 540.0, "International Unit", number: "318"),
+          ing_nutrient("Vitamin A, RAE", 160.0, "microgram", number: "320"),
+          ing_nutrient("Folate, total", 47.0, "microgram", number: "417"),
+          ing_nutrient("Folate, food", 47.0, "microgram", number: "432"),
+          ing_nutrient("Folate, DFE", 47.0, "microgram", number: "435"),
+          ing_nutrient("Vitamin B-12", 0.89, "microgram", number: "418"),
+          ing_nutrient("Vitamin B-12, added", 0.5, "microgram", number: "578"),
+          ing_nutrient("Vitamin K (phylloquinone)", 0.3, "microgram", number: "430"),
+          ing_nutrient("Vitamin K (Dihydrophylloquinone)", 0.1, "microgram", number: "429"),
+          ing_nutrient("Alanine", 0.735, "gram", number: "513"),
+          ing_nutrient("Phenylalanine", 0.68, "gram", number: "508"),
+          ing_nutrient("Minerals", 0.0, "milligram", number: "300"),
+          ing_nutrient("Iron, Fe", 1.75, "milligram", number: "303")
+        ]
+      }
+    end
+
+    defp node(tree, label), do: Mehungry.NutrientUtils.find_nutrient(tree, label)
+
+    test "each vitamin is counted once, from the USDA total row, in a mass unit" do
+      tree = NC.ingredient_nutrient_tree(egg(), 100.0)
+
+      assert %{"amount" => 2.0, "measurement_unit" => "microgram"} = node(tree, "Vitamin D")
+      assert %{"amount" => 160.0, "measurement_unit" => "microgram"} = node(tree, "Vitamin A")
+      assert %{"amount" => 47.0} = node(tree, "Folate (Vitamin B9)")
+      # "added" is a subset of the total, not extra.
+      assert %{"amount" => 0.89} = node(tree, "Vitamin B12")
+    end
+
+    test "genuinely distinct forms are still summed (vitamin K1 + dihydro-K1)" do
+      tree = NC.ingredient_nutrient_tree(egg(), 100.0)
+      assert_in_delta node(tree, "Vitamin K")["amount"], 0.4, 1.0e-9
+    end
+
+    test "amino acids are not folded into omega-3 ALA" do
+      tree = NC.ingredient_nutrient_tree(egg(), 100.0)
+      refute node(tree, "ALA (Alpha-Linolenic Acid, Omega-3)")
+    end
+
+    test "the USDA 'Minerals' section header doesn't replace the Minerals group" do
+      tree = NC.ingredient_nutrient_tree(egg(), 100.0)
+      assert %{"children" => children} = tree["Minerals"]
+      assert Enum.any?(children, &(&1["name"] == "Iron"))
+    end
+
+    test "a Vitamin D row only in IU is converted to µg; Vitamin A in IU only is dropped" do
+      ing = %Ingredient{
+        ingredient_nutrients: [
+          ing_nutrient("Vitamin D (D2 + D3), International Units", 400.0, "IU", number: "324"),
+          ing_nutrient("Vitamin A, IU", 1000.0, "IU", number: "318")
+        ]
+      }
+
+      list = NC.build_nutrient_list(ing, 100.0)
+
+      assert [%{amount: d, measurement_unit: "microgram"}] =
+               Enum.filter(list, &String.starts_with?(&1.name, "Vitamin D"))
+
+      assert_in_delta d, 10.0, 1.0e-9
+      refute Enum.any?(list, &String.starts_with?(&1.name, "Vitamin A"))
+    end
+
+    test "the Vitamins group total is in mg, converted from each child's unit" do
+      tree = NC.ingredient_nutrient_tree(egg(), 100.0)
+      # D 2 µg + A 160 µg + folate 47 µg + B12 0.89 µg + K 0.4 µg = 0.21029 mg
+      assert %{"measurement_unit" => "mg", "amount" => total} = tree["Vitamins"]
+      assert_in_delta total, 0.21029, 1.0e-6
+    end
+  end
+
   describe "calculate_total_calories/1" do
     test "returns the Energy amount rounded to a whole number" do
       assert NC.calculate_total_calories([%{name: "Energy", amount: 249.6}]) == 250.0
