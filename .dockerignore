@@ -12,6 +12,7 @@
 
 # Elixir/Mix build artifacts (root AND nested per-app, incl. vendored evision)
 _build
+_build_promo
 deps
 **/.elixir_ls
 **/_build
@@ -46,3 +47,7 @@ apps/mehungry_local_ai
 # Local env / secrets that must never enter the image.
 .env
 *.env
+
+# Generated tool output (promo-video recorder build lives in _build_promo above;
+# graphify knowledge-graph output) — never part of the release.
+graphify-out
