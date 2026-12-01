@@ -80,6 +80,24 @@ defmodule MehungryWeb.Locale do
     end
   end
 
+  @doc """
+  Whether `path` has a locale-prefixed twin in the router (`/browse` →
+  `/en/browse` exists; `/register` → `/en/register` does not). The head partial
+  uses it to decide between a locale-prefixed canonical + hreflang alternates
+  and a plain self-canonical, so it never publishes a URL that 404s.
+  """
+  def localized_path?(path) when is_binary(path) do
+    [bare | _] = String.split(path, "?", parts: 2)
+
+    not non_localized_surface?(bare) and
+      Phoenix.Router.route_info(
+        MehungryWeb.Router,
+        "GET",
+        do_swap_path(bare, "", default()),
+        MehungryWeb.Endpoint.host()
+      ) != :error
+  end
+
   defp do_swap_path(path, query, locale) do
 
     rest =

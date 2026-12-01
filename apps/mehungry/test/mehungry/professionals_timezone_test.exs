@@ -141,4 +141,32 @@ defmodule Mehungry.ProfessionalsTimezoneTest do
       assert appt.scheduled_at == ~N[2027-01-19 22:00:00]
     end
   end
+
+  describe "profile timezone validation" do
+    alias Mehungry.Professionals.ProfessionalProfile
+
+    defp tz_changeset(tz),
+      do: ProfessionalProfile.changeset(%ProfessionalProfile{}, %{user_id: 1, specialization: "Dietitian", timezone: tz})
+
+    test "accepts a known IANA zone" do
+      changeset = tz_changeset("Europe/London")
+      assert changeset.valid?
+      assert Ecto.Changeset.get_field(changeset, :timezone) == "Europe/London"
+    end
+
+    test "rejects a zone the tz database does not know" do
+      assert %{timezone: ["is not a known timezone"]} = errors_on(tz_changeset("Mars/Phobos"))
+    end
+
+    test "a blank pick clears the timezone" do
+      changeset =
+        ProfessionalProfile.changeset(
+          %ProfessionalProfile{timezone: "Europe/Athens"},
+          %{user_id: 1, specialization: "Dietitian", timezone: ""}
+        )
+
+      assert changeset.valid?
+      assert Ecto.Changeset.get_field(changeset, :timezone) == nil
+    end
+  end
 end

@@ -46,6 +46,7 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
       |> assign(:availability, availability_model(user.id))
       |> assign(:weekdays, @weekdays)
       |> assign(:time_options, time_options())
+      |> assign(:timezones, Mehungry.Time.zones())
       |> assign(:remove_photo, false)
       |> allow_upload(:photo,
         accept: ~w(.jpg .jpeg .png .webp),
@@ -427,7 +428,24 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
           <p class="text-parchment-dim text-sm">
             {gettext("Set the hours you take appointments each week. Visitors can request open slots inside these windows.")}
           </p>
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <.labeled label={gettext("Timezone")}>
+              <%!-- TimezoneDefault pre-selects the browser's zone while nothing is
+                   chosen yet; it never replaces a saved value. --%>
+              <.input
+                field={f[:timezone]}
+                type="select"
+                options={@timezones}
+                prompt={gettext("Select your timezone")}
+                phx-hook="TimezoneDefault"
+              />
+              <p class="text-parchment-dim text-xs mt-1">
+                {gettext("Your weekly hours and every appointment time are in this timezone.")}
+              </p>
+              <p :if={is_nil(@profile.timezone)} class="text-paprika text-xs mt-1">
+                {gettext("No timezone saved yet, so your times are treated as UTC. Pick yours and save.")}
+              </p>
+            </.labeled>
             <.labeled label={gettext("Appointment length (minutes)")}>
               <.input
                 field={f[:appointment_slot_minutes]}

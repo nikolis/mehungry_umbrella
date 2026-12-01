@@ -87,4 +87,33 @@ defmodule MehungryWeb.NutritionistLive.ProfileEditTest do
     assert html =~ "https://example.com/storage/profile_photos/a.jpg"
     refute html =~ "removed when you save"
   end
+
+  describe "timezone" do
+    test "the picker lists IANA zones and flags a profile with none saved", %{conn: conn} do
+      {:ok, _view, html} = live(conn, "/nutritionist/profile")
+
+      assert html =~ ~s(<option value="Europe/London">)
+      assert html =~ "treated as UTC"
+    end
+
+    test "saving stores the chosen timezone", %{conn: conn, nutritionist: nutritionist} do
+      create_profile(nutritionist.id)
+
+      {:ok, view, _html} = live(conn, "/nutritionist/profile")
+
+      html =
+        view
+        |> form("form.profile-form",
+          professional_profile: %{
+            "display_name" => "Dr. Test",
+            "specialization" => "Clinical",
+            "timezone" => "Europe/London"
+          }
+        )
+        |> render_submit()
+
+      assert Professionals.get_professional_profile(nutritionist.id).timezone == "Europe/London"
+      refute html =~ "treated as UTC"
+    end
+  end
 end

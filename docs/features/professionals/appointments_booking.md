@@ -190,7 +190,8 @@ drops the tokens + cached busy rows.
 ## Notes / future
 
 - Times are handled in UTC end-to-end; per-nutritionist timezone display uses the profile
-  `timezone`. The client "My nutritionist" hub (`MyNutritionistLive.Index`) renders each
+  `timezone`, which the nutritionist sets in the profile editor (`/nutritionist/profile`,
+  Weekly availability — see `professional_profiles.md`); unset means UTC. The client "My nutritionist" hub (`MyNutritionistLive.Index`) renders each
   appointment in its **professional's** timezone with the zone abbreviation (e.g. `14:00 EET`)
   via `Mehungry.Time`, so a client in another zone isn't misled. (Not yet applied to the
   public booking calendar — future polish.)

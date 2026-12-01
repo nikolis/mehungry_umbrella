@@ -74,8 +74,15 @@ locale_path = fn loc ->
   end
 end
 
+# `SetLocale` assigns `@locale` on every `:browser` request, including routes
+# that have no `/:locale` twin (`/register`, `/login`, `/terms`, …). Prefixing
+# those would publish a canonical + alternates that 404 (`/en/register`). So the
+# locale-prefixed form is used only when the prefixed URL is a real route;
+# otherwise the page canonicalises to its own bare path with no alternates.
+localized_route = locale && MehungryWeb.Locale.localized_path?(locale_path.(locale))
+
 {canonical_url, hreflang_alternates} =
-  if locale do
+  if localized_route do
     {
       base_url <> MehungryWeb.Locale.swap_path(locale_path.(locale), locale),
       Enum.map(MehungryWeb.Locale.supported(), fn loc ->

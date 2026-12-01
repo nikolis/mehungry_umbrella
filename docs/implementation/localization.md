@@ -286,7 +286,11 @@ one code path:
 - **`<html lang={locale}>`** — `views/layout/templates/root.html.heex`.
 - **Canonical + hreflang** — `templates/head.html.heex` emits a locale-prefixed
   `rel=canonical` and one `<link rel="alternate" hreflang>` per supported locale plus
-  `x-default` (only on indexable, `@locale`-bearing pages).
+  `x-default` (only on indexable, `@locale`-bearing pages). `SetLocale` assigns `@locale`
+  on every `:browser` request, so the head also asks `MehungryWeb.Locale.localized_path?/1`
+  (a router lookup) whether the prefixed URL exists: a page with no `/:locale` twin
+  (`/register`, `/login`, `/terms`, `/cookies`, `/legal`) canonicalises to its own bare
+  path and emits no alternates, instead of pointing at `/en/register`, which 404s.
 - **Sitemap** — `SitemapController` emits each content URL once per locale, each carrying
   reciprocal `xhtml:link` hreflang alternates (`urlset` gains the `xhtml` namespace).
 

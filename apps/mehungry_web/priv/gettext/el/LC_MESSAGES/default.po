@@ -10850,3 +10850,23 @@ msgstr "Δείτε τι περιλαμβάνει το Pro →"
 #, elixir-autogen, elixir-format
 msgid "Prices are in euros (EUR); your bank converts at its own rate."
 msgstr "Οι τιμές είναι σε ευρώ (EUR)."
+
+#: lib/mehungry_web/live/nutritionist_live/profile_edit.ex
+#, elixir-autogen, elixir-format
+msgid "Timezone"
+msgstr "Ζώνη ώρας"
+
+#: lib/mehungry_web/live/nutritionist_live/profile_edit.ex
+#, elixir-autogen, elixir-format
+msgid "Select your timezone"
+msgstr "Επιλέξτε τη ζώνη ώρας σας"
+
+#: lib/mehungry_web/live/nutritionist_live/profile_edit.ex
+#, elixir-autogen, elixir-format
+msgid "Your weekly hours and every appointment time are in this timezone."
+msgstr "Οι εβδομαδιαίες ώρες σας και όλες οι ώρες των ραντεβού είναι σε αυτή τη ζώνη ώρας."
+
+#: lib/mehungry_web/live/nutritionist_live/profile_edit.ex
+#, elixir-autogen, elixir-format
+msgid "No timezone saved yet, so your times are treated as UTC. Pick yours and save."
+msgstr "Δεν έχει αποθηκευτεί ζώνη ώρας, οπότε οι ώρες σας θεωρούνται UTC. Επιλέξτε τη δική σας και αποθηκεύστε."

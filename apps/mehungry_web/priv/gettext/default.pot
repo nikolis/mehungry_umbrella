@@ -10070,3 +10070,23 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "Prices are in euros (EUR); your bank converts at its own rate."
 msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/profile_edit.ex
+#, elixir-autogen, elixir-format
+msgid "Timezone"
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/profile_edit.ex
+#, elixir-autogen, elixir-format
+msgid "Select your timezone"
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/profile_edit.ex
+#, elixir-autogen, elixir-format
+msgid "Your weekly hours and every appointment time are in this timezone."
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/profile_edit.ex
+#, elixir-autogen, elixir-format
+msgid "No timezone saved yet, so your times are treated as UTC. Pick yours and save."
+msgstr ""

@@ -74,6 +74,32 @@ defmodule MehungryWeb.LocaleRoutingTest do
     end
   end
 
+  describe "canonical + hreflang on routes without a locale twin" do
+    test "/register canonicalises to itself and emits no alternates", %{conn: conn} do
+      html = conn |> get("/register") |> html_response(200)
+
+      assert html =~ ~s(<link rel="canonical" href="https://www.m3hungry.com/register")
+      refute html =~ "hreflang"
+      refute html =~ "/en/register"
+      refute html =~ "/el/register"
+    end
+
+    test "a bare localized page still canonicalises to its prefixed twin", %{conn: conn} do
+      html = conn |> init_test_session(%{"locale" => "en"}) |> get("/browse") |> html_response(200)
+
+      assert html =~ ~s(<link rel="canonical" href="https://www.m3hungry.com/en/browse")
+      assert html =~ ~s(hreflang="el")
+    end
+
+    test "Locale.localized_path?/1 follows the router" do
+      assert MehungryWeb.Locale.localized_path?("/browse")
+      assert MehungryWeb.Locale.localized_path?("/el/foods")
+      refute MehungryWeb.Locale.localized_path?("/register")
+      refute MehungryWeb.Locale.localized_path?("/login")
+      refute MehungryWeb.Locale.localized_path?("/terms")
+    end
+  end
+
   describe "language switch" do
     test "swaps the locale segment of the referring page for an anonymous visitor", %{conn: conn} do
       conn =

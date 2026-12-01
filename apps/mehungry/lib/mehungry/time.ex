@@ -31,6 +31,13 @@ defmodule Mehungry.Time do
   def tz(tz) when is_binary(tz) and tz != "", do: tz
   def tz(_), do: @default_tz
 
+  @doc "Every canonical IANA zone name, sorted — the options of a timezone picker."
+  def zones, do: Tzdata.canonical_zone_list() |> Enum.sort()
+
+  @doc "Whether `tz` is a zone the tz database knows (canonical name or alias)."
+  def valid_zone?(tz) when is_binary(tz), do: Tzdata.zone_exists?(tz)
+  def valid_zone?(_), do: false
+
   @doc """
   Convert a local wall-clock `NaiveDateTime` (interpreted in `tz`) to the UTC
   `NaiveDateTime` used for storage.

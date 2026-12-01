@@ -22,6 +22,25 @@ Hooks.VisitEngagement = {
   }
 }
 
+// Timezone <select> on the nutritionist profile editor: while nothing is chosen
+// yet, pre-select the browser's IANA zone and tell LiveView, so a new profile is
+// saved with the right zone instead of silently falling back to UTC. A saved
+// value is never replaced.
+Hooks.TimezoneDefault = {
+  mounted() {
+    if (this.el.value) return
+    let zone
+    try {
+      zone = Intl.DateTimeFormat().resolvedOptions().timeZone
+    } catch (_e) {
+      return
+    }
+    if (!zone || !Array.from(this.el.options).some((o) => o.value === zone)) return
+    this.el.value = zone
+    this.el.dispatchEvent(new Event("change", { bubbles: true }))
+  }
+}
+
 // Landing page (/welcome) scroll motion — progressive enhancement over a page
 // that is complete without JS (see MehungryWeb.LandingLive + css/landing.css).
 //   [data-reveal]        → gets `is-in` once when it scrolls into view

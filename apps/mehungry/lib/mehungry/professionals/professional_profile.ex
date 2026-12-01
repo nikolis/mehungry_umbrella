@@ -99,6 +99,7 @@ defmodule Mehungry.Professionals.ProfessionalProfile do
     |> validate_number(:appointment_slot_minutes, greater_than: 0, less_than_or_equal_to: 480)
     |> validate_number(:consultation_fee_eur, greater_than_or_equal_to: 0)
     |> validate_format(:contact_email, ~r/^[^\s]+@[^\s]+$/, message: "must be a valid email")
+    |> validate_timezone()
     |> put_consultation_fee_cents()
     |> maybe_put_slug()
     |> normalize_handle()
@@ -108,6 +109,28 @@ defmodule Mehungry.Professionals.ProfessionalProfile do
     |> unique_constraint(:slug)
     |> unique_constraint(:handle)
     |> foreign_key_constraint(:user_id)
+  end
+
+  # The timezone is an IANA name (e.g. "Europe/London") picked in the profile
+  # editor. A blank pick clears it (nil → `Mehungry.Time` falls back to UTC);
+  # anything the tz database does not know is rejected, so a bad value can never
+  # reach the slot engine or the calendar invites.
+  defp validate_timezone(changeset) do
+    case fetch_change(changeset, :timezone) do
+      {:ok, tz} when is_binary(tz) ->
+        case String.trim(tz) do
+          "" ->
+            put_change(changeset, :timezone, nil)
+
+          trimmed ->
+            if Mehungry.Time.valid_zone?(trimmed),
+              do: put_change(changeset, :timezone, trimmed),
+              else: add_error(changeset, :timezone, "is not a known timezone")
+        end
+
+      _ ->
+        changeset
+    end
   end
 
   # Normalize the vanity handle before validating: trim + downcase, and treat a

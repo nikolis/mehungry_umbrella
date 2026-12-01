@@ -13,7 +13,11 @@ One row per user (`unique_index(:user_id)`). Beyond the original `specialization
   handle for the personal short link — see below), `photo_url`, `is_public`.
 - **Details:** `education`, `scientific_contributions`, `professional_achievements`.
 - **Contact/location:** `city`, `region`, `office_address`, `phone`, `contact_email`,
-  `website_url`, `timezone`.
+  `website_url`, `timezone` (an IANA name such as `Europe/London`, picked in the
+  **Weekly availability** section of the profile editor — a select of every canonical
+  zone, pre-filled from the browser while nothing is saved; validated against the tz
+  database, blank clears it. Weekly hours and all appointment times are read in this zone;
+  a profile with none saved is treated as UTC and the editor says so).
 - **Scheduling:** `appointment_slot_minutes` (see booking doc).
 - **Payments:** `consultation_fee_cents`, `stripe_connect_account_id`,
   `stripe_charges_enabled` (see `docs/payments/nutritionist_payments_stripe_connect.md`).
