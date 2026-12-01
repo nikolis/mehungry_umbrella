@@ -15,7 +15,11 @@ gtag('config', measurement_id, { send_page_view: false });
 
 `analytics_storage` is derived from `@conn.assigns[:cookie_consent]` (set by `MehungryWeb.Plugs.CookieConsent`): `:accepted` → `granted`, `:declined`/`:pending` → `denied`. When denied, gtag automatically downgrades every hit to an anonymous **cookieless ping** — no `_ga`/`_gid` cookie, no persistent client ID — which still feeds GA4's aggregate/modeled reporting. This is Google's built-in mechanism for "basic signal pre-consent, full per-user tracking post-consent"; no app code branches on consent state beyond this one flag. `ConsentController.accept/decline` does a full-page redirect, so the next `head.html.heex` render picks up the new state automatically.
 
-No `ad_storage`/`ad_user_data`/`ad_personalization` consent types are managed — this app has no ads/remarketing product attached.
+`ad_storage` and `ad_user_data` follow the same cookie choice as `analytics_storage` (so Google Ads conversion measurement is consented, or cookieless/modeled when declined); `ad_personalization` is **always `denied`** — no remarketing or ad personalisation. An optional Google Ads tag (`gtag('config', 'AW-…')`) is emitted when `GOOGLE_ADS_ID` is set (`:google_ads_id`); it isn't needed when conversions are imported from GA4 key events.
+
+### Microsoft Clarity
+
+When `CLARITY_PROJECT_ID` is set (`:clarity_project_id`), `head.html.heex` loads the Clarity tag — **only** for visitors who accepted cookies (and never on localhost / team accounts, same `ga_enabled` gate). Used to watch how ad visitors use the landing page. Listed in the cookie + privacy policies.
 
 ### Suppression (localhost + team accounts)
 
@@ -56,6 +60,15 @@ Lower-priority engagement events (post upvote/downvote, share, infinite scroll) 
 ## Adding a new event
 
 From a LiveView: `socket |> MehungryWeb.GoogleAnalytics.track("event_name", %{key: value}) |> ...`. From a controller (pre-redirect, no LiveView involved): `put_flash(:ga_event, Jason.encode!(%{name: "event_name", params: %{key: value}}))`. Prefer [GA4's reserved event/param names](https://support.google.com/analytics/answer/9267735) (`search_term`, `transaction_id`, `currency`, `value`, `items`, etc.) where one exists, matching what `begin_checkout`/`purchase`/`search` already do.
+
+## Sign-up attribution
+
+GA4 only sees consented visitors, so "how many sign-ups did campaign X bring?" is answered **server-side**:
+
+- `MehungryWeb.Plugs.CaptureAcquisition` (in the `:browser` pipeline) stores the **first** campaign-tagged GET in the session (`"acquisition"`): UTM params, ad click ids (`gclid`/`gbraid`/`wbraid`/`fbclid`), landing path, external referrer host, timestamp. Untagged visits store nothing; first touch wins; values capped at 150 chars. A bare Google click id (Ads auto-tagging adds no UTMs) is labelled `google / cpc`; a bare `fbclid` is labelled `facebook`.
+- On sign-up, `CaptureAcquisition.record_signup/3` → `Accounts.record_signup_acquisition/4` (`Mehungry.Accounts.Acquisition`) writes one `user_acquisitions` row — email registration (`UserRegistrationController`) and new OAuth accounts (`AuthController`, `:created` only; it must run **before** `UserAuth.log_in_user/3`, which clears the session). Every sign-up gets a row, untagged ones with nil source ("direct / organic"). Click ids are kept only when `cookie_consent == :accepted`; attribution failures are logged and never block sign-up.
+- `Accounts.signups_by_source/1` (sign-ups, confirmed, paid/trialing per source/medium/campaign) is shown on `/professional/analytics` ("Sign-ups by source — last 30 days").
+- Tag every ad's final URL with UTMs (e.g. `?utm_source=google&utm_medium=cpc&utm_campaign=uk_nutritionists_test`) so campaigns are distinguishable; keep Google Ads auto-tagging on as well.
 
 ## Verifying
 

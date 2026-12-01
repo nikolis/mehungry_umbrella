@@ -13,9 +13,10 @@ defmodule Mehungry.Accounts do
     * `Mehungry.Accounts.Admin` — lookups, listings, deletion, alias dedupe
     * `Mehungry.Accounts.UserContent` — saved recipes/posts and follows
     * `Mehungry.Accounts.Grading` — personalized recipe grading
+    * `Mehungry.Accounts.Acquisition` — first-touch marketing attribution at sign-up
   """
 
-  alias Mehungry.Accounts.{Admin, Auth, OAuth, Profiles, Rules, UserNotifier}
+  alias Mehungry.Accounts.{Acquisition, Admin, Auth, OAuth, Profiles, Rules, UserNotifier}
 
   # ── Android beta opt-in invite ─────────────────────────────────────────
   defdelegate deliver_android_beta_invite(recipient, opts \\ []), to: UserNotifier
@@ -36,6 +37,14 @@ defmodule Mehungry.Accounts do
                 personal_message \\ nil
               ),
               to: UserNotifier
+
+  # ── Marketing attribution ──────────────────────────────────────────────
+
+  defdelegate record_signup_acquisition(user, method, data, opts \\ []),
+    to: Acquisition,
+    as: :record_signup
+
+  defdelegate signups_by_source(days \\ 30), to: Acquisition
 
   # ── Admin / lookups ────────────────────────────────────────────────────
 

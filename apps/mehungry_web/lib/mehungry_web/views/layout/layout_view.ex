@@ -109,7 +109,7 @@ defmodule MehungryWeb.LayoutView do
         class="fixed bottom-0 left-0 right-0 z-50 flex flex-col gap-3 border-t border-ink-panel2 bg-ink-panel/95 px-4 py-4 backdrop-blur-sm sm:flex-row sm:items-center sm:justify-between sm:px-8"
       >
         <p class="text-sm text-parchment-dim">
-          {gettext("We use cookies to keep you logged in and to understand how the site is used.")}
+          {gettext("We use cookies to keep you logged in, to understand how the site is used, and to measure which of our ads work.")}
           <a href="/cookies" class="ml-1 text-parchment underline hover:text-paprika-soft">
             {gettext("Cookie Policy")}
           </a>

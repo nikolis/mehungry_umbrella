@@ -51,7 +51,8 @@ defmodule MehungryWeb.ProfessionalLive.AnalyticsLive do
     assign(socket,
       anon_sessions_today: session_today.sessions,
       anon_avg_session: format_mmss(session_today.avg_seconds),
-      session_chart_spec: build_session_spec(session_daily)
+      session_chart_spec: build_session_spec(session_daily),
+      signups_by_source: Mehungry.Accounts.signups_by_source(30)
     )
   end
 

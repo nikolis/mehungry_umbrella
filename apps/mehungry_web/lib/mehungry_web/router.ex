@@ -10,6 +10,7 @@ defmodule MehungryWeb.Router do
     plug(:accepts, ["html"])
     plug(:fetch_session)
     plug(MehungryWeb.Plugs.CookieConsent)
+    plug(MehungryWeb.Plugs.CaptureAcquisition)
     plug(Plug.CSRFProtection)
     plug(:fetch_live_flash)
     plug(:put_root_layout, {MehungryWeb.LayoutView, :root})

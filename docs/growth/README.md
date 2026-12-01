@@ -6,6 +6,7 @@ product get found and reach people. The features themselves live in
 [`../implementation/`](../implementation/).
 
 - [`growth_plan.md`](growth_plan.md) — growth strategy and channels.
+- [`google_ads_test.md`](google_ads_test.md) — the first, small (€100–140) Google Ads test: setup, tracking, decision gates.
 - [`seo.md`](seo.md) — search-engine optimisation (sitemap, canonical/hreflang, indexing policy).
 - [`hashtags.md`](hashtags.md) — recipe hashtag generation and reconciliation.
 - [`social_publishing.md`](social_publishing.md) — social fan-out (Facebook, Pinterest, Instagram).

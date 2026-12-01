@@ -9889,8 +9889,8 @@ msgstr "Προκλινικές & λοιπές"
 
 #: lib/mehungry_web/views/layout/layout_view.ex
 #, elixir-autogen, elixir-format
-msgid "We use cookies to keep you logged in and to understand how the site is used."
-msgstr "Χρησιμοποιούμε cookies για να παραμένετε συνδεδεμένοι και για να κατανοούμε πώς χρησιμοποιείται ο ιστότοπος."
+msgid "We use cookies to keep you logged in, to understand how the site is used, and to measure which of our ads work."
+msgstr "Χρησιμοποιούμε cookies για να παραμένετε συνδεδεμένοι, για να κατανοούμε πώς χρησιμοποιείται ο ιστότοπος και για να μετράμε ποιες διαφημίσεις μας αποδίδουν."
 
 #: lib/mehungry_web/views/layout/layout_view.ex
 #, elixir-autogen, elixir-format

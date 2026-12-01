@@ -169,7 +169,11 @@ config :mehungry_web,
   aws_key_id: System.get_env("AWS_ACCESS_KEY_ID"),
   aws_secret: System.get_env("AWS_SECRET_ACCESS_KEY"),
   aws_bucket: System.get_env("AWS_ASSETS_BUCKET_NAME"),
-  ga_measurement_id: System.get_env("GA_MEASUREMENT_ID", "G-JPGJG6GCSK")
+  ga_measurement_id: System.get_env("GA_MEASUREMENT_ID", "G-JPGJG6GCSK"),
+  # Optional: Google Ads tag id (AW-…) and Microsoft Clarity project id. Unset →
+  # the tag is not emitted. Clarity loads only for visitors who accepted cookies.
+  google_ads_id: System.get_env("GOOGLE_ADS_ID"),
+  clarity_project_id: System.get_env("CLARITY_PROJECT_ID")
 
 config :ex_aws,
   access_key_id: System.get_env("AWS_ACCESS_KEY_ID"),

@@ -139,8 +139,10 @@ defmodule MehungryWeb.AuthController do
             end)
 
             conn
-            # renew_session in log_in_user wipes the session, so the sign_up
-            # GA flash must be set *after* it (same as the :info flash below).
+            # Attribution reads the session, so it must run *before*
+            # log_in_user, whose renew_session wipes it. The sign_up GA flash,
+            # by contrast, must be set *after* it (same as the :info flash).
+            |> maybe_record_acquisition(user, status, :facebook)
             |> UserAuth.log_in_user(user, %{})
             |> maybe_track_signup(status, :facebook)
             |> put_flash(:info, "Successfully logged in with Facebook.")
@@ -169,6 +171,7 @@ defmodule MehungryWeb.AuthController do
         case Accounts.find_or_create(auth) do
           {:ok, user, status} ->
             conn
+            |> maybe_record_acquisition(user, status, auth.provider)
             |> UserAuth.log_in_user(user, %{})
             |> maybe_track_signup(status, auth.provider)
             |> put_flash(:info, "Successfully authenticated.")
@@ -253,6 +256,14 @@ defmodule MehungryWeb.AuthController do
   end
 
   defp maybe_track_signup(conn, _status, _provider), do: conn
+
+  # Record which campaign brought a genuinely new OAuth account in (first-touch
+  # attribution, see MehungryWeb.Plugs.CaptureAcquisition). Returning logins
+  # are not sign-ups.
+  defp maybe_record_acquisition(conn, user, :created, provider),
+    do: MehungryWeb.Plugs.CaptureAcquisition.record_signup(conn, user, provider)
+
+  defp maybe_record_acquisition(conn, _user, _status, _provider), do: conn
 
   # Claim a professional-created managed account with the provider identity,
   # then log in. `after_claim` runs any provider-specific side effects (e.g.

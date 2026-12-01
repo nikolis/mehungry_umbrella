@@ -7,7 +7,7 @@ defmodule MehungryWeb.PrivacyPolicyLive do
   # upon in production, and the substantive risks (health claims, Art. 9 basis,
   # erasure cascade) in docs/implementation/legal/legal_review_2026-10.md remain open.
 
-  @last_updated "30 November 2026"
+  @last_updated "1 December 2026"
 
   @impl true
   def mount(_params, _session, socket) do
@@ -101,6 +101,8 @@ defmodule MehungryWeb.PrivacyPolicyLive do
              "Subscription tier and billing status. Card details are handled directly by Stripe — we do not store full card numbers."},
             {"Usage & device data",
              "If you accept analytics cookies, Google Analytics processes usage data (pages visited, referrer, approximate location, device/browser type). We ourselves keep only an anonymous daily session counter that stores no IP, cookie or identifier."},
+            {"Sign-up attribution",
+             "When you create an account: which campaign link first brought you to the site (UTM campaign labels, the landing page, the referring website's domain) and — only if you accepted cookies — the ad-click identifier (Google Ads gclid, Facebook fbclid). Used to measure which marketing campaigns lead to sign-ups; deleted with your account."},
             {"Crash & error diagnostics (mobile app)",
              "When the mobile app crashes or hits an unexpected error, we send a diagnostic report to our error-monitoring provider (Sentry): the app version, your device model and operating system, and a technical stack trace. Sentry derives an approximate, city-level location from your network connection. We configure Sentry so that it does not store your IP address and does not attach your name, email or account identity to the report."}
           ]} />
@@ -117,6 +119,8 @@ defmodule MehungryWeb.PrivacyPolicyLive do
              "Legitimate interests (Art. 6(1)(f)) and our obligations as a hosting service — reviewing reports of objectionable content, removing it, and removing accounts that post it. Reports and blocks are visible only to our administrator. We look at who has been blocked only to identify accounts that many people have blocked."},
             {"Analytics & improvement",
              "Your consent (Art. 6(1)(a)) — collected via the cookie banner; you can withdraw it at any time."},
+            {"Measuring our marketing campaigns",
+             "Legitimate interests (Art. 6(1)(f)) for the campaign labels recorded at sign-up; your consent (Art. 6(1)(a)) for ad-click identifiers, Google Ads conversion measurement and Microsoft Clarity. We do not use ad personalisation or remarketing."},
             {"Health-condition features & nutritionist records",
              "Your explicit consent (Art. 9(2)(a)) and/or provision of health care (Art. 9(2)(h)) — see section 4."},
             {"Nutritionist waitlist (matching you with a nutritionist)",
@@ -185,7 +189,9 @@ defmodule MehungryWeb.PrivacyPolicyLive do
             {"Anthropic", "AI generation (recipes, meal plans, assistant features)."},
             {"OpenAI", "AI embeddings and cover-image generation (optional features)."},
             {"Google",
-             "Sign-in (OAuth) and Google Analytics 4 (only after you accept analytics cookies)."},
+             "Sign-in (OAuth), Google Analytics 4 and Google Ads conversion measurement (both only after you accept cookies)."},
+            {"Microsoft Clarity",
+             "Usage heatmaps and anonymised session replays (only after you accept cookies; form input is masked)."},
             {"Meta (Facebook / Instagram)",
              "Sign-in (OAuth) and, if you choose, social-media publishing integrations."},
             {"Pinterest", "Social-media publishing integration (only if you connect it)."},
@@ -204,7 +210,7 @@ defmodule MehungryWeb.PrivacyPolicyLive do
 
         <.section id="transfers" title="6. International transfers">
           <p>
-            Several of the providers above (Stripe, Anthropic, OpenAI, Google, Meta, AWS) are
+            Several of the providers above (Stripe, Anthropic, OpenAI, Google, Microsoft, Meta, AWS) are
             established in, or process data in, the United States. Where personal data leaves the
             European Economic Area, we rely on an appropriate GDPR Chapter V safeguard — the
             EU–US Data Privacy Framework where the provider is certified, or EU Standard Contractual
@@ -276,7 +282,8 @@ defmodule MehungryWeb.PrivacyPolicyLive do
         <.section id="cookies" title="10. Cookies & analytics">
           <p>
             We use strictly necessary cookies to keep you logged in and secure, and — only with your
-            consent — Google Analytics to understand how the site is used. Full details, and the
+            consent — Google Analytics and Microsoft Clarity to understand how the site is used, and
+            Google Ads conversion measurement to see which ads lead to sign-ups. Full details, and the
             controls to withdraw consent, are in our <a
               href="/cookies"
               class="text-paprika hover:underline"

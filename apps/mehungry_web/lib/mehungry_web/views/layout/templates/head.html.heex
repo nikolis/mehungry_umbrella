@@ -109,6 +109,12 @@ noindex =
 
 ga_measurement_id = Application.get_env(:mehungry_web, :ga_measurement_id, "G-JPGJG6GCSK")
 ga_consent_granted = @conn.assigns[:cookie_consent] == :accepted
+ga_consent_value = if ga_consent_granted, do: "granted", else: "denied"
+# Optional Google Ads tag (AW-…) — only needed for Ads-native conversion tags;
+# conversions imported from GA4 key events work without it.
+google_ads_id = Application.get_env(:mehungry_web, :google_ads_id)
+# Optional Microsoft Clarity session recordings — loaded only after consent.
+clarity_project_id = Application.get_env(:mehungry_web, :clarity_project_id)
 
 # Suppress GA entirely on localhost and for owner/team accounts (their traffic
 # would otherwise skew analytics). When gtag is not emitted, the page_view and
@@ -274,14 +280,29 @@ ga_enabled =
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
       gtag('consent', 'default', {
-        analytics_storage: '<%= if ga_consent_granted, do: "granted", else: "denied" %>'
+        analytics_storage: '<%= ga_consent_value %>',
+        ad_storage: '<%= ga_consent_value %>',
+        ad_user_data: '<%= ga_consent_value %>',
+        ad_personalization: 'denied'
       });
       gtag('js', new Date());
       gtag('config', '<%= ga_measurement_id %>', { send_page_view: false });
+      <%= if google_ads_id do %>
+        gtag('config', '<%= google_ads_id %>');
+      <% end %>
     </script>
+    <%= if ga_consent_granted and clarity_project_id do %>
+      <script>
+        (function(c,l,a,r,i,t,y){
+          c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+          t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+          y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+        })(window, document, "clarity", "script", "<%= clarity_project_id %>");
+      </script>
+    <% end %>
   <% end %>
 
-<%!-- multi-select-tag removed: no `MultiSelectTag`/`.multi-select-tag` usage
+  <%!-- multi-select-tag removed: no `MultiSelectTag`/`.multi-select-tag` usage
        anywhere in the app — it was a dead render-blocking include on every page. --%>
 
   <link

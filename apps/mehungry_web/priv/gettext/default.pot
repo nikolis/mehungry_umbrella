@@ -9649,7 +9649,7 @@ msgstr ""
 
 #: lib/mehungry_web/views/layout/layout_view.ex
 #, elixir-autogen, elixir-format
-msgid "We use cookies to keep you logged in and to understand how the site is used."
+msgid "We use cookies to keep you logged in, to understand how the site is used, and to measure which of our ads work."
 msgstr ""
 
 #: lib/mehungry_web/views/layout/layout_view.ex

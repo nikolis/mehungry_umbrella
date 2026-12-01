@@ -26,6 +26,10 @@ The account entity — a human user or a **bot user** (AI-bot author with social
   is used only to pick fruit that is in season where the person lives for AI meal
   plans — never shown publicly; set in the profile form, the onboarding wizard and
   `PUT /api/v1/me/profile`.
+- **`user_acquisitions`** (one row per user, `on_delete: :delete_all`, schema `Mehungry.Accounts.UserAcquisition`) —
+  first-touch marketing attribution written once at sign-up: `signup_method`, `utm_source/medium/campaign/term/content`,
+  `landing_path`, `referrer_host`, `first_seen_at`, and ad click ids `gclid`/`gbraid`/`wbraid`/`fbclid` (**only stored if
+  the visitor accepted cookies**). See [`../infrastructure/google_analytics.md`](../infrastructure/google_analytics.md#sign-up-attribution).
 - `has_one :recipes` → [Recipe](recipe.md) *(author)*; owns private [Ingredient](ingredient.md)s (`user_id`)
 
 ## Referenced by

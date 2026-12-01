@@ -8,8 +8,8 @@
       </p>
       <p class="text-parchment-dim text-xs mt-1 max-w-2xl">
         Everything else (traffic sources, pages, devices, geography, user journeys, SEO) now
-        lives in <span class="text-parchment">Google Analytics</span> and
-        <span class="text-parchment">Search Console</span>, which measure it accurately and for
+        lives in <span class="text-parchment">Google Analytics</span>
+        and <span class="text-parchment">Search Console</span>, which measure it accurately and for
         all page loads — not just cookie-consented LiveView traffic.
       </p>
     </div>
@@ -65,5 +65,45 @@
       </div>
     </div>
     <p class="text-xs text-parchment-dim mt-3">Sessions per day — last 14 days</p>
+  </div>
+
+  <!-- Sign-ups by campaign (server-side first-touch attribution) -->
+  <div id="signups-by-source" class="bg-ink-panel border border-ink-panel2 rounded-2xl p-5">
+    <h2 class="text-sm font-semibold text-white">Sign-ups by source — last 30 days</h2>
+    <p class="text-xs text-parchment-dim mt-0.5 mb-4 max-w-xl">
+      From the first campaign-tagged visit (UTM / ad click id) of each new account, recorded
+      server-side at sign-up — counts every sign-up, cookie consent or not. "Direct / organic"
+      means the visitor never arrived through a tagged link.
+    </p>
+    <%= if @signups_by_source == [] do %>
+      <p class="text-sm text-parchment-dim">No sign-ups recorded yet.</p>
+    <% else %>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead>
+            <tr class="text-left text-xs uppercase tracking-wider text-parchment-dim">
+              <th class="py-2 pr-4">Source / medium</th>
+              <th class="py-2 pr-4">Campaign</th>
+              <th class="py-2 pr-4 text-right">Sign-ups</th>
+              <th class="py-2 pr-4 text-right">Confirmed</th>
+              <th class="py-2 text-right">Paid / trial</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr :for={row <- @signups_by_source} class="border-t border-ink-panel2 text-parchment">
+              <td class="py-2 pr-4">
+                {if row.source,
+                  do: "#{row.source} / #{row.medium || "—"}",
+                  else: "Direct / organic"}
+              </td>
+              <td class="py-2 pr-4">{row.campaign || "—"}</td>
+              <td class="py-2 pr-4 text-right font-semibold">{row.signups}</td>
+              <td class="py-2 pr-4 text-right">{row.confirmed}</td>
+              <td class="py-2 text-right">{row.subscribed}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    <% end %>
   </div>
 </div>

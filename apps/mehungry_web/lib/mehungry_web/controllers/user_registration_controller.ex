@@ -3,6 +3,7 @@ defmodule MehungryWeb.UserRegistrationController do
 
   alias Mehungry.Accounts
   alias Mehungry.Accounts.User
+  alias MehungryWeb.Plugs.CaptureAcquisition
   alias MehungryWeb.Turnstile
 
   def new(conn, params) do
@@ -72,6 +73,7 @@ defmodule MehungryWeb.UserRegistrationController do
           )
 
         conn
+        |> CaptureAcquisition.record_signup(user, "email")
         |> put_flash(:ga_event, Jason.encode!(%{name: "sign_up", params: %{method: "email"}}))
         |> confirmation_flash(delivery)
         |> redirect(to: Routes.user_session_path(conn, :new))
