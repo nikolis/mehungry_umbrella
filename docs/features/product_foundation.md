@@ -145,6 +145,10 @@ Nutritionist (Pro, pays)
   lands here, so the diet-watcher is no longer met by a nutritionist-only pitch. The AI copy
   was corrected at the same time: a client meal-plan draft was then written straight onto the
   client's calendar, so the page stopped promising an approval step.
+- **2026-12-01 (front door):** the landing was split Clefer-style into a **neutral front door**
+  (`/welcome`: story + three audience cards, one way in each, no pricing) and **one page per
+  audience** — `/for-nutritionists` (the practice pitch, Google-ads destination) and `/eat-well`
+  (self-guided, Facebook-ads destination); the client path goes to the `/nutritionists` directory.
 - **2026-12-01:** AI client drafts **wait for the nutritionist's approval** (`PlanDrafts`,
   review panel on the client file and client calendar: remove meals, approve, or discard) —
   "AI drafts; the nutritionist reviews, adjusts, and approves" is now what the code does, and the

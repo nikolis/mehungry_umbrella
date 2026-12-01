@@ -31,6 +31,8 @@ defmodule MehungryWeb.SelfGuidedLiveTest do
     {:ok, _lv, html} = live(conn, "/en/eat-well")
     assert html =~ ~s(href="/register")
     refute html =~ "/register?plan=pro"
+    # Nutritionists are sent to their own page, not the front door.
+    assert html =~ ~s(href="/en/for-nutritionists")
   end
 
   test "offers are read from the code that enforces them", %{conn: conn} do

@@ -4,7 +4,7 @@ Paid and owned marketing for M3Hungry: who we target, with what message, on whic
 how we decide whether it works. Part of [`../`](../README.md) (growth / go-to-market).
 
 **Current status (2026-12-01):** tracking deployed (prod v123). First paid test — **€150 over 7
-days, Google (nutritionists) + Facebook (self-guided)** — is ready to launch. Google ads land on `/en/welcome`, Facebook ads on the self-guided page `/en/eat-well`. Review on **day 8**.
+days, Google (nutritionists) + Facebook (self-guided)** — is ready to launch. Site structure: `/en/welcome` is the neutral front door (story + one way in per audience); Google ads land on the nutritionist page `/en/for-nutritionists`, Facebook ads on the self-guided page `/en/eat-well`. Review on **day 8**.
 
 | Doc | What it is |
 |---|---|

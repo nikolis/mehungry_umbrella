@@ -165,7 +165,7 @@ The title is the **most important on-page SEO element**. It appears as the blue 
 
 **Self-guided landing (`/eat-well`)**: `MehungryWeb.SelfGuidedLive`, title `Know what's on your plate — M3Hungry`, in the sitemap (both locales, priority 0.8). Written for people managing their own diet; also the destination of the self-guided ads ([`marketing/meta_ads_self_guided.md`](marketing/meta_ads_self_guided.md)). Same content rule as `/welcome`: every figure read from the code that enforces it.
 
-**Landing page (`/welcome`)**: title `M3Hungry — Grow Your Nutrition Practice`; the description is kept under ~155 characters so search results don't truncate it. Its content rules — every claim read from the code that enforces it, six sections, what was removed — are in the `MehungryWeb.LandingLive` moduledoc.
+**Front door (`/welcome`)**: `LandingLive`, title `M3Hungry — Nutritionists, their clients, and you`; story + three audience cards, each linking to its own page; no pricing. **Nutritionist page (`/for-nutritionists`)**: `ForNutritionistsLive`, title `M3Hungry — Grow Your Nutrition Practice` (moved here from `/welcome` on 2026-12-01), in the sitemap (both locales, 0.9). Content rules for all three landing pages — every claim read from the code that enforces it — are in the modules' moduledocs; shared blocks in `MehungryWeb.LandingComponents`.
 
 #### b) `<meta name="description">`
 

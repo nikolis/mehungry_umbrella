@@ -124,7 +124,8 @@ defmodule MehungryWeb.SitemapController do
     static_urls = [
       # The nutritionist-led landing page `/` redirects to.
       localized_entries("/welcome", changefreq: "weekly", priority: "1.0"),
-      # The self-guided landing (destination of the self-guided ads).
+      # The audience pages: nutritionists (Google ads) and self-guided (Facebook ads).
+      localized_entries("/for-nutritionists", changefreq: "weekly", priority: "0.9"),
       localized_entries("/eat-well", changefreq: "monthly", priority: "0.8"),
       localized_entries("/home", changefreq: "daily", priority: "1.0"),
       localized_entries("/browse", changefreq: "hourly", priority: "0.9"),

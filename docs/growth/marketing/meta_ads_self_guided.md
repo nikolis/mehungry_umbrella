@@ -36,7 +36,7 @@ diabetic?", "your IBS", "lose 10 kg". Talk about what the product does.
 `utm_source=facebook&utm_medium=paid_social&utm_campaign=uk_selfguided_test&utm_content={{ad.name}}`.
 
 `/eat-well` (`MehungryWeb.SelfGuidedLive`, built 2026-12-01) is the page written for self-guided
-visitors, in the same Clefer-style shape as `/welcome`: hero "Know what's on your plate. Then plan
+visitors, in the same Clefer-style shape as the other landing pages (shared `MehungryWeb.LandingComponents`): hero "Know what's on your plate. Then plan
 around it." → 5-beat story (plate ring) → 4 pinned benefits (foods, recipes, meal calendar, shared
 shopping list) → statement → "When you want a professional" (find a nutritionist + Android app) →
 Free vs Plus pricing → questions → "Start with one meal." Every sign-up button is a plain `/register`

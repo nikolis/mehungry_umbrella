@@ -10757,3 +10757,67 @@ msgstr "Ξεκινήστε με ένα γεύμα."
 #, elixir-autogen, elixir-format
 msgid "Create a free account, look up what you're eating today, and plan tomorrow."
 msgstr "Δημιουργήστε δωρεάν λογαριασμό, δείτε τι τρώτε σήμερα και οργανώστε το αύριο."
+
+#, elixir-autogen, elixir-format
+msgid "Eat well"
+msgstr "Τρώτε σωστά"
+
+#, elixir-autogen, elixir-format
+msgid "I'm a nutritionist"
+msgstr "Είμαι διατροφολόγος"
+
+#, elixir-autogen, elixir-format
+msgid "I'm changing how I eat"
+msgstr "Αλλάζω τον τρόπο που τρώω"
+
+#, elixir-autogen, elixir-format
+msgid "Looking for a professional?"
+msgstr "Ψάχνετε επαγγελματία;"
+
+#, elixir-autogen, elixir-format
+msgid "See how it works"
+msgstr "Δείτε πώς λειτουργεί"
+
+#, elixir-autogen, elixir-format
+msgid "What is M3Hungry?"
+msgstr "Τι είναι το M3Hungry;"
+
+#, elixir-autogen, elixir-format
+msgid "A place where people who need to change how they eat and the nutritionists who help them work together: profiles and booking, client files, weekly meal plans, food and recipe nutrition, and shared shopping lists."
+msgstr "Ένας χώρος όπου όσοι χρειάζεται να αλλάξουν τον τρόπο που τρώνε και οι διατροφολόγοι που τους βοηθούν δουλεύουν μαζί: προφίλ και κρατήσεις, φάκελοι πελατών, εβδομαδιαία πλάνα γευμάτων, διατροφική αξία τροφίμων και συνταγών, και κοινές λίστες για τα ψώνια."
+
+#, elixir-autogen, elixir-format
+msgid "Is it free for me?"
+msgstr "Είναι δωρεάν για μένα;"
+
+#, elixir-autogen, elixir-format
+msgid "If you're a client or finding your own way, yes: the Free plan has no time limit and needs no card. Nutritionists run their practice on Pro."
+msgstr "Αν είστε πελάτης ή προχωράτε μόνοι σας, ναι: το δωρεάν πακέτο δεν έχει χρονικό όριο και δεν χρειάζεται κάρτα. Οι διατροφολόγοι οργανώνουν το γραφείο τους με το Pro."
+
+#, elixir-autogen, elixir-format
+msgid "Start where you are."
+msgstr "Ξεκινήστε από εκεί που βρίσκεστε."
+
+#, elixir-autogen, elixir-format
+msgid "Running a practice, or changing how you eat: each has its own way in."
+msgstr "Είτε έχετε γραφείο είτε αλλάζετε τον τρόπο που τρώτε: ο καθένας έχει τη δική του είσοδο."
+
+#, elixir-autogen, elixir-format
+msgid "For nutritionists: a public profile clients find, client records, graded PubMed evidence and AI meal-plan drafts you approve. Your whole practice in one place."
+msgstr "Για διατροφολόγους: δημόσιο προφίλ που βρίσκουν οι πελάτες, φάκελοι πελατών, βαθμολογημένα στοιχεία από το PubMed και προσχέδια πλάνων γευμάτων με AI που εγκρίνετε εσείς. Όλο το γραφείο σας σε ένα μέρος."
+
+#, elixir-autogen, elixir-format
+msgid "Nutritionist directory"
+msgstr "Κατάλογος διατροφολόγων"
+
+#, elixir-autogen, elixir-format
+msgid "Grow your practice."
+msgstr "Αναπτύξτε το γραφείο σας."
+
+#, elixir-autogen, elixir-format
+msgid "Keep it yours."
+msgstr "Κρατήστε το δικό σας."
+
+#, elixir-autogen, elixir-format
+msgid "A public profile clients find, a file for every client, graded PubMed evidence by condition, and AI meal-plan drafts that wait for your approval. Your whole practice, in one place."
+msgstr "Ένα δημόσιο προφίλ που βρίσκουν οι πελάτες, ένας φάκελος για κάθε πελάτη, βαθμολογημένα στοιχεία από το PubMed ανά πάθηση και προσχέδια πλάνων γευμάτων με AI που περιμένουν την έγκρισή σας. Όλο το γραφείο σας, σε ένα μέρος."

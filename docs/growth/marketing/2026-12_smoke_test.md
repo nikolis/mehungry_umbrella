@@ -16,7 +16,7 @@ sign-up, or say anything about ROI. Day 8 is for **fixing what's broken and choo
 | Market | UK + Ireland | UK + Ireland |
 | Budget | **€100** (~€14/day) | **€50** (~€7/day) |
 | Goal setting | Maximise clicks, max CPC €3 | Traffic → landing page views (no Pixel) |
-| Destination | `/en/welcome` → "Start your practice" → `/register?plan=pro` | `/en/eat-well` (self-guided page) → `/register` |
+| Destination | `/en/for-nutritionists` → "Start your practice" → `/register?plan=pro` | `/en/eat-well` (self-guided page) → `/register` |
 | Build sheet | [`google_ads_nutritionists.md`](google_ads_nutritionists.md) | [`meta_ads_self_guided.md`](meta_ads_self_guided.md) |
 | `utm_campaign` | `uk_nutri_search_test` | `uk_selfguided_test` |
 

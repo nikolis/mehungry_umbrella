@@ -26,7 +26,7 @@ only — no broad match at this budget.
 
 ### Ad group 1 — Practice software
 
-Final URL: `https://www.m3hungry.com/en/welcome`
+Final URL: `https://www.m3hungry.com/en/for-nutritionists`
 
 ```
 [dietitian software]
@@ -45,7 +45,7 @@ Final URL: `https://www.m3hungry.com/en/welcome`
 
 ### Ad group 2 — Meal-plan software
 
-Final URL: `https://www.m3hungry.com/en/welcome#practice`
+Final URL: `https://www.m3hungry.com/en/for-nutritionists#practice`
 
 ```
 "meal plan software for dietitians"
@@ -122,9 +122,9 @@ grouped by research type per condition, condition/avoid-aware AI drafts, public 
 
 | Type | Content |
 |---|---|
-| Sitelinks | **Pricing** → `/en/welcome#pricing` · **Research search** → `/en/welcome#literature` · **For your practice** → `/en/welcome#practice` · **FAQ** → `/en/welcome#faq` |
+| Sitelinks | **Pricing** → `/en/for-nutritionists#pricing` · **Research search** → `/en/for-nutritionists#literature` · **For your practice** → `/en/for-nutritionists#practice` · **FAQ** → `/en/for-nutritionists#faq` |
 | Callouts | 30-Day Free Trial · Cancel Anytime · AI Drafts You Approve · Public Profile Included |
-| Note | Google may reject sitelinks that differ only by `#fragment` as duplicates. If so, keep **Pricing** (`/en/welcome#pricing`) and point the others at distinct pages, e.g. **Nutritionist directory** → `/en/nutritionists` (shows what a public profile looks like). |
+| Note | Google may reject sitelinks that differ only by `#fragment` as duplicates. If so, keep **Pricing** (`/en/for-nutritionists#pricing`) and point the others at distinct pages, e.g. **Nutritionist directory** → `/en/nutritionists` (shows what a public profile looks like). |
 | Structured snippet (Types) | Client Records, Appointments, Research Search, AI Meal Plans, Progress Charts |
 
 ## After the test

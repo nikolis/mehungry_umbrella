@@ -84,6 +84,14 @@ published profile. `robots.txt` allows `/nutritionists` and disallows the privat
 
 ### Marketing landing is nutritionist-led
 
+> **2026-12-01 — split into a front door + audience pages.** The nutritionist pitch described below
+> now lives on its own page, **`/:locale/for-nutritionists`** (`ForNutritionistsLive`: hero "Grow your
+> practice. Keep it yours." → the 4-slide practice slider → Pro + Free-for-clients pricing → nutritionist
+> FAQ → closing). `/welcome` (`LandingLive`) is now the neutral front door (story + three audience cards,
+> one way in each), and `/eat-well` (`SelfGuidedLive`) is the self-guided page. Shared blocks:
+> `MehungryWeb.LandingComponents`. The in-app "grow your practice" link
+> (`core_components.ex` `nutritionist_recruit_href/1`) points at `/for-nutritionists#pricing`. History below.
+
 The public marketing landing (`LandingLive`, `/welcome`, `:default3`) is **positioned for
 professional nutritionists first** (2026-10-26 repositioning — automated meal planning for the
 `m3hungry_plus`/consumer tier is the *second* act, not the lead). The hero copy sells the

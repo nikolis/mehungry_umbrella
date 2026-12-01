@@ -331,10 +331,10 @@ ga_enabled =
        no runtime user. --%>
 
   <%!-- Display face for headlines (self-hosted). Preloaded only on the landing
-       page, whose hero headline is the LCP element; elsewhere it loads on demand
+       pages (`/welcome`, `/for-nutritionists`, `/eat-well`), whose hero headline is the LCP element; elsewhere it loads on demand
        with `font-display: swap`. Greek pages preload the Greek subset. --%>
   <link
-    :if={String.ends_with?(@conn.request_path, "/welcome")}
+    :if={String.ends_with?(@conn.request_path, ["/welcome", "/for-nutritionists", "/eat-well"])}
     rel="preload"
     href={
       if locale == "el",
