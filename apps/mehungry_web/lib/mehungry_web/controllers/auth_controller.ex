@@ -138,15 +138,16 @@ defmodule MehungryWeb.AuthController do
               )
             end)
 
+            # Everything must happen *before* log_in_user: it sends the
+            # redirect, so a flash set after it is discarded (and a second
+            # redirect raises Plug.Conn.AlreadySentError). Attribution reads
+            # the session, which log_in_user's renew_session wipes; flashes
+            # survive that wipe (they are written back on send).
             conn
-            # Attribution reads the session, so it must run *before*
-            # log_in_user, whose renew_session wipes it. The sign_up GA flash,
-            # by contrast, must be set *after* it (same as the :info flash).
             |> maybe_record_acquisition(user, status, :facebook)
-            |> UserAuth.log_in_user(user, %{})
             |> maybe_track_signup(status, :facebook)
             |> put_flash(:info, "Successfully logged in with Facebook.")
-            |> redirect(to: "/profile")
+            |> UserAuth.log_in_user(user, %{})
 
           {:error, reason} ->
             conn
@@ -171,10 +172,11 @@ defmodule MehungryWeb.AuthController do
         case Accounts.find_or_create(auth) do
           {:ok, user, status} ->
             conn
+            # Flashes before log_in_user — see facebook_login_or_claim/2.
             |> maybe_record_acquisition(user, status, auth.provider)
-            |> UserAuth.log_in_user(user, %{})
             |> maybe_track_signup(status, auth.provider)
             |> put_flash(:info, "Successfully authenticated.")
+            |> UserAuth.log_in_user(user, %{})
 
           {:error, reason} ->
             conn
@@ -246,7 +248,8 @@ defmodule MehungryWeb.AuthController do
   # Fire the GA4 `sign_up` key event for OAuth, but only for a genuinely new
   # account (`:created`) — a returning Facebook/Google login must not count as a
   # signup. Uses the controller flash seam (see docs/implementation/infrastructure/google_analytics.md);
-  # must be piped after `log_in_user` since that renews (clears) the session.
+  # must be piped *before* `log_in_user`, which sends the response — a flash set
+  # after it never reaches the session.
   defp maybe_track_signup(conn, :created, provider) do
     put_flash(
       conn,
@@ -275,10 +278,11 @@ defmodule MehungryWeb.AuthController do
       {:ok, user} ->
         after_claim.(user)
 
+        # Flash before log_in_user (it sends the redirect) — see
+        # facebook_login_or_claim/2.
         conn
-        |> UserAuth.log_in_user(user, %{})
         |> put_flash(:info, "Welcome! Your account is ready.")
-        |> redirect(to: "/profile")
+        |> UserAuth.log_in_user(user, %{})
 
       {:error, :email_taken} ->
         conn
