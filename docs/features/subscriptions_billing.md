@@ -18,6 +18,22 @@
 
 **Stripe API version.** The period end moved between Stripe API versions: older ones carry `current_period_end` on the subscription, newer ones (2025-03-31 "basil" onwards) carry it on each subscription item. `StripeHandler.subscription_period_end/1` reads both shapes (latest item end wins) and is the only reader — used by `checkout.session.completed` (the fetched subscription) and `customer.subscription.updated` (the webhook payload, whose shape follows the *webhook endpoint's* version, not ours). Before this a recent account default stored a trial as `active` with no end date. Separately, the stable v1 calls can be pinned: set `STRIPE_API_VERSION` (→ `:stripe_api_version`) to the version shown in the Stripe dashboard (Developers → API version) and every v1 request sends it as `Stripe-Version`; unset, no header is sent and the account default applies. The Accounts v2 calls keep their own preview pin (`:stripe_accounts_api_version`).
 
+## Currencies (EUR + GBP)
+
+Subscription prices live in one table, `Mehungry.Subscriptions.Pricing` (tier × interval × currency, in minor units). Everything that shows or reports a price reads it: `/upgrade`, `/for-nutritionists`, `/eat-well`, the mobile plans endpoint, and the GA4 `begin_checkout` / `purchase` events.
+
+| | Monthly | Yearly |
+|---|---|---|
+| Pro (nutritionist) | €29.90 · £25.90 | €290 · £249 |
+| M3Hungry Plus | €9.99 · £8.99 | €99 · £89 |
+
+- **Stripe side:** no extra price IDs. Each of the four existing prices (euro is its own amount) carries the pound amount as a **currency option**. `Billing.StripeHandler.ensure_currency_options/0` writes them from the table and is safe to re-run (`:unchanged` / `:updated` / `{:error, _}` per amount). Run it once per Stripe account, test then live.
+- **Which currency a visitor gets** — `MehungryWeb.Currency` (a plug in the `:browser` pipeline; LiveViews read it from the session on mount): `?currency=gbp|eur` → session → a browser whose first language is `en-GB` → euros. Ireland (`en-IE`) is euro area and stays in euros. A small €/£ switch (`Currency.switch/1`) sits under the prices.
+- **Checkout charges what the page showed:** `create_checkout_session/7` takes `currency:` and sends it as the session's `currency`, so Checkout uses that currency option instead of guessing from the buyer's location. The mobile API always passes `eur`, matching the euro prices it lists.
+- **Enabling:** a currency is offered only when listed in `SUBSCRIPTION_CURRENCIES` (→ `:subscription_currencies`, default `eur`). Go-live order for pounds: (1) deploy, (2) run `ensure_currency_options/0` in prod, (3) `fly secrets set SUBSCRIPTION_CURRENCIES=eur,gbp`. Enabling before step 2 makes pound checkouts fail ("Could not start checkout").
+- **Changing a price:** edit the table, re-run `ensure_currency_options/0` for the non-euro amounts; a euro change still means a new Stripe price + env var, as before.
+- **Out of scope:** nutritionist consultation prices and Connect payouts are euro only.
+
 ## Local webhook testing with the Stripe CLI
 
 Stripe CLI binary: not preinstalled in this environment. Standalone install (no root needed):

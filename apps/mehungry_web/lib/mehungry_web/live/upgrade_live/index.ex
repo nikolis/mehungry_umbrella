@@ -4,19 +4,10 @@ defmodule MehungryWeb.UpgradeLive.Index do
   alias Mehungry.Accounts
   alias Mehungry.Subscriptions
   alias Mehungry.Billing.StripeHandler
+  alias Mehungry.Subscriptions.Pricing
+  alias MehungryWeb.Currency
 
   use MehungryWeb.Presence, :user_tracking
-
-  @monthly_price_display "€9.99"
-  @yearly_price_display "€99"
-
-  @nutritionist_monthly_price_display "€29.90"
-  @nutritionist_yearly_price_display "€290"
-
-  @monthly_price_value 9.99
-  @yearly_price_value 99
-  @nutritionist_monthly_price_value 29.90
-  @nutritionist_yearly_price_value 290
 
   @activation_check_ms 2_000
   @activation_max_checks 15
@@ -35,6 +26,9 @@ defmodule MehungryWeb.UpgradeLive.Index do
      |> assign(:subscription, subscription)
      |> assign(:nutritionist_trial_days, Subscriptions.nutritionist_trial_days(user.id))
      |> assign(:lead, :consumer)
+     # The currency prices are shown in and checkout charges in (see
+     # `MehungryWeb.Currency`; written to the session by the browser pipeline).
+     |> assign(:currency, Currency.from_session(session))
      |> assign(:limits, limits())
      |> assign(:recipe_used, recipe_used)
      |> assign(:recipe_limit, recipe_limit)
@@ -180,10 +174,14 @@ defmodule MehungryWeb.UpgradeLive.Index do
 
   def handle_event("subscribe_nutritionist", %{"interval" => interval}, socket) do
     user = socket.assigns.user
-    price_id = get_nutritionist_price_id(interval)
+    currency = socket.assigns.currency
+    price_id = StripeHandler.price_id("pro", interval)
     base_url = MehungryWeb.Endpoint.url()
 
-    success_url = base_url <> "/upgrade?stripe_status=success&tier=pro&interval=#{interval}"
+    success_url =
+      base_url <>
+        "/upgrade?stripe_status=success&tier=pro&interval=#{interval}&currency=#{currency}"
+
     cancel_url = base_url <> "/upgrade?stripe_status=cancel&plan=pro"
 
     case StripeHandler.create_checkout_session(
@@ -193,13 +191,14 @@ defmodule MehungryWeb.UpgradeLive.Index do
            success_url,
            cancel_url,
            "pro",
-           trial_days: Subscriptions.nutritionist_trial_days(user.id)
+           trial_days: Subscriptions.nutritionist_trial_days(user.id),
+           currency: currency
          ) do
       {:ok, checkout_url} ->
         socket =
           MehungryWeb.GoogleAnalytics.track(socket, "begin_checkout", %{
-            currency: "EUR",
-            value: price_value("pro", interval),
+            currency: String.upcase(currency),
+            value: Pricing.value("pro", interval, currency),
             items: [%{item_name: "pro"}]
           })
 
@@ -231,11 +230,13 @@ defmodule MehungryWeb.UpgradeLive.Index do
 
   defp do_subscribe(socket, interval) do
     user = socket.assigns.user
-    price_id = get_price_id(interval)
+    currency = socket.assigns.currency
+    price_id = StripeHandler.price_id("m3hungry_plus", interval)
     base_url = MehungryWeb.Endpoint.url()
 
     success_url =
-      base_url <> "/upgrade?stripe_status=success&tier=m3hungry_plus&interval=#{interval}"
+      base_url <>
+        "/upgrade?stripe_status=success&tier=m3hungry_plus&interval=#{interval}&currency=#{currency}"
 
     cancel_url = base_url <> "/upgrade?stripe_status=cancel"
 
@@ -245,13 +246,14 @@ defmodule MehungryWeb.UpgradeLive.Index do
            price_id,
            success_url,
            cancel_url,
-           "m3hungry_plus"
+           "m3hungry_plus",
+           currency: currency
          ) do
       {:ok, checkout_url} ->
         socket =
           MehungryWeb.GoogleAnalytics.track(socket, "begin_checkout", %{
-            currency: "EUR",
-            value: price_value("m3hungry_plus", interval),
+            currency: String.upcase(currency),
+            value: Pricing.value("m3hungry_plus", interval, currency),
             items: [%{item_name: "m3hungry_plus"}]
           })
 
@@ -305,6 +307,7 @@ defmodule MehungryWeb.UpgradeLive.Index do
   attr :limits, :map, required: true
   attr :lead, :atom, required: true
   attr :activating, :boolean, default: false
+  attr :currency, :string, required: true
 
   def consumer_cards(assigns) do
     ~H"""
@@ -319,7 +322,7 @@ defmodule MehungryWeb.UpgradeLive.Index do
           <% end %>
         </div>
         <div class="text-3xl font-bold text-basil [font-variant-numeric:tabular-nums] mb-1">
-          €0<span class="text-parchment-dim text-base font-normal">/mo</span>
+          {Pricing.symbol(@currency)}0<span class="text-parchment-dim text-base font-normal">/mo</span>
         </div>
         <p class="text-parchment-dim text-sm mb-6">Try out AI features</p>
         <ul class="space-y-2.5 text-sm">
@@ -353,10 +356,10 @@ defmodule MehungryWeb.UpgradeLive.Index do
           <% end %>
         </div>
         <div class="text-3xl font-bold text-basil [font-variant-numeric:tabular-nums] mb-1">
-          {monthly_price()}<span class="text-parchment-dim text-base font-normal">/mo</span>
+          {price("m3hungry_plus", "monthly", @currency)}<span class="text-parchment-dim text-base font-normal">/mo</span>
         </div>
         <p class="text-parchment-dim text-sm mb-6">
-          or {yearly_price()}/year <span class="text-green-400 text-xs ml-1">save 17%</span>
+          or {price("m3hungry_plus", "yearly", @currency)}/year <span class="text-green-400 text-xs ml-1">save 17%</span>
         </p>
         <ul class="space-y-2.5 text-sm mb-6">
           <.feature_row text="Everything in Free" included={true} />
@@ -388,14 +391,14 @@ defmodule MehungryWeb.UpgradeLive.Index do
                 phx-value-interval="monthly"
                 class="w-full py-2.5 rounded-xl bg-paprika hover:bg-paprika-soft text-ink text-sm font-bold transition-colors"
               >
-                Subscribe monthly — {monthly_price()}/mo
+                Subscribe monthly — {price("m3hungry_plus", "monthly", @currency)}/mo
               </button>
               <button
                 phx-click="subscribe"
                 phx-value-interval="yearly"
                 class="w-full py-2.5 rounded-xl border border-ink-panel2 text-parchment hover:border-parchment-dim text-sm font-medium transition-colors"
               >
-                Subscribe yearly — {yearly_price()}/yr
+                Subscribe yearly — {price("m3hungry_plus", "yearly", @currency)}/yr
               </button>
             </div>
         <% end %>
@@ -409,6 +412,7 @@ defmodule MehungryWeb.UpgradeLive.Index do
   attr :limits, :map, required: true
   attr :lead, :atom, required: true
   attr :activating, :boolean, default: false
+  attr :currency, :string, required: true
 
   # The feature list is the one the nutritionist landing page's Pro card shows
   # (`ForNutritionistsLive`), so step 2 of the funnel repeats what step 1 sold.
@@ -441,13 +445,17 @@ defmodule MehungryWeb.UpgradeLive.Index do
         <% end %>
       </div>
       <div class="text-3xl font-bold text-basil [font-variant-numeric:tabular-nums] mb-1">
-        {nutritionist_monthly_price()}<span class="text-parchment-dim text-base font-normal">/mo</span>
+        {price("pro", "monthly", @currency)}<span class="text-parchment-dim text-base font-normal">/mo</span>
       </div>
       <p class="text-parchment-dim text-sm mb-1">
-        or {nutritionist_yearly_price()}/year
+        or {price("pro", "yearly", @currency)}/year
       </p>
       <p class="text-parchment-dim text-xs mb-6">
-        Billed in euros (EUR); your bank converts at its own rate.
+        <%= if @currency == "gbp" do %>
+          Billed in pounds sterling (GBP).
+        <% else %>
+          Billed in euros (EUR); your bank converts at its own rate.
+        <% end %>
       </p>
       <ul class="grid sm:grid-cols-2 gap-x-6 gap-y-2.5 text-sm mb-6">
         <.feature_row text="Public profile and directory listing" included={true} />
@@ -487,9 +495,9 @@ defmodule MehungryWeb.UpgradeLive.Index do
               ]}
             >
               <%= if @trial_days > 0 do %>
-                Start free month — then {nutritionist_monthly_price()}/mo
+                Start free month — then {price("pro", "monthly", @currency)}/mo
               <% else %>
-                Subscribe monthly — {nutritionist_monthly_price()}/mo
+                Subscribe monthly — {price("pro", "monthly", @currency)}/mo
               <% end %>
             </button>
             <button
@@ -498,9 +506,9 @@ defmodule MehungryWeb.UpgradeLive.Index do
               class="w-full py-2.5 rounded-xl border border-ink-panel2 text-parchment hover:border-parchment-dim text-sm font-medium transition-colors"
             >
               <%= if @trial_days > 0 do %>
-                Start free month — then {nutritionist_yearly_price()}/yr
+                Start free month — then {price("pro", "yearly", @currency)}/yr
               <% else %>
-                Subscribe yearly — {nutritionist_yearly_price()}/yr
+                Subscribe yearly — {price("pro", "yearly", @currency)}/yr
               <% end %>
             </button>
             <%= if @trial_days > 0 do %>
@@ -524,39 +532,15 @@ defmodule MehungryWeb.UpgradeLive.Index do
     """
   end
 
-  defp get_price_id("monthly") do
-    Application.get_env(:mehungry, :stripe_pro_price_id, "")
-  end
-
-  defp get_price_id("yearly") do
-    Application.get_env(:mehungry, :stripe_pro_yearly_price_id, "")
-  end
-
-  defp get_nutritionist_price_id("monthly") do
-    Application.get_env(:mehungry, :stripe_nutritionist_price_id, "")
-  end
-
-  defp get_nutritionist_price_id("yearly") do
-    Application.get_env(:mehungry, :stripe_nutritionist_yearly_price_id, "")
-  end
-
-  def monthly_price, do: @monthly_price_display
-  def yearly_price, do: @yearly_price_display
-  def nutritionist_monthly_price, do: @nutritionist_monthly_price_display
-  def nutritionist_yearly_price, do: @nutritionist_yearly_price_display
-
-  defp price_value("m3hungry_plus", "monthly"), do: @monthly_price_value
-  defp price_value("m3hungry_plus", "yearly"), do: @yearly_price_value
-  defp price_value("pro", "monthly"), do: @nutritionist_monthly_price_value
-  defp price_value("pro", "yearly"), do: @nutritionist_yearly_price_value
-  defp price_value(_tier, _interval), do: nil
+  # Display price for the cards, in the visitor's currency.
+  defp price(tier, interval, currency), do: Pricing.display(tier, interval, currency)
 
   defp track_purchase(socket, params, subscription) do
     transaction_id = subscription.stripe_subscription_id || to_string(subscription.id)
 
     MehungryWeb.GoogleAnalytics.track(socket, "purchase", %{
-      currency: "EUR",
-      value: price_value(params["tier"], params["interval"]),
+      currency: String.upcase(socket.assigns.currency),
+      value: Pricing.value(params["tier"], params["interval"], socket.assigns.currency),
       transaction_id: transaction_id
     })
   end

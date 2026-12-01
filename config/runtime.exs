@@ -28,6 +28,13 @@ config :mehungry,
   expo_access_token: System.get_env("EXPO_ACCESS_TOKEN"),
   stripe_secret_key: System.get_env("STRIPE_SECRET_KEY", ""),
   stripe_webhook_secret: System.get_env("STRIPE_WEBHOOK_SECRET", ""),
+  # Currencies subscription prices are shown and charged in. Add `gbp` only
+  # after its amounts are on the Stripe prices
+  # (`Billing.StripeHandler.ensure_currency_options/0`).
+  subscription_currencies:
+    System.get_env("SUBSCRIPTION_CURRENCIES", "eur")
+    |> String.split(",", trim: true)
+    |> Enum.map(&(&1 |> String.trim() |> String.downcase())),
   # Optional pin for the stable v1 Stripe calls ("" = account default).
   stripe_api_version: System.get_env("STRIPE_API_VERSION", ""),
   stripe_pro_price_id: System.get_env("STRIPE_PRO_PRICE_ID", ""),

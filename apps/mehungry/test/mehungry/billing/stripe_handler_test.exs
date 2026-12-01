@@ -340,4 +340,15 @@ defmodule Mehungry.Billing.StripeHandlerTest do
       assert StripeHandler.api_version_header() == [{"Stripe-Version", "2025-02-24.acacia"}]
     end
   end
+
+  describe "checkout currency" do
+    test "checkout params carry the currency only when asked" do
+      args = [1, "a@example.com", "price_x", "https://s", "https://c", "pro"]
+
+      refute Map.has_key?(apply(StripeHandler, :checkout_params, args), "currency")
+
+      assert apply(StripeHandler, :checkout_params, args ++ [[currency: "GBP"]])["currency"] ==
+               "gbp"
+    end
+  end
 end

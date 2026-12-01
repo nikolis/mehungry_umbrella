@@ -11,6 +11,7 @@ defmodule MehungryWeb.Api.V1.SubscriptionController do
 
   alias Mehungry.Billing.StripeHandler
   alias Mehungry.Subscriptions
+  alias Mehungry.Subscriptions.Pricing
 
   action_fallback MehungryWeb.Api.V1.FallbackController
 
@@ -43,7 +44,11 @@ defmodule MehungryWeb.Api.V1.SubscriptionController do
              base <> "/upgrade?stripe_status=success&tier=#{plan}&interval=#{interval}",
              base <> "/upgrade?stripe_status=cancel",
              plan,
-             trial_days: trial_days(plan, user.id)
+             trial_days: trial_days(plan, user.id),
+             # The app lists prices in euros (`plans/1`), so charge in euros:
+             # without this Checkout would pick a currency from the buyer's
+             # location once the prices carry other currency options.
+             currency: Pricing.default_currency()
            ) do
       json(conn, data(%{checkout_url: url}))
     else
@@ -95,7 +100,7 @@ defmodule MehungryWeb.Api.V1.SubscriptionController do
       %{
         key: "m3hungry_plus",
         name: "M3Hungry Plus",
-        price: %{monthly: "€9.99"},
+        price: %{monthly: Pricing.display("m3hungry_plus", "monthly")},
         recipe_generations: 15,
         meal_plans: 4
       },
@@ -103,8 +108,8 @@ defmodule MehungryWeb.Api.V1.SubscriptionController do
         key: "pro",
         name: "Pro",
         price: %{
-          monthly: MehungryWeb.UpgradeLive.Index.nutritionist_monthly_price(),
-          yearly: MehungryWeb.UpgradeLive.Index.nutritionist_yearly_price()
+          monthly: Pricing.display("pro", "monthly"),
+          yearly: Pricing.display("pro", "yearly")
         },
         recipe_generations: 30,
         meal_plans: 10,

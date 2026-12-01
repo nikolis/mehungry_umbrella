@@ -34,6 +34,11 @@ defmodule Mehungry.Billing.StripeHandler do
       front (Checkout's default `payment_method_collection: always`), and Stripe
       charges it automatically when the trial ends. Callers decide eligibility
       (`Subscriptions.nutritionist_trial_days/1`).
+    * `:currency` — the currency to charge in (`"eur"`, `"gbp"`). Sent as the
+      session's `currency`, which makes Checkout use that currency option of the
+      price instead of guessing one from the customer's location, so the charge
+      always matches the price the page showed. Callers pass the visitor's
+      currency (`Subscriptions.Pricing`); omitted, Stripe decides.
 
   Returns {:ok, checkout_url} or {:error, reason}.
   """
@@ -71,12 +76,78 @@ defmodule Mehungry.Billing.StripeHandler do
       "subscription_data[metadata][tier]" => tier
     }
 
+    base =
+      case Keyword.get(opts, :currency) do
+        currency when is_binary(currency) and currency != "" ->
+          Map.put(base, "currency", String.downcase(currency))
+
+        _ ->
+          base
+      end
+
     case Keyword.get(opts, :trial_days, 0) do
       days when is_integer(days) and days > 0 ->
         Map.put(base, "subscription_data[trial_period_days]", Integer.to_string(days))
 
       _ ->
         base
+    end
+  end
+
+  # ── Multi-currency prices ─────────────────────────────────────────────────────
+
+  @price_config_keys %{
+    {"m3hungry_plus", "monthly"} => :stripe_pro_price_id,
+    {"m3hungry_plus", "yearly"} => :stripe_pro_yearly_price_id,
+    {"pro", "monthly"} => :stripe_nutritionist_price_id,
+    {"pro", "yearly"} => :stripe_nutritionist_yearly_price_id
+  }
+
+  @doc "The configured Stripe price id for a tier + interval (\"\" when unset)."
+  def price_id(tier, interval) do
+    case @price_config_keys[{tier, interval}] do
+      nil -> ""
+      key -> config(key)
+    end
+  end
+
+  @doc """
+  Make sure every non-euro amount in `Subscriptions.Pricing` exists as a
+  currency option on its Stripe price (same price id, extra currency). Safe to
+  re-run: an option that already has the right amount is left alone.
+
+  Run once per Stripe account (test, then live) before enabling the currency
+  with `SUBSCRIPTION_CURRENCIES`:
+
+      bin/mehungry_umbrella eval 'Application.ensure_all_started(:hackney); IO.inspect(Mehungry.Billing.StripeHandler.ensure_currency_options())'
+
+  Returns one `{tier, interval, currency, result}` per amount, where `result` is
+  `:unchanged`, `:updated`, or `{:error, reason}`.
+  """
+  def ensure_currency_options do
+    for {tier, interval, currency, cents} <- Subscriptions.Pricing.currency_options() do
+      {tier, interval, currency, ensure_currency_option(price_id(tier, interval), currency, cents)}
+    end
+  end
+
+  defp ensure_currency_option("", _currency, _cents), do: {:error, :price_not_configured}
+
+  defp ensure_currency_option(price_id, currency, cents) do
+    case get("/prices/#{price_id}?expand[]=currency_options") do
+      {:ok, %{"currency_options" => %{^currency => %{"unit_amount" => ^cents}}}} ->
+        :unchanged
+
+      {:ok, %{"id" => _}} ->
+        case post("/prices/#{price_id}", %{
+               "currency_options[#{currency}][unit_amount]" => Integer.to_string(cents)
+             }) do
+          {:ok, %{"id" => _}} -> :updated
+          {:ok, body} -> {:error, "unexpected response: #{inspect(body)}"}
+          {:error, reason} -> {:error, reason}
+        end
+
+      {:error, reason} ->
+        {:error, reason}
     end
   end
 

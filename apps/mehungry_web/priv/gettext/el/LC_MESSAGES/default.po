@@ -10870,3 +10870,8 @@ msgstr "Οι εβδομαδιαίες ώρες σας και όλες οι ώρ�
 #, elixir-autogen, elixir-format
 msgid "No timezone saved yet, so your times are treated as UTC. Pick yours and save."
 msgstr "Δεν έχει αποθηκευτεί ζώνη ώρας, οπότε οι ώρες σας θεωρούνται UTC. Επιλέξτε τη δική σας και αποθηκεύστε."
+
+#: lib/mehungry_web/live/for_nutritionists_live.ex
+#, elixir-autogen, elixir-format
+msgid "Prices are in pounds sterling (GBP)."
+msgstr "Οι τιμές είναι σε λίρες στερλίνες (GBP)."

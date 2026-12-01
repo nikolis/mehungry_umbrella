@@ -53,7 +53,7 @@ defmodule MehungryWeb.SelfGuidedLiveTest do
     assert html =~
              "#{Subscriptions.monthly_limit("m3hungry_plus", "meal_plan")} AI meal plans / month"
 
-    assert html =~ MehungryWeb.UpgradeLive.Index.monthly_price()
+    assert html =~ Mehungry.Subscriptions.Pricing.display("m3hungry_plus", "monthly")
   end
 
   test "with no tracked nutrients the copy drops the number", %{conn: conn} do

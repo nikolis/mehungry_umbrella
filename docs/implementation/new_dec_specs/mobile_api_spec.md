@@ -1086,6 +1086,8 @@ The Upgrade screen and profile gating. Backed by `Subscriptions` + `Billing`.
 For `"plan": "pro"` the checkout starts with a free trial of `trial_days` (30 when
 eligible): the card is collected but nothing is charged until the trial ends; the tier
 is active immediately with `status: "trialing"`.
+The checkout is always charged in **euros**, the currency `GET /subscription` lists
+prices in (the web app can also charge in pounds; the API does not).
 The mobile client opens the Stripe URL in a web view / in-app browser; the
 existing `POST /webhooks/stripe` webhook activates the tier. (Native IAP is a
 later consideration — out of scope for MVP.)

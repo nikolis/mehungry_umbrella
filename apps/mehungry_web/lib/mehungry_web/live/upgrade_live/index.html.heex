@@ -89,6 +89,7 @@
         limits={@limits}
         lead={@lead}
         activating={@activating}
+        currency={@currency}
       />
 
       <h2 class="text-parchment-dim text-sm font-medium text-center mb-6">
@@ -99,6 +100,7 @@
         limits={@limits}
         lead={@lead}
         activating={@activating}
+        currency={@currency}
       />
     <% else %>
       <h1 class="text-3xl font-display font-medium text-parchment text-center mb-2">
@@ -141,6 +143,7 @@
         limits={@limits}
         lead={@lead}
         activating={@activating}
+        currency={@currency}
       />
 
       <.pro_card
@@ -149,8 +152,16 @@
         limits={@limits}
         lead={@lead}
         activating={@activating}
+        currency={@currency}
       />
     <% end %>
+
+    <div class="flex justify-center mb-3">
+      <MehungryWeb.Currency.switch
+        current={@currency}
+        query={if @lead == :pro, do: %{"plan" => "pro"}, else: %{}}
+      />
+    </div>
 
     <p class="text-center text-parchment-dim text-xs">
       Payments are processed securely by Stripe. Cancel anytime.

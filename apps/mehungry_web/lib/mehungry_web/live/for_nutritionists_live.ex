@@ -42,10 +42,13 @@ defmodule MehungryWeb.ForNutritionistsLive do
   import MehungryWeb.LandingComponents
 
   alias Mehungry.Subscriptions
-  alias MehungryWeb.UpgradeLive.Index, as: Upgrade
+  alias Mehungry.Subscriptions.Pricing
+  alias MehungryWeb.Currency
 
   @impl true
-  def mount(_params, _session, socket) do
+  def mount(_params, session, socket) do
+    currency = Currency.from_session(session)
+
     %{
       featured_professional: featured_professional,
       research_condition_count: research_condition_count,
@@ -74,8 +77,11 @@ defmodule MehungryWeb.ForNutritionistsLive do
          meal_plans: Subscriptions.monthly_limit("pro", "meal_plan"),
          client_drafts: Subscriptions.monthly_limit("pro", "nutritionist_meal_plan")
        },
-       pro_price: Upgrade.nutritionist_monthly_price(),
-       pro_yearly_price: Upgrade.nutritionist_yearly_price()
+       # Shown in the visitor's currency (`MehungryWeb.Currency`); `/upgrade`
+       # and checkout use the same one.
+       currency: currency,
+       pro_price: Pricing.display("pro", "monthly", currency),
+       pro_yearly_price: Pricing.display("pro", "yearly", currency)
      )}
   end
 
@@ -124,6 +130,7 @@ defmodule MehungryWeb.ForNutritionistsLive do
         pro_limits={@pro_limits}
         pro_price={@pro_price}
         pro_yearly_price={@pro_yearly_price}
+        currency={@currency}
       />
       <.faq_section
         current_language={@current_language}
@@ -528,6 +535,7 @@ defmodule MehungryWeb.ForNutritionistsLive do
   attr :pro_limits, :map, required: true
   attr :pro_price, :string, required: true
   attr :pro_yearly_price, :string, required: true
+  attr :currency, :string, required: true
 
   defp pricing(assigns) do
     ~H"""
@@ -580,7 +588,7 @@ defmodule MehungryWeb.ForNutritionistsLive do
             delay={120}
             name={gettext("Free")}
             audience={gettext("For your clients")}
-            price="€0"
+            price={Pricing.symbol(@currency) <> "0"}
             note={gettext("No credit card required")}
             features={[
               gettext("Follow the week your nutritionist planned"),
@@ -594,8 +602,15 @@ defmodule MehungryWeb.ForNutritionistsLive do
 
         <p class="mt-6 text-center text-xs text-parchment-dim">
           {gettext("Payments processed securely by Stripe. Cancel any subscription anytime.")}
-          {gettext("Prices are in euros (EUR); your bank converts at its own rate.")}
+          <%= if @currency == "gbp" do %>
+            {gettext("Prices are in pounds sterling (GBP).")}
+          <% else %>
+            {gettext("Prices are in euros (EUR); your bank converts at its own rate.")}
+          <% end %>
         </p>
+        <div class="mt-2 flex justify-center">
+          <Currency.switch current={@currency} anchor="pricing" />
+        </div>
       </div>
     </section>
     """

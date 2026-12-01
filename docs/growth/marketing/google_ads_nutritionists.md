@@ -135,3 +135,7 @@ Restore a discovery line for a market only when it has real public profiles and 
 
 If Google passes day 8: keep the same campaign, raise the daily budget only after applying negatives,
 and add an exact-match-only ad group for the 3–4 search terms that produced engaged visitors.
+
+## Pounds for UK visitors
+
+Once `SUBSCRIPTION_CURRENCIES=eur,gbp` is live (see `docs/features/subscriptions_billing.md` → Currencies), a UK browser (`en-GB`) sees and pays Pro at **£25.90/mo · £249/yr**; Irish visitors stay on €29.90 / €290. To force pounds for every click of a UK-only ad group regardless of browser language, add `currency=gbp` to that ad group's final URL suffix. Price headlines ("€29.90 a Month, Cancel Anytime") should then get a UK variant ("£25.90 a Month, Cancel Anytime") in UK-only ad groups; keep the euro one for Ireland.

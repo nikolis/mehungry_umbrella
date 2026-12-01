@@ -10090,3 +10090,8 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "No timezone saved yet, so your times are treated as UTC. Pick yours and save."
 msgstr ""
+
+#: lib/mehungry_web/live/for_nutritionists_live.ex
+#, elixir-autogen, elixir-format
+msgid "Prices are in pounds sterling (GBP)."
+msgstr ""

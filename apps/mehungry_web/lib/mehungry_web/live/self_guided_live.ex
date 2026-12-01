@@ -28,10 +28,13 @@ defmodule MehungryWeb.SelfGuidedLive do
   import MehungryWeb.LandingComponents
 
   alias Mehungry.Subscriptions
-  alias MehungryWeb.UpgradeLive.Index, as: Upgrade
+  alias Mehungry.Subscriptions.Pricing
+  alias MehungryWeb.Currency
 
   @impl true
-  def mount(_params, _session, socket) do
+  def mount(_params, session, socket) do
+    currency = Currency.from_session(session)
+
     nutrient_count =
       Mehungry.ReferenceCache.fetch(:self_guided_bundle_v1, fn ->
         Mehungry.Food.count_tracked_nutrients()
@@ -49,8 +52,9 @@ defmodule MehungryWeb.SelfGuidedLive do
        free_recipe_generations: Subscriptions.monthly_limit("free", "recipe_generation"),
        plus_recipes: Subscriptions.monthly_limit("m3hungry_plus", "recipe_generation"),
        plus_meal_plans: Subscriptions.monthly_limit("m3hungry_plus", "meal_plan"),
-       plus_price: Upgrade.monthly_price(),
-       plus_yearly_price: Upgrade.yearly_price()
+       currency: currency,
+       plus_price: Pricing.display("m3hungry_plus", "monthly", currency),
+       plus_yearly_price: Pricing.display("m3hungry_plus", "yearly", currency)
      )}
   end
 
@@ -84,6 +88,7 @@ defmodule MehungryWeb.SelfGuidedLive do
         plus_meal_plans={@plus_meal_plans}
         plus_price={@plus_price}
         plus_yearly_price={@plus_yearly_price}
+        currency={@currency}
       />
       <.faq_section current_language={@current_language} items={faq_items(@free_meal_plans)} />
       <.closing />
@@ -533,6 +538,7 @@ defmodule MehungryWeb.SelfGuidedLive do
   attr :plus_meal_plans, :integer, required: true
   attr :plus_price, :string, required: true
   attr :plus_yearly_price, :string, required: true
+  attr :currency, :string, required: true
 
   defp pricing(assigns) do
     ~H"""
@@ -558,7 +564,7 @@ defmodule MehungryWeb.SelfGuidedLive do
           <.plan_card
             name={gettext("Free")}
             audience={gettext("Everything on this page")}
-            price="€0"
+            price={Pricing.symbol(@currency) <> "0"}
             note={gettext("No credit card required")}
             featured
             features={free_features(@nutrient_count, @free_meal_plans, @free_recipe_generations)}
@@ -584,6 +590,9 @@ defmodule MehungryWeb.SelfGuidedLive do
         <p class="mt-6 text-center text-xs text-parchment-dim">
           {gettext("Payments processed securely by Stripe. Cancel any subscription anytime.")}
         </p>
+        <div class="mt-2 flex justify-center">
+          <Currency.switch current={@currency} anchor="pricing" />
+        </div>
       </div>
     </section>
     """
