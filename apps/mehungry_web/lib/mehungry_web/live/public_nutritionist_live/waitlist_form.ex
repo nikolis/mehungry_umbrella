@@ -53,7 +53,7 @@ defmodule MehungryWeb.PublicNutritionistLive.WaitlistForm do
         </h2>
         <p class="text-parchment-dim mb-6">
           {gettext(
-            "We're onboarding nutritionists across Greece. Tell us what you need and we'll introduce you when the right one joins."
+            "Nutritionists are just joining M3Hungry. Tell us what you need and where you are, and we'll email you when one who fits joins."
           )}
         </p>
 
@@ -97,7 +97,7 @@ defmodule MehungryWeb.PublicNutritionistLive.WaitlistForm do
                 type="text"
                 name="entry[city]"
                 value={@form[:city].value}
-                placeholder={gettext("e.g. Athens")}
+                placeholder={gettext("e.g. your city")}
                 autocomplete="address-level2"
                 class="w-full rounded-lg border border-ink-panel2 bg-ink px-3 py-2 text-parchment placeholder-parchment-dim focus:outline-none focus:border-paprika"
               />
@@ -179,7 +179,7 @@ defmodule MehungryWeb.PublicNutritionistLive.WaitlistForm do
             type="submit"
             class="w-full min-h-[44px] py-2.5 rounded-lg bg-paprika hover:bg-paprika-soft text-ink font-bold transition-colors"
           >
-            {gettext("Find me a nutritionist")}
+            {gettext("Tell me when one joins")}
           </button>
         </.form>
       <% end %>

@@ -14,8 +14,13 @@ acquisition serves that by (1) landing **nutritionists** — the paying, supply 
 | **Self-guided** (secondary) | Free: nutrition across all tracked nutrients, recipes with nutrition worked out, meal calendar, shareable shopping lists, 2 AI meal plans to try. Plus €9.99/mo for more AI | Free → €9.99 | Cheap to reach, measures the consumer funnel; future clients for nutritionists. Low revenue per user — don't expect ads here to pay back soon. |
 | Clients of a nutritionist | Free | — | Not advertised to; they arrive via their nutritionist. |
 
-**Not advertised yet:** "find a nutritionist" to consumers abroad — the directory has no
-nutritionists outside Greece, so those clicks would land on the waitlist.
+**Not advertised yet:** "find a nutritionist" to consumers, and "clients find you" to nutritionists.
+The directory has **no public profiles at all** yet (2026-12-01), so both would be promises we can't
+keep: consumer clicks would land on the waitlist, and a nutritionist would be listed in an empty
+directory with almost no traffic. Nutritionist ads sell the practice tooling and the public profile
+page as a feature. `/for-nutritionists` and `/eat-well` therefore carry no link of their own to the
+directory, and the directory's empty state says it is just opening. Restore a discovery claim per
+market once it has real public profiles (about 5) and Search Console impressions on `/nutritionists/*`.
 
 ## Markets
 

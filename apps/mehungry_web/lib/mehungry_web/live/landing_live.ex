@@ -392,7 +392,7 @@ defmodule MehungryWeb.LandingLive do
        )},
       {gettext("Is this medical advice?"),
        gettext(
-         "No. M3Hungry shows what's in food and helps you plan. If you have a medical condition, work with your doctor or a nutritionist; you can find one on M3Hungry."
+         "No. M3Hungry shows what's in food and helps you plan. If you have a medical condition, work with your doctor or a registered dietitian or nutritionist."
        )},
       {gettext("Is there an app?"),
        gettext(

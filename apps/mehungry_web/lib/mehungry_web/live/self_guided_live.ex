@@ -434,7 +434,11 @@ defmodule MehungryWeb.SelfGuidedLive do
 
   # ── 5. When you want a professional — the light section ────────────────────
   # The product exists to connect people with nutritionists; the self-guided
-  # path is the on-ramp, so the page says plainly where it leads.
+  # path is the on-ramp, so the page says plainly where it leads. It speaks to
+  # people who already have a nutritionist and does not link to the directory:
+  # this page takes ad traffic from markets where no nutritionist is listed, so
+  # "find one here" would be a promise we can't keep (and the waitlist would
+  # collect health topics for an introduction that can't happen).
 
   attr :current_language, :string, required: true
 
@@ -460,7 +464,7 @@ defmodule MehungryWeb.SelfGuidedLive do
           </div>
           <p class="max-w-md text-ink/70" data-reveal style="--d: 120ms">
             {gettext(
-              "If a doctor has asked you to change how you eat, a nutritionist can build the plan with you. On M3Hungry they plan your week, and you follow it in the same app, free."
+              "If a doctor has asked you to change how you eat, a nutritionist can build the plan with you. If yours works on M3Hungry, they plan your week and you follow it in the same app, free."
             )}
           </p>
         </header>
@@ -491,12 +495,6 @@ defmodule MehungryWeb.SelfGuidedLive do
                 {point}
               </li>
             </ul>
-            <a
-              href={"/#{@current_language}/nutritionists"}
-              class="lp-arrow-link mt-auto inline-flex items-center gap-2 pt-6 font-semibold text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-paprika"
-            >
-              {gettext("Find a nutritionist")}<span aria-hidden="true" class="lp-arrow">→</span>
-            </a>
           </div>
 
           <div
@@ -613,7 +611,7 @@ defmodule MehungryWeb.SelfGuidedLive do
       ),
       {gettext("Is this medical advice?"),
        gettext(
-         "No. M3Hungry shows what's in food and helps you plan. If you have a medical condition, work with your doctor or a nutritionist; you can find one on M3Hungry."
+         "No. M3Hungry shows what's in food and helps you plan. If you have a medical condition, work with your doctor or a registered dietitian or nutritionist."
        )},
       {gettext("Is there an app?"),
        gettext(

@@ -91,6 +91,15 @@ published profile. `robots.txt` allows `/nutritionists` and disallows the privat
 > one way in each), and `/eat-well` (`SelfGuidedLive`) is the self-guided page. Shared blocks:
 > `MehungryWeb.LandingComponents`. The in-app "grow your practice" link
 > (`core_components.ex` `nutritionist_recruit_href/1`) points at `/for-nutritionists#pricing`. History below.
+>
+> **2026-12-01 — no discovery claim while the directory is empty.** `/for-nutritionists` sells the
+> **public profile page** ("Your own public page. Clients book from it." — public, indexable, shareable,
+> with booking), not "clients find you": the hero, meta description and fourth slide were reworded, the
+> "Nutritionist directory" nav link was removed, and the slide's link is rendered only when a public
+> profile exists ("See a live profile", `LandingComponents.live_profile?/1`). `/eat-well` speaks to people
+> who already have a nutritionist and no longer links its section to the directory. The directory's own
+> empty state is described in `docs/features/nutritionist_waitlist.md`. Rule and the condition for
+> restoring a discovery claim: `docs/growth/marketing/strategy.md`.
 
 The public marketing landing (`LandingLive`, `/welcome`, `:default3`) is **positioned for
 professional nutritionists first** (2026-10-26 repositioning — automated meal planning for the

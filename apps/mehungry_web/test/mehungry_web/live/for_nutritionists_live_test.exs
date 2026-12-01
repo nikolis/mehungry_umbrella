@@ -147,9 +147,24 @@ defmodule MehungryWeb.ForNutritionistsLiveTest do
       {:ok, _lv, html} = live(conn, "/en/for-nutritionists")
 
       assert html =~ "Who owns my clients and their records?"
-      # No public nutritionist in the test DB, so the link goes to the directory.
-      assert html =~ "Browse nutritionist profiles"
+      # No public nutritionist in the test DB, so there is no profile link.
+      refute html =~ "Browse nutritionist profiles"
       refute html =~ "See a live profile"
+    end
+
+    test "sells the public page, not client discovery, while the directory is empty", %{
+      conn: conn
+    } do
+      {:ok, lv, html} = live(conn, "/en/for-nutritionists")
+
+      assert html =~ "Your own public page."
+      assert html =~ "A public profile page of your own"
+      refute html =~ "Clients find you"
+      refute html =~ "clients find"
+      # No link of the page's own to the (empty) directory: not in the nav, not
+      # under the slide. The shared footer keeps its link.
+      refute has_element?(lv, ~s(nav[aria-label="Main navigation"] a[href="/en/nutritionists"]))
+      refute has_element?(lv, ~s(#practice a[href="/en/nutritionists"]))
     end
   end
 end

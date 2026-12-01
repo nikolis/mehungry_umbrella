@@ -19,6 +19,16 @@ onboard.
   `PublicNutritionistLive.WaitlistForm`) whenever the listing is empty — with no filter
   ("Looking for a nutritionist?") or after a city/search with no match ("No nutritionist in
   Patras yet", city prefilled). It stays the fallback after profiles exist, for gaps in coverage.
+- **Empty directory (no public profile at all, no filter).** The page says so instead of promising
+  profiles to browse: heading "Nutritionists on M3Hungry", "The directory is just opening. No
+  profiles are public yet.", no filter form, the waitlist form, then a block for professionals
+  (`#first-profiles`: "Are you a dietitian or nutritionist? Be one of the first profiles here" →
+  `/register?plan=pro`, or `/upgrade` when signed in, plus a link to `/for-nutritionists`; hidden
+  from Pro subscribers). The meta title/description follow the same wording.
+- **Country-neutral copy.** The form, its confirmation email and the city placeholder name no
+  country ("Nutritionists are just joining M3Hungry…", "e.g. your city", button "Tell me when one
+  joins"), because visitors arrive from several markets and the promise is an email when someone
+  who fits joins, not that one will be found.
 - **Fields:** what they want help with (multi-select, fixed list, at least one), city **or**
   "online sessions are fine", email, optional note (≤ 500 chars), and an explicit consent
   checkbox naming the purpose and linking to `/privacy_policy#nutritionist-waitlist`.

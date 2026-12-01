@@ -4,11 +4,16 @@ defmodule MehungryWeb.PublicNutritionistLive.Index do
   published professional profiles and lets visitors filter by city and free
   text — the city filter drives local-intent queries like "nutritionist Rethymno".
 
-  When a search finds nobody (today: always, until enough profiles are public)
-  the page shows the nutritionist **waitlist** form instead of a dead end —
-  `MehungryWeb.PublicNutritionistLive.WaitlistForm`, stored via
-  `Mehungry.NutritionistWaitlist`. Food pages link to it at `#find-help`
-  with `?from=food`.
+  When a search finds nobody the page shows the nutritionist **waitlist** form
+  instead of a dead end — `MehungryWeb.PublicNutritionistLive.WaitlistForm`,
+  stored via `Mehungry.NutritionistWaitlist`. Food pages link to it at
+  `#find-help` with `?from=food`.
+
+  **Empty directory** (no public profile at all, no filter set): the page says
+  so plainly instead of promising profiles to browse — a "just opening" heading,
+  no filter form (there is nothing to filter), the waitlist for people looking
+  for a nutritionist, and a block inviting professionals to be among the first
+  listed. It names no country: visitors arrive from several markets.
   """
   use MehungryWeb, :live_view
 
@@ -36,12 +41,15 @@ defmodule MehungryWeb.PublicNutritionistLive.Index do
     city = blank_to_nil(params["city"])
     q = blank_to_nil(params["q"])
     profiles = Professionals.list_public_professionals(%{city: city, q: q})
+    # No public profile at all (as opposed to a search that matched nobody).
+    directory_empty? = profiles == [] and is_nil(city) and is_nil(q)
 
     {:noreply,
      socket
      |> assign(:city, city)
      |> assign(:q, q)
      |> assign(:profiles, profiles)
+     |> assign(:directory_empty?, directory_empty?)
      |> assign(:waitlist_source, if(params["from"] == "food", do: "food_page", else: "directory"))
      |> maybe_init_waitlist(profiles, city)
      |> assign_seo(city, q, profiles)}
@@ -155,12 +163,18 @@ defmodule MehungryWeb.PublicNutritionistLive.Index do
   defp blank_to_nil(""), do: nil
   defp blank_to_nil(s), do: s
 
-  defp assign_seo(socket, city, _q, profiles) do
+  defp assign_seo(socket, city, q, profiles) do
     {title, description} =
       cond do
         city ->
           {"Nutritionists in #{city}",
            "Find qualified nutritionists and dietitians in #{city}. Browse profiles, specializations and book a consultation on M3Hungry."}
+
+        profiles == [] and is_nil(q) ->
+          {gettext("Nutritionists on M3Hungry"),
+           gettext(
+             "The M3Hungry nutritionist directory is just opening. Tell us what you need and we'll email you when a nutritionist who fits joins."
+           )}
 
         true ->
           {"Find a Nutritionist",
@@ -200,16 +214,26 @@ defmodule MehungryWeb.PublicNutritionistLive.Index do
   def render(assigns) do
     ~H"""
     <div class="max-w-5xl mx-auto px-4 py-8">
-      <h1 class="text-3xl font-display font-bold text-parchment mb-2">
-        {(@city && "Nutritionists in #{@city}") || "Find a Nutritionist"}
-      </h1>
-      <p class="text-parchment-dim mb-6">
-        Browse qualified nutritionists and dietitians and book a consultation.
-      </p>
+      <%= if @directory_empty? do %>
+        <h1 class="text-3xl font-display font-bold text-parchment mb-2">
+          {gettext("Nutritionists on M3Hungry")}
+        </h1>
+        <p class="text-parchment-dim mb-8">
+          {gettext("The directory is just opening. No profiles are public yet.")}
+        </p>
+      <% else %>
+        <h1 class="text-3xl font-display font-bold text-parchment mb-2">
+          {(@city && "Nutritionists in #{@city}") || "Find a Nutritionist"}
+        </h1>
+        <p class="text-parchment-dim mb-6">
+          Browse qualified nutritionists and dietitians and book a consultation.
+        </p>
 
-      <.nutritionist_recruit_cta current_user={assigns[:current_user]} variant={:banner} />
+        <.nutritionist_recruit_cta current_user={assigns[:current_user]} variant={:banner} />
+      <% end %>
 
       <form
+        :if={!@directory_empty?}
         id="nutritionist-filter-form"
         phx-change="filter"
         phx-submit="filter"
@@ -242,6 +266,11 @@ defmodule MehungryWeb.PublicNutritionistLive.Index do
           locale={@locale}
           turnstile_site_key={@turnstile_site_key}
         />
+        <.first_profiles_invite
+          :if={@directory_empty?}
+          current_user={assigns[:current_user]}
+          locale={@locale}
+        />
       <% else %>
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
           <.nutritionist_card :for={p <- @profiles} profile={p} variant={:directory_link} />
@@ -250,4 +279,49 @@ defmodule MehungryWeb.PublicNutritionistLive.Index do
     </div>
     """
   end
+
+  # Shown only on the empty directory: a professional who lands here (from the
+  # footer, the front door or a search) gets a way forward instead of a form
+  # written for clients. Hidden from people who already have the Pro workspace.
+  attr :current_user, :any, default: nil
+  attr :locale, :string, default: "en"
+
+  defp first_profiles_invite(assigns) do
+    assigns = assign(assigns, :pro?, pro?(assigns.current_user))
+
+    ~H"""
+    <section
+      :if={!@pro?}
+      id="first-profiles"
+      aria-labelledby="first-profiles-heading"
+      class="mt-6 max-w-2xl rounded-2xl border border-basil/30 bg-basil/10 p-6 sm:p-8"
+    >
+      <h2 id="first-profiles-heading" class="text-xl font-display font-bold text-parchment mb-2">
+        {gettext("Are you a dietitian or nutritionist?")}
+      </h2>
+      <p class="text-parchment-dim mb-5">
+        {gettext(
+          "Be one of the first profiles here. Your page is public, search engines can index it, and clients can request an appointment from it."
+        )}
+      </p>
+      <div class="flex flex-wrap items-center gap-x-5 gap-y-3">
+        <a
+          href={if @current_user, do: "/#{@locale}/upgrade?plan=pro", else: "/register?plan=pro"}
+          class="inline-flex min-h-[44px] items-center rounded-lg bg-paprika px-4 py-2 text-sm font-semibold text-ink hover:bg-paprika-soft transition-colors"
+        >
+          {gettext("Create your profile")}
+        </a>
+        <a
+          href={"/#{@locale}/for-nutritionists"}
+          class="inline-flex min-h-[44px] items-center text-sm font-medium text-paprika hover:underline"
+        >
+          {gettext("See what Pro includes →")}
+        </a>
+      </div>
+    </section>
+    """
+  end
+
+  defp pro?(nil), do: false
+  defp pro?(user), do: Mehungry.Subscriptions.nutritionist?(user.id)
 end

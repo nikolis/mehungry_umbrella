@@ -9933,14 +9933,14 @@ msgstr "Δεν υπάρχει ακόμη διατροφολόγος στην π�
 msgid "Looking for a nutritionist?"
 msgstr "Ψάχνετε διατροφολόγο;"
 
-msgid "We're onboarding nutritionists across Greece. Tell us what you need and we'll introduce you when the right one joins."
-msgstr "Εντάσσουμε διατροφολόγους σε όλη την Ελλάδα. Πείτε μας τι χρειάζεστε και θα σας συστήσουμε μόλις εγγραφεί ο κατάλληλος."
+msgid "Nutritionists are just joining M3Hungry. Tell us what you need and where you are, and we'll email you when one who fits joins."
+msgstr "Οι διατροφολόγοι μόλις ξεκινούν να εγγράφονται στο M3Hungry. Πείτε μας τι χρειάζεστε και πού βρίσκεστε και θα σας γράψουμε μόλις εγγραφεί κάποιος που σας ταιριάζει."
 
 msgid "What would you like help with?"
 msgstr "Σε τι θα θέλατε βοήθεια;"
 
-msgid "e.g. Athens"
-msgstr "π.χ. Αθήνα"
+msgid "e.g. your city"
+msgstr "π.χ. η πόλη σας"
 
 msgid "Online sessions are fine"
 msgstr "Οι διαδικτυακές συνεδρίες με βολεύουν"
@@ -9957,8 +9957,8 @@ msgstr "Συμφωνώ να αποθηκεύσει το M3Hungry σε τι χρ�
 msgid "Privacy policy"
 msgstr "Πολιτική απορρήτου"
 
-msgid "Find me a nutritionist"
-msgstr "Βρείτε μου διατροφολόγο"
+msgid "Tell me when one joins"
+msgstr "Ενημερώστε με όταν εγγραφεί κάποιος"
 
 msgid "Weight management"
 msgstr "Διαχείριση βάρους"
@@ -10053,8 +10053,8 @@ msgstr "Ένα πρόγραμμα στο χαρτί συναντά μια εβδ
 
 #: lib/mehungry_web/live/landing_live.ex
 #, elixir-autogen, elixir-format
-msgid "A public profile and directory listing that search engines index, so clients looking in your city find you. Set your weekly hours; clients request a slot, you accept, and a calendar invite goes out. Optional two-way Google Calendar sync."
-msgstr "Δημόσιο προφίλ και καταχώριση στον κατάλογο που ευρετηριάζουν οι μηχανές αναζήτησης, ώστε να σας βρίσκουν πελάτες στην πόλη σας. Ορίζετε τις εβδομαδιαίες ώρες σας· ο πελάτης ζητά ραντεβού, εσείς το αποδέχεστε και φεύγει πρόσκληση ημερολογίου. Προαιρετικός αμφίδρομος συγχρονισμός με το Google Calendar."
+msgid "A public profile page of your own that search engines can index and you can share anywhere. Set your weekly hours; clients request a slot, you accept, and a calendar invite goes out. Optional two-way Google Calendar sync."
+msgstr "Μια δική σας δημόσια σελίδα προφίλ που μπορούν να ευρετηριάσουν οι μηχανές αναζήτησης και να μοιραστείτε παντού. Ορίζετε τις εβδομαδιαίες ώρες σας· ο πελάτης ζητά ραντεβού, εσείς το αποδέχεστε και φεύγει πρόσκληση ημερολογίου. Προαιρετικός αμφίδρομος συγχρονισμός με το Google Calendar."
 
 #: lib/mehungry_web/live/landing_live.ex
 #, elixir-autogen, elixir-format
@@ -10103,8 +10103,8 @@ msgstr "Τα στοιχεία του φακέλου είναι ενδεικτι�
 
 #: lib/mehungry_web/live/landing_live.ex
 #, elixir-autogen, elixir-format
-msgid "Clients find you."
-msgstr "Οι πελάτες σας βρίσκουν."
+msgid "Your own public page."
+msgstr "Η δική σας δημόσια σελίδα."
 
 #: lib/mehungry_web/live/landing_live.ex
 #, elixir-autogen, elixir-format
@@ -10313,8 +10313,8 @@ msgstr "Μετά κάντε το δικό σας."
 
 #: lib/mehungry_web/live/landing_live.ex
 #, elixir-autogen, elixir-format
-msgid "Then they book."
-msgstr "Μετά κλείνουν ραντεβού."
+msgid "Clients book from it."
+msgstr "Οι πελάτες κλείνουν ραντεβού από εκεί."
 
 #: lib/mehungry_web/live/landing_live.ex
 #, elixir-autogen, elixir-format
@@ -10463,8 +10463,8 @@ msgid "You do. Your client list and their files belong to you: we don't market t
 msgstr "Σε εσάς. Η λίστα των πελατών σας και οι φάκελοί τους είναι δικά σας: δεν προωθούμε τίποτα στους πελάτες σας και δεν τους παραχωρούμε σε κανέναν άλλον. Δεν υπάρχει ούτε συμβόλαιο — ακυρώνετε το Pro όποτε θέλετε."
 
 #, elixir-autogen, elixir-format
-msgid "Browse nutritionist profiles"
-msgstr "Δείτε προφίλ διατροφολόγων"
+msgid "Your public page"
+msgstr "Η δημόσια σελίδα σας"
 
 #, elixir-autogen, elixir-format
 msgid "Nutrition tracking across %{count} nutrients"
@@ -10667,8 +10667,8 @@ msgid "Some changes are easier with help."
 msgstr "Κάποιες αλλαγές είναι πιο εύκολες με βοήθεια."
 
 #, elixir-autogen, elixir-format
-msgid "If a doctor has asked you to change how you eat, a nutritionist can build the plan with you. On M3Hungry they plan your week, and you follow it in the same app, free."
-msgstr "Αν ο γιατρός σας σάς ζήτησε να αλλάξετε τον τρόπο που τρώτε, ένας διατροφολόγος μπορεί να φτιάξει το πλάνο μαζί σας. Στο M3Hungry οργανώνει την εβδομάδα σας και εσείς την ακολουθείτε στην ίδια εφαρμογή, δωρεάν."
+msgid "If a doctor has asked you to change how you eat, a nutritionist can build the plan with you. If yours works on M3Hungry, they plan your week and you follow it in the same app, free."
+msgstr "Αν ο γιατρός σας σάς ζήτησε να αλλάξετε τον τρόπο που τρώτε, ένας διατροφολόγος μπορεί να φτιάξει το πλάνο μαζί σας. Αν ο δικός σας δουλεύει με το M3Hungry, οργανώνει την εβδομάδα σας και εσείς την ακολουθείτε στην ίδια εφαρμογή, δωρεάν."
 
 #, elixir-autogen, elixir-format
 msgid "Keep your own recipes and shopping list"
@@ -10731,8 +10731,8 @@ msgid "Is this medical advice?"
 msgstr "Είναι αυτό ιατρική συμβουλή;"
 
 #, elixir-autogen, elixir-format
-msgid "No. M3Hungry shows what's in food and helps you plan. If you have a medical condition, work with your doctor or a nutritionist; you can find one on M3Hungry."
-msgstr "Όχι. Το M3Hungry δείχνει τι περιέχουν τα τρόφιμα και σας βοηθά να οργανωθείτε. Αν έχετε κάποια πάθηση, συνεργαστείτε με τον γιατρό σας ή έναν διατροφολόγο· μπορείτε να βρείτε έναν στο M3Hungry."
+msgid "No. M3Hungry shows what's in food and helps you plan. If you have a medical condition, work with your doctor or a registered dietitian or nutritionist."
+msgstr "Όχι. Το M3Hungry δείχνει τι περιέχουν τα τρόφιμα και σας βοηθά να οργανωθείτε. Αν έχετε κάποια πάθηση, συνεργαστείτε με τον γιατρό σας ή με έναν διαιτολόγο ή διατροφολόγο."
 
 #, elixir-autogen, elixir-format
 msgid "Is there an app?"
@@ -10803,8 +10803,8 @@ msgid "Running a practice, or changing how you eat: each has its own way in."
 msgstr "Είτε έχετε γραφείο είτε αλλάζετε τον τρόπο που τρώτε: ο καθένας έχει τη δική του είσοδο."
 
 #, elixir-autogen, elixir-format
-msgid "For nutritionists: a public profile clients find, client records, graded PubMed evidence and AI meal-plan drafts you approve. Your whole practice in one place."
-msgstr "Για διατροφολόγους: δημόσιο προφίλ που βρίσκουν οι πελάτες, φάκελοι πελατών, βαθμολογημένα στοιχεία από το PubMed και προσχέδια πλάνων γευμάτων με AI που εγκρίνετε εσείς. Όλο το γραφείο σας σε ένα μέρος."
+msgid "For nutritionists: a public profile page of your own, client records, graded PubMed evidence and AI meal-plan drafts you approve. Your whole practice in one place."
+msgstr "Για διατροφολόγους: δική σας δημόσια σελίδα προφίλ, φάκελοι πελατών, βαθμολογημένα στοιχεία από το PubMed και προσχέδια πλάνων γευμάτων με AI που εγκρίνετε εσείς. Όλο το γραφείο σας σε ένα μέρος."
 
 #, elixir-autogen, elixir-format
 msgid "Nutritionist directory"
@@ -10819,5 +10819,33 @@ msgid "Keep it yours."
 msgstr "Κρατήστε το δικό σας."
 
 #, elixir-autogen, elixir-format
-msgid "A public profile clients find, a file for every client, graded PubMed evidence by condition, and AI meal-plan drafts that wait for your approval. Your whole practice, in one place."
-msgstr "Ένα δημόσιο προφίλ που βρίσκουν οι πελάτες, ένας φάκελος για κάθε πελάτη, βαθμολογημένα στοιχεία από το PubMed ανά πάθηση και προσχέδια πλάνων γευμάτων με AI που περιμένουν την έγκρισή σας. Όλο το γραφείο σας, σε ένα μέρος."
+msgid "A public profile page of your own, a file for every client, graded PubMed evidence by condition, and AI meal-plan drafts that wait for your approval. Your whole practice, in one place."
+msgstr "Μια δική σας δημόσια σελίδα προφίλ, ένας φάκελος για κάθε πελάτη, βαθμολογημένα στοιχεία από το PubMed ανά πάθηση και προσχέδια πλάνων γευμάτων με AI που περιμένουν την έγκρισή σας. Όλο το γραφείο σας, σε ένα μέρος."
+
+#, elixir-autogen, elixir-format
+msgid "Nutritionists on M3Hungry"
+msgstr "Διατροφολόγοι στο M3Hungry"
+
+#, elixir-autogen, elixir-format
+msgid "The M3Hungry nutritionist directory is just opening. Tell us what you need and we'll email you when a nutritionist who fits joins."
+msgstr "Ο κατάλογος διατροφολόγων του M3Hungry μόλις ανοίγει. Πείτε μας τι χρειάζεστε και θα σας γράψουμε μόλις εγγραφεί διατροφολόγος που σας ταιριάζει."
+
+#, elixir-autogen, elixir-format
+msgid "The directory is just opening. No profiles are public yet."
+msgstr "Ο κατάλογος μόλις ανοίγει. Δεν υπάρχουν ακόμη δημόσια προφίλ."
+
+#, elixir-autogen, elixir-format
+msgid "Are you a dietitian or nutritionist?"
+msgstr "Είστε διαιτολόγος ή διατροφολόγος;"
+
+#, elixir-autogen, elixir-format
+msgid "Be one of the first profiles here. Your page is public, search engines can index it, and clients can request an appointment from it."
+msgstr "Γίνετε ένα από τα πρώτα προφίλ εδώ. Η σελίδα σας είναι δημόσια, οι μηχανές αναζήτησης μπορούν να την ευρετηριάσουν και οι πελάτες μπορούν να ζητήσουν ραντεβού από εκεί."
+
+#, elixir-autogen, elixir-format
+msgid "Create your profile"
+msgstr "Δημιουργήστε το προφίλ σας"
+
+#, elixir-autogen, elixir-format
+msgid "See what Pro includes →"
+msgstr "Δείτε τι περιλαμβάνει το Pro →"

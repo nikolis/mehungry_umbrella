@@ -22,6 +22,11 @@ sign-up, or say anything about ROI. Day 8 is for **fixing what's broken and choo
 
 Expected volume: Google ~35–50 clicks → 0–3 sign-ups. Facebook ~50–120 clicks → ~2–8 sign-ups.
 
+**Judge the Google test on click-through rate, cost per click, search-term quality and on-page
+engagement, not on registrations** — 0–3 sign-ups is noise. Treat any sign-up as a bonus and write to
+that person yourself. The ads and the page sell practice tooling plus a public profile page; they do
+not promise client discovery, because the directory is still empty (see [`strategy.md`](strategy.md)).
+
 ## Pre-launch checklist
 
 - [ ] **GA4:** Admin → Events → mark `sign_up` as a key event.

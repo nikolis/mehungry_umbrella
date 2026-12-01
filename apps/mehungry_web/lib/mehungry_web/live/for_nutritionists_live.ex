@@ -8,7 +8,7 @@ defmodule MehungryWeb.ForNutritionistsLive do
   self-guided page is `/eat-well` (`MehungryWeb.SelfGuidedLive`).
 
   Sections: hero → the practice (a slider of four benefits, pinned on desktop:
-  literature, client records, AI drafts, getting found) → statement → pricing
+  literature, client records, AI drafts, the public page) → statement → pricing
   (Pro, and Free for clients) → questions → closing. Shared building blocks are
   in `MehungryWeb.LandingComponents`.
 
@@ -21,6 +21,12 @@ defmodule MehungryWeb.ForNutritionistsLive do
       `Subscriptions.nutritionist_trial_length_days/0` (the same figure checkout
       grants a first-time subscriber) and is not advertised at 0;
     * research proof numbers come from the mined facts and are hidden at 0.
+
+  The page sells the **public profile page** (the nutritionist's own, indexable,
+  shareable, with booking), not client discovery: while the directory is empty
+  or thin it makes no "clients find you" claim and carries no link of its own to
+  `/nutritionists` (the shared footer keeps one). The slide links to a live
+  profile only when one is public.
 
   The AI copy says what the code does: a client meal-plan draft is stored for
   the nutritionist's review and reaches the client's calendar only when they
@@ -51,7 +57,7 @@ defmodule MehungryWeb.ForNutritionistsLive do
        page_title: gettext("M3Hungry — Grow Your Nutrition Practice"),
        page_description:
          gettext(
-           "For nutritionists: a public profile clients find, client records, graded PubMed evidence and AI meal-plan drafts you approve. Your whole practice in one place."
+           "For nutritionists: a public profile page of your own, client records, graded PubMed evidence and AI meal-plan drafts you approve. Your whole practice in one place."
          ),
        featured_professional: featured_professional,
        research_condition_count: research_condition_count,
@@ -129,12 +135,11 @@ defmodule MehungryWeb.ForNutritionistsLive do
     """
   end
 
-  defp nav_links(lang) do
+  defp nav_links(_lang) do
     [
       {"#practice", gettext("What you get"), :bar},
       {"#pricing", gettext("Pricing"), :bar},
-      {"#faq", gettext("Questions"), :menu},
-      {"/#{lang}/nutritionists", gettext("Nutritionist directory"), :bar}
+      {"#faq", gettext("Questions"), :menu}
     ]
   end
 
@@ -171,7 +176,7 @@ defmodule MehungryWeb.ForNutritionistsLive do
         <div class="mt-10 grid gap-8 border-t border-ink-panel2 pt-8 lg:grid-cols-[1fr_auto] lg:items-end lg:gap-16">
           <p class="lp-rise max-w-xl text-lg leading-relaxed text-parchment-dim" style="--d: 420ms">
             {gettext(
-              "A public profile clients find, a file for every client, graded PubMed evidence by condition, and AI meal-plan drafts that wait for your approval. Your whole practice, in one place."
+              "A public profile page of your own, a file for every client, graded PubMed evidence by condition, and AI meal-plan drafts that wait for your approval. Your whole practice, in one place."
             )}
           </p>
           <div class="lp-rise" style="--d: 540ms">
@@ -317,19 +322,20 @@ defmodule MehungryWeb.ForNutritionistsLive do
 
               <.benefit_slide
                 step={3}
-                eyebrow={gettext("Getting found")}
-                title={gettext("Clients find you.")}
-                title_accent={gettext("Then they book.")}
+                eyebrow={gettext("Your public page")}
+                title={gettext("Your own public page.")}
+                title_accent={gettext("Clients book from it.")}
               >
                 <:visual>
                   <.booking_card featured_professional={@featured_professional} />
                 </:visual>
                 <p>
                   {gettext(
-                    "A public profile and directory listing that search engines index, so clients looking in your city find you. Set your weekly hours; clients request a slot, you accept, and a calendar invite goes out. Optional two-way Google Calendar sync."
+                    "A public profile page of your own that search engines can index and you can share anywhere. Set your weekly hours; clients request a slot, you accept, and a calendar invite goes out. Optional two-way Google Calendar sync."
                   )}
                 </p>
                 <a
+                  :if={live_profile?(@featured_professional)}
                   href={profile_href(@featured_professional, @current_language)}
                   class="lp-arrow-link mt-3 inline-flex min-h-[44px] items-center gap-2 text-sm font-semibold text-paprika-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-paprika"
                 >

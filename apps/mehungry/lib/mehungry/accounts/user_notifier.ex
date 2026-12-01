@@ -468,13 +468,13 @@ defmodule Mehungry.Accounts.UserNotifier do
     body =
       tr(
         l,
-        "Thanks for telling us what you need. We're onboarding nutritionists across Greece, " <>
+        "Thanks for telling us what you need. Nutritionists are just joining M3Hungry, " <>
           "and we'll email you to introduce one as soon as someone who fits your request " <>
-          "joins M3Hungry. We only use your answers to match you, never for marketing, " <>
+          "joins. We only use your answers to match you, never for marketing, " <>
           "and we delete them after 12 months.",
-        "Ευχαριστούμε που μας είπατε τι χρειάζεστε. Εντάσσουμε διατροφολόγους σε όλη την " <>
-          "Ελλάδα και θα σας γράψουμε για να σας συστήσουμε κάποιον μόλις εγγραφεί στο " <>
-          "M3Hungry κάποιος που ταιριάζει στο αίτημά σας. Χρησιμοποιούμε τις απαντήσεις σας " <>
+        "Ευχαριστούμε που μας είπατε τι χρειάζεστε. Οι διατροφολόγοι μόλις ξεκινούν να " <>
+          "εγγράφονται στο M3Hungry και θα σας γράψουμε για να σας συστήσουμε κάποιον μόλις " <>
+          "εγγραφεί κάποιος που ταιριάζει στο αίτημά σας. Χρησιμοποιούμε τις απαντήσεις σας " <>
           "μόνο για την αντιστοίχιση, ποτέ για προώθηση, και τις διαγράφουμε μετά από 12 μήνες."
       )
 

@@ -35,6 +35,16 @@ defmodule MehungryWeb.SelfGuidedLiveTest do
     assert html =~ ~s(href="/en/for-nutritionists")
   end
 
+  test "does not promise a nutritionist to find, or link the section to the directory", %{
+    conn: conn
+  } do
+    {:ok, lv, html} = live(conn, "/en/eat-well")
+
+    refute html =~ "you can find one on M3Hungry"
+    refute has_element?(lv, ~s(#nutritionist a[href="/en/nutritionists"]))
+    assert html =~ "If yours works on M3Hungry"
+  end
+
   test "offers are read from the code that enforces them", %{conn: conn} do
     {:ok, _lv, html} = live(conn, "/en/eat-well")
     free_plans = Subscriptions.free_trial_meal_plans()

@@ -39,6 +39,28 @@ defmodule MehungryWeb.NutritionistWaitlistLiveTest do
       refute html =~ "No nutritionists found"
     end
 
+    test "the empty directory says so, names no country and invites professionals", %{
+      conn: conn
+    } do
+      {:ok, lv, html} = live(conn, "/en/nutritionists")
+
+      assert html =~ "No profiles are public yet."
+      refute html =~ "Browse qualified nutritionists"
+      refute html =~ "Greece"
+      # Nothing to filter yet.
+      refute has_element?(lv, "#nutritionist-filter-form")
+      assert has_element?(lv, ~s(#first-profiles a[href="/register?plan=pro"]))
+      assert has_element?(lv, ~s(#first-profiles a[href="/en/for-nutritionists"]))
+    end
+
+    test "a search that matches nobody keeps the filter and the search heading", %{conn: conn} do
+      {:ok, lv, html} = live(conn, "/en/nutritionists?city=Nowhere")
+
+      assert html =~ "No nutritionist in Nowhere yet"
+      assert has_element?(lv, "#nutritionist-filter-form")
+      refute has_element?(lv, "#first-profiles")
+    end
+
     test "submitting stores the request and emails a removal link", %{conn: conn} do
       {:ok, view, _html} = live(conn, "/en/nutritionists?from=food")
 

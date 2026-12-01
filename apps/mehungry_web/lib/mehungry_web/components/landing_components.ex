@@ -701,17 +701,19 @@ defmodule MehungryWeb.LandingComponents do
 
   defp profile_initials(_), do: "+"
 
-  @doc "The featured nutritionist's public page, or the directory when none exists."
-  def profile_href(%{slug: slug}, lang) when is_binary(slug) and slug != "",
-    do: "/#{lang}/nutritionists/#{slug}"
+  @doc """
+  Whether there is a public nutritionist profile to link to. The "See a live
+  profile" link is rendered only then: with none, there is nothing honest to
+  point at (the directory would be empty).
+  """
+  def live_profile?(%{slug: slug}) when is_binary(slug) and slug != "", do: true
+  def live_profile?(_), do: false
 
-  def profile_href(_, lang), do: "/#{lang}/nutritionists"
+  @doc "The featured nutritionist's public page (call only when `live_profile?/1`)."
+  def profile_href(%{slug: slug}, lang), do: "/#{lang}/nutritionists/#{slug}"
 
-  @doc "The link only promises \"a live profile\" when it really opens one."
-  def profile_link_label(%{slug: slug}) when is_binary(slug) and slug != "",
-    do: gettext("See a live profile")
-
-  def profile_link_label(_), do: gettext("Browse nutritionist profiles")
+  @doc "Label of the link to the featured nutritionist's public page."
+  def profile_link_label(_), do: gettext("See a live profile")
 
   # ── Offers, read from the code that enforces them ───────────────────────────
 
