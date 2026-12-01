@@ -10364,7 +10364,7 @@ msgstr "Όλο το ιατρείο σας."
 #: lib/mehungry_web/live/landing_live.ex
 #, elixir-autogen, elixir-format
 msgid "begins with a reason."
-msgstr "για κάποιο λόγο."
+msgstr "γίνεται για κάποιο λόγο."
 
 #: lib/mehungry_web/live/landing_live.ex
 #, elixir-autogen, elixir-format
