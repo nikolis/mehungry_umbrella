@@ -147,6 +147,14 @@ where it is large enough to read. Check both locales at 1024px before adding a n
 **Story pacing.** Each story beat is `min-h-[60svh]` (the first is 40svh on phones, where
 the ring is only a backdrop), so the five beats take about three screens.
 
+**Landing pricing + examples.** The three plan cards are equal height with their buttons
+on one line (`flex h-full flex-col`, feature list `flex-1`). Markup and desktop order is
+cheapest → dearest (so "Everything in …" always refers back); on phones the Pro card is
+`order-first`, because it is the plan the page is about. Illustrative mocks that sit in a
+slide are a `<figure>` whose `<figcaption>` is the visible "Example…" line — not an
+`aria-label` on a `<div>`, which assistive tech ignores. The phone/tablet menu closes on
+Escape or an outside tap (handled in `LandingScroll`).
+
 **Tap targets.** Every link on the landing page is at least 44px tall on phones: footer
 links via `footer_link_class/0`, the EN/ΕΛ switch via a 44px anchor around the small
 pill, and inline text links via `inline-flex min-h-[44px] items-center`.

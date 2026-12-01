@@ -270,7 +270,7 @@ defmodule MehungryWeb.LandingLive do
   # stores the choice and redirects back to this page under the new locale.
   defp language_switch(assigns) do
     ~H"""
-    <div class={[@class, "items-center gap-1 text-sm"]} aria-label={gettext("Language")}>
+    <div class={[@class, "items-center gap-1 text-sm"]} role="group" aria-label={gettext("Language")}>
       <a
         :for={{code, label} <- [{"en", "EN"}, {"el", "ΕΛ"}]}
         href={"/users/language/#{code}?return_to=/#{@current_language}/welcome"}
@@ -746,7 +746,9 @@ defmodule MehungryWeb.LandingLive do
                     {fmt_count(@research_paper_count)}
                   </span>
                   {gettext("papers cited")}
-                  <span :if={@research_condition_count > 0}>
+                  <%!-- A handful of conditions reads as thin coverage beside the
+                       paper count, so it waits until there are enough to be proof. --%>
+                  <span :if={@research_condition_count >= 10}>
                     <span class="mx-2 text-ink-panel2" aria-hidden="true">/</span>
                     <span class="font-semibold text-parchment [font-variant-numeric:tabular-nums]">
                       {fmt_count(@research_condition_count)}
@@ -822,7 +824,10 @@ defmodule MehungryWeb.LandingLive do
                   href={profile_href(@featured_professional, @current_language)}
                   class="lp-arrow-link mt-3 inline-flex min-h-[44px] items-center gap-2 text-sm font-semibold text-paprika-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-paprika"
                 >
-                  {gettext("See a live profile")}<span aria-hidden="true" class="lp-arrow">→</span>
+                  {profile_link_label(@featured_professional)}<span
+                    aria-hidden="true"
+                    class="lp-arrow"
+                  >→</span>
                 </a>
               </.benefit_slide>
             </div>
@@ -967,50 +972,49 @@ defmodule MehungryWeb.LandingLive do
 
   defp evidence_card(assigns) do
     ~H"""
-    <div
-      class="rounded-2xl border border-ink-panel2 bg-ink p-5 shadow-2xl shadow-black/40"
-      aria-label={gettext("Evidence hierarchy and a saved note — example")}
-    >
-      <div class="mb-3 flex items-center justify-between gap-3 text-xs text-parchment-dim">
-        <span class="truncate rounded-md border border-ink-panel2 bg-ink-panel px-3 py-1.5">
-          {gettext("Ulcerative colitis")}
-        </span>
-        <span class="shrink-0">{gettext("Ranked by study quality")}</span>
-      </div>
-      <ol class="space-y-1">
-        <li
-          :for={{key, _label, order} <- @research_buckets}
-          class={[
-            "lp-rung flex items-center justify-between gap-3 rounded-md border px-3 py-1.5 text-sm",
-            if(order == 1,
-              do: "border-paprika/50 bg-paprika/10 font-medium text-parchment",
-              else: "border-ink-panel2 bg-ink-panel text-parchment-dim"
-            )
-          ]}
-          style={"width: #{max(100 - (order - 1) * 6, 58)}%; --d: #{(order - 1) * 70}ms;"}
-        >
-          <span class="truncate">{bucket_label(key)}</span>
-          <span
-            :if={order == 1}
-            class="shrink-0 text-[10px] font-semibold uppercase tracking-wide text-paprika-soft"
-          >
-            {gettext("Strongest")}
+    <figure>
+      <div class="rounded-2xl border border-ink-panel2 bg-ink p-5 shadow-2xl shadow-black/40">
+        <div class="mb-3 flex items-center justify-between gap-3 text-xs text-parchment-dim">
+          <span class="truncate rounded-md border border-ink-panel2 bg-ink-panel px-3 py-1.5">
+            {gettext("Ulcerative colitis")}
           </span>
-        </li>
-      </ol>
-      <div class="mt-4 rounded-xl border border-basil/25 bg-basil/5 p-3">
-        <p class="mb-1 text-xs font-medium text-basil">{gettext("Your saved note")}</p>
-        <p class="font-display text-base text-parchment">
-          {gettext("\"Low-residue during flares; reintroduce fibre gradually in remission.\"")}
-        </p>
-        <p class="mt-2 text-xs text-parchment-dim">
-          {gettext("Saved from a 2021 systematic review · your words")}
-        </p>
+          <span class="shrink-0">{gettext("Ranked by study quality")}</span>
+        </div>
+        <ol class="space-y-1">
+          <li
+            :for={{key, _label, order} <- @research_buckets}
+            class={[
+              "lp-rung flex items-center justify-between gap-3 rounded-md border px-3 py-1.5 text-sm",
+              if(order == 1,
+                do: "border-paprika/50 bg-paprika/10 font-medium text-parchment",
+                else: "border-ink-panel2 bg-ink-panel text-parchment-dim"
+              )
+            ]}
+            style={"width: #{max(100 - (order - 1) * 6, 58)}%; --d: #{(order - 1) * 70}ms;"}
+          >
+            <span class="min-w-0 sm:truncate">{bucket_label(key)}</span>
+            <span
+              :if={order == 1}
+              class="shrink-0 text-[10px] font-semibold uppercase tracking-wide text-paprika-soft"
+            >
+              {gettext("Strongest")}
+            </span>
+          </li>
+        </ol>
+        <div class="mt-4 rounded-xl border border-basil/25 bg-basil/5 p-3">
+          <p class="mb-1 text-xs font-medium text-basil">{gettext("Your saved note")}</p>
+          <p class="font-display text-base text-parchment">
+            {gettext("\"Low-residue during flares; reintroduce fibre gradually in remission.\"")}
+          </p>
+          <p class="mt-2 text-xs text-parchment-dim">
+            {gettext("Saved from a 2021 systematic review · your words")}
+          </p>
+        </div>
       </div>
-    </div>
-    <p class="mt-3 text-xs text-parchment-dim/70">
-      {gettext("Example. The hierarchy is the one the research search groups findings into.")}
-    </p>
+      <figcaption class="mt-3 text-xs text-parchment-dim/70">
+        {gettext("Example. The hierarchy is the one the research search groups findings into.")}
+      </figcaption>
+    </figure>
     """
   end
 
@@ -1067,44 +1071,43 @@ defmodule MehungryWeb.LandingLive do
 
   defp draft_card(assigns) do
     ~H"""
-    <div
-      class="rounded-2xl border border-ink-panel2 bg-ink p-5 sm:p-6"
-      aria-label={gettext("AI meal-plan draft — example")}
-    >
-      <div class="flex justify-end">
-        <p class="max-w-sm rounded-2xl rounded-tr-sm border border-paprika/20 bg-paprika/10 px-4 py-2.5 text-sm text-parchment">
-          {gettext("A week for Maria: 1,900 kcal, Mediterranean, more iron, no shellfish.")}
+    <figure>
+      <div class="rounded-2xl border border-ink-panel2 bg-ink p-5 sm:p-6">
+        <div class="flex justify-end">
+          <p class="max-w-sm rounded-2xl rounded-tr-sm border border-paprika/20 bg-paprika/10 px-4 py-2.5 text-sm text-parchment">
+            {gettext("A week for Maria: 1,900 kcal, Mediterranean, more iron, no shellfish.")}
+          </p>
+        </div>
+        <div class="mt-4 rounded-xl border border-ink-panel2 bg-ink-panel">
+          <div class="flex items-center justify-between border-b border-ink-panel2 px-4 py-3">
+            <p class="text-sm font-semibold text-parchment">{gettext("Monday")}</p>
+            <p class="text-xs text-parchment-dim [font-variant-numeric:tabular-nums]">1,890 kcal</p>
+          </div>
+          <dl class="divide-y divide-ink-panel2 text-sm">
+            <div
+              :for={
+                {slot, meal} <- [
+                  {gettext("Breakfast"), gettext("Greek yoghurt, walnuts, orange")},
+                  {gettext("Lunch"), gettext("Lentil soup, green salad, fruit")},
+                  {gettext("Snack"), gettext("Almonds and a pear")},
+                  {gettext("Dinner"), gettext("Leftover lentil soup")}
+                ]
+              }
+              class="flex gap-4 px-4 py-2.5"
+            >
+              <dt class="w-20 shrink-0 text-parchment-dim">{slot}</dt>
+              <dd class="text-parchment">{meal}</dd>
+            </div>
+          </dl>
+        </div>
+        <p class="mt-4 text-xs text-parchment-dim">
+          {gettext("Draft · not visible to the client until you approve")}
         </p>
       </div>
-      <div class="mt-4 rounded-xl border border-ink-panel2 bg-ink-panel">
-        <div class="flex items-center justify-between border-b border-ink-panel2 px-4 py-3">
-          <p class="text-sm font-semibold text-parchment">{gettext("Monday")}</p>
-          <p class="text-xs text-parchment-dim [font-variant-numeric:tabular-nums]">1,890 kcal</p>
-        </div>
-        <dl class="divide-y divide-ink-panel2 text-sm">
-          <div
-            :for={
-              {slot, meal} <- [
-                {gettext("Breakfast"), gettext("Greek yoghurt, walnuts, orange")},
-                {gettext("Lunch"), gettext("Lentil soup, green salad, fruit")},
-                {gettext("Snack"), gettext("Almonds and a pear")},
-                {gettext("Dinner"), gettext("Leftover lentil soup")}
-              ]
-            }
-            class="flex gap-4 px-4 py-2.5"
-          >
-            <dt class="w-20 shrink-0 text-parchment-dim">{slot}</dt>
-            <dd class="text-parchment">{meal}</dd>
-          </div>
-        </dl>
-      </div>
-      <p class="mt-4 text-xs text-parchment-dim">
-        {gettext("Draft · not visible to the client until you approve")}
-      </p>
-    </div>
-    <p class="mt-3 text-xs text-parchment-dim/70">
-      {gettext("Example draft. Yours depends on the client and the request.")}
-    </p>
+      <figcaption class="mt-3 text-xs text-parchment-dim/70">
+        {gettext("Example draft. Yours depends on the client and the request.")}
+      </figcaption>
+    </figure>
     """
   end
 
@@ -1168,7 +1171,9 @@ defmodule MehungryWeb.LandingLive do
           </p>
         </div>
 
-        <div class="grid grid-cols-1 items-start gap-6 md:grid-cols-3">
+        <%!-- Cheapest to dearest in the markup and on desktop; on phones Pro, the
+             plan this page is about, is shown first. --%>
+        <div class="grid grid-cols-1 items-stretch gap-6 md:grid-cols-3">
           <.plan_card
             delay={0}
             name={gettext("Free")}
@@ -1200,6 +1205,7 @@ defmodule MehungryWeb.LandingLive do
             price={@pro_price}
             note={pro_note(@pro_trial_days, @pro_yearly_price)}
             featured
+            class="order-first md:order-none"
             features={[
               gettext("Everything in M3Hungry Plus"),
               gettext("Public profile and directory listing"),
@@ -1234,12 +1240,14 @@ defmodule MehungryWeb.LandingLive do
   attr :cta_label, :string, required: true
   attr :cta_href, :string, required: true
   attr :featured, :boolean, default: false
+  attr :class, :string, default: nil
 
   defp plan_card(assigns) do
     ~H"""
     <div
       class={[
-        "rounded-[1.75rem] p-6 sm:p-7",
+        "flex h-full flex-col rounded-[1.75rem] p-6 sm:p-7",
+        @class,
         if(@featured,
           do: "border-2 border-paprika bg-ink-panel shadow-xl shadow-black/30",
           else: "border border-ink-panel2 bg-ink-panel/50"
@@ -1259,7 +1267,7 @@ defmodule MehungryWeb.LandingLive do
         <span class="text-sm text-parchment-dim">{gettext("/month")}</span>
       </div>
       <p class="mt-1 text-xs text-parchment-dim">{@note}</p>
-      <ul class="my-6 space-y-2.5 text-sm">
+      <ul class="my-6 flex-1 space-y-2.5 text-sm">
         <li :for={feature <- @features} class="flex items-start gap-2 text-parchment">
           <.check_icon class="mt-0.5 h-3.5 w-3.5 shrink-0 text-basil-soft" />
           {feature}
@@ -1335,6 +1343,10 @@ defmodule MehungryWeb.LandingLive do
           {gettext("Where does the nutrition data come from?"),
            gettext(
              "From USDA FoodData Central. Recipe nutrition is calculated from each ingredient's USDA values, not estimated by AI."
+           )},
+          {gettext("Who owns my clients and their records?"),
+           gettext(
+             "You do. Your client list and their files belong to you: we don't market to your clients or hand them to anyone else. There is no contract either — cancel Pro whenever you like."
            )},
           {gettext("What does it cost to start?"),
            gettext("No up-front licence. %{terms}",
@@ -1567,6 +1579,12 @@ defmodule MehungryWeb.LandingLive do
     do: "/#{lang}/nutritionists/#{slug}"
 
   defp profile_href(_, lang), do: "/#{lang}/nutritionists"
+
+  # The link only promises "a live profile" when it really opens one.
+  defp profile_link_label(%{slug: slug}) when is_binary(slug) and slug != "",
+    do: gettext("See a live profile")
+
+  defp profile_link_label(_), do: gettext("Browse nutritionist profiles")
 
   defp profile_display_name(%{display_name: name}) when is_binary(name) and name != "",
     do: name

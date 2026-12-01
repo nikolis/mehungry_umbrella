@@ -10453,3 +10453,15 @@ msgid "Approved — 1 meal added to the client's calendar."
 msgid_plural "Approved — %{count} meals added to the client's calendar."
 msgstr[0] "Εγκρίθηκε — 1 γεύμα προστέθηκε στο ημερολόγιο του πελάτη."
 msgstr[1] "Εγκρίθηκε — %{count} γεύματα προστέθηκαν στο ημερολόγιο του πελάτη."
+
+#, elixir-autogen, elixir-format
+msgid "Who owns my clients and their records?"
+msgstr "Σε ποιον ανήκουν οι πελάτες μου και οι φάκελοί τους;"
+
+#, elixir-autogen, elixir-format
+msgid "You do. Your client list and their files belong to you: we don't market to your clients or hand them to anyone else. There is no contract either — cancel Pro whenever you like."
+msgstr "Σε εσάς. Η λίστα των πελατών σας και οι φάκελοί τους είναι δικά σας: δεν προωθούμε τίποτα στους πελάτες σας και δεν τους παραχωρούμε σε κανέναν άλλον. Δεν υπάρχει ούτε συμβόλαιο — ακυρώνετε το Pro όποτε θέλετε."
+
+#, elixir-autogen, elixir-format
+msgid "Browse nutritionist profiles"
+msgstr "Δείτε προφίλ διατροφολόγων"

@@ -69,6 +69,20 @@ Hooks.LandingScroll = {
     }
     root.addEventListener("focusin", this.onFocusIn)
 
+    // Phone/tablet menu (<details>): Escape or a tap outside closes it.
+    const menu = root.querySelector("#landing-menu")
+    this.onMenuKey = (event) => {
+      if (event.key !== "Escape" || !menu || !menu.open) return
+      menu.open = false
+      const summary = menu.querySelector("summary")
+      if (summary) summary.focus()
+    }
+    this.onMenuOutside = (event) => {
+      if (menu && menu.open && !menu.contains(event.target)) menu.open = false
+    }
+    document.addEventListener("keydown", this.onMenuKey)
+    document.addEventListener("click", this.onMenuOutside)
+
     this.tracks = Array.from(root.querySelectorAll("[data-track]")).map((el) => ({
       el,
       mode: el.dataset.track,
@@ -120,6 +134,8 @@ Hooks.LandingScroll = {
     window.removeEventListener("scroll", this.onScroll)
     window.removeEventListener("resize", this.onScroll)
     this.el.removeEventListener("focusin", this.onFocusIn)
+    document.removeEventListener("keydown", this.onMenuKey)
+    document.removeEventListener("click", this.onMenuOutside)
     if (this.frame) cancelAnimationFrame(this.frame)
     if (this.io) this.io.disconnect()
   }

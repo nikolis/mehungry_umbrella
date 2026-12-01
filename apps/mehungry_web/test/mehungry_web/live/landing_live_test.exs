@@ -121,7 +121,8 @@ defmodule MehungryWeb.LandingLiveTest do
       {:ok, _lv, html} = live(conn, "/welcome")
 
       assert html =~ "papers cited"
-      assert html =~ "conditions covered"
+      # One condition is too few to advertise; the count shows from ten up.
+      refute html =~ "conditions covered"
       assert Mehungry.FactMining.count_publications_with_condition_facts() == 2
       assert Mehungry.FactMining.count_conditions_with_mined_facts() == 1
     end
@@ -186,6 +187,17 @@ defmodule MehungryWeb.LandingLiveTest do
       assert html =~ "/users/language/en?return_to="
       # The footer wordmark overrides its dark default fill on the ink background.
       assert has_element?(lv, ~s(#footer-logo-wrap[style*="--logo-text-color"]))
+    end
+
+    test "says who owns the clients, and only promises a live profile when there is one", %{
+      conn: conn
+    } do
+      {:ok, _lv, html} = live(conn, "/welcome")
+
+      assert html =~ "Who owns my clients and their records?"
+      # No public nutritionist in the test DB, so the link goes to the directory.
+      assert html =~ "Browse nutritionist profiles"
+      refute html =~ "See a live profile"
     end
 
     test "practice buttons carry the Pro intent; the Free card does not", %{conn: conn} do
