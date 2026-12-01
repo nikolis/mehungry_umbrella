@@ -356,8 +356,7 @@ defmodule MehungryWeb.ProfessionalLive.UsdaSchema do
 
     case Food.update_foundemental_species(species, attrs) do
       {:ok, updated} ->
-        {:noreply,
-         socket |> reload_species() |> put_flash(:info, "Updated “#{updated.name}”")}
+        {:noreply, socket |> reload_species() |> put_flash(:info, "Updated “#{updated.name}”")}
 
       {:error, _changeset} ->
         {:noreply, put_flash(socket, :error, "Could not update species details")}
@@ -415,6 +414,7 @@ defmodule MehungryWeb.ProfessionalLive.UsdaSchema do
     |> assign(:universe, %{})
     |> assign(:species, [])
     |> assign(:species_with_foods, [])
+    |> assign(:no_plain_default, [])
   end
 
   # Cheap: re-reads the curation tables and drops already-assigned ingredients
@@ -545,6 +545,9 @@ defmodule MehungryWeb.ProfessionalLive.UsdaSchema do
     socket
     |> assign(:species, Food.list_foundemental_species())
     |> assign(:species_with_foods, Food.list_foundemental_species_with_foods())
+    # Public species whose /foods page leads with a processed/cooked food because
+    # no plain one is curated — re-read after every assignment so a fix drops off.
+    |> assign(:no_plain_default, Food.species_without_plain_default())
   end
 
   # Wire a freshly created species to its pending batch — either curate the batch

@@ -57,6 +57,32 @@ defmodule MehungryWeb.SpeciesDetailAnswerTest do
     assert html =~ "41 kcal, 0.9 g πρωτεΐνη, 9.6 g υδατάνθρακες και 0.2 g λιπαρά"
   end
 
+  test "a species with only a processed food never advertises its kcal under the bare name",
+       %{conn: conn} do
+    uniq = System.unique_integer([:positive])
+    name = "Nutsp#{uniq}"
+    {:ok, species} = Food.FoundementalFoods.create_species(%{name: name})
+    milk = link(species, "Nutsp#{uniq} milk, unsweetened, plain, refrigerated", 19, 0.7)
+
+    html = conn |> get(~p"/en/foods/#{String.downcase(name)}") |> html_response(200)
+
+    assert html =~ "<title>#{name} (milk) Calories per 100g (19 kcal) &amp; Macros"
+    refute html =~ "<title>#{name} Calories per 100g"
+    assert html =~ ~s|content="#{name} (milk) per 100 g: 19 kcal|
+    assert html =~ ~s(id="species-form-note")
+    assert html =~ "These figures are for #{milk.name}."
+
+    assert [%{species: %{id: id}, default: %{id: default_id}, form: :processed}] =
+             Enum.filter(Food.species_without_plain_default(), &(&1.species.id == species.id))
+
+    assert {id, default_id} == {species.id, milk.id}
+  end
+
+  test "no form note when the default is the plain food", %{conn: conn, slug: slug} do
+    html = conn |> get(~p"/en/foods/#{slug}") |> html_response(200)
+    refute html =~ ~s(id="species-form-note")
+  end
+
   defp link(species, name, kcal, protein) do
     ingredient = Mehungry.FoodFixtures.ingredient_fixture(%{name: name})
 

@@ -675,8 +675,9 @@ counts `0` until the admin "Mine all species" sweep has run for the species.
 block when the species↔compound graph was retired.)*
 
 `ingredients` are the USDA foods curated onto the species — the default first, the rest
-name-sorted; exactly one carries `default: true` (the plain raw food: processed forms such as
-juice/paste/milk/flour/canned/frozen/dried/"with salt" rank last, cooked forms behind
+name-sorted; exactly one carries `default: true` (the plain raw food: derived products such as
+juice/oil/paste/milk/flour rank last, preserved forms — canned/frozen/dried/"with salt" —
+just ahead of them, added sugar behind unsweetened, cooked forms behind
 uncooked ones, `raw` first, Foundation class breaks
 ties — `SpeciesNutritionSummary.default_ingredient/1`, shared with the web page) — the one
 `…/nutrition` serves when no `ingredient_id` is given. Empty when none are curated.
@@ -712,7 +713,7 @@ Per-**100 g** nutrition of one of the species' `ingredients` — the default one
 ingredients, or `ingredient_id` is not one of them.
 ```json
 { "data": {
-  "ingredient": { "id": 412, "name": "Spinach, raw" },
+  "ingredient": { "id": 412, "name": "Spinach, raw", "form": "plain" },
   "top": [ {"key":"calories","label":"Calories","amount":23.0,"unit":"kcal"},
            {"key":"protein","label":"Protein","amount":2.9,"unit":"g"},
            {"key":"fat","label":"Fat","amount":0.4,"unit":"g"},
@@ -725,6 +726,11 @@ ingredients, or `ingredient_id` is not one of them.
                "Per 100 g, Spinach also provides 2.7 mg iron, 99.0 mg calcium and 558.0 mg potassium." ]
 } }
 ```
+- `ingredient.form` — `"plain" | "cooked" | "processed"`
+  (`SpeciesNutritionSummary.ingredient_form/1`). A species with no plain food curated serves
+  a cooked or processed **default** (almond → almond milk); when `form` is not `"plain"`,
+  label the numbers with `ingredient.name` and never present them as the species' own
+  ("almond: 19 kcal"). The web page does the same in its title and a note.
 - `top` — the headline macro cards, in display order; an entry is **absent** when the
   ingredient has no such nutrient (so `[]` for an ingredient without nutrient data). `key`
   is stable (`calories | protein | fat | carbs | fiber`), `label` is localized, `amount` is

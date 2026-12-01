@@ -59,6 +59,16 @@ tolerant lookup above now mostly serves the redirect's destination and the API.
   `SpeciesCompoundRelationship` species↔compound graph was dropped 2026-11-12.)*
 - Enrichment facts attach to species via `SpeciesFact` (below)
 
+**Curation rule: every public species needs one plain (raw, unprocessed) USDA food.** The
+`/foods/:slug` page and `/api/v1/species/:slug/nutrition` lead with
+`SpeciesNutritionSummary.default_ingredient/1`; when no plain food is curated that default is
+a juice / canned / cooked entry and its numbers are not the food's own (almond had only
+almond milk: 19 kcal instead of ~579). The page then publishes them under a form-qualified
+name ("almond (milk)", `headline_name/2`) with a note, and
+`Food.species_without_plain_default/0` lists the affected species — shown as
+"Species without a plain food" at the top of `/professional/usda-schema`, where the fix is to
+assign the plain food. A few are legitimately processed-only (capers, cocoa powder).
+
 ### SpeciesFact
 
 Provenance-cited "Origins & cultivation" enrichment surfaced on `/foods/:slug`.

@@ -52,9 +52,18 @@ defmodule Mehungry.Food.SpeciesNutritionSummary do
 
   # Processed forms a "<food> calories 100g" searcher does NOT mean. Matched as
   # whole words so "oil" never hits "boiled" and "meal" never hits "oatmeal".
-  @processed_forms ~w(juice juices flour canned frozen dried dehydrated powder powdered
-                      oil sauce pickled fried meal chips concentrate syrup paste puree
-                      milk beverage beverages butter)
+  #
+  # Two tiers. A *derived product* is a different food made from this one (the
+  # juice, the oil, the plant milk) — furthest from what the searcher means. A
+  # *preserved* form is still the whole food (canned, frozen, dried), so when a
+  # species has no plain entry the preserved one is the better stand-in ("Cod,
+  # canned" over "Fish oil, cod liver").
+  @derived_forms ~w(juice juices flour powder powdered oil sauce meal chips concentrate
+                    paste puree milk beverage beverages butter)
+  @preserved_forms ~w(canned frozen dried dehydrated pickled fried)
+
+  # Added sugar: "canned, heavy syrup" loses to "frozen, unsweetened".
+  @sweetened_forms ~w(syrup sweetened)
 
   # Cooked forms: still the food, but not the per-100g default a searcher means
   # ("tomato calories" is raw tomato). Penalized less than a processed product,
@@ -71,14 +80,17 @@ defmodule Mehungry.Food.SpeciesNutritionSummary do
   The ingredient shown first — the plain food people search for ("carrot
   calories 100g" means raw carrot, not "Carrots, frozen, unprepared").
 
-  Ranked, lowest wins: a processed form (juice, paste, milk, flour, canned,
-  frozen, dried, "with salt", …) is pushed to the back, a separated part (egg
-  yolk) behind the whole food, a cooked form (boiled, roasted, …) behind the
-  uncooked one; `raw`/`uncooked` and `whole` are preferred, and
-  USDA's generic averaged entry ("…, year round average") above a named cultivar; a USDA
-  Foundation-class food (most complete nutrient data) breaks near-ties; then the
-  plainest name (fewest comma qualifiers), then alphabetical. Falls back to a
-  processed form only when that's all the species has. `nil` for an empty list.
+  Ranked, lowest wins: a derived product (juice, oil, paste, milk, flour, …) is
+  pushed furthest back, a preserved form (canned, frozen, dried, "with salt", …)
+  behind every unprocessed one, added sugar (syrup, sweetened) behind
+  unsweetened, a separated part (egg yolk) behind the whole food, a cooked form
+  (boiled, roasted, …) behind the uncooked one; `raw`/`uncooked` and `whole` are
+  preferred, and USDA's generic averaged entry ("…, year round average") above a
+  named cultivar; a USDA Foundation-class food (most complete nutrient data)
+  breaks near-ties; then the plainest name (fewest comma qualifiers), then
+  alphabetical. Falls back to a processed form only when that's all the species
+  has — `ingredient_form/1` tells the caller when that happened. `nil` for an
+  empty list.
   """
   def default_ingredient([]), do: nil
 
@@ -87,25 +99,92 @@ defmodule Mehungry.Food.SpeciesNutritionSummary do
   end
 
   defp default_rank(ingredient) do
-    name = ingredient |> Map.get(:name) |> Kernel.||("") |> String.downcase()
-    words = String.split(name, ~r/[^\p{L}]+/u, trim: true)
+    {name, words} = name_words(ingredient)
+    {derived, preserved, sweetened, cooked} = form_words(name, words)
 
-    processed? =
-      Enum.any?(words, &(&1 in @processed_forms)) or String.contains?(name, "with salt")
-
-    cooked? = Enum.any?(words, &(&1 in @cooked_forms))
-    part? = Enum.any?(words, &(&1 in @part_forms))
+    processing =
+      cond do
+        derived != [] -> 150
+        preserved != [] -> 100
+        true -> 0
+      end
 
     score =
-      if(processed?, do: 100, else: 0) +
-        if(part?, do: 30, else: 0) +
-        if(cooked?, do: 20, else: 0) +
+      processing +
+        if(sweetened != [], do: 15, else: 0) +
+        if(Enum.any?(words, &(&1 in @part_forms)), do: 30, else: 0) +
+        if(cooked != [], do: 20, else: 0) +
+        if("unsweetened" in words or "unprepared" in words, do: -5, else: 0) +
         if("raw" in words or "uncooked" in words, do: -10, else: 0) +
         if("whole" in words, do: -5, else: 0) +
         if("average" in words, do: -5, else: 0) +
         if(Map.get(ingredient, :food_class) == "Foundation", do: -3, else: 0)
 
     {score, length(String.split(name, ",")), name}
+  end
+
+  @doc """
+  What form of the food an ingredient is, by the same word lists the default
+  ranking uses: `:processed` (a derived product, a preserved form or one with
+  added sugar/salt), `:cooked`, or `:plain`. `nil` ingredient → `:plain`.
+  """
+  def ingredient_form(nil), do: :plain
+
+  def ingredient_form(ingredient) do
+    {name, words} = name_words(ingredient)
+
+    case form_words(name, words) do
+      {[], [], [], []} -> :plain
+      {[], [], [], _cooked} -> :cooked
+      _ -> :processed
+    end
+  end
+
+  @doc """
+  The name a headline number may be published under. A plain food speaks for its
+  species ("Carrot"); anything else must say what it is, or almond milk's 19 kcal
+  gets advertised as "almond". So a processed/cooked ingredient yields the species
+  name qualified by its form word — "almond (milk)", "Collards (cooked)",
+  "Boysenberries (frozen)".
+  """
+  def headline_name(species_name, ingredient) do
+    case form_word(ingredient) do
+      nil -> species_name
+      word -> "#{species_name} (#{word})"
+    end
+  end
+
+  # The one word that best says what the ingredient is, most distant form first.
+  defp form_word(nil), do: nil
+
+  defp form_word(ingredient) do
+    {name, words} = name_words(ingredient)
+    {derived, preserved, sweetened, cooked} = form_words(name, words)
+    List.first(derived ++ preserved ++ sweetened ++ cooked)
+  end
+
+  defp name_words(ingredient) do
+    name = ingredient |> Map.get(:name) |> Kernel.||("") |> String.downcase()
+    {name, String.split(name, ~r/[^\p{L}]+/u, trim: true)}
+  end
+
+  # The form words found in a name, per tier, in name order. An alcoholic drink
+  # is filed by USDA under "Alcoholic beverages, …" — that is its category, not a
+  # processed form of something else, so `beverage(s)` does not count there.
+  defp form_words(name, words) do
+    alcoholic? = "alcoholic" in words
+
+    derived =
+      Enum.filter(words, fn w ->
+        w in @derived_forms and not (alcoholic? and w in ~w(beverage beverages))
+      end)
+
+    preserved =
+      Enum.filter(words, &(&1 in @preserved_forms)) ++
+        if(String.contains?(name, "with salt"), do: ["salted"], else: [])
+
+    {derived, preserved, Enum.filter(words, &(&1 in @sweetened_forms)),
+     Enum.filter(words, &(&1 in @cooked_forms))}
   end
 
   # ── Headline macros ───────────────────────────────────────────────────────

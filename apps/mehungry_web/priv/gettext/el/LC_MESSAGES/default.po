@@ -11117,3 +11117,8 @@ msgstr "ψευδάργυρο"
 #, elixir-autogen, elixir-format
 msgid "What to browse"
 msgstr "Τι θα περιηγηθείς"
+
+#: lib/mehungry_web/live/species_detail_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "These figures are for %{food}. We don't have the plain, uncooked food in our data yet."
+msgstr "Οι τιμές αφορούν το τρόφιμο: %{food}. Δεν έχουμε ακόμη στα δεδομένα μας το σκέτο, ωμό τρόφιμο."

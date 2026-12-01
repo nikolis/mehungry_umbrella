@@ -101,7 +101,11 @@ defmodule MehungryWeb.Api.V1.FoodJSON do
 
     %{
       data: %{
-        ingredient: %{id: ingredient.id, name: ingredient.name},
+        ingredient: %{
+          id: ingredient.id,
+          name: ingredient.name,
+          form: ingredient |> SpeciesNutritionSummary.ingredient_form() |> Atom.to_string()
+        },
         top:
           ingredient.ingredient_nutrients
           |> SpeciesNutritionSummary.top_nutrients()

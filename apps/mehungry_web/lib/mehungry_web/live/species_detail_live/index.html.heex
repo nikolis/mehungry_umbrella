@@ -50,6 +50,13 @@
         <%= if answer = answer_sentence(@selected_ingredient, @top_nutrients) do %>
           <p id="species-answer" class="mt-3 text-parchment leading-relaxed">{answer}</p>
         <% end %>
+        <p
+          :if={note = default_form_note(@ingredients, @selected_ingredient)}
+          id="species-form-note"
+          class="mt-1 text-sm text-parchment-dim"
+        >
+          {note}
+        </p>
 
         <%!-- The thesis: this isn't a USDA mirror — every claim is PubMed-cited and
              verdict-checked. Lead with it; it's what no other nutrition DB has. --%>

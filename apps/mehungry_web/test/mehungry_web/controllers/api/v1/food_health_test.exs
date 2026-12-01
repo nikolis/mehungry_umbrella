@@ -319,14 +319,18 @@ defmodule MehungryWeb.Api.V1.FoodHealthTest do
       conn1 = get(conn, ~p"/api/v1/species/#{slug}/nutrition")
       assert %{"data" => data} = json_response(conn1, 200)
       # The default is the plain raw food (SpeciesNutritionSummary.default_ingredient/1).
-      assert data["ingredient"] == %{"id" => raw.id, "name" => raw.name}
+      assert data["ingredient"] == %{"id" => raw.id, "name" => raw.name, "form" => "plain"}
       assert is_list(data["top"])
       assert is_map(data["nutrients"])
       assert is_list(data["summary"])
 
       conn2 = get(conn, ~p"/api/v1/species/#{slug}/nutrition?ingredient_id=#{cooked.id}")
-      assert %{"data" => %{"ingredient" => %{"id" => id}}} = json_response(conn2, 200)
+
+      assert %{"data" => %{"ingredient" => %{"id" => id, "form" => form}}} =
+               json_response(conn2, 200)
+
       assert id == cooked.id
+      assert form == "cooked"
     end
 
     test "GET /api/v1/species/:slug/nutrition 404s for a foreign ingredient or none",

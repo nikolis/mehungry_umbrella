@@ -135,6 +135,65 @@ defmodule Mehungry.Food.SpeciesNutritionSummaryTest do
     test "nil for an empty list" do
       assert Summary.default_ingredient([]) == nil
     end
+
+    test "with no plain entry, frozen unsweetened beats canned in heavy syrup" do
+      canned = ing(1, "Boysenberries, canned, heavy syrup")
+      frozen = ing(2, "Boysenberries, frozen, unsweetened")
+
+      assert Summary.default_ingredient([canned, frozen]) == frozen
+    end
+
+    test "a preserved whole food beats a derived product" do
+      oil = ing(1, "Fish oil, cod liver")
+      canned = ing(2, "Fish, cod, Atlantic, canned, solids and liquid")
+
+      assert Summary.default_ingredient([oil, canned]) == canned
+    end
+
+    test "an alcoholic drink is not a 'processed' beverage of something else" do
+      cocktail = ing(1, "Cranberry juice cocktail, bottled")
+      drink = ing(2, "Alcoholic beverage, distilled, all (gin, rum, vodka, whiskey) 80 proof")
+
+      assert Summary.default_ingredient([cocktail, drink]) == drink
+    end
+  end
+
+  describe "ingredient_form/1" do
+    test "classifies plain, cooked and processed names" do
+      assert Summary.ingredient_form(%{name: "Collards, raw"}) == :plain
+      assert Summary.ingredient_form(%{name: "Nuts, almonds"}) == :plain
+      assert Summary.ingredient_form(%{name: "Alcoholic beverages, wine, rose"}) == :plain
+      assert Summary.ingredient_form(%{name: "Dove, cooked (includes squab)"}) == :cooked
+
+      assert Summary.ingredient_form(%{name: "Almond milk, unsweetened, plain, refrigerated"}) ==
+               :processed
+
+      assert Summary.ingredient_form(%{name: "Collards, cooked, boiled, drained, with salt"}) ==
+               :processed
+
+      assert Summary.ingredient_form(%{name: "Boysenberries, canned, heavy syrup"}) == :processed
+      assert Summary.ingredient_form(nil) == :plain
+    end
+  end
+
+  describe "headline_name/2" do
+    test "a plain food speaks for its species" do
+      assert Summary.headline_name("Collards", %{name: "Collards, raw"}) == "Collards"
+      assert Summary.headline_name("Collards", nil) == "Collards"
+    end
+
+    test "a processed or cooked food is named by its form (prod: almond milk kcal as 'almond')" do
+      milk = %{name: "Almond milk, unsweetened, plain, refrigerated"}
+      assert Summary.headline_name("almond", milk) == "almond (milk)"
+      assert Summary.headline_name("Cherry", %{name: "Cherry juice, tart"}) == "Cherry (juice)"
+
+      assert Summary.headline_name("Escarole", %{
+               name: "Escarole, cooked, boiled, drained, no salt added"
+             }) == "Escarole (cooked)"
+
+      assert Summary.headline_name("Boysenberries", %{name: "Boysenberries, frozen, unsweetened"}) ==
+               "Boysenberries (frozen)"
+    end
   end
 
   test "species_ingredients/1 leads with the default, rest name-sorted" do

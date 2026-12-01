@@ -368,6 +368,36 @@ defmodule Mehungry.Food.FoundementalFoods do
     )
   end
 
+  @doc """
+  The curation gap behind "almond shows almond-milk calories": public species
+  that have foods curated but **no plain one**, so their page leads with a
+  processed or cooked entry. Returns `[%{species:, default:, form:}]`, name-ordered —
+  `default` is the ingredient the page shows (`SpeciesNutritionSummary.default_ingredient/1`),
+  `form` its `:processed | :cooked`. Fix by curating the plain USDA food onto the
+  species. Some entries are legitimate (capers only come canned).
+  """
+  def species_without_plain_default do
+    alias Mehungry.Food.SpeciesNutritionSummary
+
+    from(s in FoundementalFoodSpecies,
+      where: s.private == false,
+      order_by: [asc: s.name, asc: s.variety],
+      preload: [foundemental_foods: :ingredient]
+    )
+    |> Repo.all()
+    |> Enum.flat_map(fn species ->
+      default =
+        species
+        |> SpeciesNutritionSummary.species_ingredients()
+        |> SpeciesNutritionSummary.default_ingredient()
+
+      case SpeciesNutritionSummary.ingredient_form(default) do
+        :plain -> []
+        form -> [%{species: species, default: default, form: form}]
+      end
+    end)
+  end
+
   def get_species!(id), do: Repo.get!(FoundementalFoodSpecies, id)
 
   @doc "Fetch a species by id, or `nil` when absent (non-raising `get_species!/1`)."

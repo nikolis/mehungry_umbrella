@@ -568,6 +568,8 @@ defmodule Mehungry.Food do
   defdelegate search_species(term, limit \\ 20), to: FoundementalFoods
   defdelegate search_public_species(term, limit \\ 20), to: FoundementalFoods
 
+  defdelegate species_without_plain_default(), to: FoundementalFoods
+
   defdelegate list_foundemental_species_with_foods(),
     to: FoundementalFoods,
     as: :list_species_with_foods

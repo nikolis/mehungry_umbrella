@@ -63,8 +63,14 @@ defmodule MehungryWeb.SpeciesDetailLive.Index do
         # Title + description lead with the query intent the GSC data shows
         # (calories / protein / fat "per 100g") and the description carries the
         # real macro numbers — numbers in the snippet lift CTR on nutrient queries.
-        page_title = seo_title(display_name, socket.assigns.top_nutrients)
-        page_description = seo_description(display_name, socket.assigns.top_nutrients)
+        #
+        # The numbers are the default food's, so they are published under a name
+        # that says what that food is: the species name for a plain food, the
+        # species name + its form ("almond (milk)") when the species has no plain
+        # food curated — never almond milk's kcal as "almond".
+        headline_name = SpeciesNutritionSummary.headline_name(display_name, selected)
+        page_title = seo_title(headline_name, socket.assigns.top_nutrients)
+        page_description = seo_description(headline_name, socket.assigns.top_nutrients)
 
         socket =
           socket
@@ -144,6 +150,28 @@ defmodule MehungryWeb.SpeciesDetailLive.Index do
         )
     end
   end
+
+  @doc """
+  The honesty note under the answer sentence when the species has no plain food
+  curated (only a juice / canned / cooked entry): says which food the figures on
+  screen belong to. `ingredients` is the picker list, default first — a plain
+  food always ranks first, so a non-plain head means there is none. `nil`
+  otherwise.
+  """
+  def default_form_note([default | _], %{name: name}) do
+    case SpeciesNutritionSummary.ingredient_form(default) do
+      :plain ->
+        nil
+
+      _ ->
+        gettext(
+          "These figures are for %{food}. We don't have the plain, uncooked food in our data yet.",
+          food: name
+        )
+    end
+  end
+
+  def default_form_note(_ingredients, _selected), do: nil
 
   defp join_with_and([one]), do: one
 
