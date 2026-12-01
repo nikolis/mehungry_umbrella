@@ -15,7 +15,7 @@ defmodule MehungryWeb.ProfessionalLive.UsersTest do
     %{conn: conn, user: user}
   end
 
-  test "admin grants Mehungry Plus to a user", %{conn: conn, user: user} do
+  test "admin grants M3Hungry Plus to a user", %{conn: conn, user: user} do
     {:ok, view, _html} = live(conn, "/professional/users")
 
     html =
@@ -23,7 +23,7 @@ defmodule MehungryWeb.ProfessionalLive.UsersTest do
       |> element(~s{button[phx-click="grant_plus"][phx-value-id="#{user.id}"]})
       |> render_click()
 
-    assert html =~ "Mehungry Plus tier granted."
+    assert html =~ "M3Hungry Plus tier granted."
     sub = Subscriptions.get_subscription(user.id)
     assert sub.tier == "m3hungry_plus"
     assert sub.status == "active"

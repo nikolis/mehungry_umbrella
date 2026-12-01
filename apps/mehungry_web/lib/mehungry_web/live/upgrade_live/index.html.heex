@@ -20,7 +20,7 @@
             <% "pro" -> %>
               Welcome aboard! Your Pro nutritionist tools are now unlocked.
             <% "m3hungry_plus" -> %>
-              Welcome to Mehungry Plus! Your AI features are unlocked.
+              Welcome to M3Hungry Plus! Your AI features are unlocked.
             <% _ -> %>
               Your subscription is active! Your AI features are unlocked.
           <% end %>
@@ -33,197 +33,75 @@
       </div>
     <% end %>
 
-    <h1 class="text-3xl font-display font-medium text-parchment text-center mb-2">
-      Unlock AI Features
-    </h1>
-    <p class="text-parchment-dim text-center mb-8">
-      Generate recipes and meal plans with AI — or go
-      <span class="text-parchment font-medium">Pro</span>
-      to run your whole nutrition practice: a discoverable profile, clients, appointments, and payouts.
-    </p>
-
-    <%= if @subscription.tier == "free" do %>
-      <div class="bg-ink-panel border border-ink-panel2 rounded-xl p-4 mb-8">
-        <h3 class="text-parchment font-semibold text-sm mb-3">Your usage this month</h3>
-        <div class="grid grid-cols-2 gap-4">
-          <div>
-            <div class="text-2xl">
-              <span class="font-bold text-basil [font-variant-numeric:tabular-nums]">{@recipe_used}</span>
-              <span class="text-parchment-dim text-base font-normal">/ {@recipe_limit}</span>
-            </div>
-            <div class="text-parchment-dim text-xs mt-0.5">AI recipe generations</div>
-          </div>
-          <div>
-            <div class="text-2xl">
-              <span class="font-bold text-basil [font-variant-numeric:tabular-nums]">{@plan_used}</span>
-              <span class="text-parchment-dim text-base font-normal">/ {@plan_limit}</span>
-            </div>
-            <div class="text-parchment-dim text-xs mt-0.5">
-              {if @plan_limit > 0,
-                do: "Free AI meal plans (total)",
-                else: "AI meal plans — confirm your email for 2 free"}
-            </div>
-          </div>
-        </div>
-      </div>
-    <% end %>
-
-    <div class="grid md:grid-cols-2 gap-6 mb-8">
-      <div class="bg-ink-panel border border-ink-panel2 rounded-2xl p-6">
-        <div class="flex items-center justify-between mb-4">
-          <h2 class="text-parchment font-bold text-lg">Free</h2>
-          <%= if @subscription.tier == "free" do %>
-            <span class="px-2.5 py-0.5 rounded-full bg-ink-panel2 text-parchment-dim text-xs font-medium">
-              Current plan
-            </span>
-          <% end %>
-        </div>
-        <div class="text-3xl font-bold text-basil [font-variant-numeric:tabular-nums] mb-1">
-          €0<span class="text-parchment-dim text-base font-normal">/mo</span>
-        </div>
-        <p class="text-parchment-dim text-sm mb-6">Try out AI features</p>
-        <ul class="space-y-2.5 text-sm">
-          <.feature_row text="All social features" included={true} />
-          <.feature_row text="Unlimited manual recipe creation" included={true} />
-          <.feature_row text="Calendar & nutrition tracking" included={true} />
-          <.feature_row text="3 AI recipe generations / month" included={true} />
-          <.feature_row text="2 free AI meal plans (confirmed email)" included={true} />
-        </ul>
-      </div>
-
-      <div class="bg-ink-panel border border-ink-panel2 rounded-2xl p-6 relative">
-        <div class="absolute -top-3 left-1/2 -translate-x-1/2">
-          <span class="px-3 py-1 rounded-full bg-paprika text-ink text-xs font-semibold">
-            Most popular
-          </span>
-        </div>
-        <div class="flex items-center justify-between mb-4">
-          <h2 class="text-parchment font-bold text-lg">Mehungry Plus</h2>
-          <%= if @subscription.tier == "m3hungry_plus" do %>
-            <span class="px-2.5 py-0.5 rounded-full bg-ink-panel2 text-parchment-dim text-xs font-medium">
-              Current plan
-            </span>
-          <% end %>
-        </div>
-        <div class="text-3xl font-bold text-basil [font-variant-numeric:tabular-nums] mb-1">
-          {MehungryWeb.UpgradeLive.Index.monthly_price()}<span class="text-parchment-dim text-base font-normal">/mo</span>
-        </div>
-        <p class="text-parchment-dim text-sm mb-6">
-          or {MehungryWeb.UpgradeLive.Index.yearly_price()}/year
-          <span class="text-green-400 text-xs ml-1">save 17%</span>
-        </p>
-        <ul class="space-y-2.5 text-sm mb-6">
-          <.feature_row text="Everything in Free" included={true} />
-          <.feature_row text="15 AI recipe generations / month" included={true} />
-          <.feature_row text="4 AI meal plans / month" included={true} />
-          <.feature_row text="Priority support" included={true} />
-        </ul>
-
-        <%= cond do %>
-          <% @subscription.tier == "m3hungry_plus" -> %>
-            <button
-              phx-click="manage_subscription"
-              class="w-full py-2.5 rounded-xl border border-ink-panel2 text-parchment hover:border-parchment-dim text-sm font-medium transition-colors"
-            >
-              Manage subscription
-            </button>
-          <% @subscription.tier == "pro" -> %>
-            <p class="text-parchment-dim text-sm text-center py-2.5">
-              Included in your Pro plan
-            </p>
-          <% true -> %>
-            <div class="flex flex-col gap-2">
-              <button
-                phx-click="subscribe"
-                phx-value-interval="monthly"
-                class="w-full py-2.5 rounded-xl bg-paprika hover:bg-paprika-soft text-ink text-sm font-bold transition-colors"
-              >
-                Subscribe monthly — {MehungryWeb.UpgradeLive.Index.monthly_price()}/mo
-              </button>
-              <button
-                phx-click="subscribe"
-                phx-value-interval="yearly"
-                class="w-full py-2.5 rounded-xl border border-ink-panel2 text-parchment hover:border-parchment-dim text-sm font-medium transition-colors"
-              >
-                Subscribe yearly — {MehungryWeb.UpgradeLive.Index.yearly_price()}/yr
-              </button>
-            </div>
+    <%= if @lead == :pro do %>
+      <h1 class="text-3xl font-display font-medium text-parchment text-center mb-2">
+        <%= if @subscription.tier == "pro" do %>
+          Your Pro plan
+        <% else %>
+          Start your practice
         <% end %>
-      </div>
-    </div>
-
-    <%!-- `#pro`: where a nutritionist who registered from the landing page lands
-         after signing in (UserRegistrationController.remember_plan/2). --%>
-    <div id="pro" class="scroll-mt-24 bg-ink-panel border border-ink-panel2 rounded-2xl p-6 mb-8">
-      <div class="flex items-center justify-between mb-4">
-        <div>
-          <h2 class="text-parchment font-bold text-lg">For Nutritionists</h2>
-          <p class="text-parchment-dim text-sm">Professional tools for client management</p>
-        </div>
-        <%= cond do %>
-          <% @subscription.tier == "pro" -> %>
-            <span class="px-2.5 py-0.5 rounded-full bg-ink-panel2 text-parchment-dim text-xs font-medium">
-              Current plan
-            </span>
-          <% @nutritionist_trial_days > 0 -> %>
-            <span class="px-2.5 py-0.5 rounded-full bg-basil/15 text-basil text-xs font-semibold">
-              First month free
-            </span>
-          <% true -> %>
-        <% end %>
-      </div>
-      <div class="text-3xl font-bold text-basil [font-variant-numeric:tabular-nums] mb-1">
-        {MehungryWeb.UpgradeLive.Index.nutritionist_monthly_price()}<span class="text-parchment-dim text-base font-normal">/mo</span>
-      </div>
-      <p class="text-parchment-dim text-sm mb-6">
-        or {MehungryWeb.UpgradeLive.Index.nutritionist_yearly_price()}/year
+      </h1>
+      <p class="text-parchment-dim text-center mb-8">
+        A public profile clients can find and book from, client records, the literature
+        assistant and AI meal-plan drafts you approve — your whole practice in one place.
       </p>
-      <ul class="space-y-2.5 text-sm mb-6">
-        <.feature_row text="Everything in Mehungry Plus" included={true} />
-        <.feature_row text="30 AI recipe generations / month" included={true} />
-        <.feature_row text="10 AI meal plans / month" included={true} />
-        <.feature_row text="Nutritionist dashboard & client management" included={true} />
-      </ul>
 
-      <%= if @subscription.tier == "pro" do %>
-        <button
-          phx-click="manage_subscription"
-          class="w-full py-2.5 rounded-xl border border-ink-panel2 text-parchment hover:border-parchment-dim text-sm font-medium transition-colors"
-        >
-          Manage subscription
-        </button>
-      <% else %>
-        <div class="flex flex-col gap-2">
-          <button
-            phx-click="subscribe_nutritionist"
-            phx-value-interval="monthly"
-            class="w-full py-2.5 rounded-xl border border-ink-panel2 text-parchment hover:border-parchment-dim text-sm font-medium transition-colors"
-          >
-            <%= if @nutritionist_trial_days > 0 do %>
-              Start free month — then {MehungryWeb.UpgradeLive.Index.nutritionist_monthly_price()}/mo
-            <% else %>
-              Subscribe monthly — {MehungryWeb.UpgradeLive.Index.nutritionist_monthly_price()}/mo
-            <% end %>
-          </button>
-          <button
-            phx-click="subscribe_nutritionist"
-            phx-value-interval="yearly"
-            class="w-full py-2.5 rounded-xl border border-ink-panel2 text-parchment hover:border-parchment-dim text-sm font-medium transition-colors"
-          >
-            <%= if @nutritionist_trial_days > 0 do %>
-              Start free month — then {MehungryWeb.UpgradeLive.Index.nutritionist_yearly_price()}/yr
-            <% else %>
-              Subscribe yearly — {MehungryWeb.UpgradeLive.Index.nutritionist_yearly_price()}/yr
-            <% end %>
-          </button>
-          <%= if @nutritionist_trial_days > 0 do %>
-            <p class="text-parchment-dim text-xs text-center mt-1">
-              No charge for {@nutritionist_trial_days} days. Your card is billed when the free month ends — cancel any time before then and you pay nothing.
-            </p>
-          <% end %>
+      <.pro_card
+        subscription={@subscription}
+        trial_days={@nutritionist_trial_days}
+        limits={@limits}
+        lead={@lead}
+      />
+
+      <h2 class="text-parchment-dim text-sm font-medium text-center mb-6">
+        Not a nutritionist? Plans for your own cooking
+      </h2>
+      <.consumer_cards subscription={@subscription} limits={@limits} lead={@lead} />
+    <% else %>
+      <h1 class="text-3xl font-display font-medium text-parchment text-center mb-2">
+        Unlock AI Features
+      </h1>
+      <p class="text-parchment-dim text-center mb-8">
+        Generate recipes and meal plans with AI — or go
+        <span class="text-parchment font-medium">Pro</span>
+        to run your whole nutrition practice: a public profile, client records, appointments and the literature assistant.
+      </p>
+
+      <%= if @subscription.tier == "free" do %>
+        <div class="bg-ink-panel border border-ink-panel2 rounded-xl p-4 mb-8">
+          <h3 class="text-parchment font-semibold text-sm mb-3">Your usage this month</h3>
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <div class="text-2xl">
+                <span class="font-bold text-basil [font-variant-numeric:tabular-nums]">{@recipe_used}</span>
+                <span class="text-parchment-dim text-base font-normal">/ {@recipe_limit}</span>
+              </div>
+              <div class="text-parchment-dim text-xs mt-0.5">AI recipe generations</div>
+            </div>
+            <div>
+              <div class="text-2xl">
+                <span class="font-bold text-basil [font-variant-numeric:tabular-nums]">{@plan_used}</span>
+                <span class="text-parchment-dim text-base font-normal">/ {@plan_limit}</span>
+              </div>
+              <div class="text-parchment-dim text-xs mt-0.5">
+                {if @plan_limit > 0,
+                  do: "Free AI meal plans (total)",
+                  else: "AI meal plans — confirm your email for 2 free"}
+              </div>
+            </div>
+          </div>
         </div>
       <% end %>
-    </div>
+
+      <.consumer_cards subscription={@subscription} limits={@limits} lead={@lead} />
+
+      <.pro_card
+        subscription={@subscription}
+        trial_days={@nutritionist_trial_days}
+        limits={@limits}
+        lead={@lead}
+      />
+    <% end %>
 
     <p class="text-center text-parchment-dim text-xs">
       Payments are processed securely by Stripe. Cancel anytime.

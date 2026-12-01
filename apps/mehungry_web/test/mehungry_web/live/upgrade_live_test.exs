@@ -8,7 +8,7 @@ defmodule MehungryWeb.UpgradeLiveTest do
 
   setup [:register_and_log_in_user]
 
-  test "pro (nutritionist) users do not see Mehungry Plus subscribe buttons", %{
+  test "pro (nutritionist) users do not see M3Hungry Plus subscribe buttons", %{
     conn: conn,
     user: user
   } do
@@ -24,7 +24,7 @@ defmodule MehungryWeb.UpgradeLiveTest do
     refute html =~ "Subscribe monthly — "
   end
 
-  test "pro users cannot trigger the subscribe event for Mehungry Plus", %{
+  test "pro users cannot trigger the subscribe event for M3Hungry Plus", %{
     conn: conn,
     user: user
   } do
@@ -40,10 +40,10 @@ defmodule MehungryWeb.UpgradeLiveTest do
       index_live
       |> render_hook("subscribe", %{"interval" => "monthly"})
 
-    assert html =~ "Your Pro plan already includes everything in Mehungry Plus."
+    assert html =~ "Your Pro plan already includes everything in M3Hungry Plus."
   end
 
-  test "free users see Mehungry Plus subscribe buttons", %{conn: conn} do
+  test "free users see M3Hungry Plus subscribe buttons", %{conn: conn} do
     {:ok, _index_live, html} = live(conn, "/upgrade")
 
     assert html =~ "Subscribe monthly — "
@@ -68,5 +68,64 @@ defmodule MehungryWeb.UpgradeLiveTest do
 
     refute html =~ "First month free"
     assert html =~ "Subscribe monthly — €29.90/mo"
+  end
+
+  describe "which audience the page leads with" do
+    test "a consumer gets the AI headline with the Pro card last", %{conn: conn} do
+      {:ok, _index_live, html} = live(conn, "/upgrade")
+
+      assert html =~ "Unlock AI Features"
+      refute html =~ "Start your practice"
+      assert position(html, "M3Hungry Plus</h2>") < position(html, ~s(id="pro"))
+    end
+
+    test "a nutritionist from the landing funnel gets the Pro card first", %{conn: conn} do
+      {:ok, _index_live, html} = live(conn, "/upgrade?plan=pro")
+
+      assert html =~ "Start your practice"
+      refute html =~ "Unlock AI Features"
+      refute html =~ "Most popular"
+      assert position(html, ~s(id="pro")) < position(html, "M3Hungry Plus</h2>")
+    end
+
+    test "a Pro subscriber gets the Pro-led page without the query", %{conn: conn, user: user} do
+      {:ok, _sub} = Subscriptions.upsert_subscription(user.id, %{tier: "pro", status: "active"})
+
+      {:ok, _index_live, html} = live(conn, "/upgrade")
+
+      assert html =~ "Your Pro plan"
+      assert position(html, ~s(id="pro")) < position(html, "M3Hungry Plus</h2>")
+    end
+
+    test "the Pro card lists what the nutritionist landing page sold", %{conn: conn} do
+      {:ok, _index_live, html} = live(conn, "/upgrade?plan=pro")
+
+      assert html =~ "Public profile and directory listing"
+      assert html =~ "Literature assistant + research notes"
+
+      assert html =~
+               "#{Subscriptions.monthly_limit("pro", "nutritionist_meal_plan")} client meal-plan drafts / month"
+    end
+
+    test "neither layout advertises payouts or the old brand spelling", %{conn: conn} do
+      for path <- ["/upgrade", "/upgrade?plan=pro"] do
+        {:ok, _index_live, html} = live(conn, path)
+
+        refute html =~ ~r/payout/i
+        refute html =~ "Mehungry Plus"
+      end
+    end
+
+    test "the Free card does not promise AI recipes the quota does not grant", %{conn: conn} do
+      {:ok, _index_live, html} = live(conn, "/upgrade")
+
+      assert Subscriptions.monthly_limit("free", "recipe_generation") == 0
+      refute html =~ "3 AI recipe generations"
+    end
+  end
+
+  defp position(html, needle) do
+    {index, _length} = :binary.match(html, needle)
+    index
   end
 end

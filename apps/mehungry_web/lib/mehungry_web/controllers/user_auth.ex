@@ -47,7 +47,7 @@ defmodule MehungryWeb.UserAuth do
   defp signup_plan_path(conn, user) do
     with "pro" <- Accounts.consume_signup_plan(user),
          false <- Mehungry.Subscriptions.nutritionist?(user.id) do
-      "/#{MehungryWeb.Locale.detect(conn)}/upgrade#pro"
+      "/#{MehungryWeb.Locale.detect(conn)}/upgrade?plan=pro"
     else
       _ -> nil
     end

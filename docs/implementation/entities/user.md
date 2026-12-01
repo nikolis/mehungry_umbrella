@@ -14,7 +14,7 @@ The account entity — a human user or a **bot user** (AI-bot author with social
 | `password` | string | **virtual, redacted** |
 | `hashed_password` | string | redacted |
 | `confirmed_at` | naive_datetime | email confirmation |
-| `signup_plan` | string, nullable | plan picked at sign-up (`"pro"` from `/register?plan=pro`); read and cleared on the first sign-in (`Accounts.consume_signup_plan/1`) to send the new nutritionist to `/upgrade#pro` — see [`../../features/subscriptions_billing.md`](../../features/subscriptions_billing.md) |
+| `signup_plan` | string, nullable | plan picked at sign-up (`"pro"` from `/register?plan=pro`); read and cleared on the first sign-in (`Accounts.consume_signup_plan/1`) to send the new nutritionist to `/upgrade?plan=pro` — see [`../../features/subscriptions_billing.md`](../../features/subscriptions_billing.md) |
 | `name`, `profile_pic` | string | display |
 | `instagram_token`, `facebook_token`, `pinterest_token` | map | social tokens for bot users — see [`../ai/ai_bot.md`](../ai/ai_bot.md) |
 

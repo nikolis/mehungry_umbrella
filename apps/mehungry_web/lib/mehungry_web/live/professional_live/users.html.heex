@@ -228,9 +228,9 @@
                 <button
                   phx-click="grant_plus"
                   phx-value-id={user.id}
-                  data-confirm={"Grant Mehungry Plus tier to #{user.email}?"}
+                  data-confirm={"Grant M3Hungry Plus tier to #{user.email}?"}
                   class="p-2 rounded-lg bg-violet-500/10 hover:bg-violet-500/20 text-violet-400 hover:text-violet-300 transition"
-                  title="Grant Mehungry Plus Tier"
+                  title="Grant M3Hungry Plus Tier"
                 >
                   <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path
@@ -264,7 +264,7 @@
                 <button
                   phx-click="revoke_subscription"
                   phx-value-id={user.id}
-                  data-confirm={"Revoke #{if tier == "pro", do: "nutritionist", else: "Mehungry Plus"} tier from #{user.email}?"}
+                  data-confirm={"Revoke #{if tier == "pro", do: "nutritionist", else: "M3Hungry Plus"} tier from #{user.email}?"}
                   class="p-2 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 hover:text-amber-300 transition"
                   title="Revoke Subscription"
                 >

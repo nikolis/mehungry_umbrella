@@ -87,7 +87,7 @@ defmodule MehungryWeb.ProfessionalLive.Users do
     {:noreply,
      socket
      |> update_subscription(user_id, sub)
-     |> put_flash(:info, "Mehungry Plus tier granted.")}
+     |> put_flash(:info, "M3Hungry Plus tier granted.")}
   end
 
   @impl true

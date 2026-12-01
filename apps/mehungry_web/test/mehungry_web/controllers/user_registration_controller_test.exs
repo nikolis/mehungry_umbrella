@@ -22,7 +22,7 @@ defmodule MehungryWeb.UserRegistrationControllerTest do
       response = html_response(conn, 200)
 
       assert response =~ "start Pro for your practice"
-      assert get_session(conn, :user_return_to) =~ ~r{^/(en|el)/upgrade#pro$}
+      assert get_session(conn, :user_return_to) =~ ~r{^/(en|el)/upgrade\?plan=pro$}
     end
 
     test "a sign-in after ?plan=pro lands on the Pro plan of the upgrade page", %{conn: conn} do
@@ -38,7 +38,7 @@ defmodule MehungryWeb.UserRegistrationControllerTest do
           "user" => %{"email" => user.email, "password" => valid_user_password()}
         })
 
-      assert redirected_to(conn) =~ ~r{^/(en|el)/upgrade#pro$}
+      assert redirected_to(conn) =~ ~r{^/(en|el)/upgrade\?plan=pro$}
     end
   end
 
@@ -77,7 +77,7 @@ defmodule MehungryWeb.UserRegistrationControllerTest do
 
       # A fresh conn: the confirmation email was opened in another browser.
       conn = post(build_conn(), Routes.user_session_path(build_conn(), :create), login)
-      assert redirected_to(conn) =~ ~r{^/(en|el)/upgrade#pro$}
+      assert redirected_to(conn) =~ ~r{^/(en|el)/upgrade\?plan=pro$}
       assert is_nil(Accounts.get_user!(user.id).signup_plan)
 
       conn = post(build_conn(), Routes.user_session_path(build_conn(), :create), login)

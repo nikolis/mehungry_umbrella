@@ -133,7 +133,7 @@ defmodule MehungryWeb.ProfileLive.Show do
               type="button"
               class="inline-flex items-center gap-2 py-2.5 px-6 rounded-lg bg-paprika hover:bg-paprika-soft text-ink font-bold transition-colors motion-reduce:transition-none"
             >
-              <.icon name="hero-sparkles" class="w-5 h-5 flex-none" /> Upgrade to Mehungry Plus
+              <.icon name="hero-sparkles" class="w-5 h-5 flex-none" /> Upgrade to M3Hungry Plus
             </button>
           </.link>
         <% else %>

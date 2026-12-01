@@ -27,7 +27,7 @@ defmodule MehungryWeb.UserRegistrationController do
 
     conn
     |> put_session(:signup_plan, "pro")
-    |> put_session(:user_return_to, "/#{locale}/upgrade#pro")
+    |> put_session(:user_return_to, "/#{locale}/upgrade?plan=pro")
   end
 
   defp remember_plan(conn, _params), do: conn

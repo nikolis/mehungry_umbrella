@@ -1910,7 +1910,8 @@ defmodule MehungryWeb.CoreComponents do
   defp nutritionist_recruit_href(nil),
     do: "/#{nutritionist_recruit_locale()}/for-nutritionists#pricing"
 
-  defp nutritionist_recruit_href(_user), do: "/#{nutritionist_recruit_locale()}/upgrade"
+  defp nutritionist_recruit_href(_user),
+    do: "/#{nutritionist_recruit_locale()}/upgrade?plan=pro"
 
   defp nutritionist_recruit_locale, do: Gettext.get_locale(MehungryWeb.Gettext)
 
