@@ -112,6 +112,13 @@ Record the decision and why in the log.
 
 ## Results log
 
+> **Tracking caveat (found 2026-12-01).** Until the consent-redirect fix is deployed, clicking
+> "Accept" on the cookie banner reloaded the page **without** its `utm_*` / `gclid` parameters. For
+> visits before that deploy: GA4 shows consented ad visitors as *direct*, Google Ads cannot link the
+> `sign_up` conversion to the click, and no Clarity recording URL contains `utm_campaign=`. The
+> server-side "Sign-ups by source" table is unaffected — trust it for those days. Write the deploy
+> date here when it ships: ____.
+
 ### Day-by-day
 
 | Day | Date | Google spend | G clicks | G CTR | Meta spend | M link clicks | M CTR | Sign-ups (G / M / other) | Notes |

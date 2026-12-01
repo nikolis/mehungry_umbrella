@@ -16,10 +16,17 @@ defmodule MehungryWeb.ConsentController do
     |> redirect(to: referer_or_root(conn))
   end
 
+  # Back to the page the banner was on, query string included: an ad visitor
+  # lands on `?utm_…&gclid=…` with consent pending, and the first consented
+  # page view must still carry those tags (GA4 campaign, Google Ads click id,
+  # Clarity URL filter). Only the path and query are used, never the host.
   defp referer_or_root(conn) do
-    case get_req_header(conn, "referer") do
-      [referer | _] -> URI.parse(referer).path || "/"
-      [] -> "/"
+    with [referer | _] <- get_req_header(conn, "referer"),
+         %URI{path: "/" <> rest = path, query: query} <- URI.parse(referer),
+         false <- String.starts_with?(rest, ["/", "\\"]) do
+      if query in [nil, ""], do: path, else: path <> "?" <> query
+    else
+      _ -> "/"
     end
   end
 end

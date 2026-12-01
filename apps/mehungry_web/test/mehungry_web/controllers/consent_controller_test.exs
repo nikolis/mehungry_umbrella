@@ -19,6 +19,35 @@ defmodule MehungryWeb.ConsentControllerTest do
 
       assert redirected_to(conn) == "/browse"
     end
+
+    test "keeps the campaign tags of the page the banner was on" do
+      for action <- ~w(accept decline) do
+        conn =
+          build_conn()
+          |> put_req_header(
+            "referer",
+            "https://www.m3hungry.com/en/eat-well?utm_source=google&utm_campaign=x&gclid=abc"
+          )
+          |> post("/cookie-consent/#{action}")
+
+        assert redirected_to(conn) == "/en/eat-well?utm_source=google&utm_campaign=x&gclid=abc"
+      end
+    end
+
+    test "never redirects off-site, whatever the Referer says" do
+      for {referer, expected} <- [
+            {"https://evil.example/x?y=1", "/x?y=1"},
+            {"https://www.m3hungry.com//evil.example/x", "/"},
+            {"not a url", "/"}
+          ] do
+        conn =
+          build_conn()
+          |> put_req_header("referer", referer)
+          |> post("/cookie-consent/accept")
+
+        assert redirected_to(conn) == expected
+      end
+    end
   end
 
   describe "POST /cookie-consent/decline" do
