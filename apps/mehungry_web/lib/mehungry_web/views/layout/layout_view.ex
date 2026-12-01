@@ -96,12 +96,39 @@ defmodule MehungryWeb.LayoutView do
     """
   end
 
+  @doc """
+  Whether the cookie banner is on this page: consent not yet given, and not the
+  nutritionist workspace.
+  """
+  def cookie_banner_shown?(conn) do
+    conn.assigns[:cookie_consent] == :pending and
+      not String.starts_with?(conn.request_path, "/nutritionist")
+  end
+
+  attr :conn, :any, required: true
+
+  @doc """
+  Empty block as tall as the fixed cookie banner, placed after the page content
+  so a page that only just fills the screen (register, log in) can be scrolled
+  until its last link is clear of the banner.
+  """
+  def cookie_consent_spacer(assigns) do
+    ~H"""
+    <div
+      :if={cookie_banner_shown?(@conn)}
+      id="cookie-consent-spacer"
+      class="h-44 sm:h-20"
+      aria-hidden="true"
+    >
+    </div>
+    """
+  end
+
   attr :conn, :any, required: true
 
   def cookie_consent_banner(assigns) do
     ~H"""
-    <%= if @conn.assigns[:cookie_consent] == :pending and
-          not String.starts_with?(@conn.request_path, "/nutritionist") do %>
+    <%= if cookie_banner_shown?(@conn) do %>
       <div
         id="cookie-consent-banner"
         role="dialog"
@@ -109,7 +136,9 @@ defmodule MehungryWeb.LayoutView do
         class="fixed bottom-0 left-0 right-0 z-50 flex flex-col gap-3 border-t border-ink-panel2 bg-ink-panel/95 px-4 py-4 backdrop-blur-sm sm:flex-row sm:items-center sm:justify-between sm:px-8"
       >
         <p class="text-sm text-parchment-dim">
-          {gettext("We use cookies to keep you logged in, to understand how the site is used, and to measure which of our ads work.")}
+          {gettext(
+            "We use cookies to keep you logged in, to understand how the site is used, and to measure which of our ads work."
+          )}
           <a href="/cookies" class="ml-1 text-parchment underline hover:text-paprika-soft">
             {gettext("Cookie Policy")}
           </a>

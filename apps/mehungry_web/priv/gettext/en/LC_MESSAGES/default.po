@@ -538,10 +538,6 @@ msgstr ""
 msgid "Pricing"
 msgstr ""
 
-#: lib/mehungry_web/live/landing_live.ex:1105
-#, elixir-autogen, elixir-format
-msgid "Priority support"
-msgstr ""
 
 #: lib/mehungry_web/live/landing_live.ex:1183
 #, elixir-autogen, elixir-format

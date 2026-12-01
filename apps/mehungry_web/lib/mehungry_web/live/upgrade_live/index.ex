@@ -18,6 +18,9 @@ defmodule MehungryWeb.UpgradeLive.Index do
   @nutritionist_monthly_price_value 29.90
   @nutritionist_yearly_price_value 290
 
+  @activation_check_ms 2_000
+  @activation_max_checks 15
+
   @impl true
   def mount(_params, session, socket) do
     user = Accounts.get_user_by_session_token(session["user_token"])
@@ -40,6 +43,10 @@ defmodule MehungryWeb.UpgradeLive.Index do
      |> assign(:plan_used, plan_used)
      |> assign(:plan_limit, plan_limit)
      |> assign(:stripe_status, nil)
+     |> assign(:purchased_tier, nil)
+     |> assign(:activating, false)
+     |> assign(:activation_timed_out, false)
+     |> assign(:activation_checks, 0)
      |> assign(:page_title, "Plans & subscriptions")}
   end
 
@@ -50,14 +57,11 @@ defmodule MehungryWeb.UpgradeLive.Index do
     socket =
       socket
       |> assign(:subscription, subscription)
-      |> track_purchase(params, subscription)
       |> assign(:stripe_status, :success)
+      |> assign(:purchased_tier, purchased_tier(params))
       |> assign_lead(params)
-      # Strip stripe_status/tier/interval from the URL so a browser refresh
-      # of this page doesn't re-fire the purchase event. A Pro purchase keeps
-      # `plan=pro`: the webhook may not have written the tier yet, and the
-      # page must not flip back to the consumer layout in that window.
-      |> push_patch(to: if(params["tier"] == "pro", do: "/upgrade?plan=pro", else: "/upgrade"))
+      |> watch_activation()
+      |> finish_checkout_return(params, subscription)
 
     {:noreply, socket}
   end
@@ -70,12 +74,80 @@ defmodule MehungryWeb.UpgradeLive.Index do
     {:noreply, assign_lead(socket, params)}
   end
 
+  # The checkout webhook (`Billing.StripeHandler`) writes the tier; the browser
+  # can get back from Stripe before it does. While that is the case the page is
+  # `:activating`: no subscribe buttons, and the subscription is re-read every
+  # 2 seconds until the tier lands or the checks run out.
+  @impl true
+  def handle_info(:check_subscription, %{assigns: %{activating: true}} = socket) do
+    subscription = Subscriptions.get_subscription(socket.assigns.user.id)
+    checks = socket.assigns.activation_checks + 1
+
+    socket =
+      socket
+      |> assign(:subscription, subscription)
+      |> assign(:activation_checks, checks)
+
+    cond do
+      subscription.tier == socket.assigns.purchased_tier ->
+        {:noreply,
+         socket
+         |> assign(:activating, false)
+         |> assign(
+           :nutritionist_trial_days,
+           Subscriptions.nutritionist_trial_days(socket.assigns.user.id)
+         )
+         |> assign_lead(%{})}
+
+      checks >= @activation_max_checks ->
+        {:noreply, assign(socket, :activation_timed_out, true)}
+
+      true ->
+        Process.send_after(self(), :check_subscription, @activation_check_ms)
+        {:noreply, socket}
+    end
+  end
+
+  def handle_info(:check_subscription, socket), do: {:noreply, socket}
+
+  defp purchased_tier(%{"tier" => tier}) when tier in ["pro", "m3hungry_plus"], do: tier
+  defp purchased_tier(_params), do: nil
+
+  defp watch_activation(socket) do
+    %{purchased_tier: purchased, subscription: subscription} = socket.assigns
+    activating? = purchased != nil and subscription.tier != purchased
+
+    if activating? and connected?(socket) do
+      Process.send_after(self(), :check_subscription, @activation_check_ms)
+    end
+
+    assign(socket, :activating, activating?)
+  end
+
+  # Fire the purchase event and strip stripe_status/tier/interval from the URL
+  # so a browser refresh doesn't re-fire it. Only on the connected render: the
+  # event needs the socket, and a patch during the first (HTTP) render would
+  # redirect and drop the banner. A Pro purchase keeps `plan=pro` so the page
+  # does not flip back to the consumer layout while the tier is still pending.
+  defp finish_checkout_return(socket, params, subscription) do
+    if connected?(socket) do
+      socket
+      |> track_purchase(params, subscription)
+      |> push_patch(to: if(params["tier"] == "pro", do: "/upgrade?plan=pro", else: "/upgrade"))
+    else
+      socket
+    end
+  end
+
   # Which audience the page leads with. A nutritionist arrives from the
   # landing-page funnel on `/upgrade?plan=pro` (`UserRegistrationController`,
   # `UserAuth.log_in_user/3`) and must see the plan the ad page sold first, not
   # the consumer cards. An existing Pro subscriber gets the same layout.
   defp assign_lead(socket, params) do
-    pro? = params["plan"] == "pro" or socket.assigns.subscription.tier == "pro"
+    pro? =
+      params["plan"] == "pro" or params["tier"] == "pro" or
+        socket.assigns.purchased_tier == "pro" or socket.assigns.subscription.tier == "pro"
+
     assign(socket, :lead, if(pro?, do: :pro, else: :consumer))
   end
 
@@ -232,6 +304,7 @@ defmodule MehungryWeb.UpgradeLive.Index do
   attr :subscription, :map, required: true
   attr :limits, :map, required: true
   attr :lead, :atom, required: true
+  attr :activating, :boolean, default: false
 
   def consumer_cards(assigns) do
     ~H"""
@@ -292,10 +365,11 @@ defmodule MehungryWeb.UpgradeLive.Index do
             included={true}
           />
           <.feature_row text={"#{@limits.plus_meal_plans} AI meal plans / month"} included={true} />
-          <.feature_row text="Priority support" included={true} />
         </ul>
 
         <%= cond do %>
+          <% @activating -> %>
+            <.activating_note />
           <% @subscription.tier == "m3hungry_plus" -> %>
             <button
               phx-click="manage_subscription"
@@ -334,6 +408,7 @@ defmodule MehungryWeb.UpgradeLive.Index do
   attr :trial_days, :integer, required: true
   attr :limits, :map, required: true
   attr :lead, :atom, required: true
+  attr :activating, :boolean, default: false
 
   # The feature list is the one the nutritionist landing page's Pro card shows
   # (`ForNutritionistsLive`), so step 2 of the funnel repeats what step 1 sold.
@@ -368,8 +443,11 @@ defmodule MehungryWeb.UpgradeLive.Index do
       <div class="text-3xl font-bold text-basil [font-variant-numeric:tabular-nums] mb-1">
         {nutritionist_monthly_price()}<span class="text-parchment-dim text-base font-normal">/mo</span>
       </div>
-      <p class="text-parchment-dim text-sm mb-6">
+      <p class="text-parchment-dim text-sm mb-1">
         or {nutritionist_yearly_price()}/year
+      </p>
+      <p class="text-parchment-dim text-xs mb-6">
+        Billed in euros (EUR); your bank converts at its own rate.
       </p>
       <ul class="grid sm:grid-cols-2 gap-x-6 gap-y-2.5 text-sm mb-6">
         <.feature_row text="Public profile and directory listing" included={true} />
@@ -384,51 +462,65 @@ defmodule MehungryWeb.UpgradeLive.Index do
         <.feature_row text={"#{@limits.pro_meal_plans} AI meal plans / month"} included={true} />
       </ul>
 
-      <%= if @subscription.tier == "pro" do %>
-        <button
-          phx-click="manage_subscription"
-          class="w-full py-2.5 rounded-xl border border-ink-panel2 text-parchment hover:border-parchment-dim text-sm font-medium transition-colors"
-        >
-          Manage subscription
-        </button>
-      <% else %>
-        <div class="flex flex-col gap-2">
+      <%= cond do %>
+        <% @activating -> %>
+          <.activating_note />
+        <% @subscription.tier == "pro" -> %>
           <button
-            phx-click="subscribe_nutritionist"
-            phx-value-interval="monthly"
-            class={[
-              "w-full py-2.5 rounded-xl text-sm transition-colors",
-              if(@lead == :pro,
-                do: "bg-paprika hover:bg-paprika-soft text-ink font-bold",
-                else: "border border-ink-panel2 text-parchment hover:border-parchment-dim font-medium"
-              )
-            ]}
-          >
-            <%= if @trial_days > 0 do %>
-              Start free month — then {nutritionist_monthly_price()}/mo
-            <% else %>
-              Subscribe monthly — {nutritionist_monthly_price()}/mo
-            <% end %>
-          </button>
-          <button
-            phx-click="subscribe_nutritionist"
-            phx-value-interval="yearly"
+            phx-click="manage_subscription"
             class="w-full py-2.5 rounded-xl border border-ink-panel2 text-parchment hover:border-parchment-dim text-sm font-medium transition-colors"
           >
-            <%= if @trial_days > 0 do %>
-              Start free month — then {nutritionist_yearly_price()}/yr
-            <% else %>
-              Subscribe yearly — {nutritionist_yearly_price()}/yr
-            <% end %>
+            Manage subscription
           </button>
-          <%= if @trial_days > 0 do %>
-            <p class="text-parchment-dim text-xs text-center mt-1">
-              No charge for {@trial_days} days. Your card is billed when the free month ends — cancel any time before then and you pay nothing.
-            </p>
-          <% end %>
-        </div>
+        <% true -> %>
+          <div class="flex flex-col gap-2">
+            <button
+              phx-click="subscribe_nutritionist"
+              phx-value-interval="monthly"
+              class={[
+                "w-full py-2.5 rounded-xl text-sm transition-colors",
+                if(@lead == :pro,
+                  do: "bg-paprika hover:bg-paprika-soft text-ink font-bold",
+                  else:
+                    "border border-ink-panel2 text-parchment hover:border-parchment-dim font-medium"
+                )
+              ]}
+            >
+              <%= if @trial_days > 0 do %>
+                Start free month — then {nutritionist_monthly_price()}/mo
+              <% else %>
+                Subscribe monthly — {nutritionist_monthly_price()}/mo
+              <% end %>
+            </button>
+            <button
+              phx-click="subscribe_nutritionist"
+              phx-value-interval="yearly"
+              class="w-full py-2.5 rounded-xl border border-ink-panel2 text-parchment hover:border-parchment-dim text-sm font-medium transition-colors"
+            >
+              <%= if @trial_days > 0 do %>
+                Start free month — then {nutritionist_yearly_price()}/yr
+              <% else %>
+                Subscribe yearly — {nutritionist_yearly_price()}/yr
+              <% end %>
+            </button>
+            <%= if @trial_days > 0 do %>
+              <p class="text-parchment-dim text-xs text-center mt-1">
+                No charge for {@trial_days} days. Your card is billed when the free month ends — cancel any time before then and you pay nothing.
+              </p>
+            <% end %>
+          </div>
       <% end %>
     </div>
+    """
+  end
+
+  # Shown in place of every subscribe button between the return from Stripe and
+  # the webhook writing the tier, so a paid plan is never offered a second time.
+  def activating_note(assigns) do
+    ~H"""
+    <p class="text-parchment-dim text-sm text-center py-2.5" data-role="activating-note">
+      Activating your plan…
+    </p>
     """
   end
 

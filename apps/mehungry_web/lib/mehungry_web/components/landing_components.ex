@@ -719,11 +719,13 @@ defmodule MehungryWeb.LandingComponents do
 
   @doc """
   The Pro terms in one sentence. Advertises the free trial checkout grants a
-  first-time subscriber (`Subscriptions.nutritionist_trial_length_days/0`).
+  first-time subscriber (`Subscriptions.nutritionist_trial_length_days/0`) and
+  says up front that the trial needs a card, so checkout holds no surprise.
   """
   def pro_terms(trial_days, price) when trial_days > 0,
     do:
-      gettext("First %{days} days free, then %{price} a month. Cancel anytime.",
+      gettext(
+        "First %{days} days free, then %{price} a month. Card required to start; cancel before then and you pay nothing.",
         days: trial_days,
         price: price
       )

@@ -50,6 +50,70 @@ defmodule MehungryWeb.UpgradeLiveTest do
     refute html =~ "Included in your Pro plan"
   end
 
+  test "the Plus card does not promise priority support", %{conn: conn} do
+    {:ok, _index_live, html} = live(conn, "/upgrade")
+
+    refute html =~ "Priority support"
+  end
+
+  describe "returning from Stripe checkout" do
+    @return_url "/upgrade?stripe_status=success&tier=pro&interval=monthly"
+
+    test "before the webhook lands the plan is activating and cannot be bought again", %{
+      conn: conn
+    } do
+      {:ok, index_live, _html} = live(conn, @return_url)
+      html = render(index_live)
+
+      assert html =~ "Payment received — activating your plan…"
+      assert has_element?(index_live, ~s([data-role="activating-note"]))
+      refute html =~ "Start free month"
+      refute html =~ "Subscribe monthly"
+      refute html =~ "AI features are unlocked"
+      refute html =~ ~s(href="/nutritionist/profile")
+    end
+
+    test "once the webhook lands the nutritionist is sent on to their profile", %{
+      conn: conn,
+      user: user
+    } do
+      {:ok, index_live, _html} = live(conn, @return_url)
+
+      {:ok, _sub} = Subscriptions.upsert_subscription(user.id, %{tier: "pro", status: "trialing"})
+      send(index_live.pid, :check_subscription)
+      html = render(index_live)
+
+      assert html =~ "Your Pro nutritionist tools are now unlocked."
+      assert html =~ ~s(href="/nutritionist/profile")
+      assert html =~ ~s(href="/nutritionist")
+      assert html =~ "Manage subscription"
+      refute html =~ "Start free month"
+    end
+
+    test "a webhook that already landed shows the next step straight away", %{
+      conn: conn,
+      user: user
+    } do
+      {:ok, _sub} = Subscriptions.upsert_subscription(user.id, %{tier: "pro", status: "trialing"})
+
+      {:ok, index_live, _html} = live(conn, @return_url)
+      html = render(index_live)
+
+      assert html =~ ~s(href="/nutritionist/profile")
+      refute has_element?(index_live, ~s([data-role="activating-note"]))
+    end
+
+    test "a webhook that never lands stops the wait with an honest message", %{conn: conn} do
+      {:ok, index_live, _html} = live(conn, @return_url)
+
+      for _ <- 1..15, do: send(index_live.pid, :check_subscription)
+      html = render(index_live)
+
+      assert html =~ "taking longer than usual"
+      refute html =~ "Start free month"
+    end
+  end
+
   test "a nutritionist who never had pro is offered the free month", %{conn: conn} do
     {:ok, _index_live, html} = live(conn, "/upgrade")
 

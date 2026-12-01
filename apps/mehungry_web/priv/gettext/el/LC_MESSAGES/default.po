@@ -538,10 +538,6 @@ msgstr "Δημοσιεύστε τις συνταγές σας"
 msgid "Pricing"
 msgstr "Τιμολόγηση"
 
-#: lib/mehungry_web/live/landing_live.ex:1105
-#, elixir-autogen, elixir-format
-msgid "Priority support"
-msgstr "Υποστήριξη προτεραιότητας"
 
 #: lib/mehungry_web/live/landing_live.ex:1183
 #, elixir-autogen, elixir-format
@@ -9839,8 +9835,8 @@ msgstr "Διατροφολόγοι"
 
 #: lib/mehungry_web/live/landing_live.ex
 #, elixir-autogen, elixir-format
-msgid "First %{days} days free, then %{price} a month. Cancel anytime."
-msgstr "Οι πρώτες %{days} ημέρες δωρεάν, μετά %{price} τον μήνα. Ακύρωση οποτεδήποτε."
+msgid "First %{days} days free, then %{price} a month. Card required to start; cancel before then and you pay nothing."
+msgstr "Οι πρώτες %{days} ημέρες δωρεάν, μετά %{price} τον μήνα. Χρειάζεται κάρτα για να ξεκινήσετε· ακυρώστε πριν από τότε και δεν πληρώνετε τίποτα."
 
 #: lib/mehungry_web/live/landing_live.ex
 #, elixir-autogen, elixir-format
@@ -10849,3 +10845,8 @@ msgstr "Δημιουργήστε το προφίλ σας"
 #, elixir-autogen, elixir-format
 msgid "See what Pro includes →"
 msgstr "Δείτε τι περιλαμβάνει το Pro →"
+
+#: lib/mehungry_web/live/for_nutritionists_live.ex
+#, elixir-autogen, elixir-format
+msgid "Prices are in euros (EUR); your bank converts at its own rate."
+msgstr "Οι τιμές είναι σε ευρώ (EUR)."

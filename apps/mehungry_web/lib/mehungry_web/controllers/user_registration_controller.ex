@@ -37,6 +37,7 @@ defmodule MehungryWeb.UserRegistrationController do
       changeset: changeset,
       turnstile_site_key: Turnstile.site_key(),
       pro_intent: get_session(conn, :signup_plan) == "pro",
+      pro_trial_days: Mehungry.Subscriptions.nutritionist_trial_length_days(),
       page_title: "Create Your Free Account"
     )
   end

@@ -538,10 +538,6 @@ msgstr ""
 msgid "Pricing"
 msgstr ""
 
-#: lib/mehungry_web/live/landing_live.ex:1105
-#, elixir-autogen, elixir-format
-msgid "Priority support"
-msgstr ""
 
 #: lib/mehungry_web/live/landing_live.ex:1183
 #, elixir-autogen, elixir-format
@@ -9599,7 +9595,7 @@ msgstr ""
 
 #: lib/mehungry_web/live/landing_live.ex
 #, elixir-autogen, elixir-format
-msgid "First %{days} days free, then %{price} a month. Cancel anytime."
+msgid "First %{days} days free, then %{price} a month. Card required to start; cancel before then and you pay nothing."
 msgstr ""
 
 #: lib/mehungry_web/live/landing_live.ex
@@ -10068,4 +10064,9 @@ msgstr ""
 
 #, elixir-autogen, elixir-format
 msgid "A public profile clients find, a file for every client, graded PubMed evidence by condition, and AI meal-plan drafts that wait for your approval. Your whole practice, in one place."
+msgstr ""
+
+#: lib/mehungry_web/live/for_nutritionists_live.ex
+#, elixir-autogen, elixir-format
+msgid "Prices are in euros (EUR); your bank converts at its own rate."
 msgstr ""

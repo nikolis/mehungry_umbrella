@@ -594,6 +594,7 @@ defmodule MehungryWeb.ForNutritionistsLive do
 
         <p class="mt-6 text-center text-xs text-parchment-dim">
           {gettext("Payments processed securely by Stripe. Cancel any subscription anytime.")}
+          {gettext("Prices are in euros (EUR); your bank converts at its own rate.")}
         </p>
       </div>
     </section>

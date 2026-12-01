@@ -136,7 +136,10 @@ defmodule MehungryWeb.ForNutritionistsLiveTest do
 
       # Hero, the cost question and closing CTA share one sentence; the Pro card
       # carries the short form.
-      assert html =~ "First #{days} days free, then €29.90 a month. Cancel anytime."
+      assert html =~
+               "First #{days} days free, then €29.90 a month. Card required to start; cancel before then and you pay nothing."
+
+      assert html =~ "Prices are in euros (EUR)"
       assert html =~ "First #{days} days free · or €290 a year"
       refute html =~ "Pro is €29.90 a month."
     end

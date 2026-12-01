@@ -17,6 +17,26 @@ defmodule MehungryWeb.UserRegistrationControllerTest do
       assert is_nil(get_session(conn, :user_return_to))
     end
 
+    test "links the Terms and Privacy Policy", %{conn: conn} do
+      html = conn |> get(Routes.user_registration_path(conn, :new)) |> html_response(200)
+
+      assert html =~ ~s(href="/terms")
+      assert html =~ ~s(href="/privacy_policy")
+    end
+
+    test "leaves room to scroll the last link clear of the cookie banner", %{conn: conn} do
+      html = conn |> get(Routes.user_registration_path(conn, :new)) |> html_response(200)
+
+      assert html =~ ~s(id="cookie-consent-banner")
+      assert html =~ ~s(id="cookie-consent-spacer")
+    end
+
+    test "?plan=pro says the free month needs a card before checkout", %{conn: conn} do
+      html = conn |> get("/users/register?plan=pro") |> html_response(200)
+
+      assert html =~ "a card is needed, and nothing is charged for 30 days"
+    end
+
     test "?plan=pro remembers the nutritionist intent for after sign-in", %{conn: conn} do
       conn = get(conn, Routes.user_registration_path(conn, :new), %{"plan" => "pro"})
       response = html_response(conn, 200)

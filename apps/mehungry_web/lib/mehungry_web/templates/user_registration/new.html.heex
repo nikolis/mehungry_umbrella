@@ -10,7 +10,7 @@
       <h1 class="font-display font-medium text-2xl text-parchment">Register</h1>
       <%= if assigns[:pro_intent] do %>
         <p class="text-parchment-dim text-sm mt-1">
-          Step 1 of 2 — create your account. Next, start Pro for your practice.
+          Step 1 of 2 — create your account. Next, start Pro for your practice: a card is needed, and nothing is charged for {@pro_trial_days} days.
         </p>
       <% else %>
         <p class="text-parchment-dim text-sm mt-1">Explore your taste</p>
@@ -61,6 +61,12 @@
           class:
             "w-full bg-paprika hover:bg-paprika-soft text-ink font-bold py-2.5 rounded-lg transition"
         )}
+
+        <p class="text-parchment-dim text-xs text-center">
+          By creating an account you agree to our
+          <a href="/terms" class="text-parchment underline hover:text-paprika-soft">Terms</a>
+          and <a href="/privacy_policy" class="text-parchment underline hover:text-paprika-soft">Privacy Policy</a>.
+        </p>
 
         <div class="flex items-center gap-3 text-parchment-dim text-xs">
           <div class="flex-1 h-px bg-ink-panel2"></div>

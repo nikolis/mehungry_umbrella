@@ -119,6 +119,14 @@ Record the decision and why in the log.
 > server-side "Sign-ups by source" table is unaffected — trust it for those days. Write the deploy
 > date here when it ships: ____.
 
+> **Funnel fixes (written 2026-12-01, not yet deployed — write the deploy date here: ____).** From
+> the walk-through of `/for-nutritionists` → register → `/upgrade` → Stripe: the page after checkout
+> now links to the nutritionist profile and hides the subscribe buttons while the plan activates;
+> the registration page links Terms + Privacy and can be scrolled clear of the cookie banner; the
+> landing page says a card is required for the free month; prices carry a "billed in euros" note;
+> "Priority support" is gone from the Plus card. **Still open:** `CLARITY_PROJECT_ID` is not set on
+> Fly (checked 2026-12-01 — no recordings until it is); check the Turnstile widget on a real phone.
+
 ### Day-by-day
 
 | Day | Date | Google spend | G clicks | G CTR | Meta spend | M link clicks | M CTR | Sign-ups (G / M / other) | Notes |

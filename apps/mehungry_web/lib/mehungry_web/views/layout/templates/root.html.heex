@@ -14,6 +14,7 @@
       </script>
     <% end %>
     {@inner_content}
+    <.cookie_consent_spacer conn={@conn} />
     <.cookie_consent_banner conn={@conn} />
     <.footer />
   </body>
