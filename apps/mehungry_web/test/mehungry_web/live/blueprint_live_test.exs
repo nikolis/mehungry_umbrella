@@ -48,7 +48,7 @@ defmodule MehungryWeb.BlueprintLiveTest do
       # With `from=browse`, back navigates to the browse page opened on the
       # Blueprints tab (not its Recipes default).
       from_browse = conn |> get(~p"/blueprints/#{bp.slug}?#{[from: "browse"]}") |> html_response(200)
-      assert from_browse =~ ~s(href="/browse?mode=blueprints")
+      assert from_browse =~ ~s(href="/en/browse?mode=blueprints")
 
       # Without an origin, it falls back to the browser's history.
       bare = conn |> get(~p"/blueprints/#{bp.slug}") |> html_response(200)

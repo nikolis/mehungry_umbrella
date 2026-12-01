@@ -659,7 +659,8 @@ items fixed in code (verified against a running server):
 - **Performance:** removed four **dead render-blocking CDN includes** loaded on every page —
   `toastui-calendar` (~222KB; its only consumer `Hooks.HiddenCalendar` is attached to zero
   templates), Font Awesome (~19KB; no `fa-` usage anywhere), `multi-select-tag`, and `select2`
-  (no call sites). jQuery/selectize/flatpickr stay (genuinely used). ~240KB+ off every page.
+  (no call sites). ~240KB+ off every page. (jQuery, selectize and flatpickr were kept here as
+  "genuinely used"; that was wrong for selectize — all three CDN tags went on 2026-12-01, below.)
 
 Still open (not code — business/content): seed real **nutritionist profiles** (the directory
 `/nutritionists` is a live empty `index,follow` page and no `/nutritionists/:slug` exist); add a
@@ -684,8 +685,8 @@ pipeline; the broader jQuery/select2 bundle split (needs interactive-widget QA).
   index gains a `CollectionPage`. **Meal-plans index:** real `CollectionPage` node.
 - **Nutritionist directory:** the `ItemList` is omitted when there are no public profiles
   (it was emitted with an empty `itemListElement`).
-- **Organization:** gained a `description`. `sameAs` is still empty — waiting on the real social
-  profile URLs (the Play listing stays out of it, see above).
+- **Organization:** gained a `description`. `sameAs` now comes from
+  `config :mehungry_web, :social_profiles` (see 2026-12-01 below; the Play listing stays out of it).
 - **Images (LCP):** the audit measured 12.1 s (`/en/home`) and 16.6 s (recipe page) Largest
   Contentful Paint on a simulated slow phone, caused by full-size originals (up to 3024px shown at
   378px). Cards, heroes and thumbnails now request resized WebP through Supabase's transform
@@ -902,6 +903,45 @@ of `/home`), `/profile/:id` (noindex by design + privacy), and the legal pages
 (`/terms`, `/cookies`, `/legal`). Also note the known **internal-linking gap**
 ("What to do next" #4) is the connective tissue that makes #1, #2, #4 crawl fast
 instead of waiting on sitemap-only discovery.
+
+---
+
+## Audit fixes — 2026-12-01 (text extraction, caching, head scripts, identity)
+
+- **Run-together statement heading:** the landing pages' "words light up" `<h2>`
+  (`LandingComponents.statement/1`, on `/welcome`, `/for-nutritionists`, `/eat-well`) emitted one
+  `<span>` per word with no text between them — the gap was CSS margin — so crawlers read
+  "Nutritionisarelationship…". Each span now ends in a real space (and the margin is gone); the
+  first line of each hero `<h1>` does too. Rule: **a gap between words must be a text space,
+  never only CSS.**
+- **Static asset lifetime:** `cache_static_manifest` was never configured, so `phx.digest` ran
+  but nothing used its output and `app.js`/`app.css`/fonts were served `cache-control: public`
+  with no lifetime. `config/prod.exs` now sets the manifest: `Routes.static_path/2` returns
+  digested `?vsn=d` URLs served `public, max-age=31536000, immutable`. The font preload in
+  `head.html.heex` goes through `Routes.static_path/2` so it matches the URL the CSS requests.
+  Undigested files (images) get one day (`:static_etag_cache_control`, prod only).
+- **Render-blocking CDN tags removed** from every page: jQuery (now only the bundled copy,
+  exposed as `window.$` in `app.js` for `Hooks.SelectComponent`/`Hooks.ImageSelect`), selectize
+  CSS + JS (no call site anywhere; npm imports dropped too) and flatpickr CSS (now
+  `assets/css/flatpickr.css`, imported by `app.css`; only `/basket` uses it).
+- **Locale-prefixed internal links:** recipe links on food pages, the foods breadcrumb,
+  meal-plan/blueprint cards and back-links, the nutritionist profile's recipe cards, and the
+  Feedback links now carry `/<locale>/`. **Still open:** unprefixed URLs (`/browse/179`) return
+  200 rather than redirecting; the canonical tag is the only guard. A 301 in `Plugs.SetLocale`
+  is the complete fix but changes every unprefixed route, so it is a separate change.
+- **Mobile:** the food page's bottom nutritionist call-to-action no longer forces a sideways
+  scroll (its long sentence wraps below `sm`); the landing heroes add bottom padding on phones
+  while the cookie banner is on the page, so the hero buttons stay visible.
+- **Organization identity:** `alternateName` ("Mehungry", "m3hungry") and a `contactPoint`
+  (`config :mehungry_web, :contact_email`), built by `MehungryWeb.SeoUrls.organization_identity/0`.
+  `sameAs` and the landing footer's profile links both read
+  `config :mehungry_web, :social_profiles` (`[%{name: "Facebook", url: "https://…"}]`) —
+  currently the Facebook page only; add other networks to the same list (real profile pages
+  only — a search-results URL is not a profile).
+  The nutritionist `worksFor` and article `publisher` now reference the Organization `@id`.
+- **No link profile (open, not code):** the domain is absent from the Common Crawl web graph
+  (January–March 2026). Needs off-site work: directory listings, nutritionists linking their
+  profile from their own sites, the social profiles above.
 
 ---
 

@@ -22,6 +22,57 @@ defmodule MehungryWeb.LandingLiveTest do
       assert html =~ "Start where you are."
     end
 
+    test "the statement heading reads as separate words, not one run-together word",
+         %{conn: conn} do
+      html = conn |> get("/en/welcome") |> html_response(200)
+
+      text =
+        html
+        |> Floki.parse_document!()
+        |> Floki.find("#statement-heading")
+        |> Floki.text()
+        |> String.replace(~r/\s+/, " ")
+        |> String.trim()
+
+      assert text =~ "Nutrition is a relationship between two people."
+
+      hero = html |> Floki.parse_document!() |> Floki.find("#hero-heading") |> Floki.text()
+      refute hero =~ "platebegins"
+    end
+
+    test "the head loads no render-blocking CDN library", %{conn: conn} do
+      html = conn |> get("/en/welcome") |> html_response(200)
+
+      refute html =~ "code.jquery.com"
+      refute html =~ "selectize"
+      refute html =~ "cdn.jsdelivr.net"
+    end
+
+    test "the Organization node names the brand's spellings and a contact; sameAs follows config",
+         %{conn: conn} do
+      org = fn ->
+        conn
+        |> get("/en/welcome")
+        |> html_response(200)
+        |> Floki.parse_document!()
+        |> Floki.find(~s(script[type="application/ld+json"]))
+        |> Enum.map(&(&1 |> Floki.children() |> Enum.join() |> Jason.decode!()))
+        |> Enum.flat_map(&Map.get(&1, "@graph", []))
+        |> Enum.find(&(&1["@type"] == "Organization"))
+      end
+
+      configured = Application.get_env(:mehungry_web, :social_profiles)
+      on_exit(fn -> Application.put_env(:mehungry_web, :social_profiles, configured) end)
+
+      node = org.()
+      assert "Mehungry" in node["alternateName"]
+      assert node["contactPoint"]["email"] =~ "@"
+      assert node["sameAs"] == Enum.map(configured, & &1.url)
+
+      Application.put_env(:mehungry_web, :social_profiles, [])
+      refute Map.has_key?(org.(), "sameAs")
+    end
+
     test "is a front door: no practice slider, no pricing, no Pro sign-up", %{conn: conn} do
       {:ok, _lv, html} = live(conn, "/welcome")
 

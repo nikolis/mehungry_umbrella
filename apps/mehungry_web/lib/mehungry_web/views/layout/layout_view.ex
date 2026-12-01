@@ -181,7 +181,7 @@ defmodule MehungryWeb.LayoutView do
     />
     <.mobile_menu current_user={@current_user} current_language={@current_language} />
     <a
-      href="/feedback"
+      href={"/#{@current_language || MehungryWeb.Locale.default()}/feedback"}
       aria-label={gettext("Feedback")}
       title={gettext("Feedback")}
       class="md:hidden fixed bottom-20 right-3 z-50 flex items-center justify-center w-11 h-11 rounded-full bg-slate-700 text-slate-200 shadow-lg hover:bg-slate-600 transition-colors"

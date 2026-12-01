@@ -321,6 +321,16 @@ config :mehungry_web,
 # Supported UI/content locales, carried as the leading URL path segment
 # (`/en/…`, `/el/…`). `default` is used for bare `/`, unknown locales, and the
 # Gettext fallback. Single source of truth read by `MehungryWeb.Locale`.
+# Brand identity published in the sitewide Organization JSON-LD (head.html.heex).
+# `social_profiles` is a list of `%{name: "Facebook", url: "https://…"}` — real
+# public profile pages only. It feeds `sameAs` and the landing footer links;
+# while empty, neither is rendered.
+config :mehungry_web, :contact_email, "nikolisgal@gmail.com"
+
+config :mehungry_web, :social_profiles, [
+  %{name: "Facebook", url: "https://www.facebook.com/profile.php?id=61571545670703"}
+]
+
 config :mehungry_web, :locales,
   supported: ["en", "el"],
   default: "en"

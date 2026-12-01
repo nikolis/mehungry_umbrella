@@ -76,7 +76,7 @@ defmodule MehungryWeb.BlueprintLive.Show do
              navigate explicitly so they land on the right tab (e.g. the browse
              Blueprints tab, not its Recipes default); otherwise fall back to the
              browser's history. -->
-        <%= case back_target(@from) do %>
+        <%= case back_target(@from, @locale) do %>
           <% nil -> %>
             <button
               type="button"
@@ -84,7 +84,13 @@ defmodule MehungryWeb.BlueprintLive.Show do
               x-on:click="history.back()"
               class="inline-flex items-center gap-1.5 mb-4 text-sm text-parchment-dim hover:text-parchment transition"
             >
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <svg
+                class="w-4 h-4"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+              >
                 <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
               </svg>
               Back
@@ -94,7 +100,13 @@ defmodule MehungryWeb.BlueprintLive.Show do
               navigate={path}
               class="inline-flex items-center gap-1.5 mb-4 text-sm text-parchment-dim hover:text-parchment transition"
             >
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <svg
+                class="w-4 h-4"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+              >
                 <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
               </svg>
               {label}
@@ -265,8 +277,10 @@ defmodule MehungryWeb.BlueprintLive.Show do
   # The "back" destination for a known entry origin (carried in `from`), or nil to
   # fall back to the browser's history. `browse` returns to the browse Blueprints
   # tab (via `?mode=`) rather than its Recipes default.
-  defp back_target("browse"), do: {~p"/browse?#{[mode: "blueprints"]}", gettext("Blueprints")}
-  defp back_target(_), do: nil
+  defp back_target("browse", locale),
+    do: {~p"/#{locale}/browse?#{[mode: "blueprints"]}", gettext("Blueprints")}
+
+  defp back_target(_, _), do: nil
 
   attr :label, :string, required: true
   attr :tags, :list, required: true

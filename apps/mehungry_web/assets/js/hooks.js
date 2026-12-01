@@ -1,5 +1,3 @@
-import "selectize";
-
 let Hooks = {}
 
 // Signals the first genuine user interaction to the server so the anonymous

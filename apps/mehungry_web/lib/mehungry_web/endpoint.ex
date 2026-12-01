@@ -42,7 +42,10 @@ defmodule MehungryWeb.Endpoint do
     at: "/",
     from: :mehungry_web,
     gzip: true,
-    only: MehungryWeb.static_paths()
+    only: MehungryWeb.static_paths(),
+    # Undigested requests: plain "public" in dev/test, one day in prod (prod.exs).
+    cache_control_for_etags:
+      Application.compile_env(:mehungry_web, :static_etag_cache_control, "public")
 
   plug Plug.Static, at: "/static/images", from: "media/"
 

@@ -6,13 +6,6 @@
     {csrf_meta_tag()}
     <title>{assigns[:page_title] || "Docs"}</title>
     <link phx-track-static rel="stylesheet" href={Routes.static_path(@conn, "/css/app.css")} />
-    <%!-- app.js references jQuery at the top level, so it must load first. --%>
-    <script
-      src="https://code.jquery.com/jquery-3.6.0.min.js"
-      integrity="sha256-/xUj+3OJU5yExlq6GSYGSHk7tPXikynS7ogEvDej/m4="
-      crossorigin="anonymous"
-    >
-    </script>
     <script
       defer
       phx-track-static

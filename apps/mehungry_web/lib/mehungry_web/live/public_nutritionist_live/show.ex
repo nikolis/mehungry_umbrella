@@ -143,7 +143,7 @@ defmodule MehungryWeb.PublicNutritionistLive.Show do
         "jobTitle" => profile.specialization,
         "url" => canonical,
         "image" => profile.photo_url,
-        "worksFor" => %{"@type" => "Organization", "name" => "M3Hungry"}
+        "worksFor" => MehungryWeb.SeoUrls.organization_ref()
       }
       |> compact()
 
@@ -286,7 +286,7 @@ defmodule MehungryWeb.PublicNutritionistLive.Show do
             type="browse"
             user_recipes={@user_recipes}
             navigate_details={true}
-            path_to_details={~p"/browse/#{recipe.id}"}
+            path_to_details={~p"/#{@locale}/browse/#{recipe.id}"}
             id={"recipe" <> Integer.to_string(recipe.id)}
           />
         </div>
@@ -298,7 +298,7 @@ defmodule MehungryWeb.PublicNutritionistLive.Show do
         show
         on_cancel={JS.push("keep_browsing")}
       >
-        <.live_component module={MehungryWeb.MustBeLoginComponent} id={:new} patch={~p"/browse"} />
+        <.live_component module={MehungryWeb.MustBeLoginComponent} id={:new} patch={~p"/#{@locale}/browse"} />
       </.modal>
 
       <.nutritionist_recruit_cta current_user={@current_user} variant={:banner} />

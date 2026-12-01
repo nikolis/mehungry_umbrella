@@ -1,7 +1,7 @@
 <div class="species-detail-page min-h-screen bg-ink text-parchment pb-16">
   <div class="container max-w-3xl mx-auto px-4 py-8">
     <nav class="text-sm text-parchment-dim mb-6">
-      <a href="/foods" class="hover:text-parchment transition-colors">Foods</a>
+      <a href={~p"/#{@locale}/foods"} class="hover:text-parchment transition-colors">Foods</a>
       <span class="mx-2">›</span>
       <span class="text-parchment">{@display_name}</span>
     </nav>
@@ -482,7 +482,7 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <%= for recipe <- @recipes.result do %>
               <a
-                href={"/browse/#{recipe.id}"}
+                href={~p"/#{@locale}/browse/#{recipe.id}"}
                 class="group flex items-center gap-3 bg-ink-panel border border-ink-panel2 rounded-xl p-3 hover:border-paprika/50 hover:bg-ink-panel2/80 transition-colors"
               >
                 <div class="w-16 h-16 rounded-lg overflow-hidden flex-shrink-0 bg-ink-panel2">
@@ -544,13 +544,13 @@
     <a
       id="find-nutritionist-cta"
       href={"/#{assigns[:current_language] || "en"}/nutritionists?from=food#find-help"}
-      class="mt-12 flex flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-4 rounded-2xl border border-basil/30 bg-gradient-to-r from-basil/10 to-transparent hover:border-basil/60 transition-colors"
+      class="mt-12 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-4 rounded-2xl border border-basil/30 bg-gradient-to-r from-basil/10 to-transparent hover:border-basil/60 transition-colors"
     >
       <span class="h-2.5 w-2.5 rounded-full bg-basil shadow-[0_0_0_4px_rgba(69,196,174,0.18)] shrink-0"></span>
       <span class="text-sm text-parchment">
         {gettext("Watching your diet for a health reason?")}
       </span>
-      <span class="ml-auto inline-flex items-center gap-1 text-sm font-semibold text-basil-soft whitespace-nowrap">
+      <span class="inline-flex min-w-0 items-center gap-1 text-sm font-semibold text-basil-soft sm:ml-auto sm:whitespace-nowrap">
         {gettext("Tell us what you need, we'll match you with a nutritionist")}
         <.icon name="hero-arrow-right" class="h-4 w-4" />
       </span>

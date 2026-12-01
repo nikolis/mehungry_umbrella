@@ -31,10 +31,17 @@ config :mehungry_web, MehungryWeb.Endpoint,
   check_origin: false,
   # force_ssl: [rewrite_on: [:x_forwarded_proto]],
   server: true,
+  # Digested asset URLs (`/js/app-<hash>.js?vsn=d`): Plug.Static serves those
+  # with `max-age=31536000, immutable`. Built by `mix phx.digest` (assets.deploy).
+  cache_static_manifest: "priv/static/cache_manifest.json",
   # Canonical host. Keep this in sync with config/runtime.exs, which sets the
   # runtime scheme/port (https/443). Host must match so the session cookie is
   # scoped consistently (apex vs www would otherwise drop the session).
   url: [host: "www.m3hungry.com", port: 4000]
+
+# Static files requested without a digest (images, favicon) get a one-day
+# lifetime instead of none; they still revalidate by ETag after that.
+config :mehungry_web, :static_etag_cache_control, "public, max-age=86400"
 
 # HSTS: one year, no includeSubDomains/preload (see MehungryWeb.Plugs.Hsts).
 config :mehungry_web, :hsts_max_age, 31_536_000

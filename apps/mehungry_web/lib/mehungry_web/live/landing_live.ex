@@ -106,7 +106,7 @@ defmodule MehungryWeb.LandingLive do
   defp hero(assigns) do
     ~H"""
     <section
-      class="relative flex min-h-[100svh] flex-col justify-end overflow-hidden pb-14 pt-28 sm:pb-20"
+      class="lp-hero relative flex min-h-[100svh] flex-col justify-end overflow-hidden pb-14 pt-28 sm:pb-20"
       aria-labelledby="hero-heading"
     >
       <.hero_rings />
@@ -122,7 +122,7 @@ defmodule MehungryWeb.LandingLive do
         >
           <span class="lp-line"><span class="lp-rise-line" style="--d: 120ms">{gettext(
             "Every change on your plate"
-          )}</span></span>
+          )}{" "}</span></span>
           <span class="lp-line"><span class="lp-rise-line italic text-paprika-soft" style="--d: 260ms">{gettext(
             "begins with a reason."
           )}</span></span>

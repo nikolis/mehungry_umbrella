@@ -6,8 +6,8 @@ import {
 	LiveSocket
 } from "phoenix_live_view"
 import jQuery from "jquery"
-import select2 from "select2";
-import "selectize";
+// The only global jQuery: Hooks.SelectComponent and Hooks.ImageSelect call $().
+window.$ = window.jQuery = jQuery
 import { fix_navigation_active } from './navigation.js';
 import { Hooks } from './hooks.js'
 import { Uploaders } from './uploaders.js'
@@ -106,18 +106,6 @@ function mark_page_dirty() {
 }
 
 mark_page_dirty();
-
-
-$(document).ready(function() {
-	$(".nav-toggler").each(function(_, navToggler) {
-		var target = $(navToggler).data("target");
-		$(navToggler).on("click", function() {
-			$(target).animate({
-				height: "toggle",
-			});
-		});
-	});
-});
 
 
 let csrfToken = document.querySelector("meta[name='csrf-token']").getAttribute("content")

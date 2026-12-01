@@ -46,8 +46,9 @@ defmodule MehungryWeb.SpeciesDetailAnswerTest do
 
     assert html =~ ~s(id="find-nutritionist-cta")
     assert html =~ ~s(href="/en/nutritionists?from=food#find-help")
-    # The footer no longer publishes a personal address.
-    refute html =~ "nikolisgal@gmail.com"
+    # The footer no longer publishes a personal address. (The address does sit
+    # in the sitewide Organization JSON-LD `contactPoint`, which is not shown.)
+    refute html =~ "mailto:nikolisgal@gmail.com"
   end
 
   test "Greek page gets a Greek title and answer", %{conn: conn, slug: slug, name: name} do

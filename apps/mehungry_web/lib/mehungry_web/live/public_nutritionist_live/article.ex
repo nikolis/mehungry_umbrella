@@ -62,7 +62,7 @@ defmodule MehungryWeb.PublicNutritionistLive.Article do
           "name" => display_name(profile),
           "url" => url(~p"/nutritionists/#{profile.slug}")
         },
-        "publisher" => %{"@type" => "Organization", "name" => "M3Hungry"},
+        "publisher" => MehungryWeb.SeoUrls.organization_ref(),
         "citation" =>
           article.paragraphs
           |> Enum.flat_map(& &1.references)

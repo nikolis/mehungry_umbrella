@@ -211,8 +211,9 @@ ga_enabled =
        carry stable @ids so page-level graphs (Recipe, LocalBusiness, …) can
        reference them as publisher. The MobileApplication node points search
        engines at the published Android app (Google Play listing) — deliberately NOT
-       a `sameAs` (a store page is not an identity profile). TODO: populate `sameAs`
-       with the real public Instagram/Facebook/Pinterest profile URLs once confirmed. --%>
+       a `sameAs` (a store page is not an identity profile). `sameAs` and the
+       contact point come from MehungryWeb.SeoUrls.organization_identity/0
+       (config `:social_profiles` / `:contact_email`). --%>
   <script type="application/ld+json">
     <%= raw(Jason.encode!(%{
       "@context" => "https://schema.org",
@@ -225,7 +226,7 @@ ga_enabled =
           "logo" => base_url <> "/images/m3hungry_icon_512.png",
           "description" =>
             "USDA-backed nutrition platform connecting people who watch their diet with professional nutritionists."
-        },
+        } |> Map.merge(MehungryWeb.SeoUrls.organization_identity()),
         %{
           "@type" => "WebSite",
           "@id" => base_url <> "/#website",
@@ -273,12 +274,8 @@ ga_enabled =
   </style>
 
   <!-- ─── Third-party scripts & styles ────────────────────────────────────── -->
-  <script
-    src="https://code.jquery.com/jquery-3.6.0.min.js"
-    integrity="sha256-/xUj+3OJU5yExlq6GSYGSHk7tPXikynS7ogEvDej/m4="
-    crossorigin="anonymous"
-  >
-  </script>
+  <%!-- jQuery CDN removed: app.js bundles jQuery and exposes it as window.$ for
+       the two hooks that still use it, so no page pays a render-blocking request. --%>
 
   <%= if ga_enabled do %>
     <script async src={"https://www.googletagmanager.com/gtag/js?id=#{ga_measurement_id}"}>
@@ -312,22 +309,8 @@ ga_enabled =
   <%!-- multi-select-tag removed: no `MultiSelectTag`/`.multi-select-tag` usage
        anywhere in the app — it was a dead render-blocking include on every page. --%>
 
-  <link
-    rel="stylesheet"
-    href="https://cdnjs.cloudflare.com/ajax/libs/selectize.js/0.15.2/css/selectize.default.min.css"
-    integrity="sha512-pTaEn+6gF1IeWv3W1+7X7eM60TFu/agjgoHmYhAfLEU8Phuf6JKiiE8YmsNC0aCgQv4192s4Vai8YZ6VNM6vyQ=="
-    crossorigin="anonymous"
-    referrerpolicy="no-referrer"
-  />
-  <script
-    src="https://cdnjs.cloudflare.com/ajax/libs/selectize.js/0.15.2/js/selectize.min.js"
-    integrity="sha512-IOebNkvA/HZjMM7MxL0NYeLYEalloZ8ckak+NDtOViP7oiYzG5vn6WVXyrJDiJPhl4yRdmNAG49iuLmhkUdVsQ=="
-    crossorigin="anonymous"
-    referrerpolicy="no-referrer"
-  >
-  </script>
-
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css" />
+  <%!-- selectize CDN (CSS + JS) removed: no `.selectize(` call site anywhere.
+       flatpickr CSS is now bundled into app.css (assets/css/flatpickr.css). --%>
 
   <%!-- font-awesome removed: no `fa-`/`fas`/font-awesome usage anywhere in the
        app (grepped lib + assets) — it was ~19KB of render-blocking dead CSS on
@@ -344,9 +327,13 @@ ga_enabled =
     :if={String.ends_with?(@conn.request_path, ["/welcome", "/for-nutritionists", "/eat-well"])}
     rel="preload"
     href={
-      if locale == "el",
-        do: "/fonts/literata-greek.woff2",
-        else: "/fonts/literata-latin.woff2"
+      Routes.static_path(
+        @conn,
+        if(locale == "el",
+          do: "/fonts/literata-greek.woff2",
+          else: "/fonts/literata-latin.woff2"
+        )
+      )
     }
     as="font"
     type="font/woff2"

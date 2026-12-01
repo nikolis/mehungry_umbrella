@@ -222,7 +222,7 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <%= for recipe <- @sample_recipes.result do %>
               <a
-                href={"/browse/#{recipe.id}"}
+                href={~p"/#{@locale}/browse/#{recipe.id}"}
                 class="group flex items-center gap-3 bg-ink-panel border border-ink-panel2 rounded-xl p-3 hover:border-paprika/50 hover:bg-ink-panel2/80 transition-colors"
               >
                 <div class="w-16 h-16 rounded-lg overflow-hidden flex-shrink-0 bg-ink-panel2">

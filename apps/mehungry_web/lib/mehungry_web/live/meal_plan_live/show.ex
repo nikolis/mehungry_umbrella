@@ -221,11 +221,10 @@ defmodule MehungryWeb.MealPlanLive.Show do
 
   defp back_target(%{from: "home"}), do: {~p"/home", gettext("Home")}
 
-  defp back_target(%{from: "browse"}),
-    do: {~p"/browse?#{[mode: "meal_plans"]}", gettext("Meal Plans")}
+  defp back_target(%{from: "browse", locale: locale}),
+    do: {~p"/#{locale}/browse?#{[mode: "meal_plans"]}", gettext("Meal Plans")}
 
-  defp back_target(%{from: "meal_plans"}), do: {~p"/meal-plans", gettext("Meal Plans")}
-  defp back_target(_), do: {~p"/meal-plans", gettext("Meal Plans")}
+  defp back_target(%{locale: locale}), do: {~p"/#{locale}/meal-plans", gettext("Meal Plans")}
 
   @impl true
   def render(assigns) do
@@ -517,7 +516,7 @@ defmodule MehungryWeb.MealPlanLive.Show do
                     <span class="leading-snug">
                       <.link
                         :if={item["kind"] == "recipe" and item["recipe_id"]}
-                        navigate={~p"/browse/#{item["recipe_id"]}"}
+                        navigate={~p"/#{@locale}/browse/#{item["recipe_id"]}"}
                         class="text-basil hover:underline"
                       >
                         {item["title"]}

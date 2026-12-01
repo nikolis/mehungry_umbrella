@@ -89,11 +89,11 @@ defmodule MehungryWeb.MealPlanLiveTest do
       browse_html =
         conn |> get(~p"/meal-plans/#{plan.slug}?#{[from: "browse"]}") |> html_response(200)
 
-      assert browse_html =~ ~s(href="/browse?mode=meal_plans")
+      assert browse_html =~ ~s(href="/en/browse?mode=meal_plans")
 
       # No origin → the crawlable /meal-plans directory (never a dead-end on Home).
       bare_html = conn |> get(~p"/meal-plans/#{plan.slug}") |> html_response(200)
-      assert bare_html =~ ~s(href="/meal-plans")
+      assert bare_html =~ ~s(href="/en/meal-plans")
     end
 
     test "offers copy-ready image caption + text post share controls", %{conn: conn} do

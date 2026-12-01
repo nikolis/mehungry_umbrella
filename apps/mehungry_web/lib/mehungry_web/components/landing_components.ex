@@ -354,7 +354,13 @@ defmodule MehungryWeb.LandingComponents do
           class="mt-6 max-w-5xl font-display text-[2rem] font-medium leading-[1.15] tracking-tight text-parchment sm:text-5xl lg:text-6xl"
           style={"--n: #{@word_count}"}
         >
-          <span :for={{word, i} <- @words} class="lp-word" style={"--i: #{i}"}>{word}</span>
+          <%!-- Each word carries its own trailing space, so any text extractor
+               (crawler, screen reader) reads separate words. That space is not
+               drawn inside an inline-block; the visible gap is the whitespace
+               between the spans, which this block layout keeps. --%>
+          <%= for {word, i} <- @words do %>
+            <span class="lp-word" style={"--i: #{i}"}>{word}{" "}</span>
+          <% end %>
         </h2>
       </div>
     </section>
@@ -583,6 +589,17 @@ defmodule MehungryWeb.LandingComponents do
         </div>
         <div class="mt-8 flex flex-col items-center gap-4 border-t border-ink-panel2 pt-6 text-center text-xs text-parchment-dim/70">
           <.language_switch current_language={@current_language} return_path={@return_path} />
+          <p :if={MehungryWeb.SeoUrls.social_profiles() != []} class="flex flex-wrap gap-x-4">
+            <a
+              :for={profile <- MehungryWeb.SeoUrls.social_profiles()}
+              href={profile.url}
+              target="_blank"
+              rel="me noopener"
+              class={footer_link_class()}
+            >
+              {profile.name}
+            </a>
+          </p>
           <p>
             {gettext("© %{year} M3Hungry. Nutrition data from USDA FoodData Central.",
               year: Date.utc_today().year

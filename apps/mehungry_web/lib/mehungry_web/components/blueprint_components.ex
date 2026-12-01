@@ -515,11 +515,15 @@ defmodule MehungryWeb.BlueprintComponents do
   # Link to a plan's detail page, carrying the `from` origin so the detail page's
   # breadcrumb returns the viewer to where they came from (browse, the /meal-plans
   # index, …) rather than Home.
-  defp meal_plan_path(slug, nil), do: ~p"/meal-plans/#{slug}"
-  defp meal_plan_path(slug, from), do: ~p"/meal-plans/#{slug}?#{[from: from]}"
+  # Card links carry the page's locale (set per process by RestoreLocale), so a
+  # Greek page never links to an unprefixed duplicate of the detail page.
+  defp card_locale, do: Gettext.get_locale(MehungryWeb.Gettext)
 
-  defp blueprint_path(slug, nil), do: ~p"/blueprints/#{slug}"
-  defp blueprint_path(slug, from), do: ~p"/blueprints/#{slug}?#{[from: from]}"
+  defp meal_plan_path(slug, nil), do: ~p"/#{card_locale()}/meal-plans/#{slug}"
+  defp meal_plan_path(slug, from), do: ~p"/#{card_locale()}/meal-plans/#{slug}?#{[from: from]}"
+
+  defp blueprint_path(slug, nil), do: ~p"/#{card_locale()}/blueprints/#{slug}"
+  defp blueprint_path(slug, from), do: ~p"/#{card_locale()}/blueprints/#{slug}?#{[from: from]}"
 
   defp icon_calendar(assigns) do
     ~H"""

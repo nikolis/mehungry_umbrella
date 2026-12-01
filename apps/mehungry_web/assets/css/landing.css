@@ -151,11 +151,18 @@
 }
 .lp-enhanced .lp-checkpoint.is-active { opacity: 1; }
 
+/* ── Hero vs. cookie banner ───────────────────────────────────────────────
+   The hero pins its buttons to the bottom of the first screen, exactly where the
+   fixed cookie banner sits on a phone (it stacks to ~180px there). While the
+   banner is on the page, lift the hero's content clear of it. */
+@media (max-width: 639px) {
+  body:has(#cookie-consent-banner) .lp-hero { padding-bottom: 13rem; }
+}
+
 /* ── Statement: words light up with scroll progress ──────────────────────── */
 .lp-words { --p: 1; }
 .lp-word {
   display: inline-block;
-  margin-right: 0.26em;
   opacity: clamp(0.14, calc(var(--p) * (var(--n) + 3) - var(--i)), 1);
   transition: opacity 0.2s linear;
 }

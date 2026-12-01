@@ -71,7 +71,7 @@ defmodule MehungryWeb.FeedbackLive do
               Your feedback has been saved. We really appreciate it.
             </p>
             <a
-              href="/browse"
+              href={~p"/#{@locale}/browse"}
               class="inline-block mt-6 px-5 py-2.5 rounded-lg bg-paprika hover:bg-paprika-soft text-ink font-bold text-sm transition-colors"
             >
               Back to browsing

@@ -64,7 +64,7 @@ defmodule MehungryWeb.MealPlanLive.Index do
         <div :if={@plans == []} class="text-center text-parchment-dim py-16">
           No meal plans have been published yet.
           <div class="mt-1 text-sm">
-            <.link navigate={~p"/browse"} class="text-paprika hover:underline">
+            <.link navigate={~p"/#{@locale}/browse"} class="text-paprika hover:underline">
               Browse recipes instead
             </.link>
           </div>
