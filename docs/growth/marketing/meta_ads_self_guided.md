@@ -80,6 +80,26 @@ Two ads, two different angles, so day 8 tells us which message works.
 shareable shopping lists; a confirmed free account gets **2 AI meal plans to try** (in total, not per
 month). Don't promise weight loss or medical outcomes.
 
+## Ad assets (made 2026-12-01)
+
+All in `~/Videos/mehungry_promo/2026-12_smoke_test_ads/` (local, not in git):
+
+| File | Use |
+|---|---|
+| `adA_avocado_4x5_1080x1350.png` | Ad A, single image (feed) |
+| `adA_avocado_4x5…`, `adA_broccoli_4x5…`, `adA_kale_4x5…` | Ad A, carousel option |
+| `adA_avocado_9x16_1080x1920.png` | Ad A, Stories / Reels placement |
+| `adB_week_18s_1080x1920.mp4` | Ad B: 18 s English cut of the `20261124-181852` take (plan prompt → AI loader → day totals → week → shopping list → end card), captions burned in, silent |
+
+The food pages have no salmon / lentils / spinach yet, so Ad A uses avocado, broccoli and kale.
+Re-shoot a food page with `scripts/promo/food_screenshot.py` (headless Chrome against the live site,
+cookie banner declined, feedback pill and bottom nav hidden):
+
+```bash
+python3 scripts/promo/food_screenshot.py OUT_DIR Avocado:448x560:124:avocado   # SLUG:CSS_WxH:SCROLL_Y:NAME
+ffmpeg -i OUT_DIR/avocado.png -vf scale=1080:1350:flags=lanczos avocado_4x5.png
+```
+
 ## During the test
 
 Don't edit ads, audience or budget for the 7 days — every edit restarts Meta's learning and makes the

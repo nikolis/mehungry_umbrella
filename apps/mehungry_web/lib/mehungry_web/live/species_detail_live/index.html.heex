@@ -1,7 +1,7 @@
 <div class="species-detail-page min-h-screen bg-ink text-parchment pb-16">
   <div class="container max-w-3xl mx-auto px-4 py-8">
     <nav class="text-sm text-parchment-dim mb-6">
-      <a href={~p"/#{@locale}/foods"} class="hover:text-parchment transition-colors">Foods</a>
+      <a href={~p"/#{@locale}/foods"} class="hover:text-parchment transition-colors">{gettext("Foods")}</a>
       <span class="mx-2">›</span>
       <span class="text-parchment">{@display_name}</span>
     </nav>
@@ -107,11 +107,12 @@
     <section class="mb-10">
       <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 mb-4">
         <h2 class="text-lg font-display font-medium text-parchment">
-          Nutrition <span class="text-parchment-dim font-normal text-sm ml-2">per 100g</span>
+          {gettext("Nutrition")}
+          <span class="text-parchment-dim font-normal text-sm ml-2">{gettext("per 100g")}</span>
         </h2>
         <%= if length(@ingredients) > 0 do %>
           <form id="species-ingredient-form" phx-change="select_ingredient" class="relative">
-            <label class="sr-only" for="ingredient-select">Choose a food</label>
+            <label class="sr-only" for="ingredient-select">{gettext("Choose a food")}</label>
             <select
               id="ingredient-select"
               name="id"
@@ -143,11 +144,11 @@
       <%= cond do %>
         <% is_nil(@selected_ingredient) -> %>
           <p class="text-parchment-dim text-sm">
-            No USDA foods are curated onto this species yet.
+            {gettext("No USDA foods are curated onto this species yet.")}
           </p>
         <% length(@top_nutrients) == 0 -> %>
           <p class="text-parchment-dim text-sm">
-            No nutrition data for {@selected_ingredient.name} yet.
+            {gettext("No nutrition data for %{food} yet.", food: @selected_ingredient.name)}
           </p>
         <% true -> %>
           <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">

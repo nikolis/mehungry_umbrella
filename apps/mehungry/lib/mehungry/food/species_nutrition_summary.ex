@@ -234,18 +234,34 @@ defmodule Mehungry.Food.SpeciesNutritionSummary do
   # (sugar/fat names) are the SEO payload, kept to a sentence or two so the page
   # stays uncluttered.
 
+  @doc """
+  The facts behind `composition_summary/2`, without the wording, so the web
+  layer can phrase them in the page's language (core has no Gettext):
+
+    * `:sugar` — `nil`, or `%{amount: grams, mostly_sugar: boolean, leading: [names]}`
+      (`leading` = up to two named sugars, largest first, canonical English names)
+    * `:fat` — `nil`, `:unsaturated` or `:saturated`
+  """
+  def composition_facts(tree) when map_size(tree) == 0, do: %{sugar: nil, fat: nil}
+
+  def composition_facts(tree) do
+    %{
+      sugar: sugar_facts(tree, top_amount(tree, "Carbohydrates")),
+      fat: fat_quality(tree, top_amount(tree, "Total Fat"))
+    }
+  end
+
   @doc "The sugar-makeup / fat-quality sentence(s) for `name`'s nutrient `tree`, or nil."
   def composition_summary(_name, tree) when map_size(tree) == 0, do: nil
 
   def composition_summary(name, tree) do
-    carbs = top_amount(tree, "Carbohydrates")
-    fat = top_amount(tree, "Total Fat")
+    facts = composition_facts(tree)
 
     # The energy/protein/carb/fat macros already headline the stat cards (and the
     # JSON-LD + meta description), so the prose deliberately skips the numeric
     # recap and carries only what the cards can't: the sugar makeup and fat
     # quality — the long-tail terms that are this paragraph's real SEO payload.
-    [sugar_sentence(name, tree, carbs), fat_sentence(tree, fat)]
+    [sugar_sentence(name, facts.sugar), fat_sentence(facts.fat)]
     |> Enum.reject(&(&1 in [nil, ""]))
     |> case do
       [] -> nil
@@ -286,31 +302,45 @@ defmodule Mehungry.Food.SpeciesNutritionSummary do
     "Sodium" => 25
   }
 
+  @doc """
+  The facts behind `micronutrient_summary/2`, without the wording: up to six
+  notable minerals/vitamins as `%{name, label, amount, unit}`, most notable
+  first. `name` is the tree's display name ("Vitamin B1 (Thiamin)"), `label` its
+  short English form ("Vitamin B1").
+  """
+  def micronutrient_facts(tree) do
+    [top_node(tree, "Minerals"), top_node(tree, "Vitamins")]
+    |> Enum.flat_map(&((&1 || %{})["children"] || []))
+    |> Enum.flat_map(fn node ->
+      amount = node["amount"]
+      clean = clean_micronutrient_name(node["name"])
+
+      if is_binary(clean) and is_number(amount) and amount > 0 do
+        [
+          %{
+            name: node["name"],
+            label: clean,
+            amount: amount,
+            unit: normalize_unit(node["measurement_unit"])
+          }
+        ]
+      else
+        []
+      end
+    end)
+    |> Enum.sort_by(fn %{label: label} -> {micronutrient_rank(label), label} end)
+    |> Enum.take(6)
+  end
+
   @doc "The notable-micronutrients sentence for `name`'s nutrient `tree`, or nil."
   def micronutrient_summary(name, tree) do
-    micros =
-      [top_node(tree, "Minerals"), top_node(tree, "Vitamins")]
-      |> Enum.flat_map(&((&1 || %{})["children"] || []))
-      |> Enum.flat_map(fn node ->
-        amount = node["amount"]
-        clean = clean_micronutrient_name(node["name"])
-
-        if is_binary(clean) and is_number(amount) and amount > 0 do
-          [{clean, amount, normalize_unit(node["measurement_unit"]), micronutrient_rank(clean)}]
-        else
-          []
-        end
-      end)
-      |> Enum.sort_by(fn {label, _amt, _unit, rank} -> {rank, label} end)
-      |> Enum.take(6)
-
-    case micros do
+    case micronutrient_facts(tree) do
       [] ->
         nil
 
       list ->
         phrases =
-          Enum.map(list, fn {label, amount, unit, _rank} ->
+          Enum.map(list, fn %{label: label, amount: amount, unit: unit} ->
             unit_suffix = if unit != "", do: " #{unit}", else: ""
             "#{format_amount(amount)}#{unit_suffix} #{micronutrient_phrase(label)}"
           end)
@@ -339,37 +369,51 @@ defmodule Mehungry.Food.SpeciesNutritionSummary do
   defp micronutrient_phrase("Vitamin " <> rest), do: "vitamin " <> rest
   defp micronutrient_phrase(label), do: String.downcase(label)
 
-  defp sugar_sentence(name, tree, carbs) do
+  defp sugar_sentence(_name, nil), do: nil
+
+  defp sugar_sentence(name, %{amount: sugars, mostly_sugar: mostly_sugar, leading: leading}) do
+    suffix =
+      case leading do
+        [] -> ""
+        list -> ", led by " <> join_and(Enum.map(list, &String.downcase/1))
+      end
+
+    if mostly_sugar do
+      "Per 100 g, #{name}'s carbohydrate is almost entirely sugar (#{format_amount(sugars)} g#{suffix})."
+    else
+      "Per 100 g, #{name} contains #{format_amount(sugars)} g of total sugars#{suffix}."
+    end
+  end
+
+  defp sugar_facts(tree, carbs) do
     carbs_node = top_node(tree, "Carbohydrates")
     sugars = node_amount(find_desc(carbs_node, ["Total Sugars"]))
 
-    cond do
-      not (is_number(sugars) and sugars > 0) ->
-        nil
-
-      is_number(carbs) and carbs > 0 and sugars / carbs >= 0.8 ->
-        "Per 100 g, #{name}'s carbohydrate is almost entirely sugar (#{format_amount(sugars)} g#{leading_sugar_suffix(carbs_node)})."
-
-      true ->
-        "Per 100 g, #{name} contains #{format_amount(sugars)} g of total sugars#{leading_sugar_suffix(carbs_node)}."
+    if is_number(sugars) and sugars > 0 do
+      %{
+        amount: sugars,
+        mostly_sugar: is_number(carbs) and carbs > 0 and sugars / carbs >= 0.8,
+        leading: leading_sugars(carbs_node)
+      }
     end
   end
 
   @sugar_names ["Fructose", "Glucose", "Galactose", "Sucrose", "Lactose", "Maltose"]
 
-  defp leading_sugar_suffix(carbs_node) do
+  defp leading_sugars(carbs_node) do
     carbs_node
     |> collect_nodes()
     |> Enum.filter(fn {n, a} -> n in @sugar_names and a > 0 end)
     |> Enum.sort_by(fn {_n, a} -> -a end)
     |> Enum.take(2)
-    |> case do
-      [] -> ""
-      list -> ", led by " <> join_and(Enum.map(list, fn {n, _a} -> String.downcase(n) end))
-    end
+    |> Enum.map(fn {n, _a} -> n end)
   end
 
-  defp fat_sentence(tree, fat) when is_number(fat) and fat >= 1.0 do
+  defp fat_sentence(:unsaturated), do: "Its fat is mostly unsaturated."
+  defp fat_sentence(:saturated), do: "Its fat is mostly saturated."
+  defp fat_sentence(nil), do: nil
+
+  defp fat_quality(tree, fat) when is_number(fat) and fat >= 1.0 do
     node = top_node(tree, "Total Fat")
     sat = child_amount(node, "Saturated Fat") || 0.0
 
@@ -378,13 +422,13 @@ defmodule Mehungry.Food.SpeciesNutritionSummary do
         (child_amount(node, "Polyunsaturated Fat") || 0.0)
 
     cond do
-      unsat > sat and unsat > 0 -> "Its fat is mostly unsaturated."
-      sat > unsat and sat > 0 -> "Its fat is mostly saturated."
+      unsat > sat and unsat > 0 -> :unsaturated
+      sat > unsat and sat > 0 -> :saturated
       true -> nil
     end
   end
 
-  defp fat_sentence(_tree, _fat), do: nil
+  defp fat_quality(_tree, _fat), do: nil
 
   # ── String-keyed nutrient-tree accessors ──────────────────────────────────
 

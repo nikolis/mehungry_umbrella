@@ -10337,3 +10337,599 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "What to browse"
 msgstr ""
+
+#: lib/mehungry_web/recipe_seo.ex
+#, elixir-autogen, elixir-format
+msgid "%{title} — Instructions and Nutrition Facts"
+msgstr ""
+
+#: lib/mehungry_web/recipe_seo.ex
+#, elixir-autogen, elixir-format
+msgid "%{title} recipe"
+msgstr ""
+
+#: lib/mehungry_web/recipe_seo.ex
+#, elixir-autogen, elixir-format
+msgid "ready in %{minutes} min"
+msgstr ""
+
+#: lib/mehungry_web/recipe_seo.ex
+#, elixir-autogen, elixir-format
+msgid "Full nutrition facts on M3Hungry."
+msgstr ""
+
+#: lib/mehungry_web/recipe_seo.ex
+#, elixir-autogen, elixir-format
+msgid "%{count} serving"
+msgid_plural "%{count} servings"
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/mehungry_web/recipe_seo.ex
+#, elixir-autogen, elixir-format
+msgid "Step %{n}"
+msgstr ""
+
+#: lib/mehungry_web/species_nutrition_text.ex
+#, elixir-autogen, elixir-format
+msgid "%{amount} %{nutrient}"
+msgstr ""
+
+#: lib/mehungry_web/species_nutrition_text.ex
+#, elixir-autogen, elixir-format
+msgid "Per 100 g, %{food} also provides %{nutrients}."
+msgstr ""
+
+#: lib/mehungry_web/species_nutrition_text.ex
+#, elixir-autogen, elixir-format
+msgid "Per 100 g, %{food}'s carbohydrate is almost entirely sugar (%{amount} g)."
+msgstr ""
+
+#: lib/mehungry_web/species_nutrition_text.ex
+#, elixir-autogen, elixir-format
+msgid "Per 100 g, %{food}'s carbohydrate is almost entirely sugar (%{amount} g, led by %{sugars})."
+msgstr ""
+
+#: lib/mehungry_web/species_nutrition_text.ex
+#, elixir-autogen, elixir-format
+msgid "Per 100 g, %{food} contains %{amount} g of total sugars."
+msgstr ""
+
+#: lib/mehungry_web/species_nutrition_text.ex
+#, elixir-autogen, elixir-format
+msgid "Per 100 g, %{food} contains %{amount} g of total sugars, led by %{sugars}."
+msgstr ""
+
+#: lib/mehungry_web/species_nutrition_text.ex
+#, elixir-autogen, elixir-format
+msgid "Its fat is mostly unsaturated."
+msgstr ""
+
+#: lib/mehungry_web/species_nutrition_text.ex
+#, elixir-autogen, elixir-format
+msgid "Its fat is mostly saturated."
+msgstr ""
+
+#: lib/mehungry_web/views/layout/templates/menu/mobile_menu.html.heex
+#, elixir-autogen, elixir-format
+msgid "Practice"
+msgstr ""
+
+#: lib/mehungry_web/live/foods_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Browse our database of food species with detailed nutrition facts and the research behind them."
+msgstr ""
+
+#: lib/mehungry_web/live/foods_live/index.html.heex
+#, elixir-autogen, elixir-format
+msgid "No species available yet."
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/client_calendar.ex
+#, elixir-autogen, elixir-format
+msgid "A draft for this client is already in progress."
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/client_calendar.ex
+#, elixir-autogen, elixir-format
+msgid "That week is already over — pick the current or a future week."
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/client_calendar.ex
+#, elixir-autogen, elixir-format
+msgid "Could not start the AI draft. Please try again."
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/client_detail.ex
+#, elixir-autogen, elixir-format
+msgid "You've reached your AI client-plan limit for this month."
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/client_detail_components.ex
+#, elixir-autogen, elixir-format
+msgid "Week to plan"
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/research_condition.ex
+#, elixir-autogen, elixir-format
+msgid "Verified"
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/research_condition.ex
+#, elixir-autogen, elixir-format
+msgid "Contradicted"
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/research_condition.ex
+#, elixir-autogen, elixir-format
+msgid "Unverified"
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/research_condition.ex
+#, elixir-autogen, elixir-format
+msgid "%{count} publication with food-related facts."
+msgid_plural "%{count} publications with food-related facts."
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/mehungry_web/live/nutritionist_live/research_condition.ex
+#, elixir-autogen, elixir-format
+msgid "Search findings & abstracts in %{condition}"
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/research_condition.ex
+#, elixir-autogen, elixir-format
+msgid "Search this condition's research"
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/research_condition.ex
+#, elixir-autogen, elixir-format
+msgid "Clear search"
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/research_condition.ex
+#, elixir-autogen, elixir-format
+msgid "Searches distilled findings, titles, and abstracts — not full paper text."
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/research_condition.ex
+#, elixir-autogen, elixir-format
+msgid "Filter by verification"
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/research_condition.ex
+#, elixir-autogen, elixir-format
+msgid "No findings or abstracts mention “%{q}” in %{condition}. Full paper text isn't searchable — open papers on PubMed to check."
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/research_condition.ex
+#, elixir-autogen, elixir-format
+msgid "Matches found, but none under the current verification filters."
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/research_condition.ex
+#, elixir-autogen, elixir-format
+msgid "%{count} matching publication — best match first."
+msgid_plural "%{count} matching publications — best match first."
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/mehungry_web/live/nutritionist_live/research_condition.ex
+#, elixir-autogen, elixir-format
+msgid "No findings match these filters."
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/research_condition.ex
+#, elixir-autogen, elixir-format
+msgid "Free claims"
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/research_condition.ex
+#, elixir-autogen, elixir-format
+msgid "Findings from publications we may not reproduce here — our wording only, with a link to the source."
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/research_condition.ex
+#, elixir-autogen, elixir-format
+msgid "Your search term appears in a distilled finding of this paper, not just its title or abstract."
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/research_condition.ex
+#, elixir-autogen, elixir-format
+msgid "Matched in a finding"
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/research_condition.ex
+#, elixir-autogen, elixir-format
+msgid "MEDLINE"
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/research_condition.ex
+#, elixir-autogen, elixir-format
+msgid "The paper's licence does not permit reproducing its text here — read it at the source."
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/research_condition.ex
+#, elixir-autogen, elixir-format
+msgid "full text not shown"
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/research_condition.ex
+#, elixir-autogen, elixir-format
+msgid "%{count} finding"
+msgid_plural "%{count} findings"
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/mehungry_web/live/nutritionist_live/research_condition.ex
+#, elixir-autogen, elixir-format
+msgid "high certainty"
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/research_condition.ex
+#, elixir-autogen, elixir-format
+msgid "moderate certainty"
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/research_condition.ex
+#, elixir-autogen, elixir-format
+msgid "low certainty"
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/research_condition.ex
+#, elixir-autogen, elixir-format
+msgid "very low certainty"
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/research_formatting.ex
+#, elixir-autogen, elixir-format
+msgid "verified"
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/research_formatting.ex
+#, elixir-autogen, elixir-format
+msgid "contradicted"
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/research_formatting.ex
+#, elixir-autogen, elixir-format
+msgid "unverified"
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/research_paper.ex
+#, elixir-autogen, elixir-format
+msgid "Full text from PubMed Central"
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/research_paper.ex
+#, elixir-autogen, elixir-format
+msgid "the authors"
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/research_paper.ex
+#, elixir-autogen, elixir-format
+msgid "Reproduced under licence; retrieved via Europe PMC."
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/research_search.ex
+#, elixir-autogen, elixir-format
+msgid "Search pre-digested, nutrition-relevant PubMed research. Browse by condition, or search every condition at once for a substance or term."
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/research_search.ex
+#, elixir-autogen, elixir-format
+msgid "Search mode"
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/research_search.ex
+#, elixir-autogen, elixir-format
+msgid "Search all research — e.g. curcumin, low-FODMAP"
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/research_search.ex
+#, elixir-autogen, elixir-format
+msgid "Searches distilled findings, titles, and abstracts across every condition — not full paper text."
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/research_search.ex
+#, elixir-autogen, elixir-format
+msgid "Showing results for"
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/research_search.ex
+#, elixir-autogen, elixir-format
+msgid "searched for"
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/research_search.ex
+#, elixir-autogen, elixir-format
+msgid "Search all research for “%{query}”"
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/research_search.ex
+#, elixir-autogen, elixir-format
+msgid "Tracked condition"
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/research_search.ex
+#, elixir-autogen, elixir-format
+msgid "Browse %{name}"
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/research_search.ex
+#, elixir-autogen, elixir-format
+msgid "Type a term to search findings and abstracts across every condition."
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/research_search.ex
+#, elixir-autogen, elixir-format
+msgid "No findings or abstracts mention “%{q}” in any condition. Full paper text isn't searchable — open papers on PubMed to check."
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/research_search.ex
+#, elixir-autogen, elixir-format
+msgid "%{count} matching paper — best match first."
+msgid_plural "%{count} matching papers — best match first."
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/mehungry_web/live/nutritionist_live/research_search.ex
+#, elixir-autogen, elixir-format
+msgid "(showing the top 50)"
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/research_search.ex
+#, elixir-autogen, elixir-format
+msgid "Your term appears in a distilled finding of this paper."
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/research_search.ex
+#, elixir-autogen, elixir-format
+msgid "Your term appears only in this paper's abstract — no finding mentions it."
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/research_search.ex
+#, elixir-autogen, elixir-format
+msgid "Matched in abstract"
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/research_search.ex
+#, elixir-autogen, elixir-format
+msgid "Published in a MEDLINE-indexed journal."
+msgstr ""
+
+#: lib/mehungry_web/live/species_detail_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "%{name}: full USDA nutrition facts per 100 g — calories, protein, carbs, fat, vitamins, minerals and the research behind it, on M3Hungry."
+msgstr ""
+
+#: lib/mehungry_web/live/species_detail_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "%{name} per 100 g: %{macros}. Full USDA nutrition facts — vitamins, minerals and research on M3Hungry."
+msgstr ""
+
+#: lib/mehungry_web/live/species_detail_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Corroborated"
+msgstr ""
+
+#: lib/mehungry_web/live/species_detail_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Unverified — study quality"
+msgstr ""
+
+#: lib/mehungry_web/live/species_detail_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Unverified — abstract only"
+msgstr ""
+
+#: lib/mehungry_web/live/species_detail_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Unverified — too few studies"
+msgstr ""
+
+#: lib/mehungry_web/live/species_detail_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Unverified — not confirmed"
+msgstr ""
+
+#: lib/mehungry_web/live/species_detail_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "RCT"
+msgstr ""
+
+#: lib/mehungry_web/live/species_detail_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Mechanistic"
+msgstr ""
+
+#: lib/mehungry_web/live/species_detail_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Systematic review"
+msgstr ""
+
+#: lib/mehungry_web/live/species_detail_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Meta-analysis"
+msgstr ""
+
+#: lib/mehungry_web/live/species_detail_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Cohort study"
+msgstr ""
+
+#: lib/mehungry_web/live/species_detail_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Case–control"
+msgstr ""
+
+#: lib/mehungry_web/live/species_detail_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Cross-sectional"
+msgstr ""
+
+#: lib/mehungry_web/live/species_detail_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Case report"
+msgstr ""
+
+#: lib/mehungry_web/live/species_detail_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "GWAS"
+msgstr ""
+
+#: lib/mehungry_web/live/species_detail_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Photo"
+msgstr ""
+
+#: lib/mehungry_web/live/species_detail_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "via Wikimedia Commons"
+msgstr ""
+
+#: lib/mehungry_web/live/species_detail_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Why?"
+msgstr ""
+
+#: lib/mehungry_web/live/species_detail_live/index.html.heex
+#, elixir-autogen, elixir-format
+msgid "PubMed-cited findings"
+msgstr ""
+
+#: lib/mehungry_web/live/species_detail_live/index.html.heex
+#, elixir-autogen, elixir-format
+msgid "corroborated"
+msgstr ""
+
+#: lib/mehungry_web/live/species_detail_live/index.html.heex
+#, elixir-autogen, elixir-format
+msgid "Choose a food"
+msgstr ""
+
+#: lib/mehungry_web/live/species_detail_live/index.html.heex
+#, elixir-autogen, elixir-format
+msgid "No USDA foods are curated onto this species yet."
+msgstr ""
+
+#: lib/mehungry_web/live/species_detail_live/index.html.heex
+#, elixir-autogen, elixir-format
+msgid "No nutrition data for %{food} yet."
+msgstr ""
+
+#: lib/mehungry_web/live/species_detail_live/index.html.heex
+#, elixir-autogen, elixir-format
+msgid "Research findings"
+msgstr ""
+
+#: lib/mehungry_web/live/species_detail_live/index.html.heex
+#, elixir-autogen, elixir-format
+msgid "Each finding is a claim distilled from a published study, with an honest verdict on how strongly the wider literature backs it."
+msgstr ""
+
+#: lib/mehungry_web/live/species_detail_live/index.html.heex
+#, elixir-autogen, elixir-format
+msgid "Couldn't load research."
+msgstr ""
+
+#: lib/mehungry_web/live/species_detail_live/index.html.heex
+#, elixir-autogen, elixir-format
+msgid "No research findings mined for this species yet."
+msgstr ""
+
+#: lib/mehungry_web/live/species_detail_live/index.html.heex
+#, elixir-autogen, elixir-format
+msgid "PubMed-cited"
+msgstr ""
+
+#: lib/mehungry_web/live/species_detail_live/index.html.heex
+#, elixir-autogen, elixir-format
+msgid "Search all %{count} findings…"
+msgstr ""
+
+#: lib/mehungry_web/live/species_detail_live/index.html.heex
+#, elixir-autogen, elixir-format
+msgid "Search research findings"
+msgstr ""
+
+#: lib/mehungry_web/live/species_detail_live/index.html.heex
+#, elixir-autogen, elixir-format
+msgid "Showing the %{shown} most relevant corroborated findings of %{total}. Search above to explore the rest."
+msgstr ""
+
+#: lib/mehungry_web/live/species_detail_live/index.html.heex
+#, elixir-autogen, elixir-format
+msgid "No corroborated findings yet — search to explore the findings under review."
+msgstr ""
+
+#: lib/mehungry_web/live/species_detail_live/index.html.heex
+#, elixir-autogen, elixir-format
+msgid "%{count} findings matching “%{query}”"
+msgstr ""
+
+#: lib/mehungry_web/live/species_detail_live/index.html.heex
+#, elixir-autogen, elixir-format
+msgid "No findings match your search."
+msgstr ""
+
+#: lib/mehungry_web/live/profile_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Uploading photo"
+msgstr ""
+
+#: lib/mehungry_web/live/profile_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Uploading photos…"
+msgstr ""
+
+#: lib/mehungry_web/live/recipe_details_live/recipe_details_component.ex
+#, elixir-autogen, elixir-format
+msgid "Creating graphic…"
+msgstr ""
+
+#: lib/mehungry_web/live/recipe_details_live/recipe_details_component.ex
+#, elixir-autogen, elixir-format
+msgid "Shareable graphic"
+msgstr ""
+
+#: lib/mehungry_web/live/recipe_browser_live/index.html.heex
+#, elixir-autogen, elixir-format
+msgid "New recipe"
+msgstr ""
+
+#: lib/mehungry_web/components/meal_plan_mode_prompt.ex
+#, elixir-autogen, elixir-format
+msgid "This week already has %{count} meal on the client's calendar."
+msgid_plural "This week already has %{count} meals on the client's calendar."
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/mehungry_web/components/meal_plan_mode_prompt.ex
+#, elixir-autogen, elixir-format
+msgid "This week already has %{count} meal."
+msgid_plural "This week already has %{count} meals."
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/mehungry_web/components/meal_plan_mode_prompt.ex
+#, elixir-autogen, elixir-format
+msgid "What should the new plan do with them?"
+msgstr ""
+
+#: lib/mehungry_web/components/meal_plan_mode_prompt.ex
+#, elixir-autogen, elixir-format
+msgid "Fill the gaps — keep existing meals"
+msgstr ""
+
+#: lib/mehungry_web/components/meal_plan_mode_prompt.ex
+#, elixir-autogen, elixir-format
+msgid "This permanently deletes the %{count} meal in that week, including any entered by hand, and replaces it with the new plan. Continue?"
+msgid_plural "This permanently deletes all %{count} meals in that week, including any entered by hand, and replaces them with the new plan. Continue?"
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/mehungry_web/components/meal_plan_mode_prompt.ex
+#, elixir-autogen, elixir-format
+msgid "Replace the whole week"
+msgstr ""

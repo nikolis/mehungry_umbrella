@@ -117,9 +117,9 @@ Record the decision and why in the log.
 > visits before that deploy: GA4 shows consented ad visitors as *direct*, Google Ads cannot link the
 > `sign_up` conversion to the click, and no Clarity recording URL contains `utm_campaign=`. The
 > server-side "Sign-ups by source" table is unaffected — trust it for those days. Write the deploy
-> date here when it ships: ____.
+> date here when it ships: 2026-12-01 (in production by v129).
 
-> **Funnel fixes (written 2026-12-01, not yet deployed — write the deploy date here: ____).** From
+> **Funnel fixes (deployed 2026-12-01, v129).** From
 > the walk-through of `/for-nutritionists` → register → `/upgrade` → Stripe: the page after checkout
 > now links to the nutritionist profile and hides the subscribe buttons while the plan activates;
 > the registration page links Terms + Privacy and can be scrolled clear of the cookie banner; the

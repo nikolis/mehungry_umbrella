@@ -709,7 +709,7 @@ msgid "Describe your recipe… e.g. 'Creamy mushroom risotto for 4 people, mediu
 msgstr "Περιγράψτε τη συνταγή σας… π.χ. «Κρεμώδες ριζότο μανιταριών για 4 άτομα, μέτρια δυσκολία»"
 
 #: lib/mehungry_web/components/core_components.ex:1567
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "Details"
 msgstr "Στοιχεία"
 
@@ -747,9 +747,9 @@ msgid "Foods to Avoid or Limit"
 msgstr "Τροφές προς αποφυγή ή περιορισμό"
 
 #: lib/mehungry_web/live/condition_detail_live/index.html.heex:480
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "Foods to Eat"
-msgstr "Τρόφιμα"
+msgstr "Τρόφιμα προς κατανάλωση"
 
 #: lib/mehungry_web/live/create_recipe_live/index.html.heex:77
 #: lib/mehungry_web/live/nutritionist_live/client_calendar.ex:372
@@ -938,9 +938,9 @@ msgid "Select an ingredient…"
 msgstr "Επιλέξτε ένα υλικό…"
 
 #: lib/mehungry_web/live/create_recipe_live/recipe_form_component.ex:142
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "Servings"
-msgstr "μερίδες"
+msgstr "Μερίδες"
 
 #: lib/mehungry_web/live/create_recipe_live/recipe_form_component.ex:118
 #, elixir-autogen, elixir-format
@@ -1124,9 +1124,9 @@ msgid "Copper"
 msgstr "Χαλκός"
 
 #: lib/mehungry_web/live/condition_detail_live/index.html.heex:870
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "Daily macro targets"
-msgstr "Ημερήσιος στόχος θερμίδων"
+msgstr "Ημερήσιοι στόχοι μακροθρεπτικών"
 
 #: lib/mehungry_web/live/meal_plan_live/show.ex:820
 #: lib/mehungry_web/live/nutritionist_live/client_detail_components.ex:1580
@@ -1180,9 +1180,9 @@ msgid "Galactose"
 msgstr "Γαλακτόζη"
 
 #: lib/mehungry_web/live/condition_detail_live/index.html.heex:56
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "General"
-msgstr "Δημιουργία"
+msgstr "Γενικά"
 
 #: lib/mehungry_web/components/nutrient_labels.ex:261
 #, elixir-autogen, elixir-format
@@ -1398,9 +1398,9 @@ msgid "Trans Fat"
 msgstr "Τρανς λιπαρά"
 
 #: lib/mehungry_web/live/condition_detail_live/index.html.heex:909
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "View full plan →"
-msgstr "Δείτε πλήρη ανάλυση →"
+msgstr "Δείτε το πλήρες πλάνο →"
 
 #: lib/mehungry_web/live/condition_detail_live/index.html.heex:571
 #, elixir-autogen, elixir-format
@@ -2347,14 +2347,14 @@ msgid "sodium"
 msgstr "νάτριο"
 
 #: lib/mehungry_web/live/meal_plan_live/show.ex:543
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "%{count} item"
 msgid_plural "%{count} items"
 msgstr[0] "%{count} προϊόν"
 msgstr[1] "%{count} προϊόντα"
 
 #: lib/mehungry_web/live/meal_plan_live/show.ex:485
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "%{count} meal"
 msgid_plural "%{count} meals"
 msgstr[0] "%{count} γεύμα"
@@ -2501,11 +2501,11 @@ msgid "Weekly grocery list"
 msgstr "Εβδομαδιαία λίστα για ψώνια"
 
 #: lib/mehungry_web/live/meal_plan_live/show.ex:585
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "%{count} comment"
 msgid_plural "%{count} comments"
-msgstr[0] "%{count} προϊόν"
-msgstr[1] "%{count} προϊόντα"
+msgstr[0] "%{count} σχόλιο"
+msgstr[1] "%{count} σχόλια"
 
 #: lib/mehungry_web/live/meal_plan_live/show.ex:598
 #, elixir-autogen, elixir-format
@@ -2558,9 +2558,9 @@ msgid "Could not post your comment. Please try again."
 msgstr "Δεν ήταν δυνατή η δημοσίευση του σχολίου σας. Παρακαλώ δοκιμάστε ξανά."
 
 #: lib/mehungry_web/live/species_detail_live/index.html.heex:232
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "Couldn't load recipes for this food."
-msgstr "Δεν ήταν δυνατή η φόρτωση των συνταγών."
+msgstr "Δεν ήταν δυνατή η φόρτωση των συνταγών για αυτό το τρόφιμο."
 
 #: lib/mehungry_web/live/calendar_live/index.html.heex:112
 #, elixir-autogen, elixir-format
@@ -2568,7 +2568,7 @@ msgid "Delete every meal from the week you're viewing? This can't be undone."
 msgstr "Διαγραφή κάθε γεύματος από την εβδομάδα που βλέπετε; Αυτό δεν μπορεί να αναιρεθεί."
 
 #: lib/mehungry_web/live/meal_plan_live/show.ex:411
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "Download image"
 msgstr "Λήψη εικόνας"
 
@@ -2604,9 +2604,9 @@ msgid "Like"
 msgstr "Μου αρέσει"
 
 #: lib/mehungry_web/live/meal_plan_live/show.ex:236
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "Meal plan"
-msgstr "Σχεδιασμός γευμάτων"
+msgstr "Πλάνο γευμάτων"
 
 #: lib/mehungry_web/live/my_nutritionist_live/index.ex:374
 #: lib/mehungry_web/live/nutritionist_live/client_detail_components.ex:137
@@ -2620,9 +2620,9 @@ msgid "No comments yet — be the first to share your thoughts."
 msgstr "Δεν υπάρχουν σχόλια ακόμη — γίνετε ο πρώτος που θα μοιραστεί τις σκέψεις του."
 
 #: lib/mehungry_web/live/species_detail_live/index.html.heex:234
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "No recipes use this food yet."
-msgstr "Δεν βρέθηκαν ακόμη συνταγές για αυτό το τρόφιμο."
+msgstr "Καμία συνταγή δεν χρησιμοποιεί ακόμη αυτό το τρόφιμο."
 
 #: lib/mehungry_web/controllers/api/v1/fallback_controller.ex:19
 #, elixir-autogen, elixir-format
@@ -2630,7 +2630,7 @@ msgid "Not found"
 msgstr "Δεν βρέθηκε"
 
 #: lib/mehungry_web/live/meal_plan_live/show.ex:605
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "Post"
 msgstr "Δημοσίευση"
 
@@ -2650,7 +2650,7 @@ msgid "Share as a post"
 msgstr "Κοινοποίηση ως δημοσίευση"
 
 #: lib/mehungry_web/live/meal_plan_live/show.ex:453
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "Share…"
 msgstr "Κοινοποίηση…"
 
@@ -2971,9 +2971,9 @@ msgid "Week of %{date}"
 msgstr "Εβδομάδα %{date}"
 
 #: lib/mehungry_web/live/condition_detail_live/index.html.heex:878
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "day"
-msgstr "7 ημέρες"
+msgstr "ημέρα"
 
 #: lib/mehungry_web/live/landing_live.ex:491
 #, elixir-autogen, elixir-format
@@ -2981,9 +2981,9 @@ msgid "\"Low-residue during flares; reintroduce fibre gradually in remission.\""
 msgstr "«Χαμηλό υπόλειμμα στις εξάρσεις· σταδιακή επανεισαγωγή φυτικών ινών στην ύφεση.»"
 
 #: lib/mehungry_web/live/landing_live.ex:295
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "100% your judgment"
-msgstr "100% δικές σας συμβουλές"
+msgstr "100% δική σας κρίση"
 
 #: lib/mehungry_web/live/landing_live.ex:441
 #, elixir-autogen, elixir-format
@@ -3006,9 +3006,9 @@ msgid "A discoverable profile that brings clients in, one workspace for their re
 msgstr "Ένα προφίλ που σας κάνει ευδιάκριτους και φέρνει πελάτες, ένας χώρος εργασίας για τους φακέλους και τα ραντεβού τους, ένας βοηθός βιβλιογραφίας που σας παραδίδει τα τεκμήρια, και AI που ετοιμάζει την αγγαρεία — εσείς ελέγχετε, προσαρμόζετε, εγκρίνετε."
 
 #: lib/mehungry_web/live/landing_live.ex:30
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "A discoverable public profile, a workspace for your clients and appointments, a literature assistant that hands you graded PubMed evidence, and AI that drafts meal plans backed by USDA FoodData Central — you review, adjust, and approve. The judgment stays 100% yours."
-msgstr "Ένα δημόσιο προφίλ που σας κάνει ευδιάκριτους, ένας χώρος εργασίας για τη διαχείριση πελατών και ραντεβού, και ένας βοηθός AI που συντάσσει διατροφικά πλάνα βασισμένα στο USDA FoodData Central — εσείς ελέγχετε, προσαρμόζετε και εγκρίνετε. Οι συμβουλές παραμένουν 100% δικές σας."
+msgstr "Ένα δημόσιο προφίλ που σας βρίσκουν, ένας χώρος εργασίας για τους πελάτες και τα ραντεβού σας, ένας βοηθός βιβλιογραφίας που σας δίνει αξιολογημένα τεκμήρια από το PubMed, και AI που συντάσσει διατροφικά πλάνα βασισμένα στο USDA FoodData Central — εσείς ελέγχετε, προσαρμόζετε και εγκρίνετε. Η κρίση παραμένει 100% δική σας."
 
 #: lib/mehungry_web/live/landing_live.ex:626
 #, elixir-autogen, elixir-format
@@ -3057,9 +3057,9 @@ msgid "Build a practice that's unmistakably yours."
 msgstr "Χτίστε ένα ιατρείο αναμφισβήτητα δικό σας."
 
 #: lib/mehungry_web/live/landing_live.ex:473
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "Client file"
-msgstr "Πελάτες"
+msgstr "Φάκελος πελάτη"
 
 #: lib/mehungry_web/live/landing_live.ex:253
 #: lib/mehungry_web/live/landing_live.ex:528
@@ -3093,9 +3093,9 @@ msgid "Draft the busywork. You keep the final say."
 msgstr "Το AI ετοιμάζει την αγγαρεία. Ο τελικός λόγος είναι δικός σας."
 
 #: lib/mehungry_web/live/landing_live.ex:622
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "Every ingredient mapped to USDA FoodData Central — exact, not estimated"
-msgstr "Κάθε συστατικό αντιστοιχισμένο στο USDA FoodData Central"
+msgstr "Κάθε υλικό αντιστοιχισμένο στο USDA FoodData Central — με ακρίβεια, όχι κατ' εκτίμηση"
 
 #: lib/mehungry_web/live/landing_live.ex:657
 #, elixir-autogen, elixir-format
@@ -3211,14 +3211,14 @@ msgid "Read the full text in-app, with the key claims highlighted"
 msgstr "Διαβάστε το πλήρες κείμενο μέσα στην εφαρμογή, με επισημασμένα τα βασικά ευρήματα"
 
 #: lib/mehungry_web/live/landing_live.ex:618
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "Recipes drafted to your calorie and macro targets"
-msgstr "Συνταγές δημιουργημένες σύμφωνα με τους στόχους θερμίδων και μακροθρεπτικών σας"
+msgstr "Συνταγές προσαρμοσμένες στους στόχους θερμίδων και μακροθρεπτικών σας"
 
 #: lib/mehungry_web/live/landing_live.ex:593
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "Review & approve →"
-msgstr "Έλεγχος & Αποθήκευση"
+msgstr "Έλεγχος & έγκριση →"
 
 #: lib/mehungry_web/live/landing_live.ex:392
 #, elixir-autogen, elixir-format
@@ -3266,9 +3266,9 @@ msgid "Set your weekly availability; clients request, you accept, and a calendar
 msgstr "Ορίστε την εβδομαδιαία διαθεσιμότητά σας· οι πελάτες ζητούν, εσείς αποδέχεστε, και αποστέλλεται πρόσκληση ημερολογίου."
 
 #: lib/mehungry_web/live/landing_live.ex:1156
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "Start your practice →"
-msgstr "Ξεκινήστε το ιατρείο σας"
+msgstr "Ξεκινήστε το γραφείο σας →"
 
 #: lib/mehungry_web/live/landing_live.ex:371
 #, elixir-autogen, elixir-format
@@ -3351,9 +3351,9 @@ msgid "papers digested"
 msgstr "αναλυμένες δημοσιεύσεις"
 
 #: lib/mehungry_web/live/landing_live.ex:1203
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "© 2026 M3Hungry. Nutrition data from USDA FoodData Central."
-msgstr "© 2025 M3Hungry. Διατροφικά δεδομένα από το USDA FoodData Central."
+msgstr "© 2026 M3Hungry. Διατροφικά δεδομένα από το USDA FoodData Central."
 
 #: lib/mehungry_web/live/landing_live.ex:1059
 #, elixir-autogen, elixir-format
@@ -3371,9 +3371,9 @@ msgid "A four-figure up-front licence."
 msgstr "Μια άδεια τετραψήφιου ποσού προκαταβολικά."
 
 #: lib/mehungry_web/live/landing_live.ex:915
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "A public, SEO-indexed profile and directory that brings clients to you."
-msgstr "Δημόσιο προφίλ και κατάλογος βελτιστοποιημένα για μηχανές αναζήτησης, ώστε να σας βρίσκουν πελάτες στην πόλη σας."
+msgstr "Δημόσιο προφίλ και κατάλογος που εμφανίζονται στις μηχανές αναζήτησης και σας φέρνουν πελάτες."
 
 #: lib/mehungry_web/live/landing_live.ex:908
 #, elixir-autogen, elixir-format
@@ -3431,9 +3431,9 @@ msgid "Live PubMed research, ranked by study quality and cited to the paper — 
 msgstr "Ζωντανή έρευνα από το PubMed, ιεραρχημένη κατά ποιότητα μελέτης και με παραπομπή στη δημοσίευση — ανανεώνεται καθώς προχωρά η επιστήμη."
 
 #: lib/mehungry_web/live/landing_live.ex:916
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "Meal plans"
-msgstr "Σχεδιασμός γευμάτων"
+msgstr "Πλάνα γευμάτων"
 
 #: lib/mehungry_web/live/landing_live.ex:884
 #, elixir-autogen, elixir-format
@@ -3486,11 +3486,11 @@ msgid " · %{count} min"
 msgstr " · %{count} min"
 
 #: lib/mehungry_web/live/nutritionist_live/appointment_calendar.ex:974
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "%{count} appointment"
 msgid_plural "%{count} appointments"
-msgstr[0] "%{count} προϊόν"
-msgstr[1] "%{count} προϊόντα"
+msgstr[0] "%{count} ραντεβού"
+msgstr[1] "%{count} ραντεβού"
 
 #: lib/mehungry_web/live/nutritionist_live/research_condition.ex:224
 #, elixir-autogen, elixir-format
@@ -3500,25 +3500,25 @@ msgstr[0] "%{count} μελέτη σχετική με τη διατροφή, ομ
 msgstr[1] "%{count} μελέτες σχετικές με τη διατροφή, ομαδοποιημένες ανά τύπο έρευνας (ισχυρότερα στοιχεία πρώτα)."
 
 #: lib/mehungry_web/live/nutritionist_live/my_research_notes.ex:89
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "%{count} saved note"
 msgid_plural "%{count} saved notes"
-msgstr[0] "%{count} γεύματα"
-msgstr[1] "%{count} γεύματα"
+msgstr[0] "%{count} αποθηκευμένη σημείωση"
+msgstr[1] "%{count} αποθηκευμένες σημειώσεις"
 
 #: lib/mehungry_web/live/nutritionist_live/research_condition.ex:373
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "%{count} section"
 msgid_plural "%{count} sections"
-msgstr[0] "%{count} προϊόν"
-msgstr[1] "%{count} προϊόντα"
+msgstr[0] "%{count} ενότητα"
+msgstr[1] "%{count} ενότητες"
 
 #: lib/mehungry_web/live/nutritionist_live/research_search.ex:83
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "%{count} study"
 msgid_plural "%{count} studies"
-msgstr[0] "%{count} προϊόν"
-msgstr[1] "%{count} προϊόντα"
+msgstr[0] "%{count} μελέτη"
+msgstr[1] "%{count} μελέτες"
 
 #: lib/mehungry_web/live/nutritionist_live/client_calendar.ex:49
 #, elixir-autogen, elixir-format
@@ -4849,9 +4849,9 @@ msgstr "Τα άρθρα μου"
 #: lib/mehungry_web/live/nutritionist_live/clients.ex:21
 #: lib/mehungry_web/live/nutritionist_live/clients.ex:340
 #: lib/mehungry_web/views/layout/layout_view.ex:383
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "My Clients"
-msgstr "Πελάτες"
+msgstr "Οι πελάτες μου"
 
 #: lib/mehungry_web/live/nutritionist_live/profile_edit.ex:38
 #: lib/mehungry_web/live/nutritionist_live/profile_edit.ex:225
@@ -4860,9 +4860,9 @@ msgid "My Professional Profile"
 msgstr "Το επαγγελματικό μου προφίλ"
 
 #: lib/mehungry_web/views/layout/layout_view.ex:378
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "My Profile"
-msgstr "Προφίλ"
+msgstr "Το προφίλ μου"
 
 #: lib/mehungry_web/live/nutritionist_live/my_research_notes.ex:134
 #, elixir-autogen, elixir-format
@@ -5141,7 +5141,7 @@ msgid "Nutritionist Dashboard"
 msgstr "Πίνακας διατροφολόγου"
 
 #: lib/mehungry_web/views/layout/layout_view.ex:360
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "Nutritionist Panel"
 msgstr "Πίνακας διατροφολόγου"
 
@@ -6767,18 +6767,18 @@ msgid "%{amount} on hold (captured when accepted)"
 msgstr "%{amount} σε δέσμευση (χρεώνεται με την αποδοχή)"
 
 #: lib/mehungry_web/live/calendar_live/calendar/reader.ex:339
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "%{count} avoid-flag"
 msgid_plural "%{count} avoid-flags"
-msgstr[0] "%{count} γεύμα"
-msgstr[1] "%{count} γεύματα"
+msgstr[0] "%{count} επισήμανση αποφυγής"
+msgstr[1] "%{count} επισημάνσεις αποφυγής"
 
 #: lib/mehungry_web/live/recipe_details_live/recipe_details_component.ex:583
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "%{count} step"
 msgid_plural "%{count} steps"
-msgstr[0] "%{count} προϊόν"
-msgstr[1] "%{count} προϊόντα"
+msgstr[0] "%{count} βήμα"
+msgstr[1] "%{count} βήματα"
 
 #: lib/mehungry_web/live/my_nutritionist_live/index.ex:230
 #, elixir-autogen, elixir-format
@@ -6789,22 +6789,22 @@ msgstr "Ο/Η %{name} σε προσκάλεσε να συνδεθείτε."
 #: lib/mehungry_web/live/components/appointment_booking_component.ex:312
 #, elixir-autogen, elixir-format
 msgid "%{name} will confirm by email before it's booked."
-msgstr ""
+msgstr "Ο/Η %{name} θα επιβεβαιώσει με email πριν οριστικοποιηθεί η κράτηση."
 
 #: lib/mehungry_web/live/components/appointment_booking_component.ex:423
 #, elixir-autogen, elixir-format
 msgid "%{n} · Add a note (optional)"
-msgstr ""
+msgstr "%{n} · Προσθέστε σημείωση (προαιρετικά)"
 
 #: lib/mehungry_web/live/components/appointment_booking_component.ex:362
 #, elixir-autogen, elixir-format
 msgid "%{n} · Choose a day"
-msgstr ""
+msgstr "%{n} · Επιλέξτε ημέρα"
 
 #: lib/mehungry_web/live/components/appointment_booking_component.ex:393
 #, elixir-autogen, elixir-format
 msgid "%{n} · Choose a time"
-msgstr ""
+msgstr "%{n} · Επιλέξτε ώρα"
 
 #: lib/mehungry_web/live/nutritionist_live/client_detail_components.ex:1677
 #, elixir-autogen, elixir-format
@@ -6812,14 +6812,14 @@ msgid "%{score} of 5"
 msgstr "%{score} από 5"
 
 #: lib/mehungry_web/live/onboarding_question_live/form_component.ex:170
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "+ Add option"
-msgstr "+ Προσθήκη πάθησης"
+msgstr "+ Προσθήκη επιλογής"
 
 #: lib/mehungry_web/live/nutritionist_live/appointment_calendar.ex:853
 #, elixir-autogen, elixir-format
 msgid "+ video link"
-msgstr ""
+msgstr "+ σύνδεσμος βιντεοκλήσης"
 
 #: lib/mehungry_web/live/nutritionist_live/client_detail_components.ex:284
 #, elixir-autogen, elixir-format
@@ -6829,27 +6829,27 @@ msgstr "/ στόχος %{w} kg"
 #: lib/mehungry_web/live/components/appointment_booking_component.ex:328
 #, elixir-autogen, elixir-format
 msgid "1 · Choose a service"
-msgstr ""
+msgstr "1 · Επιλέξτε υπηρεσία"
 
 #: lib/mehungry_web/live/recipe_details_live/recipe_details_component.ex:496
 #, elixir-autogen, elixir-format
 msgid "15% — source of"
-msgstr ""
+msgstr "15% — πηγή"
 
 #: lib/mehungry_web/live/recipe_details_live/recipe_details_component.ex:499
 #, elixir-autogen, elixir-format
 msgid "30% — high in"
-msgstr ""
+msgstr "30% — υψηλή περιεκτικότητα"
 
 #: lib/mehungry_web/live/nutritionist_live/client_calendar.ex:462
 #, elixir-autogen, elixir-format
 msgid "A balanced, varied week of meals."
-msgstr ""
+msgstr "Μια ισορροπημένη εβδομάδα γευμάτων με ποικιλία."
 
 #: lib/mehungry_web/live/nutritionist_live/profile_edit.ex:283
 #, elixir-autogen, elixir-format
 msgid "A clear, friendly headshot — shown on your public profile and in the nutritionist directory. JPG, PNG or WebP, up to 5 MB."
-msgstr ""
+msgstr "Μια καθαρή, φιλική φωτογραφία προσώπου — εμφανίζεται στο δημόσιο προφίλ σας και στον κατάλογο διατροφολόγων. JPG, PNG ή WebP, έως 5 MB."
 
 #: lib/mehungry_web/live/my_nutritionist_live/index.ex:436
 #, elixir-autogen, elixir-format
@@ -6859,32 +6859,32 @@ msgstr "Ένας διατροφολόγος"
 #: lib/mehungry_web/live/onboarding_question_live/form_component.ex:262
 #, elixir-autogen, elixir-format
 msgid "A sentence or a few words"
-msgstr ""
+msgstr "Μια πρόταση ή λίγες λέξεις"
 
 #: lib/mehungry_web/live/onboarding_question_live/form_component.ex:263
 #, elixir-autogen, elixir-format
 msgid "A single value, e.g. age or weight"
-msgstr ""
+msgstr "Μία τιμή, π.χ. ηλικία ή βάρος"
 
 #: lib/mehungry_web/live/nutritionist_live/client_calendar.ex:345
 #, elixir-autogen, elixir-format
 msgid "AI draft week"
-msgstr ""
+msgstr "Πρόχειρο εβδομάδας με AI"
 
 #: lib/mehungry_web/live/nutritionist_live/client_calendar.ex:181
 #, elixir-autogen, elixir-format
 msgid "AI plan generation failed unexpectedly"
-msgstr ""
+msgstr "Η δημιουργία πλάνου με AI απέτυχε απρόσμενα"
 
 #: lib/mehungry_web/live/nutritionist_live/appointment_calendar.ex:1062
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "Accepted"
-msgstr "Αποδοχή"
+msgstr "Αποδεκτό"
 
 #: lib/mehungry_web/live/nutritionist_live/appointment_calendar.ex:843
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "Accepting..."
-msgstr "Αποδοχή"
+msgstr "Γίνεται αποδοχή..."
 
 #: lib/mehungry_web/live/calendar_live/calendar/editor.ex:209
 #: lib/mehungry_web/live/calendar_live/calendar/editor.ex:302
@@ -6899,19 +6899,19 @@ msgid "Add a meal on %{day}"
 msgstr "Προσθήκη γεύματος για %{day}"
 
 #: lib/mehungry_web/live/calendar_live/calendar/editor.ex:313
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "Add another meal"
-msgstr "Προσθήκη σημείωσης"
+msgstr "Προσθήκη άλλου γεύματος"
 
 #: lib/mehungry_web/live/nutritionist_live/client_calendar.ex:424
 #, elixir-autogen, elixir-format
 msgid "Added %{n} meals (%{s} skipped)."
-msgstr ""
+msgstr "Προστέθηκαν %{n} γεύματα (%{s} παραλείφθηκαν)."
 
 #: lib/mehungry_web/live/nutritionist_live/client_calendar.ex:421
 #, elixir-autogen, elixir-format
 msgid "Added %{n} meals to the plan."
-msgstr ""
+msgstr "Προστέθηκαν %{n} γεύματα στο πλάνο."
 
 #: lib/mehungry_web/live/nutritionist_live/client_detail_components.ex:1565
 #, elixir-autogen, elixir-format
@@ -6936,7 +6936,7 @@ msgstr "Αλλεργίες"
 #: lib/mehungry_web/live/onboarding_question_live/form_component.ex:114
 #, elixir-autogen, elixir-format
 msgid "Answer options"
-msgstr ""
+msgstr "Επιλογές απάντησης"
 
 #: lib/mehungry_web/live/my_nutritionist_live/index.ex:202
 #, elixir-autogen, elixir-format
@@ -6951,17 +6951,17 @@ msgstr "Το ραντεβού ακυρώθηκε. Δεν ισχύει επιστ
 #: lib/mehungry_web/live/calendar_live/index.html.heex:430
 #, elixir-autogen, elixir-format
 msgid "As logged"
-msgstr ""
+msgstr "Όπως καταγράφηκε"
 
 #: lib/mehungry_web/live/calendar_live/index.html.heex:450
 #, elixir-autogen, elixir-format
 msgid "As logged · %{amount}"
-msgstr ""
+msgstr "Όπως καταγράφηκε · %{amount}"
 
 #: lib/mehungry_web/live/nutritionist_live/appointment_calendar.ex:1064
 #, elixir-autogen, elixir-format
 msgid "Available"
-msgstr ""
+msgstr "Διαθέσιμο"
 
 #: lib/mehungry_web/live/my_nutritionist_live/index.ex:495
 #, elixir-autogen, elixir-format
@@ -6986,17 +6986,17 @@ msgstr "Βιοχημική αίματος"
 #: lib/mehungry_web/live/components/appointment_booking_component.ex:229
 #, elixir-autogen, elixir-format
 msgid "Book a consultation"
-msgstr ""
+msgstr "Κλείστε συνεδρία"
 
 #: lib/mehungry_web/live/components/appointment_booking_component.ex:219
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "Book an appointment"
-msgstr "Συνδεδεμένο ραντεβού"
+msgstr "Κλείστε ραντεβού"
 
 #: lib/mehungry_web/live/components/appointment_booking_component.ex:283
 #, elixir-autogen, elixir-format
 msgid "Book another time"
-msgstr ""
+msgstr "Κλείστε άλλη ώρα"
 
 #: lib/mehungry_web/live/foods_live/index.html.heex:256
 #, elixir-autogen, elixir-format
@@ -7011,12 +7011,12 @@ msgstr "Δες όλο τον κατάλογο"
 #: lib/mehungry_web/live/foods_live/index.html.heex:250
 #, elixir-autogen, elixir-format
 msgid "Browsing is the start. A nutritionist on the platform builds it around your body, conditions, and week."
-msgstr ""
+msgstr "Η περιήγηση είναι η αρχή. Ένας διατροφολόγος της πλατφόρμας το προσαρμόζει στο σώμα σας, στις παθήσεις σας και στην εβδομάδα σας."
 
 #: lib/mehungry_web/live/calendar_live/index.html.heex:478
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "Cal"
-msgstr "Ασβέστιο"
+msgstr "Θερμ."
 
 #: lib/mehungry_web/live/my_nutritionist_live/index.ex:450
 #, elixir-autogen, elixir-format
@@ -7036,38 +7036,38 @@ msgstr "Ακυρώθηκε"
 #: lib/mehungry_web/live/nutritionist_live/profile_edit.ex:315
 #, elixir-autogen, elixir-format
 msgid "Change photo"
-msgstr ""
+msgstr "Αλλαγή φωτογραφίας"
 
 #: lib/mehungry_web/live/nutritionist_live/profile_edit.ex:315
 #, elixir-autogen, elixir-format
 msgid "Choose photo"
-msgstr ""
+msgstr "Επιλογή φωτογραφίας"
 
 #: lib/mehungry_web/live/recipe_details_live/recipe_details_component.ex:486
 #, elixir-autogen, elixir-format
 msgid "Claims & reference intakes"
-msgstr ""
+msgstr "Ισχυρισμοί & τιμές αναφοράς"
 
 #: lib/mehungry_web/live/onboarding_question_live/form_component.ex:265
 #, elixir-autogen, elixir-format
 msgid "Client can choose any number of options"
-msgstr ""
+msgstr "Ο πελάτης μπορεί να επιλέξει όσες επιλογές θέλει"
 
 #: lib/mehungry_web/live/onboarding_question_live/form_component.ex:264
 #, elixir-autogen, elixir-format
 msgid "Client chooses exactly one option"
-msgstr ""
+msgstr "Ο πελάτης επιλέγει ακριβώς μία επιλογή"
 
 #: lib/mehungry_web/live/onboarding_question_live/form_component.ex:191
 #, elixir-autogen, elixir-format
 msgid "Clients must answer this"
-msgstr ""
+msgstr "Οι πελάτες πρέπει να απαντήσουν"
 
 #: lib/mehungry_web/live/nutritionist_live/appointment_calendar.ex:1299
 #: lib/mehungry_web/live/nutritionist_live/appointment_calendar.ex:1368
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "Close"
-msgstr "κλείσιμο"
+msgstr "Κλείσιμο"
 
 #: lib/mehungry_web/live/home_live/components/post_card.html.heex:93
 #: lib/mehungry_web/live/home_live/components/post_card.html.heex:505
@@ -7076,17 +7076,17 @@ msgstr "κλείσιμο"
 #: lib/mehungry_web/live/recipe_details_live/recipe_details_component.ex:603
 #, elixir-autogen, elixir-format
 msgid "Comments"
-msgstr ""
+msgstr "Σχόλια"
 
 #: lib/mehungry_web/live/calendar_live/index.html.heex:514
 #, elixir-autogen, elixir-format
 msgid "Common portion sizes"
-msgstr ""
+msgstr "Συνήθεις μερίδες"
 
 #: lib/mehungry_web/live/components/appointment_booking_component.ex:454
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "Confirm request"
-msgstr "Επιβεβαίωση"
+msgstr "Επιβεβαίωση αιτήματος"
 
 #: lib/mehungry_web/live/my_nutritionist_live/index.ex:496
 #, elixir-autogen, elixir-format
@@ -7094,54 +7094,54 @@ msgid "Confirmed"
 msgstr "Επιβεβαιωμένο"
 
 #: lib/mehungry_web/live/components/appointment_booking_component.ex:104
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "Consultation with %{name}"
-msgstr "Σημειώσεις συνεδρίας"
+msgstr "Συνεδρία με %{name}"
 
 #: lib/mehungry_web/live/recipe_details_live/recipe_details_component.ex:371
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "Cook"
-msgstr "Cookies"
+msgstr "Μαγείρεμα"
 
 #: lib/mehungry_web/live/nutritionist_live/client_calendar.ex:167
 #, elixir-autogen, elixir-format
 msgid "Could not generate plan: %{reason}"
-msgstr ""
+msgstr "Δεν ήταν δυνατή η δημιουργία πλάνου: %{reason}"
 
 #: lib/mehungry_web/live/nutritionist_live/client_detail.ex:250
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "Could not open the record. Please try again."
-msgstr "Δεν ήταν δυνατή η δημοσίευση του σχολίου σας. Παρακαλώ δοκιμάστε ξανά."
+msgstr "Δεν ήταν δυνατό το άνοιγμα του φακέλου. Παρακαλώ δοκιμάστε ξανά."
 
 #: lib/mehungry_web/live/nutritionist_live/client_detail.ex:544
 #, elixir-autogen, elixir-format
 msgid "Could not save the dietary history. Please try again."
-msgstr ""
+msgstr "Δεν ήταν δυνατή η αποθήκευση του διατροφικού ιστορικού. Παρακαλώ δοκιμάστε ξανά."
 
 #: lib/mehungry_web/live/nutritionist_live/client_detail.ex:607
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "Could not save the visit. Please try again."
-msgstr "Δεν ήταν δυνατή η αποθήκευση της υπηρεσίας."
+msgstr "Δεν ήταν δυνατή η αποθήκευση της επίσκεψης. Παρακαλώ δοκιμάστε ξανά."
 
 #: lib/mehungry_web/live/components/appointment_booking_component.ex:145
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "Could not send your request. Please try again."
-msgstr "Δεν ήταν δυνατή η δημοσίευση του σχολίου σας. Παρακαλώ δοκιμάστε ξανά."
+msgstr "Δεν ήταν δυνατή η αποστολή του αιτήματός σας. Παρακαλώ δοκιμάστε ξανά."
 
 #: lib/mehungry_web/live/nutritionist_live/client_detail.ex:445
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "Could not start editing. Please try again."
-msgstr "Δεν ήταν δυνατή η αποστολή της πρόσκλησης. Παρακαλώ δοκιμάστε ξανά."
+msgstr "Δεν ήταν δυνατή η έναρξη της επεξεργασίας. Παρακαλώ δοκιμάστε ξανά."
 
 #: lib/mehungry_web/live/nutritionist_live/client_detail.ex:167
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "Could not start the AI assistant. Please try again."
-msgstr "Δεν ήταν δυνατή η δημιουργία του πελάτη. Παρακαλώ δοκιμάστε ξανά."
+msgstr "Δεν ήταν δυνατή η εκκίνηση του βοηθού AI. Παρακαλώ δοκιμάστε ξανά."
 
 #: lib/mehungry_web/live/recipe_details_live/recipe_details_component.ex:624
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "Couldn't load comments."
-msgstr "Δεν ήταν δυνατή η φόρτωση των ενώσεων."
+msgstr "Δεν ήταν δυνατή η φόρτωση των σχολίων."
 
 #: lib/mehungry_web/live/calendar_live/calendar/editor.ex:241
 #, elixir-autogen, elixir-format
@@ -7157,7 +7157,7 @@ msgstr "Απορρίφθηκε"
 #: lib/mehungry_web/live/my_nutritionist_live/index.ex:337
 #, elixir-autogen, elixir-format
 msgid "Disconnect from this nutritionist? Your appointments and messages stay, but they'll no longer be your nutritionist."
-msgstr ""
+msgstr "Αποσύνδεση από αυτόν τον διατροφολόγο; Τα ραντεβού και τα μηνύματά σας παραμένουν, αλλά δεν θα είναι πλέον ο διατροφολόγος σας."
 
 #: lib/mehungry_web/live/components/appointment_booking_component.ex:290
 #: lib/mehungry_web/live/foods_live/index.html.heex:191
@@ -7168,7 +7168,7 @@ msgstr "Τέλος"
 #: lib/mehungry_web/live/nutritionist_live/client_calendar.ex:350
 #, elixir-autogen, elixir-format
 msgid "Draft %{name}'s week with AI"
-msgstr ""
+msgstr "Πρόχειρο εβδομάδας για %{name} με AI"
 
 #: lib/mehungry_web/dietary_history/labels.ex:44
 #, elixir-autogen, elixir-format
@@ -7178,7 +7178,7 @@ msgstr "Συναισθηματική υπερφαγία"
 #: lib/mehungry_web/live/nutritionist_live/appointment_calendar.ex:1206
 #, elixir-autogen, elixir-format
 msgid "End minute"
-msgstr ""
+msgstr "Λεπτό λήξης"
 
 #: lib/mehungry_web/dietary_history/labels.ex:46
 #, elixir-autogen, elixir-format
@@ -7186,9 +7186,9 @@ msgid "Expectations assessment"
 msgstr "Αξιολόγηση προσδοκιών"
 
 #: lib/mehungry_web/live/nutritionist_live/appointment_calendar.ex:1135
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "External client name"
-msgstr "Εξωτερικός πελάτης"
+msgstr "Όνομα εξωτερικού πελάτη"
 
 #: lib/mehungry_web/dietary_history/labels.ex:27
 #, elixir-autogen, elixir-format
@@ -7215,13 +7215,13 @@ msgstr "Υγρά"
 #: lib/mehungry_web/live/recipe_details_live/recipe_details_component.ex:417
 #, elixir-autogen, elixir-format
 msgid "Follow"
-msgstr ""
+msgstr "Ακολουθήστε"
 
 #: lib/mehungry_web/live/home_live/components/post_card.html.heex:269
 #: lib/mehungry_web/live/recipe_details_live/recipe_details_component.ex:410
 #, elixir-autogen, elixir-format
 msgid "Following"
-msgstr ""
+msgstr "Ακολουθείτε"
 
 #: lib/mehungry_web/dietary_history/labels.ex:41
 #, elixir-autogen, elixir-format
@@ -7237,8 +7237,8 @@ msgstr "Τροφικές δυσανεξίες"
 #, elixir-autogen, elixir-format
 msgid "For %{count} serving"
 msgid_plural "For %{count} servings"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Για %{count} μερίδα"
+msgstr[1] "Για %{count} μερίδες"
 
 #: lib/mehungry_web/live/foods_live/index.html.heex:244
 #, elixir-autogen, elixir-format
@@ -7246,7 +7246,7 @@ msgid "For your goals"
 msgstr "Για τους στόχους σας"
 
 #: lib/mehungry_web/live/nutritionist_live/appointment_calendar.ex:897
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "Fr"
 msgstr "Παρ"
 
@@ -7266,20 +7266,20 @@ msgid "GI function"
 msgstr "Γαστρεντερική λειτουργία"
 
 #: lib/mehungry_web/live/nutritionist_live/appointment_calendar.ex:776
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "Google Calendar synced"
-msgstr "Το Google Calendar συνδέθηκε"
+msgstr "Συγχρονισμένο με το Google Calendar"
 
 #: lib/mehungry_web/live/onboarding_question_live/form_component.ex:66
 #, elixir-autogen, elixir-format
 msgid "Greek"
-msgstr ""
+msgstr "Ελληνικά"
 
 #: lib/mehungry_web/live/onboarding_question_live/form_component.ex:140
 #: lib/mehungry_web/live/onboarding_question_live/form_component.ex:141
 #, elixir-autogen, elixir-format
 msgid "Greek (optional)"
-msgstr ""
+msgstr "Ελληνικά (προαιρετικά)"
 
 #: lib/mehungry_web/dietary_history/labels.ex:33
 #, elixir-autogen, elixir-format
@@ -7291,7 +7291,7 @@ msgstr "Γυναικολογικό ιστορικό"
 #: lib/mehungry_web/live/recipe_details_live/recipe_details_component.ex:216
 #, elixir-autogen, elixir-format
 msgid "Hard"
-msgstr ""
+msgstr "Δύσκολη"
 
 #: lib/mehungry_web/dietary_history/labels.ex:28
 #, elixir-autogen, elixir-format
@@ -7299,9 +7299,9 @@ msgid "Hereditary conditions"
 msgstr "Κληρονομικά νοσήματα"
 
 #: lib/mehungry_web/live/recipe_details_live/recipe_details_component.ex:531
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "High"
-msgstr "Ύψος"
+msgstr "Υψηλή"
 
 #: lib/mehungry_web/live/my_nutritionist_live/index.ex:489
 #, elixir-autogen, elixir-format
@@ -7311,12 +7311,12 @@ msgstr "Η δέσμευση αποδεσμεύτηκε"
 #: lib/mehungry_web/live/onboarding_question_live/form_component.ex:84
 #, elixir-autogen, elixir-format
 msgid "How do they answer?"
-msgstr ""
+msgstr "Πώς απαντούν;"
 
 #: lib/mehungry_web/live/nutritionist_live/profile_edit.ex:345
 #, elixir-autogen, elixir-format
 msgid "Keep current photo"
-msgstr ""
+msgstr "Διατήρηση τρέχουσας φωτογραφίας"
 
 #: lib/mehungry_web/live/nutritionist_live/client_detail_components.ex:337
 #: lib/mehungry_web/live/nutritionist_live/client_detail_components.ex:1257
@@ -7327,17 +7327,17 @@ msgstr "Τελευταία επίσκεψη"
 #: lib/mehungry_web/live/recipe_details_live/recipe_details_component.ex:620
 #, elixir-autogen, elixir-format
 msgid "Loading comments…"
-msgstr ""
+msgstr "Φόρτωση σχολίων…"
 
 #: lib/mehungry_web/live/components/appointment_booking_component.ex:305
 #, elixir-autogen, elixir-format
 msgid "Log in to continue"
-msgstr ""
+msgstr "Συνδεθείτε για να συνεχίσετε"
 
 #: lib/mehungry_web/live/components/appointment_booking_component.ex:299
 #, elixir-autogen, elixir-format
 msgid "Log in to request a time with %{name}."
-msgstr ""
+msgstr "Συνδεθείτε για να ζητήσετε ώρα με τον/την %{name}."
 
 #: lib/mehungry_web/dietary_history/labels.ex:23
 #, elixir-autogen, elixir-format
@@ -7356,14 +7356,14 @@ msgid "Message"
 msgstr "Μήνυμα"
 
 #: lib/mehungry_web/live/my_nutritionist_live/messages_component.ex:102
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "Message your nutritionist…"
-msgstr "Είστε διατροφολόγος;"
+msgstr "Γράψτε στον διατροφολόγο σας…"
 
 #: lib/mehungry_web/live/recipe_details_live/recipe_details_component.ex:580
 #, elixir-autogen, elixir-format
 msgid "Method"
-msgstr ""
+msgstr "Εκτέλεση"
 
 # 24-hour recall labels ("Breakfast"/"Lunch"/"Dinner" translated elsewhere).
 #: lib/mehungry_web/dietary_history/labels.ex:53
@@ -7377,7 +7377,7 @@ msgid "Milestone events"
 msgstr "Γεγονότα-σταθμοί"
 
 #: lib/mehungry_web/live/nutritionist_live/appointment_calendar.ex:897
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "Mo"
 msgstr "Δευ"
 
@@ -7392,12 +7392,12 @@ msgstr "Ο διατροφολόγος μου"
 #: lib/mehungry_web/live/nutritionist_live/appointment_calendar.ex:804
 #, elixir-autogen, elixir-format
 msgid "Needs you"
-msgstr ""
+msgstr "Σας περιμένουν"
 
 #: lib/mehungry_web/live/calendar_live/calendar/reader.ex:111
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "Next day"
-msgstr "Επόμενο"
+msgstr "Επόμενη ημέρα"
 
 #: lib/mehungry_web/live/nutritionist_live/appointment_calendar.ex:889
 #, elixir-autogen, elixir-format
@@ -7407,14 +7407,14 @@ msgstr "Επόμενος μήνας"
 #: lib/mehungry_web/live/calendar_live/calendar/editor.ex:99
 #: lib/mehungry_web/live/calendar_live/calendar/editor.ex:100
 #: lib/mehungry_web/live/calendar_live/calendar/reader.ex:114
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "Next week"
-msgstr "Επόμενο"
+msgstr "Επόμενη εβδομάδα"
 
 #: lib/mehungry_web/live/recipe_details_live/recipe_details_component.ex:629
 #, elixir-autogen, elixir-format
 msgid "No comments yet. Be the first to comment!"
-msgstr ""
+msgstr "Δεν υπάρχουν ακόμη σχόλια. Γράψτε το πρώτο!"
 
 #: lib/mehungry_web/live/nutritionist_live/client_detail_components.ex:1697
 #, elixir-autogen, elixir-format
@@ -7423,29 +7423,29 @@ msgstr "Δεν υπάρχουν ακόμη πλάνα γευμάτων."
 
 #: lib/mehungry_web/live/calendar_live/calendar/editor.ex:233
 #: lib/mehungry_web/live/calendar_live/calendar/editor.ex:253
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "No meals"
-msgstr "Δεν έχουν προγραμματιστεί γεύματα"
+msgstr "Χωρίς γεύματα"
 
 #: lib/mehungry_web/live/calendar_live/calendar/reader.ex:348
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "No meals planned yet"
-msgstr "Δεν έχουν προγραμματιστεί γεύματα"
+msgstr "Δεν έχουν προγραμματιστεί ακόμη γεύματα"
 
 #: lib/mehungry_web/live/calendar_live/index.html.heex:470
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "No nutrition data for this ingredient yet."
-msgstr "Δεν υπάρχουν ακόμη διατροφικά δεδομένα για αυτό το τρόφιμο."
+msgstr "Δεν υπάρχουν ακόμη διατροφικά δεδομένα για αυτό το υλικό."
 
 #: lib/mehungry_web/live/components/appointment_booking_component.ex:222
 #, elixir-autogen, elixir-format
 msgid "No open times in the next %{days} days — check back soon."
-msgstr ""
+msgstr "Δεν υπάρχουν ελεύθερες ώρες τις επόμενες %{days} ημέρες — ελέγξτε ξανά σύντομα."
 
 #: lib/mehungry_web/live/components/appointment_booking_component.ex:233
 #, elixir-autogen, elixir-format
 msgid "No open times in the next %{days} days. Please check back soon."
-msgstr ""
+msgstr "Δεν υπάρχουν ελεύθερες ώρες τις επόμενες %{days} ημέρες. Παρακαλώ ελέγξτε ξανά σύντομα."
 
 #: lib/mehungry_web/live/nutritionist_live/client_detail_components.ex:288
 #, elixir-autogen, elixir-format
@@ -7465,18 +7465,18 @@ msgstr "Μη εμφάνιση"
 #: lib/mehungry_web/live/recipe_details_live/recipe_details_component.ex:483
 #, elixir-autogen, elixir-format
 msgid "Nutrient profile"
-msgstr ""
+msgstr "Προφίλ θρεπτικών συστατικών"
 
 #: lib/mehungry_web/live/recipe_details_live/recipe_details_component.ex:555
 #, elixir-autogen, elixir-format
 msgid "Nutrients computed from matched USDA ingredients; claims assessed against EU Reg. 1169/2011 & 1924/2006 (≥15% NRV “source of”, ≥30% “high in”, per serving)."
-msgstr ""
+msgstr "Τα θρεπτικά συστατικά υπολογίζονται από τα αντιστοιχισμένα υλικά USDA· οι ισχυρισμοί αξιολογούνται βάσει των Κανονισμών ΕΕ 1169/2011 & 1924/2006 (≥15% ΔΤΑ «πηγή», ≥30% ΔΤΑ «υψηλή περιεκτικότητα», ανά μερίδα)."
 
 #: lib/mehungry_web/live/calendar_live/calendar/reader.ex:345
 #: lib/mehungry_web/live/calendar_live/nutrient_analysis_component.ex:51
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "Nutrition detail"
-msgstr "Πίνακας διατροφολόγου"
+msgstr "Διατροφική ανάλυση"
 
 #: lib/mehungry_web/live/components/appointment_booking_component.ex:491
 #: lib/mehungry_web/live/my_nutritionist_live/index.ex:465
@@ -7493,17 +7493,17 @@ msgstr "Παρατηρήσεις"
 #: lib/mehungry_web/live/onboarding_question_live/form_component.ex:130
 #, elixir-autogen, elixir-format
 msgid "Option in English"
-msgstr ""
+msgstr "Επιλογή στα Αγγλικά"
 
 #: lib/mehungry_web/live/nutritionist_live/client_calendar.ex:361
 #, elixir-autogen, elixir-format
 msgid "Optional extra guidance… e.g. 'Mediterranean, 5 meals/day, no pork'"
-msgstr ""
+msgstr "Προαιρετικές επιπλέον οδηγίες… π.χ. «Μεσογειακή, 5 γεύματα/ημέρα, χωρίς χοιρινό»"
 
 #: lib/mehungry_web/live/onboarding_question_live/form_component.ex:69
 #, elixir-autogen, elixir-format
 msgid "Optional — English is shown if you leave this blank."
-msgstr ""
+msgstr "Προαιρετικό — αν το αφήσετε κενό, εμφανίζονται τα Αγγλικά."
 
 #: lib/mehungry_web/dietary_history/labels.ex:45
 #, elixir-autogen, elixir-format
@@ -7528,12 +7528,12 @@ msgstr "Προηγούμενες προσπάθειες"
 #: lib/mehungry_web/live/my_nutritionist_live/index.ex:69
 #, elixir-autogen, elixir-format
 msgid "Payment was not completed, so no time was requested."
-msgstr ""
+msgstr "Η πληρωμή δεν ολοκληρώθηκε, οπότε δεν ζητήθηκε ώρα."
 
 #: lib/mehungry_web/live/calendar_live/index.html.heex:464
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "Per 100 g"
-msgstr "ανά 100g"
+msgstr "Ανά 100 g"
 
 #: lib/mehungry_web/live/recipe_details_live/recipe_details_component.ex:464
 #, elixir-autogen, elixir-format
@@ -7548,12 +7548,12 @@ msgstr "Φυσική δραστηριότητα"
 #: lib/mehungry_web/live/onboarding_question_live/form_component.ex:264
 #, elixir-autogen, elixir-format
 msgid "Pick one"
-msgstr ""
+msgstr "Μία επιλογή"
 
 #: lib/mehungry_web/live/onboarding_question_live/form_component.ex:265
 #, elixir-autogen, elixir-format
 msgid "Pick several"
-msgstr ""
+msgstr "Πολλές επιλογές"
 
 #: lib/mehungry_web/live/calendar_live/index.html.heex:84
 #, elixir-autogen, elixir-format
@@ -7561,29 +7561,29 @@ msgid "Plan with AI"
 msgstr "Σχεδιασμός με AI"
 
 #: lib/mehungry_web/live/calendar_live/calendar/reader.ex:676
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "Planned"
-msgstr "Πλάνο"
+msgstr "Προγραμματισμένο"
 
 #: lib/mehungry_web/live/nutritionist_live/client_calendar.ex:370
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "Planning…"
-msgstr "Πλάνο"
+msgstr "Σχεδιασμός…"
 
 #: lib/mehungry_web/live/nutritionist_live/profile_edit.ex:152
 #, elixir-autogen, elixir-format
 msgid "Please choose a JPG, PNG or WebP image."
-msgstr ""
+msgstr "Επιλέξτε εικόνα JPG, PNG ή WebP."
 
 #: lib/mehungry_web/live/nutritionist_live/profile_edit.ex:153
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "Please choose a single image."
-msgstr "Επιλέξτε ένα μόνο αρχείο."
+msgstr "Επιλέξτε μία μόνο εικόνα."
 
 #: lib/mehungry_web/live/recipe_details_live/recipe_details_component.ex:365
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "Prep"
-msgstr "Χρόνος προετοιμασίας"
+msgstr "Προετοιμασία"
 
 #: lib/mehungry_web/live/calendar_live/calendar/reader.ex:105
 #, elixir-autogen, elixir-format
@@ -7618,34 +7618,34 @@ msgstr "Αιτιολόγηση προσέλευσης"
 #: lib/mehungry_web/live/recipe_details_live/recipe_details_component.ex:390
 #, elixir-autogen, elixir-format
 msgid "Recipe by"
-msgstr ""
+msgstr "Συνταγή από"
 
 #: lib/mehungry_web/live/onboarding_question_live/form_component.ex:149
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "Remove option"
-msgstr "Αφαίρεση σημείωσης"
+msgstr "Αφαίρεση επιλογής"
 
 #: lib/mehungry_web/live/nutritionist_live/profile_edit.ex:337
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "Remove photo"
-msgstr "Αφαίρεση σημείωσης"
+msgstr "Αφαίρεση φωτογραφίας"
 
 #: lib/mehungry_web/live/components/appointment_booking_component.ex:249
 #: lib/mehungry_web/live/components/appointment_booking_component.ex:296
 #: lib/mehungry_web/live/components/appointment_booking_component.ex:309
 #, elixir-autogen, elixir-format
 msgid "Request an appointment"
-msgstr ""
+msgstr "Ζητήστε ραντεβού"
 
 #: lib/mehungry_web/live/components/appointment_booking_component.ex:267
 #, elixir-autogen, elixir-format
 msgid "Request sent!"
-msgstr ""
+msgstr "Το αίτημα στάλθηκε!"
 
 #: lib/mehungry_web/live/nutritionist_live/appointment_calendar.ex:1063
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "Requested"
-msgstr "Αποδεσμεύτηκε"
+msgstr "Σε αναμονή"
 
 #: lib/mehungry_web/live/calendar_live/calendar/reader.ex:190
 #, elixir-autogen, elixir-format
@@ -7653,24 +7653,24 @@ msgid "Rest of the week"
 msgstr "Υπόλοιπη εβδομάδα"
 
 #: lib/mehungry_web/live/nutritionist_live/appointment_calendar.ex:897
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "Sa"
 msgstr "Σάβ"
 
 #: lib/mehungry_web/live/calendar_live/index.html.heex:545
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "See full food page"
-msgstr "Προβολή πλήρους σελίδας τροφίμου →"
+msgstr "Δείτε την πλήρη σελίδα του τροφίμου"
 
 #: lib/mehungry_web/live/components/appointment_booking_component.ex:442
 #, elixir-autogen, elixir-format
 msgid "See our Terms"
-msgstr ""
+msgstr "Δείτε τους Όρους μας"
 
 #: lib/mehungry_web/controllers/api/v1/fallback_controller.ex:61
 #, elixir-autogen, elixir-format
 msgid "Service temporarily unavailable. Please try again."
-msgstr ""
+msgstr "Η υπηρεσία δεν είναι προσωρινά διαθέσιμη. Παρακαλώ δοκιμάστε ξανά."
 
 #: lib/mehungry_web/live/nutritionist_live/client_detail_components.ex:267
 #, elixir-autogen, elixir-format
@@ -7678,19 +7678,19 @@ msgid "Set a goal"
 msgstr "Ορίστε στόχο"
 
 #: lib/mehungry_web/live/onboarding_question_live/form_component.ex:177
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "Settings"
-msgstr "μερίδες"
+msgstr "Ρυθμίσεις"
 
 #: lib/mehungry_web/live/onboarding_question_live/form_component.ex:262
 #, elixir-autogen, elixir-format
 msgid "Short text"
-msgstr ""
+msgstr "Σύντομο κείμενο"
 
 #: lib/mehungry_web/live/onboarding_question_live/form_component.ex:207
 #, elixir-autogen, elixir-format
 msgid "Show this question to clients"
-msgstr ""
+msgstr "Εμφάνιση της ερώτησης στους πελάτες"
 
 #: lib/mehungry_web/dietary_history/labels.ex:38
 #, elixir-autogen, elixir-format
@@ -7705,7 +7705,7 @@ msgstr "Κάπνισμα"
 #: lib/mehungry_web/controllers/api/v1/fallback_controller.ex:97
 #, elixir-autogen, elixir-format
 msgid "Something went wrong. Please try again."
-msgstr ""
+msgstr "Κάτι πήγε στραβά. Παρακαλώ δοκιμάστε ξανά."
 
 #: lib/mehungry_web/dietary_history/labels.ex:42
 #, elixir-autogen, elixir-format
@@ -7718,34 +7718,34 @@ msgid "Species"
 msgstr "Είδος"
 
 #: lib/mehungry_web/live/nutritionist_live/appointment_calendar.ex:1183
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "Start minute"
-msgstr "Ημερομηνία έναρξης"
+msgstr "Λεπτό έναρξης"
 
 #: lib/mehungry_web/live/nutritionist_live/client_detail.ex:968
 #, elixir-autogen, elixir-format
 msgid "Starting analysis for %{name}…"
-msgstr ""
+msgstr "Ξεκινά η ανάλυση για %{name}…"
 
 #: lib/mehungry_web/live/nutritionist_live/appointment_calendar.ex:897
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "Su"
 msgstr "Κυρ"
 
 #: lib/mehungry_web/live/calendar_live/calendar/editor.ex:259
 #, elixir-autogen, elixir-format
 msgid "Tap a cell to add a meal · tap a chip to edit · past days are locked"
-msgstr ""
+msgstr "Πατήστε ένα κελί για να προσθέσετε γεύμα · πατήστε μια ετικέτα για επεξεργασία · οι περασμένες ημέρες είναι κλειδωμένες"
 
 #: lib/mehungry_web/live/nutritionist_live/appointment_calendar.ex:897
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "Th"
 msgstr "Πέμ"
 
 #: lib/mehungry_web/live/nutritionist_live/profile_edit.ex:154
 #, elixir-autogen, elixir-format
 msgid "That file could not be uploaded."
-msgstr ""
+msgstr "Δεν ήταν δυνατή η μεταφόρτωση του αρχείου."
 
 #: lib/mehungry_web/live/nutritionist_live/profile_edit.ex:151
 #: lib/mehungry_web/live/profile_live/index.ex:1761
@@ -7756,7 +7756,7 @@ msgstr "Η εικόνα είναι πολύ μεγάλη (έως 5 MB)."
 #: lib/mehungry_web/live/components/appointment_booking_component.ex:138
 #, elixir-autogen, elixir-format
 msgid "That slot was just taken — please pick another."
-msgstr ""
+msgstr "Αυτή η ώρα μόλις κλείστηκε — επιλέξτε άλλη."
 
 #: lib/mehungry_web/live/foods_live/index.html.heex:16
 #, elixir-autogen, elixir-format
@@ -7766,34 +7766,34 @@ msgstr "Η βάση δεδομένων με υποστήριξη USDA που χ�
 #: lib/mehungry_web/live/nutritionist_live/client_calendar.ex:353
 #, elixir-autogen, elixir-format
 msgid "The draft is tailored to this client's recorded profile — goal, health conditions, calorie target, diet, and foods to avoid. Review and adjust before sharing."
-msgstr ""
+msgstr "Το πρόχειρο προσαρμόζεται στο καταγεγραμμένο προφίλ του πελάτη — στόχο, παθήσεις, θερμιδικό στόχο, διατροφή και τρόφιμα προς αποφυγή. Ελέγξτε και προσαρμόστε το πριν το μοιραστείτε."
 
 #: lib/mehungry_web/live/onboarding_question_live/form_component.ex:42
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "The question"
-msgstr "Νέα ερώτηση"
+msgstr "Η ερώτηση"
 
 #: lib/mehungry_web/live/nutritionist_live/client_detail.ex:319
 #, elixir-autogen, elixir-format
 msgid "The start date can't be in the past."
-msgstr ""
+msgstr "Η ημερομηνία έναρξης δεν μπορεί να είναι στο παρελθόν."
 
 #: lib/mehungry_web/live/onboarding_question_live/form_component.ex:116
 #, elixir-autogen, elixir-format
 msgid "These are the choices your client will see."
-msgstr ""
+msgstr "Αυτές είναι οι επιλογές που θα βλέπει ο πελάτης σας."
 
 #: lib/mehungry_web/live/nutritionist_live/appointment_calendar.ex:1232
 #, elixir-autogen, elixir-format
 msgid "This is a pending request."
-msgstr ""
+msgstr "Αυτό είναι αίτημα σε εκκρεμότητα."
 
 #: lib/mehungry_web/live/nutritionist_live/client_detail.ex:754
 #, elixir-autogen, elixir-format
 msgid "This replaces %{count} meal already on that week. Continue?"
 msgid_plural "This replaces %{count} meals already on that week. Continue?"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Αυτό αντικαθιστά %{count} γεύμα που υπάρχει ήδη σε εκείνη την εβδομάδα. Συνέχεια;"
+msgstr[1] "Αυτό αντικαθιστά %{count} γεύματα που υπάρχουν ήδη σε εκείνη την εβδομάδα. Συνέχεια;"
 
 #: lib/mehungry_web/dietary_history/labels.ex:32
 #, elixir-autogen, elixir-format
@@ -7803,13 +7803,13 @@ msgstr "Εξετάσεις θυρεοειδούς"
 #: lib/mehungry_web/live/nutritionist_live/appointment_calendar.ex:994
 #, elixir-autogen, elixir-format
 msgid "Tip: set your weekly availability in your profile so clients can book you."
-msgstr ""
+msgstr "Συμβουλή: ορίστε την εβδομαδιαία διαθεσιμότητά σας στο προφίλ σας, ώστε οι πελάτες να μπορούν να κλείνουν ραντεβού."
 
 #: lib/mehungry_web/live/calendar_live/calendar/reader.ex:676
 #: lib/mehungry_web/live/nutritionist_live/appointment_calendar.ex:984
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "Today"
-msgstr "Δευτέρα"
+msgstr "Σήμερα"
 
 #: lib/mehungry_web/live/calendar_live/calendar/editor.ex:151
 #, elixir-autogen, elixir-format
@@ -7817,14 +7817,14 @@ msgid "Totals"
 msgstr "Σύνολα"
 
 #: lib/mehungry_web/live/nutritionist_live/appointment_calendar.ex:897
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "Tu"
 msgstr "Τρί"
 
 #: lib/mehungry_web/live/onboarding_question_live/form_component.ex:210
 #, elixir-autogen, elixir-format
 msgid "Turn off to hide it without deleting it."
-msgstr ""
+msgstr "Απενεργοποιήστε τη για να την κρύψετε χωρίς να τη διαγράψετε."
 
 #: lib/mehungry_web/live/foods_live/index.html.heex:247
 #, elixir-autogen, elixir-format
@@ -7854,17 +7854,17 @@ msgstr "Δες το πλήρες προφίλ"
 #: lib/mehungry_web/live/calendar_live/calendar/meal_core.ex:610
 #, elixir-autogen, elixir-format
 msgid "View ingredient"
-msgstr ""
+msgstr "Προβολή υλικού"
 
 #: lib/mehungry_web/live/nutritionist_live/appointment_calendar.ex:897
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "We"
 msgstr "Τετ"
 
 #: lib/mehungry_web/live/calendar_live/calendar/editor.ex:95
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "Week of"
-msgstr "Εβδομάδα %{date}"
+msgstr "Εβδομάδα"
 
 #: lib/mehungry_web/live/calendar_live/index.html.heex:48
 #: lib/mehungry_web/live/calendar_live/index.html.heex:54
@@ -7885,17 +7885,17 @@ msgstr "Διακυμάνσεις βάρους"
 #: lib/mehungry_web/live/onboarding_question_live/form_component.ex:47
 #, elixir-autogen, elixir-format
 msgid "What are you asking the client?"
-msgstr ""
+msgstr "Τι ρωτάτε τον πελάτη;"
 
 #: lib/mehungry_web/live/components/appointment_booking_component.ex:429
 #, elixir-autogen, elixir-format
 msgid "What would you like to discuss?"
-msgstr ""
+msgstr "Τι θα θέλατε να συζητήσετε;"
 
 #: lib/mehungry_web/live/components/appointment_booking_component.ex:270
 #, elixir-autogen, elixir-format
 msgid "You asked to meet on %{when}. %{name} will confirm by email — nothing is charged or final until they accept."
-msgstr ""
+msgstr "Ζητήσατε συνάντηση στις %{when}. Ο/Η %{name} θα επιβεβαιώσει με email — τίποτα δεν χρεώνεται ούτε οριστικοποιείται μέχρι να το αποδεχτεί."
 
 #: lib/mehungry_web/live/my_nutritionist_live/index.ex:388
 #, elixir-autogen, elixir-format
@@ -7905,42 +7905,42 @@ msgstr "Δεν έχεις ραντεβού ακόμα."
 #: lib/mehungry_web/live/components/appointment_booking_component.ex:252
 #, elixir-autogen, elixir-format
 msgid "You'll be asked to log in to confirm."
-msgstr ""
+msgstr "Θα σας ζητηθεί να συνδεθείτε για επιβεβαίωση."
 
 #: lib/mehungry_web/live/nutritionist_live/appointment_calendar.ex:815
 #, elixir-autogen, elixir-format
 msgid "You're all caught up."
-msgstr ""
+msgstr "Δεν έχετε εκκρεμότητες."
 
 #: lib/mehungry_web/live/my_nutritionist_live/index.ex:363
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "You're not connected to a nutritionist yet."
-msgstr "Δεν έχεις συνδεθεί ακόμα με διατροφολόγο. Βρες έναν παρακάτω ή δες όλο τον κατάλογο."
+msgstr "Δεν έχετε συνδεθεί ακόμη με διατροφολόγο."
 
 #: lib/mehungry_web/live/nutritionist_live/client_calendar.ex:382
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "You've reached your AI meal plan limit for this month."
-msgstr "Έχετε φτάσει το μηνιαίο όριο συνταγών AI."
+msgstr "Έχετε φτάσει το όριο πλάνων γευμάτων AI για αυτόν τον μήνα."
 
 #: lib/mehungry_web/live/my_nutritionist_live/index.ex:63
 #, elixir-autogen, elixir-format
 msgid "Your card is on hold — your nutritionist will confirm by email. You're only charged once they accept."
-msgstr ""
+msgstr "Το ποσό έχει δεσμευτεί στην κάρτα σας — ο διατροφολόγος σας θα επιβεβαιώσει με email. Χρεώνεστε μόνο αφού αποδεχτεί."
 
 #: lib/mehungry_web/live/components/appointment_booking_component.ex:435
 #, elixir-autogen, elixir-format
 msgid "Your card is only authorised now — you're charged once %{name} accepts. Paid bookings follow our cancellation policy: full refund %{full}h+ before, 50%% between %{partial} and %{full}h before, none under %{partial}h or for a no-show."
-msgstr ""
+msgstr "Η κάρτα σας προεγκρίνεται μόνο τώρα — χρεώνεστε όταν ο/η %{name} αποδεχτεί. Οι επί πληρωμή κρατήσεις ακολουθούν την πολιτική ακύρωσής μας: πλήρης επιστροφή %{full}+ ώρες πριν, 50%% μεταξύ %{partial} και %{full} ωρών πριν, καμία επιστροφή κάτω από %{partial} ώρες ή σε περίπτωση μη εμφάνισης."
 
 #: lib/mehungry_web/live/nutritionist_live/profile_edit.ex:348
 #, elixir-autogen, elixir-format
 msgid "Your photo will be removed when you save."
-msgstr ""
+msgstr "Η φωτογραφία σας θα αφαιρεθεί όταν αποθηκεύσετε."
 
 #: lib/mehungry_web/live/nutritionist_live/appointment_calendar.ex:938
 #, elixir-autogen, elixir-format
 msgid "Your public booking link"
-msgstr ""
+msgstr "Ο δημόσιος σύνδεσμος κρατήσεών σας"
 
 #: lib/mehungry_web/live/calendar_live/calendar/editor.ex:212
 #: lib/mehungry_web/live/calendar_live/calendar/editor.ex:305
@@ -7956,7 +7956,7 @@ msgstr "κενό"
 #: lib/mehungry_web/live/recipe_details_live/recipe_details_component.ex:359
 #, elixir-autogen, elixir-format
 msgid "min total"
-msgstr ""
+msgstr "λεπτά συνολικά"
 
 #: lib/mehungry_web/live/calendar_live/calendar/reader.ex:368
 #, elixir-autogen, elixir-format
@@ -7974,14 +7974,14 @@ msgid "over"
 msgstr "πάνω"
 
 #: lib/mehungry_web/live/calendar_live/index.html.heex:395
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "per 100 g"
-msgstr "ανά 100g"
+msgstr "ανά 100 g"
 
 #: lib/mehungry_web/live/recipe_details_live/recipe_details_component.ex:490
 #, elixir-autogen, elixir-format
 msgid "per serving · % of adult NRV"
-msgstr ""
+msgstr "ανά μερίδα · % της ΔΤΑ ενηλίκων"
 
 #: lib/mehungry_web/live/nutritionist_live/client_detail_components.ex:1802
 #, elixir-autogen, elixir-format
@@ -7991,7 +7991,7 @@ msgstr "εντός υγιούς εύρους"
 #: lib/mehungry_web/live/components/appointment_booking_component.ex:474
 #, elixir-autogen, elixir-format
 msgid "€%{euros} · %{count} sessions"
-msgstr ""
+msgstr "€%{euros} · %{count} συνεδρίες"
 
 #: lib/mehungry_web/live/foods_live/index.html.heex:92
 #, elixir-autogen, elixir-format
@@ -8001,34 +8001,34 @@ msgstr "Φιλτράρισμα ανά ένωση"
 #: lib/mehungry_web/live/recipe_details_live/recipe_details_component.ex:470
 #, elixir-autogen, elixir-format
 msgid "Full nutrition facts"
-msgstr ""
+msgstr "Πλήρη διατροφικά στοιχεία"
 
 #: lib/mehungry_web/components/recipe_components.ex:808
 #: lib/mehungry_web/live/home_live/components/post_card.html.heex:405
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "Save to my recipes"
-msgstr "Αποθήκευση συνταγής"
+msgstr "Αποθήκευση στις συνταγές μου"
 
 #: lib/mehungry_web/components/recipe_components.ex:808
 #: lib/mehungry_web/live/home_live/components/post_card.html.heex:405
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "Saved to my recipes"
-msgstr "Αποθήκευση συνταγής"
+msgstr "Αποθηκεύτηκε στις συνταγές μου"
 
 #: lib/mehungry_web/live/home_live/components/post_card.html.heex:14
 #, elixir-autogen, elixir-format
 msgid "Shared a weekly plan"
-msgstr ""
+msgstr "Μοιράστηκε ένα εβδομαδιαίο πλάνο"
 
 #: lib/mehungry_web/live/home_live/components/post_card.html.heex:541
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "View all %{count} comments"
-msgstr "Προβολή όλων των σημειώσεων"
+msgstr "Προβολή και των %{count} σχολίων"
 
 #: lib/mehungry_web/live/home_live/components/post_card.html.heex:48
 #, elixir-autogen, elixir-format
 msgid "View full plan — recipes, grocery list & nutrition"
-msgstr ""
+msgstr "Δείτε το πλήρες πλάνο — συνταγές, λίστα αγορών & διατροφικά στοιχεία"
 
 #: lib/mehungry_web/components/recipe_components.ex:794
 #: lib/mehungry_web/live/home_live/components/post_card.html.heex:475
@@ -8049,9 +8049,9 @@ msgid "Browse the community kitchen — filtered by the nutrition that matters t
 msgstr "Περιηγήσου στην κουζίνα της κοινότητας — φιλτραρισμένη με βάση τη διατροφή που σε ενδιαφέρει."
 
 #: lib/mehungry_web/live/recipe_browser_live/index.html.heex:328
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "Clear lens"
-msgstr "Καθαρισμός φίλτρων"
+msgstr "Καθαρισμός φίλτρου"
 
 #: lib/mehungry_web/live/recipe_browser_live/index.html.heex:6
 #, elixir-autogen, elixir-format
@@ -8061,7 +8061,7 @@ msgstr "Ανακάλυψε"
 #: lib/mehungry_web/live/recipe_browser_live/index.html.heex:318
 #, elixir-autogen, elixir-format
 msgid "Nothing matches that yet."
-msgstr ""
+msgstr "Δεν βρέθηκε κάτι ακόμη."
 
 #: lib/mehungry_web/live/recipe_browser_live/index.html.heex:148
 #, elixir-autogen, elixir-format
@@ -8081,17 +8081,17 @@ msgstr "Εμφάνισε συνταγές αποδεδειγμένα πλούσ�
 #: lib/mehungry_web/live/recipe_browser_live/index.html.heex:321
 #, elixir-autogen, elixir-format
 msgid "Try a different search, or clear the nutrition lens to see everything."
-msgstr ""
+msgstr "Δοκιμάστε άλλη αναζήτηση ή καθαρίστε το διατροφικό φίλτρο για να τα δείτε όλα."
 
 #: lib/mehungry_web/live/recipe_browser_live/index.html.heex:38
 #, elixir-autogen, elixir-format
 msgid "off"
-msgstr ""
+msgstr "ανενεργή"
 
 #: lib/mehungry_web/live/recipe_browser_live/index.html.heex:38
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "on"
-msgstr ""
+msgstr "ενεργή"
 
 #: lib/mehungry_web/live/recipe_browser_live/index.html.heex:57
 #, elixir-autogen, elixir-format
@@ -8269,7 +8269,7 @@ msgstr "Μόνο εικόνες JPG, PNG ή WebP."
 #: lib/mehungry_web/controllers/api/v1/fallback_controller.ex:71
 #, elixir-autogen, elixir-format
 msgid "Payment could not be set up. Please try again."
-msgstr ""
+msgstr "Δεν ήταν δυνατή η ρύθμιση της πληρωμής. Παρακαλώ δοκιμάστε ξανά."
 
 #: lib/mehungry_web/live/profile_live/index.ex:580
 #, elixir-autogen, elixir-format
@@ -11122,3 +11122,604 @@ msgstr "Τι θα περιηγηθείς"
 #, elixir-autogen, elixir-format
 msgid "These figures are for %{food}. We don't have the plain, uncooked food in our data yet."
 msgstr "Οι τιμές αφορούν το τρόφιμο: %{food}. Δεν έχουμε ακόμη στα δεδομένα μας το σκέτο, ωμό τρόφιμο."
+
+#: lib/mehungry_web/recipe_seo.ex
+#, elixir-autogen, elixir-format
+msgid "%{title} — Instructions and Nutrition Facts"
+msgstr "%{title} — Οδηγίες και διατροφικά στοιχεία"
+
+#: lib/mehungry_web/recipe_seo.ex
+#, elixir-autogen, elixir-format
+msgid "%{title} recipe"
+msgstr "Συνταγή: %{title}"
+
+#: lib/mehungry_web/recipe_seo.ex
+#, elixir-autogen, elixir-format
+msgid "ready in %{minutes} min"
+msgstr "έτοιμη σε %{minutes} λεπτά"
+
+#: lib/mehungry_web/recipe_seo.ex
+#, elixir-autogen, elixir-format
+msgid "Full nutrition facts on M3Hungry."
+msgstr "Πλήρη διατροφικά στοιχεία στο M3Hungry."
+
+#: lib/mehungry_web/recipe_seo.ex
+#, elixir-autogen, elixir-format
+msgid "%{count} serving"
+msgid_plural "%{count} servings"
+msgstr[0] "%{count} μερίδα"
+msgstr[1] "%{count} μερίδες"
+
+#: lib/mehungry_web/recipe_seo.ex
+#, elixir-autogen, elixir-format
+msgid "Step %{n}"
+msgstr "Βήμα %{n}"
+
+#: lib/mehungry_web/species_nutrition_text.ex
+#, elixir-autogen, elixir-format
+msgid "%{amount} %{nutrient}"
+msgstr "%{nutrient} %{amount}"
+
+#: lib/mehungry_web/species_nutrition_text.ex
+#, elixir-autogen, elixir-format
+msgid "Per 100 g, %{food} also provides %{nutrients}."
+msgstr "Ανά 100 g, %{food} παρέχει επίσης: %{nutrients}."
+
+#: lib/mehungry_web/species_nutrition_text.ex
+#, elixir-autogen, elixir-format
+msgid "Per 100 g, %{food}'s carbohydrate is almost entirely sugar (%{amount} g)."
+msgstr "Ανά 100 g, %{food}: οι υδατάνθρακες είναι σχεδόν αποκλειστικά σάκχαρα (%{amount} g)."
+
+#: lib/mehungry_web/species_nutrition_text.ex
+#, elixir-autogen, elixir-format
+msgid "Per 100 g, %{food}'s carbohydrate is almost entirely sugar (%{amount} g, led by %{sugars})."
+msgstr "Ανά 100 g, %{food}: οι υδατάνθρακες είναι σχεδόν αποκλειστικά σάκχαρα (%{amount} g, κυρίως %{sugars})."
+
+#: lib/mehungry_web/species_nutrition_text.ex
+#, elixir-autogen, elixir-format
+msgid "Per 100 g, %{food} contains %{amount} g of total sugars."
+msgstr "Ανά 100 g, %{food} περιέχει %{amount} g σάκχαρα συνολικά."
+
+#: lib/mehungry_web/species_nutrition_text.ex
+#, elixir-autogen, elixir-format
+msgid "Per 100 g, %{food} contains %{amount} g of total sugars, led by %{sugars}."
+msgstr "Ανά 100 g, %{food} περιέχει %{amount} g σάκχαρα συνολικά, κυρίως %{sugars}."
+
+#: lib/mehungry_web/species_nutrition_text.ex
+#, elixir-autogen, elixir-format
+msgid "Its fat is mostly unsaturated."
+msgstr "Τα λιπαρά είναι κυρίως ακόρεστα."
+
+#: lib/mehungry_web/species_nutrition_text.ex
+#, elixir-autogen, elixir-format
+msgid "Its fat is mostly saturated."
+msgstr "Τα λιπαρά είναι κυρίως κορεσμένα."
+
+#: lib/mehungry_web/views/layout/templates/menu/mobile_menu.html.heex
+#, elixir-autogen, elixir-format
+msgid "Practice"
+msgstr "Γραφείο"
+
+#: lib/mehungry_web/live/foods_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Browse our database of food species with detailed nutrition facts and the research behind them."
+msgstr "Περιηγηθείτε στη βάση δεδομένων μας με είδη τροφίμων, με αναλυτικά διατροφικά στοιχεία και την έρευνα πίσω από αυτά."
+
+#: lib/mehungry_web/live/foods_live/index.html.heex
+#, elixir-autogen, elixir-format
+msgid "No species available yet."
+msgstr "Δεν υπάρχουν ακόμη διαθέσιμα είδη."
+
+#: lib/mehungry_web/live/nutritionist_live/client_calendar.ex
+#, elixir-autogen, elixir-format
+msgid "A draft for this client is already in progress."
+msgstr "Υπάρχει ήδη πρόχειρο σε εξέλιξη για αυτόν τον πελάτη."
+
+#: lib/mehungry_web/live/nutritionist_live/client_calendar.ex
+#, elixir-autogen, elixir-format
+msgid "That week is already over — pick the current or a future week."
+msgstr "Αυτή η εβδομάδα έχει ήδη περάσει — επιλέξτε την τρέχουσα ή μια επόμενη."
+
+#: lib/mehungry_web/live/nutritionist_live/client_calendar.ex
+#, elixir-autogen, elixir-format
+msgid "Could not start the AI draft. Please try again."
+msgstr "Δεν ήταν δυνατή η εκκίνηση του πρόχειρου AI. Παρακαλώ δοκιμάστε ξανά."
+
+#: lib/mehungry_web/live/nutritionist_live/client_detail.ex
+#, elixir-autogen, elixir-format
+msgid "You've reached your AI client-plan limit for this month."
+msgstr "Έχετε φτάσει το όριο πλάνων πελατών με AI για αυτόν τον μήνα."
+
+#: lib/mehungry_web/live/nutritionist_live/client_detail_components.ex
+#, elixir-autogen, elixir-format
+msgid "Not enough data yet — recorded measurements (weight, body fat, waist, muscle mass, hands, glutes, feet) will chart here once there are at least two readings."
+msgstr "Δεν υπάρχουν ακόμη αρκετά δεδομένα — οι καταγεγραμμένες μετρήσεις (βάρος, σωματικό λίπος, μέση, μυϊκή μάζα, χέρια, γλουτοί, πόδια) θα εμφανιστούν εδώ σε γράφημα όταν υπάρχουν τουλάχιστον δύο μετρήσεις."
+
+#: lib/mehungry_web/live/nutritionist_live/client_detail_components.ex
+#, elixir-autogen, elixir-format
+msgid "Week to plan"
+msgstr "Εβδομάδα σχεδιασμού"
+
+#: lib/mehungry_web/live/nutritionist_live/research_condition.ex
+#, elixir-autogen, elixir-format
+msgid "Verified"
+msgstr "Επιβεβαιωμένα"
+
+#: lib/mehungry_web/live/nutritionist_live/research_condition.ex
+#, elixir-autogen, elixir-format
+msgid "Contradicted"
+msgstr "Αμφισβητούμενα"
+
+#: lib/mehungry_web/live/nutritionist_live/research_condition.ex
+#, elixir-autogen, elixir-format
+msgid "Unverified"
+msgstr "Μη επιβεβαιωμένα"
+
+#: lib/mehungry_web/live/nutritionist_live/research_condition.ex
+#, elixir-autogen, elixir-format
+msgid "%{count} publication with food-related facts."
+msgid_plural "%{count} publications with food-related facts."
+msgstr[0] "%{count} δημοσίευση με ευρήματα σχετικά με τρόφιμα."
+msgstr[1] "%{count} δημοσιεύσεις με ευρήματα σχετικά με τρόφιμα."
+
+#: lib/mehungry_web/live/nutritionist_live/research_condition.ex
+#, elixir-autogen, elixir-format
+msgid "Search findings & abstracts in %{condition}"
+msgstr "Αναζήτηση σε ευρήματα & περιλήψεις για: %{condition}"
+
+#: lib/mehungry_web/live/nutritionist_live/research_condition.ex
+#, elixir-autogen, elixir-format
+msgid "Search this condition's research"
+msgstr "Αναζήτηση στην έρευνα αυτής της πάθησης"
+
+#: lib/mehungry_web/live/nutritionist_live/research_condition.ex
+#, elixir-autogen, elixir-format
+msgid "Clear search"
+msgstr "Καθαρισμός αναζήτησης"
+
+#: lib/mehungry_web/live/nutritionist_live/research_condition.ex
+#, elixir-autogen, elixir-format
+msgid "Searches distilled findings, titles, and abstracts — not full paper text."
+msgstr "Η αναζήτηση γίνεται σε συνοπτικά ευρήματα, τίτλους και περιλήψεις — όχι στο πλήρες κείμενο των δημοσιεύσεων."
+
+#: lib/mehungry_web/live/nutritionist_live/research_condition.ex
+#, elixir-autogen, elixir-format
+msgid "Filter by verification"
+msgstr "Φιλτράρισμα κατά επαλήθευση"
+
+#: lib/mehungry_web/live/nutritionist_live/research_condition.ex
+#, elixir-autogen, elixir-format
+msgid "No findings or abstracts mention “%{q}” in %{condition}. Full paper text isn't searchable — open papers on PubMed to check."
+msgstr "Κανένα εύρημα ή περίληψη δεν αναφέρει «%{q}» για: %{condition}. Το πλήρες κείμενο δεν είναι αναζητήσιμο — ανοίξτε τις δημοσιεύσεις στο PubMed για έλεγχο."
+
+#: lib/mehungry_web/live/nutritionist_live/research_condition.ex
+#, elixir-autogen, elixir-format
+msgid "Matches found, but none under the current verification filters."
+msgstr "Βρέθηκαν αποτελέσματα, αλλά κανένα με τα τρέχοντα φίλτρα επαλήθευσης."
+
+#: lib/mehungry_web/live/nutritionist_live/research_condition.ex
+#, elixir-autogen, elixir-format
+msgid "%{count} matching publication — best match first."
+msgid_plural "%{count} matching publications — best match first."
+msgstr[0] "%{count} σχετική δημοσίευση — η πιο σχετική πρώτη."
+msgstr[1] "%{count} σχετικές δημοσιεύσεις — οι πιο σχετικές πρώτες."
+
+#: lib/mehungry_web/live/nutritionist_live/research_condition.ex
+#, elixir-autogen, elixir-format
+msgid "No findings match these filters."
+msgstr "Κανένα εύρημα δεν ταιριάζει με αυτά τα φίλτρα."
+
+#: lib/mehungry_web/live/nutritionist_live/research_condition.ex
+#, elixir-autogen, elixir-format
+msgid "Free claims"
+msgstr "Ελεύθερα ευρήματα"
+
+#: lib/mehungry_web/live/nutritionist_live/research_condition.ex
+#, elixir-autogen, elixir-format
+msgid "Findings from publications we may not reproduce here — our wording only, with a link to the source."
+msgstr "Ευρήματα από δημοσιεύσεις που δεν επιτρέπεται να αναπαραγάγουμε εδώ — μόνο με δική μας διατύπωση, με σύνδεσμο προς την πηγή."
+
+#: lib/mehungry_web/live/nutritionist_live/research_condition.ex
+#, elixir-autogen, elixir-format
+msgid "Your search term appears in a distilled finding of this paper, not just its title or abstract."
+msgstr "Ο όρος αναζήτησής σας εμφανίζεται σε συνοπτικό εύρημα αυτής της δημοσίευσης, όχι μόνο στον τίτλο ή την περίληψή της."
+
+#: lib/mehungry_web/live/nutritionist_live/research_condition.ex
+#, elixir-autogen, elixir-format
+msgid "Matched in a finding"
+msgstr "Βρέθηκε σε εύρημα"
+
+#: lib/mehungry_web/live/nutritionist_live/research_condition.ex
+#, elixir-autogen, elixir-format
+msgid "MEDLINE"
+msgstr "MEDLINE"
+
+#: lib/mehungry_web/live/nutritionist_live/research_condition.ex
+#, elixir-autogen, elixir-format
+msgid "The paper's licence does not permit reproducing its text here — read it at the source."
+msgstr "Η άδεια της δημοσίευσης δεν επιτρέπει την αναπαραγωγή του κειμένου της εδώ — διαβάστε την στην πηγή."
+
+#: lib/mehungry_web/live/nutritionist_live/research_condition.ex
+#, elixir-autogen, elixir-format
+msgid "full text not shown"
+msgstr "το πλήρες κείμενο δεν εμφανίζεται"
+
+#: lib/mehungry_web/live/nutritionist_live/research_condition.ex
+#, elixir-autogen, elixir-format
+msgid "%{count} finding"
+msgid_plural "%{count} findings"
+msgstr[0] "%{count} εύρημα"
+msgstr[1] "%{count} ευρήματα"
+
+#: lib/mehungry_web/live/nutritionist_live/research_condition.ex
+#, elixir-autogen, elixir-format
+msgid "high certainty"
+msgstr "υψηλή βεβαιότητα"
+
+#: lib/mehungry_web/live/nutritionist_live/research_condition.ex
+#, elixir-autogen, elixir-format
+msgid "moderate certainty"
+msgstr "μέτρια βεβαιότητα"
+
+#: lib/mehungry_web/live/nutritionist_live/research_condition.ex
+#, elixir-autogen, elixir-format
+msgid "low certainty"
+msgstr "χαμηλή βεβαιότητα"
+
+#: lib/mehungry_web/live/nutritionist_live/research_condition.ex
+#, elixir-autogen, elixir-format
+msgid "very low certainty"
+msgstr "πολύ χαμηλή βεβαιότητα"
+
+#: lib/mehungry_web/live/nutritionist_live/research_formatting.ex
+#, elixir-autogen, elixir-format
+msgid "verified"
+msgstr "επιβεβαιωμένο"
+
+#: lib/mehungry_web/live/nutritionist_live/research_formatting.ex
+#, elixir-autogen, elixir-format
+msgid "contradicted"
+msgstr "αμφισβητούμενο"
+
+#: lib/mehungry_web/live/nutritionist_live/research_formatting.ex
+#, elixir-autogen, elixir-format
+msgid "unverified"
+msgstr "μη επιβεβαιωμένο"
+
+#: lib/mehungry_web/live/nutritionist_live/research_paper.ex
+#, elixir-autogen, elixir-format
+msgid "Full text from PubMed Central"
+msgstr "Πλήρες κείμενο από το PubMed Central"
+
+#: lib/mehungry_web/live/nutritionist_live/research_paper.ex
+#, elixir-autogen, elixir-format
+msgid "the authors"
+msgstr "οι συγγραφείς"
+
+#: lib/mehungry_web/live/nutritionist_live/research_paper.ex
+#, elixir-autogen, elixir-format
+msgid "Reproduced under licence; retrieved via Europe PMC."
+msgstr "Αναπαράγεται βάσει άδειας· ανακτήθηκε μέσω του Europe PMC."
+
+#: lib/mehungry_web/live/nutritionist_live/research_search.ex
+#, elixir-autogen, elixir-format
+msgid "Search pre-digested, nutrition-relevant PubMed research. Browse by condition, or search every condition at once for a substance or term."
+msgstr "Αναζητήστε προεπεξεργασμένη έρευνα του PubMed σχετική με τη διατροφή. Περιηγηθείτε ανά πάθηση ή αναζητήστε μια ουσία ή έναν όρο σε όλες τις παθήσεις ταυτόχρονα."
+
+#: lib/mehungry_web/live/nutritionist_live/research_search.ex
+#, elixir-autogen, elixir-format
+msgid "Search mode"
+msgstr "Τρόπος αναζήτησης"
+
+#: lib/mehungry_web/live/nutritionist_live/research_search.ex
+#, elixir-autogen, elixir-format
+msgid "Search all research — e.g. curcumin, low-FODMAP"
+msgstr "Αναζήτηση σε όλη την έρευνα — π.χ. κουρκουμίνη, low-FODMAP"
+
+#: lib/mehungry_web/live/nutritionist_live/research_search.ex
+#, elixir-autogen, elixir-format
+msgid "Searches distilled findings, titles, and abstracts across every condition — not full paper text."
+msgstr "Η αναζήτηση γίνεται σε συνοπτικά ευρήματα, τίτλους και περιλήψεις όλων των παθήσεων — όχι στο πλήρες κείμενο των δημοσιεύσεων."
+
+#: lib/mehungry_web/live/nutritionist_live/research_search.ex
+#, elixir-autogen, elixir-format
+msgid "Showing results for"
+msgstr "Αποτελέσματα για"
+
+#: lib/mehungry_web/live/nutritionist_live/research_search.ex
+#, elixir-autogen, elixir-format
+msgid "searched for"
+msgstr "αναζητήσατε"
+
+#: lib/mehungry_web/live/nutritionist_live/research_search.ex
+#, elixir-autogen, elixir-format
+msgid "Search all research for “%{query}”"
+msgstr "Αναζήτηση σε όλη την έρευνα για «%{query}»"
+
+#: lib/mehungry_web/live/nutritionist_live/research_search.ex
+#, elixir-autogen, elixir-format
+msgid "Tracked condition"
+msgstr "Πάθηση που παρακολουθείται"
+
+#: lib/mehungry_web/live/nutritionist_live/research_search.ex
+#, elixir-autogen, elixir-format
+msgid "Browse %{name}"
+msgstr "Περιήγηση: %{name}"
+
+#: lib/mehungry_web/live/nutritionist_live/research_search.ex
+#, elixir-autogen, elixir-format
+msgid "Type a term to search findings and abstracts across every condition."
+msgstr "Πληκτρολογήστε έναν όρο για αναζήτηση σε ευρήματα και περιλήψεις όλων των παθήσεων."
+
+#: lib/mehungry_web/live/nutritionist_live/research_search.ex
+#, elixir-autogen, elixir-format
+msgid "No findings or abstracts mention “%{q}” in any condition. Full paper text isn't searchable — open papers on PubMed to check."
+msgstr "Κανένα εύρημα ή περίληψη δεν αναφέρει «%{q}» σε καμία πάθηση. Το πλήρες κείμενο δεν είναι αναζητήσιμο — ανοίξτε τις δημοσιεύσεις στο PubMed για έλεγχο."
+
+#: lib/mehungry_web/live/nutritionist_live/research_search.ex
+#, elixir-autogen, elixir-format
+msgid "%{count} matching paper — best match first."
+msgid_plural "%{count} matching papers — best match first."
+msgstr[0] "%{count} σχετική δημοσίευση — η πιο σχετική πρώτη."
+msgstr[1] "%{count} σχετικές δημοσιεύσεις — οι πιο σχετικές πρώτες."
+
+#: lib/mehungry_web/live/nutritionist_live/research_search.ex
+#, elixir-autogen, elixir-format
+msgid "(showing the top 50)"
+msgstr "(εμφανίζονται οι 50 πρώτες)"
+
+#: lib/mehungry_web/live/nutritionist_live/research_search.ex
+#, elixir-autogen, elixir-format
+msgid "Your term appears in a distilled finding of this paper."
+msgstr "Ο όρος σας εμφανίζεται σε συνοπτικό εύρημα αυτής της δημοσίευσης."
+
+#: lib/mehungry_web/live/nutritionist_live/research_search.ex
+#, elixir-autogen, elixir-format
+msgid "Your term appears only in this paper's abstract — no finding mentions it."
+msgstr "Ο όρος σας εμφανίζεται μόνο στην περίληψη αυτής της δημοσίευσης — κανένα εύρημα δεν τον αναφέρει."
+
+#: lib/mehungry_web/live/nutritionist_live/research_search.ex
+#, elixir-autogen, elixir-format
+msgid "Matched in abstract"
+msgstr "Βρέθηκε στην περίληψη"
+
+#: lib/mehungry_web/live/nutritionist_live/research_search.ex
+#, elixir-autogen, elixir-format
+msgid "Published in a MEDLINE-indexed journal."
+msgstr "Δημοσιευμένο σε περιοδικό με ευρετηρίαση στο MEDLINE."
+
+#: lib/mehungry_web/live/species_detail_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "%{name}: full USDA nutrition facts per 100 g — calories, protein, carbs, fat, vitamins, minerals and the research behind it, on M3Hungry."
+msgstr "%{name}: πλήρη διατροφικά στοιχεία USDA ανά 100 g — θερμίδες, πρωτεΐνη, υδατάνθρακες, λιπαρά, βιταμίνες, μέταλλα και η έρευνα πίσω από αυτά, στο M3Hungry."
+
+#: lib/mehungry_web/live/species_detail_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "%{name} per 100 g: %{macros}. Full USDA nutrition facts — vitamins, minerals and research on M3Hungry."
+msgstr "%{name} ανά 100 g: %{macros}. Πλήρη διατροφικά στοιχεία USDA — βιταμίνες, μέταλλα και έρευνα στο M3Hungry."
+
+#: lib/mehungry_web/live/species_detail_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Corroborated"
+msgstr "Τεκμηριωμένο"
+
+#: lib/mehungry_web/live/species_detail_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Unverified — study quality"
+msgstr "Μη επιβεβαιωμένο — ποιότητα μελέτης"
+
+#: lib/mehungry_web/live/species_detail_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Unverified — abstract only"
+msgstr "Μη επιβεβαιωμένο — μόνο περίληψη"
+
+#: lib/mehungry_web/live/species_detail_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Unverified — too few studies"
+msgstr "Μη επιβεβαιωμένο — πολύ λίγες μελέτες"
+
+#: lib/mehungry_web/live/species_detail_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Unverified — not confirmed"
+msgstr "Μη επιβεβαιωμένο — δεν επαληθεύτηκε"
+
+#: lib/mehungry_web/live/species_detail_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "RCT"
+msgstr "RCT"
+
+#: lib/mehungry_web/live/species_detail_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Mechanistic"
+msgstr "Μηχανιστική"
+
+#: lib/mehungry_web/live/species_detail_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Systematic review"
+msgstr "Συστηματική ανασκόπηση"
+
+#: lib/mehungry_web/live/species_detail_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Meta-analysis"
+msgstr "Μετα-ανάλυση"
+
+#: lib/mehungry_web/live/species_detail_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Cohort study"
+msgstr "Μελέτη κοόρτης"
+
+#: lib/mehungry_web/live/species_detail_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Case–control"
+msgstr "Ασθενών–μαρτύρων"
+
+#: lib/mehungry_web/live/species_detail_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Cross-sectional"
+msgstr "Συγχρονική"
+
+#: lib/mehungry_web/live/species_detail_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Case report"
+msgstr "Αναφορά περίπτωσης"
+
+#: lib/mehungry_web/live/species_detail_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "GWAS"
+msgstr "GWAS"
+
+#: lib/mehungry_web/live/species_detail_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Photo"
+msgstr "Φωτογραφία"
+
+#: lib/mehungry_web/live/species_detail_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "via Wikimedia Commons"
+msgstr "μέσω Wikimedia Commons"
+
+#: lib/mehungry_web/live/species_detail_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Why?"
+msgstr "Γιατί;"
+
+#: lib/mehungry_web/live/species_detail_live/index.html.heex
+#, elixir-autogen, elixir-format
+msgid "PubMed-cited findings"
+msgstr "ευρήματα με παραπομπή στο PubMed"
+
+#: lib/mehungry_web/live/species_detail_live/index.html.heex
+#, elixir-autogen, elixir-format
+msgid "corroborated"
+msgstr "τεκμηριωμένα"
+
+#: lib/mehungry_web/live/species_detail_live/index.html.heex
+#, elixir-autogen, elixir-format
+msgid "Choose a food"
+msgstr "Επιλέξτε τρόφιμο"
+
+#: lib/mehungry_web/live/species_detail_live/index.html.heex
+#, elixir-autogen, elixir-format
+msgid "No USDA foods are curated onto this species yet."
+msgstr "Δεν έχουν αντιστοιχιστεί ακόμη τρόφιμα USDA σε αυτό το είδος."
+
+#: lib/mehungry_web/live/species_detail_live/index.html.heex
+#, elixir-autogen, elixir-format
+msgid "No nutrition data for %{food} yet."
+msgstr "Δεν υπάρχουν ακόμη διατροφικά δεδομένα για: %{food}."
+
+#: lib/mehungry_web/live/species_detail_live/index.html.heex
+#, elixir-autogen, elixir-format
+msgid "Research findings"
+msgstr "Ερευνητικά ευρήματα"
+
+#: lib/mehungry_web/live/species_detail_live/index.html.heex
+#, elixir-autogen, elixir-format
+msgid "Each finding is a claim distilled from a published study, with an honest verdict on how strongly the wider literature backs it."
+msgstr "Κάθε εύρημα είναι ένας ισχυρισμός από δημοσιευμένη μελέτη, με ειλικρινή ετυμηγορία για το πόσο τον στηρίζει η ευρύτερη βιβλιογραφία."
+
+#: lib/mehungry_web/live/species_detail_live/index.html.heex
+#, elixir-autogen, elixir-format
+msgid "Couldn't load research."
+msgstr "Δεν ήταν δυνατή η φόρτωση της έρευνας."
+
+#: lib/mehungry_web/live/species_detail_live/index.html.heex
+#, elixir-autogen, elixir-format
+msgid "No research findings mined for this species yet."
+msgstr "Δεν υπάρχουν ακόμη ερευνητικά ευρήματα για αυτό το είδος."
+
+#: lib/mehungry_web/live/species_detail_live/index.html.heex
+#, elixir-autogen, elixir-format
+msgid "PubMed-cited"
+msgstr "Με παραπομπή στο PubMed"
+
+#: lib/mehungry_web/live/species_detail_live/index.html.heex
+#, elixir-autogen, elixir-format
+msgid "Search all %{count} findings…"
+msgstr "Αναζήτηση σε όλα τα %{count} ευρήματα…"
+
+#: lib/mehungry_web/live/species_detail_live/index.html.heex
+#, elixir-autogen, elixir-format
+msgid "Search research findings"
+msgstr "Αναζήτηση στα ερευνητικά ευρήματα"
+
+#: lib/mehungry_web/live/species_detail_live/index.html.heex
+#, elixir-autogen, elixir-format
+msgid "Showing the %{shown} most relevant corroborated findings of %{total}. Search above to explore the rest."
+msgstr "Εμφανίζονται τα %{shown} πιο σχετικά τεκμηριωμένα ευρήματα από %{total}. Αναζητήστε παραπάνω για να δείτε τα υπόλοιπα."
+
+#: lib/mehungry_web/live/species_detail_live/index.html.heex
+#, elixir-autogen, elixir-format
+msgid "No corroborated findings yet — search to explore the findings under review."
+msgstr "Δεν υπάρχουν ακόμη τεκμηριωμένα ευρήματα — αναζητήστε για να δείτε τα ευρήματα υπό εξέταση."
+
+#: lib/mehungry_web/live/species_detail_live/index.html.heex
+#, elixir-autogen, elixir-format
+msgid "%{count} findings matching “%{query}”"
+msgstr "%{count} ευρήματα για «%{query}»"
+
+#: lib/mehungry_web/live/species_detail_live/index.html.heex
+#, elixir-autogen, elixir-format
+msgid "No findings match your search."
+msgstr "Κανένα εύρημα δεν ταιριάζει με την αναζήτησή σας."
+
+#: lib/mehungry_web/live/profile_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Uploading photo"
+msgstr "Μεταφόρτωση φωτογραφίας"
+
+#: lib/mehungry_web/live/profile_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Uploading photos…"
+msgstr "Μεταφόρτωση φωτογραφιών…"
+
+#: lib/mehungry_web/live/recipe_details_live/recipe_details_component.ex
+#, elixir-autogen, elixir-format
+msgid "Creating graphic…"
+msgstr "Δημιουργία γραφικού…"
+
+#: lib/mehungry_web/live/recipe_details_live/recipe_details_component.ex
+#, elixir-autogen, elixir-format
+msgid "Shareable graphic"
+msgstr "Γραφικό για κοινοποίηση"
+
+#: lib/mehungry_web/live/recipe_browser_live/index.html.heex
+#, elixir-autogen, elixir-format
+msgid "New recipe"
+msgstr "Νέα συνταγή"
+
+#: lib/mehungry_web/components/meal_plan_mode_prompt.ex
+#, elixir-autogen, elixir-format
+msgid "This week already has %{count} meal on the client's calendar."
+msgid_plural "This week already has %{count} meals on the client's calendar."
+msgstr[0] "Αυτή η εβδομάδα έχει ήδη %{count} γεύμα στο ημερολόγιο του πελάτη."
+msgstr[1] "Αυτή η εβδομάδα έχει ήδη %{count} γεύματα στο ημερολόγιο του πελάτη."
+
+#: lib/mehungry_web/components/meal_plan_mode_prompt.ex
+#, elixir-autogen, elixir-format
+msgid "This week already has %{count} meal."
+msgid_plural "This week already has %{count} meals."
+msgstr[0] "Αυτή η εβδομάδα έχει ήδη %{count} γεύμα."
+msgstr[1] "Αυτή η εβδομάδα έχει ήδη %{count} γεύματα."
+
+#: lib/mehungry_web/components/meal_plan_mode_prompt.ex
+#, elixir-autogen, elixir-format
+msgid "What should the new plan do with them?"
+msgstr "Τι να κάνει το νέο πλάνο με αυτά;"
+
+#: lib/mehungry_web/components/meal_plan_mode_prompt.ex
+#, elixir-autogen, elixir-format
+msgid "Fill the gaps — keep existing meals"
+msgstr "Συμπλήρωση κενών — διατήρηση των υπαρχόντων γευμάτων"
+
+#: lib/mehungry_web/components/meal_plan_mode_prompt.ex
+#, elixir-autogen, elixir-format
+msgid "This permanently deletes the %{count} meal in that week, including any entered by hand, and replaces it with the new plan. Continue?"
+msgid_plural "This permanently deletes all %{count} meals in that week, including any entered by hand, and replaces them with the new plan. Continue?"
+msgstr[0] "Αυτό διαγράφει οριστικά το %{count} γεύμα εκείνης της εβδομάδας, ακόμη κι αν έχει καταχωριστεί με το χέρι, και το αντικαθιστά με το νέο πλάνο. Συνέχεια;"
+msgstr[1] "Αυτό διαγράφει οριστικά και τα %{count} γεύματα εκείνης της εβδομάδας, ακόμη κι όσα έχουν καταχωριστεί με το χέρι, και τα αντικαθιστά με το νέο πλάνο. Συνέχεια;"
+
+#: lib/mehungry_web/components/meal_plan_mode_prompt.ex
+#, elixir-autogen, elixir-format
+msgid "Replace the whole week"
+msgstr "Αντικατάσταση ολόκληρης της εβδομάδας"

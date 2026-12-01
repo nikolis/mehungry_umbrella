@@ -95,6 +95,13 @@ defmodule MehungryWeb.FoodsLiveTest do
       refute body =~ "MenuItem"
     end
 
+    test "the Greek foods index has a Greek meta description", %{conn: conn} do
+      body = conn |> get("/el/foods") |> html_response(200)
+
+      assert body =~ ~s(<meta name="description" content="Περιηγηθείτε στη βάση δεδομένων μας)
+      refute body =~ "Browse our database of food species"
+    end
+
     test "the foods index carries a locale-prefixed CollectionPage + breadcrumbs", %{conn: conn} do
       body = conn |> get("/el/foods") |> html_response(200)
 

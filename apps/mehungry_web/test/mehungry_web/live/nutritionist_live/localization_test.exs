@@ -32,7 +32,7 @@ defmodule MehungryWeb.NutritionistLive.LocalizationTest do
 
     # Sidebar chrome + nav labels (gettext) resolve to Greek.
     assert html =~ "Πίνακας διατροφολόγου"
-    assert html =~ "Πελάτες"
+    assert html =~ "Οι πελάτες μου"
     assert html =~ "Επιστροφή στην εφαρμογή"
     refute html =~ "Nutritionist Panel"
   end

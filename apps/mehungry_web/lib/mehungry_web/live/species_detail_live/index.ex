@@ -194,20 +194,32 @@ defmodule MehungryWeb.SpeciesDetailLive.Index do
     by_label = Map.new(top_nutrients, &{&1.label, &1.amount})
 
     parts =
-      [{"Calories", "kcal"}, {"Protein", "g protein"}, {"Carbs", "g carbs"}, {"Fat", "g fat"}]
-      |> Enum.flat_map(fn {label, unit} ->
+      [
+        {"Calories", &gettext("%{n} kcal", n: &1)},
+        {"Protein", &gettext("%{n} g protein", n: &1)},
+        {"Carbs", &gettext("%{n} g carbs", n: &1)},
+        {"Fat", &gettext("%{n} g fat", n: &1)}
+      ]
+      |> Enum.flat_map(fn {label, fmt} ->
         case Map.get(by_label, label) do
-          amount when is_number(amount) and amount > 0 -> ["#{format_macro(amount)} #{unit}"]
+          amount when is_number(amount) and amount > 0 -> [fmt.(format_macro(amount))]
           _ -> []
         end
       end)
 
     case parts do
       [] ->
-        "#{name}: full USDA nutrition facts per 100 g — calories, protein, carbs, fat, vitamins, minerals and the research behind it, on M3Hungry."
+        gettext(
+          "%{name}: full USDA nutrition facts per 100 g — calories, protein, carbs, fat, vitamins, minerals and the research behind it, on M3Hungry.",
+          name: name
+        )
 
       _ ->
-        "#{name} per 100 g: #{Enum.join(parts, ", ")}. Full USDA nutrition facts — vitamins, minerals and research on M3Hungry."
+        gettext(
+          "%{name} per 100 g: %{macros}. Full USDA nutrition facts — vitamins, minerals and research on M3Hungry.",
+          name: name,
+          macros: Enum.join(parts, ", ")
+        )
     end
   end
 
@@ -342,12 +354,12 @@ defmodule MehungryWeb.SpeciesDetailLive.Index do
     )
     |> assign(
       :composition_summary,
-      SpeciesNutritionSummary.composition_summary(ingredient.name, nutrient_tree)
+      MehungryWeb.SpeciesNutritionText.composition_summary(ingredient.name, nutrient_tree)
     )
     |> assign(:nutrient_tree, nutrient_tree)
     |> assign(
       :micronutrient_summary,
-      SpeciesNutritionSummary.micronutrient_summary(micro_name, nutrient_tree)
+      MehungryWeb.SpeciesNutritionText.micronutrient_summary(micro_name, nutrient_tree)
     )
   end
 
@@ -484,23 +496,18 @@ defmodule MehungryWeb.SpeciesDetailLive.Index do
 
   # Short, acronym-correct study-design chip label ("RCT", "Mechanistic"), not the
   # mis-cased `Phoenix.Naming.humanize("rct") => "Rct"`. nil/unknown → no chip.
-  @study_design_labels %{
-    "rct" => "RCT",
-    "mechanistic_experiment" => "Mechanistic",
-    "systematic_review" => "Systematic review",
-    "meta_analysis" => "Meta-analysis",
-    "cohort" => "Cohort study",
-    "case_control" => "Case–control",
-    "cross_sectional" => "Cross-sectional",
-    "case_report" => "Case report",
-    "gwas" => "GWAS"
-  }
-
   @doc "Short display label for a `study_design`, or nil when unknown/blank."
   def study_design_label(design) when design in [nil, "", "unknown"], do: nil
-
-  def study_design_label(design),
-    do: Map.get(@study_design_labels, design, Phoenix.Naming.humanize(design))
+  def study_design_label("rct"), do: gettext("RCT")
+  def study_design_label("mechanistic_experiment"), do: gettext("Mechanistic")
+  def study_design_label("systematic_review"), do: gettext("Systematic review")
+  def study_design_label("meta_analysis"), do: gettext("Meta-analysis")
+  def study_design_label("cohort"), do: gettext("Cohort study")
+  def study_design_label("case_control"), do: gettext("Case–control")
+  def study_design_label("cross_sectional"), do: gettext("Cross-sectional")
+  def study_design_label("case_report"), do: gettext("Case report")
+  def study_design_label("gwas"), do: gettext("GWAS")
+  def study_design_label(design), do: Phoenix.Naming.humanize(design)
 
   @doc "Whether a study design is a human controlled trial — worth highlighting."
   def rct?(design), do: ResearchType.bucket(design) == :controlled_trial

@@ -146,19 +146,34 @@ Backend: `MehungryWeb.Gettext`. `import MehungryWeb.Gettext` is already in the `
 
 Workflow to add/translate strings:
 
-```bash
-cd apps/mehungry_web
-# 1. Wrap hardcoded English in gettext("…") in the .heex/.ex
-# 2. Extract msgids into the .pot
-mix gettext.extract
-# 3. Merge into the el locale (creates/updates priv/gettext/el/LC_MESSAGES/default.po)
-mix gettext.merge priv/gettext --locale el
-# 4. Fill in the Greek `msgstr ""` values, recompile.
-```
+1. Wrap the hardcoded English in `gettext("…")` (or `ngettext/3` for counts) in the
+   `.heex`/`.ex`.
+2. Add the msgid **by hand** to `priv/gettext/default.pot`,
+   `priv/gettext/en/LC_MESSAGES/default.po` (empty `msgstr` — English falls back to the
+   msgid) and `priv/gettext/el/LC_MESSAGES/default.po` (with the Greek `msgstr`; a plural
+   needs both `msgstr[0]` and `msgstr[1]`).
+3. Recompile.
 
-`en` has no `default.po` on purpose — English falls back to the msgid (the source
-string). Locale is already set process-wide by `SetLocale`/`RestoreLocale`, so no
-per-call locale is needed.
+**Do not run `mix gettext.merge`.** It guesses a translation for every new msgid by
+string similarity, marks the guess `fuzzy`, and Gettext serves fuzzy entries. That is
+how the Greek recipe page came to show "Cook" as "Cookies", "High" as "Ύψος" (from
+"Height") and "%{count} steps" as "%{count} προϊόντα" (from "items"). It also rewrites
+thousands of unrelated lines. `MehungryWeb.GettextCatalogTest` fails on any `fuzzy` flag
+or empty `msgstr` in the Greek catalog (repaired 2026-12-01: 90 fuzzy, 100 empty and 117
+missing entries).
+
+Locale is already set process-wide by `SetLocale`/`RestoreLocale`, so no per-call locale
+is needed — a plain module (`MehungryWeb.RecipeSeo`, which builds the recipe `<title>`,
+meta description and JSON-LD) only needs `use Gettext, backend: MehungryWeb.Gettext`.
+
+**Sentences built in core.** The core app has no Gettext backend, so core must not build
+user-facing prose. Where it did, split facts from wording: core returns the facts and the
+web layer words them. The worked example is the food page's two nutrition sentences —
+`Mehungry.Food.SpeciesNutritionSummary.composition_facts/1` and `micronutrient_facts/1`
+supply the data, `MehungryWeb.SpeciesNutritionText` words it with gettext and names the
+nutrients through `MehungryWeb.NutrientLabels.translate_name/1`. Core's English
+`composition_summary/2` / `micronutrient_summary/2` stay, built on the same facts, for
+`/api/v1/species`.
 
 **Status:** the shared navigation chrome (`main_menu`) is migrated as the worked
 example; the public **`/foods` browse page** (`foods_live`) has its full static chrome
@@ -166,7 +181,12 @@ example; the public **`/foods` browse page** (`foods_live`) has its full static 
 SEO `page_title`/`page_description` gettext-wrapped and Greek-translated — so with its
 already-localized DB content it is end-to-end localized; the species detail page's
 "Origins & cultivation" enrichment section (`SpeciesDetailLive`) is likewise gettext-wrapped
-+ Greek-translated, and its facts are locale-resolved per request. The remaining ~60
++ Greek-translated, and its facts are locale-resolved per request. As of 2026-12-01 the
+recipe page (`/el/browse/:id`: body, `<title>`, meta description, JSON-LD breadcrumb /
+yield / step names) and the food page (`/el/foods/:slug`: meta description, "Nutrition per
+100g" block, nutrition sentences, research-section chrome, study-design chips) are Greek
+end to end. What stays English there is data, not chrome: ingredient names without a
+Greek translation row, the mined research findings, recipe titles. The remaining
 templates follow the identical pattern (see "Remaining work").
 
 ---
@@ -319,7 +339,9 @@ mix test apps/mehungry_web/test/mehungry_web/locale_test.exs \
 1. Add the code to `config :mehungry_web, :locales` (`supported`) in `config/config.exs`.
 2. Seed a matching `languages` row + a `data_language_name/1` clause if the data tables
    use a legacy code (or reuse the ISO code for new translation rows).
-3. `mix gettext.merge priv/gettext --locale <code>` and translate the `.po`.
+3. Create `priv/gettext/<code>/LC_MESSAGES/default.po` from `default.pot` and translate it
+   (a first-time merge into an empty locale has nothing to fuzzy-match against; never
+   re-merge an existing one — see the workflow above).
 4. Add the pill to the menu switcher (`main_menu.html.heex`).
 5. Backfill `*_translation` rows for the content you want localized.
 

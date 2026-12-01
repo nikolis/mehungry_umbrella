@@ -20,6 +20,21 @@ defmodule MehungryWeb.SpeciesDetailAnswerTest do
     %{slug: String.downcase(name), name: name, raw: raw, cooked: cooked}
   end
 
+  test "the Greek food page is in Greek, head and body", %{conn: conn, slug: slug, name: name} do
+    html = conn |> get(~p"/el/foods/#{slug}") |> html_response(200)
+
+    assert html =~
+             ~s(<meta name="description" content="#{name} ανά 100 g: 41 kcal, 0.9 g πρωτεΐνη)
+
+    assert html =~ "Πλήρη διατροφικά στοιχεία USDA"
+    assert html =~ ~r/Διατροφή\s*<span[^>]*>ανά 100g<\/span>/
+    assert html =~ "Επιλέξτε τρόφιμο"
+
+    refute html =~ "Full USDA nutrition facts"
+    refute html =~ "Choose a food"
+    refute html =~ ~r/Nutrition\s*<span[^>]*>per 100g/
+  end
+
   test "defaults to the raw food, with kcal in the title and an answer under the H1",
        %{conn: conn, slug: slug, name: name, raw: raw} do
     html = conn |> get(~p"/en/foods/#{slug}") |> html_response(200)
