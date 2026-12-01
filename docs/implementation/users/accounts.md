@@ -12,7 +12,7 @@ The account entity itself is in the data dictionary: [User](../entities/user.md)
 
 | Sub-module | Owns |
 |---|---|
-| **`Accounts.Auth`** | Email/password auth — registration, session tokens, password change/reset, email change, email **confirmation** (all `UserToken`-based) |
+| **`Accounts.Auth`** | Email/password auth — registration, session tokens, password change/reset, email change, email **confirmation** (all `UserToken`-based); the sign-up plan (`set_signup_plan/2`, `consume_signup_plan/1` over `users.signup_plan`) that carries a nutritionist's Pro intent from registration to their first sign-in |
 | **`Accounts.OAuth`** | Ueberauth `find_or_create/1`, profile-pic sync, OAuth auto-confirmation, and provider **token storage** — DB (`update_user_tokens/2`) plus the `:cache_user_tokens` Cachex cache (`get_user_tokens/2`, `put_user_token/3`, keys pinned to `{Mehungry.Accounts, user_id}`) |
 | **`Accounts.Profiles`** | User profile CRUD, `create_user_profile_if_needed/1` (both registration paths), language preference, follower/saved-recipe counts, `get_user_essentials/1`, opted-in health conditions |
 | **`Accounts.Rules`** | User dietary rules — per-**category** and per-**ingredient** restriction rules |

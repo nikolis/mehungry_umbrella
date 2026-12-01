@@ -29,13 +29,28 @@ defmodule MehungryWeb.UserAuth do
   def log_in_user(conn, user, params \\ %{}) do
     token = Accounts.generate_user_session_token(user)
     user_return_to = get_session(conn, :user_return_to)
+    # Always consumed, even when the session already names a destination, so
+    # the plan redirect happens on the first sign-in only.
+    signup_plan_path = signup_plan_path(conn, user)
 
     conn
     |> renew_session()
     |> put_session(:user_token, token)
     |> put_session(:live_socket_id, "users_sessions:#{Base.url_encode64(token)}")
     |> maybe_write_remember_me_cookie(token, params)
-    |> redirect(to: user_return_to || signed_in_path(conn))
+    |> redirect(to: user_return_to || signup_plan_path || signed_in_path(conn))
+  end
+
+  # A nutritionist who registered via `/register?plan=pro` goes to the Pro plan
+  # on their first sign-in. The plan is read from the user, not the session, so
+  # it still works when the confirmation email was opened in another browser.
+  defp signup_plan_path(conn, user) do
+    with "pro" <- Accounts.consume_signup_plan(user),
+         false <- Mehungry.Subscriptions.nutritionist?(user.id) do
+      "/#{MehungryWeb.Locale.detect(conn)}/upgrade#pro"
+    else
+      _ -> nil
+    end
   end
 
   defp maybe_write_remember_me_cookie(conn, token, %{"remember_me" => "true"}) do

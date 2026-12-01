@@ -38,6 +38,38 @@ defmodule Mehungry.Accounts.Auth do
   end
 
   @doc """
+  Remembers the plan a user signed up for (`"pro"`), so the first sign-in can
+  send them to it even when it happens in a different browser from the one
+  they registered in.
+  """
+  def set_signup_plan(%User{} = user, plan) do
+    user |> User.signup_plan_changeset(plan) |> Repo.update()
+  end
+
+  @doc """
+  Returns the plan the user signed up for and clears it, so it is acted on
+  once. `nil` when there is none.
+  """
+  def consume_signup_plan(%User{id: id}) do
+    # Row-locked read then clear: RETURNING would hand back the new (nil) value.
+    {:ok, plan} =
+      Repo.transaction(fn ->
+        query = from u in User, where: u.id == ^id and not is_nil(u.signup_plan)
+
+        case Repo.one(from u in query, select: u.signup_plan, lock: "FOR UPDATE") do
+          nil ->
+            nil
+
+          plan ->
+            Repo.update_all(query, set: [signup_plan: nil])
+            plan
+        end
+      end)
+
+    plan
+  end
+
+  @doc """
   Returns an `%Ecto.Changeset{}` for tracking user changes.
   """
   def change_user_registration(%User{} = user, attrs \\ %{}) do

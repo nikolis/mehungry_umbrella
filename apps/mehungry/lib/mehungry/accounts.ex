@@ -60,6 +60,8 @@ defmodule Mehungry.Accounts do
 
   defdelegate get_user_by_email_and_password(email, password), to: Auth
   defdelegate register_user(attrs), to: Auth
+  defdelegate set_signup_plan(user, plan), to: Auth
+  defdelegate consume_signup_plan(user), to: Auth
   defdelegate change_user_registration(user, attrs \\ %{}), to: Auth
   defdelegate create_managed_client(attrs), to: Auth
   defdelegate managed_unclaimed?(user), to: Auth

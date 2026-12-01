@@ -253,6 +253,23 @@ defmodule Mehungry.AccountsTest do
     end
   end
 
+  describe "signup plan" do
+    test "set_signup_plan/2 stores the plan and consume_signup_plan/1 returns it once" do
+      user = user_fixture()
+      assert is_nil(Accounts.consume_signup_plan(user))
+
+      assert {:ok, %{signup_plan: "pro"}} = Accounts.set_signup_plan(user, "pro")
+      assert Accounts.consume_signup_plan(user) == "pro"
+      assert is_nil(Accounts.consume_signup_plan(user))
+      assert is_nil(Accounts.get_user!(user.id).signup_plan)
+    end
+
+    test "set_signup_plan/2 rejects an unknown plan" do
+      assert {:error, changeset} = Accounts.set_signup_plan(user_fixture(), "enterprise")
+      assert %{signup_plan: [_]} = errors_on(changeset)
+    end
+  end
+
   describe "change_user_registration/2" do
     test "returns a changeset" do
       assert %Ecto.Changeset{} = changeset = Accounts.change_user_registration(%User{})

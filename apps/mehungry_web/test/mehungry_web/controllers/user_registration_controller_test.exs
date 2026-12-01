@@ -42,6 +42,74 @@ defmodule MehungryWeb.UserRegistrationControllerTest do
     end
   end
 
+  describe "Pro intent across browsers" do
+    @tag :capture_log
+    test "registering after ?plan=pro stores the plan on the user", %{conn: conn} do
+      email = unique_user_email()
+
+      conn
+      |> get(Routes.user_registration_path(conn, :new), %{"plan" => "pro"})
+      |> recycle()
+      |> from_own_ip("203.0.113.71")
+      |> post(Routes.user_registration_path(conn, :create), %{
+        "user" => valid_user_attributes(email: email)
+      })
+
+      assert Accounts.get_user_by_email(email).signup_plan == "pro"
+    end
+
+    @tag :capture_log
+    test "a plain registration stores no plan", %{conn: conn} do
+      email = unique_user_email()
+
+      conn
+      |> from_own_ip("203.0.113.72")
+      |> post(Routes.user_registration_path(conn, :create), %{
+        "user" => valid_user_attributes(email: email)
+      })
+
+      assert is_nil(Accounts.get_user_by_email(email).signup_plan)
+    end
+
+    test "the first sign-in in a browser with no session lands on the Pro plan, once" do
+      user = confirmed_user_with_plan()
+      login = %{"user" => %{"email" => user.email, "password" => valid_user_password()}}
+
+      # A fresh conn: the confirmation email was opened in another browser.
+      conn = post(build_conn(), Routes.user_session_path(build_conn(), :create), login)
+      assert redirected_to(conn) =~ ~r{^/(en|el)/upgrade#pro$}
+      assert is_nil(Accounts.get_user!(user.id).signup_plan)
+
+      conn = post(build_conn(), Routes.user_session_path(build_conn(), :create), login)
+      assert redirected_to(conn) == "/"
+    end
+
+    test "someone already on the nutritionist tier is not sent to the upgrade page" do
+      user = confirmed_user_with_plan()
+      {:ok, _} = Mehungry.Subscriptions.grant_nutritionist(user.id)
+
+      conn =
+        post(build_conn(), Routes.user_session_path(build_conn(), :create), %{
+          "user" => %{"email" => user.email, "password" => valid_user_password()}
+        })
+
+      assert redirected_to(conn) == "/"
+      assert is_nil(Accounts.get_user!(user.id).signup_plan)
+    end
+
+    # Sign-up POSTs are throttled per IP (5 per 10 min, `RegistrationThrottle`)
+    # and every test shares 127.0.0.1, so these use their own addresses rather
+    # than eat into the budget the other registration tests rely on.
+    defp from_own_ip(conn, ip), do: put_req_header(conn, "x-forwarded-for", ip)
+
+    defp confirmed_user_with_plan do
+      user = user_fixture()
+      {:ok, _} = Mehungry.Repo.transaction(Accounts.confirm_user_multi(user))
+      {:ok, user} = Accounts.set_signup_plan(user, "pro")
+      user
+    end
+  end
+
   describe "POST /users/register" do
     @tag :capture_log
     test "creates account and redirects to login for email confirmation", %{conn: conn} do

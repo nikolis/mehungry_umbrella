@@ -74,15 +74,17 @@ defmodule MehungryWeb.UserConfirmationControllerTest do
         end)
 
       conn = post(conn, Routes.user_confirmation_path(conn, :update, token))
-      assert redirected_to(conn) == "/"
-      assert conn.assigns.flash["info"] =~ "User confirmed successfully"
+      # Logged out, so the next step is the login form — not `/`, which would
+      # drop them on the anonymous landing page.
+      assert redirected_to(conn) == Routes.user_session_path(conn, :new)
+      assert conn.assigns.flash["info"] =~ "Your email is confirmed. Log in to continue."
       assert Accounts.get_user!(user.id).confirmed_at
       refute get_session(conn, :user_token)
       assert Repo.all(Accounts.UserToken) == []
 
       # When not logged in
       conn = post(conn, Routes.user_confirmation_path(conn, :update, token))
-      assert redirected_to(conn) == "/"
+      assert redirected_to(conn) == Routes.user_session_path(conn, :new)
       assert conn.assigns.flash["error"] =~ "User confirmation link is invalid or it has expired"
 
       # When logged in
@@ -95,9 +97,24 @@ defmodule MehungryWeb.UserConfirmationControllerTest do
       refute conn.assigns.flash["error"]
     end
 
+    test "a user who signed up for Pro is told the trial is next", %{conn: conn, user: user} do
+      {:ok, user} = Accounts.set_signup_plan(user, "pro")
+
+      token =
+        extract_user_token(fn url ->
+          Accounts.deliver_user_confirmation_instructions(user, url)
+        end)
+
+      conn = post(conn, Routes.user_confirmation_path(conn, :update, token))
+      assert redirected_to(conn) == Routes.user_session_path(conn, :new)
+      assert conn.assigns.flash["info"] =~ "Log in to start your 30-day free trial"
+      # Confirming does not use up the plan — the sign-in does.
+      assert Accounts.get_user!(user.id).signup_plan == "pro"
+    end
+
     test "does not confirm email with invalid token", %{conn: conn, user: user} do
       conn = post(conn, Routes.user_confirmation_path(conn, :update, "oops"))
-      assert redirected_to(conn) == "/"
+      assert redirected_to(conn) == Routes.user_session_path(conn, :new)
       assert conn.assigns.flash["error"] =~ "User confirmation link is invalid or it has expired"
       refute Accounts.get_user!(user.id).confirmed_at
     end

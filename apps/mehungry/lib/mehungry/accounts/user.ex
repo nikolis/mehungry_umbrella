@@ -16,6 +16,10 @@ defmodule Mehungry.Accounts.User do
     field :facebook_token, :map, default: %{}
     field :pinterest_token, :map, default: %{}
 
+    # The plan picked at sign-up ("pro" from /register?plan=pro). Read once, on
+    # the first sign-in, to send the new nutritionist to the Pro plan; then nil.
+    field :signup_plan, :string
+
     # Set when a professional created this login-less "managed" client account on
     # the client's behalf. Cleared once the client claims it and sets credentials.
     belongs_to :managed_by_professional, Mehungry.Accounts.User
@@ -247,6 +251,15 @@ defmodule Mehungry.Accounts.User do
   def confirm_changeset(user) do
     now = NaiveDateTime.utc_now() |> NaiveDateTime.truncate(:second)
     change(user, confirmed_at: now)
+  end
+
+  @doc """
+  Sets (or, with `nil`, clears) the plan the user signed up for.
+  """
+  def signup_plan_changeset(user, plan) do
+    user
+    |> change(signup_plan: plan)
+    |> validate_inclusion(:signup_plan, ["pro"])
   end
 
   @doc """

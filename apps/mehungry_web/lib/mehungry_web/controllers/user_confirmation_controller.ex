@@ -32,10 +32,12 @@ defmodule MehungryWeb.UserConfirmationController do
   # leaked token giving the user access to the account.
   def update(conn, %{"token" => token}) do
     case Accounts.confirm_user(token) do
-      {:ok, _} ->
+      {:ok, user} ->
+        # Straight to the login form: `/` would drop a logged-out user on the
+        # anonymous landing page and leave them to find "Sign in" themselves.
         conn
-        |> put_flash(:info, "User confirmed successfully.")
-        |> redirect(to: "/")
+        |> put_flash(:info, confirmed_message(user))
+        |> redirect(to: Routes.user_session_path(conn, :new))
 
       :error ->
         # If there is a current user and the account was already confirmed,
@@ -48,9 +50,19 @@ defmodule MehungryWeb.UserConfirmationController do
 
           %{} ->
             conn
-            |> put_flash(:error, "User confirmation link is invalid or it has expired.")
-            |> redirect(to: "/")
+            |> put_flash(
+              :error,
+              "User confirmation link is invalid or it has expired. Log in to get a new one."
+            )
+            |> redirect(to: Routes.user_session_path(conn, :new))
         end
     end
   end
+
+  defp confirmed_message(%{signup_plan: "pro"}) do
+    days = Mehungry.Subscriptions.nutritionist_trial_length_days()
+    "Your email is confirmed. Log in to start your #{days}-day free trial."
+  end
+
+  defp confirmed_message(_user), do: "Your email is confirmed. Log in to continue."
 end

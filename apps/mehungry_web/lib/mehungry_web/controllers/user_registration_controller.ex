@@ -18,8 +18,10 @@ defmodule MehungryWeb.UserRegistrationController do
   # (`/register?plan=pro`) is a nutritionist: after they confirm and sign in,
   # send them straight to the Pro plan on the upgrade page instead of the
   # consumer home. `UserAuth.log_in_user/3` honors `:user_return_to` for every
-  # sign-in path (password and OAuth), so that is all this needs to set;
-  # `:signup_plan` only drives the hint on the form.
+  # sign-in path (password and OAuth). The session only covers a sign-in in
+  # this same browser, so `register/2` also writes the plan onto the user
+  # (`users.signup_plan`) for a confirmation email opened somewhere else.
+  # `:signup_plan` drives that and the hint on the form.
   defp remember_plan(conn, %{"plan" => "pro"}) do
     locale = MehungryWeb.Locale.detect(conn)
 
@@ -60,6 +62,8 @@ defmodule MehungryWeb.UserRegistrationController do
   defp register(conn, user_params) do
     case Accounts.register_user(user_params) do
       {:ok, user} ->
+        remember_plan_on_user(conn, user)
+
         # Send the confirmation email in the visitor's locale (our audience is
         # overwhelmingly Greek). A delivery failure must not crash the request
         # after the account already exists — but it must not be silently
@@ -81,6 +85,11 @@ defmodule MehungryWeb.UserRegistrationController do
       {:error, %Ecto.Changeset{} = changeset} ->
         render_new(conn, changeset)
     end
+  end
+
+  # Never blocks sign-up: a failed write only costs the cross-browser redirect.
+  defp remember_plan_on_user(conn, user) do
+    if get_session(conn, :signup_plan) == "pro", do: Accounts.set_signup_plan(user, "pro")
   end
 
   # Flash message depends on whether the confirmation email actually went out.
