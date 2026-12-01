@@ -7,9 +7,11 @@ defmodule Mehungry.ObanWorkers.NutritionistAgentWorker do
 
   `start/1` is the single front door: it checks the nutritionist's
   `"nutritionist_meal_plan"` quota, refuses a second concurrent draft for the same
-  client, and enqueues. The worker then generates the plan, writes it to the
-  client's calendar in the chosen existing-meals mode, and records usage only
-  when meals were actually created.
+  client, and enqueues. The worker then generates the plan and stores it as the
+  client's **pending draft** (`Mehungry.Professionals.PlanDrafts`) — it does
+  **not** touch the client's calendar. The nutritionist reviews the draft and
+  approves it onto the calendar (in the existing-meals mode chosen here) or
+  discards it. Usage is recorded when a draft with meals is stored.
 
   Each tool call is broadcast over PubSub so a LiveView can show real-time
   progress without polling.
@@ -19,7 +21,7 @@ defmodule Mehungry.ObanWorkers.NutritionistAgentWorker do
   one client ignores another client's run):
     {:started, client_name}
     {:step, human_readable_label}
-    {:done, summary_text}
+    {:done, summary_text}         — the draft is stored and awaits review
     {:error, message}
 
   (The module keeps its original name: Oban stores the worker name on every job
@@ -40,6 +42,7 @@ defmodule Mehungry.ObanWorkers.NutritionistAgentWorker do
 
   alias Mehungry.AI.Agents.{MealPlanCore, NutritionistMealPlanAgent}
   alias Mehungry.AI.MealPlanGenerator
+  alias Mehungry.Professionals.PlanDrafts
   alias Mehungry.Repo
   alias Mehungry.Subscriptions
 
@@ -159,31 +162,39 @@ defmodule Mehungry.ObanWorkers.NutritionistAgentWorker do
     end
   end
 
-  # Generate, write to the client's calendar in the chosen mode, then meter the
-  # nutritionist — only when the draft produced meals.
+  # Generate, store as the client's pending draft (the calendar is untouched
+  # until the nutritionist approves), then meter the nutritionist — only when
+  # the draft has meals.
   defp draft(professional_id, client_id, preferences, start_date, mode, on_event) do
     opts = [on_event: on_event, start_date: start_date, mode: mode]
-    # A client's past days are never planned or deleted — see `plannable?/1`.
+    # A client's past days are never planned — see `plannable?/1`.
     from = NutritionistMealPlanAgent.first_day(start_date)
 
     with true <- plannable?(start_date) || {:error, :week_in_past},
          {:ok, plan} <-
            NutritionistMealPlanAgent.run(professional_id, client_id, preferences, opts),
-         {:ok, created, _skipped} <-
-           MealPlanGenerator.persist_entries_to_calendar(
-             plan.entries,
-             client_id,
-             start_date,
-             mode,
-             from: from
-           ) do
-      if created == [] do
-        {:error, :no_meals_created}
-      else
-        Subscriptions.record_usage(professional_id, @feature)
-        {:ok, summary_text(plan, length(created))}
-      end
+         [_ | _] = entries <- upcoming(plan.entries, start_date, from),
+         summary = summary_text(plan, length(entries)),
+         {:ok, _draft} <-
+           PlanDrafts.save_pending(%{
+             professional_id: professional_id,
+             client_id: client_id,
+             start_date: start_date,
+             mode: mode,
+             entries: entries,
+             summary: summary
+           }) do
+      Subscriptions.record_usage(professional_id, @feature)
+      {:ok, summary}
+    else
+      [] -> {:error, :no_meals_created}
+      other -> other
     end
+  end
+
+  # Entries on days the draft may still fill (from `from` on).
+  defp upcoming(entries, start_date, from) do
+    Enum.reject(entries, &(Date.compare(Date.add(start_date, &1.day_index - 1), from) == :lt))
   end
 
   @doc """
@@ -210,7 +221,7 @@ defmodule Mehungry.ObanWorkers.NutritionistAgentWorker do
     note = if String.trim(plan.rationale) != "", do: plan.rationale, else: plan.summary
 
     String.trim(
-      "#{note}\n\n✓ #{count} meal entries created.#{calorie_note(plan)}#{excluded_note(plan.avoided)}"
+      "#{note}\n\n#{count} meals drafted — review them, then approve to add them to the client's calendar.#{calorie_note(plan)}#{excluded_note(plan.avoided)}"
     )
   end
 

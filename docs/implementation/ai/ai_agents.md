@@ -556,7 +556,7 @@ Agent and image work runs on the `ai_agents` queue with **concurrency 2** — de
 | Worker | Queue | Attempts | Trigger | Calls |
 |---|---|---|---|---|
 | `DailyRecipeGenerationWorker` | ai_agents | 2 | Cron, 2am UTC daily | `RecipeAgent` per meal type |
-| `NutritionistAgentWorker` | ai_agents | 1 | Nutritionist drafts a client's week (client file or client calendar) via `start/1` | `NutritionistMealPlanAgent` → persist in the chosen mode + PubSub progress |
+| `NutritionistAgentWorker` | ai_agents | 1 | Nutritionist drafts a client's week (client file or client calendar) via `start/1` | `NutritionistMealPlanAgent` → stored as a pending `PlanDraft` (written to the calendar in the chosen mode only on the nutritionist's approval) + PubSub progress |
 | `MehungryWeb.Api.MealPlanWorker` | ai_interactive | 1 | A person plans their own week (web calendar, blueprint plan, mobile) via `enqueue/1` | `UserMealPlanAgent` → persist / store + `meal_plan:<user_id>` broadcasts |
 | `RecipeTranslationWorker` | ai_agents | 3 | After recipe generation | `RecipeTranslator` |
 | `RecipeImageWorker` | ai_agents | 2 | `Food.create_recipe/1` when no image | `ImageGenerator` + S3 upload |

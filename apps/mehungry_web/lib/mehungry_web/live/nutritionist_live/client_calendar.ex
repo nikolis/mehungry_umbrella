@@ -10,6 +10,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
   alias Mehungry.AI.MealPlanGenerator
   alias Mehungry.AI.Agents.MealPlanCore
   alias Mehungry.ObanWorkers.NutritionistAgentWorker
+  alias MehungryWeb.NutritionistLive.PlanDraftReview
 
   @impl true
   def mount(%{"id" => client_id_str} = _params, _session, socket) do
@@ -63,6 +64,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
          |> assign(:ai_plan_result, nil)
          |> assign(:ai_quota_exceeded, false)
          |> assign(:child_ids, [])
+         |> PlanDraftReview.assign_draft()
          |> assign(:page_title, gettext("%{name}'s Meal Plan", name: client.name || client.email))}
     end
   end
@@ -200,15 +202,12 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
 
   defp handle_ai_event(socket, {:step, _label}), do: socket
 
-  # The draft is on the client's calendar: reload the viewed week to show it.
-  defp handle_ai_event(socket, {:done, summary}) do
-    user_meals =
-      load_and_format_user_meals(socket.assigns.client_id, current_calendar_date(socket))
-
+  # The draft is stored for review (not on the calendar yet): show it.
+  defp handle_ai_event(socket, {:done, _summary}) do
     socket
     |> assign(:ai_plan_generating, false)
-    |> assign(:ai_plan_result, summary)
-    |> assign(:user_meals, user_meals)
+    |> assign(:ai_plan_result, nil)
+    |> PlanDraftReview.assign_draft()
   end
 
   defp handle_ai_event(socket, {:error, message}) do
@@ -238,6 +237,26 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
       end
     rescue
       Ecto.NoResultsError -> {:noreply, put_flash(socket, :error, gettext("Meal not found."))}
+    end
+  end
+
+  # Review of the stored AI draft: remove a meal, approve onto the calendar, or
+  # discard. Approving changes the calendar, so the viewed week is reloaded.
+  @impl true
+  def handle_event(event, params, socket)
+      when event in ["draft_remove_entry", "draft_approve", "draft_discard"] do
+    case PlanDraftReview.handle_event(event, params, socket) do
+      {socket, :approved} ->
+        user_meals =
+          load_and_format_user_meals(socket.assigns.client_id, current_calendar_date(socket))
+
+        {:noreply,
+         socket
+         |> assign(:user_meals, user_meals)
+         |> push_event("create_meals", %{meals: user_meals})}
+
+      {socket, _} ->
+        {:noreply, socket}
     end
   end
 
@@ -400,7 +419,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
             </h3>
             <p class="text-parchment-dim/70 text-xs mb-3 max-w-prose">
               {gettext(
-                "The draft is tailored to this client's recorded profile — goal, health conditions, calorie target, diet, and foods to avoid — and covers today onward. You can leave this page while it runs. Review and adjust before sharing."
+                "The draft is tailored to this client's recorded profile — goal, health conditions, calorie target, diet, and foods to avoid — and covers today onward. You can leave this page while it runs. Nothing reaches the client until you review and approve the draft."
               )}
             </p>
             <form phx-submit="ai_plan_week" class="flex flex-col sm:flex-row gap-3">
@@ -449,6 +468,14 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
               </.link>
             </div>
           </div>
+        </div>
+
+        <div :if={@plan_draft} class="px-3 sm:px-4 pt-3">
+          <PlanDraftReview.review
+            draft={@plan_draft}
+            preview={@plan_draft_preview}
+            client_name={@client.name || @client.email}
+          />
         </div>
 
         <.live_component

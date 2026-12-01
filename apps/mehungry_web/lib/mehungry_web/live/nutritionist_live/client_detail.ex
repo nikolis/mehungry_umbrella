@@ -18,6 +18,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
   alias Mehungry.Progress
   alias Mehungry.AI.Agents.MealPlanCore
   alias Mehungry.ObanWorkers.NutritionistAgentWorker
+  alias MehungryWeb.NutritionistLive.PlanDraftReview
   alias MehungryWeb.MeasurementChart
 
   @impl true
@@ -79,6 +80,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
          |> assign(:ai_preferences, "")
          # The request parked while the nutritionist picks fill-gaps vs replace.
          |> assign(:ai_pending, nil)
+         |> PlanDraftReview.assign_draft()
          |> assign(:record, record)
          |> assign(:onboarding_answers, Mehungry.Onboarding.answers_for_user(client_id_int))
          |> assign(:onboarding_locale, Gettext.get_locale(MehungryWeb.Gettext))
@@ -192,6 +194,14 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
      |> assign(:ai_steps, [])
      |> assign(:ai_result, nil)
      |> assign(:ai_error, nil)}
+  end
+
+  # Review of the stored AI draft (remove a meal / approve / discard).
+  @impl true
+  def handle_event(event, params, socket)
+      when event in ["draft_remove_entry", "draft_approve", "draft_discard"] do
+    {socket, _outcome} = PlanDraftReview.handle_event(event, params, socket)
+    {:noreply, socket}
   end
 
   # ── Messages ────────────────────────────────────────────────────────────────────
@@ -1246,6 +1256,14 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
 
       <!-- ── Planning: plans, AI, ratings ──────────────────────────────────── -->
       <div :if={@tab == "planning"}>
+        <PlanDraftReview.review
+          :if={@plan_draft}
+          draft={@plan_draft}
+          preview={@plan_draft_preview}
+          client_name={@client.name || @client.email}
+          approve_variant={:secondary}
+          class="mb-6"
+        />
         <.ai_assist_panel
           ai_running={@ai_running}
           ai_steps={@ai_steps}
@@ -1300,8 +1318,14 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
   defp handle_ai_event(socket, {:step, label}),
     do: assign(socket, :ai_steps, socket.assigns.ai_steps ++ [label])
 
-  defp handle_ai_event(socket, {:done, summary}),
-    do: socket |> assign(:ai_running, false) |> assign(:ai_result, summary)
+  # The draft is stored for review, not on the calendar: show the review panel.
+  defp handle_ai_event(socket, {:done, _summary}) do
+    socket
+    |> assign(:ai_running, false)
+    |> assign(:ai_steps, [])
+    |> assign(:ai_result, nil)
+    |> PlanDraftReview.assign_draft()
+  end
 
   defp handle_ai_event(socket, {:error, reason}),
     do: socket |> assign(:ai_running, false) |> assign(:ai_error, reason)

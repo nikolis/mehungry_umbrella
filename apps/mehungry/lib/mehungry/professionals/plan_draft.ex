@@ -1,0 +1,62 @@
+defmodule Mehungry.Professionals.PlanDraft do
+  @moduledoc """
+  An AI meal-plan draft a nutritionist generated for a client
+  (`NutritionistMealPlanAgent` via `ObanWorkers.NutritionistAgentWorker`).
+
+  The draft is **not** on the client's calendar: it waits here, visible only to
+  the nutritionist, until they approve it (`PlanDrafts.approve/1` writes it to
+  the calendar in the stored `mode`) or discard it. At most one draft per
+  nutritionist + client is `"pending"` at a time; a newer draft replaces it.
+
+  `entries` holds the normalized plan entries (`MealPlanCore.normalize_entries/3`
+  shape) as jsonb; `PlanDrafts.entries/1` reads them back with atom keys.
+  """
+  use Ecto.Schema
+  import Ecto.Changeset
+
+  alias Mehungry.Accounts.User
+
+  @statuses ~w(pending approved discarded)
+  @modes ~w(fill_gaps replace_week)
+
+  def statuses, do: @statuses
+
+  schema "nutritionist_plan_drafts" do
+    field :start_date, :date
+    field :mode, :string, default: "fill_gaps"
+    field :entries, {:array, :map}, default: []
+    field :summary, :string
+    field :status, :string, default: "pending"
+    field :approved_at, :utc_datetime
+    field :meals_created, :integer
+
+    belongs_to :professional, User
+    belongs_to :client, User
+
+    timestamps()
+  end
+
+  @doc false
+  def changeset(draft, attrs) do
+    draft
+    |> cast(attrs, [
+      :professional_id,
+      :client_id,
+      :start_date,
+      :mode,
+      :entries,
+      :summary,
+      :status,
+      :approved_at,
+      :meals_created
+    ])
+    |> validate_required([:professional_id, :client_id, :start_date, :mode, :status])
+    |> validate_inclusion(:status, @statuses)
+    |> validate_inclusion(:mode, @modes)
+    |> foreign_key_constraint(:professional_id)
+    |> foreign_key_constraint(:client_id)
+    |> unique_constraint([:professional_id, :client_id],
+      name: :nutritionist_plan_drafts_one_pending
+    )
+  end
+end

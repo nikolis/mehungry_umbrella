@@ -10108,8 +10108,8 @@ msgstr "Οι πελάτες σας βρίσκουν."
 
 #: lib/mehungry_web/live/landing_live.ex
 #, elixir-autogen, elixir-format
-msgid "Describe the goal, a cuisine, a constraint. The AI writes a week onto your client's calendar from recipes whose nutrition is calculated from USDA data, keeping to their diet and the foods they avoid. Change any meal, any time."
-msgstr "Περιγράψτε τον στόχο, μια κουζίνα, έναν περιορισμό. Το AI γράφει μια εβδομάδα στο ημερολόγιο του πελάτη σας από συνταγές με διατροφική αξία υπολογισμένη από δεδομένα USDA, τηρώντας τη διατροφή του και τα τρόφιμα που αποφεύγει. Αλλάζετε όποιο γεύμα θέλετε, όποτε θέλετε."
+msgid "Describe the goal, a cuisine, a constraint. The AI drafts a week from recipes whose nutrition is calculated from USDA data, keeping to the client's diet and the foods they avoid. Nothing reaches your client until you approve it, and you can change any meal afterwards."
+msgstr "Περιγράψτε τον στόχο, μια κουζίνα, έναν περιορισμό. Το AI ετοιμάζει ένα προσχέδιο εβδομάδας από συνταγές με διατροφική αξία υπολογισμένη από δεδομένα USDA, τηρώντας τη διατροφή του πελάτη και τα τρόφιμα που αποφεύγει. Τίποτα δεν φτάνει στον πελάτη σας πριν το εγκρίνετε, και μπορείτε να αλλάξετε όποιο γεύμα θέλετε μετά."
 
 #: lib/mehungry_web/live/landing_live.ex
 #, elixir-autogen, elixir-format
@@ -10223,8 +10223,8 @@ msgstr "Όχι. Οι πελάτες χρησιμοποιούν το M3Hungry σ�
 
 #: lib/mehungry_web/live/landing_live.ex
 #, elixir-autogen, elixir-format
-msgid "No. It writes a first draft of the week onto your client's calendar, from recipes whose nutrition is calculated from USDA data and within their diet and avoid list. You change any meal, any time; the plan is yours."
-msgstr "Όχι. Γράφει ένα πρώτο προσχέδιο της εβδομάδας στο ημερολόγιο του πελάτη σας, από συνταγές με διατροφική αξία υπολογισμένη από δεδομένα USDA, μέσα στη διατροφή του και τη λίστα αποφυγής του. Αλλάζετε όποιο γεύμα θέλετε, όποτε θέλετε· το πρόγραμμα είναι δικό σας."
+msgid "No. It writes a first draft of the week from recipes whose nutrition is calculated from USDA data, within the client's diet and avoid list. You review it, remove what doesn't fit, and approve it onto their calendar; the plan is yours."
+msgstr "Όχι. Γράφει ένα πρώτο προσχέδιο της εβδομάδας από συνταγές με διατροφική αξία υπολογισμένη από δεδομένα USDA, μέσα στη διατροφή του πελάτη και τη λίστα αποφυγής του. Το ελέγχετε, αφαιρείτε ό,τι δεν ταιριάζει και το εγκρίνετε στο ημερολόγιό του· το πρόγραμμα είναι δικό σας."
 
 #: lib/mehungry_web/live/landing_live.ex
 #, elixir-autogen, elixir-format
@@ -10238,8 +10238,8 @@ msgstr "Η διατροφή είναι μια σχέση ανάμεσα σε δ�
 
 #: lib/mehungry_web/live/landing_live.ex
 #, elixir-autogen, elixir-format
-msgid "On the client's calendar · edit any meal"
-msgstr "Στο ημερολόγιο του πελάτη · αλλάξτε όποιο γεύμα θέλετε"
+msgid "Draft · not visible to the client until you approve"
+msgstr "Προσχέδιο · ο πελάτης δεν το βλέπει πριν το εγκρίνετε"
 
 #: lib/mehungry_web/live/landing_live.ex
 #, elixir-autogen, elixir-format
@@ -10375,3 +10375,81 @@ msgstr "ανά 100 g · USDA FoodData Central"
 #, elixir-autogen, elixir-format
 msgid "© %{year} M3Hungry. Nutrition data from USDA FoodData Central."
 msgstr "© %{year} M3Hungry. Διατροφικά δεδομένα από το USDA FoodData Central."
+
+#, elixir-autogen, elixir-format
+msgid "The draft is tailored to this client's recorded profile — goal, health conditions, calorie target, diet, and foods to avoid — and covers today onward. You can leave this page while it runs. Nothing reaches the client until you review and approve the draft."
+msgstr "Το προσχέδιο προσαρμόζεται στο καταγεγραμμένο προφίλ του πελάτη — στόχο, παθήσεις, θερμιδικό στόχο, διατροφή και τρόφιμα προς αποφυγή — και καλύπτει από σήμερα και μετά. Μπορείτε να φύγετε από τη σελίδα όσο τρέχει. Τίποτα δεν φτάνει στον πελάτη πριν ελέγξετε και εγκρίνετε το προσχέδιο."
+
+#, elixir-autogen, elixir-format
+msgid "This draft is no longer awaiting review."
+msgstr "Αυτό το προσχέδιο δεν περιμένει πλέον έλεγχο."
+
+#, elixir-autogen, elixir-format
+msgid "Draft discarded — it had no meals left."
+msgstr "Το προσχέδιο απορρίφθηκε — δεν είχε άλλα γεύματα."
+
+#, elixir-autogen, elixir-format
+msgid "Draft discarded. The client's calendar is unchanged."
+msgstr "Το προσχέδιο απορρίφθηκε. Το ημερολόγιο του πελάτη έμεινε ως είχε."
+
+#, elixir-autogen, elixir-format
+msgid "That week is over, so the draft can no longer be added. Discard it and draft a new week."
+msgstr "Αυτή η εβδομάδα έχει περάσει, οπότε το προσχέδιο δεν μπορεί πια να προστεθεί. Απορρίψτε το και ετοιμάστε νέα εβδομάδα."
+
+#, elixir-autogen, elixir-format
+msgid "Nothing was added: every drafted meal falls on a past day or a slot the client already has filled."
+msgstr "Δεν προστέθηκε τίποτα: κάθε γεύμα του προσχεδίου πέφτει σε περασμένη μέρα ή σε θέση που ο πελάτης έχει ήδη συμπληρώσει."
+
+#, elixir-autogen, elixir-format
+msgid "This person is no longer your client."
+msgstr "Αυτό το άτομο δεν είναι πλέον πελάτης σας."
+
+#, elixir-autogen, elixir-format
+msgid "Could not add the draft to the calendar. Please try again."
+msgstr "Δεν ήταν δυνατή η προσθήκη του προσχεδίου στο ημερολόγιο. Δοκιμάστε ξανά."
+
+#, elixir-autogen, elixir-format
+msgid "Draft · not visible to the client"
+msgstr "Προσχέδιο · ο πελάτης δεν το βλέπει"
+
+#, elixir-autogen, elixir-format
+msgid "Review the AI draft for %{name}"
+msgstr "Ελέγξτε το προσχέδιο AI για %{name}"
+
+#, elixir-autogen, elixir-format
+msgid "Review the AI draft"
+msgstr "Ελέγξτε το προσχέδιο AI"
+
+#, elixir-autogen, elixir-format
+msgid "approving replaces the client's meals from today to the end of that week"
+msgstr "η έγκριση αντικαθιστά τα γεύματα του πελάτη από σήμερα ως το τέλος εκείνης της εβδομάδας"
+
+#, elixir-autogen, elixir-format
+msgid "approving fills only empty meal slots; existing meals stay"
+msgstr "η έγκριση συμπληρώνει μόνο τις κενές θέσεις· τα υπάρχοντα γεύματα μένουν"
+
+#, elixir-autogen, elixir-format
+msgid "Remove %{meal} on %{day} from the draft"
+msgstr "Αφαίρεση: %{meal}, %{day}, από το προσχέδιο"
+
+#, elixir-autogen, elixir-format
+msgid "Approve and add to calendar"
+msgstr "Έγκριση και προσθήκη στο ημερολόγιο"
+
+#, elixir-autogen, elixir-format
+msgid "Discard this draft? The client's calendar stays as it is."
+msgstr "Απόρριψη του προσχεδίου; Το ημερολόγιο του πελάτη μένει ως έχει."
+
+#, elixir-autogen, elixir-format
+msgid "Discard"
+msgstr "Απόρριψη"
+
+#, elixir-autogen, elixir-format
+msgid "After approving you can still change any meal on the calendar."
+msgstr "Μετά την έγκριση μπορείτε ακόμη να αλλάξετε όποιο γεύμα θέλετε στο ημερολόγιο."
+
+#, elixir-autogen, elixir-format
+msgid "Approved — 1 meal added to the client's calendar."
+msgid_plural "Approved — %{count} meals added to the client's calendar."
+msgstr[0] "Εγκρίθηκε — 1 γεύμα προστέθηκε στο ημερολόγιο του πελάτη."
+msgstr[1] "Εγκρίθηκε — %{count} γεύματα προστέθηκαν στο ημερολόγιο του πελάτη."

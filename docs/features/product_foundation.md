@@ -143,8 +143,12 @@ Nutritionist (Pro, pays)
   its own way in: **Nutritionists** (Pro → the practice), **Clients** (Free → find a
   nutritionist + the Android app) and the **Self-guided** (Free → `/foods`). Anonymous `/`
   lands here, so the diet-watcher is no longer met by a nutritionist-only pitch. The AI copy
-  was corrected at the same time: a client meal-plan draft is written straight onto the
-  client's calendar, so the page no longer promises an approval step before the client sees it.
+  was corrected at the same time: a client meal-plan draft was then written straight onto the
+  client's calendar, so the page stopped promising an approval step.
+- **2026-12-01:** AI client drafts **wait for the nutritionist's approval** (`PlanDrafts`,
+  review panel on the client file and client calendar: remove meals, approve, or discard) —
+  "AI drafts; the nutritionist reviews, adjusts, and approves" is now what the code does, and the
+  landing page says "Nothing reaches your client until you approve it" again.
 
 ## Business model (summary)
 

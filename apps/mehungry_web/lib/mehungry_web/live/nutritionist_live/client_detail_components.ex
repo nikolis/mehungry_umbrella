@@ -1671,18 +1671,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
         </div>
       </div>
 
-      <!-- Done -->
-      <div :if={@state == :done} class="mt-3 p-3 bg-basil/10 border border-basil/30 rounded-lg">
-        <p class="text-basil text-sm whitespace-pre-wrap">{@ai_result}</p>
-      </div>
-      <div :if={@state == :done} class="mt-3 flex gap-2">
-        <.action variant={:secondary} size={:sm} href={"/nutritionist/clients/#{@client_id}/calendar"}>
-          {gettext("View Plan →")}
-        </.action>
-        <.action variant={:ghost} size={:sm} phx-click="ai_dismiss">
-          {gettext("Draft Another")}
-        </.action>
-      </div>
+      <!-- A finished draft shows as the review panel above (PlanDraftReview). -->
 
       <!-- Error -->
       <div

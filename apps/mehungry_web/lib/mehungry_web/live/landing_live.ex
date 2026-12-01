@@ -25,9 +25,9 @@ defmodule MehungryWeb.LandingLive do
       grants a first-time subscriber) and is not advertised at 0;
     * research proof numbers come from the mined facts and are hidden at 0.
 
-  The AI copy says what the code does: a client meal-plan draft is written
-  straight onto the client's calendar (`NutritionistAgentWorker`), so the page
-  never promises an approval step before the client sees it.
+  The AI copy says what the code does: a client meal-plan draft is stored for
+  the nutritionist's review and reaches the client's calendar only when they
+  approve it (`NutritionistAgentWorker` → `Professionals.PlanDrafts`).
 
   The "Start your practice" / "Start Pro" buttons go to `/register?plan=pro`, which
   remembers the intent so the new nutritionist lands on the Pro plan of the upgrade
@@ -752,7 +752,7 @@ defmodule MehungryWeb.LandingLive do
                 </:visual>
                 <p>
                   {gettext(
-                    "Describe the goal, a cuisine, a constraint. The AI writes a week onto your client's calendar from recipes whose nutrition is calculated from USDA data, keeping to their diet and the foods they avoid. Change any meal, any time."
+                    "Describe the goal, a cuisine, a constraint. The AI drafts a week from recipes whose nutrition is calculated from USDA data, keeping to the client's diet and the foods they avoid. Nothing reaches your client until you approve it, and you can change any meal afterwards."
                   )}
                 </p>
                 <ul class="mt-5 space-y-2.5 text-sm text-parchment">
@@ -1064,7 +1064,7 @@ defmodule MehungryWeb.LandingLive do
         </dl>
       </div>
       <p class="mt-4 text-xs text-parchment-dim">
-        {gettext("On the client's calendar · edit any meal")}
+        {gettext("Draft · not visible to the client until you approve")}
       </p>
     </div>
     <p class="mt-3 text-xs text-parchment-dim/70">
@@ -1291,7 +1291,7 @@ defmodule MehungryWeb.LandingLive do
            )},
           {gettext("Does the AI decide what my client eats?"),
            gettext(
-             "No. It writes a first draft of the week onto your client's calendar, from recipes whose nutrition is calculated from USDA data and within their diet and avoid list. You change any meal, any time; the plan is yours."
+             "No. It writes a first draft of the week from recipes whose nutrition is calculated from USDA data, within the client's diet and avoid list. You review it, remove what doesn't fit, and approve it onto their calendar; the plan is yours."
            )},
           {gettext("Is the research a recommendation?"),
            gettext(

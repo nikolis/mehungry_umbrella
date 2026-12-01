@@ -84,11 +84,9 @@ defmodule MehungryWeb.LandingLiveTest do
       # Unverifiable badge and the removed consumer blocks.
       refute html =~ "Most popular"
       refute html =~ "Follow creators"
-      # A client draft is written straight onto the client's calendar
-      # (NutritionistAgentWorker), so there is no approval gate to promise.
-      refute html =~ "Nothing reaches a client until you approve it"
-      refute html =~ "before anything reaches the client"
-      refute html =~ ">Approve<"
+      # A client draft waits for the nutritionist's approval
+      # (Professionals.PlanDrafts) — the page says so.
+      assert html =~ "Nothing reaches your client until you approve it"
       # Research notes are a link from the client file, not shown on it.
       refute html =~ "Your notes appear on the file"
       # No unverifiable competitor pricing.

@@ -3,7 +3,9 @@ defmodule Mehungry.ObanWorkers.NutritionistAgentWorkerTest do
   The single front door + runner behind both nutritionist AI surfaces: quota
   (`"nutritionist_meal_plan"`, Pro only), one draft per client at a time, the
   existing-meals modes, and the rule that a client's past days are never touched.
-  The model is scripted — no network.
+  A finished draft is stored for review and reaches the calendar only when the
+  nutritionist approves it (`PlanDrafts.approve/1`). The model is scripted — no
+  network.
   """
   # async: false — the AI client stub is set through global application env.
   use Mehungry.DataCase, async: false
@@ -17,6 +19,7 @@ defmodule Mehungry.ObanWorkers.NutritionistAgentWorkerTest do
   alias Mehungry.AI.{EmbeddingClientStub, ScriptedClient}
   alias Mehungry.Food.Recipe
   alias Mehungry.ObanWorkers.NutritionistAgentWorker
+  alias Mehungry.Professionals.{PlanDrafts, TutorClientAssignment}
 
   @feature "nutritionist_meal_plan"
 
@@ -24,6 +27,7 @@ defmodule Mehungry.ObanWorkers.NutritionistAgentWorkerTest do
     professional = user_fixture()
     client = user_fixture()
     {:ok, _} = Subscriptions.upsert_subscription(professional.id, %{tier: "pro"})
+    Repo.insert!(%TutorClientAssignment{professional_id: professional.id, client_id: client.id})
     on_exit(&ScriptedClient.reset/0)
 
     %{professional: professional, client: client, today: Date.utc_today()}
@@ -112,13 +116,26 @@ defmodule Mehungry.ObanWorkers.NutritionistAgentWorkerTest do
   end
 
   describe "perform/1" do
-    test "writes the draft to the client's calendar, meters the nutritionist, reports done",
+    test "stores a pending draft (calendar untouched), meters the nutritionist, reports done",
          ctx do
       recipe = searchable_recipe(ctx.professional, "worker lentil bowl")
       script_plan(recipe, [{ctx.today, "Lunch"}, {ctx.today, "Dinner"}])
       subscribe(ctx)
 
       assert :ok = perform(ctx, %{"start_date" => Date.to_iso8601(ctx.today)})
+
+      # Nothing reaches the client before approval.
+      assert week_meals(ctx.client.id, ctx.today) == []
+
+      draft = PlanDrafts.get_pending(ctx.professional.id, ctx.client.id)
+      assert draft.mode == "fill_gaps"
+
+      assert [%{meals: meals}] = PlanDrafts.preview(draft)
+      assert Enum.map(meals, & &1.meal_type) == ["lunch", "dinner"]
+      assert Enum.all?(meals, &(&1.items == [recipe.title]))
+
+      assert {:ok, approved} = PlanDrafts.approve(draft)
+      assert approved.status == "approved" and approved.meals_created == 2
 
       meals = week_meals(ctx.client.id, ctx.today)
       assert Enum.map(meals, & &1.meal_type) |> Enum.sort() == ["dinner", "lunch"]
@@ -132,7 +149,7 @@ defmodule Mehungry.ObanWorkers.NutritionistAgentWorkerTest do
       assert_receive {:nutritionist_agent, ^client_id, {:started, _}}
       assert_receive {:nutritionist_agent, ^client_id, {:step, "Searching recipe catalog…"}}
       assert_receive {:nutritionist_agent, ^client_id, {:done, summary}}
-      assert summary =~ "2 meal entries created"
+      assert summary =~ "2 meals drafted"
     end
 
     test "fill-gaps keeps a meal already on the calendar even if the model plans that cell",
@@ -144,6 +161,8 @@ defmodule Mehungry.ObanWorkers.NutritionistAgentWorkerTest do
 
       assert :ok =
                perform(ctx, %{"start_date" => Date.to_iso8601(ctx.today), "mode" => "fill_gaps"})
+
+      assert {:ok, %{meals_created: 1}} = approve_pending(ctx)
 
       meals = week_meals(ctx.client.id, ctx.today)
       assert existing.id in Enum.map(meals, & &1.id)
@@ -170,6 +189,10 @@ defmodule Mehungry.ObanWorkers.NutritionistAgentWorkerTest do
                  "start_date" => Date.to_iso8601(week_start),
                  "mode" => "replace_week"
                })
+
+      # Until approved, the client's week is as it was.
+      assert planned.id in (ctx.client.id |> week_meals(week_start) |> Enum.map(& &1.id))
+      assert {:ok, _} = approve_pending(ctx)
 
       ids = ctx.client.id |> week_meals(week_start) |> Enum.map(& &1.id)
       assert eaten.id in ids
@@ -266,6 +289,109 @@ defmodule Mehungry.ObanWorkers.NutritionistAgentWorkerTest do
   end
 
   # ── helpers ─────────────────────────────────────────────────────────────────────
+
+  describe "review (PlanDrafts)" do
+    setup ctx do
+      recipe = searchable_recipe(ctx.professional, "review soup")
+      Map.put(ctx, :recipe, recipe)
+    end
+
+    test "removing a meal drops it from what approval writes", ctx do
+      draft = drafted(ctx, [{ctx.today, "Lunch"}, {ctx.today, "Dinner"}])
+      [%{meals: [lunch, _dinner]}] = PlanDrafts.preview(draft)
+
+      assert {:ok, draft} = PlanDrafts.remove_entry(draft, lunch.index)
+      assert {:ok, %{meals_created: 1}} = PlanDrafts.approve(draft)
+      assert [%{meal_type: "dinner"}] = week_meals(ctx.client.id, ctx.today)
+    end
+
+    test "discarding leaves the calendar untouched and the draft no longer pending", ctx do
+      draft = drafted(ctx, [{ctx.today, "Lunch"}])
+
+      assert {:ok, _} = PlanDrafts.discard(draft)
+      assert PlanDrafts.get_pending(ctx.professional.id, ctx.client.id) == nil
+      assert {:error, :not_pending} = PlanDrafts.approve(draft)
+      assert week_meals(ctx.client.id, ctx.today) == []
+    end
+
+    test "a draft is approved once only", ctx do
+      draft = drafted(ctx, [{ctx.today, "Lunch"}])
+
+      assert {:ok, _} = PlanDrafts.approve(draft)
+      assert {:error, :not_pending} = PlanDrafts.approve(draft)
+      assert length(week_meals(ctx.client.id, ctx.today)) == 1
+    end
+
+    test "a newer draft replaces the pending one", ctx do
+      first = drafted(ctx, [{ctx.today, "Lunch"}])
+      second = drafted(ctx, [{ctx.today, "Dinner"}])
+
+      assert PlanDrafts.get_pending(ctx.professional.id, ctx.client.id).id == second.id
+      assert {:error, :not_pending} = PlanDrafts.approve(first)
+    end
+
+    test "only the nutritionist who drafted it can act on it", ctx do
+      draft = drafted(ctx, [{ctx.today, "Lunch"}])
+      other = user_fixture()
+
+      assert PlanDrafts.get_pending_for(other.id, draft.id) == nil
+      assert PlanDrafts.get_pending_for(ctx.professional.id, draft.id).id == draft.id
+    end
+
+    test "approval is refused once the person is no longer the nutritionist's client", ctx do
+      draft = drafted(ctx, [{ctx.today, "Lunch"}])
+      Repo.delete_all(TutorClientAssignment)
+
+      assert {:error, :not_assigned} = PlanDrafts.approve(draft)
+      assert week_meals(ctx.client.id, ctx.today) == []
+    end
+
+    test "approval skips days that passed while the draft waited, and refuses a finished week",
+         ctx do
+      week_start = Date.add(ctx.today, -2)
+
+      {:ok, draft} =
+        PlanDrafts.save_pending(%{
+          professional_id: ctx.professional.id,
+          client_id: ctx.client.id,
+          start_date: week_start,
+          mode: :fill_gaps,
+          entries: [entry(1, "lunch", ctx.recipe), entry(3, "lunch", ctx.recipe)]
+        })
+
+      # Day 1 is two days ago: only today's lunch is written.
+      assert {:ok, %{meals_created: 1}} = PlanDrafts.approve(draft)
+
+      {:ok, old} =
+        PlanDrafts.save_pending(%{
+          professional_id: ctx.professional.id,
+          client_id: ctx.client.id,
+          start_date: Date.add(ctx.today, -10),
+          mode: :fill_gaps,
+          entries: [entry(1, "lunch", ctx.recipe)]
+        })
+
+      assert {:error, :week_in_past} = PlanDrafts.approve(old)
+    end
+  end
+
+  defp drafted(ctx, cells) do
+    script_plan(ctx.recipe, cells)
+    assert :ok = perform(ctx, %{"start_date" => Date.to_iso8601(ctx.today)})
+    PlanDrafts.get_pending(ctx.professional.id, ctx.client.id)
+  end
+
+  defp entry(day_index, meal_type, recipe) do
+    %{
+      day_index: day_index,
+      meal_type: meal_type,
+      items: [%{recipe_id: recipe.id, part: "main", cooking_portions: 2, servings: 1}]
+    }
+  end
+
+  defp approve_pending(ctx) do
+    ctx.professional.id |> PlanDrafts.get_pending(ctx.client.id) |> PlanDrafts.approve()
+  end
 
   defp start(ctx, extra \\ %{}) do
     NutritionistAgentWorker.start(

@@ -54,8 +54,8 @@ provenance + validation (`submit_plan`), and normalization. Both agents only
 | **Calendar** (`CalendarLive.Index`) | `UserMealPlanAgent` | `MehungryWeb.Api.MealPlanWorker` | Written to the viewed week of the user's calendar |
 | **Mobile REST API** (`POST /meals/plan-with-ai`) | `UserMealPlanAgent` | `MehungryWeb.Api.MealPlanWorker` | Same |
 | **Meal Blueprints** (`MealBlueprintLive.Index`) | `UserMealPlanAgent` | `MehungryWeb.Api.MealPlanWorker` (`blueprint_plan_id` set) | Stored as independent `BlueprintPlanMeal` rows (`MealBlueprints.store_plan_meals/2`), not the calendar |
-| **Client file "AI Assist"** (`NutritionistLive.ClientDetail`) | `NutritionistMealPlanAgent` | `Mehungry.ObanWorkers.NutritionistAgentWorker` | Written to the chosen week (this / next) of the **client's** calendar |
-| **Client calendar "AI draft week"** (`NutritionistLive.ClientCalendar`) | `NutritionistMealPlanAgent` | `Mehungry.ObanWorkers.NutritionistAgentWorker` | Written to the viewed week of the **client's** calendar |
+| **Client file "AI Assist"** (`NutritionistLive.ClientDetail`) | `NutritionistMealPlanAgent` | `Mehungry.ObanWorkers.NutritionistAgentWorker` | Stored as a **pending draft** for the chosen week (this / next); written to the **client's** calendar only when the nutritionist approves it (see *Client drafts wait for approval*) |
+| **Client calendar "AI draft week"** (`NutritionistLive.ClientCalendar`) | `NutritionistMealPlanAgent` | `Mehungry.ObanWorkers.NutritionistAgentWorker` | Stored as a **pending draft** for the viewed week; written to the **client's** calendar on approval |
 
 ### Every run is an Oban job
 
@@ -89,6 +89,33 @@ cancels a run**, and a page that re-mounts mid-run resumes its "running" state.
   `running?/2` restores the state on re-mount, and both pages re-check it every
   ~15 s while a draft shows as running — a draft whose job died without an event
   (timeout kill, deploy) is reported as failed instead of spinning.
+
+### Client drafts wait for approval
+
+A nutritionist's AI draft **never goes straight onto the client's calendar**
+(since 2026-12-01). The worker stores the normalized entries as the client's
+pending draft — `Mehungry.Professionals.PlanDraft`, table
+`nutritionist_plan_drafts` (`start_date`, `mode`, `entries` jsonb, `summary`,
+`status` pending/approved/discarded, `approved_at`, `meals_created`; a partial
+unique index allows one `pending` draft per nutritionist + client, and a newer
+draft discards the older one). The client sees nothing.
+
+Both nutritionist pages render the shared review panel
+(`MehungryWeb.NutritionistLive.PlanDraftReview`): each day's drafted meals with
+recipe/food names (`PlanDrafts.preview/1`), a remove button per meal
+(`remove_entry/2`), **Approve and add to calendar** (`approve/1`) and
+**Discard** (`discard/1`). Approval:
+
+- locks the draft row, re-checks it is still pending, that the person is still
+  the nutritionist's client, and that the week is not over;
+- writes through `MealPlanGenerator.persist_entries_to_calendar/5` in the mode
+  chosen when the draft was requested, from **today** on (days that passed while
+  the draft waited are skipped);
+- refuses with `:no_meals_created` (draft stays pending) when nothing could be
+  written — e.g. fill-gaps and every slot was filled meanwhile.
+
+Quota (`"nutritionist_meal_plan"`) is recorded when a draft with meals is
+**stored** — the AI cost is spent then — not on approval.
 
 ### When the week already has meals: the invoker chooses
 

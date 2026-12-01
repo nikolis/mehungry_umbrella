@@ -25,6 +25,32 @@ defmodule MehungryWeb.AiMealPlanFlowTest do
   defp viewport(conn),
     do: Phoenix.LiveViewTest.put_connect_params(conn, %{"viewport" => %{"width" => 1280}})
 
+  defp save_draft(nutritionist, client, title, meals \\ 1) do
+    recipe = Mehungry.FoodFixtures.recipe_fixture(nutritionist, %{title: title})
+    today = Date.utc_today()
+    slots = Enum.take(["lunch", "dinner"], meals)
+
+    {:ok, draft} =
+      Mehungry.Professionals.PlanDrafts.save_pending(%{
+        professional_id: nutritionist.id,
+        client_id: client.id,
+        start_date: today,
+        mode: :fill_gaps,
+        summary: "A note.",
+        entries:
+          for(
+            slot <- slots,
+            do: %{
+              day_index: 1,
+              meal_type: slot,
+              items: [%{recipe_id: recipe.id, part: "main", cooking_portions: 2, servings: 1}]
+            }
+          )
+      })
+
+    draft
+  end
+
   defp log_meal(user_id, %Date{} = date, meal_type) do
     {:ok, start_dt} = NaiveDateTime.new(date, ~T[09:00:00])
 
@@ -247,22 +273,76 @@ defmodule MehungryWeb.AiMealPlanFlowTest do
     } do
       {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}/calendar")
       topic = NutritionistAgentWorker.topic(nutritionist.id)
+      save_draft(nutritionist, client, "Lentil draft bowl")
+
+      # Another client's run finishing does not load this client's draft.
+      Phoenix.PubSub.broadcast(Mehungry.PubSub, topic, {:nutritionist_agent, -1, {:done, "x"}})
+      refute render(view) =~ "plan-draft-review"
 
       Phoenix.PubSub.broadcast(
         Mehungry.PubSub,
         topic,
-        {:nutritionist_agent, -1, {:done, "OTHER CLIENT"}}
+        {:nutritionist_agent, client.id, {:done, "x"}}
       )
 
-      refute render(view) =~ "OTHER CLIENT"
+      assert render(view) =~ "plan-draft-review"
+    end
 
-      Phoenix.PubSub.broadcast(
-        Mehungry.PubSub,
-        topic,
-        {:nutritionist_agent, client.id, {:done, "✓ 12 meal entries created."}}
-      )
+    test "client calendar: a draft is reviewed, then approved onto the calendar", %{
+      conn: conn,
+      nutritionist: nutritionist,
+      client: client
+    } do
+      draft = save_draft(nutritionist, client, "Lentil draft bowl")
+      {:ok, view, html} = live(conn, "/nutritionist/clients/#{client.id}/calendar")
 
-      assert render(view) =~ "12 meal entries created"
+      assert html =~ "Draft · not visible to the client"
+      assert html =~ "Lentil draft bowl"
+      assert History.list_calendar_user_meals(client.id, Date.utc_today(), Date.utc_today()) == []
+
+      html = render_click(view, "draft_approve", %{"id" => to_string(draft.id)})
+
+      assert html =~ "1 meal added to the client"
+      refute html =~ "plan-draft-review"
+
+      assert [_meal] =
+               History.list_calendar_user_meals(client.id, Date.utc_today(), Date.utc_today())
+    end
+
+    test "client file: a draft can be trimmed and discarded without touching the calendar", %{
+      conn: conn,
+      nutritionist: nutritionist,
+      client: client
+    } do
+      draft = save_draft(nutritionist, client, "Lentil draft bowl", 2)
+      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}?tab=planning")
+
+      assert render(view) =~ "plan-draft-review"
+      render_click(view, "draft_remove_entry", %{"id" => to_string(draft.id), "index" => "0"})
+
+      assert length(
+               Mehungry.Professionals.PlanDrafts.get_pending(nutritionist.id, client.id).entries
+             ) == 1
+
+      html = render_click(view, "draft_discard", %{"id" => to_string(draft.id)})
+      assert html =~ "Draft discarded"
+      refute html =~ "plan-draft-review"
+
+      assert History.list_calendar_user_meals(
+               client.id,
+               Date.utc_today(),
+               Date.add(Date.utc_today(), 6)
+             ) == []
+    end
+
+    test "another nutritionist's draft id is refused", %{conn: conn, client: client} do
+      other = Mehungry.AccountsFixtures.user_fixture()
+      draft = save_draft(other, client, "Someone else's bowl")
+      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}/calendar")
+
+      html = render_click(view, "draft_approve", %{"id" => to_string(draft.id)})
+      assert html =~ "no longer awaiting review"
+      assert History.list_calendar_user_meals(client.id, Date.utc_today(), Date.utc_today()) == []
     end
 
     test "client calendar: a draft that died silently stops spinning", %{

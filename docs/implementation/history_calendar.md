@@ -184,7 +184,7 @@ The whole calendar is mirrored under `/api/v1/meals*` — see
 ### Live refresh when someone else writes the calendar
 
 A client's week is often written by someone else — a nutritionist's AI draft
-(`NutritionistAgentWorker`) or a hand edit on `/nutritionist/clients/:id/calendar`
+(written when the nutritionist approves it — `Professionals.PlanDrafts.approve/1`) or a hand edit on `/nutritionist/clients/:id/calendar`
 — or by a background job (the user's own "Plan with AI"). Those writes call
 `History.broadcast_meals_changed/1` (PubSub `user_meals:<id>`, once per bulk
 write — `MealPlanGenerator.persist_entries_to_calendar/5` is the chokepoint for
