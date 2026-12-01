@@ -128,6 +128,7 @@ defmodule Mehungry.Food do
   defdelegate find_ri_allias(rec_in, lang_id), to: Ingredients
   defdelegate list_ingredients(), to: Ingredients
   defdelegate count_ingredients(), to: Ingredients
+  defdelegate count_tracked_nutrients(), to: Nutrients
   defdelegate list_ingredients_paginated(), to: Ingredients
   defdelegate list_ingredients_paginated(query_or_cursor), to: Ingredients
   defdelegate list_ingredients_paginated(cursor_after, query), to: Ingredients

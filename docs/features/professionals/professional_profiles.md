@@ -113,7 +113,10 @@ clients use"), then pricing + CTA.
 literature-assistant proof numbers `Literature.count_analyzed_studies/0` +
 `count_conditions_with_research/0` (both single-aggregate reads in
 `Literature.StudyAnalyses`; **omitted rather than shown as "0"** on an empty research DB). The
-"168 nutrients" figure stays a labeled USDA domain claim.
+nutrient figure is counted too (2026-12-01): `Food.count_tracked_nutrients/0` — distinct
+nutrient names with at least one per-food value — replaced the typed-in "168", which no
+query could reproduce (the copy drops the number at 0). **Other surfaces still say "168"**
+(upgrade page, nutritionist dashboard, `product_foundation.md`) and need the same treatment.
 
 The hero **features a real published profile** when one exists:
 `Professionals.list_public_professionals() |> List.first()` feeds a profile card (real

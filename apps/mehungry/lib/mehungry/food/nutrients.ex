@@ -43,6 +43,22 @@ defmodule Mehungry.Food.Nutrients do
   end
 
   @doc """
+  How many distinct nutrients the food database really carries values for:
+  nutrient **names** (USDA lists some under more than one unit) that have at
+  least one per-ingredient value. This is the figure public copy may quote —
+  it is never typed in.
+  """
+  def count_tracked_nutrients do
+    from(n in Nutrient,
+      where:
+        not is_nil(n.name) and
+          fragment("EXISTS (SELECT 1 FROM ingredient_nutrients i WHERE i.nutrient_id = ?)", n.id),
+      select: count(n.name, :distinct)
+    )
+    |> Repo.one()
+  end
+
+  @doc """
   Maps each nutrient `name` to a short unit label (e.g. "mg", "µg", "g") via its
   `measurement_unit`. A name with several units resolves to the first found.
   """

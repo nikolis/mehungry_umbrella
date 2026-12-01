@@ -127,6 +127,22 @@ defmodule MehungryWeb.LandingLiveTest do
       assert Mehungry.FactMining.count_conditions_with_mined_facts() == 1
     end
 
+    test "the nutrient figure is counted, never typed in", %{conn: conn} do
+      Mehungry.ReferenceCache.clear()
+      {:ok, _lv, html} = live(conn, "/welcome")
+
+      case Mehungry.Food.count_tracked_nutrients() do
+        0 ->
+          # Nothing to count: the copy drops the number.
+          assert html =~ "Full nutrition tracking"
+          assert html =~ "Nutrients tracked from USDA data"
+
+        count ->
+          assert html =~ "#{count} nutrients tracked, from USDA data"
+          assert html =~ "Nutrition tracking across #{count} nutrients"
+      end
+    end
+
     test "plan allowances are read from Subscriptions", %{conn: conn} do
       {:ok, _lv, html} = live(conn, "/welcome")
 

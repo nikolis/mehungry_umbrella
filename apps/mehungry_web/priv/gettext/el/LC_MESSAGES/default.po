@@ -10465,3 +10465,19 @@ msgstr "Σε εσάς. Η λίστα των πελατών σας και οι φ
 #, elixir-autogen, elixir-format
 msgid "Browse nutritionist profiles"
 msgstr "Δείτε προφίλ διατροφολόγων"
+
+#, elixir-autogen, elixir-format
+msgid "Nutrition tracking across %{count} nutrients"
+msgstr "Παρακολούθηση διατροφής σε %{count} θρεπτικά συστατικά"
+
+#, elixir-autogen, elixir-format
+msgid "Full nutrition tracking"
+msgstr "Πλήρης παρακολούθηση διατροφής"
+
+#, elixir-autogen, elixir-format
+msgid "%{count} nutrients tracked, from USDA data"
+msgstr "%{count} θρεπτικά συστατικά σε παρακολούθηση, από δεδομένα USDA"
+
+#, elixir-autogen, elixir-format
+msgid "Nutrients tracked from USDA data"
+msgstr "Θρεπτικά συστατικά από δεδομένα USDA"

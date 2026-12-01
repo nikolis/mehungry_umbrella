@@ -23,7 +23,9 @@ defmodule MehungryWeb.LandingLive do
     * the Pro free trial length comes from
       `Subscriptions.nutritionist_trial_length_days/0` (the same figure checkout
       grants a first-time subscriber) and is not advertised at 0;
-    * research proof numbers come from the mined facts and are hidden at 0.
+    * research proof numbers come from the mined facts and are hidden at 0;
+    * the nutrient figure is `Food.count_tracked_nutrients/0` (distinct nutrients
+      with real per-food values); at 0 the copy drops the number.
 
   The AI copy says what the code does: a client meal-plan draft is stored for
   the nutritionist's review and reaches the client's calendar only when they
@@ -50,6 +52,7 @@ defmodule MehungryWeb.LandingLive do
   def mount(_params, _session, socket) do
     %{
       featured_professional: featured_professional,
+      nutrient_count: nutrient_count,
       research_condition_count: research_condition_count,
       research_paper_count: research_paper_count
     } = landing_data()
@@ -62,6 +65,7 @@ defmodule MehungryWeb.LandingLive do
            "For nutritionists: a public profile, client records, graded PubMed evidence and AI meal-plan drafts. For everyone else: find a nutritionist, or learn what's in your food."
          ),
        featured_professional: featured_professional,
+       nutrient_count: nutrient_count,
        research_condition_count: research_condition_count,
        research_paper_count: research_paper_count,
        # The real evidence-grading scheme the research search applies (pure, no
@@ -97,9 +101,10 @@ defmodule MehungryWeb.LandingLive do
   # synchronous (not assign_async) so the content stays in the crawler-indexed
   # dead render.
   defp landing_data do
-    Mehungry.ReferenceCache.fetch(:landing_bundle_v3, fn ->
+    Mehungry.ReferenceCache.fetch(:landing_bundle_v4, fn ->
       %{
         featured_professional: List.first(Mehungry.Professionals.list_public_professionals()),
+        nutrient_count: Mehungry.Food.count_tracked_nutrients(),
         research_condition_count: Mehungry.FactMining.count_conditions_with_mined_facts(),
         research_paper_count: Mehungry.FactMining.count_publications_with_condition_facts()
       }
@@ -117,7 +122,11 @@ defmodule MehungryWeb.LandingLive do
         pro_price={@pro_price}
       />
       <.story />
-      <.audiences current_language={@current_language} featured_professional={@featured_professional} />
+      <.audiences
+        current_language={@current_language}
+        featured_professional={@featured_professional}
+        nutrient_count={@nutrient_count}
+      />
       <.statement />
       <.practice
         current_language={@current_language}
@@ -130,6 +139,7 @@ defmodule MehungryWeb.LandingLive do
       <.pricing
         current_language={@current_language}
         pro_trial_days={@pro_trial_days}
+        nutrient_count={@nutrient_count}
         free_meal_plans={@free_meal_plans}
         free_recipe_generations={@free_recipe_generations}
         plus_limits={@plus_limits}
@@ -516,6 +526,7 @@ defmodule MehungryWeb.LandingLive do
 
   attr :current_language, :string, required: true
   attr :featured_professional, :any, required: true
+  attr :nutrient_count, :integer, required: true
 
   defp audiences(assigns) do
     ~H"""
@@ -590,7 +601,7 @@ defmodule MehungryWeb.LandingLive do
             title={gettext("Self-guided")}
             lead={gettext("Learn what's in your food, and plan around it.")}
             points={[
-              gettext("168 nutrients per food, from USDA data"),
+              nutrients_point(@nutrient_count),
               gettext("Recipes with their nutrition worked out"),
               gettext("A meal calendar that adds up your day")
             ]}
@@ -1137,6 +1148,7 @@ defmodule MehungryWeb.LandingLive do
 
   attr :current_language, :string, required: true
   attr :pro_trial_days, :integer, required: true
+  attr :nutrient_count, :integer, required: true
   attr :free_meal_plans, :integer, required: true
   attr :free_recipe_generations, :integer, required: true
   attr :plus_limits, :map, required: true
@@ -1180,7 +1192,7 @@ defmodule MehungryWeb.LandingLive do
             audience={gettext("For clients and the self-guided")}
             price="€0"
             note={gettext("No credit card required")}
-            features={free_features(@free_meal_plans, @free_recipe_generations)}
+            features={free_features(@nutrient_count, @free_meal_plans, @free_recipe_generations)}
             cta_label={gettext("Create a free account")}
             cta_href="/register"
           />
@@ -1289,10 +1301,19 @@ defmodule MehungryWeb.LandingLive do
     """
   end
 
+  # The self-guided card's nutrient line: the real count, or no number at all.
+  defp nutrients_point(count) when count > 0,
+    do: gettext("%{count} nutrients tracked, from USDA data", count: count)
+
+  defp nutrients_point(_), do: gettext("Nutrients tracked from USDA data")
+
   # The free tier's AI allowances are listed only when the code grants them.
-  defp free_features(free_meal_plans, free_recipe_generations) do
+  defp free_features(nutrient_count, free_meal_plans, free_recipe_generations) do
     [
-      gettext("Nutrition tracking across 168 nutrients"),
+      if(nutrient_count > 0,
+        do: gettext("Nutrition tracking across %{count} nutrients", count: nutrient_count),
+        else: gettext("Full nutrition tracking")
+      ),
       gettext("Unlimited manual recipe creation"),
       gettext("Meal calendar planning"),
       gettext("Browse and share community recipes"),
