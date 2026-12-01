@@ -102,69 +102,84 @@
     <div class="mb-6">
       <%= if @content_state in [:created, :saved, :meal_plans, :progress] do %>
         <div class="border-b border-ink-panel2 mb-6">
-          <div class="flex justify-center gap-1 overflow-x-auto">
-            <.link
-              id="tab_button_profile_saved_recipes"
-              patch={tab_path(assigns, "saved")}
-              class={
-                "flex-shrink-0 inline-flex items-center gap-2 rounded-t-lg px-4 py-3 text-sm font-medium transition-colors motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-paprika" <>
-                  get_active(@content_state, :saved)}
-            >
-              <svg class="hidden sm:block w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"
-                />
-              </svg>
-              <span>Saved</span>
-              <span class="text-basil font-bold [font-variant-numeric:tabular-nums]">
-                {@saved_count}
-              </span>
-            </.link>
-            <.link
-              patch={tab_path(assigns, "created")}
-              class={
-                "flex-shrink-0 inline-flex items-center gap-2 rounded-t-lg px-4 py-3 text-sm font-medium transition-colors motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-paprika" <>
-                  get_active(@content_state, :created)}
-            >
-              <svg class="hidden sm:block w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  d="M19 19.2674V7.84496C19 5.64147 17.4253 3.74489 15.2391 3.31522C13.1006 2.89493 10.8994 2.89493 8.76089 3.31522C6.57467 3.74489 5 5.64147 5 7.84496V19.2674C5 20.6038 6.46752 21.4355 7.63416 20.7604L10.8211 18.9159C11.5492 18.4945 12.4508 18.4945 13.1789 18.9159L16.3658 20.7604C17.5325 21.4355 19 20.6038 19 19.2674z"
-                />
-              </svg>
-              <span>Created</span>
-              <span class="text-basil font-bold [font-variant-numeric:tabular-nums]">
-                {@created_count}
-              </span>
-            </.link>
-            <%= if @live_action in [:index] do %>
+          <%!-- Centre with auto margins, not justify-center: a centred flex row that
+               overflows pushes its first tabs past the left edge, where they can't
+               be scrolled back to. Auto margins collapse to 0 when it overflows. --%>
+          <div class="overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <div class="flex w-max mx-auto gap-1">
               <.link
-                patch={tab_path(assigns, "meal_plans")}
+                id="tab_button_profile_saved_recipes"
+                patch={tab_path(assigns, "saved")}
                 class={
-                  "flex-shrink-0 inline-flex items-center gap-2 rounded-t-lg px-4 py-3 text-sm font-medium transition-colors motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-paprika" <>
-                    get_active(@content_state, :meal_plans)}
+                "flex-shrink-0 inline-flex items-center gap-2 rounded-t-lg px-3 sm:px-4 py-3 whitespace-nowrap text-sm font-medium transition-colors motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-paprika" <>
+                  get_active(@content_state, :saved)}
               >
-                <.icon name="hero-calendar-days" class="hidden sm:block w-5 h-5 flex-shrink-0" />
-                <span>Meal Plans</span>
+                <svg
+                  class="hidden sm:block w-5 h-5 flex-shrink-0"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"
+                  />
+                </svg>
+                <span>Saved</span>
                 <span class="text-basil font-bold [font-variant-numeric:tabular-nums]">
-                  {@meal_plans_count}
+                  {@saved_count}
                 </span>
               </.link>
               <.link
-                patch={tab_path(assigns, "progress")}
+                patch={tab_path(assigns, "created")}
                 class={
-                  "flex-shrink-0 inline-flex items-center gap-2 rounded-t-lg px-4 py-3 text-sm font-medium transition-colors motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-paprika" <>
-                    get_active(@content_state, :progress)}
+                "flex-shrink-0 inline-flex items-center gap-2 rounded-t-lg px-3 sm:px-4 py-3 whitespace-nowrap text-sm font-medium transition-colors motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-paprika" <>
+                  get_active(@content_state, :created)}
               >
-                <.icon name="hero-chart-bar" class="hidden sm:block w-5 h-5 flex-shrink-0" />
-                <span>My progress</span>
+                <svg
+                  class="hidden sm:block w-5 h-5 flex-shrink-0"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M19 19.2674V7.84496C19 5.64147 17.4253 3.74489 15.2391 3.31522C13.1006 2.89493 10.8994 2.89493 8.76089 3.31522C6.57467 3.74489 5 5.64147 5 7.84496V19.2674C5 20.6038 6.46752 21.4355 7.63416 20.7604L10.8211 18.9159C11.5492 18.4945 12.4508 18.4945 13.1789 18.9159L16.3658 20.7604C17.5325 21.4355 19 20.6038 19 19.2674z"
+                  />
+                </svg>
+                <span>Created</span>
+                <span class="text-basil font-bold [font-variant-numeric:tabular-nums]">
+                  {@created_count}
+                </span>
               </.link>
-            <% end %>
+              <%= if @live_action in [:index] do %>
+                <.link
+                  patch={tab_path(assigns, "meal_plans")}
+                  class={
+                  "flex-shrink-0 inline-flex items-center gap-2 rounded-t-lg px-3 sm:px-4 py-3 whitespace-nowrap text-sm font-medium transition-colors motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-paprika" <>
+                    get_active(@content_state, :meal_plans)}
+                >
+                  <.icon name="hero-calendar-days" class="hidden sm:block w-5 h-5 flex-shrink-0" />
+                  <span>Meal Plans</span>
+                  <span class="text-basil font-bold [font-variant-numeric:tabular-nums]">
+                    {@meal_plans_count}
+                  </span>
+                </.link>
+                <.link
+                  patch={tab_path(assigns, "progress")}
+                  class={
+                  "flex-shrink-0 inline-flex items-center gap-2 rounded-t-lg px-3 sm:px-4 py-3 whitespace-nowrap text-sm font-medium transition-colors motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-paprika" <>
+                    get_active(@content_state, :progress)}
+                >
+                  <.icon name="hero-chart-bar" class="hidden sm:block w-5 h-5 flex-shrink-0" />
+                  <span>My progress</span>
+                </.link>
+              <% end %>
+            </div>
           </div>
         </div>
       <% else %>
