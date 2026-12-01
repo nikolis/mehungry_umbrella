@@ -114,18 +114,31 @@ index has nothing hidden):
   the background rings), so the first screen never waits on JS;
 - the hook adds `lp-enhanced` to the root, which turns on `[data-reveal]` reveals
   (IntersectionObserver → `is-in`), and `lp-reduced` under `prefers-reduced-motion`,
-  which forces everything visible and static;
+  which forces everything visible and static. Elements **already on screen** when the
+  hook mounts are marked `is-in` *before* `lp-enhanced` is added, so nothing blinks out
+  and fades back in on connect (or when arriving at an anchor);
 - `[data-track="pin"]` sections get `--p` (scroll progress 0..1) and their `[data-step]`
   children `is-active` / `is-lit`. The **story** uses it for the signature: a **plate
   ring** in a sticky column that draws itself (`stroke-dashoffset: calc(1 - var(--p))`)
   and lights one rim tick per story beat. The **practice** slider pins and cross-fades its
-  four slides on desktop only (`min-width: 1024px`); phones get a plain list;
+  four slides only when the screen is wide **and tall** enough
+  (`min-width: 1024px` and `min-height: 760px` — the tallest slide is ~540px plus the nav
+  and progress bar; a shorter screen would clip a pinned slide with no way to scroll to
+  the rest); everything else gets the plain stacked list. Inactive slides are **faded,
+  not hidden** (`opacity: 0; pointer-events: none`, never `visibility: hidden`), so all
+  four stay in the accessibility tree and the tab order; a `focusin` listener in the hook
+  scrolls to a slide's step when focus enters a slide that is not on screen. When adding
+  a slide, keep its visual under ~540px or raise the `min-height` gate;
 - `[data-track="words"]` (the statement) lights each word with
   `opacity: clamp(.14, calc(var(--p) * (var(--n) + 3) - var(--i)), 1)`.
 
 The section rhythm is ink → ink (story) → **parchment** (the one light section, the
 audience cards) → ink → ink-panel (practice) → ink (pricing) → ink-panel (FAQ). The old
 `rung-in` / `note-land` keyframes in `tailwind.config.js` are no longer used by the landing.
+
+**Tap targets.** Every link on the landing page is at least 44px tall on phones: footer
+links via `footer_link_class/0`, the EN/ΕΛ switch via a 44px anchor around the small
+pill, and inline text links via `inline-flex min-h-[44px] items-center`.
 
 The cookie-consent banner (`LayoutView.cookie_consent_banner/1`)
 is on the ink/parchment tokens with a filled parchment **Accept** and an outlined

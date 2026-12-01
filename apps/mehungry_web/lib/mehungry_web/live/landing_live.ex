@@ -176,7 +176,13 @@ defmodule MehungryWeb.LandingLive do
 
         <div class="flex items-center gap-3">
           <.language_switch current_language={@current_language} class="hidden xl:flex" />
-          <a href="/login" class={["whitespace-nowrap text-sm", nav_link_class()]}>
+          <a
+            href="/login"
+            class={[
+              "inline-flex min-h-[44px] items-center whitespace-nowrap text-sm",
+              nav_link_class()
+            ]}
+          >
             {gettext("Sign in")}
           </a>
           <a
@@ -233,6 +239,11 @@ defmodule MehungryWeb.LandingLive do
     do:
       "text-parchment-dim transition-colors hover:text-parchment focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-paprika"
 
+  # Footer links: 44px tall so they are comfortable to tap on a phone.
+  defp footer_link_class,
+    do:
+      "inline-flex min-h-[44px] items-center transition-colors hover:text-parchment focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-paprika"
+
   defp nav_links(lang) do
     [
       {"#for-you", gettext("Who it's for")},
@@ -257,14 +268,19 @@ defmodule MehungryWeb.LandingLive do
         hreflang={code}
         aria-current={if(code == @current_language, do: "true")}
         class={[
-          "rounded px-2 py-1 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-paprika",
+          "group inline-flex min-h-[44px] items-center rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-paprika",
           if(code == @current_language,
-            do: "bg-ink-panel2 font-semibold text-parchment",
+            do: "font-semibold text-parchment",
             else: "text-parchment-dim hover:text-parchment"
           )
         ]}
       >
-        {label}
+        <span class={[
+          "rounded px-2 py-1 transition-colors",
+          if(code == @current_language, do: "bg-ink-panel2")
+        ]}>
+          {label}
+        </span>
       </a>
     </div>
     """
@@ -785,7 +801,7 @@ defmodule MehungryWeb.LandingLive do
                 </p>
                 <a
                   href={profile_href(@featured_professional, @current_language)}
-                  class="lp-arrow-link mt-5 inline-flex items-center gap-2 text-sm font-semibold text-paprika-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-paprika"
+                  class="lp-arrow-link mt-3 inline-flex min-h-[44px] items-center gap-2 text-sm font-semibold text-paprika-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-paprika"
                 >
                   {gettext("See a live profile")}<span aria-hidden="true" class="lp-arrow">→</span>
                 </a>
@@ -933,20 +949,20 @@ defmodule MehungryWeb.LandingLive do
   defp evidence_card(assigns) do
     ~H"""
     <div
-      class="rounded-2xl border border-ink-panel2 bg-ink p-5 shadow-2xl shadow-black/40 sm:p-6"
+      class="rounded-2xl border border-ink-panel2 bg-ink p-5 shadow-2xl shadow-black/40"
       aria-label={gettext("Evidence hierarchy and a saved note — example")}
     >
-      <div class="mb-4 flex items-center justify-between gap-3 text-xs text-parchment-dim">
+      <div class="mb-3 flex items-center justify-between gap-3 text-xs text-parchment-dim">
         <span class="truncate rounded-md border border-ink-panel2 bg-ink-panel px-3 py-1.5">
           {gettext("Ulcerative colitis")}
         </span>
         <span class="shrink-0">{gettext("Ranked by study quality")}</span>
       </div>
-      <ol class="space-y-1.5">
+      <ol class="space-y-1">
         <li
           :for={{key, _label, order} <- @research_buckets}
           class={[
-            "lp-rung flex items-center justify-between gap-3 rounded-md border px-3 py-2 text-sm",
+            "lp-rung flex items-center justify-between gap-3 rounded-md border px-3 py-1.5 text-sm",
             if(order == 1,
               do: "border-paprika/50 bg-paprika/10 font-medium text-parchment",
               else: "border-ink-panel2 bg-ink-panel text-parchment-dim"
@@ -963,7 +979,7 @@ defmodule MehungryWeb.LandingLive do
           </span>
         </li>
       </ol>
-      <div class="mt-5 rounded-xl border border-basil/25 bg-basil/5 p-4">
+      <div class="mt-4 rounded-xl border border-basil/25 bg-basil/5 p-3">
         <p class="mb-1 text-xs font-medium text-basil">{gettext("Your saved note")}</p>
         <p class="font-display text-base text-parchment">
           {gettext("\"Low-residue during flares; reintroduce fibre gradually in remission.\"")}
@@ -1328,7 +1344,7 @@ defmodule MehungryWeb.LandingLive do
           <p class="mt-4 text-sm text-parchment-dim">
             <a
               href={"/#{@current_language}/methodology"}
-              class="underline decoration-ink-panel2 underline-offset-4 hover:text-parchment"
+              class="inline-flex min-h-[44px] items-center underline decoration-ink-panel2 underline-offset-4 hover:text-parchment focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-paprika"
             >
               {gettext("How our data works")}
             </a>
@@ -1400,54 +1416,54 @@ defmodule MehungryWeb.LandingLive do
             <p class="text-xs text-parchment-dim">{gettext("Know what's on your plate.")}</p>
           </div>
           <nav
-            class="flex flex-wrap justify-center gap-x-6 gap-y-3 text-sm text-parchment-dim"
+            class="flex flex-wrap justify-center gap-x-6 gap-y-0 text-sm text-parchment-dim"
             aria-label={gettext("Footer navigation")}
           >
-            <a href={"/#{@current_language}/browse"} class="transition-colors hover:text-parchment">
+            <a href={"/#{@current_language}/browse"} class={footer_link_class()}>
               {gettext("Browse")}
             </a>
-            <a href={"/#{@current_language}/foods"} class="transition-colors hover:text-parchment">
+            <a href={"/#{@current_language}/foods"} class={footer_link_class()}>
               {gettext("Foods")}
             </a>
             <a
               href={"/#{@current_language}/nutritionists"}
-              class="transition-colors hover:text-parchment"
+              class={footer_link_class()}
             >
               {gettext("Nutritionists")}
             </a>
-            <a href="#pricing" class="transition-colors hover:text-parchment">
+            <a href="#pricing" class={footer_link_class()}>
               {gettext("Pricing")}
             </a>
-            <a href={"/#{@current_language}/about"} class="transition-colors hover:text-parchment">
+            <a href={"/#{@current_language}/about"} class={footer_link_class()}>
               {gettext("About")}
             </a>
             <a
               href={"/#{@current_language}/methodology"}
-              class="transition-colors hover:text-parchment"
+              class={footer_link_class()}
             >
               {gettext("How our data works")}
             </a>
-            <a href="/privacy_policy" class="transition-colors hover:text-parchment">
+            <a href="/privacy_policy" class={footer_link_class()}>
               {gettext("Privacy")}
             </a>
-            <a href="/terms" class="transition-colors hover:text-parchment">
+            <a href="/terms" class={footer_link_class()}>
               {gettext("Terms")}
             </a>
-            <a href="/cookies" class="transition-colors hover:text-parchment">
+            <a href="/cookies" class={footer_link_class()}>
               {gettext("Cookies")}
             </a>
-            <a href="/legal" class="transition-colors hover:text-parchment">
+            <a href="/legal" class={footer_link_class()}>
               {gettext("Legal Notice")}
             </a>
             <a
               href={MehungryWeb.AppLinks.android_url("landing_footer")}
               target="_blank"
               rel="noopener"
-              class="transition-colors hover:text-parchment"
+              class={footer_link_class()}
             >
               {gettext("Android app")}
             </a>
-            <a href={"/#{@current_language}/feedback"} class="transition-colors hover:text-parchment">
+            <a href={"/#{@current_language}/feedback"} class={footer_link_class()}>
               {gettext("Feedback")}
             </a>
           </nav>

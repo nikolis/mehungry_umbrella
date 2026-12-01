@@ -33,6 +33,13 @@ Hooks.LandingScroll = {
   mounted() {
     const root = this.el
     this.reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    // What is already on screen stays put: mark it revealed before the reveal
+    // styles switch on, so nothing blinks out and fades back in.
+    const reveals = Array.from(root.querySelectorAll("[data-reveal]"))
+    reveals.forEach((el) => {
+      const r = el.getBoundingClientRect()
+      if (r.top < window.innerHeight && r.bottom > 0) el.classList.add("is-in")
+    })
     root.classList.add("lp-enhanced")
     if (this.reduced) root.classList.add("lp-reduced")
 
@@ -44,7 +51,23 @@ Hooks.LandingScroll = {
         }
       })
     }, { rootMargin: "0px 0px -10% 0px", threshold: 0.12 })
-    root.querySelectorAll("[data-reveal]").forEach((el) => this.io.observe(el))
+    reveals.filter((el) => !el.classList.contains("is-in")).forEach((el) => this.io.observe(el))
+
+    // Pinned slider: when keyboard focus enters a slide that is not the one on
+    // screen, scroll to that slide's step so the focused control is visible.
+    this.onFocusIn = (event) => {
+      const slide = event.target.closest(".lp-slide")
+      const track = slide && slide.closest("[data-track='pin']")
+      if (!track || slide.classList.contains("is-active")) return
+      if (getComputedStyle(slide).position !== "absolute") return
+      const count = parseInt(track.dataset.steps || "0", 10)
+      const step = parseInt(slide.dataset.step, 10)
+      if (!count || Number.isNaN(step)) return
+      const r = track.getBoundingClientRect()
+      const span = Math.max(1, r.height - window.innerHeight)
+      window.scrollTo({ top: r.top + window.scrollY + ((step + 0.5) / count) * span, behavior: "auto" })
+    }
+    root.addEventListener("focusin", this.onFocusIn)
 
     this.tracks = Array.from(root.querySelectorAll("[data-track]")).map((el) => ({
       el,
@@ -96,6 +119,7 @@ Hooks.LandingScroll = {
   destroyed() {
     window.removeEventListener("scroll", this.onScroll)
     window.removeEventListener("resize", this.onScroll)
+    this.el.removeEventListener("focusin", this.onFocusIn)
     if (this.frame) cancelAnimationFrame(this.frame)
     if (this.io) this.io.disconnect()
   }
