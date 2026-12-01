@@ -91,6 +91,7 @@ create/edit form.
   user that aren't tracked as `AiBotRecipe`s — `import_one` (into the active
   month's config for a matching meal/date slot) or `dismiss_one`.
 - Inline `approve` / `reject` from the row; "Review" link opens `RecipeReview`.
+- **Visibility follows review.** The generation workers save each recipe **public**, with a feed post, before review. `Bot.reject_recipe/1` therefore also sets the recipe `private: true`, which removes it from browse, search, the feed and the sitemap. `Bot.approve_recipe/1` sets it public again, so undoing a rejection re-publishes. Before 2026-11-30 a reject only changed the status: rejected bot recipes 85, 118 and 193 stayed indexed, and they were made private by hand.
 
 ### Recipe Review (`AiBotLive.RecipeReview`)
 

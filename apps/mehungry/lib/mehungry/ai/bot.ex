@@ -189,6 +189,7 @@ defmodule Mehungry.AI.Bot do
            bot_recipe
            |> AiBotRecipe.changeset(%{status: "approved"})
            |> Repo.update() do
+      :ok = set_recipe_private(bot_recipe.recipe_id, false)
       recipe = Repo.get!(Mehungry.Food.Recipe, bot_recipe.recipe_id)
       ensure_posts_for_recipe(recipe)
       {:ok, updated}
@@ -209,10 +210,33 @@ defmodule Mehungry.AI.Bot do
     end)
   end
 
+  @doc """
+  Rejects a bot recipe **and takes it off the site**. Bot recipes are saved
+  public at generation (before review), so a status-only reject used to leave
+  rejected recipes browsable and in the sitemap. Making the recipe private
+  hides it from browse, search, the feed and the sitemap. The row is kept, so
+  the rejection stays auditable and an approval can still re-publish it.
+  """
   def reject_recipe(%AiBotRecipe{} = bot_recipe) do
-    bot_recipe
-    |> AiBotRecipe.changeset(%{status: "rejected"})
-    |> Repo.update()
+    Repo.transaction(fn ->
+      with {:ok, updated} <-
+             bot_recipe |> AiBotRecipe.changeset(%{status: "rejected"}) |> Repo.update(),
+           :ok <- set_recipe_private(bot_recipe.recipe_id, true) do
+        updated
+      else
+        {:error, reason} -> Repo.rollback(reason)
+      end
+    end)
+  end
+
+  defp set_recipe_private(nil, _private), do: :ok
+
+  defp set_recipe_private(recipe_id, private) do
+    from(r in Mehungry.Food.Recipe, where: r.id == ^recipe_id)
+    |> Repo.update_all(set: [private: private])
+
+    Mehungry.Food.Recipes.invalidate_recipe_cache(recipe_id)
+    :ok
   end
 
   def mark_published(%AiBotRecipe{} = bot_recipe) do

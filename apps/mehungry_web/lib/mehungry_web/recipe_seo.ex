@@ -32,7 +32,19 @@ defmodule MehungryWeb.RecipeSeo do
     })
     |> assign(:page_description, description(recipe))
     |> assign(:recipe_jsonld, jsonld(recipe, socket.assigns[:locale]))
+    |> assign(:noindex, without_ingredients?(recipe))
   end
+
+  @doc """
+  True when a recipe's ingredients are loaded and there are none. Such a page
+  has no ingredient list (and no `recipeIngredient`, which Google requires for
+  Recipe rich results), so it is `noindex` and left out of the sitemap. This
+  happened to AI-bot recipes saved without ingredients in Aug 2026. Always
+  assigned (true or false) so a recipe patched in after a noindex search view
+  doesn't inherit that flag.
+  """
+  def without_ingredients?(%{recipe_ingredients: ris}) when is_list(ris), do: ris == []
+  def without_ingredients?(_), do: false
 
   @doc """
   A meta-description string for a recipe: its own description (or title) plus

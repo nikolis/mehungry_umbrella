@@ -16,6 +16,9 @@ defmodule MehungryWeb.SitemapController do
       Repo.all(
         from(r in Recipe,
           where: is_nil(r.private) or r.private == false,
+          # A recipe with no ingredients renders noindex (RecipeSeo) — keep
+          # the sitemap in agreement with the page.
+          where: r.id not in subquery(Mehungry.Food.Recipes.recipe_ids_without_ingredients_query()),
           select: %{id: r.id, updated_at: r.updated_at},
           order_by: [desc: r.updated_at]
         )

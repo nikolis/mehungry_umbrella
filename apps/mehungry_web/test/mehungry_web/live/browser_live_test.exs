@@ -5,6 +5,7 @@ defmodule MehungryWeb.BrowserLiveTest do
 
   import Mehungry.{FoodFixtures, AccountsFixtures}
   import Phoenix.LiveViewTest
+  import Ecto.Query
   alias Mehungry.{Accounts, Food, Users}
 
   defp complete_onboarding(user) do
@@ -478,6 +479,26 @@ defmodule MehungryWeb.BrowserLiveTest do
   # `@conn.assigns` on that render, so this is the regression guard for it.
   # ──────────────────────────────────────────────────────────────────────────
   describe "recipe detail SEO" do
+    test "a recipe with no ingredients is noindex and left out of the sitemap", %{conn: conn} do
+      user = user_fixture()
+      empty = recipe_fixture(user)
+      kept = recipe_fixture(user)
+
+      Mehungry.Repo.delete_all(
+        from(ri in Mehungry.Food.RecipeIngredient, where: ri.recipe_id == ^empty.id)
+      )
+
+      Mehungry.Food.invalidate_recipe_cache(empty.id)
+
+      html = conn |> get(~p"/browse/#{empty.id}") |> html_response(200)
+      assert html =~ ~s(<meta name="robots" content="noindex)
+      refute html =~ ~s("recipeIngredient")
+
+      sitemap = build_conn() |> get("/sitemap.xml") |> response(200)
+      refute sitemap =~ "/en/browse/#{empty.id}<"
+      assert sitemap =~ "/en/browse/#{kept.id}<"
+    end
+
     test "/browse/:id emits Recipe JSON-LD + meta for anonymous crawlers", %{conn: conn} do
       user = user_fixture()
       recipe = recipe_fixture(user)

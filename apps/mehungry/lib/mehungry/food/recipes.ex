@@ -185,6 +185,16 @@ defmodule Mehungry.Food.Recipes do
   end
 
   @doc """
+  Drops a recipe from the per-node `:recipes_cache`, for writes that bypass
+  `update_recipe` (e.g. a bulk `private` flip). Other cluster nodes keep their
+  copy until it is evicted or the node restarts, since Cachex is per node.
+  """
+  def invalidate_recipe_cache(recipe_id) do
+    Cachex.del(:recipes_cache, {@cache_key_ns, recipe_id})
+    :ok
+  end
+
+  @doc """
   Ecto query selecting the ids of recipes that have zero linked ingredients
   (no `RecipeIngredient` rows). Shared by the count/list/delete helpers below so
   they all agree on what "empty" means.
