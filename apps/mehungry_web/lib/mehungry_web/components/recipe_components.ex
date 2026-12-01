@@ -675,10 +675,10 @@ defmodule MehungryWeb.RecipeComponents do
     <div :if={@claims != []} class="flex flex-wrap gap-x-3 gap-y-1 mb-2.5">
       <span
         :for={badge <- @claims}
-        class="inline-flex items-center gap-1 font-mono text-[0.62rem] font-semibold uppercase tracking-wide text-basil whitespace-nowrap"
+        class="inline-flex items-center gap-1 font-mono text-[0.72rem] font-semibold uppercase tracking-wide text-basil"
         title={gettext("Claims follow EU Reg. 1169/2011 & 1924/2006, per serving.")}
       >
-        <span aria-hidden="true" class="text-[0.72rem] leading-none">✓</span>
+        <span aria-hidden="true" class="text-[0.8rem] leading-none">✓</span>
         <span>{MehungryWeb.NutrientLabels.claim_label(badge["nutrient"])}</span>
         <span :if={badge["percent_nrv"]} class="text-basil-soft font-bold">
           {badge["percent_nrv"]}%
@@ -733,7 +733,8 @@ defmodule MehungryWeb.RecipeComponents do
             <img
               src={MehungryWeb.ImageUrls.resized(@recipe.image_url, 640)}
               srcset={MehungryWeb.ImageUrls.srcset(@recipe.image_url, [400, 640, 960])}
-              sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+              sizes="(min-width: 1280px) 25vw, (min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw"
+              loading="lazy"
               decoding="async"
               alt={@recipe.title}
               class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
@@ -759,7 +760,7 @@ defmodule MehungryWeb.RecipeComponents do
         <!-- Body -->
         <div class="p-4">
           <!-- Eyebrow: cuisine · difficulty -->
-          <p class="font-mono text-[0.64rem] tracking-[0.14em] uppercase text-basil flex items-center gap-2 mb-2 flex-wrap">
+          <p class="font-mono text-[0.7rem] tracking-[0.14em] uppercase text-basil flex items-center gap-2 mb-2 flex-wrap">
             <span :if={@recipe.cousine not in [nil, ""]}>{@recipe.cousine}</span>
             <span
               :if={@recipe.cousine not in [nil, ""]}
@@ -770,9 +771,9 @@ defmodule MehungryWeb.RecipeComponents do
             </span>
           </p>
 
-          <h3 class="recipe_title font-display font-medium text-lg leading-tight text-parchment group-hover:text-paprika-soft transition-colors line-clamp-2 mb-1.5">
+          <h2 class="recipe_title font-display font-medium text-lg leading-tight text-parchment group-hover:text-paprika-soft transition-colors line-clamp-2 mb-1.5">
             {@recipe.title}
-          </h3>
+          </h2>
 
           <p
             :if={@recipe.description not in [nil, ""]}
@@ -783,13 +784,21 @@ defmodule MehungryWeb.RecipeComponents do
           <!-- Nutrient-claim badges lead the nutrition block (basil = nutrition truth). -->
           <.nutrient_claim_badges claims={@claims} />
           <!-- Compact per-serving macro line — quiet nutrition backup under the badges. -->
+          <%!-- Two fixed rows (energy + "per serving", then the three macros) so the
+                unit label never strands on a line of its own. --%>
           <div
             :if={@servings_known? and @macros.calories > 0}
-            class="flex items-baseline flex-wrap gap-x-2.5 gap-y-0.5 text-sm [font-variant-numeric:tabular-nums]"
+            class="text-sm [font-variant-numeric:tabular-nums]"
           >
-            <span class="text-parchment font-semibold">
-              {round(@macros.calories)}<span class="text-parchment-dim text-xs font-normal"> kcal</span>
-            </span>
+            <p class="flex items-baseline gap-2">
+              <span class="text-parchment font-semibold">
+                {round(@macros.calories)}<span class="text-parchment-dim text-xs font-normal"> kcal</span>
+              </span>
+              <span class="font-mono text-[0.65rem] tracking-[0.09em] uppercase text-parchment-dim">
+                {gettext("per serving")}
+              </span>
+            </p>
+            <p class="flex items-baseline flex-wrap gap-x-2.5 gap-y-0.5 mt-0.5">
             <span class="text-parchment-dim">
               <b class="text-parchment font-semibold">{round(@macros.protein_g)}</b>g {gettext(
                 "protein"
@@ -801,9 +810,7 @@ defmodule MehungryWeb.RecipeComponents do
             <span class="text-parchment-dim">
               <b class="text-parchment font-semibold">{round(@macros.fat_g)}</b>g {gettext("fat")}
             </span>
-            <span class="font-mono text-[0.56rem] tracking-[0.09em] uppercase text-parchment-dim">
-              {gettext("per serving")}
-            </span>
+            </p>
           </div>
         </div>
       </.link>
@@ -819,7 +826,7 @@ defmodule MehungryWeb.RecipeComponents do
             if @saved?, do: gettext("Saved to my recipes"), else: gettext("Save to my recipes")
           }
           class={[
-            "absolute top-3 right-3 z-10 w-9 h-9 rounded-full flex items-center justify-center bg-ink/55 backdrop-blur hover:bg-ink/80 transition-colors",
+            "absolute top-2 right-2 z-10 w-11 h-11 rounded-full flex items-center justify-center bg-ink/55 backdrop-blur hover:bg-ink/80 transition-colors",
             (@saved? && "text-paprika") || "text-parchment hover:text-paprika-soft"
           ]}
         >

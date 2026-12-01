@@ -159,6 +159,20 @@ Escape or an outside tap (handled in `LandingScroll`).
 links via `footer_link_class/0`, the EN/ΕΛ switch via a 44px anchor around the small
 pill, and inline text links via `inline-flex min-h-[44px] items-center`.
 
+**Browse page and the shared recipe card (2026-12-01).** The same floors apply there:
+
+- **Type floor:** mono eyebrows and nutrient-claim badges are at least `0.7rem` (about 11px);
+  they were 9.9px. Nothing a reader needs is set smaller than `0.65rem`.
+- **Tap targets:** the card's save button is 44px, the nutrient-lens chips are about 36px tall,
+  and the mobile feedback bubble is a 44px icon button (it used to be a labelled pill that
+  covered card text).
+- **Chip rails:** a sideways-scrolling rail takes `.rail-scroll` (`assets/css/app.css`), which
+  draws no scrollbar, plus a narrow right-edge fade as the overflow hint.
+- **Mode switch below `sm`:** the three browse modes are an equal three-column grid so long
+  Greek labels wrap inside their own third.
+- **Card nutrition block:** two fixed rows — energy with "per serving", then the three macros.
+- **Headings:** card titles are `h2` (the page title is the only `h1`).
+
 The cookie-consent banner (`LayoutView.cookie_consent_banner/1`)
 is on the ink/parchment tokens with a filled parchment **Accept** and an outlined
 **Decline** of equal size.

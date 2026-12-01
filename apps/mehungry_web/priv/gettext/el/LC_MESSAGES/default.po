@@ -10968,8 +10968,8 @@ msgstr "Δες όλα τα προγράμματα γευμάτων"
 
 #: lib/mehungry_web/live/search_live/index.html.heex
 #, elixir-autogen, elixir-format
-msgid "e.g. crispy broccoli steaks…"
-msgstr "π.χ. τραγανό μπρόκολο στον φούρνο…"
+msgid "e.g. crispy broccoli…"
+msgstr "π.χ. τραγανό μπρόκολο…"
 
 #: lib/mehungry_web/live/search_live/index.html.heex
 #, elixir-autogen, elixir-format
@@ -11112,3 +11112,8 @@ msgstr "βιταμίνη K"
 msgctxt "claim"
 msgid "Zinc"
 msgstr "ψευδάργυρο"
+
+#: lib/mehungry_web/live/recipe_browser_live/index.html.heex
+#, elixir-autogen, elixir-format
+msgid "What to browse"
+msgstr "Τι θα περιηγηθείς"

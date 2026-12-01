@@ -48,7 +48,7 @@ defmodule MehungryWeb.RecipeBrowserFeatureTest do
 
       sleep(session)
 
-      assert current_path(session) == "/browse/" <> Integer.to_string(recipe.id)
+      assert current_path(session) == "/en/browse/" <> Integer.to_string(recipe.id)
 
       send_keys(session, [:escape])
       sleep(session)
@@ -77,7 +77,7 @@ defmodule MehungryWeb.RecipeBrowserFeatureTest do
 
       sleep(session)
 
-      assert current_path(session) == "/browse/" <> Integer.to_string(recipe.id)
+      assert current_path(session) == "/en/browse/" <> Integer.to_string(recipe.id)
 
       send_keys(session, [:escape])
       sleep(session)

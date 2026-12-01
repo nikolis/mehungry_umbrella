@@ -10188,7 +10188,7 @@ msgstr ""
 
 #: lib/mehungry_web/live/search_live/index.html.heex
 #, elixir-autogen, elixir-format
-msgid "e.g. crispy broccoli steaks…"
+msgid "e.g. crispy broccoli…"
 msgstr ""
 
 #: lib/mehungry_web/live/search_live/index.html.heex
@@ -10331,4 +10331,9 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgctxt "claim"
 msgid "Zinc"
+msgstr ""
+
+#: lib/mehungry_web/live/recipe_browser_live/index.html.heex
+#, elixir-autogen, elixir-format
+msgid "What to browse"
 msgstr ""

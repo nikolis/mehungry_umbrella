@@ -182,9 +182,11 @@ defmodule MehungryWeb.LayoutView do
     <.mobile_menu current_user={@current_user} current_language={@current_language} />
     <a
       href="/feedback"
-      class="md:hidden fixed bottom-20 right-4 z-50 flex items-center gap-2 px-3 py-2 rounded-full bg-slate-700 text-slate-200 text-xs font-medium shadow-lg hover:bg-slate-600 transition-colors"
+      aria-label={gettext("Feedback")}
+      title={gettext("Feedback")}
+      class="md:hidden fixed bottom-20 right-3 z-50 flex items-center justify-center w-11 h-11 rounded-full bg-slate-700 text-slate-200 shadow-lg hover:bg-slate-600 transition-colors"
     >
-      <.icon name="hero-chat-bubble-left-ellipsis" class="h-4 w-4" /> {gettext("Feedback")}
+      <.icon name="hero-chat-bubble-left-ellipsis" class="h-5 w-5" />
     </a>
     """
   end
@@ -504,13 +506,13 @@ defmodule MehungryWeb.LayoutView do
         <div class="flex items-center justify-center gap-1 bg-ink-panel2 rounded-full p-0.5">
           <a
             href="/users/language/en"
-            class={"flex-1 text-center px-2 py-1 rounded-full text-xs font-semibold transition-colors #{if @current_language == "en", do: "bg-paprika text-ink", else: "text-parchment-dim hover:text-parchment"}"}
+            class={"flex-1 text-center px-2 py-2 rounded-full text-xs font-semibold transition-colors #{if @current_language == "en", do: "bg-paprika text-ink", else: "text-parchment-dim hover:text-parchment"}"}
           >
             EN
           </a>
           <a
             href="/users/language/el"
-            class={"flex-1 text-center px-2 py-1 rounded-full text-xs font-semibold transition-colors #{if @current_language == "el", do: "bg-paprika text-ink", else: "text-parchment-dim hover:text-parchment"}"}
+            class={"flex-1 text-center px-2 py-2 rounded-full text-xs font-semibold transition-colors #{if @current_language == "el", do: "bg-paprika text-ink", else: "text-parchment-dim hover:text-parchment"}"}
           >
             ΕΛ
           </a>

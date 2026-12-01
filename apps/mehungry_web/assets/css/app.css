@@ -91,6 +91,14 @@
   width: 10px;
   height: 10px;
 }
+/* Horizontal chip rails scroll by touch/trackpad with no scrollbar drawn; pair
+   with an edge fade so the overflow is still signalled. */
+.rail-scroll {
+  scrollbar-width: none;
+}
+.rail-scroll::-webkit-scrollbar {
+  display: none;
+}
 *::-webkit-scrollbar-track {
   background: transparent;
 }

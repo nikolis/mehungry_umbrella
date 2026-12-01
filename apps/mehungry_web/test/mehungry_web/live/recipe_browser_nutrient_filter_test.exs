@@ -54,7 +54,7 @@ defmodule MehungryWeb.RecipeBrowserNutrientFilterTest do
       {:ok, view, html} = live(conn, ~p"/el/browse")
 
       assert page_title(view) =~ "Περιήγηση Συνταγών"
-      assert html =~ "π.χ. τραγανό μπρόκολο"
+      assert html =~ "π.χ. τραγανό μπρόκολο…"
       # Accusative after "σε" — not the nominative display name "Σίδηρος".
       assert html =~ "Υψηλή σε σίδηρο"
       refute html =~ "Υψηλή σε Σίδηρος"

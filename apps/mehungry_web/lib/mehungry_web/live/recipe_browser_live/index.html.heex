@@ -3,13 +3,13 @@
     <!-- Header -->
     <div class="mb-2 flex items-start justify-between gap-3">
       <div class="min-w-0">
-        <p class="font-mono text-[0.62rem] tracking-[0.14em] uppercase text-basil mb-1">
+        <p class="font-mono text-[0.7rem] tracking-[0.14em] uppercase text-basil mb-1">
           {gettext("Discover")}
         </p>
         <h1 class="text-3xl font-display font-medium text-parchment">
           {gettext("Recipes worth saving")}
         </h1>
-        <p class="text-parchment-dim text-sm mt-1 max-w-xl">
+        <p class="hidden sm:block text-parchment-dim text-sm mt-1 max-w-xl">
           {gettext("Browse the community kitchen — filtered by the nutrition that matters to you.")}
         </p>
 
@@ -59,13 +59,20 @@
     </div>
 
     <!-- Recipes ↔ Blueprints switch -->
-    <div class="inline-flex items-center gap-1 p-1 rounded-full bg-ink-panel border border-ink-panel2 mt-3 mb-1">
+    <%!-- Below `sm` the three modes share the width equally (long Greek labels wrap
+          inside their own third instead of pushing the pill off balance). --%>
+    <div
+      role="group"
+      aria-label={gettext("What to browse")}
+      class="grid grid-cols-3 sm:inline-flex items-stretch sm:items-center gap-1 p-1 rounded-3xl sm:rounded-full bg-ink-panel border border-ink-panel2 mt-3 mb-1"
+    >
       <button
         type="button"
         phx-click="set_browse_mode"
         phx-value-mode="recipes"
+        aria-pressed={to_string(@browse_mode == :recipes)}
         class={[
-          "px-4 py-1.5 rounded-full text-sm font-semibold transition",
+          "px-2 sm:px-4 py-2 sm:py-1.5 rounded-[1.1rem] sm:rounded-full text-xs sm:text-sm leading-tight font-semibold transition",
           if(@browse_mode == :recipes,
             do: "bg-paprika text-ink",
             else: "text-parchment-dim hover:text-parchment"
@@ -78,8 +85,9 @@
         type="button"
         phx-click="set_browse_mode"
         phx-value-mode="blueprints"
+        aria-pressed={to_string(@browse_mode == :blueprints)}
         class={[
-          "px-4 py-1.5 rounded-full text-sm font-semibold transition",
+          "px-2 sm:px-4 py-2 sm:py-1.5 rounded-[1.1rem] sm:rounded-full text-xs sm:text-sm leading-tight font-semibold transition",
           if(@browse_mode == :blueprints,
             do: "bg-paprika text-ink",
             else: "text-parchment-dim hover:text-parchment"
@@ -92,8 +100,9 @@
         type="button"
         phx-click="set_browse_mode"
         phx-value-mode="meal_plans"
+        aria-pressed={to_string(@browse_mode == :meal_plans)}
         class={[
-          "px-4 py-1.5 rounded-full text-sm font-semibold transition",
+          "px-2 sm:px-4 py-2 sm:py-1.5 rounded-[1.1rem] sm:rounded-full text-xs sm:text-sm leading-tight font-semibold transition",
           if(@browse_mode == :meal_plans,
             do: "bg-paprika text-ink",
             else: "text-parchment-dim hover:text-parchment"
@@ -105,51 +114,10 @@
     </div>
 
     <!-- Search Bar -->
-    <div :if={@browse_mode == :recipes} class="">
-      <!-- Sort Options -->
-      <!-- Sort Options
-      <div class="flex gap-2 mt-4">
-        <button
-          phx-click="sort_by"
-          phx-value-sort="recent"
-          class={[
-            "px-4 py-1.5 rounded-full text-sm font-medium transition",
-            (@sort_by == "recent" && "bg-primary-500 text-white") ||
-              (@sort_by != "recent" && "bg-slate-800 text-slate-400 hover:bg-slate-700")
-          ]}
-        >
-          Most Recent
-        </button>
-        <button
-          phx-click="sort_by"
-          phx-value-sort="popular"
-          class={[
-            "px-4 py-1.5 rounded-full text-sm font-medium transition",
-            (@sort_by == "popular" && "bg-primary-500 text-white") ||
-              (@sort_by != "popular" && "bg-slate-800 text-slate-400 hover:bg-slate-700")
-          ]}
-        >
-          Most Saved
-        </button>
-        <button
-          phx-click="sort_by"
-          phx-value-sort="easy"
-          class={[
-            "px-4 py-1.5 rounded-full text-sm font-medium transition",
-            (@sort_by == "easy" && "bg-primary-500 text-white") ||
-              (@sort_by != "easy" && "bg-slate-800 text-slate-400 hover:bg-slate-700")
-          ]}
-        >
-          Easiest
-        </button>
-      </div>
-    -->
-    </div>
     <div :if={@browse_mode == :recipes} class="search_comp_cont">
       <.live_component
         module={MehungryWeb.SearchLive.Index}
         id={5}
-        ,
         class="search_comp"
         query_string={@query_string}
       />
@@ -160,19 +128,20 @@
          read as the same object. -->
     <div
       :if={@browse_mode == :recipes}
-      class="mt-4 rounded-2xl border border-basil/20 bg-ink-panel p-4"
+      class="mt-3 sm:mt-4 rounded-2xl border border-basil/20 bg-ink-panel p-3 sm:p-4"
     >
-      <p class="font-mono text-[0.62rem] tracking-[0.14em] uppercase text-basil">
+      <p class="font-mono text-[0.7rem] tracking-[0.14em] uppercase text-basil">
         {gettext("Nutrition lens")}
       </p>
       <p class="text-parchment-dim text-xs mt-1 mb-3">
         {gettext("Show recipes proven high in a nutrient — per serving, EU-regulated.")}
       </p>
-      <%!-- Right-edge fade mask makes the scrolling rail read as a designed
-            instrument, not an overflow accident. --%>
-      <div style="-webkit-mask-image:linear-gradient(to right,#000 88%,transparent 100%);mask-image:linear-gradient(to right,#000 88%,transparent 100%);">
+      <%!-- The rail scrolls sideways without a scrollbar (`.rail-scroll`); a narrow
+            right-edge fade is the only hint that more chips follow. --%>
+      <div style="-webkit-mask-image:linear-gradient(to right,#000 94%,transparent 100%);mask-image:linear-gradient(to right,#000 94%,transparent 100%);">
         <div
-          class="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1"
+          class="rail-scroll flex gap-2 overflow-x-auto -mx-1 px-1 pr-6"
+          role="group"
           aria-label={gettext("Filter recipes by nutrient")}
         >
           <.link
@@ -183,7 +152,7 @@
                 else: ~p"/#{@locale}/search/nutrient/#{Mehungry.Food.claim_slug(label)}"
             }
             class={[
-              "whitespace-nowrap inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-mono tracking-wide border transition-colors",
+              "whitespace-nowrap inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-mono tracking-wide border transition-colors",
               if(@active_nutrient == label,
                 do: "bg-basil text-ink border-basil font-semibold",
                 else: "bg-basil/10 text-basil-soft border-basil/30 hover:bg-basil/20"
@@ -295,7 +264,7 @@
          a `phx-update="stream"` container only receives its items once, so
          removing it from the DOM (via :if) and re-adding it leaves it empty.
          We hide it with CSS instead when Blueprints is active. -->
-    <div class={[@browse_mode != :recipes && "hidden"]}>
+    <div class={["mt-6", @browse_mode != :recipes && "hidden"]}>
       <%!-- When the Nutrition Lens is engaged the results region gets a quiet basil
             left-hairline — the one place the "lens is on" signal becomes spatial. --%>
       <div
@@ -336,9 +305,9 @@
             />
           </svg>
         </div>
-        <h3 class="font-display text-xl text-parchment">
+        <h2 class="font-display text-xl text-parchment">
           {gettext("Nothing matches that yet.")}
-        </h3>
+        </h2>
         <p class="text-parchment-dim text-sm max-w-sm">
           {gettext("Try a different search, or clear the nutrition lens to see everything.")}
         </p>

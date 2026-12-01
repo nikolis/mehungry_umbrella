@@ -25,9 +25,9 @@
         </svg>
         {text_input(f, :query_string,
           class:
-            "w-full pl-10 pr-4 py-3 bg-ink-panel border border-ink-panel2 rounded-xl text-parchment placeholder-parchment-dim focus:outline-none focus:border-paprika focus:ring-1 focus:ring-paprika transition",
+            "w-full pl-10 pr-12 md:pr-4 py-3 bg-ink-panel border border-ink-panel2 rounded-xl text-parchment placeholder-parchment-dim focus:outline-none focus:border-paprika focus:ring-1 focus:ring-paprika transition",
           id: "text-search-input#{@id}",
-          placeholder: gettext("e.g. crispy broccoli steaks…"),
+          placeholder: gettext("e.g. crispy broccoli…"),
           "aria-label": gettext("Search recipes"),
           value: @query_string || ""
         )}
