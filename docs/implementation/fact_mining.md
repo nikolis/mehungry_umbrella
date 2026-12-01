@@ -236,13 +236,24 @@ design capping (`_design.py`), which only takes effect on a re-mine.
 | Column on `species_mined_facts` | Meaning | Effect |
 |---|---|---|
 | `diet_relevant` | About the food as people eat it (nutrients/compounds, processing, human health effects incl. well-grounded lab/animal findings, bioavailability, allergy, food safety of the edible part)? | `false` → excluded from `curated_facts_for_species/2` + `top_facts_for_species/2` (web page **and** `/api/v1/species`); still findable via search |
-| `design_supported` | Does the paper's study design honestly describe this claim? | `false` → `display_study_design/1` returns nil → no design chip (web + API), and the fact is bucketed as "unclassified" not "RCT/cohort" |
+| `design_supported` | Does the paper's study design honestly describe this claim? | `false` → `display_study_design/1` returns nil → no design chip (web + API), and the fact is bucketed as "unclassified" not "RCT/cohort". A **human-study design needs `true`** to be shown — see below |
 | `relevance_classified_at` | Attempted | Stamped on every attempted fact, so a run always ends |
 
 - **Eligible** = `verified` and not miner-`hide` (the only facts the curated set can show).
-- **NULL = unclassified = shown as before**, so a page is never emptier than before the pass.
+- **NULL = unclassified = still listed**, so a page is never emptier than before the pass.
+- **Human-study chips fail closed (2026-12-01).** A design that claims a study of people
+  (`ResearchType.human_study?/1`: RCT, cohort, case-control, cross-sectional) is displayed
+  **only when `design_supported == true`**. An unclassified fact (NULL) shows no such chip
+  and is ranked as "unclassified" evidence. Before this, NULL kept the chip, so every fact
+  the pass had not reached carried its paper's design: a mouse-model sentence on the Celery
+  page read "Corroborated · RCT" and seed-enzyme measurements across chickpea genotypes read
+  "Cohort study". Other designs (mechanistic, systematic review…) are still shown unless
+  the pass rejected them.
 - **Triggers:** the admin **"Classify N unclassified"** card on `/professional/compound-pipeline`
-  (tracked `fact_relevance_runs` row, live progress, Oban-UI-connected pattern), and
+  (tracked `fact_relevance_runs` row, live progress, Oban-UI-connected pattern), its
+  **"Re-check study labels"** button (`Relevance.reset_design_verdicts/0` makes the
+  already-classified human-study facts pending again, then starts the same run — for use
+  after the classifier prompt changes; old verdicts stay until overwritten), and
   automatically after every `mine_species/2` (the wipe-insert leaves new facts unclassified →
   `Relevance.enqueue_for_species/1`, an untracked species-scoped job).
 - **Worker:** `ObanWorkers.FactRelevanceWorker` on `:ai_agents`, self-re-enqueueing 40-fact

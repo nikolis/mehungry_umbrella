@@ -61,6 +61,7 @@ defmodule MehungryWeb.ProfessionalLive.FactMiningPipelineTest do
     assert render_async(view) =~ "Mining started"
 
     batch_id = Runs.latest_batch_id()
+
     assert [%{foundemental_species_id: sid, query: "just the vitamin C facts"}] =
              Runs.list_batch_rows(batch_id)
 
@@ -136,7 +137,10 @@ defmodule MehungryWeb.ProfessionalLive.FactMiningPipelineTest do
   end
 
   describe "research relevance card" do
-    test "shows coverage and starts a run over unclassified facts", %{conn: conn, species: species} do
+    test "shows coverage and starts a run over unclassified facts", %{
+      conn: conn,
+      species: species
+    } do
       %Mehungry.FactMining.SpeciesMinedFact{}
       |> Mehungry.FactMining.SpeciesMinedFact.changeset(%{
         foundemental_species_id: species.id,
@@ -154,6 +158,33 @@ defmodule MehungryWeb.ProfessionalLive.FactMiningPipelineTest do
       html = view |> element("#fact-relevance button", "Classify") |> render_click()
       assert html =~ "0 / 1 facts"
       assert Mehungry.FactMining.Relevance.running?(Mehungry.FactMining.Relevance.latest_run())
+    end
+
+    test "re-check study labels re-queues classified human-study facts", %{
+      conn: conn,
+      species: species
+    } do
+      %Mehungry.FactMining.SpeciesMinedFact{}
+      |> Mehungry.FactMining.SpeciesMinedFact.changeset(%{
+        foundemental_species_id: species.id,
+        fact_id: "rct1",
+        text: "The murine model reflected the reactivity of patients.",
+        label: "verified",
+        certainty: "high",
+        study_design: "rct"
+      })
+      |> Ecto.Changeset.change(
+        design_supported: true,
+        relevance_classified_at: DateTime.utc_now() |> DateTime.truncate(:second)
+      )
+      |> Mehungry.Repo.insert!()
+
+      {:ok, view, html} = live(conn, ~p"/professional/compound-pipeline")
+      assert html =~ "Classify 0 unclassified"
+
+      html = view |> element("#recheck-study-labels") |> render_click()
+      assert html =~ "0 / 1 facts"
+      assert Mehungry.FactMining.Relevance.pending_count() == 1
     end
   end
 end

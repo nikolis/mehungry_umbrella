@@ -450,9 +450,24 @@ defmodule Mehungry.FactMining do
   when the relevance pass judged that design misleading for this claim (e.g. a
   background sentence from an RCT's introduction, or plant work tagged "cohort").
   The web page and `/api/v1/species` both read this, so they can't drift.
+
+  A design that claims a study of people (`ResearchType.human_study?/1`: RCT,
+  cohort, case-control, cross-sectional) is shown **only once the pass has
+  confirmed it** (`design_supported == true`). The miner stamps every fact with
+  its paper's design, so an unjudged "rct" may be a mouse sub-experiment or a
+  plant measurement; no chip is the honest default until it has been checked.
+  Other designs are shown unless the pass rejected them.
   """
   def display_study_design(%{design_supported: false}), do: nil
-  def display_study_design(%{study_design: design}), do: design
+
+  def display_study_design(%{study_design: design} = fact) do
+    cond do
+      not ResearchType.human_study?(design) -> design
+      Map.get(fact, :design_supported) == true -> design
+      true -> nil
+    end
+  end
+
   def display_study_design(_), do: nil
 
   # Postgres sorts booleans false < true, so `desc:` on a boolean expression puts

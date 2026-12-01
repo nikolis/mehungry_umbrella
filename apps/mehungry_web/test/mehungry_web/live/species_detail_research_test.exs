@@ -113,6 +113,31 @@ defmodule MehungryWeb.SpeciesDetailResearchTest do
     refute html =~ ~s(href="#recipes")
   end
 
+  test "an RCT / cohort chip shows only on facts whose design was confirmed", %{conn: conn} do
+    sp = species_fixture()
+
+    # The miner stamps the paper's design on every fact; unjudged, it may be a
+    # mouse or plant experiment from that paper, so it gets no chip.
+    insert_fact(sp, %{fact_id: "u", text: "Unjudged trial paper claim", study_design: "rct"})
+    insert_fact(sp, %{fact_id: "p", text: "Unjudged plant claim", study_design: "cohort"})
+
+    html = conn |> get(~p"/foods/#{String.downcase(sp.name)}") |> html_response(200)
+    assert html =~ "Unjudged trial paper claim"
+    assert html =~ "Unjudged plant claim"
+    refute html =~ "RCT"
+    refute html =~ "Cohort study"
+
+    sp2 = species_fixture()
+
+    sp2
+    |> insert_fact(%{fact_id: "c", text: "Confirmed trial finding", study_design: "rct"})
+    |> Ecto.Changeset.change(design_supported: true)
+    |> Repo.update!()
+
+    html2 = conn |> get(~p"/foods/#{String.downcase(sp2.name)}") |> html_response(200)
+    assert html2 =~ "RCT"
+  end
+
   test "an all-mechanistic species shows the preclinical note instead of an empty section",
        %{conn: conn} do
     sp = species_fixture()

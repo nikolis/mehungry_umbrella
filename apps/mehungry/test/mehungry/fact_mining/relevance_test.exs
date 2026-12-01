@@ -118,8 +118,41 @@ defmodule Mehungry.FactMining.RelevanceTest do
       fact(species, "x")
       assert [%{fact_id: "x"}] = FactMining.curated_facts_for_species(species.id).relevant
 
-      assert FactMining.display_study_design(%{study_design: "cohort", design_supported: nil}) ==
-               "cohort"
+    end
+
+    test "a human-study design is displayed only once confirmed" do
+      show = &FactMining.display_study_design(%{study_design: &1, design_supported: &2})
+
+      # Unjudged: the paper's "rct"/"cohort" may be a mouse or plant experiment.
+      for design <- ~w(rct cohort case_control cross_sectional) do
+        assert show.(design, nil) == nil
+        assert show.(design, false) == nil
+        assert show.(design, true) == design
+      end
+
+      # Non-human designs don't over-claim; only an explicit rejection hides them.
+      assert show.("mechanistic_experiment", nil) == "mechanistic_experiment"
+      assert show.("systematic_review", nil) == "systematic_review"
+      assert show.("mechanistic_experiment", false) == nil
+      assert show.(nil, nil) == nil
+    end
+
+    test "reset_design_verdicts re-queues classified human-study facts only",
+         %{species: species} do
+      stub_verdicts()
+      trial = fact(species, "trial", %{study_design: "rct"})
+      lab = fact(species, "lab", %{study_design: "mechanistic_experiment"})
+
+      {:ok, _run} = Relevance.enqueue_classification()
+      Oban.drain_queue(queue: :ai_agents, with_recursion: true)
+      assert Relevance.pending_count() == 0
+
+      assert Relevance.reset_design_verdicts() == 1
+      assert Relevance.pending_ids() == [trial.id]
+
+      # The old verdict stays until the next run overwrites it.
+      assert Repo.get!(SpeciesMinedFact, trial.id).design_supported == true
+      assert Repo.get!(SpeciesMinedFact, lab.id).relevance_classified_at
     end
 
     test "a skipped fact is stamped, keeps NULL verdicts, and the run still ends",

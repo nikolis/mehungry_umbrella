@@ -74,8 +74,22 @@ defmodule Mehungry.AI.FactRelevanceClassifier do
        misleading when the claim is a background or introductory statement (e.g.
        "Kale is a good source of fiber" in an RCT's introduction), a chemical
        definition, or comes from plant, animal, laboratory or field work rather
-       than a study of people. "mechanistic_experiment" is fine for lab or animal
-       work. Use true when the design is missing or "unknown".
+       than a study of people. Judge the claim, not the paper: a trial paper can
+       also report an animal or cell experiment, and that sentence is not trial
+       evidence. With a human study design, these are all false:
+       - "The murine model reflected the reactivity of patients sensitized to
+         the allergen" (a mouse experiment inside a human trial paper);
+       - "The highest seed peroxidase activity among chickpea genotypes was
+         found in cultivar X" (enzyme or composition measurements on plant
+         material, cultivars or genotypes; a set of plants is not a cohort);
+       - "Celery seed extract contains 3-n-butylphthalide as its active
+         ingredient" (what the food or extract contains, stated as background);
+       - "IgE binding was investigated by ImmunoCAP analysis" (a methods
+         statement with no result in people).
+       True needs the claim itself to be a finding in people that this kind of
+       study produced, e.g. "Five of six patients reacted to cooked celery in the
+       double-blind challenge". "mechanistic_experiment" is fine for lab or
+       animal work. Use true when the design is missing or "unknown".
 
     Return ONLY a valid JSON object mapping each id (as a string) to
     {"relevant": true|false, "design_ok": true|false}. No markdown, no

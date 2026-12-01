@@ -79,6 +79,25 @@ defmodule Mehungry.Literature.ResearchType do
   def bucket(design) when is_binary(design), do: Map.get(@design_bucket, design, :unknown)
   def bucket(_), do: :unknown
 
+  # Buckets that claim a study of people. A paper-level design in one of these is
+  # the misleading kind when the specific claim came from animal, plant or lab work.
+  @human_study_buckets [:controlled_trial, :cohort, :case_control, :cross_sectional]
+
+  @human_study_designs for {design, bucket} <- @design_bucket,
+                           bucket in @human_study_buckets,
+                           do: design
+
+  @doc """
+  Whether a `study_design` claims a study of people (a trial, cohort,
+  case-control or cross-sectional design).
+  """
+  @spec human_study?(String.t() | nil) :: boolean()
+  def human_study?(design), do: bucket(design) in @human_study_buckets
+
+  @doc "Every `study_design` string for which `human_study?/1` is true."
+  @spec human_study_designs() :: [String.t()]
+  def human_study_designs, do: @human_study_designs
+
   @doc "Human label for a bucket key."
   @spec label(bucket_key()) :: String.t()
   def label(key), do: Map.get(@labels, key, "Unclassified")

@@ -113,8 +113,15 @@ defmodule MehungryWeb.Api.V1.FoodHealthTest do
                "unverified" => 1
              }
 
-      assert [%{"text" => "A human trial finding", "reason" => "Replicated in two trials."}] =
-               research["relevant"]
+      # The paper's "rct" design has not been confirmed for this claim by the
+      # relevance pass, so no study design is served for it.
+      assert [
+               %{
+                 "text" => "A human trial finding",
+                 "reason" => "Replicated in two trials.",
+                 "study_design" => nil
+               }
+             ] = research["relevant"]
 
       assert [%{"text" => "A bench chemistry finding", "reason" => nil}] = research["mechanistic"]
       assert research["mechanistic_count"] == 1

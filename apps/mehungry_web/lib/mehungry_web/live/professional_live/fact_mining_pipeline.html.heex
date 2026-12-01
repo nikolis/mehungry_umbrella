@@ -145,21 +145,35 @@
           Claude Haiku judges each corroborated fact: is it about this food as people eat it
           (nutrition, health, food safety) — off-topic ones (plant genetics, ecology, veterinary…)
           leave the food page's curated list — and does the paper's study design honestly fit
-          the claim (a misleading "RCT"/"Cohort study" chip is dropped). Newly mined species are
-          classified automatically; this button catches up everything unclassified.
+          the claim (a misleading "RCT"/"Cohort study" chip is dropped). A human-study chip
+          (RCT, cohort, case-control, cross-sectional) is shown only once confirmed here, so
+          unclassified facts carry none. Newly mined species are classified automatically;
+          "Classify" catches up everything unclassified, and "Re-check study labels" re-judges
+          the human-study facts already classified.
         </p>
       </div>
-      <button
-        type="button"
-        phx-click="classify_relevance"
-        disabled={
-          @relevance_coverage.pending == 0 or
-            Mehungry.FactMining.Relevance.running?(@relevance_run)
-        }
-        class="rounded-md bg-basil text-ink px-4 py-1.5 text-sm font-medium hover:bg-basil/90 disabled:opacity-40 disabled:cursor-not-allowed"
-      >
-        Classify {@relevance_coverage.pending} unclassified
-      </button>
+      <div class="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          id="recheck-study-labels"
+          phx-click="recheck_study_labels"
+          disabled={Mehungry.FactMining.Relevance.running?(@relevance_run)}
+          class="rounded-md bg-ink-panel2 text-parchment px-3 py-1.5 text-sm hover:bg-ink-panel2/70 disabled:opacity-40 disabled:cursor-not-allowed"
+        >
+          Re-check study labels
+        </button>
+        <button
+          type="button"
+          phx-click="classify_relevance"
+          disabled={
+            @relevance_coverage.pending == 0 or
+              Mehungry.FactMining.Relevance.running?(@relevance_run)
+          }
+          class="rounded-md bg-basil text-ink px-4 py-1.5 text-sm font-medium hover:bg-basil/90 disabled:opacity-40 disabled:cursor-not-allowed"
+        >
+          Classify {@relevance_coverage.pending} unclassified
+        </button>
+      </div>
     </div>
 
     <dl class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">

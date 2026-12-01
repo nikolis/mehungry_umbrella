@@ -127,6 +127,30 @@ defmodule MehungryWeb.ProfessionalLive.FactMiningPipeline do
     end
   end
 
+  # Re-judge the study label of every already-classified RCT/cohort/… fact (after
+  # a classifier prompt change): make them pending again, then start a normal run.
+  def handle_event("recheck_study_labels", _params, socket) do
+    if Relevance.running?(Relevance.latest_run()) do
+      {:noreply, put_flash(socket, :info, "A relevance run is already in progress.")}
+    else
+      Relevance.reset_design_verdicts()
+
+      case Relevance.enqueue_classification() do
+        {:ok, run} ->
+          {:noreply,
+           socket
+           |> assign(:relevance_run, run)
+           |> assign(:relevance_coverage, Relevance.coverage())}
+
+        {:error, :nothing_pending} ->
+          {:noreply, put_flash(socket, :info, "No human-study facts to re-check.")}
+
+        {:error, :already_running} ->
+          {:noreply, put_flash(socket, :info, "A relevance run is already in progress.")}
+      end
+    end
+  end
+
   def handle_event("cancel", _params, socket) do
     Runs.cancel_batch(socket.assigns.batch_id)
     {:noreply, reload_batch(socket, socket.assigns.batch_id)}

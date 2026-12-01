@@ -659,6 +659,9 @@ thousands of facts; the rest is reached through `…/research?q=`):
 - A fact's `study_design` is **`null`** when that pass judged the paper's design misleading
   for this specific claim (e.g. a background sentence from an RCT's introduction) — render
   no design chip then. Same value the web page shows (`FactMining.display_study_design/1`).
+  Since 2026-12-01 a human-study design (`rct`, `cohort`, `case_control`, `cross_sectional`)
+  is served **only after that pass confirmed it** for the claim; until then it is `null`
+  too. The response shape is unchanged.
 
 Each fact: distilled `text`, PMID (`https://pubmed.ncbi.nlm.nih.gov/<pmid>`), the
 verification `label` (`verified` / `contradicted` / `unverified_quality` /

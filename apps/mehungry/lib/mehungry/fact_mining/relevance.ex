@@ -13,13 +13,15 @@ defmodule Mehungry.FactMining.Relevance do
     * `diet_relevant` — false → excluded from the curated set
       (`FactMining.curated_facts_for_species/2`); still findable via search.
     * `design_supported` — false → the study-design chip is dropped
-      (`FactMining.display_study_design/1`).
+      (`FactMining.display_study_design/1`). A human-study design (RCT, cohort,
+      case-control, cross-sectional) needs `true` to be shown at all, so an
+      unclassified fact never carries one.
     * `relevance_classified_at` — stamped on every attempted fact, so a run always
       terminates even when the model skips one.
 
   Only the facts the curated set can show are classified: `verified` and not
-  miner-`hide`. Unclassified facts (NULL) keep their old behaviour, so the pages
-  are never emptier than before a run. A re-mine wipe-inserts the species' facts,
+  miner-`hide`. Unclassified facts (NULL) stay listed, so the pages are never
+  emptier than before a run. A re-mine wipe-inserts the species' facts,
   which come back unclassified; `FactMining.mine_species/2` then enqueues a
   species-scoped pass.
 
@@ -148,6 +150,26 @@ defmodule Mehungry.FactMining.Relevance do
     end)
 
     :ok
+  end
+
+  @doc """
+  Makes every eligible fact with a human-study design (`ResearchType.human_study?/1`)
+  pending again, so the next run re-judges its study label — used after the
+  classifier prompt changes. Only the attempt stamp is cleared: the old verdicts
+  stay until the run overwrites them, so nothing hidden reappears in between.
+  Returns the number of facts reset.
+  """
+  def reset_design_verdicts do
+    designs = Mehungry.Literature.ResearchType.human_study_designs()
+
+    {count, _} =
+      SpeciesMinedFact
+      |> eligible()
+      |> where([f], f.study_design in ^designs)
+      |> where([f], not is_nil(f.relevance_classified_at))
+      |> Repo.update_all(set: [relevance_classified_at: nil])
+
+    count
   end
 
   # ── runs ─────────────────────────────────────────────────────────────────────
