@@ -6,9 +6,14 @@
         <p class="font-mono text-[0.7rem] tracking-[0.14em] uppercase text-basil mb-1">
           {gettext("Discover")}
         </p>
-        <h1 class="text-3xl font-display font-medium text-parchment">
+        <%!-- On a recipe page (/browse/:id) the recipe title is the page's one
+              <h1>, so this heading steps down to a plain paragraph. --%>
+        <.dynamic_tag
+          tag_name={if @live_action == :show_recipe, do: "p", else: "h1"}
+          class="text-3xl font-display font-medium text-parchment"
+        >
           {gettext("Recipes worth saving")}
-        </h1>
+        </.dynamic_tag>
         <p class="hidden sm:block text-parchment-dim text-sm mt-1 max-w-xl">
           {gettext("Browse the community kitchen — filtered by the nutrition that matters to you.")}
         </p>
@@ -324,6 +329,7 @@
       :if={@live_action in [:show_recipe]}
       on_cancel={JS.patch(@return_to)}
       id="recipe_details_modal"
+      static={@recipe_landing}
       show
     >
       <div class="w-full h-full">

@@ -79,6 +79,26 @@ defmodule MehungryWeb.BrowserLiveTest do
       assert html =~ "Publicly Visible Recipe"
     end
 
+    test "the Greek recipe page is in Greek, head and body", %{conn: conn} do
+      author = user_fixture()
+      recipe = recipe_fixture(author, %{title: "Schema Soup"})
+
+      body = conn |> get("/el/browse/#{recipe.id}") |> html_response(200)
+
+      assert body =~ "Πλήρη διατροφικά στοιχεία στο M3Hungry."
+      assert body =~ "Οδηγίες και διατροφικά στοιχεία"
+      assert body =~ ~s("recipeYield":"4 μερίδες")
+      assert body =~ "Για 4 μερίδες"
+
+      refute body =~ "Full nutrition facts on M3Hungry."
+      refute body =~ "Instructions and Nutrition Facts"
+      refute body =~ "For 4 servings"
+      # The fuzzy-matched catalog entries that used to be served here.
+      refute body =~ ">Cookies<"
+      refute body =~ "Ύψος"
+      refute body =~ "προϊόντα"
+    end
+
     test "recipe JSON-LD uses the locale-prefixed URL and carries breadcrumbs + publisher",
          %{conn: conn} do
       author = user_fixture()
@@ -497,6 +517,89 @@ defmodule MehungryWeb.BrowserLiveTest do
       sitemap = build_conn() |> get("/sitemap.xml") |> response(200)
       refute sitemap =~ "/en/browse/#{empty.id}<"
       assert sitemap =~ "/en/browse/#{kept.id}<"
+    end
+
+    test "the recipe title is the page's only <h1>", %{conn: conn} do
+      recipe = recipe_fixture(user_fixture())
+
+      for path <- [~p"/en/browse/#{recipe.id}", ~p"/en/home/#{recipe.id}"] do
+        html = conn |> get(path) |> html_response(200)
+        h1s = html |> Floki.parse_document!() |> Floki.find("h1")
+
+        assert length(h1s) == 1, "expected one <h1> on #{path}, got #{length(h1s)}"
+        assert Floki.text(h1s) =~ recipe.title
+      end
+
+      # The list page keeps its own heading as the <h1>.
+      list = conn |> get(~p"/en/browse") |> html_response(200)
+      assert list |> Floki.parse_document!() |> Floki.find("h1") |> Floki.text() =~
+               "Recipes worth saving"
+    end
+
+    test "a recipe landing page shows the recipe without JavaScript", %{conn: conn} do
+      recipe = recipe_fixture(user_fixture())
+
+      for path <- [~p"/en/browse/#{recipe.id}", ~p"/en/home/#{recipe.id}"] do
+        doc = conn |> get(path) |> html_response(200) |> Floki.parse_document!()
+
+        for selector <- ["#recipe_details_modal", "#recipe_details_modal-container"] do
+          [class] = Floki.attribute(doc, selector, "class")
+          refute "hidden" in String.split(class), "#{selector} is hidden on #{path}"
+        end
+      end
+    end
+
+    test "a recipe opened from the list still starts hidden for its entrance", %{conn: conn} do
+      recipe = recipe_fixture(user_fixture())
+
+      {:ok, view, _html} = live(conn, ~p"/en/browse")
+      html = render_patch(view, ~p"/en/browse/#{recipe.id}")
+
+      [class] = html |> Floki.parse_document!() |> Floki.attribute("#recipe_details_modal", "class")
+      assert "hidden" in String.split(class)
+    end
+
+    test "schema author is the person named in the page byline", %{conn: conn} do
+      # Email signups have no name: the byline shows the email handle, and the
+      # structured data must name the same person, not the organisation.
+      user = user_fixture()
+      {:ok, user} = user |> Ecto.Changeset.change(name: nil) |> Mehungry.Repo.update()
+      recipe = recipe_fixture(user, %{author: nil})
+      byline = MehungryWeb.UserDisplay.display_name(user)
+
+      html = conn |> get(~p"/en/browse/#{recipe.id}") |> html_response(200)
+
+      assert html =~ ~s("author":{"@type":"Person","name":"#{byline}")
+      assert html =~ "/en/profile/#{user.id}"
+      refute html =~ ~s("author":{"@id")
+    end
+
+    test "ingredient names follow the page language, not the recipe's", %{conn: conn} do
+      # A Greek-authored recipe: its English page lists English ingredient
+      # names, its Greek page the Greek ones.
+      if is_nil(Mehungry.Languages.get_language_by_name("el")),
+        do: {:ok, _} = Mehungry.Languages.create_language(%{name: "el"})
+
+      ingredient = ingredient_fixture(%{name: "Aubergine test"})
+      mu = measurement_unit_fixture()
+
+      recipe =
+        recipe_fixture(user_fixture(), %{
+          language_name: "el",
+          recipe_ingredients: [
+            %{ingredient_id: ingredient.id, measurement_unit_id: mu.id, quantity: 2}
+          ]
+        })
+
+      {:ok, _} = Food.upsert_ingredient_translation(ingredient.id, "el", "Μελιτζάνα")
+      Food.invalidate_recipe_cache(recipe.id)
+
+      en = conn |> get(~p"/en/browse/#{recipe.id}") |> html_response(200)
+      assert en =~ "Aubergine test"
+      refute en =~ "Μελιτζάνα"
+
+      el = conn |> get(~p"/el/browse/#{recipe.id}") |> html_response(200)
+      assert el =~ "Μελιτζάνα"
     end
 
     test "/browse/:id emits Recipe JSON-LD + meta for anonymous crawlers", %{conn: conn} do

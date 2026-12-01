@@ -33,6 +33,11 @@ defmodule MehungryWeb.RecipeBrowserLive.Index do
     socket = assign(socket, :address, address)
     socket = assign(socket, :agent, agent)
 
+    # True when a recipe URL was the landing page: the recipe modal then renders
+    # open in the server HTML (see `RecipeComponents.recipe_modal` `static`).
+    # Reset in handle_params once any other view is shown.
+    socket = assign(socket, :recipe_landing, socket.assigns.live_action == :show_recipe)
+
     referrer =
       case Phoenix.LiveView.get_connect_params(socket) do
         nil -> ""
@@ -350,6 +355,14 @@ defmodule MehungryWeb.RecipeBrowserLive.Index do
   @impl true
   def handle_params(params, uri, socket) do
     socket = assign(socket, :path, uri)
+
+    # Any view other than a recipe ends the "landed on a recipe" state, so a
+    # recipe opened from the list afterwards gets its normal entrance.
+    socket =
+      if socket.assigns.live_action == :show_recipe,
+        do: socket,
+        else: assign(socket, :recipe_landing, false)
+
     {:noreply, apply_action(socket, socket.assigns.live_action, params)}
   end
 

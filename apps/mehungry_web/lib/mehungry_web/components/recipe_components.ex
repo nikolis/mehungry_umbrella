@@ -58,6 +58,12 @@ defmodule MehungryWeb.RecipeComponents do
   attr :id, :string, required: true
   attr :show, :boolean, default: false
   attr :animate, :boolean, default: true
+
+  # `static` renders the modal already open in the server HTML, with no
+  # hidden-until-JS state. Hosts set it when the recipe URL itself was the
+  # landing page, so a visitor (or crawler, or screenshot tool) without a live
+  # socket still sees the recipe instead of an empty page behind a hidden modal.
+  attr :static, :boolean, default: false
   attr :on_cancel, JS, default: %JS{}
   slot :inner_block, required: true
 
@@ -68,7 +74,7 @@ defmodule MehungryWeb.RecipeComponents do
       phx-mounted={@show && if(@animate, do: show_modal(@id), else: show_modal_instant(@id))}
       phx-remove={hide_modal(@id)}
       data-cancel={JS.exec(@on_cancel, "phx-remove")}
-      class="relative z-50 hidden max-w-1/2 "
+      class={["relative z-50 max-w-1/2", !@static && "hidden"]}
     >
       <div
         id={"#{@id}-bg"}
@@ -90,14 +96,17 @@ defmodule MehungryWeb.RecipeComponents do
               phx-window-keydown={JS.exec("data-cancel", to: "##{@id}")}
               phx-key="escape"
               phx-click-away={JS.exec("data-cancel", to: "##{@id}")}
-              class="relative hidden rounded-2xl bg-ink-panel ring-1 ring-ink-panel2 shadow-2xl shadow-black/50 transition"
+              class={[
+                "relative rounded-2xl bg-ink-panel ring-1 ring-ink-panel2 shadow-2xl shadow-black/50 transition",
+                !@static && "hidden"
+              ]}
             >
               <div class="absolute top-10 left-5 z-50">
                 <button
                   phx-click={JS.exec("data-cancel", to: "##{@id}")}
                   type="button"
                   class="inline-flex items-center gap-2 text-parchment-dim hover:text-parchment mb-6 transition"
-                  aria-label="close"
+                  aria-label={gettext("Close")}
                   id="close-recipe-modal"
                 >
                   <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -108,7 +117,7 @@ defmodule MehungryWeb.RecipeComponents do
                       d="M10 19l-7-7m0 0l7-7m-7 7h18"
                     />
                   </svg>
-                  Back
+                  {gettext("Back")}
                 </button>
               </div>
 

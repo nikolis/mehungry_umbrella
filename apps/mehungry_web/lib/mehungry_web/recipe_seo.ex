@@ -14,6 +14,8 @@ defmodule MehungryWeb.RecipeSeo do
   disconnected render.
   """
 
+  use Gettext, backend: MehungryWeb.Gettext
+
   import Phoenix.Component, only: [assign: 3]
 
   @doc """
@@ -21,7 +23,7 @@ defmodule MehungryWeb.RecipeSeo do
   onto the socket for a given recipe.
   """
   def assign(socket, recipe) do
-    title = recipe.title <> " — Instructions and Nutrition Facts"
+    title = gettext("%{title} — Instructions and Nutrition Facts", title: recipe.title)
 
     socket
     |> assign(:page_title, title)
@@ -60,24 +62,27 @@ defmodule MehungryWeb.RecipeSeo do
         # ("#MushroomRisotto #RisottoRecipe #Cheese …"). That's keyword spam as a
         # meta snippet (and a poor AI-citation string), so fall back to a clean
         # constructed sentence. The hashtags still feed `keywords` in the JSON-LD.
-        "#{recipe.title} recipe"
+        gettext("%{title} recipe", title: recipe.title)
       end
 
     extras = []
 
     extras =
       if recipe.servings && recipe.servings > 0,
-        do: ["#{recipe.servings} servings" | extras],
+        do: [servings_text(recipe.servings) | extras],
         else: extras
 
     extras =
       if recipe.cooking_time_lower_limit && recipe.cooking_time_lower_limit > 0,
-        do: ["ready in #{recipe.cooking_time_lower_limit} min" | extras],
+        do: [gettext("ready in %{minutes} min", minutes: recipe.cooking_time_lower_limit) | extras],
         else: extras
 
     suffix = if extras != [], do: " — " <> Enum.join(Enum.reverse(extras), ", "), else: ""
-    base <> suffix <> ". Full nutrition facts on M3Hungry."
+    base <> suffix <> ". " <> gettext("Full nutrition facts on M3Hungry.")
   end
+
+  defp servings_text(servings),
+    do: ngettext("%{count} serving", "%{count} servings", servings)
 
   @doc """
   A schema.org graph for a recipe page: the `Recipe` (for Google rich results)
@@ -93,7 +98,7 @@ defmodule MehungryWeb.RecipeSeo do
         %{
           "@type" => "ListItem",
           "position" => 1,
-          "name" => "Recipes",
+          "name" => gettext("Recipes"),
           "item" => MehungryWeb.SeoUrls.url(locale, "/browse")
         },
         %{"@type" => "ListItem", "position" => 2, "name" => recipe.title, "item" => url}
@@ -102,11 +107,11 @@ defmodule MehungryWeb.RecipeSeo do
 
     %{
       "@context" => "https://schema.org",
-      "@graph" => [recipe_node(recipe, url), breadcrumb]
+      "@graph" => [recipe_node(recipe, url, locale), breadcrumb]
     }
   end
 
-  defp recipe_node(recipe, url) do
+  defp recipe_node(recipe, url, locale) do
     base = %{
       "@type" => "Recipe",
       "@id" => url <> "#recipe",
@@ -140,7 +145,7 @@ defmodule MehungryWeb.RecipeSeo do
 
     base =
       if recipe.servings && recipe.servings > 0 do
-        Map.put(base, "recipeYield", "#{recipe.servings} servings")
+        Map.put(base, "recipeYield", servings_text(recipe.servings))
       else
         base
       end
@@ -169,13 +174,12 @@ defmodule MehungryWeb.RecipeSeo do
         nutrition -> Map.put(base, "nutrition", nutrition)
       end
 
-    # author — recipe.author (free-text) falls back to the recipe owner's name,
-    # then to the M3Hungry Organization (Google flags a Recipe with no author).
-    base =
-      case jsonld_author(recipe) do
-        nil -> Map.put(base, "author", MehungryWeb.SeoUrls.organization_ref())
-        name -> Map.put(base, "author", %{"@type" => "Person", "name" => name})
-      end
+    # author — the same person the page names under "Recipe by". An imported
+    # recipe's credited author (free text) comes first; otherwise the recipe's
+    # owner, labelled exactly as the page labels them and linked to their
+    # profile. The M3Hungry Organization is used only when there is no owner at
+    # all (Google flags a Recipe with no author).
+    base = Map.put(base, "author", jsonld_author(recipe, locale))
 
     # recipeCuisine — note the schema field is the misspelled `cousine`.
     base =
@@ -210,7 +214,7 @@ defmodule MehungryWeb.RecipeSeo do
             name =
               if is_binary(step.title) and String.trim(step.title) != "",
                 do: String.trim(step.title),
-                else: "Step #{position}"
+                else: gettext("Step %{n}", n: position)
 
             %{
               "@type" => "HowToStep",
@@ -287,17 +291,21 @@ defmodule MehungryWeb.RecipeSeo do
     end
   end
 
-  defp jsonld_author(recipe) do
+  defp jsonld_author(recipe, locale) do
     cond do
       is_binary(recipe.author) and String.trim(recipe.author) != "" ->
-        String.trim(recipe.author)
+        %{"@type" => "Person", "name" => String.trim(recipe.author)}
 
-      match?(%{name: name} when is_binary(name), recipe.user) and
-          String.trim(recipe.user.name) != "" ->
-        String.trim(recipe.user.name)
+      match?(%{id: _}, recipe.user) ->
+        %{
+          "@type" => "Person",
+          "name" => MehungryWeb.UserDisplay.display_name(recipe.user),
+          "url" =>
+            MehungryWeb.SeoUrls.url(locale, MehungryWeb.UserDisplay.profile_path(recipe.user))
+        }
 
       true ->
-        nil
+        MehungryWeb.SeoUrls.organization_ref()
     end
   end
 

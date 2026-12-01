@@ -2,7 +2,11 @@
   <div class="container max-w-2xl mx-auto px-4 py-8">
     <!-- Feed Header -->
     <div class="mb-6">
-      <h1 class="text-2xl font-display font-medium text-parchment flex items-center gap-2">
+      <%!-- On a recipe page (/home/:id) the recipe title is the page's one <h1>. --%>
+      <.dynamic_tag
+        tag_name={if @live_action == :show_recipe, do: "p", else: "h1"}
+        class="text-2xl font-display font-medium text-parchment flex items-center gap-2"
+      >
         <svg
           class="w-7 h-7 text-paprika"
           fill="none"
@@ -17,7 +21,7 @@
           />
         </svg>
         Recipe Feed
-      </h1>
+      </.dynamic_tag>
       <p class="text-parchment-dim text-sm mt-1">Discover recipes from your community</p>
 
       <div :if={@diet_mode_available} class="mt-2">
@@ -129,6 +133,7 @@
       on_cancel={JS.patch(~p"/home")}
       id="recipe_details_modal"
       animate={false}
+      static={@recipe_landing}
       show
     >
       <div class="w-full" style="min-height: 55vh;">

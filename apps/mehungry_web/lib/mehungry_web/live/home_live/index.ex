@@ -83,6 +83,9 @@ defmodule MehungryWeb.HomeLive.Index do
      |> assign(:current_user_recipes, user_recipes)
      |> assign(:recipe_counts_by_user, recipe_counts_by_user)
      |> assign(:must_be_loged_in, nil)
+     # True when a recipe URL was the landing page: the recipe modal then renders
+     # open in the server HTML. Reset once the feed itself is shown.
+     |> assign(:recipe_landing, socket.assigns.live_action == :show_recipe)
      |> assign(:page_title, "Browse Recipes")}
   end
 
@@ -151,7 +154,7 @@ defmodule MehungryWeb.HomeLive.Index do
   defp apply_action(socket, :index, _params) do
     maybe_track_user(%{}, socket)
 
-    socket
+    assign(socket, :recipe_landing, false)
   end
 
   defp apply_action(socket, :share_social_media, %{"id" => id, "social_media" => social_media}) do

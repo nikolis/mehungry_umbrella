@@ -303,7 +303,7 @@ defmodule MehungryWeb.RecipeDetailsComponent do
                   name={if @graphic_running, do: "hero-arrow-path", else: "hero-sparkles"}
                   class={"w-4 h-4 #{if @graphic_running, do: "animate-spin"}"}
                 />
-                {if @graphic_running, do: "Creating graphic…", else: "Shareable graphic"}
+                {if @graphic_running, do: gettext("Creating graphic…"), else: gettext("Shareable graphic")}
               </button>
             <% end %>
           </div>
@@ -765,34 +765,39 @@ defmodule MehungryWeb.RecipeDetailsComponent do
           %Comment{user_id: assigns.current_user.id, recipe_id: assigns.recipe.id}
         end)
       )
-      |> maybe_assign_display_names(assigns.recipe, ingredient_ids, assigns.current_user)
+      |> maybe_assign_display_names(assigns.recipe, ingredient_ids)
       |> maybe_load_recipe_async(assigns.recipe, ingredient_ids)
 
     {:ok, socket}
   end
 
-  # Resolve the recipe's ingredient display names in the viewer's language. The
-  # profile lookup + name resolution depend only on (recipe, viewer), so skip
-  # them when neither changed — otherwise every unrelated parent re-render of this
-  # (widely-reused) modal re-ran a profile query + a name resolve. Guarded the same
-  # once-per-recipe way as maybe_load_recipe_async/3 below.
-  defp maybe_assign_display_names(socket, recipe, ingredient_ids, current_user) do
-    user_id = current_user && current_user.id
+  # Resolve the recipe's ingredient display names in the language of the page —
+  # the URL locale (`/en/…`, `/el/…`), never the viewer's profile or the
+  # language the recipe was written in. Using those put Greek ingredient names
+  # on the English page of a Greek-authored recipe. English needs no lookup:
+  # the stored names are English. A locale maps to more than one translation
+  # code (`el` + legacy `Gr`); the canonical code wins.
+  #
+  # The lookup depends only on (recipe, locale), so skip it when neither
+  # changed — otherwise every unrelated parent re-render of this (widely-reused)
+  # modal re-ran it. Guarded the same once-per-recipe way as
+  # maybe_load_recipe_async/3 below.
+  defp maybe_assign_display_names(socket, recipe, ingredient_ids) do
+    locale = Gettext.get_locale(MehungryWeb.Gettext)
 
-    if socket.assigns[:display_names_key] == {recipe.id, user_id} do
+    if socket.assigns[:display_names_key] == {recipe.id, locale} do
       socket
     else
-      profile =
-        case current_user do
-          nil -> nil
-          user -> Accounts.get_user_profile_by_user_id(user.id)
-        end
-
-      user_language = (profile && profile.language_preference) || recipe.language_name
-      display_names = Food.ingredient_display_names(ingredient_ids, user_language)
+      display_names =
+        locale
+        |> Mehungry.Languages.Locale.data_codes()
+        |> Enum.reverse()
+        |> Enum.reduce(%{}, fn code, acc ->
+          Map.merge(acc, Food.ingredient_display_names(ingredient_ids, code))
+        end)
 
       socket
-      |> assign(:display_names_key, {recipe.id, user_id})
+      |> assign(:display_names_key, {recipe.id, locale})
       |> assign(:ingredient_display_names, display_names)
     end
   end
