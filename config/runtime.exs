@@ -28,6 +28,8 @@ config :mehungry,
   expo_access_token: System.get_env("EXPO_ACCESS_TOKEN"),
   stripe_secret_key: System.get_env("STRIPE_SECRET_KEY", ""),
   stripe_webhook_secret: System.get_env("STRIPE_WEBHOOK_SECRET", ""),
+  # Optional pin for the stable v1 Stripe calls ("" = account default).
+  stripe_api_version: System.get_env("STRIPE_API_VERSION", ""),
   stripe_pro_price_id: System.get_env("STRIPE_PRO_PRICE_ID", ""),
   stripe_pro_yearly_price_id: System.get_env("STRIPE_PRO_YEARLY_PRICE_ID", ""),
   stripe_nutritionist_price_id: System.get_env("STRIPE_NUTRITIONIST_PRICE_ID", ""),

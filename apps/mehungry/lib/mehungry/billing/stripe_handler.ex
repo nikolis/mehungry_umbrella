@@ -8,6 +8,10 @@ defmodule Mehungry.Billing.StripeHandler do
     STRIPE_WEBHOOK_SECRET   — whsec_...
     STRIPE_PRO_PRICE_ID     — price_... (monthly Pro plan created in Stripe dashboard)
     STRIPE_PRO_YEARLY_PRICE_ID — price_... (yearly Pro plan)
+
+  Optional:
+    STRIPE_API_VERSION      — pins the v1 calls to one Stripe API version
+                              (e.g. the account default shown in the dashboard)
   """
 
   require Logger
@@ -558,7 +562,7 @@ defmodule Mehungry.Billing.StripeHandler do
          "data" => %{"object" => sub}
        }) do
     status = map_stripe_status(sub["status"])
-    period_end = sub["current_period_end"] |> unix_to_naive()
+    period_end = sub |> subscription_period_end() |> unix_to_naive()
     Subscriptions.update_subscription_status(sub["id"], status, period_end)
     :ok
   end
@@ -680,7 +684,7 @@ defmodule Mehungry.Billing.StripeHandler do
         [
           {"Authorization", "Bearer #{secret_key}"},
           {"Content-Type", "application/x-www-form-urlencoded"}
-        ] ++ idempotency_header(opts[:idempotency_key])
+        ] ++ api_version_header() ++ idempotency_header(opts[:idempotency_key])
 
       case HTTPoison.post(@stripe_api <> path, body, headers, recv_timeout: 15_000) do
         {:ok, %HTTPoison.Response{status_code: code, body: resp_body}} when code in 200..299 ->
@@ -702,7 +706,7 @@ defmodule Mehungry.Billing.StripeHandler do
     if secret_key == "" do
       {:error, :stripe_not_configured}
     else
-      headers = [{"Authorization", "Bearer #{secret_key}"}]
+      headers = [{"Authorization", "Bearer #{secret_key}"}] ++ api_version_header()
 
       case HTTPoison.get(@stripe_api <> path, headers, recv_timeout: 15_000) do
         {:ok, %HTTPoison.Response{status_code: code, body: resp_body}} when code in 200..299 ->
@@ -776,6 +780,18 @@ defmodule Mehungry.Billing.StripeHandler do
     ]
   end
 
+  @doc false
+  # The `Stripe-Version` header for the stable v1 calls (public for tests). Set
+  # `STRIPE_API_VERSION` to the version the integration was verified on so a
+  # change of the account's default version can't alter response shapes under
+  # us; unset, no header is sent and Stripe uses the account default.
+  def api_version_header do
+    case config(:stripe_api_version) do
+      version when is_binary(version) and version != "" -> [{"Stripe-Version", version}]
+      _ -> []
+    end
+  end
+
   defp idempotency_header(nil), do: []
   defp idempotency_header(key), do: [{"Idempotency-Key", to_string(key)}]
 
@@ -784,8 +800,8 @@ defmodule Mehungry.Billing.StripeHandler do
   # NaiveDateTime period end, or `%{period_end: _, status: _}`) so webhook
   # dispatch can be exercised without hitting the live Stripe API.
   #
-  # During a free trial Stripe reports `status: "trialing"` and
-  # `current_period_end` = the trial end.
+  # During a free trial Stripe reports `status: "trialing"` and a period end
+  # equal to the trial end (see `subscription_period_end/1` for where it lives).
   defp fetch_subscription_state(subscription_id) do
     result =
       case Application.get_env(:mehungry, :stripe_period_end_fetcher) do
@@ -801,17 +817,36 @@ defmodule Mehungry.Billing.StripeHandler do
 
   defp fetch_subscription_state_via_api(subscription_id) do
     case get("/subscriptions/#{subscription_id}") do
-      {:ok, %{"current_period_end" => ts} = sub} ->
+      {:ok, %{"id" => _} = sub} ->
         # Only "trialing" changes the pre-trial behaviour (always "active") —
         # anything else at checkout completion is a paid, live subscription;
         # later transitions arrive via customer.subscription.updated.
         status = if sub["status"] == "trialing", do: "trialing", else: "active"
-        %{period_end: unix_to_naive(ts), status: status}
+        %{period_end: sub |> subscription_period_end() |> unix_to_naive(), status: status}
 
       _ ->
         %{period_end: nil, status: "active"}
     end
   end
+
+  @doc false
+  # The unix timestamp a subscription's current period ends at (public for
+  # tests). Older Stripe API versions carry `current_period_end` on the
+  # subscription itself; newer ones (2025-03-31 "basil" onwards) moved it onto
+  # each subscription item. Webhook payloads follow the webhook endpoint's
+  # version and fetched objects the request's, so both shapes are read here —
+  # otherwise a trial would be stored with no end date. With several items the
+  # latest end wins.
+  def subscription_period_end(%{"current_period_end" => ts}) when is_integer(ts), do: ts
+
+  def subscription_period_end(%{"items" => %{"data" => items}}) when is_list(items) do
+    items
+    |> Enum.map(& &1["current_period_end"])
+    |> Enum.filter(&is_integer/1)
+    |> Enum.max(fn -> nil end)
+  end
+
+  def subscription_period_end(_), do: nil
 
   # ── Private: helpers ─────────────────────────────────────────────────────────
 

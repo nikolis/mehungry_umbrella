@@ -278,6 +278,28 @@ defmodule Mehungry.Billing.StripeHandlerTest do
       assert Subscriptions.get_subscription(user.id).status == "past_due"
     end
 
+    test "customer.subscription.updated reads the period end from the subscription items",
+         %{user: user} do
+      # Newer Stripe API versions dropped the top-level `current_period_end`.
+      body =
+        Jason.encode!(%{
+          "type" => "customer.subscription.updated",
+          "data" => %{
+            "object" => %{
+              "id" => "sub_lifecycle",
+              "status" => "trialing",
+              "items" => %{"data" => [%{"current_period_end" => 1_798_761_600}]}
+            }
+          }
+        })
+
+      assert :ok = StripeHandler.handle_webhook(body, sign(body))
+
+      sub = Subscriptions.get_subscription(user.id)
+      assert sub.status == "trialing"
+      assert sub.period_end == ~N[2027-01-01 00:00:00]
+    end
+
     test "customer.subscription.deleted downgrades to free/canceled", %{user: user} do
       body =
         Jason.encode!(%{
@@ -290,6 +312,32 @@ defmodule Mehungry.Billing.StripeHandlerTest do
       sub = Subscriptions.get_subscription(user.id)
       assert sub.tier == "free"
       assert sub.status == "canceled"
+    end
+  end
+
+  describe "Stripe API version tolerance" do
+    test "subscription_period_end/1 reads both the old and the new object shape" do
+      assert StripeHandler.subscription_period_end(%{"current_period_end" => 100}) == 100
+
+      assert StripeHandler.subscription_period_end(%{
+               "items" => %{
+                 "data" => [%{"current_period_end" => 100}, %{"current_period_end" => 250}]
+               }
+             }) == 250
+
+      assert StripeHandler.subscription_period_end(%{"items" => %{"data" => []}}) == nil
+      assert StripeHandler.subscription_period_end(%{}) == nil
+    end
+
+    test "the Stripe-Version header is sent only when a version is configured" do
+      prev = Application.get_env(:mehungry, :stripe_api_version)
+      on_exit(fn -> restore(:stripe_api_version, prev) end)
+
+      Application.put_env(:mehungry, :stripe_api_version, "")
+      assert StripeHandler.api_version_header() == []
+
+      Application.put_env(:mehungry, :stripe_api_version, "2025-02-24.acacia")
+      assert StripeHandler.api_version_header() == [{"Stripe-Version", "2025-02-24.acacia"}]
     end
   end
 end
