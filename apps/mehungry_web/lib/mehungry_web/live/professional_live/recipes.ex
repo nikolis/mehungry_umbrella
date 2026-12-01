@@ -458,8 +458,11 @@ defmodule MehungryWeb.ProfessionalLive.Recipes do
 
   defp load_stats(socket) do
     empty_recipes = Food.list_recipes_without_ingredients()
+    no_servings_recipes = Food.list_recipes_without_servings()
 
     socket
+    |> assign(:no_servings_count, length(no_servings_recipes))
+    |> stream(:no_servings_recipes, no_servings_recipes, reset: true)
     |> assign(:total_count, Food.count_recipes())
     |> assign(:empty_count, length(empty_recipes))
     |> assign(:myplate_count, Food.count_recipes_by_source("myplate"))

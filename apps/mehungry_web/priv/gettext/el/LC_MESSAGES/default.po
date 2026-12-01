@@ -10875,3 +10875,240 @@ msgstr "Δεν έχει αποθηκευτεί ζώνη ώρας, οπότε ο�
 #, elixir-autogen, elixir-format
 msgid "Prices are in pounds sterling (GBP)."
 msgstr "Οι τιμές είναι σε λίρες στερλίνες (GBP)."
+
+#: lib/mehungry_web/live/recipe_browser_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "High-%{nutrient} Recipes"
+msgstr "Συνταγές πλούσιες σε %{nutrient}"
+
+#: lib/mehungry_web/live/recipe_browser_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Browse recipes that are high in %{nutrient} — each badge is the EU per-serving nutrition claim (Reg. 1169/2011 & 1924/2006), computed from USDA data on M3Hungry."
+msgstr "Δες συνταγές πλούσιες σε %{nutrient} — κάθε σήμανση είναι ο ισχυρισμός διατροφής της ΕΕ ανά μερίδα (Καν. 1169/2011 & 1924/2006), υπολογισμένος από δεδομένα USDA στο M3Hungry."
+
+#: lib/mehungry_web/live/recipe_browser_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Recipes with %{ingredient}"
+msgstr "Συνταγές με %{ingredient}"
+
+#: lib/mehungry_web/live/recipe_browser_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Browse recipes containing %{ingredient} with full USDA nutrition data on M3Hungry."
+msgstr "Δες συνταγές που περιέχουν %{ingredient}, με πλήρη διατροφικά στοιχεία USDA στο M3Hungry."
+
+#: lib/mehungry_web/live/recipe_browser_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "%{tag} Recipes"
+msgstr "Συνταγές %{tag}"
+
+#: lib/mehungry_web/live/recipe_browser_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Browse %{tag} recipes with complete USDA nutrition data. Discover ingredients, macros, and cooking instructions on M3Hungry."
+msgstr "Δες συνταγές %{tag} με πλήρη διατροφικά στοιχεία USDA. Ανακάλυψε υλικά, μακροθρεπτικά και οδηγίες μαγειρέματος στο M3Hungry."
+
+#: lib/mehungry_web/live/recipe_browser_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "\"%{query}\" Recipes"
+msgstr "Συνταγές για «%{query}»"
+
+#: lib/mehungry_web/live/recipe_browser_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Search results for '%{query}' — browse recipes with USDA nutrition analysis, macros, and step-by-step instructions on M3Hungry."
+msgstr "Αποτελέσματα αναζήτησης για «%{query}» — δες συνταγές με διατροφική ανάλυση USDA, μακροθρεπτικά και οδηγίες βήμα προς βήμα στο M3Hungry."
+
+#: lib/mehungry_web/live/recipe_browser_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Browse thousands of recipes with complete USDA nutrition data. Discover new dishes, track macros, and plan your meals on M3Hungry."
+msgstr "Δες χιλιάδες συνταγές με πλήρη διατροφικά στοιχεία USDA. Ανακάλυψε νέα πιάτα, παρακολούθησε τα μακροθρεπτικά σου και οργάνωσε τα γεύματά σου στο M3Hungry."
+
+#: lib/mehungry_web/live/recipe_browser_live/index.html.heex
+#, elixir-autogen, elixir-format
+msgid "Showing only #%{diet} recipes — click to see everything"
+msgstr "Εμφανίζονται μόνο συνταγές #%{diet} — πάτησε για να τις δεις όλες"
+
+#: lib/mehungry_web/live/recipe_browser_live/index.html.heex
+#, elixir-autogen, elixir-format
+msgid "Click to filter to #%{diet} recipes"
+msgstr "Πάτησε για να δεις μόνο συνταγές #%{diet}"
+
+#: lib/mehungry_web/live/recipe_browser_live/index.html.heex
+#, elixir-autogen, elixir-format
+msgid "#%{diet} mode on"
+msgstr "λειτουργία #%{diet}: ενεργή"
+
+#: lib/mehungry_web/live/recipe_browser_live/index.html.heex
+#, elixir-autogen, elixir-format
+msgid "#%{diet} mode off"
+msgstr "λειτουργία #%{diet}: ανενεργή"
+
+#: lib/mehungry_web/live/recipe_browser_live/index.html.heex
+#, elixir-autogen, elixir-format
+msgid "Search blueprints by title…"
+msgstr "Αναζήτηση προτύπων με βάση τον τίτλο…"
+
+#: lib/mehungry_web/live/recipe_browser_live/index.html.heex
+#, elixir-autogen, elixir-format
+msgid "No public blueprints found."
+msgstr "Δεν βρέθηκαν δημόσια πρότυπα."
+
+#: lib/mehungry_web/live/recipe_browser_live/index.html.heex
+#, elixir-autogen, elixir-format
+msgid "Search meal plans by title…"
+msgstr "Αναζήτηση προγραμμάτων με βάση τον τίτλο…"
+
+#: lib/mehungry_web/live/recipe_browser_live/index.html.heex
+#, elixir-autogen, elixir-format
+msgid "No meal plans found."
+msgstr "Δεν βρέθηκαν προγράμματα γευμάτων."
+
+#: lib/mehungry_web/live/recipe_browser_live/index.html.heex
+#, elixir-autogen, elixir-format
+msgid "Browse all meal plans"
+msgstr "Δες όλα τα προγράμματα γευμάτων"
+
+#: lib/mehungry_web/live/search_live/index.html.heex
+#, elixir-autogen, elixir-format
+msgid "e.g. crispy broccoli steaks…"
+msgstr "π.χ. τραγανό μπρόκολο στον φούρνο…"
+
+#: lib/mehungry_web/live/search_live/index.html.heex
+#, elixir-autogen, elixir-format
+msgid "Search recipes"
+msgstr "Αναζήτηση συνταγών"
+
+#: lib/mehungry_web/live/search_live/index.html.heex
+#, elixir-autogen, elixir-format
+msgid "Searching..."
+msgstr "Αναζήτηση..."
+
+#: lib/mehungry_web/components/nutrient_labels.ex
+#, elixir-autogen, elixir-format
+msgctxt "claim"
+msgid "Calcium"
+msgstr "ασβέστιο"
+
+#: lib/mehungry_web/components/nutrient_labels.ex
+#, elixir-autogen, elixir-format
+msgctxt "claim"
+msgid "Copper"
+msgstr "χαλκό"
+
+#: lib/mehungry_web/components/nutrient_labels.ex
+#, elixir-autogen, elixir-format
+msgctxt "claim"
+msgid "Folate (Vitamin B9)"
+msgstr "φυλλικό οξύ (βιταμίνη B9)"
+
+#: lib/mehungry_web/components/nutrient_labels.ex
+#, elixir-autogen, elixir-format
+msgctxt "claim"
+msgid "Iron"
+msgstr "σίδηρο"
+
+#: lib/mehungry_web/components/nutrient_labels.ex
+#, elixir-autogen, elixir-format
+msgctxt "claim"
+msgid "Magnesium"
+msgstr "μαγνήσιο"
+
+#: lib/mehungry_web/components/nutrient_labels.ex
+#, elixir-autogen, elixir-format
+msgctxt "claim"
+msgid "Manganese"
+msgstr "μαγγάνιο"
+
+#: lib/mehungry_web/components/nutrient_labels.ex
+#, elixir-autogen, elixir-format
+msgctxt "claim"
+msgid "Phosphorus"
+msgstr "φώσφορο"
+
+#: lib/mehungry_web/components/nutrient_labels.ex
+#, elixir-autogen, elixir-format
+msgctxt "claim"
+msgid "Potassium"
+msgstr "κάλιο"
+
+#: lib/mehungry_web/components/nutrient_labels.ex
+#, elixir-autogen, elixir-format
+msgctxt "claim"
+msgid "Selenium"
+msgstr "σελήνιο"
+
+#: lib/mehungry_web/components/nutrient_labels.ex
+#, elixir-autogen, elixir-format
+msgctxt "claim"
+msgid "Vitamin A"
+msgstr "βιταμίνη A"
+
+#: lib/mehungry_web/components/nutrient_labels.ex
+#, elixir-autogen, elixir-format
+msgctxt "claim"
+msgid "Vitamin B1 (Thiamin)"
+msgstr "βιταμίνη B1 (θειαμίνη)"
+
+#: lib/mehungry_web/components/nutrient_labels.ex
+#, elixir-autogen, elixir-format
+msgctxt "claim"
+msgid "Vitamin B12"
+msgstr "βιταμίνη B12"
+
+#: lib/mehungry_web/components/nutrient_labels.ex
+#, elixir-autogen, elixir-format
+msgctxt "claim"
+msgid "Vitamin B2 (Riboflavin)"
+msgstr "βιταμίνη B2 (ριβοφλαβίνη)"
+
+#: lib/mehungry_web/components/nutrient_labels.ex
+#, elixir-autogen, elixir-format
+msgctxt "claim"
+msgid "Vitamin B3 (Niacin)"
+msgstr "βιταμίνη B3 (νιασίνη)"
+
+#: lib/mehungry_web/components/nutrient_labels.ex
+#, elixir-autogen, elixir-format
+msgctxt "claim"
+msgid "Vitamin B5 (Pantothenic Acid)"
+msgstr "βιταμίνη B5 (παντοθενικό οξύ)"
+
+#: lib/mehungry_web/components/nutrient_labels.ex
+#, elixir-autogen, elixir-format
+msgctxt "claim"
+msgid "Vitamin B6"
+msgstr "βιταμίνη B6"
+
+#: lib/mehungry_web/components/nutrient_labels.ex
+#, elixir-autogen, elixir-format
+msgctxt "claim"
+msgid "Vitamin B7 (Biotin)"
+msgstr "βιταμίνη B7 (βιοτίνη)"
+
+#: lib/mehungry_web/components/nutrient_labels.ex
+#, elixir-autogen, elixir-format
+msgctxt "claim"
+msgid "Vitamin C"
+msgstr "βιταμίνη C"
+
+#: lib/mehungry_web/components/nutrient_labels.ex
+#, elixir-autogen, elixir-format
+msgctxt "claim"
+msgid "Vitamin D"
+msgstr "βιταμίνη D"
+
+#: lib/mehungry_web/components/nutrient_labels.ex
+#, elixir-autogen, elixir-format
+msgctxt "claim"
+msgid "Vitamin E"
+msgstr "βιταμίνη E"
+
+#: lib/mehungry_web/components/nutrient_labels.ex
+#, elixir-autogen, elixir-format
+msgctxt "claim"
+msgid "Vitamin K"
+msgstr "βιταμίνη K"
+
+#: lib/mehungry_web/components/nutrient_labels.ex
+#, elixir-autogen, elixir-format
+msgctxt "claim"
+msgid "Zinc"
+msgstr "ψευδάργυρο"

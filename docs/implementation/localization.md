@@ -343,5 +343,16 @@ Tests: `test/mehungry_web/live/nutritionist_live/localization_test.exs` (Greek c
   menu and the nutritionist workspace are the reference implementations.
 - **`~p` links**: deep in-page links still use bare `~p"/…"`. They *work* (both-paths
   routes + canonical), but migrate to `~p"/#{@locale}/…"` for prefix-consistent URLs.
+  **Done for the recipe browser** (`RecipeBrowserLive.Index`, `/browse` + `/search/*`): recipe
+  cards, the nutrient-lens chips, the search form's destinations and the modal's return path all
+  carry `/#{@locale}`. This matters beyond tidiness — an unprefixed `/browse/:id` serves the
+  default language to a visitor with no session, so a crawler following bare links from
+  `/el/browse` never reached a Greek recipe page. A visit to the unprefixed `/browse` now moves
+  onto prefixed URLs at the first search or card click.
+- **Declined words inside a phrase**: Greek needs a different form of a noun after a
+  preposition ("Υψηλή σε σίδηρο", not "σε Σίδηρος"), so a phrase cannot interpolate the display
+  name. Use a Gettext **context** for the in-phrase form — `MehungryWeb.NutrientLabels.claim_name/1`
+  (`pgettext("claim", name)`) is the reference. A locale must translate every entry under the
+  context: a missing one falls back to the English msgid, not to that locale's display name.
 - **Optional**: a language toggle in the compact mobile bottom-nav; consolidating the
   `el↔Gr` mapping so core and web share one definition.

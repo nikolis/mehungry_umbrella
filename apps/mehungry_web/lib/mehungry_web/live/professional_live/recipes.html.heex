@@ -390,6 +390,45 @@
   </div>
 
   <div class="bg-ink-panel border border-ink-panel2 rounded-2xl p-4 mt-6">
+    <h2 class="text-xs font-semibold uppercase tracking-wider text-parchment-dim mb-1">
+      Recipes without a servings count ({@no_servings_count})
+    </h2>
+    <p class="text-parchment-dim text-xs mb-3">
+      Cards and the feed hide per-serving calories, macros and nutrient claims for
+      these until a servings count is set. Open the recipe and fill in servings.
+    </p>
+    <div id="no-servings-recipes" phx-update="stream" class="divide-y divide-ink-panel2">
+      <div
+        id="no-servings-recipes-empty"
+        class="only:block hidden text-parchment-dim text-sm italic py-3"
+      >
+        Every recipe has a servings count.
+      </div>
+      <div
+        :for={{dom_id, recipe} <- @streams.no_servings_recipes}
+        id={dom_id}
+        class="flex items-center justify-between gap-3 py-2.5"
+      >
+        <div class="min-w-0">
+          <p class="text-white text-sm font-medium truncate">
+            {recipe.title || "(untitled)"}
+          </p>
+          <p class="text-parchment-dim text-xs">
+            #{recipe.id} · {recipe.source || "in-app"} · {(recipe.user && recipe.user.email) ||
+              "no owner"}
+          </p>
+        </div>
+        <.link
+          navigate={~p"/create_recipe/#{recipe.id}"}
+          class="shrink-0 text-paprika hover:text-paprika-soft text-xs font-semibold"
+        >
+          Edit servings
+        </.link>
+      </div>
+    </div>
+  </div>
+
+  <div class="bg-ink-panel border border-ink-panel2 rounded-2xl p-4 mt-6">
     <h2 class="text-xs font-semibold uppercase tracking-wider text-parchment-dim mb-3">
       Delete any recipe
     </h2>

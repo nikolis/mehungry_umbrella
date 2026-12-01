@@ -248,7 +248,7 @@
     <% recipe = @post.reference %>
     <% {diff_label, diff_dot} = difficulty_label(recipe.difficulty) %>
     <% macros = Mehungry.AI.RecipeInsight.macros(recipe) %>
-    <% has_macros = macros.calories > 0 %>
+    <% has_macros = Mehungry.Food.servings_known?(recipe) and macros.calories > 0 %>
     <% claims = MehungryWeb.RecipeComponents.high_badges(recipe, 2) %>
     <% saved? = recipe.id in @current_user_recipes %>
     <% following? = not is_nil(@user) and recipe.user.id in @user_follows %>

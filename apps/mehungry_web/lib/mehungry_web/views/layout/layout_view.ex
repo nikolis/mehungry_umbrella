@@ -184,7 +184,7 @@ defmodule MehungryWeb.LayoutView do
       href="/feedback"
       class="md:hidden fixed bottom-20 right-4 z-50 flex items-center gap-2 px-3 py-2 rounded-full bg-slate-700 text-slate-200 text-xs font-medium shadow-lg hover:bg-slate-600 transition-colors"
     >
-      <.icon name="hero-chat-bubble-left-ellipsis" class="h-4 w-4" /> Feedback
+      <.icon name="hero-chat-bubble-left-ellipsis" class="h-4 w-4" /> {gettext("Feedback")}
     </a>
     """
   end

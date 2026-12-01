@@ -247,6 +247,22 @@ defmodule Mehungry.Food.Recipes do
   end
 
   @doc """
+  Lists recipes that do not state a positive servings count (for the admin
+  recipes page). Their per-serving figures are hidden on cards and the feed —
+  see `Mehungry.Food.NutrientClaims.servings_known?/1` — until a count is set.
+  Newest first, capped at `limit` (default 200).
+  """
+  def list_recipes_without_servings(limit \\ 200) do
+    from(r in Recipe,
+      where: is_nil(r.servings) or r.servings <= 0,
+      order_by: [desc: r.inserted_at],
+      limit: ^limit
+    )
+    |> Repo.all()
+    |> Repo.preload(:user)
+  end
+
+  @doc """
   Searches recipes for the admin recipes tab. A blank `term` returns the most
   recent recipes; otherwise matches `title` case-insensitively. Also accepts a
   bare integer id. Preloads the owner and annotates each row with an

@@ -88,7 +88,14 @@ Returns `%{nutrient: label, level: :high | :source, percent_nrv: integer}`,
 
 ### Robustness (no false claims)
 
-- `servings` nil / non-numeric / `≤ 0` falls back to `1` (the raw total).
+- `servings` nil / non-numeric / `≤ 0` falls back to `1` (the raw total) in the arithmetic.
+  That total is **not a per-serving figure**, so surfaces that present numbers as per serving
+  hide them: `Food.servings_known?/1` (`NutrientClaims.servings_known?/1`) gates the claim
+  badges (`RecipeComponents.high_badges/2`) and the macro line on the shared `recipe_card` and
+  the home-feed `post_card`. A recipe with no servings count shows neither until one is set;
+  `/professional/recipes` lists them ("Recipes without a servings count",
+  `Food.list_recipes_without_servings/1`) with an edit link. The recipe detail page and
+  `/api/v1` still show the raw total — not yet gated.
 - A nutrient missing from the tree, carrying a non-numeric amount, or stored in a
   non-mass unit (e.g. Vitamin A/D in `IU`, where `to_grams/2` returns `:error`)
   is **skipped** — no badge rather than a wrong one.
@@ -254,8 +261,9 @@ toggle), so the same URL is both the in-app filter and an SEO target.
   avoid thin micronutrient pages.
 - **Sitemap:** `SitemapController` emits a localized entry per chip nutrient.
 - **Labels:** `MehungryWeb.NutrientLabels.claim_label/1` →
-  `gettext("High in %{nutrient}", …)` over the localized nutrient name — "High in
-  Iron" / "Υψηλή σε σίδηρο". **Neutral label voice only**, never medical.
+  `gettext("High in %{nutrient}", …)` over `claim_name/1`, the nutrient's in-phrase form
+  under the `"claim"` Gettext context (Greek accusative: "High in Iron" / "Υψηλή σε σίδηρο";
+  one entry per NRV nutrient). **Neutral label voice only**, never medical.
 
 ### Recipe cards & detail
 

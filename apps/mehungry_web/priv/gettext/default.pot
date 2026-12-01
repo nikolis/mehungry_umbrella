@@ -10095,3 +10095,240 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "Prices are in pounds sterling (GBP)."
 msgstr ""
+
+#: lib/mehungry_web/live/recipe_browser_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "High-%{nutrient} Recipes"
+msgstr ""
+
+#: lib/mehungry_web/live/recipe_browser_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Browse recipes that are high in %{nutrient} — each badge is the EU per-serving nutrition claim (Reg. 1169/2011 & 1924/2006), computed from USDA data on M3Hungry."
+msgstr ""
+
+#: lib/mehungry_web/live/recipe_browser_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Recipes with %{ingredient}"
+msgstr ""
+
+#: lib/mehungry_web/live/recipe_browser_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Browse recipes containing %{ingredient} with full USDA nutrition data on M3Hungry."
+msgstr ""
+
+#: lib/mehungry_web/live/recipe_browser_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "%{tag} Recipes"
+msgstr ""
+
+#: lib/mehungry_web/live/recipe_browser_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Browse %{tag} recipes with complete USDA nutrition data. Discover ingredients, macros, and cooking instructions on M3Hungry."
+msgstr ""
+
+#: lib/mehungry_web/live/recipe_browser_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "\"%{query}\" Recipes"
+msgstr ""
+
+#: lib/mehungry_web/live/recipe_browser_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Search results for '%{query}' — browse recipes with USDA nutrition analysis, macros, and step-by-step instructions on M3Hungry."
+msgstr ""
+
+#: lib/mehungry_web/live/recipe_browser_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Browse thousands of recipes with complete USDA nutrition data. Discover new dishes, track macros, and plan your meals on M3Hungry."
+msgstr ""
+
+#: lib/mehungry_web/live/recipe_browser_live/index.html.heex
+#, elixir-autogen, elixir-format
+msgid "Showing only #%{diet} recipes — click to see everything"
+msgstr ""
+
+#: lib/mehungry_web/live/recipe_browser_live/index.html.heex
+#, elixir-autogen, elixir-format
+msgid "Click to filter to #%{diet} recipes"
+msgstr ""
+
+#: lib/mehungry_web/live/recipe_browser_live/index.html.heex
+#, elixir-autogen, elixir-format
+msgid "#%{diet} mode on"
+msgstr ""
+
+#: lib/mehungry_web/live/recipe_browser_live/index.html.heex
+#, elixir-autogen, elixir-format
+msgid "#%{diet} mode off"
+msgstr ""
+
+#: lib/mehungry_web/live/recipe_browser_live/index.html.heex
+#, elixir-autogen, elixir-format
+msgid "Search blueprints by title…"
+msgstr ""
+
+#: lib/mehungry_web/live/recipe_browser_live/index.html.heex
+#, elixir-autogen, elixir-format
+msgid "No public blueprints found."
+msgstr ""
+
+#: lib/mehungry_web/live/recipe_browser_live/index.html.heex
+#, elixir-autogen, elixir-format
+msgid "Search meal plans by title…"
+msgstr ""
+
+#: lib/mehungry_web/live/recipe_browser_live/index.html.heex
+#, elixir-autogen, elixir-format
+msgid "No meal plans found."
+msgstr ""
+
+#: lib/mehungry_web/live/recipe_browser_live/index.html.heex
+#, elixir-autogen, elixir-format
+msgid "Browse all meal plans"
+msgstr ""
+
+#: lib/mehungry_web/live/search_live/index.html.heex
+#, elixir-autogen, elixir-format
+msgid "e.g. crispy broccoli steaks…"
+msgstr ""
+
+#: lib/mehungry_web/live/search_live/index.html.heex
+#, elixir-autogen, elixir-format
+msgid "Search recipes"
+msgstr ""
+
+#: lib/mehungry_web/live/search_live/index.html.heex
+#, elixir-autogen, elixir-format
+msgid "Searching..."
+msgstr ""
+
+#: lib/mehungry_web/components/nutrient_labels.ex
+#, elixir-autogen, elixir-format
+msgctxt "claim"
+msgid "Calcium"
+msgstr ""
+
+#: lib/mehungry_web/components/nutrient_labels.ex
+#, elixir-autogen, elixir-format
+msgctxt "claim"
+msgid "Copper"
+msgstr ""
+
+#: lib/mehungry_web/components/nutrient_labels.ex
+#, elixir-autogen, elixir-format
+msgctxt "claim"
+msgid "Folate (Vitamin B9)"
+msgstr ""
+
+#: lib/mehungry_web/components/nutrient_labels.ex
+#, elixir-autogen, elixir-format
+msgctxt "claim"
+msgid "Iron"
+msgstr ""
+
+#: lib/mehungry_web/components/nutrient_labels.ex
+#, elixir-autogen, elixir-format
+msgctxt "claim"
+msgid "Magnesium"
+msgstr ""
+
+#: lib/mehungry_web/components/nutrient_labels.ex
+#, elixir-autogen, elixir-format
+msgctxt "claim"
+msgid "Manganese"
+msgstr ""
+
+#: lib/mehungry_web/components/nutrient_labels.ex
+#, elixir-autogen, elixir-format
+msgctxt "claim"
+msgid "Phosphorus"
+msgstr ""
+
+#: lib/mehungry_web/components/nutrient_labels.ex
+#, elixir-autogen, elixir-format
+msgctxt "claim"
+msgid "Potassium"
+msgstr ""
+
+#: lib/mehungry_web/components/nutrient_labels.ex
+#, elixir-autogen, elixir-format
+msgctxt "claim"
+msgid "Selenium"
+msgstr ""
+
+#: lib/mehungry_web/components/nutrient_labels.ex
+#, elixir-autogen, elixir-format
+msgctxt "claim"
+msgid "Vitamin A"
+msgstr ""
+
+#: lib/mehungry_web/components/nutrient_labels.ex
+#, elixir-autogen, elixir-format
+msgctxt "claim"
+msgid "Vitamin B1 (Thiamin)"
+msgstr ""
+
+#: lib/mehungry_web/components/nutrient_labels.ex
+#, elixir-autogen, elixir-format
+msgctxt "claim"
+msgid "Vitamin B12"
+msgstr ""
+
+#: lib/mehungry_web/components/nutrient_labels.ex
+#, elixir-autogen, elixir-format
+msgctxt "claim"
+msgid "Vitamin B2 (Riboflavin)"
+msgstr ""
+
+#: lib/mehungry_web/components/nutrient_labels.ex
+#, elixir-autogen, elixir-format
+msgctxt "claim"
+msgid "Vitamin B3 (Niacin)"
+msgstr ""
+
+#: lib/mehungry_web/components/nutrient_labels.ex
+#, elixir-autogen, elixir-format
+msgctxt "claim"
+msgid "Vitamin B5 (Pantothenic Acid)"
+msgstr ""
+
+#: lib/mehungry_web/components/nutrient_labels.ex
+#, elixir-autogen, elixir-format
+msgctxt "claim"
+msgid "Vitamin B6"
+msgstr ""
+
+#: lib/mehungry_web/components/nutrient_labels.ex
+#, elixir-autogen, elixir-format
+msgctxt "claim"
+msgid "Vitamin B7 (Biotin)"
+msgstr ""
+
+#: lib/mehungry_web/components/nutrient_labels.ex
+#, elixir-autogen, elixir-format
+msgctxt "claim"
+msgid "Vitamin C"
+msgstr ""
+
+#: lib/mehungry_web/components/nutrient_labels.ex
+#, elixir-autogen, elixir-format
+msgctxt "claim"
+msgid "Vitamin D"
+msgstr ""
+
+#: lib/mehungry_web/components/nutrient_labels.ex
+#, elixir-autogen, elixir-format
+msgctxt "claim"
+msgid "Vitamin E"
+msgstr ""
+
+#: lib/mehungry_web/components/nutrient_labels.ex
+#, elixir-autogen, elixir-format
+msgctxt "claim"
+msgid "Vitamin K"
+msgstr ""
+
+#: lib/mehungry_web/components/nutrient_labels.ex
+#, elixir-autogen, elixir-format
+msgctxt "claim"
+msgid "Zinc"
+msgstr ""

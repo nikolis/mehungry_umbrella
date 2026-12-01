@@ -273,6 +273,23 @@ defmodule MehungryWeb.NutrientLabels do
   `Food.NutrientClaims` key, e.g. `"Vitamin C"`).
   """
   def claim_label(nutrient_label) do
-    gettext("High in %{nutrient}", nutrient: translate_name(nutrient_label))
+    gettext("High in %{nutrient}", nutrient: claim_name(nutrient_label))
   end
+
+  @doc """
+  The nutrient name as it reads **inside a claim phrase** ("high in …"), under the
+  `"claim"` Gettext context. English is the plain name; Greek needs the accusative
+  after "σε" ("σε σίδηρο", not "σε Σίδηρος"), which the nominative display
+  vocabulary of `translate_name/1` cannot give. One clause per EU NRV nutrient
+  (`Mehungry.Food.NutrientClaims.nrv/0`); any other name falls back to
+  `translate_name/1`.
+
+  A locale must translate **all** of these under the `"claim"` context — a missing
+  entry falls back to the English msgid, not to that locale's display name.
+  """
+  for name <- Mehungry.Food.NutrientClaims.nrv() |> Map.keys() |> Enum.sort() do
+    def claim_name(unquote(name)), do: pgettext("claim", unquote(name))
+  end
+
+  def claim_name(other), do: translate_name(other)
 end

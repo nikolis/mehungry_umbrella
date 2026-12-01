@@ -193,7 +193,7 @@ defmodule MehungryWeb.RecipeBrowserLive.Index do
 
   @impl true
   def handle_event("close-modal", _thing, socket) do
-    {:noreply, push_patch(socket, to: "/browse")}
+    {:noreply, push_patch(socket, to: browse_path(socket))}
   end
 
   @impl true
@@ -293,19 +293,19 @@ defmodule MehungryWeb.RecipeBrowserLive.Index do
     # The listing of recipes suppose to use phx-update Stream As more efficient
     case String.length(query_string) == 0 do
       true ->
-        {:noreply, Phoenix.LiveView.push_navigate(socket, to: "/browse")}
+        {:noreply, Phoenix.LiveView.push_navigate(socket, to: browse_path(socket))}
 
       false ->
         dest =
           cond do
             String.at(query_string, 0) == "#" ->
-              "/search/hashtag/" <> String.slice(query_string, 1..-1//1)
+              locale_prefix(socket) <> "/search/hashtag/" <> String.slice(query_string, 1..-1//1)
 
             String.at(query_string, 0) == "@" ->
-              "/search/ingredient/" <> URI.encode(String.slice(query_string, 1..-1//1))
+              locale_prefix(socket) <> "/search/ingredient/" <> URI.encode(String.slice(query_string, 1..-1//1))
 
             true ->
-              "/search/" <> query_string
+              locale_prefix(socket) <> "/search/" <> query_string
           end
 
         socket = MehungryWeb.GoogleAnalytics.track(socket, "search", %{search_term: query_string})
@@ -486,13 +486,20 @@ defmodule MehungryWeb.RecipeBrowserLive.Index do
         |> assign(:active_nutrient, label)
         |> stream_recipes(recipes, reset: true)
         |> assign(:not_empty, length(recipes) > 0)
-        |> assign(:return_to, Map.get(socket.assigns, :path, ~p"/browse"))
+        |> assign(:return_to, Map.get(socket.assigns, :path, browse_path(socket)))
         |> assign(:page, 1)
-        |> assign(:page_title, "High-#{label} Recipes")
+        |> assign(
+          :page_title,
+          gettext("High-%{nutrient} Recipes",
+            nutrient: MehungryWeb.NutrientLabels.claim_name(label)
+          )
+        )
         |> assign(
           :page_description,
-          "Browse recipes that are high in #{label} — each badge is the EU per-serving" <>
-            " nutrition claim (Reg. 1169/2011 & 1924/2006), computed from USDA data on M3Hungry."
+          gettext(
+            "Browse recipes that are high in %{nutrient} — each badge is the EU per-serving nutrition claim (Reg. 1169/2011 & 1924/2006), computed from USDA data on M3Hungry.",
+            nutrient: MehungryWeb.NutrientLabels.claim_name(label)
+          )
         )
     end
   end
@@ -504,12 +511,15 @@ defmodule MehungryWeb.RecipeBrowserLive.Index do
     |> assign(:recipe, nil)
     |> assign_user_meta()
     |> handle_search("@" <> ingredient_name)
-    |> assign(:return_to, Map.get(socket.assigns, :path, ~p"/browse"))
+    |> assign(:return_to, Map.get(socket.assigns, :path, browse_path(socket)))
     |> assign(:page, 1)
-    |> assign(:page_title, "Recipes with #{ingredient_name}")
+    |> assign(:page_title, gettext("Recipes with %{ingredient}", ingredient: ingredient_name))
     |> assign(
       :page_description,
-      "Browse recipes containing #{ingredient_name} with full USDA nutrition data on M3Hungry."
+      gettext(
+        "Browse recipes containing %{ingredient} with full USDA nutrition data on M3Hungry.",
+        ingredient: ingredient_name
+      )
     )
   end
 
@@ -521,12 +531,15 @@ defmodule MehungryWeb.RecipeBrowserLive.Index do
     |> assign(:recipe, nil)
     |> assign_user_meta()
     |> handle_search(display_tag)
-    |> assign(:return_to, Map.get(socket.assigns, :path, ~p"/browse"))
+    |> assign(:return_to, Map.get(socket.assigns, :path, browse_path(socket)))
     |> assign(:page, 1)
-    |> assign(:page_title, "#{display_tag} Recipes")
+    |> assign(:page_title, gettext("%{tag} Recipes", tag: display_tag))
     |> assign(
       :page_description,
-      "Browse #{display_tag} recipes with complete USDA nutrition data. Discover ingredients, macros, and cooking instructions on M3Hungry."
+      gettext(
+        "Browse %{tag} recipes with complete USDA nutrition data. Discover ingredients, macros, and cooking instructions on M3Hungry.",
+        tag: display_tag
+      )
     )
     # Hashtag pages are internal search-result views (one shared recipe pool
     # re-sliced per tag, many empty) — noindex,follow keeps them crawlable for
@@ -542,12 +555,15 @@ defmodule MehungryWeb.RecipeBrowserLive.Index do
     |> assign(:recipe, nil)
     |> assign_user_meta()
     |> handle_search(query_str)
-    |> assign(:return_to, Map.get(socket.assigns, :path, ~p"/browse"))
+    |> assign(:return_to, Map.get(socket.assigns, :path, browse_path(socket)))
     |> assign(:page, 1)
-    |> assign(:page_title, "\"#{query_str}\" Recipes")
+    |> assign(:page_title, gettext("\"%{query}\" Recipes", query: query_str))
     |> assign(
       :page_description,
-      "Search results for '#{query_str}' — browse recipes with USDA nutrition analysis, macros, and step-by-step instructions on M3Hungry."
+      gettext(
+        "Search results for '%{query}' — browse recipes with USDA nutrition analysis, macros, and step-by-step instructions on M3Hungry.",
+        query: query_str
+      )
     )
     # Free-text search-result pages are thin/infinite-space — noindex,follow.
     |> assign(:noindex, true)
@@ -560,14 +576,16 @@ defmodule MehungryWeb.RecipeBrowserLive.Index do
       socket
       |> assign(:recipe, nil)
       |> assign(:page, 1)
-      |> assign(:page_title, "Browse Recipes")
+      |> assign(:page_title, gettext("Browse Recipes"))
       |> assign(
         :page_description,
-        "Browse thousands of recipes with complete USDA nutrition data. Discover new dishes, track macros, and plan your meals on M3Hungry."
+        gettext(
+          "Browse thousands of recipes with complete USDA nutrition data. Discover new dishes, track macros, and plan your meals on M3Hungry."
+        )
       )
       |> assign_user_meta()
       |> handle_search(nil)
-      |> assign(:return_to, Map.get(socket.assigns, :path, ~p"/browse"))
+      |> assign(:return_to, Map.get(socket.assigns, :path, browse_path(socket)))
 
     assign(socket, :search_changeset, nil)
   end
@@ -582,7 +600,7 @@ defmodule MehungryWeb.RecipeBrowserLive.Index do
 
       socket =
         if is_nil(Map.get(socket.assigns, :return_to, nil)) do
-          assign(socket, :return_to, ~p"/browse")
+          assign(socket, :return_to, browse_path(socket))
         else
           socket
         end
@@ -687,6 +705,14 @@ defmodule MehungryWeb.RecipeBrowserLive.Index do
 
     {result, cursor_after}
   end
+
+  # In-page links and patches keep the URL's locale prefix (`/el/browse/…`), so a
+  # crawler following them from the Greek page reaches Greek pages rather than
+  # the unprefixed, default-language duplicate.
+  defp locale_prefix(socket),
+    do: "/" <> (socket.assigns[:locale] || MehungryWeb.Locale.default())
+
+  defp browse_path(socket), do: locale_prefix(socket) <> "/browse"
 
   defp get_user_language(socket) do
     # The URL locale (set from `/:locale/…` via RestoreLocale) is authoritative;

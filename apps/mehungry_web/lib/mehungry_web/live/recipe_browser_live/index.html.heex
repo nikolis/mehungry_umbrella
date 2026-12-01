@@ -21,8 +21,11 @@
           phx-click="toggle_diet_mode"
           title={
             if @diet_mode,
-              do: "Showing only ##{@diet_mode} recipes — click to see everything",
-              else: "Click to filter to ##{@diet_mode_available} recipes"
+              do:
+                gettext("Showing only #%{diet} recipes — click to see everything",
+                  diet: @diet_mode
+                ),
+              else: gettext("Click to filter to #%{diet} recipes", diet: @diet_mode_available)
           }
           class={[
             "inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-mono text-[0.7rem] tracking-[0.08em] lowercase border transition-colors",
@@ -36,7 +39,9 @@
             "w-2 h-2 rounded-full",
             if(@diet_mode, do: "bg-parchment", else: "border border-parchment-dim")
           ]}></span>
-          #{@diet_mode_available} mode {if @diet_mode, do: gettext("on"), else: gettext("off")}
+          {if @diet_mode,
+            do: gettext("#%{diet} mode on", diet: @diet_mode_available),
+            else: gettext("#%{diet} mode off", diet: @diet_mode_available)}
         </button>
         </div>
       </div>
@@ -45,7 +50,7 @@
             recipes, rather than as a bottom-bar hero action. --%>
       <.link
         :if={@current_user}
-        navigate={~p"/create_recipe"}
+        navigate={~p"/#{@locale}/create_recipe"}
         class="shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-paprika hover:bg-paprika-soft text-ink font-bold text-sm transition-colors motion-reduce:transition-none"
       >
         <.icon name="hero-plus" class="w-4 h-4 flex-none" />
@@ -174,8 +179,8 @@
             :for={label <- MehungryWeb.RecipeBrowserLive.Index.chip_nutrients()}
             navigate={
               if @active_nutrient == label,
-                do: ~p"/browse",
-                else: ~p"/search/nutrient/#{Mehungry.Food.claim_slug(label)}"
+                do: ~p"/#{@locale}/browse",
+                else: ~p"/#{@locale}/search/nutrient/#{Mehungry.Food.claim_slug(label)}"
             }
             class={[
               "whitespace-nowrap inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-mono tracking-wide border transition-colors",
@@ -201,7 +206,11 @@
         on_cancel={JS.push("keep_browsing")}
         class="h-full"
       >
-        <.live_component module={MehungryWeb.MustBeLoginComponent} id={:new} patch={~p"/browse"} />
+        <.live_component
+          module={MehungryWeb.MustBeLoginComponent}
+          id={:new}
+          patch={~p"/#{@locale}/browse"}
+        />
       </.modal>
     <% end %>
 
@@ -235,14 +244,14 @@
           type="text"
           name="query"
           value={@blueprint_query}
-          placeholder="Search blueprints by title…"
+          placeholder={gettext("Search blueprints by title…")}
           phx-debounce="300"
           class="w-full bg-ink-panel text-parchment rounded-xl px-4 py-3 text-sm border border-ink-panel2 focus:border-paprika focus:outline-none"
         />
       </form>
 
       <div :if={@blueprints == []} class="text-center text-parchment-dim py-16">
-        No public blueprints found.
+        {gettext("No public blueprints found.")}
       </div>
 
       <div class="pb-20 w-full grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -262,17 +271,17 @@
           type="text"
           name="query"
           value={@meal_plan_query}
-          placeholder="Search meal plans by title…"
+          placeholder={gettext("Search meal plans by title…")}
           phx-debounce="300"
           class="w-full bg-ink-panel text-parchment rounded-xl px-4 py-3 text-sm border border-ink-panel2 focus:border-paprika focus:outline-none"
         />
       </form>
 
       <div :if={@meal_plans == []} class="text-center text-parchment-dim py-16">
-        No meal plans found.
+        {gettext("No meal plans found.")}
         <div class="mt-1 text-sm">
-          <.link navigate={~p"/meal-plans"} class="text-paprika hover:underline">
-            Browse all meal plans
+          <.link navigate={~p"/#{@locale}/meal-plans"} class="text-paprika hover:underline">
+            {gettext("Browse all meal plans")}
           </.link>
         </div>
       </div>
@@ -305,7 +314,7 @@
               recipe={recipe}
               user_recipes={@current_user_recipes}
               return_to={@return_to}
-              path_to_details={~p"/browse/#{recipe.id}"}
+              path_to_details={~p"/#{@locale}/browse/#{recipe.id}"}
               id={dom_id}
               type="browse"
             />
@@ -335,7 +344,7 @@
         </p>
         <.link
           :if={@active_nutrient}
-          navigate={~p"/browse"}
+          navigate={~p"/#{@locale}/browse"}
           class="text-paprika hover:underline text-sm font-semibold"
         >
           {gettext("Clear lens")}
@@ -359,7 +368,7 @@
           user_follows={@current_user_follows}
           page_title={"Recipe #{@recipe.title}"}
           live_action={@live_action}
-          return_to={Routes.recipe_browser_index_path(@socket, :index)}
+          return_to={~p"/#{@locale}/browse"}
         />
       </div>
     </MehungryWeb.RecipeComponents.recipe_modal>

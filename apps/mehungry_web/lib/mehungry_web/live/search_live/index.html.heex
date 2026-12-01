@@ -27,7 +27,8 @@
           class:
             "w-full pl-10 pr-4 py-3 bg-ink-panel border border-ink-panel2 rounded-xl text-parchment placeholder-parchment-dim focus:outline-none focus:border-paprika focus:ring-1 focus:ring-paprika transition",
           id: "text-search-input#{@id}",
-          placeholder: "e.g Crispy broccoli steaks ..",
+          placeholder: gettext("e.g. crispy broccoli steaks…"),
+          "aria-label": gettext("Search recipes"),
           value: @query_string || ""
         )}
         <button
@@ -40,7 +41,7 @@
           />
         </button>
       </div>
-      {submit("", phx_disable_with: "Searching...", class: "invisible")}
+      {submit("", phx_disable_with: gettext("Searching..."), class: "invisible")}
     </div>
   </.form>
 </div>

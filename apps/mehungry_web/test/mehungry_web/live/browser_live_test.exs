@@ -171,7 +171,7 @@ defmodule MehungryWeb.BrowserLiveTest do
       assert render(view) =~ "recipe_details_modal"
 
       render_hook(view, "close-modal", %{})
-      assert_patch(view, ~p"/browse")
+      assert_patch(view, ~p"/en/browse")
       refute render(view) =~ "recipe_details_modal"
     end
   end
@@ -235,7 +235,7 @@ defmodule MehungryWeb.BrowserLiveTest do
                view
                |> form(".form-search", recipe_search_item: %{query_string: "eggs"})
                |> render_submit()
-               |> follow_redirect(conn, "/search/eggs")
+               |> follow_redirect(conn, "/en/search/eggs")
 
       assert is_binary(html)
     end
@@ -248,7 +248,7 @@ defmodule MehungryWeb.BrowserLiveTest do
                view
                |> form(".form-search", recipe_search_item: %{query_string: "#vegan"})
                |> render_submit()
-               |> follow_redirect(conn, "/search/hashtag/vegan")
+               |> follow_redirect(conn, "/en/search/hashtag/vegan")
     end
 
     test "search with @ prefix navigates to ingredient route", %{conn: conn, user: user} do
@@ -259,14 +259,14 @@ defmodule MehungryWeb.BrowserLiveTest do
                view
                |> form(".form-search", recipe_search_item: %{query_string: "@tomato"})
                |> render_submit()
-               |> follow_redirect(conn, "/search/ingredient/tomato")
+               |> follow_redirect(conn, "/en/search/ingredient/tomato")
     end
 
     test "empty search navigates back to /browse", %{conn: conn, user: user} do
       complete_onboarding(user)
       {:ok, view, _html} = live(conn, ~p"/browse")
 
-      assert {:error, {:live_redirect, %{to: "/browse"}}} =
+      assert {:error, {:live_redirect, %{to: "/en/browse"}}} =
                view
                |> form(".form-search", recipe_search_item: %{query_string: ""})
                |> render_submit()

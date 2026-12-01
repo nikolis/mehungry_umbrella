@@ -206,7 +206,7 @@ defmodule MehungryWeb.SearchLiveTest do
                view
                |> form(".form-search", recipe_search_item: %{query_string: "chicken"})
                |> render_submit()
-               |> follow_redirect(conn, "/search/chicken")
+               |> follow_redirect(conn, "/en/search/chicken")
 
       assert is_binary(html)
     end
@@ -218,7 +218,7 @@ defmodule MehungryWeb.SearchLiveTest do
                view
                |> form(".form-search", recipe_search_item: %{query_string: "#paleo"})
                |> render_submit()
-               |> follow_redirect(conn, "/search/hashtag/paleo")
+               |> follow_redirect(conn, "/en/search/hashtag/paleo")
 
       assert is_binary(html)
     end
@@ -230,7 +230,7 @@ defmodule MehungryWeb.SearchLiveTest do
                view
                |> form(".form-search", recipe_search_item: %{query_string: "@tomato"})
                |> render_submit()
-               |> follow_redirect(conn, "/search/ingredient/tomato")
+               |> follow_redirect(conn, "/en/search/ingredient/tomato")
 
       assert is_binary(html)
     end
@@ -242,7 +242,7 @@ defmodule MehungryWeb.SearchLiveTest do
                view
                |> form(".form-search", recipe_search_item: %{query_string: ""})
                |> render_submit()
-               |> follow_redirect(conn, "/browse")
+               |> follow_redirect(conn, "/en/browse")
     end
 
     test "/search/:query page renders matching recipe title", %{conn: conn, chicken: chicken} do

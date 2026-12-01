@@ -62,6 +62,8 @@ defmodule Mehungry.Food do
   defdelegate invalidate_recipe_cache(recipe_id), to: Recipes
   defdelegate list_recipes_with_nutrients(opts), to: Recipes
   defdelegate list_recipes_without_ingredients(), to: Recipes
+  defdelegate list_recipes_without_servings(), to: Recipes
+  defdelegate list_recipes_without_servings(limit), to: Recipes
   defdelegate delete_recipes_without_ingredients(), to: Recipes
   defdelegate delete_recipes_by_ids(recipe_ids), to: Recipes
   defdelegate search_recipes_for_admin(term), to: Recipes
@@ -205,6 +207,7 @@ defmodule Mehungry.Food do
 
   defdelegate nutrient_badges(nutrients, servings), to: NutrientClaims, as: :badges
   defdelegate nutrient_badges(nutrients, servings, opts), to: NutrientClaims, as: :badges
+  defdelegate servings_known?(recipe), to: NutrientClaims
   defdelegate recipe_nutrient_badges(recipe), to: NutrientClaims, as: :badges_for_recipe
   defdelegate recipe_nutrient_badges(recipe, opts), to: NutrientClaims, as: :badges_for_recipe
   defdelegate recipes_with_badge(label), to: Recipes

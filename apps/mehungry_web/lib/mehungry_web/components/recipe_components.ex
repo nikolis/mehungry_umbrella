@@ -647,9 +647,16 @@ defmodule MehungryWeb.RecipeComponents do
   `"high"` tier, and keeps the first `limit` (they are stored strongest-first).
   """
   def high_badges(recipe, limit \\ 2) do
-    (Map.get(recipe, :badges) || [])
-    |> Enum.filter(&(&1["level"] == "high"))
-    |> Enum.take(limit)
+    # The stored badges are per-serving claims; with no servings count they were
+    # computed against the whole recipe, so they are not shown (see
+    # `Mehungry.Food.servings_known?/1`).
+    if Mehungry.Food.servings_known?(recipe) do
+      (Map.get(recipe, :badges) || [])
+      |> Enum.filter(&(&1["level"] == "high"))
+      |> Enum.take(limit)
+    else
+      []
+    end
   end
 
   @doc """
@@ -707,6 +714,7 @@ defmodule MehungryWeb.RecipeComponents do
       # (never re-derived) so the card and feed stay in lockstep.
       |> assign(:claims, high_badges(assigns.recipe))
       |> assign(:macros, Mehungry.AI.RecipeInsight.macros(assigns.recipe))
+      |> assign(:servings_known?, Mehungry.Food.servings_known?(assigns.recipe))
       |> assign(:diff_label, diff_label)
       |> assign(:diff_dot, diff_dot)
       |> assign(:saved?, assigns.recipe.id in (Map.get(assigns, :user_recipes) || []))
@@ -776,7 +784,7 @@ defmodule MehungryWeb.RecipeComponents do
           <.nutrient_claim_badges claims={@claims} />
           <!-- Compact per-serving macro line — quiet nutrition backup under the badges. -->
           <div
-            :if={@macros.calories > 0}
+            :if={@servings_known? and @macros.calories > 0}
             class="flex items-baseline flex-wrap gap-x-2.5 gap-y-0.5 text-sm [font-variant-numeric:tabular-nums]"
           >
             <span class="text-parchment font-semibold">

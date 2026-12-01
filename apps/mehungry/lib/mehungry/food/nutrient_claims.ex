@@ -157,6 +157,21 @@ defmodule Mehungry.Food.NutrientClaims do
   end
 
   @doc """
+  Whether a recipe states how many servings it makes (a positive number).
+
+  Per-serving figures are only meaningful when it does. Without a count the
+  arithmetic falls back to a divisor of 1 — the whole pot as one serving — so
+  surfaces that present numbers *as per serving* (cards, the feed) must hide
+  them rather than show a stock pot as a 1300-kcal portion.
+  """
+  def servings_known?(recipe) do
+    case Map.get(recipe, :servings) do
+      s when is_number(s) and s > 0 -> true
+      _ -> false
+    end
+  end
+
+  @doc """
   Convenience over `badges/3` for a recipe struct/map: reads its stored
   `:nutrients` tree and `:servings`.
   """
