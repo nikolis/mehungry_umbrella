@@ -136,6 +136,17 @@ The section rhythm is ink → ink (story) → **parchment** (the one light secti
 audience cards) → ink → ink-panel (practice) → ink (pricing) → ink-panel (FAQ). The old
 `rung-in` / `note-land` keyframes in `tailwind.config.js` are no longer used by the landing.
 
+**Landing nav.** The fixed bar is 72px tall (64px on phones); anything pinned or anchored
+below it clears that height (`.lp-benefits-stage` `padding-top: 5rem`, `scroll-mt-20/24`).
+From `lg` it shows **three** links (For nutritionists, Pricing, Find a nutritionist) — the
+most that fit beside the logo and buttons **in Greek**, inside the same `max-w-6xl` column
+as the content; the other two anchors live in the phone/tablet `<details>` menu, which lists
+all five (`nav_links/1` tags each `:bar` or `:menu`). The logo tagline shows from `xl` only,
+where it is large enough to read. Check both locales at 1024px before adding a nav item.
+
+**Story pacing.** Each story beat is `min-h-[60svh]` (the first is 40svh on phones, where
+the ring is only a backdrop), so the five beats take about three screens.
+
 **Tap targets.** Every link on the landing page is at least 44px tall on phones: footer
 links via `footer_link_class/0`, the EN/ΕΛ switch via a 44px anchor around the small
 pill, and inline text links via `inline-flex min-h-[44px] items-center`.

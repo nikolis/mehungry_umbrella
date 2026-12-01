@@ -137,11 +137,18 @@ defmodule MehungryWeb.LandingLiveTest do
       assert html =~ "#{drafts} client meal-plan drafts a month on Pro"
 
       # Plans run cheapest to dearest, so "Everything in …" always refers back.
+      # Looked up inside the pricing section: "Start your practice" is also the
+      # hero's button.
+      [_, pricing] = String.split(html, ~s(id="pricing"), parts: 2)
+
       [free, plus, pro] =
-        Enum.map(["Create a free account", "Get M3Hungry Plus", "Start Pro"], fn label ->
-          {pos, _} = :binary.match(html, label)
-          pos
-        end)
+        Enum.map(
+          ["Create a free account", "Get M3Hungry Plus", "Start your practice"],
+          fn label ->
+            {pos, _} = :binary.match(pricing, label)
+            pos
+          end
+        )
 
       assert free < plus and plus < pro
     end
@@ -194,7 +201,9 @@ defmodule MehungryWeb.LandingLiveTest do
                ~s(section[aria-labelledby="cta-heading"] a[href="/register?plan=pro"])
              )
 
-      assert has_element?(lv, ~s(#pricing a[href="/register?plan=pro"]), "Start Pro")
+      # One name for one action: nav, hero, Pro card and closing all say the same.
+      assert has_element?(lv, ~s(#pricing a[href="/register?plan=pro"]), "Start your practice")
+      assert has_element?(lv, ~s(nav a[href="/register?plan=pro"]), "Start your practice")
       assert has_element?(lv, ~s(#pricing a[href="/register"]), "Create a free account")
     end
 

@@ -192,7 +192,7 @@
     height: 100svh;
     display: flex;
     align-items: center;
-    padding-top: 6rem; /* clears the fixed nav */
+    padding-top: 5rem; /* clears the fixed nav (72px) */
   }
   .lp-enhanced:not(.lp-reduced) .lp-benefits-meta {
     display: flex;

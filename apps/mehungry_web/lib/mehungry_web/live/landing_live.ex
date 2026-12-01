@@ -29,7 +29,8 @@ defmodule MehungryWeb.LandingLive do
   the nutritionist's review and reaches the client's calendar only when they
   approve it (`NutritionistAgentWorker` → `Professionals.PlanDrafts`).
 
-  The "Start your practice" / "Start Pro" buttons go to `/register?plan=pro`, which
+  Every "Start your practice" button (nav, hero, Pro card, closing) goes to
+  `/register?plan=pro` — one name for one action — which
   remembers the intent so the new nutritionist lands on the Pro plan of the upgrade
   page after signing in (`UserRegistrationController.remember_plan/2`). The Free
   card's button is a plain `/register`.
@@ -156,26 +157,34 @@ defmodule MehungryWeb.LandingLive do
   defp site_nav(assigns) do
     ~H"""
     <nav
-      class="fixed inset-x-0 top-0 z-50 h-20 border-b border-ink-panel2 bg-ink/90 backdrop-blur-md sm:h-24"
+      class="fixed inset-x-0 top-0 z-50 h-16 border-b border-ink-panel2 bg-ink/90 backdrop-blur-md sm:h-[72px]"
       aria-label={gettext("Main navigation")}
     >
       <div class="mx-auto flex h-full max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
         <span class="contents" style="--logo-text-color: #F4EEDD; --logo-tagline-color: #A9A08C;">
+          <%!-- The tagline is only legible at the larger size, so it shows from xl. --%>
+          <.get_logo id="landing-nav" class="h-9 w-[171px] shrink-0 sm:h-11 sm:w-[209px] xl:hidden" />
           <.get_logo
-            id="landing-nav"
-            class="h-10 w-[190px] shrink-0 sm:h-14 sm:w-[266px]"
+            id="landing-nav-wide"
+            class="hidden h-12 w-[228px] shrink-0 xl:block"
             show_tagline
           />
         </span>
 
-        <div class="hidden items-center gap-6 whitespace-nowrap text-sm xl:flex">
-          <a :for={{href, label} <- nav_links(@current_language)} href={href} class={nav_link_class()}>
+        <%!-- The desktop bar carries the three links that fit beside the logo and
+             buttons in Greek as well as English. The phone/tablet menu lists all five. --%>
+        <div class="hidden items-center gap-4 whitespace-nowrap text-sm lg:flex xl:gap-6">
+          <a
+            :for={{href, label, :bar} <- nav_links(@current_language)}
+            href={href}
+            class={nav_link_class()}
+          >
             {label}
           </a>
         </div>
 
         <div class="flex items-center gap-3">
-          <.language_switch current_language={@current_language} class="hidden xl:flex" />
+          <.language_switch current_language={@current_language} class="hidden lg:flex" />
           <a
             href="/login"
             class={[
@@ -189,12 +198,12 @@ defmodule MehungryWeb.LandingLive do
             href="/register?plan=pro"
             class="hidden whitespace-nowrap rounded-md border border-paprika/40 px-4 py-2 text-sm font-semibold text-paprika-soft transition-colors hover:border-paprika hover:text-parchment focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-paprika sm:block"
           >
-            {gettext("Get started")}
+            {gettext("Start your practice")}
           </a>
 
           <%!-- Phone / tablet menu. A <details> so it opens without JavaScript and
                its links stay in the crawled markup. --%>
-          <details id="landing-menu" class="relative xl:hidden">
+          <details id="landing-menu" class="relative lg:hidden">
             <summary
               class="flex h-11 w-11 cursor-pointer list-none items-center justify-center rounded-md border border-ink-panel2 text-parchment transition-colors hover:border-parchment-dim focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-paprika [&::-webkit-details-marker]:hidden"
               aria-label={gettext("Menu")}
@@ -211,7 +220,7 @@ defmodule MehungryWeb.LandingLive do
             </summary>
             <div class="absolute right-0 top-full mt-3 w-64 rounded-xl border border-ink-panel2 bg-ink-panel p-2 shadow-2xl shadow-black/50">
               <a
-                :for={{href, label} <- nav_links(@current_language)}
+                :for={{href, label, _where} <- nav_links(@current_language)}
                 href={href}
                 onclick="this.closest('details').removeAttribute('open')"
                 class="flex min-h-[44px] items-center rounded-lg px-3 text-sm text-parchment transition-colors hover:bg-ink-panel2"
@@ -246,11 +255,11 @@ defmodule MehungryWeb.LandingLive do
 
   defp nav_links(lang) do
     [
-      {"#for-you", gettext("Who it's for")},
-      {"#practice", gettext("For nutritionists")},
-      {"#pricing", gettext("Pricing")},
-      {"#faq", gettext("Questions")},
-      {"/#{lang}/nutritionists", gettext("Find a nutritionist")}
+      {"#for-you", gettext("Who it's for"), :menu},
+      {"#practice", gettext("For nutritionists"), :bar},
+      {"#pricing", gettext("Pricing"), :bar},
+      {"#faq", gettext("Questions"), :menu},
+      {"/#{lang}/nutritionists", gettext("Find a nutritionist"), :bar}
     ]
   end
 
@@ -297,7 +306,7 @@ defmodule MehungryWeb.LandingLive do
   defp hero(assigns) do
     ~H"""
     <section
-      class="relative flex min-h-[100svh] flex-col justify-end overflow-hidden pb-14 pt-32 sm:pb-20"
+      class="relative flex min-h-[100svh] flex-col justify-end overflow-hidden pb-14 pt-28 sm:pb-20"
       aria-labelledby="hero-heading"
     >
       <svg
@@ -350,18 +359,21 @@ defmodule MehungryWeb.LandingLive do
               "A diagnosis, a blood test, a goal. M3Hungry brings together the people who need to change how they eat and the nutritionists who know how, and gives both the tools to keep going."
             )}
           </p>
-          <div class="lp-rise flex flex-col gap-3 sm:flex-row sm:items-center" style="--d: 540ms">
-            <a href="/register?plan=pro" class={primary_button_class()}>
-              {gettext("Start your practice")}
-            </a>
-            <a href={"/#{@current_language}/nutritionists"} class={secondary_button_class()}>
-              {gettext("Find a nutritionist")}
-            </a>
+          <div class="lp-rise" style="--d: 540ms">
+            <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+              <a href="/register?plan=pro" class={primary_button_class()}>
+                {gettext("Start your practice")}
+              </a>
+              <a href={"/#{@current_language}/nutritionists"} class={secondary_button_class()}>
+                {gettext("Find a nutritionist")}
+              </a>
+            </div>
+            <%!-- The offer belongs to the practice button only, so it says so. --%>
+            <p class="mt-4 text-sm text-parchment-dim">
+              {gettext("For nutritionists")}: {pro_terms(@pro_trial_days, @pro_price)}
+            </p>
           </div>
         </div>
-        <p class="lp-rise mt-4 text-sm text-parchment-dim lg:text-right" style="--d: 640ms">
-          {pro_terms(@pro_trial_days, @pro_price)}
-        </p>
       </div>
     </section>
     """
@@ -432,7 +444,14 @@ defmodule MehungryWeb.LandingLive do
         <div class="relative [grid-area:1/1] lg:[grid-area:auto]">
           <div
             :for={{{title, body}, i} <- @steps}
-            class="lp-checkpoint flex min-h-[85svh] flex-col justify-center py-16"
+            class={
+              [
+                "lp-checkpoint flex flex-col justify-center py-16",
+                # The first beat sits closer to the hero on phones, where the ring
+                # is only a faint backdrop and a tall gap reads as an empty screen.
+                if(i == 0, do: "min-h-[40svh] lg:min-h-[60svh]", else: "min-h-[60svh]")
+              ]
+            }
             data-step={i}
           >
             <h2
@@ -827,7 +846,7 @@ defmodule MehungryWeb.LandingLive do
     ~H"""
     <article
       id={@id}
-      class="lp-slide grid scroll-mt-28 grid-cols-1 items-center gap-10 py-12 lg:grid-cols-[1.05fr_1fr] lg:gap-16"
+      class="lp-slide grid scroll-mt-24 grid-cols-1 items-center gap-10 py-12 lg:grid-cols-[1.05fr_1fr] lg:gap-16"
       data-step={@step}
     >
       <div class="lp-slide-visual" data-reveal>{render_slot(@visual)}</div>
@@ -1193,7 +1212,7 @@ defmodule MehungryWeb.LandingLive do
               gettext("%{count} AI recipe generations / month", count: @pro_limits.recipes),
               gettext("%{count} AI meal plans / month", count: @pro_limits.meal_plans)
             ]}
-            cta_label={gettext("Start Pro")}
+            cta_label={gettext("Start your practice")}
             cta_href="/register?plan=pro"
           />
         </div>
