@@ -18,7 +18,8 @@ defmodule MehungryWeb.SitemapController do
           where: is_nil(r.private) or r.private == false,
           # A recipe with no ingredients renders noindex (RecipeSeo) — keep
           # the sitemap in agreement with the page.
-          where: r.id not in subquery(Mehungry.Food.Recipes.recipe_ids_without_ingredients_query()),
+          where:
+            r.id not in subquery(Mehungry.Food.Recipes.recipe_ids_without_ingredients_query()),
           select: %{id: r.id, updated_at: r.updated_at},
           order_by: [desc: r.updated_at]
         )
@@ -123,6 +124,8 @@ defmodule MehungryWeb.SitemapController do
     static_urls = [
       # The nutritionist-led landing page `/` redirects to.
       localized_entries("/welcome", changefreq: "weekly", priority: "1.0"),
+      # The self-guided landing (destination of the self-guided ads).
+      localized_entries("/eat-well", changefreq: "monthly", priority: "0.8"),
       localized_entries("/home", changefreq: "daily", priority: "1.0"),
       localized_entries("/browse", changefreq: "hourly", priority: "0.9"),
       localized_entries("/foods", changefreq: "daily", priority: "0.7"),

@@ -32,17 +32,19 @@ diabetic?", "your IBS", "lose 10 kg". Talk about what the product does.
 
 ## Destination
 
-**`https://www.m3hungry.com/en/welcome#for-you`** with URL parameters
+**`https://www.m3hungry.com/en/eat-well`** with URL parameters
 `utm_source=facebook&utm_medium=paid_social&utm_campaign=uk_selfguided_test&utm_content={{ad.name}}`.
 
-`#for-you` jumps past the nutritionist-led hero to the three audience cards (Nutritionists /
-Clients / Self-guided); the Free pricing card → `/register`.
+`/eat-well` (`MehungryWeb.SelfGuidedLive`, built 2026-12-01) is the page written for self-guided
+visitors, in the same Clefer-style shape as `/welcome`: hero "Know what's on your plate. Then plan
+around it." → 5-beat story (plate ring) → 4 pinned benefits (foods, recipes, meal calendar, shared
+shopping list) → statement → "When you want a professional" (find a nutritionist + Android app) →
+Free vs Plus pricing → questions → "Start with one meal." Every sign-up button is a plain `/register`
+(never the Pro flow); "Explore foods" goes to `/foods`. The hero headline matches Ad A's headline on
+purpose (message match). The Greek version is `/el/eat-well`.
 
-**Known weakness — read this at day 8:** there is no page written *for* self-guided visitors. The
-landing hero leads with nutritionists, and `/foods` (the best self-guided content) has no sign-up
-call to action. If Facebook gets good clicks but no sign-ups, this is the first suspect, not the ad.
-The fix is a short self-guided landing page (or a "Create a free account" prompt on `/foods`), to build
-before Facebook gets more budget.
+If Facebook gets good clicks but no sign-ups, check Clarity on `/en/eat-well` first: where do people
+stop scrolling, and do they reach the pricing cards?
 
 Do **not** send ads to the Google Play app: a Play install loses the campaign tags, so app sign-ups
 would show up as "Direct / organic".
@@ -85,7 +87,7 @@ day-8 numbers unreadable. If an ad is rejected, fix the copy and resubmit; note 
 
 ## If Facebook passes day 8
 
-1. Build the self-guided landing page (or the `/foods` sign-up prompt).
+1. Add a "Create a free account" prompt on `/foods` pages (the best self-guided content has none).
 2. Add the Meta Pixel, consent-gated like GA, plus the privacy-policy text.
 3. Keep the winning ad, replace the loser with a new angle, then move to the Sign-ups goal once the
    Pixel has a few weeks of data.

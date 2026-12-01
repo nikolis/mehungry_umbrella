@@ -7542,7 +7542,7 @@ msgstr "ανά 100g"
 #: lib/mehungry_web/live/recipe_details_live/recipe_details_component.ex:464
 #, elixir-autogen, elixir-format
 msgid "Per serving."
-msgstr ""
+msgstr "Ανά μερίδα."
 
 #: lib/mehungry_web/dietary_history/labels.ex:39
 #, elixir-autogen, elixir-format
@@ -10481,3 +10481,279 @@ msgstr "%{count} θρεπτικά συστατικά σε παρακολούθη
 #, elixir-autogen, elixir-format
 msgid "Nutrients tracked from USDA data"
 msgstr "Θρεπτικά συστατικά από δεδομένα USDA"
+
+#, elixir-autogen, elixir-format
+msgid "Know what's on your plate — M3Hungry"
+msgstr "Μάθετε τι υπάρχει στο πιάτο σας — M3Hungry"
+
+#, elixir-autogen, elixir-format
+msgid "See what's in your food, nutrient by nutrient, from USDA data. Plan your week on a meal calendar that adds up your day, and share the shopping list. Free."
+msgstr "Δείτε τι περιέχει το φαγητό σας, θρεπτικό συστατικό προς θρεπτικό συστατικό, από δεδομένα USDA. Οργανώστε την εβδομάδα σας σε ένα ημερολόγιο γευμάτων που αθροίζει τη μέρα σας και μοιραστείτε τη λίστα για τα ψώνια. Δωρεάν."
+
+#, elixir-autogen, elixir-format
+msgid "Start free"
+msgstr "Ξεκινήστε δωρεάν"
+
+#, elixir-autogen, elixir-format
+msgid "What you get"
+msgstr "Τι παίρνετε"
+
+#, elixir-autogen, elixir-format
+msgid "For anyone changing how they eat"
+msgstr "Για όποιον αλλάζει τον τρόπο που τρώει"
+
+#, elixir-autogen, elixir-format
+msgid "Then plan around it."
+msgstr "Και οργανωθείτε γύρω από αυτό."
+
+#, elixir-autogen, elixir-format
+msgid "Free. No credit card."
+msgstr "Δωρεάν. Χωρίς πιστωτική κάρτα."
+
+#, elixir-autogen, elixir-format
+msgid "Every food and recipe broken down to %{count} nutrients from USDA data. A meal calendar that adds up your day, and a shopping list your household can share."
+msgstr "Κάθε τρόφιμο και κάθε συνταγή αναλυμένα σε %{count} θρεπτικά συστατικά από δεδομένα USDA. Ένα ημερολόγιο γευμάτων που αθροίζει τη μέρα σας και μια λίστα για τα ψώνια που μοιράζεστε με όσους μένετε μαζί."
+
+#, elixir-autogen, elixir-format
+msgid "Every food and recipe broken down nutrient by nutrient from USDA data. A meal calendar that adds up your day, and a shopping list your household can share."
+msgstr "Κάθε τρόφιμο και κάθε συνταγή αναλυμένα θρεπτικό συστατικό προς θρεπτικό συστατικό από δεδομένα USDA. Ένα ημερολόγιο γευμάτων που αθροίζει τη μέρα σας και μια λίστα για τα ψώνια που μοιράζεστε με όσους μένετε μαζί."
+
+#, elixir-autogen, elixir-format
+msgid "Why eating well is hard"
+msgstr "Γιατί είναι δύσκολο να τρώμε σωστά"
+
+#, elixir-autogen, elixir-format
+msgid "You decide to eat better."
+msgstr "Αποφασίζετε να τρώτε καλύτερα."
+
+#, elixir-autogen, elixir-format
+msgid "For your health, for a goal, or because someone asked you to. It starts with the next meal."
+msgstr "Για την υγεία σας, για έναν στόχο ή επειδή σας το ζήτησε κάποιος. Ξεκινά από το επόμενο γεύμα."
+
+#, elixir-autogen, elixir-format
+msgid "Then come the questions."
+msgstr "Μετά έρχονται οι ερωτήσεις."
+
+#, elixir-autogen, elixir-format
+msgid "How much protein is in this? Is that a lot of salt? Is this better than that?"
+msgstr "Πόση πρωτεΐνη έχει αυτό; Είναι πολύ αλάτι; Είναι αυτό καλύτερο από εκείνο;"
+
+#, elixir-autogen, elixir-format
+msgid "Most answers are guesses."
+msgstr "Οι περισσότερες απαντήσεις είναι εικασίες."
+
+#, elixir-autogen, elixir-format
+msgid "A number from a forum, a photo, a half-read label. Rarely the same twice."
+msgstr "Ένας αριθμός από ένα φόρουμ, μια φωτογραφία, μια ετικέτα διαβασμένη στα μισά. Σπάνια ο ίδιος δύο φορές."
+
+#, elixir-autogen, elixir-format
+msgid "Monday's plan is gone by Thursday."
+msgstr "Το πλάνο της Δευτέρας έχει χαθεί ως την Πέμπτη."
+
+#, elixir-autogen, elixir-format
+msgid "Without a week you can see, good intentions run out before the shopping does."
+msgstr "Χωρίς μια εβδομάδα που τη βλέπετε μπροστά σας, οι καλές προθέσεις τελειώνουν πριν από τα ψώνια."
+
+#, elixir-autogen, elixir-format
+msgid "Real nutrition data, a week you can plan, and a list for the shop. In one place."
+msgstr "Πραγματικά διατροφικά δεδομένα, μια εβδομάδα που μπορείτε να οργανώσετε και μια λίστα για τα ψώνια. Σε ένα μέρος."
+
+#, elixir-autogen, elixir-format
+msgid "Know what you eat."
+msgstr "Μάθετε τι τρώτε."
+
+#, elixir-autogen, elixir-format
+msgid "Plan what comes next."
+msgstr "Οργανώστε τι ακολουθεί."
+
+#, elixir-autogen, elixir-format
+msgid "What's really in it."
+msgstr "Τι περιέχει στ' αλήθεια."
+
+#, elixir-autogen, elixir-format
+msgid "The maths, done."
+msgstr "Οι υπολογισμοί, έτοιμοι."
+
+#, elixir-autogen, elixir-format
+msgid "Every recipe's nutrition is calculated from its ingredients' USDA values and shown per serving, not estimated. Browse community recipes, search by the nutrient you're after, or add your own."
+msgstr "Η διατροφική αξία κάθε συνταγής υπολογίζεται από τις τιμές USDA των υλικών της και εμφανίζεται ανά μερίδα, όχι κατ' εκτίμηση. Περιηγηθείτε στις συνταγές της κοινότητας, αναζητήστε με βάση το θρεπτικό συστατικό που σας ενδιαφέρει ή προσθέστε τις δικές σας."
+
+#, elixir-autogen, elixir-format
+msgid "Browse recipes"
+msgstr "Περιήγηση στις συνταγές"
+
+#, elixir-autogen, elixir-format
+msgid "Meal calendar"
+msgstr "Ημερολόγιο γευμάτων"
+
+#, elixir-autogen, elixir-format
+msgid "A week you can see."
+msgstr "Μια εβδομάδα που τη βλέπετε."
+
+#, elixir-autogen, elixir-format
+msgid "Put recipes and foods on the days you'll eat them. Each day adds itself up: energy against your own daily target, plus protein, carbohydrate and fat. Plan for a diet you follow, and flag the foods you avoid."
+msgstr "Βάλτε συνταγές και τρόφιμα στις μέρες που θα τα φάτε. Κάθε μέρα αθροίζεται μόνη της: ενέργεια σε σχέση με τον δικό σας ημερήσιο στόχο, συν πρωτεΐνη, υδατάνθρακες και λιπαρά. Οργανωθείτε για τη διατροφή που ακολουθείτε και σημειώστε τα τρόφιμα που αποφεύγετε."
+
+#, elixir-autogen, elixir-format
+msgid "One list for the shop."
+msgstr "Μία λίστα για τα ψώνια."
+
+#, elixir-autogen, elixir-format
+msgid "Shared with home."
+msgstr "Κοινή με το σπίτι."
+
+#, elixir-autogen, elixir-format
+msgid "Turn the week into a shopping list, then invite the people you live with. Everyone can add and tick items off, and changes show up for all of you straight away."
+msgstr "Κάντε την εβδομάδα λίστα για τα ψώνια και προσκαλέστε όσους μένουν μαζί σας. Όλοι μπορούν να προσθέτουν και να τσεκάρουν είδη, και οι αλλαγές εμφανίζονται αμέσως σε όλους."
+
+#, elixir-autogen, elixir-format
+msgid "Look up a food and see what 100 g holds, nutrient by nutrient, from USDA FoodData Central: %{count} nutrients, not just calories."
+msgstr "Αναζητήστε ένα τρόφιμο και δείτε τι περιέχουν τα 100 g, θρεπτικό συστατικό προς θρεπτικό συστατικό, από το USDA FoodData Central: %{count} θρεπτικά συστατικά, όχι μόνο θερμίδες."
+
+#, elixir-autogen, elixir-format
+msgid "Look up a food and see what 100 g holds, nutrient by nutrient, from USDA FoodData Central: vitamins and minerals, not just calories."
+msgstr "Αναζητήστε ένα τρόφιμο και δείτε τι περιέχουν τα 100 g, θρεπτικό συστατικό προς θρεπτικό συστατικό, από το USDA FoodData Central: βιταμίνες και μέταλλα, όχι μόνο θερμίδες."
+
+#, elixir-autogen, elixir-format
+msgid "Example."
+msgstr "Παράδειγμα."
+
+#, elixir-autogen, elixir-format
+msgid "Lentil soup with lemon"
+msgstr "Φακές σούπα με λεμόνι"
+
+#, elixir-autogen, elixir-format
+msgid "200 g green lentils"
+msgstr "200 g πράσινες φακές"
+
+#, elixir-autogen, elixir-format
+msgid "1 onion, 2 carrots"
+msgstr "1 κρεμμύδι, 2 καρότα"
+
+#, elixir-autogen, elixir-format
+msgid "1 lemon, olive oil"
+msgstr "1 λεμόνι, ελαιόλαδο"
+
+#, elixir-autogen, elixir-format
+msgid "Baked salmon, greens"
+msgstr "Σολομός στον φούρνο, χόρτα"
+
+#, elixir-autogen, elixir-format
+msgid "Green lentils, 500 g"
+msgstr "Πράσινες φακές, 500 g"
+
+#, elixir-autogen, elixir-format
+msgid "Lemons, 3"
+msgstr "Λεμόνια, 3"
+
+#, elixir-autogen, elixir-format
+msgid "Salmon fillets, 2"
+msgstr "Φιλέτα σολομού, 2"
+
+#, elixir-autogen, elixir-format
+msgid "Greek yoghurt, 1 kg"
+msgstr "Γιαούρτι στραγγιστό, 1 kg"
+
+#, elixir-autogen, elixir-format
+msgid "Eating well starts with knowing what you eat. The rest is easier with a week you can see."
+msgstr "Το να τρώτε σωστά ξεκινά από το να ξέρετε τι τρώτε. Τα υπόλοιπα είναι πιο εύκολα με μια εβδομάδα που τη βλέπετε."
+
+#, elixir-autogen, elixir-format
+msgid "When you want a professional"
+msgstr "Όταν θέλετε έναν επαγγελματία"
+
+#, elixir-autogen, elixir-format
+msgid "Some changes are easier with help."
+msgstr "Κάποιες αλλαγές είναι πιο εύκολες με βοήθεια."
+
+#, elixir-autogen, elixir-format
+msgid "If a doctor has asked you to change how you eat, a nutritionist can build the plan with you. On M3Hungry they plan your week, and you follow it in the same app, free."
+msgstr "Αν ο γιατρός σας σάς ζήτησε να αλλάξετε τον τρόπο που τρώτε, ένας διατροφολόγος μπορεί να φτιάξει το πλάνο μαζί σας. Στο M3Hungry οργανώνει την εβδομάδα σας και εσείς την ακολουθείτε στην ίδια εφαρμογή, δωρεάν."
+
+#, elixir-autogen, elixir-format
+msgid "Keep your own recipes and shopping list"
+msgstr "Κρατήστε τις δικές σας συνταγές και λίστα για τα ψώνια"
+
+#, elixir-autogen, elixir-format
+msgid "On your phone"
+msgstr "Στο κινητό σας"
+
+#, elixir-autogen, elixir-format
+msgid "Take the week with you."
+msgstr "Πάρτε την εβδομάδα μαζί σας."
+
+#, elixir-autogen, elixir-format
+msgid "The Android app keeps your calendar and shopping list in your pocket. On iPhone, use the website: it works in any browser."
+msgstr "Η εφαρμογή Android έχει το ημερολόγιο και τη λίστα για τα ψώνια στην τσέπη σας. Σε iPhone χρησιμοποιήστε τον ιστότοπο: λειτουργεί σε κάθε browser."
+
+#, elixir-autogen, elixir-format
+msgid "Free to start."
+msgstr "Δωρεάν για να ξεκινήσετε."
+
+#, elixir-autogen, elixir-format
+msgid "Free to stay."
+msgstr "Δωρεάν για να μείνετε."
+
+#, elixir-autogen, elixir-format
+msgid "Upgrade only if you want the AI to plan and cook up more for you."
+msgstr "Αναβαθμίστε μόνο αν θέλετε το AI να οργανώνει και να σας προτείνει περισσότερα."
+
+#, elixir-autogen, elixir-format
+msgid "Everything on this page"
+msgstr "Όλα όσα βλέπετε σε αυτή τη σελίδα"
+
+#, elixir-autogen, elixir-format
+msgid "Is it really free?"
+msgstr "Είναι πραγματικά δωρεάν;"
+
+#, elixir-autogen, elixir-format
+msgid "Yes. Food lookups, recipes, the meal calendar and shared shopping lists are free with no time limit and no card. M3Hungry Plus only adds more AI recipe and meal-plan generations."
+msgstr "Ναι. Η αναζήτηση τροφίμων, οι συνταγές, το ημερολόγιο γευμάτων και οι κοινές λίστες για τα ψώνια είναι δωρεάν, χωρίς χρονικό όριο και χωρίς κάρτα. Το M3Hungry Plus απλώς προσθέτει περισσότερες δημιουργίες συνταγών και πλάνων γευμάτων με AI."
+
+#, elixir-autogen, elixir-format
+msgid "Where do the numbers come from?"
+msgstr "Από πού προέρχονται οι αριθμοί;"
+
+#, elixir-autogen, elixir-format
+msgid "From USDA FoodData Central, the US government's food composition database. Recipe nutrition is calculated from each ingredient's USDA values, not estimated by AI."
+msgstr "Από το USDA FoodData Central, τη βάση δεδομένων σύστασης τροφίμων της κυβέρνησης των ΗΠΑ. Η διατροφική αξία των συνταγών υπολογίζεται από τις τιμές USDA κάθε υλικού, δεν εκτιμάται από AI."
+
+#, elixir-autogen, elixir-format
+msgid "Does the AI decide what I eat?"
+msgstr "Αποφασίζει το AI τι θα φάω;"
+
+#, elixir-autogen, elixir-format
+msgid "No. With a confirmed free account you can ask it for %{count} meal plans to try. It drafts a week from real recipes, within your diet and the foods you avoid, and you can change or remove any meal."
+msgstr "Όχι. Με επιβεβαιωμένο δωρεάν λογαριασμό μπορείτε να του ζητήσετε %{count} πλάνα γευμάτων για δοκιμή. Συντάσσει μια εβδομάδα από πραγματικές συνταγές, μέσα στη διατροφή σας και χωρίς τα τρόφιμα που αποφεύγετε, και μπορείτε να αλλάξετε ή να αφαιρέσετε οποιοδήποτε γεύμα."
+
+#, elixir-autogen, elixir-format
+msgid "Is this medical advice?"
+msgstr "Είναι αυτό ιατρική συμβουλή;"
+
+#, elixir-autogen, elixir-format
+msgid "No. M3Hungry shows what's in food and helps you plan. If you have a medical condition, work with your doctor or a nutritionist; you can find one on M3Hungry."
+msgstr "Όχι. Το M3Hungry δείχνει τι περιέχουν τα τρόφιμα και σας βοηθά να οργανωθείτε. Αν έχετε κάποια πάθηση, συνεργαστείτε με τον γιατρό σας ή έναν διατροφολόγο· μπορείτε να βρείτε έναν στο M3Hungry."
+
+#, elixir-autogen, elixir-format
+msgid "Is there an app?"
+msgstr "Υπάρχει εφαρμογή;"
+
+#, elixir-autogen, elixir-format
+msgid "Yes, on Android (Google Play). On iPhone and computers, use the website in any browser: it's the same account."
+msgstr "Ναι, για Android (Google Play). Σε iPhone και υπολογιστή χρησιμοποιήστε τον ιστότοπο σε οποιονδήποτε browser: είναι ο ίδιος λογαριασμός."
+
+#, elixir-autogen, elixir-format
+msgid "What happens to my data?"
+msgstr "Τι γίνεται με τα δεδομένα μου;"
+
+#, elixir-autogen, elixir-format
+msgid "It's used to run the service for you. We don't sell your personal data. You can delete your account and its data at any time."
+msgstr "Χρησιμοποιούνται για να λειτουργεί η υπηρεσία για εσάς. Δεν πουλάμε τα προσωπικά σας δεδομένα. Μπορείτε να διαγράψετε τον λογαριασμό σας και τα δεδομένα του οποιαδήποτε στιγμή."
+
+#, elixir-autogen, elixir-format
+msgid "Start with one meal."
+msgstr "Ξεκινήστε με ένα γεύμα."
+
+#, elixir-autogen, elixir-format
+msgid "Create a free account, look up what you're eating today, and plan tomorrow."
+msgstr "Δημιουργήστε δωρεάν λογαριασμό, δείτε τι τρώτε σήμερα και οργανώστε το αύριο."

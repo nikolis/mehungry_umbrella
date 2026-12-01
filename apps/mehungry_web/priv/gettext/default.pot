@@ -9677,3 +9677,331 @@ msgstr ""
 
 msgid "How we check findings"
 msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Know what's on your plate — M3Hungry"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "See what's in your food, nutrient by nutrient, from USDA data. Plan your week on a meal calendar that adds up your day, and share the shopping list. Free."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Start free"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "What you get"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Questions"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "For anyone changing how they eat"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Then plan around it."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Explore foods"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Free. No credit card."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Every food and recipe broken down to %{count} nutrients from USDA data. A meal calendar that adds up your day, and a shopping list your household can share."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Every food and recipe broken down nutrient by nutrient from USDA data. A meal calendar that adds up your day, and a shopping list your household can share."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Why eating well is hard"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "You decide to eat better."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "For your health, for a goal, or because someone asked you to. It starts with the next meal."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Then come the questions."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "How much protein is in this? Is that a lot of salt? Is this better than that?"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Most answers are guesses."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "A number from a forum, a photo, a half-read label. Rarely the same twice."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Monday's plan is gone by Thursday."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Without a week you can see, good intentions run out before the shopping does."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "This is where M3Hungry comes in."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Real nutrition data, a week you can plan, and a list for the shop. In one place."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Know what you eat."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Plan what comes next."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "What's really in it."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "The maths, done."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Every recipe's nutrition is calculated from its ingredients' USDA values and shown per serving, not estimated. Browse community recipes, search by the nutrient you're after, or add your own."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Browse recipes"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Meal calendar"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "A week you can see."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Put recipes and foods on the days you'll eat them. Each day adds itself up: energy against your own daily target, plus protein, carbohydrate and fat. Plan for a diet you follow, and flag the foods you avoid."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "One list for the shop."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Shared with home."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Turn the week into a shopping list, then invite the people you live with. Everyone can add and tick items off, and changes show up for all of you straight away."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Look up a food and see what 100 g holds, nutrient by nutrient, from USDA FoodData Central: %{count} nutrients, not just calories."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Look up a food and see what 100 g holds, nutrient by nutrient, from USDA FoodData Central: vitamins and minerals, not just calories."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Example."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Lentils, cooked"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "per 100 g · USDA FoodData Central"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Lentil soup with lemon"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "200 g green lentils"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "1 onion, 2 carrots"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "1 lemon, olive oil"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Baked salmon, greens"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Green lentils, 500 g"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Lemons, 3"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Salmon fillets, 2"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Greek yoghurt, 1 kg"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Eating well starts with knowing what you eat. The rest is easier with a week you can see."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Why we built it"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "When you want a professional"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Some changes are easier with help."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "If a doctor has asked you to change how you eat, a nutritionist can build the plan with you. On M3Hungry they plan your week, and you follow it in the same app, free."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Your nutritionist's plan, in your pocket."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Follow the week your nutritionist planned"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Log meals and track your measurements"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Keep your own recipes and shopping list"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "On your phone"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Take the week with you."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "The Android app keeps your calendar and shopping list in your pocket. On iPhone, use the website: it works in any browser."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Free to start."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Free to stay."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Upgrade only if you want the AI to plan and cook up more for you."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Everything on this page"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Nutrition tracking across %{count} nutrients"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Full nutrition tracking"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Is it really free?"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Yes. Food lookups, recipes, the meal calendar and shared shopping lists are free with no time limit and no card. M3Hungry Plus only adds more AI recipe and meal-plan generations."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Where do the numbers come from?"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "From USDA FoodData Central, the US government's food composition database. Recipe nutrition is calculated from each ingredient's USDA values, not estimated by AI."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Does the AI decide what I eat?"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "No. With a confirmed free account you can ask it for %{count} meal plans to try. It drafts a week from real recipes, within your diet and the foods you avoid, and you can change or remove any meal."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Is this medical advice?"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "No. M3Hungry shows what's in food and helps you plan. If you have a medical condition, work with your doctor or a nutritionist; you can find one on M3Hungry."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Is there an app?"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Yes, on Android (Google Play). On iPhone and computers, use the website in any browser: it's the same account."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "What happens to my data?"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "It's used to run the service for you. We don't sell your personal data. You can delete your account and its data at any time."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Before you start."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Start with one meal."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Create a free account, look up what you're eating today, and plan tomorrow."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "© %{year} M3Hungry. Nutrition data from USDA FoodData Central."
+msgstr ""

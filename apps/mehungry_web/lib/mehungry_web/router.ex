@@ -655,6 +655,9 @@ defmodule MehungryWeb.Router do
       on_mount: [MehungryWeb.RestoreLocale, MehungryWeb.SessionMetrics],
       layout: {MehungryWeb.LayoutView, :landing_live} do
       localized_live("/welcome", LandingLive, :index)
+      # Self-guided landing — destination of the self-guided ads
+      # (docs/growth/marketing/meta_ads_self_guided.md).
+      localized_live("/eat-well", SelfGuidedLive, :index)
       localized_live("/trial", TrialLive.Index, :index)
     end
 

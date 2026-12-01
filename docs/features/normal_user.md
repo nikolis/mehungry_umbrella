@@ -34,6 +34,7 @@ hidden from them.
 | Visitor state | Lands on | Route |
 |---|---|---|
 | Anonymous | Nutritionist-led landing (`LandingLive`) | `/` → `/:locale/welcome` |
+| Anonymous (self-guided) | Self-guided landing (`SelfGuidedLive`) — foods, recipes, meal calendar, shared shopping list, Free vs Plus | `/:locale/eat-well` |
 | Signed-in consumer | Consumer home **feed** (`HomeLive`) | `/` → `/:locale/home` |
 | Signed-in nutritionist | Practice dashboard (out of scope) | `/` → `/nutritionist` |
 

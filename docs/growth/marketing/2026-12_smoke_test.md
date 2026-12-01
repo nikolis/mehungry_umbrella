@@ -16,7 +16,7 @@ sign-up, or say anything about ROI. Day 8 is for **fixing what's broken and choo
 | Market | UK + Ireland | UK + Ireland |
 | Budget | **€100** (~€14/day) | **€50** (~€7/day) |
 | Goal setting | Maximise clicks, max CPC €3 | Traffic → landing page views (no Pixel) |
-| Destination | `/en/welcome` → "Start your practice" → `/register?plan=pro` | See [`meta_ads_self_guided.md`](meta_ads_self_guided.md#destination) |
+| Destination | `/en/welcome` → "Start your practice" → `/register?plan=pro` | `/en/eat-well` (self-guided page) → `/register` |
 | Build sheet | [`google_ads_nutritionists.md`](google_ads_nutritionists.md) | [`meta_ads_self_guided.md`](meta_ads_self_guided.md) |
 | `utm_campaign` | `uk_nutri_search_test` | `uk_selfguided_test` |
 
@@ -88,7 +88,7 @@ Write anything notable in the log below the same day.
 | Link CTR | ≥ 1% | < 0.6% | Creative doesn't stop the scroll / wrong audience |
 | CPC (link) | ≤ €1 | > €1.50 | Creative or audience too broad/narrow |
 | Landing page views / link clicks | ≥ 70% | < 50% | Page too slow on mobile, or accidental clicks |
-| Clarity | Exploring foods / recipes, reaching sign-up | Bounce from the hero | Destination doesn't speak to self-guided visitors |
+| Clarity (`/en/eat-well`) | Scrolling through the benefits, reaching pricing | Bounce from the hero | Hero message doesn't match the ad |
 | Sign-ups | ≥ 3 | 0 | Offer / registration friction |
 | Confirmed emails / sign-ups | ≥ 60% | < 40% | Confirmation email friction (check spam, wording) |
 
@@ -100,8 +100,7 @@ Write anything notable in the log below the same day.
 3. **Google CTR < 2%** → rewrite ads once (new headlines from the build sheet), relaunch for 7 days.
 4. **Facebook meets CTR + CPC + engagement** → keep it at ~€7/day; add the Meta Pixel (consent-gated)
    so it can later optimise for sign-ups.
-5. **Facebook misses** → stop it; the self-guided channel waits until there's a self-guided landing page
-   and a stronger free hook.
+5. **Facebook misses** → stop it; rework the `/eat-well` hero and the ad angle together before trying again.
 6. **Both fail on engagement** → the problem is the page/offer, not the channel. Fix before spending more.
 
 Record the decision and why in the log.

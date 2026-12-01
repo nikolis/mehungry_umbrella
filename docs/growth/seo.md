@@ -163,6 +163,8 @@ The title is the **most important on-page SEO element**. It appears as the blue 
 
 **In this codebase**, title comes from the LiveView `page_title` assign. If it's a map (recipe page), we use `title.title`. If it's a string, we append `" | M3Hungry"` — unless the string already names the brand (the landing page's "M3Hungry — Grow Your Nutrition Practice"), in which case it is used as-is so the brand never appears twice. If nothing is set, we use the default.
 
+**Self-guided landing (`/eat-well`)**: `MehungryWeb.SelfGuidedLive`, title `Know what's on your plate — M3Hungry`, in the sitemap (both locales, priority 0.8). Written for people managing their own diet; also the destination of the self-guided ads ([`marketing/meta_ads_self_guided.md`](marketing/meta_ads_self_guided.md)). Same content rule as `/welcome`: every figure read from the code that enforces it.
+
 **Landing page (`/welcome`)**: title `M3Hungry — Grow Your Nutrition Practice`; the description is kept under ~155 characters so search results don't truncate it. Its content rules — every claim read from the code that enforces it, six sections, what was removed — are in the `MehungryWeb.LandingLive` moduledoc.
 
 #### b) `<meta name="description">`
