@@ -489,12 +489,24 @@ defmodule MehungryWeb.ProfileLive.CreatedStudioTest do
       )
 
       view |> form("#share-text-form", %{text: "Salad, my way."}) |> render_change()
-      view |> element("#share-post") |> render_click()
+
+      # While it is being sent the dialog shows the loading mark. Every state
+      # sits inside the same root element: a root that changes its id between
+      # states is emptied by the browser's patch, which left the dialog blank.
+      assert has_element?(view, "#share-dialog > #share-form")
+      posting = view |> element("#share-post") |> render_click()
+      assert posting =~ ~s(id="share-posting")
+
+      assert posting
+             |> Floki.parse_fragment!()
+             |> Floki.find("#share-dialog > #share-posting svg") != []
 
       assert_receive {:pin_body, pin}, 2_000
       assert pin["board_id"] == "b2"
       assert pin["description"] =~ "Salad, my way."
       assert pin["description"] =~ "another author"
+
+      assert has_element?(view, "#share-dialog > #share-results")
     end
   end
 

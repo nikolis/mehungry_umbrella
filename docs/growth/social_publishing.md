@@ -111,6 +111,13 @@ editable. An untouched text is not sent at all — the network client builds it 
 always. An edited one is passed to `share_recipe/4` as `:text` and goes out as
 `PostPreview.final_text/3` makes it:
 
+**One root element.** The component has three states — the form
+(`#share-form`), "Posting…" with the loading mark (`#share-posting`) and the
+results (`#share-results`) — and all three render inside the same
+`<div id="share-dialog">`. Keep it that way: when the states were three
+different root elements (one with an id, two without), the browser patched the
+dialog to an empty element while a post was being sent.
+
 - trimmed; a blank text cannot be posted (the button is disabled);
 - for a recipe that came from somewhere else (`author`, `original_url` or
   `license` set — `RecipeCredit.required_text/1`), the source credit is put

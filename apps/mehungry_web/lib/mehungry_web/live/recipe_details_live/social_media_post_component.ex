@@ -481,12 +481,22 @@ defmodule MehungryWeb.SocialMediaPostComponent do
 
   # ── Render ───────────────────────────────────────────────────────────────
 
+  # One root element with one id for every state. The states below are swapped
+  # inside it: a LiveComponent whose root gains or loses its `id` between
+  # renders is patched to an empty element in the browser (the dialog went
+  # blank while posting).
   @impl true
   def render(assigns) do
+    ~H"""
+    <div id="share-dialog">{render_state(assigns)}</div>
+    """
+  end
+
+  defp render_state(assigns) do
     case assigns.state do
       :result ->
         ~H"""
-        <div class="space-y-5">
+        <div id="share-results" class="space-y-5">
           <div class="flex items-center gap-3 pb-4 border-b border-ink-panel2">
             <h3 class="text-lg font-display font-medium text-parchment">Post Results</h3>
           </div>
@@ -527,8 +537,12 @@ defmodule MehungryWeb.SocialMediaPostComponent do
 
       :posting ->
         ~H"""
-        <div class="flex flex-col items-center justify-center gap-4 py-10">
-          {SvgComponents.get_loading(assigns)}
+        <div
+          id="share-posting"
+          class="flex flex-col items-center justify-center gap-4 py-10"
+          role="status"
+        >
+          <SvgComponents.get_loading />
           <p class="text-parchment-dim text-sm">Posting…</p>
         </div>
         """
@@ -556,7 +570,7 @@ defmodule MehungryWeb.SocialMediaPostComponent do
       |> assign(:post_label, post_label(assigns.network, chosen))
 
     ~H"""
-    <div id="share-dialog" class="space-y-5">
+    <div id="share-form" class="space-y-5">
       <Share.header network={@network} title={@copy.title} subtitle={@recipe.title} />
 
       <.not_connected
