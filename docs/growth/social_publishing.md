@@ -42,7 +42,8 @@ point for a person's post. It refuses a recipe the person did not create
 — its link would lead nowhere) and a network that is off for them
 (`{:error, :platform_disabled}`), posts through the network client, and records
 every successful post. Options: `:pages` (Facebook Page maps), `:board_id` /
-`:board_name` (Pinterest).
+`:board_name` (Pinterest), `:text` (the author's edited post text — see
+*Editing the text* below).
 
 The web layer repeats the rule so nothing is offered that would be refused:
 
@@ -54,17 +55,86 @@ The web layer repeats the rule so nothing is offered that would be refused:
 | `CoreComponents.share_button/1` | Copy-link for a person's profile. |
 | Profile → Created (post tracking on) | A "Post" action per recipe and network, opening the dialog over the profile. |
 
-`SocialMediaPostComponent` (the share dialog) only collects the target (Pages,
-board, Instagram account) and calls `share_recipe/4`.
+## The share dialog
 
-**Which image is posted.** The share dialog shows the image that will go out
-(`Food.share_image_options/1`). A recipe with a generated insight graphic offers
-both the graphic and the cover photo; the graphic is the default only when it
-was built from the recipe's current cover (`recipe_social_graphics.source_image_url`
-equals `recipes.image_url`). A graphic made from an earlier cover — or before the
-source was recorded — is still selectable but flagged, so a replaced cover never
-goes out with its old photo unnoticed. The pick is applied by
-`Food.recipe_with_share_image/2`.
+`MehungryWeb.SocialMediaPostComponent` is one dialog for all three networks:
+pick the image, pick where the post goes, read the post as it will be sent,
+then post. It only collects the choice and calls `share_recipe/4`.
+
+```
+┌ Post to Facebook · <recipe title> ──────────┐
+│ IMAGE                     │ PREVIEW         │
+│ [cover] [insight graphic] │ Page name       │
+│                           │ caption text…   │
+│ POST TO                   │ (editable text) │
+│ [x] M3hungry              │ [ image ]       │
+│ [ ] Maria's Table         │ 506 characters  │
+├─────────────────────────────────────────────┤
+│                        [ Post to M3hungry ] │
+└─────────────────────────────────────────────┘
+```
+
+Two columns from `md` up, one column on phones (controls, then preview). The
+footer with the post button is sticky, so it stays in view when the dialog is
+taller than the screen. The image choice appears only when the recipe has both
+a cover photo and an insight graphic; with one image the preview already shows
+it.
+
+**The pieces** are function components in `MehungryWeb.SocialShareComponents`,
+shared by every network: `header/1`, `notice/1`, `share_image/1`,
+`target_option/1` and `post_preview/1`.
+
+**Where it goes.** Every destination is the same row (`target_option/1`):
+thumbnail or initial, name, one line of detail, and a check mark.
+
+| Network | Destinations | Choice | Preselected |
+|---|---|---|---|
+| Facebook | The person's Pages (`users.facebook_token`), keyed by Page id; detail = category and the linked Instagram handle | Several (checkboxes) | The Page, when there is only one |
+| Instagram | `Instagram.linked_accounts/1`; choosing one switches the account in use (`Instagram.connect_from_facebook_pages/2`) | One (radio) | The account in use |
+| Pinterest | The person's boards (`Pinterest.get_boards/1`), with "New board" | One (radio) | None; a board just created is selected |
+
+The post button names the destination ("Post to M3hungry", "Post to 2 Pages",
+"Pin to Weeknight dinners") and stays disabled until one is chosen, or when the
+recipe has no photo (all three networks post an image).
+
+**The preview.** `Mehungry.Social.PostPreview` (`Social.preview_recipe/2`) is one
+struct for every network — `platform`, `image_url`, `title`, `text`, `link`,
+`length`, `limit` — and `post_preview/1` draws it: Facebook as Page + text +
+photo, Instagram as account + square photo + caption, Pinterest as a tall pin
+with title, description and link. The character count is shown against the
+network's limit (Instagram 2,200, Pinterest 800; Facebook has none).
+
+**Editing the text.** The text in the preview is a text box: it starts as the
+generated caption and the author can rewrite it ("Reset text" brings the
+generated one back). The Pinterest title, the link and the image are not
+editable. An untouched text is not sent at all — the network client builds it as
+always. An edited one is passed to `share_recipe/4` as `:text` and goes out as
+`PostPreview.final_text/3` makes it:
+
+- trimmed; a blank text cannot be posted (the button is disabled);
+- for a recipe that came from somewhere else (`author`, `original_url` or
+  `license` set — `RecipeCredit.required_text/1`), the source credit is put
+  back at the end if the author removed it, and the dialog says so before
+  posting. This is what the CC BY-SA imports require. A person's own
+  "Recipe by …" line is theirs to drop;
+- cut to the network's limit (the body gives way to the credit).
+
+The count under the preview is the length of that final text
+(`PostPreview.put_text/3`). Edits are not saved: they apply to this one post.
+
+**The rule: a preview is only ever built by the function that builds the
+post.** `PostPreview.build/2` calls `Facebook.caption/1`,
+`Instagram.Caption.build/1` and `Pinterest.pin_content/1` — the same functions
+`post_recipe_container/4`, `Instagram.post_recipe/3` and `create_pin/4` send —
+and the previewed image comes from `Food.share_image_url/3`, the rule behind
+`Food.recipe_with_share_image/2`. `post_preview_test.exs` asserts that what
+Instagram and Pinterest are sent equals the preview.
+
+**Adding a network** takes one `PostPreview.build/2` clause over its own text
+builder, one `preview_card/1` clause for its layout, and in the dialog a
+`load_targets/2`, `share_opts/2` and `copy/1` clause. No new picker or preview
+markup. The bot review screens can reuse `PostPreview` and `post_preview/1`
+as they are (neither checks ownership, since they perform nothing).
 
 **Where the dialog opens.** From the feed it is a route on `HomeLive.Index`
 (over the feed); from Profile → Created it opens over the profile via the

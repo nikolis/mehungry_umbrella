@@ -244,6 +244,203 @@ defmodule MehungryWeb.ProfileLive.CreatedStudioTest do
              Mehungry.Food.share_image_options(recipe)
   end
 
+  describe "the share dialog" do
+    defp connect_pages(user, names) do
+      pages =
+        for {name, index} <- Enum.with_index(names, 1), into: %{} do
+          {name,
+           %{"id" => "#{index}", "name" => name, "access_token" => "t", "category" => "Food"}}
+        end
+
+      {:ok, _user} = Accounts.update_user_tokens(user, %{"facebook_token" => pages})
+      :ok
+    end
+
+    defp open_share(conn, recipe, network \\ "facebook") do
+      track(true)
+      {:ok, view, _html} = live(conn, ~p"/profile")
+      view |> element("#post-#{recipe.id}-#{network}") |> render_click()
+      view
+    end
+
+    test "several Pages: nothing is posted until one is chosen", %{
+      conn: conn,
+      user: user,
+      recipe: recipe
+    } do
+      connect_pages(user, ["Maria's Table", "M3hungry"])
+      view = open_share(conn, recipe)
+
+      assert has_element?(view, "#share-target-1[role=checkbox][aria-checked=false]")
+      assert has_element?(view, "#share-target-2[role=checkbox][aria-checked=false]")
+      assert has_element?(view, "#share-post[disabled]")
+      assert has_element?(view, "#share-hint", "Choose at least one Page.")
+
+      view |> element("#share-target-2") |> render_click()
+
+      assert has_element?(view, "#share-target-2[aria-checked=true]")
+      assert has_element?(view, "#share-post:not([disabled])", "Post to M3hungry")
+      assert has_element?(view, "#share-preview-identity", "M3hungry")
+      refute has_element?(view, "#share-hint")
+
+      # Facebook posts the same thing to every chosen Page.
+      view |> element("#share-target-1") |> render_click()
+      assert has_element?(view, "#share-post", "Post to 2 Pages")
+      assert has_element?(view, "#share-preview-more", "and 1 more")
+
+      view |> element("#share-target-1") |> render_click()
+      refute has_element?(view, "#share-preview-more")
+    end
+
+    test "a single Page is already chosen", %{conn: conn, user: user, recipe: recipe} do
+      connect_pages(user, ["M3hungry"])
+      view = open_share(conn, recipe)
+
+      assert has_element?(view, "#share-target-1[aria-checked=true]")
+      assert has_element?(view, "#share-post:not([disabled])", "Post to M3hungry")
+    end
+
+    test "the preview shows the text and image that will be sent", %{
+      conn: conn,
+      user: user,
+      recipe: recipe
+    } do
+      connect_pages(user, ["M3hungry"])
+
+      {:ok, _graphic} =
+        Mehungry.Food.create_recipe_social_graphic(%{
+          recipe_id: recipe.id,
+          image_url: "https://x.test/graphic.jpg",
+          source_image_url: "https://x.test/old.jpg",
+          insight_type: "macro"
+        })
+
+      view = open_share(conn, recipe)
+      preview = Mehungry.Social.preview_recipe(Mehungry.Food.get_recipe!(recipe.id), "facebook")
+
+      assert preview.text =~ recipe.title
+      assert view |> element("#share-preview-text") |> render() =~ recipe.title
+
+      assert view |> element("#share-preview-text") |> render() =~
+               "m3hungry.com/browse/#{recipe.id}"
+
+      assert has_element?(view, "#share-preview-count", "#{preview.length} characters")
+      assert has_element?(view, ~s|#share-preview-image[data-source="#{recipe.image_url}"]|)
+
+      view |> element("#share-image-graphic") |> render_click()
+
+      assert has_element?(
+               view,
+               ~s|#share-preview-image[data-source="https://x.test/graphic.jpg"]|
+             )
+    end
+
+    test "the text can be edited, and reset", %{conn: conn, user: user, recipe: recipe} do
+      connect_pages(user, ["M3hungry"])
+      view = open_share(conn, recipe)
+
+      refute has_element?(view, "#share-text-reset")
+
+      view |> form("#share-text-form", %{text: "In my own words."}) |> render_change()
+
+      # The fixture recipe has a source ("another author"), so its credit stays
+      # and is counted.
+      sent =
+        Mehungry.Social.PostPreview.final_text(
+          Mehungry.Food.get_recipe!(recipe.id),
+          "facebook",
+          "In my own words."
+        )
+
+      assert sent =~ "another author"
+      assert has_element?(view, "#share-preview-count", "#{String.length(sent)} characters")
+      assert has_element?(view, "#share-text-reset")
+      assert has_element?(view, "#share-credit-note", "another author")
+
+      view |> form("#share-text-form", %{text: "   "}) |> render_change()
+      assert has_element?(view, "#share-post[disabled]")
+      assert has_element?(view, "#share-hint", "The post has no text")
+
+      view |> element("#share-text-reset") |> render_click()
+      refute has_element?(view, "#share-text-reset")
+      refute has_element?(view, "#share-credit-note")
+      assert has_element?(view, "#share-post:not([disabled])")
+      assert view |> element("#share-preview-text") |> render() =~ recipe.title
+    end
+
+    test "no Pages connected: says so and offers nothing to post", %{conn: conn, recipe: recipe} do
+      {:ok, view, _html} = live(conn, ~p"/share_social_media/#{recipe.id}/facebook")
+
+      assert has_element?(view, "#share-not-connected", "No Facebook Pages connected")
+      refute has_element?(view, "#share-post")
+    end
+
+    test "Pinterest: pick one board, see the pin", %{conn: conn, user: user, recipe: recipe} do
+      on_exit(fn -> Application.delete_env(:mehungry, :pinterest_http_stub) end)
+
+      {:ok, _user} =
+        Accounts.update_user_tokens(user, %{
+          "pinterest_token" => %{"access_token" => "tok", "refresh_token" => "r"}
+        })
+
+      Application.put_env(:mehungry, :pinterest_http_stub,
+        get: fn _url, _headers ->
+          {:ok,
+           %HTTPoison.Response{
+             status_code: 200,
+             body:
+               Jason.encode!(%{
+                 "items" => [
+                   %{"id" => "b1", "name" => "Weeknight dinners", "pin_count" => 12},
+                   %{"id" => "b2", "name" => "Salads", "pin_count" => 1, "privacy" => "SECRET"}
+                 ]
+               })
+           }}
+        end
+      )
+
+      {:ok, view, _html} = live(conn, ~p"/share_social_media/#{recipe.id}/pinterest")
+
+      assert has_element?(
+               view,
+               "#share-target-b1[role=radio][aria-checked=false]",
+               "12 pins · Public"
+             )
+
+      assert has_element?(view, "#share-target-b2", "1 pin · Secret")
+      assert has_element?(view, "#share-post[disabled]")
+      assert has_element?(view, "#share-preview-title", recipe.title)
+      assert has_element?(view, "#share-preview-count", "/ 800 characters")
+
+      view |> element("#share-target-b1") |> render_click()
+      view |> element("#share-target-b2") |> render_click()
+
+      # One board at a time.
+      assert has_element?(view, "#share-target-b1[aria-checked=false]")
+      assert has_element?(view, "#share-target-b2[aria-checked=true]")
+      assert has_element?(view, "#share-post:not([disabled])", "Pin to Salads")
+      assert has_element?(view, "#share-preview-identity", "Salads")
+
+      # The edited text is what Pinterest receives.
+      test_pid = self()
+
+      Application.put_env(:mehungry, :pinterest_http_stub,
+        post: fn _url, body, _headers ->
+          send(test_pid, {:pin_body, Jason.decode!(body)})
+          {:ok, %HTTPoison.Response{status_code: 201, body: Jason.encode!(%{"id" => "pin_1"})}}
+        end
+      )
+
+      view |> form("#share-text-form", %{text: "Salad, my way."}) |> render_change()
+      view |> element("#share-post") |> render_click()
+
+      assert_receive {:pin_body, pin}, 2_000
+      assert pin["board_id"] == "b2"
+      assert pin["description"] =~ "Salad, my way."
+      assert pin["description"] =~ "another author"
+    end
+  end
+
   describe "sharing" do
     test "the share dialog opens for the person's own recipe", %{conn: conn, recipe: recipe} do
       {:ok, view, _html} = live(conn, ~p"/share_social_media/#{recipe.id}/facebook")

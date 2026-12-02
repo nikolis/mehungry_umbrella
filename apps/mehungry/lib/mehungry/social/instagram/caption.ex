@@ -7,6 +7,9 @@ defmodule Mehungry.Social.Instagram.Caption do
 
   @max_length 2200
 
+  @doc "Instagram's caption limit, in characters."
+  def max_length, do: @max_length
+
   def build(recipe), do: Mehungry.Social.RecipeCaption.build(recipe, max_length: @max_length)
 
   @doc """

@@ -56,13 +56,15 @@ defmodule Mehungry.Social.Facebook do
   Uses recipe.image_url as the photo and a formatted caption with
   ingredients and key nutrients.
 
+  `opts[:caption]` replaces the generated caption (an author's edited text).
+
   Returns `{:ok, decoded_body} | {:error, {:http_error, status, body}} |
   {:error, {:transport_error, reason}}`.
   """
-  def post_recipe_container(_user, recipe, page) do
+  def post_recipe_container(_user, recipe, page, opts \\ []) do
     user_id = Map.get(page, "id", "")
     access_token = Map.get(page, "access_token", "")
-    caption = build_caption(recipe)
+    caption = opts[:caption] || caption(recipe)
 
     response =
       HTTPoison.post(
@@ -200,9 +202,10 @@ defmodule Mehungry.Social.Facebook do
     end
   end
 
-  # ---------------------------------------------------------------------------
-  # Caption builder
-  # ---------------------------------------------------------------------------
-
-  defp build_caption(%Recipe{} = recipe), do: Mehungry.Social.RecipeCaption.build(recipe)
+  @doc """
+  The text of a recipe post: the shared `Mehungry.Social.RecipeCaption`, uncut
+  (Facebook has no practical length limit). `post_recipe_container/3` sends
+  exactly this, and `Mehungry.Social.PostPreview` shows it before posting.
+  """
+  def caption(%Recipe{} = recipe), do: Mehungry.Social.RecipeCaption.build(recipe)
 end

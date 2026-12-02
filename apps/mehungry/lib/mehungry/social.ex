@@ -75,13 +75,24 @@ defmodule Mehungry.Social do
   end
 
   @doc """
+  What posting `recipe` to `platform` would send — a
+  `Mehungry.Social.PostPreview` (image, text, link, length and limit), built by
+  the same functions that build the post. Performs nothing; show it before
+  `share_recipe/4`.
+  """
+  defdelegate preview_recipe(recipe, platform), to: Mehungry.Social.PostPreview, as: :build
+
+  @doc """
   Posts `recipe` to `platform` for `user` and records each post
   (`Mehungry.Social.RecipePosts`). This is the one entry point for a person
   sharing a recipe, and it holds the rule that **people only post their own
   recipes**.
 
   Options: `:pages` — the Facebook Page maps (from `user.facebook_token`) to
-  post to; `:board_id` / `:board_name` — the Pinterest board.
+  post to; `:board_id` / `:board_name` — the Pinterest board; `:text` — the
+  author's edited post text, sent as `PostPreview.final_text/3` makes it
+  (trimmed, an imported recipe's source credit kept, cut to the network's
+  limit). Without it the generated text is posted.
 
   A private recipe is refused: its link would lead nowhere for everyone else.
 
@@ -99,7 +110,8 @@ defmodule Mehungry.Social do
     platform = to_string(platform)
 
     if platform_enabled?(platform, user) do
-      results = post_to(platform, user, recipe, opts)
+      text = Mehungry.Social.PostPreview.final_text(recipe, platform, opts[:text])
+      results = post_to(platform, user, recipe, Keyword.put(opts, :text, text))
 
       if Enum.any?(results, &match?({_, {:ok, _}}, &1)) do
         Mehungry.ObanWorkers.SocialPostStatsWorker.enqueue(user.id)
@@ -118,7 +130,9 @@ defmodule Mehungry.Social do
     Enum.map(opts[:pages] || [], fn page ->
       result =
         with {:ok, response} <-
-               Mehungry.Social.Facebook.post_recipe_container(user, recipe, page),
+               Mehungry.Social.Facebook.post_recipe_container(user, recipe, page,
+                 caption: opts[:text]
+               ),
              {:ok, remote_id} <- facebook_post_id(response) do
           record(user, recipe, "facebook", remote_id, page["id"], page["name"])
         end
@@ -127,10 +141,10 @@ defmodule Mehungry.Social do
     end)
   end
 
-  defp post_to("instagram", user, recipe, _opts) do
+  defp post_to("instagram", user, recipe, opts) do
     result =
       with {:ok, %{media_id: media_id} = posted} <-
-             Mehungry.Social.Instagram.post_recipe(user, recipe) do
+             Mehungry.Social.Instagram.post_recipe(user, recipe, caption: opts[:text]) do
         name = posted[:username] && "@" <> posted[:username]
         record(user, recipe, "instagram", media_id, posted[:account_id], name)
       end
@@ -140,7 +154,10 @@ defmodule Mehungry.Social do
 
   defp post_to("pinterest", user, recipe, opts) do
     result =
-      with {:ok, pin} <- Mehungry.Social.Pinterest.create_pin(user, recipe, opts[:board_id]),
+      with {:ok, pin} <-
+             Mehungry.Social.Pinterest.create_pin(user, recipe, opts[:board_id],
+               description: opts[:text]
+             ),
            {:ok, pin_id} <- present_id(pin["id"]) do
         record(user, recipe, "pinterest", pin_id, opts[:board_id], opts[:board_name])
       end

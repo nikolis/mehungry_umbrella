@@ -1389,12 +1389,20 @@ defmodule Mehungry.Food.Recipes do
   (`share_image_options/1`).
   """
   def recipe_with_share_image(%Recipe{} = recipe, choice \\ :auto) do
-    options = share_image_options(recipe)
+    %{recipe | image_url: share_image_url(recipe, share_image_options(recipe), choice)}
+  end
+
+  @doc """
+  The URL of the image `choice` (`:graphic`, `:cover` or `:auto`) stands for,
+  given the recipe's already-loaded `share_image_options/1` — no query. The one
+  rule behind `recipe_with_share_image/2` and the share dialog's preview.
+  """
+  def share_image_url(%Recipe{} = recipe, options, choice) do
     choice = if choice == :auto, do: options.default, else: choice
 
     case {choice, options} do
-      {:graphic, %{graphic: url}} when is_binary(url) -> %{recipe | image_url: url}
-      _ -> recipe
+      {:graphic, %{graphic: url}} when is_binary(url) -> url
+      _ -> recipe.image_url
     end
   end
 end

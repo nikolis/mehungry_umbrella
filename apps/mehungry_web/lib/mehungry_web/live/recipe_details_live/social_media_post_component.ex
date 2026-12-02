@@ -1,40 +1,54 @@
 defmodule MehungryWeb.SocialMediaPostComponent do
   @moduledoc """
-    This component is ment to facilitate the Social Media Posts Integration 
+  The dialog a recipe's author uses to post it to one of their own accounts —
+  a Facebook Page, an Instagram account or a Pinterest board.
+
+  One layout for every network: pick the image, pick where it goes, and see the
+  post as it will be sent (`Mehungry.Social.PostPreview`) before pressing Post.
+  The markup lives in `MehungryWeb.SocialShareComponents`; this module holds the
+  state and the per-network differences, which are only:
+
+    * `load_targets/2` — the destinations to choose from
+    * `share_opts/2` — what `Mehungry.Social.share_recipe/4` needs for them
+    * `copy/1` — the words
+
+  Posting itself is `Mehungry.Social.share_recipe/4` (own recipes only, every
+  post recorded).
   """
   use MehungryWeb, :live_component
 
   alias Mehungry.Accounts
   alias Mehungry.Food
+  alias Mehungry.Social
+  alias Mehungry.Social.Instagram
   alias Mehungry.Social.Pinterest
   alias MehungryWeb.PinterestComponents
+  alias MehungryWeb.SocialShareComponents, as: Share
   alias MehungryWeb.SvgComponents
 
   import MehungryWeb.CoreComponents
 
-  defmodule FacebookPost do
-    defstruct [:pages]
-    @types %{pages: :string}
+  @networks ~w(facebook instagram pinterest)
 
-    def change_facebook_post(data, params) do
-      Ecto.Changeset.cast({data, @types}, params, Map.keys(@types))
-    end
-  end
+  # ── Update ───────────────────────────────────────────────────────────────
 
   @impl true
   def update(assigns, socket) do
-    changeset = FacebookPost.change_facebook_post(%FacebookPost{}, %{})
-
     socket =
       socket
       |> assign(assigns)
-      |> assign(:changeset, changeset)
-      |> assign(:post, %FacebookPost{})
-      |> assign(:state, Map.get(assigns, :state, :normal))
+      |> assign_new(:state, fn -> :normal end)
+      |> assign_network()
       |> maybe_load_image_options()
-      |> maybe_load_pinterest_boards()
+      |> maybe_load_targets()
+      |> maybe_load_preview()
 
     {:ok, socket}
+  end
+
+  defp assign_network(socket) do
+    network = socket.assigns[:social_media]
+    assign(socket, :network, if(network in @networks, do: network, else: "facebook"))
   end
 
   # Which image goes out with the post: looked up once, then the person's pick
@@ -49,51 +63,172 @@ defmodule MehungryWeb.SocialMediaPostComponent do
   defp maybe_load_image_options(socket),
     do: socket |> assign(:image_options, nil) |> assign(:image_choice, :cover)
 
-  # Fetch the board list once per component instance. Re-renders (e.g. when the
-  # parent sends a post result) must not re-fetch and reset the selection — that
-  # would discard a board the user just created while Pinterest's list is still
-  # eventually-consistent.
-  defp maybe_load_pinterest_boards(socket) do
-    cond do
-      socket.assigns[:social_media] != "pinterest" ->
-        socket
+  # The destinations are loaded once per dialog. Re-renders (the parent sending
+  # a post result, PubSub updates) must not re-fetch and reset the selection —
+  # for Pinterest that would also drop a board the person just created while
+  # Pinterest's own list is still catching up.
+  defp maybe_load_targets(%{assigns: %{targets: _}} = socket), do: socket
 
-      Map.has_key?(socket.assigns, :pinterest_boards) ->
-        socket
+  defp maybe_load_targets(socket) do
+    {connection, targets, selected} = load_targets(socket.assigns.network, socket.assigns[:user])
 
-      true ->
-        {boards, boards_error} =
-          case socket.assigns[:user] do
-            nil -> {[], nil}
-            user -> fetch_boards(user)
-          end
+    socket
+    |> assign(:connection, connection)
+    |> assign(:targets, targets)
+    |> assign(:selected, MapSet.new(selected))
+    |> assign(:show_create_board, false)
+    |> assign(:create_board_error, nil)
+  end
 
-        socket
-        |> assign(:pinterest_boards, boards)
-        |> assign(:pinterest_boards_error, boards_error)
-        |> assign(:pinterest_board_id, nil)
-        |> assign(:show_create_board, false)
-        |> assign(:create_board_error, nil)
+  # The generated post is built once. `draft` is the text in the editor: it
+  # starts as the generated text and is the author's from then on.
+  defp maybe_load_preview(%{assigns: %{preview: _}} = socket), do: socket
+
+  defp maybe_load_preview(%{assigns: %{recipe: %{id: _} = recipe, network: network}} = socket) do
+    preview = Social.preview_recipe(recipe, network)
+    socket |> assign(:preview, preview) |> assign(:draft, preview.text)
+  end
+
+  defp maybe_load_preview(socket), do: socket |> assign(:preview, nil) |> assign(:draft, "")
+
+  # ── Destinations, per network ────────────────────────────────────────────
+  #
+  # `{connection, targets, preselected_ids}` where connection is `:ok`,
+  # `:not_connected` or `:expired`, and a target is `%{id, name, meta, thumb}`.
+
+  defp load_targets(_network, nil), do: {:not_connected, [], []}
+
+  defp load_targets("facebook", user) do
+    targets =
+      user
+      |> facebook_pages()
+      |> Enum.map(fn page ->
+        %{
+          id: page["id"],
+          name: page["name"] || "Facebook Page",
+          meta: page_meta(page),
+          thumb: nil
+        }
+      end)
+      |> Enum.sort_by(&String.downcase(&1.name))
+
+    case targets do
+      [] -> {:not_connected, [], []}
+      [only] -> {:ok, targets, [only.id]}
+      _several -> {:ok, targets, []}
     end
   end
 
-  # Distinguishes an API/auth failure (surface "reconnect") from a genuinely
-  # empty board list (surface "create your first board").
-  defp fetch_boards(user) do
-    case Pinterest.get_boards(user) do
-      {:ok, boards} -> {boards, nil}
-      {:error, :not_connected} -> {[], nil}
-      {:error, _reason} -> {[], :fetch_failed}
+  defp load_targets("instagram", user) do
+    token = user.instagram_token || %{}
+
+    if Instagram.Token.connected?(token) do
+      targets =
+        case Instagram.linked_accounts(user) do
+          # Connected without a Page list to choose from: the one stored account.
+          [] ->
+            [%{id: "current", name: instagram_name(token["username"]), meta: nil, thumb: nil}]
+
+          accounts ->
+            Enum.map(accounts, fn account ->
+              %{
+                id: account.page_id,
+                name: instagram_name(account.username, account.page_name),
+                meta: account.username && account.page_name,
+                thumb: nil
+              }
+            end)
+        end
+
+      current = token["facebook_page_id"]
+
+      selected =
+        cond do
+          Enum.any?(targets, &(&1.id == current)) -> [current]
+          match?([_], targets) -> [hd(targets).id]
+          true -> []
+        end
+
+      {:ok, targets, selected}
+    else
+      {:not_connected, [], []}
     end
   end
 
-  @impl true
-  def handle_event("validate", pages_params, socket) do
-    inner = pages_params["facebook_post"] || %{}
-    changeset = FacebookPost.change_facebook_post(socket.assigns.post, inner)
-
-    {:noreply, assign(socket, :changeset, changeset)}
+  defp load_targets("pinterest", user) do
+    if is_map(user.pinterest_token) and map_size(user.pinterest_token) > 0 do
+      # An API/auth failure ("reconnect") is not an empty board list ("create
+      # your first board").
+      case Pinterest.get_boards(user) do
+        {:ok, boards} -> {:ok, Enum.map(boards, &board_target/1), []}
+        {:error, :not_connected} -> {:not_connected, [], []}
+        {:error, _reason} -> {:expired, [], []}
+      end
+    else
+      {:not_connected, [], []}
+    end
   end
+
+  defp facebook_pages(user) do
+    (user.facebook_token || %{})
+    |> Map.values()
+    |> Enum.filter(&(is_map(&1) and is_binary(&1["id"])))
+  end
+
+  defp page_meta(page) do
+    [page["category"], instagram_handle(get_in(page, ["instagram_business_account", "username"]))]
+    |> Enum.reject(&(&1 in [nil, ""]))
+    |> case do
+      [] -> "Facebook Page"
+      parts -> Enum.join(parts, " · ")
+    end
+  end
+
+  defp instagram_handle(username) when is_binary(username) and username != "", do: "@" <> username
+  defp instagram_handle(_username), do: nil
+
+  defp instagram_name(username, fallback \\ "Your Instagram account"),
+    do: instagram_handle(username) || fallback || "Your Instagram account"
+
+  defp board_target(board) do
+    %{
+      id: board["id"],
+      name: board["name"] || "Board",
+      meta: board_meta(board),
+      thumb: board_cover(board)
+    }
+  end
+
+  defp board_meta(board) do
+    pins =
+      case board["pin_count"] do
+        1 -> "1 pin"
+        count when is_integer(count) -> "#{count} pins"
+        _ -> nil
+      end
+
+    privacy =
+      case board["privacy"] do
+        "SECRET" -> "Secret"
+        "PROTECTED" -> "Protected"
+        _ -> "Public"
+      end
+
+    [pins, privacy] |> Enum.reject(&is_nil/1) |> Enum.join(" · ")
+  end
+
+  defp board_cover(board) do
+    case board["media"] do
+      %{"image_cover_url" => url} when is_binary(url) and url != "" -> url
+      _ -> nil
+    end
+  end
+
+  # Facebook posts to several Pages at once; the others take one destination.
+  defp mode("facebook"), do: :multi
+  defp mode(_network), do: :single
+
+  # ── Events ───────────────────────────────────────────────────────────────
 
   @impl true
   def handle_event("close", _, socket) do
@@ -108,17 +243,34 @@ defmodule MehungryWeb.SocialMediaPostComponent do
   end
 
   @impl true
-  def handle_event("post", params, socket) do
-    names = String.split(get_in(params, ["facebook_post", "pages"]) || "", ",", trim: true)
-    stored = socket.assigns.user.facebook_token || %{}
-    pages = for name <- names, %{} = page <- [Map.get(stored, name)], do: page
-
-    {:noreply, share(socket, "facebook", pages: pages)}
+  def handle_event("edit_text", %{"text" => text}, socket) when is_binary(text) do
+    {:noreply, assign(socket, :draft, text)}
   end
 
   @impl true
-  def handle_event("select_pinterest_board", %{"board_id" => board_id}, socket) do
-    {:noreply, assign(socket, :pinterest_board_id, board_id)}
+  def handle_event("reset_text", _params, socket) do
+    {:noreply, assign(socket, :draft, socket.assigns.preview.text)}
+  end
+
+  @impl true
+  def handle_event("toggle_target", %{"id" => id}, socket) do
+    %{targets: targets, selected: selected, network: network} = socket.assigns
+
+    cond do
+      not Enum.any?(targets, &(&1.id == id)) ->
+        {:noreply, socket}
+
+      mode(network) == :multi ->
+        selected =
+          if MapSet.member?(selected, id),
+            do: MapSet.delete(selected, id),
+            else: MapSet.put(selected, id)
+
+        {:noreply, assign(socket, :selected, selected)}
+
+      true ->
+        {:noreply, select_single(socket, network, id)}
+    end
   end
 
   @impl true
@@ -137,14 +289,15 @@ defmodule MehungryWeb.SocialMediaPostComponent do
       {:ok, board} ->
         # Use the board Pinterest just returned instead of re-fetching the
         # (eventually-consistent) list, which often omits it for a short window.
-        # Prepend + auto-select so the user can pin immediately.
-        boards = prepend_board(socket.assigns.pinterest_boards, board)
+        # Put it first and select it so the person can pin immediately.
+        target = board_target(board)
+        targets = [target | Enum.reject(socket.assigns.targets, &(&1.id == target.id))]
 
         {:noreply,
          socket
-         |> assign(:pinterest_boards, boards)
-         |> assign(:pinterest_boards_error, nil)
-         |> assign(:pinterest_board_id, board["id"])
+         |> assign(:connection, :ok)
+         |> assign(:targets, targets)
+         |> assign(:selected, MapSet.new([target.id]))
          |> assign(:show_create_board, false)
          |> assign(:create_board_error, nil)}
 
@@ -154,38 +307,98 @@ defmodule MehungryWeb.SocialMediaPostComponent do
   end
 
   @impl true
-  def handle_event("post_pinterest", _params, socket) do
-    case socket.assigns.pinterest_board_id do
-      nil ->
-        {:noreply, socket}
-
-      board_id ->
-        board = Enum.find(socket.assigns.pinterest_boards || [], &(&1["id"] == board_id))
-
-        {:noreply,
-         share(socket, "pinterest", board_id: board_id, board_name: board && board["name"])}
+  def handle_event("post", _params, socket) do
+    if postable?(socket.assigns) do
+      network = socket.assigns.network
+      opts = share_opts(network, socket.assigns) ++ text_opts(socket.assigns)
+      {:noreply, share(socket, network, opts)}
+    else
+      {:noreply, socket}
     end
   end
 
-  @impl true
-  def handle_event("select_instagram_account", %{"page_id" => page_id}, socket) do
+  # The Instagram account in use is a setting on the person's connection, so
+  # choosing another one here switches it (as the profile's account picker does).
+  defp select_single(socket, "instagram", "current"), do: socket
+
+  defp select_single(socket, "instagram", page_id) do
     user = Accounts.get_user!(socket.assigns.user.id)
 
-    case Mehungry.Social.Instagram.connect_from_facebook_pages(user, page_id) do
-      {:ok, updated_user} -> {:noreply, assign(socket, :user, updated_user)}
-      {:error, _reason} -> {:noreply, socket}
+    case Instagram.connect_from_facebook_pages(user, page_id) do
+      {:ok, updated_user} ->
+        socket |> assign(:user, updated_user) |> assign(:selected, MapSet.new([page_id]))
+
+      {:error, _reason} ->
+        socket
     end
   end
 
-  @impl true
-  def handle_event("post_instagram", _params, socket) do
-    {:noreply, share(socket, "instagram")}
+  defp select_single(socket, _network, id), do: assign(socket, :selected, MapSet.new([id]))
+
+  defp selected_targets(%{targets: targets, selected: selected}),
+    do: Enum.filter(targets, &MapSet.member?(selected, &1.id))
+
+  # What `Mehungry.Social.share_recipe/4` needs to reach the chosen destinations.
+  defp share_opts("facebook", assigns) do
+    # The stored Page maps carry each Page's access token.
+    [
+      pages:
+        Enum.filter(facebook_pages(assigns.user), &MapSet.member?(assigns.selected, &1["id"]))
+    ]
   end
+
+  defp share_opts("pinterest", assigns) do
+    case selected_targets(assigns) do
+      [board | _] -> [board_id: board.id, board_name: board.name]
+      [] -> []
+    end
+  end
+
+  defp share_opts(_network, _assigns), do: []
+
+  # An untouched text is not sent at all, so the network client builds it as
+  # always; an edited one goes through `Social.share_recipe/4`'s `:text`.
+  defp text_opts(assigns), do: if(edited?(assigns), do: [text: assigns.draft], else: [])
+
+  defp edited?(%{preview: %{text: generated}, draft: draft}), do: draft != generated
+  defp edited?(_assigns), do: false
+
+  # The preview with the edit applied the way posting applies it.
+  defp shown_preview(%{preview: nil}), do: nil
+
+  defp shown_preview(assigns) do
+    if edited?(assigns),
+      do: Social.PostPreview.put_text(assigns.preview, assigns.recipe, assigns.draft),
+      else: assigns.preview
+  end
+
+  # Set when the author removed an imported recipe's source credit: posting
+  # puts it back, and the dialog says so.
+  defp credit_note(assigns, shown) do
+    credit = Social.RecipeCredit.required_text(assigns.recipe)
+
+    if edited?(assigns) and is_binary(credit) and shown.text != String.trim(assigns.draft) and
+         String.ends_with?(shown.text, credit),
+       do: credit
+  end
+
+  # A post needs somewhere to go, a photo (all three networks post an image)
+  # and some text.
+  defp postable?(assigns) do
+    MapSet.size(assigns.selected) > 0 and preview_image(assigns) not in [nil, ""] and
+      String.trim(assigns.draft) != ""
+  end
+
+  # The image the preview shows — the same rule `share/3` posts with.
+  defp preview_image(%{image_options: nil, recipe: recipe}), do: recipe.image_url
+
+  defp preview_image(%{image_options: options, image_choice: choice, recipe: recipe}),
+    do: Food.share_image_url(recipe, options, choice)
 
   # Posts in the background through the one sharing entry point
   # (`Mehungry.Social.share_recipe/4` — own recipes only, every post recorded)
   # and hands the per-target outcome to the parent LiveView.
-  defp share(socket, platform, opts \\ []) do
+  defp share(socket, platform, opts) do
     parent = self()
     user_id = socket.assigns.user.id
     recipe = socket.assigns.recipe
@@ -196,7 +409,7 @@ defmodule MehungryWeb.SocialMediaPostComponent do
       recipe = Food.recipe_with_share_image(recipe, image_choice)
 
       results =
-        case Mehungry.Social.share_recipe(user, recipe, platform, opts) do
+        case Social.share_recipe(user, recipe, platform, opts) do
           {:error, :not_owner} ->
             [{recipe.title, 0, "You can only post your own recipes."}]
 
@@ -223,6 +436,50 @@ defmodule MehungryWeb.SocialMediaPostComponent do
 
   defp post_outcome({name, {:error, reason}}) when is_binary(reason), do: {name, 0, reason}
   defp post_outcome({name, {:error, reason}}), do: {name, 0, inspect(reason)}
+
+  # ── Words, per network ───────────────────────────────────────────────────
+
+  defp copy("facebook") do
+    %{
+      title: "Post to Facebook",
+      targets: "Post to",
+      pick: "Choose at least one Page."
+    }
+  end
+
+  defp copy("instagram") do
+    %{
+      title: "Post to Instagram",
+      targets: "Post to",
+      pick: "Choose an account."
+    }
+  end
+
+  defp copy("pinterest") do
+    %{
+      title: "Pin to Pinterest",
+      targets: "Board",
+      pick: "Choose a board."
+    }
+  end
+
+  # Names the destination, so the button says what pressing it does.
+  defp post_label(network, []), do: copy(network).title
+  defp post_label("pinterest", [board | _]), do: "Pin to #{board.name}"
+  defp post_label(_network, [target]), do: "Post to #{target.name}"
+  defp post_label(_network, targets), do: "Post to #{length(targets)} Pages"
+
+  defp hint(assigns, chosen) do
+    cond do
+      preview_image(assigns) in [nil, ""] -> "This recipe has no photo. Add one before posting."
+      assigns.targets == [] -> "Create a board to pin to."
+      String.trim(assigns.draft) == "" -> "The post has no text. Write some, or reset it."
+      chosen == [] -> copy(assigns.network).pick
+      true -> nil
+    end
+  end
+
+  # ── Render ───────────────────────────────────────────────────────────────
 
   @impl true
   def render(assigns) do
@@ -277,325 +534,192 @@ defmodule MehungryWeb.SocialMediaPostComponent do
         """
 
       :normal ->
-        case assigns.social_media do
-          "pinterest" ->
-            ~H"""
-            <div class="space-y-5">
-              <div class="flex items-center gap-3 pb-4 border-b border-ink-panel2">
-                <div class="w-10 h-10 rounded-xl bg-red-600 flex items-center justify-center flex-shrink-0">
-                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="white" class="w-6 h-6">
-                    <path d="M12 0C5.373 0 0 5.373 0 12c0 5.084 3.163 9.426 7.627 11.174-.105-.949-.2-2.405.042-3.441.218-.937 1.407-5.965 1.407-5.965s-.359-.719-.359-1.782c0-1.668.967-2.914 2.171-2.914 1.023 0 1.518.769 1.518 1.69 0 1.029-.655 2.568-.994 3.995-.283 1.194.599 2.169 1.777 2.169 2.133 0 3.772-2.249 3.772-5.495 0-2.873-2.064-4.882-5.012-4.882-3.414 0-5.418 2.561-5.418 5.207 0 1.031.397 2.138.893 2.738a.36.36 0 0 1 .083.345l-.333 1.36c-.053.22-.174.267-.402.161-1.499-.698-2.436-2.889-2.436-4.649 0-3.785 2.75-7.262 7.929-7.262 4.163 0 7.398 2.967 7.398 6.931 0 4.136-2.607 7.464-6.227 7.464-1.216 0-2.359-.632-2.75-1.378l-.748 2.853c-.271 1.043-1.002 2.35-1.492 3.146C9.57 23.812 10.763 24 12 24c6.627 0 12-5.373 12-12S18.627 0 12 0z" />
-                  </svg>
-                </div>
-                <div>
-                  <h3 class="text-lg font-display font-medium text-parchment">Pin to Pinterest</h3>
-                  <p class="text-sm text-parchment-dim">Save this recipe to one of your boards</p>
-                </div>
-              </div>
-              <.share_image options={@image_options} choice={@image_choice} myself={@myself} />
-              <%= if @user == nil or is_nil(@user.pinterest_token) or map_size(@user.pinterest_token) == 0 do %>
-                <div class="flex items-center gap-3 p-4 rounded-lg border border-ink-panel2 bg-black/20">
-                  <.icon name="hero-exclamation-circle" class="h-5 w-5 text-parchment-dim flex-shrink-0" />
-                  <p class="text-sm text-parchment-dim">
-                    No Pinterest account connected.
-                    <.link
-                      navigate={~p"/profile?#{[tab: "connected_accounts"]}"}
-                      class="text-paprika-soft hover:text-paprika underline"
-                    >Connect it in your profile settings.</.link>
-                  </p>
-                </div>
-              <% else %>
-                <%= if @pinterest_boards_error do %>
-                  <div class="flex items-center gap-3 p-4 rounded-lg border border-ink-panel2 bg-black/20">
-                    <.icon name="hero-exclamation-circle" class="h-5 w-5 text-amber-400 flex-shrink-0" />
-                    <p class="text-sm text-parchment-dim">
-                      Could not load your Pinterest boards — the connection is likely expired.
-                      <.link
-                        navigate={~p"/profile?#{[tab: "connected_accounts"]}"}
-                        class="text-paprika-soft hover:text-paprika underline"
-                      >Reconnect it in your profile settings.</.link>
-                    </p>
-                  </div>
-                <% else %>
-                  <%= if @pinterest_boards == [] do %>
-                    <div class="space-y-3">
-                      <div class="flex items-center gap-3 p-4 rounded-lg border border-ink-panel2 bg-black/20">
-                        <.icon
-                          name="hero-exclamation-circle"
-                          class="h-5 w-5 text-parchment-dim flex-shrink-0"
-                        />
-                        <p class="text-sm text-parchment-dim">
-                          No Pinterest boards found. Create your first board below.
-                        </p>
-                      </div>
-                      <PinterestComponents.board_form target={@myself} error={@create_board_error} />
-                    </div>
-                  <% else %>
-                    <div class="space-y-3">
-                      <p class="text-sm text-parchment-dim">Choose a board:</p>
-                      <div class="grid gap-2 max-h-56 overflow-y-auto pr-1">
-                        <%= for board <- @pinterest_boards do %>
-                          <button
-                            phx-click="select_pinterest_board"
-                            phx-value-board_id={board["id"]}
-                            phx-target={@myself}
-                            class="w-full text-left focus:outline-none"
-                          >
-                            <PinterestComponents.board_card
-                              board={board}
-                              selected={@pinterest_board_id == board["id"]}
-                            />
-                          </button>
-                        <% end %>
-                      </div>
-                      <button
-                        phx-click="toggle_create_board"
-                        phx-target={@myself}
-                        class="flex items-center gap-1.5 text-sm text-parchment-dim hover:text-parchment transition-colors"
-                      >
-                        <.icon name="hero-plus" class="h-4 w-4" /> New board
-                      </button>
-                      <%= if @show_create_board do %>
-                        <PinterestComponents.board_form target={@myself} error={@create_board_error} />
-                      <% end %>
-
-                      <%= if selected_board = Enum.find(@pinterest_boards, &(&1["id"] == @pinterest_board_id)) do %>
-                        <div class="flex items-center gap-3 p-3 rounded-xl border border-ink-panel2 bg-black/20">
-                          <img
-                            :if={@recipe.image_url}
-                            src={@recipe.image_url}
-                            alt=""
-                            class="w-14 h-14 rounded-lg object-cover flex-shrink-0"
-                          />
-                          <div class="min-w-0">
-                            <p class="text-[11px] uppercase tracking-wide text-parchment-dim mb-0.5">
-                              Pin preview
-                            </p>
-                            <p class="text-sm font-semibold text-parchment truncate">{@recipe.title}</p>
-                            <p class="text-xs text-parchment-dim truncate">
-                              to <span class="text-paprika-soft">{selected_board["name"]}</span>
-                            </p>
-                          </div>
-                        </div>
-                      <% end %>
-
-                      <div class="flex justify-end pt-1">
-                        <button
-                          phx-click="post_pinterest"
-                          phx-target={@myself}
-                          disabled={is_nil(@pinterest_board_id)}
-                          class={[
-                            "flex items-center gap-2 px-5 py-2 rounded-lg font-bold transition-colors",
-                            if(is_nil(@pinterest_board_id),
-                              do: "bg-ink-panel2 text-parchment-dim cursor-not-allowed",
-                              else: "bg-paprika hover:bg-paprika-soft text-ink"
-                            )
-                          ]}
-                        >
-                          <.icon name="hero-paper-airplane" class="h-4 w-4" /> Pin Recipe
-                        </button>
-                      </div>
-                    </div>
-                  <% end %>
-                <% end %>
-              <% end %>
-            </div>
-            """
-
-          "instagram" ->
-            ~H"""
-            <div class="space-y-5">
-              <div class="flex items-center gap-3 pb-4 border-b border-ink-panel2">
-                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-purple-500 via-pink-500 to-orange-400 flex items-center justify-center flex-shrink-0">
-                  <img src="/images/instagram-svgrepo-com.svg" class="w-6 h-6 brightness-0 invert" />
-                </div>
-                <div>
-                  <h3 class="text-lg font-display font-medium text-parchment">Share on Instagram</h3>
-                  <p class="text-sm text-parchment-dim">Post this recipe to your Instagram account</p>
-                </div>
-              </div>
-              <.share_image options={@image_options} choice={@image_choice} myself={@myself} />
-              <%= if @user == nil or not Mehungry.Social.Instagram.Token.connected?(@user.instagram_token) do %>
-                <div class="flex items-center gap-3 p-4 rounded-lg border border-ink-panel2 bg-black/20">
-                  <.icon name="hero-exclamation-circle" class="h-5 w-5 text-parchment-dim flex-shrink-0" />
-                  <p class="text-sm text-parchment-dim">
-                    No Instagram account connected. It connects through Facebook and needs a
-                    Business or Creator account linked to one of your Facebook Pages.
-                    <.link
-                      navigate={~p"/profile?#{[tab: "connected_accounts"]}"}
-                      class="text-paprika-soft hover:text-paprika underline"
-                    >See your connections.</.link>
-                  </p>
-                </div>
-                <div :if={@user} class="flex justify-end">
-                  <a
-                    href="/auth/connect/instagram"
-                    class="flex items-center gap-2 bg-paprika hover:bg-paprika-soft text-ink px-5 py-2 rounded-lg font-bold transition-colors"
-                  >
-                    Connect Instagram
-                  </a>
-                </div>
-              <% else %>
-                <MehungryWeb.InstagramAccountPicker.picker
-                  id="share-instagram-account-picker"
-                  accounts={Mehungry.Social.Instagram.linked_accounts(@user)}
-                  selected={@user.instagram_token["facebook_page_id"]}
-                  target={@myself}
-                />
-                <div class="p-4 rounded-lg border border-ink-panel2 bg-black/20 text-sm text-parchment-dim">
-                  This will post <span class="font-semibold text-parchment">{@recipe.title}</span>
-                  as an image with the recipe caption to {if @user.instagram_token["username"],
-                    do: "@#{@user.instagram_token["username"]}",
-                    else: "your connected Instagram account"}.
-                </div>
-                <div class="flex justify-end">
-                  <button
-                    phx-click="post_instagram"
-                    phx-target={@myself}
-                    class="flex items-center gap-2 bg-paprika hover:bg-paprika-soft text-ink px-5 py-2 rounded-lg font-bold transition-colors"
-                  >
-                    <.icon name="hero-paper-airplane" class="h-4 w-4" /> Post to Instagram
-                  </button>
-                </div>
-              <% end %>
-            </div>
-            """
-
-          _ ->
-            ~H"""
-            <div class="space-y-5 recipe-details-page">
-              <div class="flex items-center gap-3 pb-4 border-b border-ink-panel2">
-                <div class="w-10 h-10 rounded-full bg-blue-600 flex items-center justify-center flex-shrink-0">
-                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="white" class="w-5 h-5">
-                    <path d="M22 12c0-5.523-4.477-10-10-10S2 6.477 2 12c0 4.991 3.657 9.128 8.438 9.878V14.89h-2.54V12h2.54V9.797c0-2.506 1.492-3.89 3.777-3.89 1.094 0 2.238.195 2.238.195v2.46h-1.26c-1.243 0-1.63.771-1.63 1.562V12h2.773l-.443 2.89h-2.33v6.988C18.343 21.128 22 16.991 22 12z" />
-                  </svg>
-                </div>
-                <div>
-                  <h3 class="text-lg font-display font-medium text-parchment">Share on Facebook</h3>
-                  <p class="text-sm text-parchment-dim">Post this recipe to your Facebook pages</p>
-                </div>
-              </div>
-              <.share_image options={@image_options} choice={@image_choice} myself={@myself} />
-              <%= case @user == nil or Enum.empty?(@user.facebook_token) do %>
-                <% true -> %>
-                  <div class="flex items-center gap-3 p-4 rounded-lg border border-ink-panel2 bg-black/20">
-                    <.icon name="hero-exclamation-circle" class="h-5 w-5 text-parchment-dim flex-shrink-0" />
-                    <p class="text-sm text-parchment-dim">
-                      No Facebook pages connected. Connect your account in settings.
-                    </p>
-                  </div>
-                <% false -> %>
-                  <.form
-                    :let={form}
-                    for={@changeset}
-                    phx-change="validate"
-                    phx-submit="post"
-                    phx-target={@myself}
-                  >
-                    <div class="space-y-2 mb-6">
-                      <label class="text-sm font-medium text-parchment-dim">Select pages to post to</label>
-                      <.live_component
-                        module={MehungryWeb.SelectComponent}
-                        items={Enum.map(Map.keys(@user.facebook_token), fn x -> {x, x} end)}
-                        form={form}
-                        mode={:multi}
-                        id={@recipe.id}
-                        input_variable={:pages}
-                      />
-                    </div>
-                    <div class="flex justify-end">
-                      <button
-                        type="submit"
-                        class="flex items-center gap-2 bg-paprika hover:bg-paprika-soft text-ink px-5 py-2 rounded-lg font-bold transition-colors"
-                      >
-                        <.icon name="hero-paper-airplane" class="h-4 w-4" /> Post
-                      </button>
-                    </div>
-                  </.form>
-              <% end %>
-            </div>
-            """
-        end
+        render_dialog(assigns)
     end
   end
 
-  defp prepend_board(boards, board) do
-    [board | Enum.reject(boards, &(&1["id"] == board["id"]))]
-  end
+  defp render_dialog(assigns) do
+    chosen = selected_targets(assigns)
+    shown = shown_preview(assigns)
 
-  attr :options, :map, default: nil
-  attr :choice, :atom, required: true
-  attr :myself, :any, required: true
+    assigns =
+      assigns
+      |> assign(:shown, shown)
+      |> assign(:edited, edited?(assigns))
+      |> assign(:credit_note, shown && credit_note(assigns, shown))
+      |> assign(:copy, copy(assigns.network))
+      |> assign(:mode, mode(assigns.network))
+      |> assign(:chosen, chosen)
+      |> assign(:image, preview_image(assigns))
+      |> assign(:postable, postable?(assigns))
+      |> assign(:hint, hint(assigns, chosen))
+      |> assign(:post_label, post_label(assigns.network, chosen))
 
-  # The image that will go out with the post. With an insight graphic available
-  # the person picks between it and the cover photo.
-  defp share_image(assigns) do
     ~H"""
-    <div :if={@options && (@options.cover || @options.graphic)} id="share-image" class="space-y-2">
-      <p class="font-mono text-[0.7rem] tracking-[0.14em] uppercase text-parchment-dim">
-        Image that will be posted
-      </p>
-      <div class="flex gap-3">
-        <.share_image_option
-          :if={@options.cover}
-          value="cover"
-          label="Cover photo"
-          url={@options.cover}
-          selected={@choice == :cover}
-          selectable={not is_nil(@options.graphic)}
-          myself={@myself}
-        />
-        <.share_image_option
-          :if={@options.graphic}
-          value="graphic"
-          label="Insight graphic"
-          url={@options.graphic}
-          selected={@choice == :graphic}
-          selectable={not is_nil(@options.cover)}
-          myself={@myself}
-        />
+    <div id="share-dialog" class="space-y-5">
+      <Share.header network={@network} title={@copy.title} subtitle={@recipe.title} />
+
+      <.not_connected
+        :if={@connection != :ok}
+        network={@network}
+        connection={@connection}
+        user={@user}
+      />
+
+      <div :if={@connection == :ok} class="grid gap-6 md:grid-cols-2">
+        <div class="space-y-5 min-w-0">
+          <Share.share_image options={@image_options} choice={@image_choice} target={@myself} />
+
+          <div class="space-y-2">
+            <Share.eyebrow id="share-targets-label">{@copy.targets}</Share.eyebrow>
+
+            <Share.notice :if={@targets == []} id="share-no-boards">
+              No Pinterest boards found. Create your first board below.
+            </Share.notice>
+
+            <div
+              :if={@targets != []}
+              id="share-targets"
+              role={if @mode == :multi, do: "group", else: "radiogroup"}
+              aria-labelledby="share-targets-label"
+              class="grid grid-cols-1 gap-2 max-h-64 overflow-y-auto p-0.5 -m-0.5"
+            >
+              <Share.target_option
+                :for={target <- @targets}
+                id={"share-target-#{target.id}"}
+                value={target.id}
+                name={target.name}
+                meta={target.meta}
+                thumb={target.thumb}
+                selected={MapSet.member?(@selected, target.id)}
+                mode={@mode}
+                target={@myself}
+              />
+            </div>
+
+            <div :if={@network == "pinterest"} class="space-y-3 pt-1">
+              <button
+                :if={@targets != []}
+                id="share-new-board"
+                type="button"
+                phx-click="toggle_create_board"
+                phx-target={@myself}
+                class="flex items-center gap-1.5 text-sm text-parchment-dim hover:text-parchment transition-colors"
+              >
+                <.icon name="hero-plus" class="h-4 w-4" /> New board
+              </button>
+              <PinterestComponents.board_form
+                :if={@show_create_board or @targets == []}
+                target={@myself}
+                error={@create_board_error}
+              />
+            </div>
+          </div>
+        </div>
+
+        <div class="min-w-0">
+          <Share.post_preview
+            :if={@shown}
+            preview={@shown}
+            draft={@draft}
+            edited={@edited}
+            credit_note={@credit_note}
+            target={@myself}
+            image_url={@image}
+            identity={@chosen != [] && hd(@chosen).name}
+            more={max(length(@chosen) - 1, 0)}
+          />
+        </div>
       </div>
-      <p
-        :if={@options.graphic && @options.cover && not @options.graphic_current?}
-        id="share-image-stale"
-        class="text-xs text-parchment-dim"
+
+      <div
+        :if={@connection == :ok}
+        class="sticky bottom-0 -mx-6 -mb-6 px-6 pt-4 pb-6 rounded-b-2xl bg-ink-panel border-t border-ink-panel2 flex flex-wrap items-center justify-end gap-x-4 gap-y-2"
       >
-        The insight graphic may show an earlier cover photo. Generate a new one to use the current photo.
-      </p>
+        <p :if={@hint} id="share-hint" class="text-sm text-parchment-dim">{@hint}</p>
+        <button
+          id="share-post"
+          type="button"
+          phx-click="post"
+          phx-target={@myself}
+          disabled={not @postable}
+          class={[
+            "flex items-center gap-2 max-w-full sm:max-w-xs px-5 py-2 rounded-lg font-bold transition-colors",
+            "focus:outline-none focus-visible:ring-2 focus-visible:ring-parchment",
+            if(@postable,
+              do: "bg-paprika hover:bg-paprika-soft text-ink",
+              else: "bg-ink-panel2 text-parchment-dim cursor-not-allowed"
+            )
+          ]}
+        >
+          <.icon name="hero-paper-airplane" class="h-4 w-4 flex-shrink-0" />
+          <span class="truncate">{@post_label}</span>
+        </button>
+      </div>
     </div>
     """
   end
 
-  attr :value, :string, required: true
-  attr :label, :string, required: true
-  attr :url, :string, required: true
-  attr :selected, :boolean, required: true
-  attr :selectable, :boolean, required: true
-  attr :myself, :any, required: true
+  attr :network, :string, required: true
+  attr :connection, :atom, required: true
+  attr :user, :any, default: nil
 
-  defp share_image_option(assigns) do
+  # Nothing to post to yet: say why and where to fix it.
+  defp not_connected(%{connection: :expired} = assigns) do
     ~H"""
-    <button
-      id={"share-image-#{@value}"}
-      type="button"
-      phx-click={@selectable && "select_share_image"}
-      phx-value-choice={@value}
-      phx-target={@myself}
-      aria-pressed={to_string(@selected)}
-      disabled={not @selectable}
-      class={[
-        "w-36 text-left rounded-xl border overflow-hidden transition-colors motion-reduce:transition-none",
-        if(@selected, do: "border-paprika", else: "border-ink-panel2 hover:border-parchment-dim")
-      ]}
+    <Share.notice id="share-not-connected" tone={:warning}>
+      Could not load your Pinterest boards. The connection has probably expired.
+      <.connections_link>Reconnect it in your profile settings.</.connections_link>
+    </Share.notice>
+    """
+  end
+
+  defp not_connected(%{network: "pinterest"} = assigns) do
+    ~H"""
+    <Share.notice id="share-not-connected">
+      No Pinterest account connected.
+      <.connections_link>Connect it in your profile settings.</.connections_link>
+    </Share.notice>
+    """
+  end
+
+  defp not_connected(%{network: "instagram"} = assigns) do
+    ~H"""
+    <Share.notice id="share-not-connected">
+      No Instagram account connected. It connects through Facebook and needs a
+      Business or Creator account linked to one of your Facebook Pages.
+      <.connections_link>See your connections.</.connections_link>
+    </Share.notice>
+    <div :if={@user} class="flex justify-end">
+      <a
+        href="/auth/connect/instagram"
+        class="flex items-center gap-2 bg-paprika hover:bg-paprika-soft text-ink px-5 py-2 rounded-lg font-bold transition-colors"
+      >
+        Connect Instagram
+      </a>
+    </div>
+    """
+  end
+
+  defp not_connected(assigns) do
+    ~H"""
+    <Share.notice id="share-not-connected">
+      No Facebook Pages connected.
+      <.connections_link>Connect Facebook in your profile settings.</.connections_link>
+    </Share.notice>
+    """
+  end
+
+  slot :inner_block, required: true
+
+  defp connections_link(assigns) do
+    ~H"""
+    <.link
+      navigate={~p"/profile?#{[tab: "connected_accounts"]}"}
+      class="text-paprika-soft hover:text-paprika underline"
     >
-      <img src={MehungryWeb.ImageUrls.resized(@url, 400)} alt="" class="w-full aspect-square object-cover" />
-      <span class={[
-        "block px-2 py-1.5 text-xs",
-        if(@selected, do: "text-parchment font-semibold", else: "text-parchment-dim")
-      ]}>
-        {@label}
-      </span>
-    </button>
+      {render_slot(@inner_block)}
+    </.link>
     """
   end
 

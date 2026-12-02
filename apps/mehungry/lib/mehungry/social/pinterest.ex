@@ -71,10 +71,11 @@ defmodule Mehungry.Social.Pinterest do
 
   @doc """
   Creates a Pinterest pin for the given recipe on the specified board.
-  Returns {:ok, pin_map} or {:error, reason}.
+  `opts[:description]` replaces the generated description (an author's edited
+  text). Returns {:ok, pin_map} or {:error, reason}.
   """
-  def create_pin(user, %Recipe{} = recipe, board_id) do
-    with {:ok, body} <- build_pin_body(recipe, board_id) do
+  def create_pin(user, %Recipe{} = recipe, board_id, opts \\ []) do
+    with {:ok, body} <- build_pin_body(recipe, board_id, opts[:description]) do
       result =
         authed_request(user, fn token ->
           http_client().post(
@@ -130,10 +131,10 @@ defmodule Mehungry.Social.Pinterest do
     end
   end
 
-  @doc """
   @pin_period_metrics "IMPRESSION,SAVE,PIN_CLICK,OUTBOUND_CLICK"
   @pin_lifetime_metrics "TOTAL_REACTIONS,TOTAL_COMMENTS"
 
+  @doc """
   Numbers for one pin, as one map with only the metrics Pinterest returned:
   `{:ok, %{"IMPRESSION" => n, "SAVE" => n, "PIN_CLICK" => n, "OUTBOUND_CLICK" => n,
   "TOTAL_REACTIONS" => n, "TOTAL_COMMENTS" => n}}`.
@@ -201,7 +202,6 @@ defmodule Mehungry.Social.Pinterest do
     end
   end
 
-  @doc """
   defp metric_map(%{} = metrics), do: metrics
   defp metric_map(_missing), do: %{}
 
@@ -210,6 +210,7 @@ defmodule Mehungry.Social.Pinterest do
 
   defp pin_analytics_result(result), do: result
 
+  @doc """
   Creates a Pinterest board for the user.
   Accepts a map with "name" (required), "description" and "privacy" (optional).
   Returns {:ok, board_map} or {:error, reason}.
@@ -545,17 +546,35 @@ defmodule Mehungry.Social.Pinterest do
   @title_max 100
   @description_max 800
 
-  defp build_pin_body(%Recipe{} = recipe, board_id) do
-    pin = %{
-      board_id: board_id,
+  @doc "Pinterest's pin description limit, in characters."
+  def description_max, do: @description_max
+
+  @doc """
+  What a pin of this recipe says: `%{title:, description:, link:}`, already cut
+  to Pinterest's limits. `create_pin/3` sends exactly this (plus the board and
+  the image), and `Mehungry.Social.PostPreview` shows it before posting.
+  """
+  def pin_content(%Recipe{} = recipe) do
+    %{
       title: String.slice(recipe.title || "", 0, @title_max),
       description: build_description(recipe),
-      link: endpoint_module().url() <> "/browse/#{recipe.id}",
-      media_source: %{
-        source_type: "image_url",
-        url: recipe.image_url || ""
-      }
+      link: endpoint_module().url() <> "/browse/#{recipe.id}"
     }
+  end
+
+  defp build_pin_body(%Recipe{} = recipe, board_id, description) do
+    content = pin_content(recipe)
+
+    pin =
+      content
+      |> Map.put(:description, description || content.description)
+      |> Map.merge(%{
+        board_id: board_id,
+        media_source: %{
+          source_type: "image_url",
+          url: recipe.image_url || ""
+        }
+      })
 
     case Jason.encode(pin) do
       {:ok, json} -> {:ok, json}

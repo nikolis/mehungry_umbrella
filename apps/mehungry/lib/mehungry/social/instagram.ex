@@ -169,10 +169,11 @@ defmodule Mehungry.Social.Instagram do
 
   @doc """
   Posts a recipe image + caption to the user's Instagram account.
+  `post_opts[:caption]` replaces the generated caption (an author's edited text).
   Returns `{:ok, %{media_id: id, account_id: ig_id, username: name}}` (the
   account it went to) or a typed error.
   """
-  def post_recipe(%User{} = user, recipe) do
+  def post_recipe(%User{} = user, recipe, post_opts \\ []) do
     token = user.instagram_token || %{}
 
     case Token.status(token) do
@@ -185,7 +186,7 @@ defmodule Mehungry.Social.Instagram do
       _connected ->
         user_id = to_string(token["user_id"] || "")
         access_token = token["access_token"]
-        caption = Caption.build(recipe)
+        caption = post_opts[:caption] || Caption.build(recipe)
         opts = api_opts(token)
 
         with {:ok, container_id} <-

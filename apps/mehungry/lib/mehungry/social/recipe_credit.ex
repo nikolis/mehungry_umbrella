@@ -48,6 +48,20 @@ defmodule Mehungry.Social.RecipeCredit do
   end
 
   @doc """
+  The credit that must stay on a post even when its author rewrites the text:
+  `text/1` for a recipe that came from somewhere else (a source, a source link
+  or a licence is recorded — the CC BY-SA imports require it wherever they are
+  reproduced), nil for a person's own recipe, whose "Recipe by …" line is theirs
+  to drop.
+  """
+  def required_text(recipe) do
+    imported? =
+      Enum.any?([:author, :original_url, :license], &present(Map.get(recipe, &1)))
+
+    if imported?, do: text(recipe)
+  end
+
+  @doc """
   The short one-line credit drawn on a share card ("by Maria"), or nil. Long
   source credits are cut to fit the card.
   """
