@@ -47,7 +47,7 @@ defmodule MehungryWeb.ProfileLive.CreatedStudio do
       |> assign(:networks, networks(assigns.current_user))
 
     ~H"""
-    <section id="created-studio" class="px-4 pb-20 w-full max-w-5xl">
+    <section id="created-studio" class="px-4 pb-20 w-full max-w-5xl mx-auto">
       <div class="flex flex-wrap items-baseline gap-x-4 gap-y-1 mb-4">
         <p id="created-summary" class="text-parchment-dim text-sm">
           <.figure value={@recipe_count} /> {ngettext("recipe", "recipes", @recipe_count)}
