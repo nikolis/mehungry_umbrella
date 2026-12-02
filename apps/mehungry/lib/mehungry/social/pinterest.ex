@@ -131,51 +131,85 @@ defmodule Mehungry.Social.Pinterest do
   end
 
   @doc """
-  Lifetime-ish numbers for one pin (last 90 days — the API's maximum window):
-  `{:ok, %{"IMPRESSION" => n, "SAVE" => n, "PIN_CLICK" => n, "OUTBOUND_CLICK" => n}}`
-  with only the metrics Pinterest returned. `{:error, :sandbox}` outside the
-  live API (the sandbox has no analytics).
+  @pin_period_metrics "IMPRESSION,SAVE,PIN_CLICK,OUTBOUND_CLICK"
+  @pin_lifetime_metrics "TOTAL_REACTIONS,TOTAL_COMMENTS"
+
+  Numbers for one pin, as one map with only the metrics Pinterest returned:
+  `{:ok, %{"IMPRESSION" => n, "SAVE" => n, "PIN_CLICK" => n, "OUTBOUND_CLICK" => n,
+  "TOTAL_REACTIONS" => n, "TOTAL_COMMENTS" => n}}`.
+
+  The first four cover the last 90 days (the API's maximum window); reactions
+  and comments are lifetime totals. If Pinterest rejects the request with the
+  lifetime metrics in it (HTTP 400), it is asked again for the 90-day ones
+  alone. `{:error, :sandbox}` outside the live API (the sandbox has no
+  analytics).
   """
   def pin_analytics(user, pin_id) do
     if sandbox?() do
       {:error, :sandbox}
     else
-      today = Date.utc_today()
+      all_metrics = @pin_period_metrics <> "," <> @pin_lifetime_metrics
 
-      query =
-        URI.encode_query(%{
-          "start_date" => Date.to_iso8601(Date.add(today, -89)),
-          "end_date" => Date.to_iso8601(today),
-          "metric_types" => "IMPRESSION,SAVE,PIN_CLICK,OUTBOUND_CLICK"
-        })
+      case pin_analytics_request(user, pin_id, all_metrics) do
+        {:error, {:http_error, 400, _body}} ->
+          pin_analytics_request(user, pin_id, @pin_period_metrics) |> pin_analytics_result()
 
-      url = "#{api_base()}/pins/#{pin_id}/analytics?#{query}"
-
-      result =
-        authed_request(
-          user,
-          fn token -> http_client().get(url, [{"Authorization", "Bearer #{token}"}]) end,
-          persist: false
-        )
-
-      case result do
-        {:ok, %HTTPoison.Response{status_code: 200, body: body}} ->
-          case Jason.decode(body) do
-            {:ok, %{"all" => %{"summary_metrics" => %{} = metrics}}} -> {:ok, metrics}
-            {:ok, _other} -> {:ok, %{}}
-            {:error, _} -> {:error, "Pinterest returned an unreadable analytics body"}
-          end
-
-        {:ok, %HTTPoison.Response{status_code: status, body: body}} ->
-          {:error, "Pinterest HTTP #{status}: #{String.slice(body, 0, 300)}"}
-
-        {:error, reason} ->
-          {:error, reason}
+        result ->
+          pin_analytics_result(result)
       end
     end
   end
 
+  defp pin_analytics_request(user, pin_id, metric_types) do
+    today = Date.utc_today()
+
+    query =
+      URI.encode_query(%{
+        "start_date" => Date.to_iso8601(Date.add(today, -89)),
+        "end_date" => Date.to_iso8601(today),
+        "metric_types" => metric_types
+      })
+
+    url = "#{api_base()}/pins/#{pin_id}/analytics?#{query}"
+
+    result =
+      authed_request(
+        user,
+        fn token -> http_client().get(url, [{"Authorization", "Bearer #{token}"}]) end,
+        persist: false
+      )
+
+    case result do
+      {:ok, %HTTPoison.Response{status_code: 200, body: body}} ->
+        case Jason.decode(body) do
+          {:ok, %{"all" => %{} = all}} ->
+            {:ok,
+             Map.merge(metric_map(all["summary_metrics"]), metric_map(all["lifetime_metrics"]))}
+
+          {:ok, _other} ->
+            {:ok, %{}}
+
+          {:error, _} ->
+            {:error, "Pinterest returned an unreadable analytics body"}
+        end
+
+      {:ok, %HTTPoison.Response{status_code: status, body: body}} ->
+        {:error, {:http_error, status, body}}
+
+      {:error, reason} ->
+        {:error, reason}
+    end
+  end
+
   @doc """
+  defp metric_map(%{} = metrics), do: metrics
+  defp metric_map(_missing), do: %{}
+
+  defp pin_analytics_result({:error, {:http_error, status, body}}),
+    do: {:error, "Pinterest HTTP #{status}: #{String.slice(body, 0, 300)}"}
+
+  defp pin_analytics_result(result), do: result
+
   Creates a Pinterest board for the user.
   Accepts a map with "name" (required), "description" and "privacy" (optional).
   Returns {:ok, board_map} or {:error, reason}.

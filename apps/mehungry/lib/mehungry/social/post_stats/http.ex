@@ -12,7 +12,7 @@ defmodule Mehungry.Social.PostStats.Http do
   |-----------|-----------------------------|------------------------------------|
   | Facebook  | reactions, comments, shares | reach, views                       |
   | Instagram | likes, comments             | reach, saves, shares, views        |
-  | Pinterest | —                           | impressions (views), saves, clicks |
+  | Pinterest | reactions, comments         | impressions (views), saves, clicks |
   """
 
   @behaviour Mehungry.Social.PostStats.Fetcher
@@ -73,6 +73,8 @@ defmodule Mehungry.Social.PostStats.Http do
     with {:ok, metrics} <- Pinterest.pin_analytics(user, post.remote_id) do
       stats =
         compact(%{
+          "likes" => metrics["TOTAL_REACTIONS"],
+          "comments" => metrics["TOTAL_COMMENTS"],
           "views" => metrics["IMPRESSION"],
           "saves" => metrics["SAVE"],
           "clicks" => sum([metrics["PIN_CLICK"], metrics["OUTBOUND_CLICK"]])

@@ -11784,6 +11784,9 @@ msgstr "σχόλια"
 msgid "impressions"
 msgstr "εμφανίσεις"
 
+msgid "Impressions, saves and clicks: last 90 days"
+msgstr "Εμφανίσεις, αποθηκεύσεις και κλικ: τελευταίες 90 ημέρες"
+
 msgid "likes"
 msgstr "μου αρέσει"
 

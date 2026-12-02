@@ -28,7 +28,8 @@ defmodule Mehungry.Social.PinterestTest do
 
   defp reload_token(user), do: Accounts.get_user!(user.id).pinterest_token
 
-  defp ok_json(status, map), do: {:ok, %HTTPoison.Response{status_code: status, body: Jason.encode!(map)}}
+  defp ok_json(status, map),
+    do: {:ok, %HTTPoison.Response{status_code: status, body: Jason.encode!(map)}}
 
   describe "refresh_user_token/1" do
     test "persists the refreshed token and keeps the refresh token", %{user: user} do
@@ -76,6 +77,73 @@ defmodule Mehungry.Social.PinterestTest do
     test "errors without a refresh token", %{user: user} do
       user = set_token(user, %{"access_token" => "old"})
       assert {:error, :no_refresh_token} = Pinterest.refresh_user_token(user)
+    end
+  end
+
+  describe "pin_analytics/2" do
+    setup %{user: user} do
+      previous = Application.get_env(:mehungry, :pinterest_api_base)
+      Application.put_env(:mehungry, :pinterest_api_base, "https://api.pinterest.com/v5")
+
+      on_exit(fn ->
+        if previous,
+          do: Application.put_env(:mehungry, :pinterest_api_base, previous),
+          else: Application.delete_env(:mehungry, :pinterest_api_base)
+      end)
+
+      %{user: set_token(user, %{"access_token" => "tok"})}
+    end
+
+    test "merges the 90-day and lifetime numbers", %{user: user} do
+      test_pid = self()
+
+      Application.put_env(:mehungry, :pinterest_http_stub,
+        get: fn url, _headers ->
+          send(test_pid, {:get_called, url})
+
+          ok_json(200, %{
+            "all" => %{
+              "summary_metrics" => %{"IMPRESSION" => 240, "SAVE" => 3},
+              "lifetime_metrics" => %{"TOTAL_REACTIONS" => 12, "TOTAL_COMMENTS" => 2}
+            }
+          })
+        end
+      )
+
+      assert {:ok, metrics} = Pinterest.pin_analytics(user, "p1")
+
+      assert metrics == %{
+               "IMPRESSION" => 240,
+               "SAVE" => 3,
+               "TOTAL_REACTIONS" => 12,
+               "TOTAL_COMMENTS" => 2
+             }
+
+      assert_received {:get_called, url}
+      assert url =~ "/pins/p1/analytics"
+      assert URI.decode(url) =~ "TOTAL_REACTIONS,TOTAL_COMMENTS"
+    end
+
+    test "reads the 90-day numbers alone when the lifetime ones are rejected", %{user: user} do
+      Application.put_env(:mehungry, :pinterest_http_stub,
+        get: fn url, _headers ->
+          if url =~ "TOTAL_REACTIONS" do
+            {:ok, %HTTPoison.Response{status_code: 400, body: "bad metric"}}
+          else
+            ok_json(200, %{"all" => %{"summary_metrics" => %{"IMPRESSION" => 7}}})
+          end
+        end
+      )
+
+      assert {:ok, %{"IMPRESSION" => 7}} = Pinterest.pin_analytics(user, "p1")
+    end
+
+    test "reports other failures as text", %{user: user} do
+      Application.put_env(:mehungry, :pinterest_http_stub,
+        get: fn _url, _headers -> {:ok, %HTTPoison.Response{status_code: 403, body: "no"}} end
+      )
+
+      assert {:error, "Pinterest HTTP 403: no"} = Pinterest.pin_analytics(user, "p1")
     end
   end
 

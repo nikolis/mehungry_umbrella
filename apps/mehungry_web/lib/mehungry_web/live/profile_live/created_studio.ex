@@ -334,7 +334,12 @@ defmodule MehungryWeb.ProfileLive.CreatedStudio do
   attr :post, :map, required: true
 
   defp post_line(assigns) do
-    assigns = assign(assigns, :numbers, numbers(assigns.post))
+    numbers = numbers(assigns.post)
+
+    assigns =
+      assigns
+      |> assign(:numbers, numbers)
+      |> assign(:ninety_day_note, ninety_day_note?(assigns.post, numbers))
 
     ~H"""
     <div id={"social-post-#{@post.id}"}>
@@ -347,7 +352,10 @@ defmodule MehungryWeb.ProfileLive.CreatedStudio do
         :if={@numbers != []}
         class="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-sm text-parchment-dim"
       >
-        <span :for={{label, value} <- @numbers}><.figure value={value} /> {label}</span>
+        <span :for={{_key, label, value} <- @numbers}><.figure value={value} /> {label}</span>
+      </p>
+      <p :if={@ninety_day_note} class="mt-0.5 text-xs text-parchment-dim">
+        {gettext("Impressions, saves and clicks: last 90 days")}
       </p>
       <p :if={@numbers == []} class="mt-1 text-sm text-parchment-dim">
         <%= cond do %>
@@ -415,40 +423,53 @@ defmodule MehungryWeb.ProfileLive.CreatedStudio do
   defp slot_state(nil, _network), do: "disconnected"
   defp slot_state(_post, _network), do: "posted"
 
-  # The post's numbers in reading order, with the network's own word for each.
+  # One reading order for every network — Instagram's, with Pinterest's clicks last.
+  @stat_order ~w(reach views likes comments saves shares clicks)
+
+  # Pinterest reads these three over the last 90 days; the rest are lifetime totals.
+  @pinterest_90_day_keys ~w(views saves clicks)
+
+  # The post's numbers in reading order as `{key, label, value}`, with the
+  # network's own word for each. A zero is left out: a post with nothing but
+  # zeros reads "No activity yet" instead of a row of them.
   defp numbers(%{stats: stats, platform: platform}) do
     stats = stats || %{}
 
-    for {key, label} <- stat_labels(platform), value = stats[key], is_number(value) do
-      {label, value}
+    for key <- @stat_order,
+        label = stat_label(platform, key),
+        value = stats[key],
+        is_number(value) and value > 0 do
+      {key, label, value}
     end
   end
 
-  defp stat_labels("facebook"),
-    do: [
-      {"reach", gettext("reached")},
-      {"views", gettext("views")},
-      {"likes", gettext("reactions")},
-      {"comments", gettext("comments")},
-      {"shares", gettext("shares")}
-    ]
+  defp ninety_day_note?(%{platform: "pinterest"}, numbers),
+    do: Enum.any?(numbers, fn {key, _label, _value} -> key in @pinterest_90_day_keys end)
 
-  defp stat_labels("pinterest"),
-    do: [
-      {"views", gettext("impressions")},
-      {"saves", gettext("saves")},
-      {"clicks", gettext("clicks")}
-    ]
+  defp ninety_day_note?(_post, _numbers), do: false
 
-  defp stat_labels(_instagram),
-    do: [
-      {"reach", gettext("reached")},
-      {"views", gettext("views")},
-      {"likes", gettext("likes")},
-      {"comments", gettext("comments")},
-      {"saves", gettext("saves")},
-      {"shares", gettext("shares")}
-    ]
+  # The network's word for a statistic; nil when the network has no such number.
+  defp stat_label("facebook", "reach"), do: gettext("reached")
+  defp stat_label("facebook", "views"), do: gettext("views")
+  defp stat_label("facebook", "likes"), do: gettext("reactions")
+  defp stat_label("facebook", "comments"), do: gettext("comments")
+  defp stat_label("facebook", "shares"), do: gettext("shares")
+  defp stat_label("facebook", _key), do: nil
+
+  defp stat_label("pinterest", "views"), do: gettext("impressions")
+  defp stat_label("pinterest", "likes"), do: gettext("reactions")
+  defp stat_label("pinterest", "comments"), do: gettext("comments")
+  defp stat_label("pinterest", "saves"), do: gettext("saves")
+  defp stat_label("pinterest", "clicks"), do: gettext("clicks")
+  defp stat_label("pinterest", _key), do: nil
+
+  defp stat_label(_instagram, "reach"), do: gettext("reached")
+  defp stat_label(_instagram, "views"), do: gettext("views")
+  defp stat_label(_instagram, "likes"), do: gettext("likes")
+  defp stat_label(_instagram, "comments"), do: gettext("comments")
+  defp stat_label(_instagram, "saves"), do: gettext("saves")
+  defp stat_label(_instagram, "shares"), do: gettext("shares")
+  defp stat_label(_instagram, _key), do: nil
 
   defp empty_message("posted"), do: gettext("None of your recipes has been posted yet.")
   defp empty_message("unposted"), do: gettext("Every recipe has been posted somewhere.")

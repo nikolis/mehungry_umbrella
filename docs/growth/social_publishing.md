@@ -125,7 +125,19 @@ degrades to the counts that are available.
 |---|---|---|---|
 | Facebook Page post | reactions, comments, shares | reach, views | `pages_read_engagement`, `read_insights` |
 | Instagram media | likes, comments | reach, saves, shares, views | `instagram_basic`, **`instagram_manage_insights`** |
-| Pinterest pin | — | impressions, saves, clicks (last 90 days; none in the sandbox) | `pins:read` |
+| Pinterest pin | — | impressions, saves, clicks (last 90 days) + reactions, comments (lifetime totals); none in the sandbox | `pins:read` |
+
+Pinterest reactions and comments come from the same `GET /pins/:id/analytics`
+call (`TOTAL_REACTIONS`, `TOTAL_COMMENTS` → `lifetime_metrics`); if Pinterest
+answers 400 to the request with them in it, the 90-day numbers are read alone.
+
+On the Created tab every network's line reads in one order — Instagram's:
+reached, views, likes/reactions, comments, saves, shares, then Pinterest's
+clicks — each under the network's own word (Pinterest's `views` is
+"impressions"). A figure that is zero is left out, and a post with nothing but
+zeros reads "No activity yet". A Pinterest line that shows impressions, saves
+or clicks carries the note "Impressions, saves and clicks: last 90 days",
+because its reactions and comments are lifetime totals.
 
 Known limits: Facebook reach exists only for Pages with 100+ likes; Instagram
 insights can lag up to 48 hours; an account connected before

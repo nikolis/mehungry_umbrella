@@ -27,12 +27,12 @@ defmodule MehungryWeb.ProfileLive.CreatedStudioTest do
 
   defp track(value), do: Application.put_env(:mehungry, :social_post_tracking, value)
 
-  defp post_fixture(user, recipe, stats) do
+  defp post_fixture(user, recipe, stats, platform \\ "facebook") do
     {:ok, post} =
       RecipePosts.record(%{
         user_id: user.id,
         recipe_id: recipe.id,
-        platform: "facebook",
+        platform: platform,
         remote_id: "p-#{System.unique_integer([:positive])}",
         target_name: "M3hungry"
       })
@@ -111,6 +111,69 @@ defmodule MehungryWeb.ProfileLive.CreatedStudioTest do
     RecipePosts.broadcast_updated(user.id)
 
     assert view |> element("#social-post-#{post.id}") |> render() =~ "77"
+  end
+
+  describe "a post's numbers" do
+    defp post_line(conn, post) do
+      {:ok, view, _html} = live(conn, ~p"/profile")
+      view |> element("#social-post-#{post.id}") |> render()
+    end
+
+    defp position(html, text) do
+      {index, _length} = :binary.match(html, text)
+      index
+    end
+
+    test "Pinterest reads in the shared order, with the 90-day note", %{
+      conn: conn,
+      user: user,
+      recipe: recipe
+    } do
+      track(true)
+
+      stats = %{"clicks" => 5, "saves" => 4, "comments" => 3, "likes" => 2, "views" => 240}
+      line = post_line(conn, post_fixture(user, recipe, stats, "pinterest"))
+
+      order = ~w(impressions reactions comments saves clicks)
+
+      assert Enum.map(order, &position(line, &1)) ==
+               Enum.sort(Enum.map(order, &position(line, &1)))
+
+      assert line =~ "Impressions, saves and clicks: last 90 days"
+    end
+
+    test "zeros are left out; only lifetime Pinterest numbers carry no 90-day note", %{
+      conn: conn,
+      user: user,
+      recipe: recipe
+    } do
+      track(true)
+
+      stats = %{"views" => 0, "saves" => 0, "clicks" => 0, "likes" => 12, "comments" => 0}
+      line = post_line(conn, post_fixture(user, recipe, stats, "pinterest"))
+
+      assert line =~ "12"
+      assert line =~ "reactions"
+      refute line =~ "impressions"
+      refute line =~ "comments"
+      refute line =~ "last 90 days"
+    end
+
+    test "a post with nothing but zeros says so", %{conn: conn, user: user, recipe: recipe} do
+      track(true)
+      line = post_line(conn, post_fixture(user, recipe, %{"likes" => 0, "comments" => 0}))
+
+      assert line =~ "No activity yet"
+      refute line =~ "reactions"
+    end
+
+    test "other networks carry no 90-day note", %{conn: conn, user: user, recipe: recipe} do
+      track(true)
+      line = post_line(conn, post_fixture(user, recipe, %{"views" => 9, "likes" => 2}))
+
+      assert line =~ "views"
+      refute line =~ "last 90 days"
+    end
   end
 
   test "people outside the rollout keep the card grid", %{conn: conn, user: user, recipe: recipe} do
