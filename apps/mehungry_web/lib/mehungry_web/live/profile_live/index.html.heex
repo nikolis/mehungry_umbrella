@@ -196,6 +196,16 @@
         </div>
       <% end %>
 
+      <%!-- Normal ⇄ content creator, on the owner's Created tab, where it takes
+            effect. Offered only where post tracking is rolled out. --%>
+      <.profile_type_switch
+        :if={
+          @tracking_available && @content_state == :created && @live_action == :index &&
+            @current_user_profile
+        }
+        type={@current_user_profile.profile_type}
+      />
+
       <.get_profile_content
         content_state={@content_state}
         user_created_recipes={@user_created_recipes}

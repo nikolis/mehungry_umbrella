@@ -9,6 +9,9 @@ defmodule Mehungry.Accounts.UserProfile do
     field :language_preference, :string, default: "en"
     field :daily_calorie_target, :integer
     field :diet, :string, default: "omnivore"
+    # "normal" | "content_creator" — set only through `profile_type_changeset/2`
+    # (the profile's own switch), never by the general profile form or the API.
+    field :profile_type, :string, default: "normal"
     field :lactose_intolerant, :boolean, default: false
     # Personal free-text "foods I avoid" list (one food per entry). Surfaced on
     # the calendar to flag logged meals containing one; mirrors a meal
@@ -30,6 +33,19 @@ defmodule Mehungry.Accounts.UserProfile do
   end
 
   @doc false
+  @profile_types ~w(normal content_creator)
+
+  @doc "The profile types a person can choose between."
+  def profile_types, do: @profile_types
+
+  @doc "Changes only the profile type (`\"normal\"` or `\"content_creator\"`)."
+  def profile_type_changeset(user_profile, type) do
+    user_profile
+    |> cast(%{profile_type: type}, [:profile_type])
+    |> validate_required([:profile_type])
+    |> validate_inclusion(:profile_type, @profile_types)
+  end
+
   def changeset(user_profile, attrs) do
     user_profile
     |> cast(attrs, [

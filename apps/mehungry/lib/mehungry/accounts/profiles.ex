@@ -58,6 +58,21 @@ defmodule Mehungry.Accounts.Profiles do
     |> Repo.update()
   end
 
+  @doc """
+  Switches the person's profile between `"normal"` and `"content_creator"`.
+  A content creator's own Created tab is the posting ledger (where each recipe
+  was posted and how it is doing); a normal profile keeps the card grid.
+  """
+  def set_profile_type(%UserProfile{} = profile, type) do
+    profile
+    |> UserProfile.profile_type_changeset(type)
+    |> Repo.update()
+  end
+
+  @doc "Whether the profile is a content creator's."
+  def content_creator?(%UserProfile{profile_type: "content_creator"}), do: true
+  def content_creator?(_profile), do: false
+
   def update_user_language(%UserProfile{} = profile, lang) when lang in ["en", "el"] do
     profile
     |> UserProfile.changeset(%{language_preference: lang})

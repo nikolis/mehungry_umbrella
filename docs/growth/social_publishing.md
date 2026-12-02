@@ -226,12 +226,28 @@ de-duplication). No cron.
 ## Profile → Created as a posting ledger
 
 `MehungryWeb.ProfileLive.CreatedStudio`, rendered by `ProfileLive.Index` for the
-owner on `/profile` when `Mehungry.Social.post_tracking_enabled?/1` is true.
+owner on `/profile` when **both** hold:
+
+1. post tracking is rolled out to them (`Mehungry.Social.post_tracking_enabled?/1`,
+   see *Rollout switches*), and
+2. they have switched their profile to **content creator**
+   (`user_profiles.profile_type = "content_creator"`,
+   `Accounts.content_creator?/1`).
+
+The switch is a two-option control ("Normal" / "Content creator") at the top of
+the owner's Created tab, shown only where (1) holds. It is the person's own
+setting, saved with `Accounts.set_profile_type/2`, and `"normal"` is the default
+— so nobody gets the ledger without choosing it, and switching back restores the
+card grid exactly as it was. Posting itself does not depend on the switch: the
+share dialog and the feed's "Post to my …" actions work for a normal profile too;
+only the ledger and its statistics are the content creator's view.
+
 One row per recipe with a fixed slot per enabled network: the latest post (target,
 date, numbers, link), earlier posts folded away, "Post again"; or "Not posted" +
 "Post"; or "Account not connected" + "Connect". A summary line totals recipes,
 posted recipes, people reached and likes; filters: All / Posted / Not posted.
-Everyone else — and every visitor on `/profile/:id` — sees the plain card grid.
+Everyone else — a normal profile, anyone outside the rollout, and every visitor
+on `/profile/:id` — sees the plain card grid.
 
 ## Rollout switches
 
@@ -247,3 +263,7 @@ Everyone else — and every visitor on `/profile/:id` — sees the plain card gr
 `pages_show_list`, `pages_read_engagement`, `read_insights` and
 `business_management`. The ownership rule and post recording are **not** behind
 a switch.
+
+Opening post tracking does not put the ledger in front of everyone: it only
+makes the content-creator profile switch available. Until then the switch is
+shown to the owner account alone.

@@ -115,6 +115,8 @@ defmodule Mehungry.Accounts do
   defdelegate create_user_profile_if_needed(user), to: Profiles
   defdelegate update_user_profile(user_profile, attrs), to: Profiles
   defdelegate update_user_language(profile, lang), to: Profiles
+  defdelegate set_profile_type(profile, type), to: Profiles
+  defdelegate content_creator?(profile), to: Profiles
   defdelegate set_followed_blueprint(profile, blueprint_id), to: Profiles
   defdelegate set_avoid_foods(profile, foods), to: Profiles
   defdelegate clean_food_list(foods), to: Profiles

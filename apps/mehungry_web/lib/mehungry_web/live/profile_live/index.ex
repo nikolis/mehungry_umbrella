@@ -43,9 +43,13 @@ defmodule MehungryWeb.ProfileLive.Index do
     {:ok,
      assign(socket, :content_state, :created)
      |> assign(:recipe, nil)
-     # Post tracking (owner-only for now): the Created tab as a ledger of where
-     # each recipe was posted. Off → everyone keeps the plain card grid.
+     # Post tracking: the Created tab as a ledger of where each recipe was
+     # posted. `tracking_available` is the rollout (Social.post_tracking_enabled?/1);
+     # `tracking_enabled` also needs the person's profile switched to content
+     # creator. Otherwise everyone keeps the plain card grid.
+     |> assign(:tracking_available, false)
      |> assign(:tracking_enabled, false)
+     |> assign(:posts_subscribed, false)
      |> assign(:recipe_posts, %{})
      |> assign(:post_totals, RecipePosts.totals([]))
      |> assign(:created_filter, "all")
@@ -373,21 +377,40 @@ defmodule MehungryWeb.ProfileLive.Index do
   defp maybe_load_post_tracking(socket, :created) do
     user = socket.assigns.current_user
 
-    if Mehungry.Social.post_tracking_enabled?(user) do
-      if connected?(socket) do
-        RecipePosts.subscribe(user.id)
-        # Stale numbers are re-read in the background; the tab updates on the
-        # `:social_posts_updated` broadcast.
-        Mehungry.ObanWorkers.SocialPostStatsWorker.enqueue(user.id)
-      end
+    available = Mehungry.Social.post_tracking_enabled?(user)
+    socket = assign(socket, :tracking_available, available)
 
-      socket |> assign(:tracking_enabled, true) |> load_recipe_posts()
+    # The ledger is the content creator's view: the rollout makes it available,
+    # the person's own profile switch turns it on.
+    if available and Accounts.content_creator?(socket.assigns.current_user_profile) do
+      socket
+      |> watch_recipe_posts(user)
+      |> assign(:tracking_enabled, true)
+      |> load_recipe_posts()
     else
       assign(socket, :tracking_enabled, false)
     end
   end
 
   defp maybe_load_post_tracking(socket, _content_state), do: socket
+
+  # Subscribed once per LiveView, however often the switch is flipped.
+  defp watch_recipe_posts(socket, user) do
+    if connected?(socket) do
+      # Stale numbers are re-read in the background; the tab updates on the
+      # `:social_posts_updated` broadcast.
+      Mehungry.ObanWorkers.SocialPostStatsWorker.enqueue(user.id)
+
+      if socket.assigns.posts_subscribed do
+        socket
+      else
+        RecipePosts.subscribe(user.id)
+        assign(socket, :posts_subscribed, true)
+      end
+    else
+      socket
+    end
+  end
 
   defp load_recipe_posts(socket) do
     posts = RecipePosts.list_for_user(socket.assigns.current_user.id)
@@ -851,6 +874,20 @@ defmodule MehungryWeb.ProfileLive.Index do
     end
   end
 
+  # The profile switch: normal ⇄ content creator (own profile only).
+  def handle_event("set_profile_type", %{"type" => type}, socket) do
+    with %{} = profile <- socket.assigns.current_user_profile,
+         true <- socket.assigns.live_action == :index,
+         {:ok, profile} <- Accounts.set_profile_type(profile, type) do
+      {:noreply,
+       socket
+       |> assign(:current_user_profile, profile)
+       |> maybe_load_post_tracking(:created)}
+    else
+      _ -> {:noreply, socket}
+    end
+  end
+
   def handle_event("close_share", _params, socket) do
     {:noreply, assign(socket, :share, nil)}
   end
@@ -858,7 +895,7 @@ defmodule MehungryWeb.ProfileLive.Index do
   def handle_event("refresh_post_stats", _params, socket) do
     user = socket.assigns.current_user
 
-    if user && Mehungry.Social.post_tracking_enabled?(user) do
+    if user && socket.assigns.tracking_enabled do
       Mehungry.ObanWorkers.SocialPostStatsWorker.enqueue(user.id, force: true)
     end
 
@@ -986,8 +1023,61 @@ defmodule MehungryWeb.ProfileLive.Index do
     |> assign_progress_view(viewing)
   end
 
-  # Owner with post tracking on: the ledger (where each recipe was posted + how
-  # it's doing). Everyone else, and every visitor, gets the card grid below.
+  attr :type, :string, required: true
+
+  @doc """
+  The owner's profile switch on the Created tab: a normal profile shows the
+  recipes as cards, a content creator's shows where each was posted and how it
+  is doing. Emits `"set_profile_type"`.
+  """
+  def profile_type_switch(assigns) do
+    ~H"""
+    <div
+      id="profile-type-switch"
+      class="px-4 mb-5 w-full max-w-5xl mx-auto flex flex-wrap items-center gap-x-4 gap-y-2"
+    >
+      <div
+        role="radiogroup"
+        aria-label={gettext("Profile type")}
+        class="inline-flex rounded-full border border-ink-panel2 bg-black/20 p-0.5"
+      >
+        <button
+          :for={
+            {value, label} <- [
+              {"normal", gettext("Normal")},
+              {"content_creator", gettext("Content creator")}
+            ]
+          }
+          id={"profile-type-#{value}"}
+          type="button"
+          role="radio"
+          aria-checked={to_string(@type == value)}
+          phx-click="set_profile_type"
+          phx-value-type={value}
+          class={[
+            "px-3.5 py-1.5 rounded-full text-sm transition-colors motion-reduce:transition-none",
+            "focus:outline-none focus-visible:ring-2 focus-visible:ring-paprika",
+            if(@type == value,
+              do: "bg-paprika text-ink font-bold",
+              else: "text-parchment-dim hover:text-parchment"
+            )
+          ]}
+        >
+          {label}
+        </button>
+      </div>
+      <p class="text-xs text-parchment-dim">
+        {if @type == "content_creator",
+          do: gettext("Shows where each recipe was posted and how it is doing."),
+          else: gettext("Switch to content creator to track your posts on social media.")}
+      </p>
+    </div>
+    """
+  end
+
+  # Owner with a content-creator profile (and post tracking rolled out to them):
+  # the ledger (where each recipe was posted + how it's doing). Everyone else,
+  # and every visitor, gets the card grid below.
   def get_profile_content(
         %{content_state: :created, tracking_enabled: true, live_action: :index} = assigns
       ) do

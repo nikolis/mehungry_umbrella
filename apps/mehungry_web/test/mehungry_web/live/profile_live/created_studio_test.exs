@@ -18,11 +18,68 @@ defmodule MehungryWeb.ProfileLive.CreatedStudioTest do
     previous = Application.get_env(:mehungry, :social_post_tracking)
     on_exit(fn -> Application.put_env(:mehungry, :social_post_tracking, previous) end)
 
-    user.id
-    |> Accounts.get_user_profile_by_user_id()
-    |> Accounts.update_user_profile(%{onboarding_level: 1})
+    {:ok, profile} =
+      user.id
+      |> Accounts.get_user_profile_by_user_id()
+      |> Accounts.update_user_profile(%{onboarding_level: 1})
+
+    # The ledger is the content creator's view of the Created tab.
+    {:ok, _profile} = Accounts.set_profile_type(profile, "content_creator")
 
     %{recipe: recipe_fixture(user)}
+  end
+
+  defp set_profile_type(user, type) do
+    {:ok, _profile} =
+      user.id |> Accounts.get_user_profile_by_user_id() |> Accounts.set_profile_type(type)
+
+    :ok
+  end
+
+  describe "the profile switch" do
+    test "a normal profile keeps the card grid until switched to content creator", %{
+      conn: conn,
+      user: user,
+      recipe: recipe
+    } do
+      track(true)
+      set_profile_type(user, "normal")
+
+      {:ok, view, _html} = live(conn, ~p"/profile")
+
+      refute has_element?(view, "#created-studio")
+      assert has_element?(view, "#edit-recipe-#{recipe.id}")
+      assert has_element?(view, "#profile-type-normal[aria-checked=true]")
+
+      view |> element("#profile-type-content_creator") |> render_click()
+
+      assert has_element?(view, "#created-studio")
+      assert has_element?(view, "#profile-type-content_creator[aria-checked=true]")
+      assert Accounts.content_creator?(Accounts.get_user_profile_by_user_id(user.id))
+
+      # The choice is the person's setting: it is still there on the next visit.
+      {:ok, view, _html} = live(conn, ~p"/profile")
+      assert has_element?(view, "#created-studio")
+
+      view |> element("#profile-type-normal") |> render_click()
+
+      refute has_element?(view, "#created-studio")
+      assert has_element?(view, "#edit-recipe-#{recipe.id}")
+      refute Accounts.content_creator?(Accounts.get_user_profile_by_user_id(user.id))
+    end
+
+    test "is not offered outside the rollout", %{conn: conn} do
+      track(false)
+      {:ok, view, _html} = live(conn, ~p"/profile")
+
+      refute has_element?(view, "#profile-type-switch")
+      refute has_element?(view, "#created-studio")
+    end
+
+    test "only the two profile types are accepted", %{user: user} do
+      profile = Accounts.get_user_profile_by_user_id(user.id)
+      assert {:error, _changeset} = Accounts.set_profile_type(profile, "influencer")
+    end
   end
 
   defp track(value), do: Application.put_env(:mehungry, :social_post_tracking, value)
