@@ -56,6 +56,7 @@ defmodule Mehungry.Food do
   defdelegate total_time_minutes(recipe), to: Recipes
   defdelegate get_recipe!(id), to: Recipes
   defdelegate get_recipe!(id, language_name), to: Recipes
+  defdelegate can_view_recipe?(recipe, user), to: Recipes
   defdelegate delete_recipe(id), to: Recipes
   defdelegate delete_user_recipe(user, id), to: Recipes
   defdelegate count_recipes_without_ingredients(), to: Recipes

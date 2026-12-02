@@ -136,6 +136,21 @@ defmodule Mehungry.Accounts.UserContent do
     |> Repo.preload(:recipe_ingredients)
   end
 
+  @doc """
+  The recipes `user` created, as `viewer` (nil for a visitor) may see them: the
+  owner and the admin get all of them, everyone else only the public ones.
+  """
+  def list_user_created_recipes(%User{} = user, viewer) do
+    if match?(%{id: id} when id == user.id, viewer) or Mehungry.Accounts.admin?(viewer) do
+      list_user_created_recipes(user)
+    else
+      from(recipe in Recipe, where: recipe.user_id == ^user.id)
+      |> Mehungry.Food.Recipes.public_only()
+      |> Repo.all()
+      |> Repo.preload(:recipe_ingredients)
+    end
+  end
+
   def remove_recipe_from_users_list(%User{} = user, %Recipe{} = recipe) do
     from(u_r in UserRecipe,
       where:

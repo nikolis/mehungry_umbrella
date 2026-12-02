@@ -31,7 +31,12 @@ defmodule MehungryWeb.InsightGraphicGenerator do
         {:error, _} -> InsightCaptioner.fallback(recipe, candidates)
       end
 
-    with {:ok, binary} <- InsightGraphic.render(recipe, %{headline: meta.headline, macros: macros}),
+    with {:ok, binary} <-
+           InsightGraphic.render(recipe, %{
+             headline: meta.headline,
+             macros: macros,
+             credit: Mehungry.Social.RecipeCredit.short(recipe)
+           }),
          key = "recipe_social_graphics/#{recipe_id}-#{System.system_time(:second)}.jpg",
          {:ok, %{url: url}} <- Storage.put(key, binary, content_type: "image/jpeg"),
          {:ok, graphic} <-

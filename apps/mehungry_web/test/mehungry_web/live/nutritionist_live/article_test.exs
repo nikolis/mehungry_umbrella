@@ -80,6 +80,21 @@ defmodule MehungryWeb.NutritionistLive.ArticleTest do
     assert body =~ "Spinach is high in oxalates."
     assert body =~ "Kidney Stones"
     assert body =~ "\"@type\":\"Article\""
+
+    # Anyone can share the article as a link to its canonical, locale-prefixed page.
+    assert body =~ ~s(id="share-article")
+
+    assert body =~
+             ~s(data-url="https://www.m3hungry.com/en/nutritionists/#{profile.slug}/articles/oxalates-101")
+  end
+
+  test "the public profile offers a link share to its canonical page", %{profile: profile} do
+    body = build_conn() |> get("/el/nutritionists/#{profile.slug}") |> html_response(200)
+
+    assert body =~ ~s(id="share-profile")
+    assert body =~ ~s(data-url="https://www.m3hungry.com/el/nutritionists/#{profile.slug}")
+    # The fallback/feedback labels are localized, not hard-coded English.
+    assert body =~ ~s(data-copy-label="Αντιγραφή συνδέσμου")
   end
 
   test "a draft article's public URL serves a real 404", %{conn: conn, profile: profile} do

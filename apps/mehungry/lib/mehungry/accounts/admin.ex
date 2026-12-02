@@ -31,6 +31,39 @@ defmodule Mehungry.Accounts.Admin do
   def get_user!(id), do: Repo.get!(User, id)
 
   @doc """
+  Whether `user` is the site admin (`config :mehungry, :admin_email`).
+  """
+  def admin?(%{email: email}) when is_binary(email) do
+    admin_email = Application.get_env(:mehungry, :admin_email)
+    is_binary(admin_email) and email == admin_email
+  end
+
+  def admin?(_user), do: false
+
+  @doc """
+  A never-empty public label for a user: their `name`, else the local part of
+  their email, else a generic fallback.
+  """
+  def display_name(user) do
+    presence(Map.get(user, :name)) || email_handle(user) || "Community member"
+  end
+
+  defp email_handle(%{email: email}) when is_binary(email) do
+    email |> String.split("@") |> List.first() |> presence()
+  end
+
+  defp email_handle(_user), do: nil
+
+  defp presence(value) when is_binary(value) do
+    case String.trim(value) do
+      "" -> nil
+      trimmed -> trimmed
+    end
+  end
+
+  defp presence(_value), do: nil
+
+  @doc """
   Lists users, newest first, optionally filtered. `filters` is a string-keyed
   map (as sent by a LiveView form):
 

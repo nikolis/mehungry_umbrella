@@ -42,6 +42,8 @@ defmodule MehungryWeb.PublicNutritionistLive.Article do
     |> assign(:page_title, article.title)
     |> assign(:page_description, description)
     |> assign(:canonical_path, "/nutritionists/#{profile.slug}/articles/#{article.slug}")
+    # The cover is the link-preview image when the article is shared.
+    |> assign(:og_image, article.cover_image_url)
     |> assign(:structured_data, structured_data(article, profile))
   end
 
@@ -166,7 +168,7 @@ defmodule MehungryWeb.PublicNutritionistLive.Article do
       </h1>
 
       <p class="text-parchment-dim mt-3">
-        By
+        {gettext("By")}
         <.link navigate={~p"/nutritionists/#{@profile.slug}"} class="text-paprika hover:underline">
           {display_name(@profile)}
         </.link>
@@ -181,6 +183,19 @@ defmodule MehungryWeb.PublicNutritionistLive.Article do
       <p :if={@article.summary} class="text-lg text-parchment-dim mt-4 italic">
         {@article.summary}
       </p>
+
+      <.share_links
+        id="share-article"
+        class="mt-5"
+        url={
+          MehungryWeb.SeoUrls.url(
+            Gettext.get_locale(MehungryWeb.Gettext),
+            "/nutritionists/#{@profile.slug}/articles/#{@article.slug}"
+          )
+        }
+        title={@article.title}
+        image={@article.cover_image_url}
+      />
 
       <div class="prose prose-invert max-w-none mt-8 space-y-8">
         <section :for={paragraph <- @article.paragraphs}>
@@ -204,7 +219,9 @@ defmodule MehungryWeb.PublicNutritionistLive.Article do
 
       <!-- Bibliography -->
       <section :if={@references.list != []} class="mt-12 border-t border-ink-panel2 pt-6">
-        <h2 class="text-lg font-display font-semibold text-parchment mb-4">References</h2>
+        <h2 class="text-lg font-display font-semibold text-parchment mb-4">
+          {gettext("References")}
+        </h2>
         <ol class="space-y-2 text-sm text-parchment-dim">
           <li
             :for={ref <- @references.list}

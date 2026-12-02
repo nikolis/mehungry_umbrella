@@ -61,6 +61,45 @@ defmodule Mehungry.Food.Recipes do
     ])
   end
 
+  @doc """
+  Whether `user` (nil for a visitor) may see `recipe`.
+
+  A public recipe is visible to everyone. A private one only to its owner, to
+  the admin, and to a person who has it on their own calendar — a nutritionist
+  can plan one of their private recipes into a client's week, and the client
+  must be able to open it.
+
+  This is the one visibility rule for every surface that shows a single recipe
+  (web pages and `/api/v1`). It runs after the fetch, so the cached recipe stays
+  the same for every viewer.
+  """
+  def can_view_recipe?(nil, _user), do: false
+
+  def can_view_recipe?(%{private: true} = recipe, %{id: user_id} = user)
+      when not is_nil(user_id) do
+    recipe.user_id == user_id or Mehungry.Accounts.admin?(user) or
+      on_calendar?(recipe.id, user_id)
+  end
+
+  def can_view_recipe?(%{private: true}, _user), do: false
+  def can_view_recipe?(_recipe, _user), do: true
+
+  defp on_calendar?(recipe_id, user_id) do
+    from(rum in Mehungry.History.RecipeUserMeal,
+      join: um in assoc(rum, :user_meal),
+      where: rum.recipe_id == ^recipe_id and um.user_id == ^user_id
+    )
+    |> Repo.exists?()
+  end
+
+  @doc """
+  Narrows a recipe query to public recipes. Every listing that other people can
+  see (browse, search, the feed, someone else's profile) goes through this.
+  """
+  def public_only(query) do
+    from(r in query, where: coalesce(r.private, false) == false)
+  end
+
   def get_recipe!(id) do
     if is_nil(id) do
       nil
@@ -630,9 +669,10 @@ defmodule Mehungry.Food.Recipes do
         _ -> query
       end
 
+    # Browse and search are public listings: private recipes never appear.
     %{entries: entries, metadata: metadata} =
       Repo.paginate(
-        query,
+        public_only(query),
         after: cursor_after,
         cursor_fields: [{:inserted_at, :asc}, {:id, :asc}],
         limit: 10
@@ -653,7 +693,7 @@ defmodule Mehungry.Food.Recipes do
       when is_integer(page) and page >= 1 and is_integer(per_page) and per_page >= 1 do
     offset = (page - 1) * per_page
 
-    from(r in query, limit: ^per_page, offset: ^offset)
+    from(r in public_only(query), limit: ^per_page, offset: ^offset)
     |> Repo.all()
     |> Repo.preload([:user])
     |> Localization.localize_recipes(language_name)

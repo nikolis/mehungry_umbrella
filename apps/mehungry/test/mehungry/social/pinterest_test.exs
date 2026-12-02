@@ -151,7 +151,10 @@ defmodule Mehungry.Social.PinterestTest do
         ],
         recipe_hashtags: [
           %Mehungry.Food.RecipeHashtag{hashtag: %{title: "pasta night"}}
-        ]
+        ],
+        author: "UniTools — theunitools.com",
+        original_url: "https://theunitools.com/r/1",
+        license: "CC BY-SA 4.0"
       }
 
       Application.put_env(:mehungry, :pinterest_http_stub,
@@ -176,6 +179,38 @@ defmodule Mehungry.Social.PinterestTest do
       assert description =~ "Toss with lemon."
       assert description =~ "#pastanight"
       assert description =~ "#mehungry"
+
+      assert description =~ "Source: UniTools — theunitools.com · Licensed under CC BY-SA 4.0"
+      assert description =~ "https://theunitools.com/r/1"
+    end
+
+    test "the credit survives when a long pin is cut to fit", %{user: user} do
+      user = set_token(user, %{"access_token" => "tok", "refresh_token" => "r"})
+      test_pid = self()
+
+      recipe = %Mehungry.Food.Recipe{
+        id: 8,
+        title: "Long",
+        description: String.duplicate("very long text ", 100),
+        image_url: "https://img.example/x.jpg",
+        recipe_ingredients: [],
+        recipe_hashtags: [],
+        steps: [],
+        user: %Mehungry.Accounts.User{id: 1, name: "Maria"}
+      }
+
+      Application.put_env(:mehungry, :pinterest_http_stub,
+        post: fn _url, body, _headers ->
+          send(test_pid, {:pin_body, Jason.decode!(body)})
+          ok_json(201, %{"id" => "pin_3"})
+        end
+      )
+
+      assert {:ok, _pin} = Pinterest.create_pin(user, recipe, "board_1")
+      assert_received {:pin_body, pin}
+
+      assert String.length(pin["description"]) <= 800
+      assert pin["description"] =~ "Recipe by Maria"
     end
 
     test "falls back to the brand hashtag when hashtags are not loaded", %{user: user} do

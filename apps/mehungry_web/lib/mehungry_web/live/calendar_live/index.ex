@@ -184,6 +184,12 @@ defmodule MehungryWeb.CalendarLive.Index do
 
     recipe = Food.get_recipe!(String.to_integer(recipe_id), socket.assigns.current_language)
 
+    # Missing, or private and not this person's to see (their own, or one that
+    # is on their calendar): a 404.
+    if not Food.can_view_recipe?(recipe, socket.assigns.user) do
+      raise Ecto.NoResultsError, queryable: Mehungry.Food.Recipe
+    end
+
     Mehungry.Posts.subscribe_to_recipe(%{recipe_id: recipe.id})
 
     socket

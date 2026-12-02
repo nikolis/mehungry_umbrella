@@ -19,9 +19,7 @@ defmodule MehungryWeb.UserDisplay do
   A never-empty display label for a user: their `name`, else the local part of
   their email, else a generic fallback.
   """
-  def display_name(user) do
-    presence(Map.get(user, :name)) || email_handle(user) || "Community member"
-  end
+  def display_name(user), do: Mehungry.Accounts.display_name(user)
 
   @doc "Path to a user's public profile."
   def profile_path(%{id: id}), do: "/profile/#{id}"
@@ -30,19 +28,4 @@ defmodule MehungryWeb.UserDisplay do
   def initial(user) do
     user |> display_name() |> String.first() |> Kernel.||("?") |> String.upcase()
   end
-
-  defp email_handle(%{email: email}) when is_binary(email) do
-    email |> String.split("@") |> List.first() |> presence()
-  end
-
-  defp email_handle(_), do: nil
-
-  defp presence(value) when is_binary(value) do
-    case String.trim(value) do
-      "" -> nil
-      trimmed -> trimmed
-    end
-  end
-
-  defp presence(_), do: nil
 end

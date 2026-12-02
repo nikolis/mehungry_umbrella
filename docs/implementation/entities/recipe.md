@@ -17,7 +17,7 @@ and a computed nutrition map.
 | `difficulty` | integer | default `1` (1=easy, 2=medium, 3=hard) |
 | `cooking_time_{lower,upper}_limit` | integer | minutes; `lower` required. Total time = prep `lower` + cook `lower` (`Food.total_time_minutes/1`) |
 | `preperation_time_{lower,upper}_limit` | integer | minutes; `lower` required *(spelling kept)* |
-| `private` | boolean | |
+| `private` | boolean | Hidden from everyone but the owner, the admin, and a person who has the recipe on their own calendar. One rule, `Food.can_view_recipe?/2`, for every single-recipe surface (web pages + `/api/v1`, a refusal is a 404); listings go through `Food.Recipes.public_only/1` (browse, search, feed, another person's created list). A private recipe cannot be posted to a social network |
 | `list_image_url`, `image_url`, `detail_image_url`, `recipe_image_remote`, `original_url` | string | |
 | `primary_nutrients_size` | integer | |
 | `nutrients` | map | **computed & stored** — see [`../food/nutrition_calculation.md`](../food/nutrition_calculation.md) |

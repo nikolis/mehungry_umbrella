@@ -187,6 +187,27 @@ defmodule MehungryWeb.Api.V1.RecipeFeedTest do
       assert json_response(conn, 404)
     end
 
+    test "404 for the comments of another user's private recipe", %{conn: conn} do
+      recipe = FoodFixtures.recipe_fixture(author(), %{private: true})
+      conn = get(conn, ~p"/api/v1/recipes/#{recipe.id}/comments")
+      assert json_response(conn, 404)
+    end
+
+    test "private recipes are left out of the feed and of a user's public grid", %{conn: conn} do
+      owner = author()
+      public = recipe_with_post(owner)
+      private = FoodFixtures.recipe_fixture(owner, %{private: true})
+      {:ok, _post} = Mehungry.Posts.create_post(private)
+
+      feed = conn |> get(~p"/api/v1/feed") |> json_response(200)
+      feed_ids = Enum.map(feed["data"], & &1["id"])
+      assert public.id in feed_ids
+      refute private.id in feed_ids
+
+      grid = conn |> get(~p"/api/v1/users/#{owner.id}/recipes") |> json_response(200)
+      assert Enum.map(grid["data"], & &1["id"]) == [public.id]
+    end
+
     test "omits blueprint_match without ?blueprint_slug=", %{conn: conn} do
       recipe = FoodFixtures.recipe_fixture(author())
       conn = get(conn, ~p"/api/v1/recipes/#{recipe.id}")

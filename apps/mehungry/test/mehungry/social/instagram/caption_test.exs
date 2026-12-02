@@ -125,6 +125,31 @@ defmodule Mehungry.Social.Instagram.CaptionTest do
       assert String.ends_with?(caption, "#m3hungry #recipe")
     end
 
+    test "credits the creator, and the credit survives trimming" do
+      long = String.duplicate("word ", 1000)
+
+      caption =
+        Caption.build(recipe(%{id: 42, description: long, user: %{id: 1, name: "Maria"}}))
+
+      assert String.length(caption) <= @max_length
+      assert caption =~ "Recipe by Maria\n🔗  https://www.m3hungry.com/browse/42"
+    end
+
+    test "an imported recipe carries its source, link and licence" do
+      caption =
+        Caption.build(
+          recipe(%{
+            id: 42,
+            author: "UniTools — theunitools.com",
+            original_url: "https://theunitools.com/r/1",
+            license: "CC BY-SA 4.0"
+          })
+        )
+
+      assert caption =~ "Source: UniTools — theunitools.com · Licensed under CC BY-SA 4.0"
+      assert caption =~ "https://theunitools.com/r/1"
+    end
+
     test "tolerates missing optional fields" do
       caption =
         Caption.build(%{

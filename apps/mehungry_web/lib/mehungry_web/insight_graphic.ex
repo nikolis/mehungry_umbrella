@@ -36,6 +36,8 @@ defmodule MehungryWeb.InsightGraphic do
     * `:headline` — the text drawn on the card (required)
     * `:macros`   — `%{protein_g, fat_g, carbs_g, calories}` from
       `Mehungry.AI.RecipeInsight.macros/1` (required)
+    * `:credit`   — short author credit drawn under the wordmark, e.g.
+      "by Maria" (`Mehungry.Social.RecipeCredit.short/1`; optional)
 
   Returns `{:ok, jpeg_binary}` or `{:error, reason}`.
   """
@@ -97,11 +99,18 @@ defmodule MehungryWeb.InsightGraphic do
       <rect x="0" y="560" width="#{@canvas}" height="520" fill="url(#scrim)"/>
 
       #{Svg.wordmark()}
+      #{credit_line(Map.get(insight, :credit))}
       #{Svg.macro_donut(macros, %{cx: 880, cy: 200, r: 120, inner: 66, legend: :below})}
       #{headline_block(headline)}
     </svg>
     """
   end
+
+  defp credit_line(credit) when is_binary(credit) and credit != "" do
+    ~s(<text x="64" y="176" font-family="#{@font}" font-size="30" font-weight="600" fill="#F4EEDD" fill-opacity="0.92">#{Svg.escape(credit)}</text>)
+  end
+
+  defp credit_line(_credit), do: ""
 
   defp headline_block(headline) do
     {line1, line2} = Svg.wrap_two(headline, 18)

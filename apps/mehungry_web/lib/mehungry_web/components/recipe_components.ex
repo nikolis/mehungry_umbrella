@@ -610,45 +610,6 @@ defmodule MehungryWeb.RecipeComponents do
 
   defp to_minutes(_), do: nil
 
-  def post_card_interaction(assigns) do
-    ~H"""
-    <div class="post_card_details max-w-20  absolute h-full w-1/5 top-0 bottom-0 right-0 sm:-right-20 ">
-      <div class="my-auto">
-        <div class="utils_container gap-3">
-          <div class="cursor-pointer ">
-            <MehungryWeb.SvgComponents.upvote_svg post={@post} user={@user} />
-          </div>
-          <div
-            style="display: none; font-size: 1rem; height: 20px; margin-top: auto; margin-bottom: auto;"
-            class="font-semibold"
-          >
-            {length(@post.upvotes)}
-          </div>
-          <div class="cursor-pointer">
-            <MehungryWeb.SvgComponents.downvote_svg post={@post} user={@user} />
-          </div>
-          <div class="fill-white hidden">
-            <.icon name="hero-chat-bubble-oval-left" class="h-7 w-8 flex-none text-white		" />
-          </div>
-          <.share_button post={@post}></.share_button>
-        </div>
-
-        <div
-          style="display: none; font-size: 1rem; height: 20px; margin-top: auto; margin-bottom: auto;"
-          class="font-semibold"
-        >
-          {length(@post.reference.comments)}
-        </div>
-        <div
-          style="font-size: 1rem; height: 20px; margin-top: auto; margin-bottom: auto;"
-          class="md:block hidden"
-        >
-        </div>
-      </div>
-    </div>
-    """
-  end
-
   @doc """
   The high-tier nutrient-claim badges to show on a recipe card / detail (the
   truthful EU "High in X" claims, see `Mehungry.Food.NutrientClaims`). Reads the

@@ -90,10 +90,19 @@ nutritionist** hub (see below), since it is only meaningful once connected. The
 
 ### Recipe interaction (`RecipeDetailsComponent`)
 
-Open a recipe to: **save/unsave**, comment + reply + vote on comments, post **your own**
-recipes to social (Facebook / Instagram / Pinterest — never someone else's; see
-[`../growth/social_publishing.md`](../growth/social_publishing.md)), generate an insight social-graphic,
-add to the calendar, and import ingredients to the basket. Full 168-nutrient
+Open a recipe to: **save/unsave**, comment + reply + vote on comments, **share a link**
+to it (any viewer of a public recipe), post **your own** recipes to social (Facebook /
+Instagram / Pinterest — never someone else's; see
+[`../growth/social_publishing.md`](../growth/social_publishing.md)), generate an insight
+social-graphic for **your own** recipe, add to the calendar, and import ingredients to the basket.
+
+**Private recipes** are visible only to their owner (plus the admin, and a person who has
+the recipe on their own calendar — e.g. a client whose nutritionist planned it). For everyone
+else every recipe page is a 404, and a private recipe never appears in the feed, browse,
+search or on the owner's profile as others see it.
+
+The recipe **editor** (`/create_recipe/:recipe_id`) opens only for the recipe's owner (or the
+admin); for anyone else it is a 404. Full 168-nutrient
 breakdown per serving + nutrient-claim badges ("High in Iron") are shown — the
 [differentiator](product_foundation.md#the-differentiator) in the consumer's hands.
 

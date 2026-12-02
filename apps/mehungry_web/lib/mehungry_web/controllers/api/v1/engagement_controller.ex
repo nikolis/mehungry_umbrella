@@ -51,12 +51,21 @@ defmodule MehungryWeb.Api.V1.EngagementController do
   def comments(conn, %{"recipe_id" => recipe_id}) do
     # 🔓 route: the viewer may be anonymous. A signed-in viewer does not see
     # comments written by users they blocked (spec §20).
-    comments =
-      to_int(recipe_id)
-      |> Mehungry.Food.get_recipe_comments()
-      |> Mehungry.Moderation.reject_blocked(conn.assigns[:current_user], & &1.user_id)
+    viewer = conn.assigns[:current_user]
+    recipe_id = to_int(recipe_id)
 
-    json(conn, data(Enum.map(comments, &comment_json/1)))
+    # Same visibility rule as the recipe itself: a private recipe's comments are
+    # a 404 for anyone who may not see the recipe.
+    if Mehungry.Food.can_view_recipe?(Mehungry.Food.get_recipe!(recipe_id), viewer) do
+      comments =
+        recipe_id
+        |> Mehungry.Food.get_recipe_comments()
+        |> Mehungry.Moderation.reject_blocked(viewer, & &1.user_id)
+
+      json(conn, data(Enum.map(comments, &comment_json/1)))
+    else
+      {:error, :not_found}
+    end
   end
 
   def create_comment(conn, %{"recipe_id" => recipe_id, "text" => text}) do

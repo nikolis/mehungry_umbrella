@@ -125,7 +125,11 @@ Route in the localized, `:maybe` live_session (alongside the profile routes):
 ```
 
 - Loads via `get_published_article_by_slug/1` and asserts the article's profile slug matches the
-  URL; **drafts / unknown slugs `push_navigate` back to the profile**.
+  URL; **drafts / unknown slugs are a real 404** (`Ecto.NoResultsError`), not a redirect.
+- **Sharing:** a `share_links/1` control under the byline (Web Share / copy link, Facebook,
+  and Pinterest when there is a cover) shares the canonical locale-prefixed URL; the cover
+  image is assigned as `og_image` so the link preview shows it. See
+  [`../../growth/social_publishing.md`](../../growth/social_publishing.md).
 - Rendered **synchronously in mount** so the disconnected ("dead") render Googlebot indexes
   carries the whole body — cover, title, author, per-paragraph headings/body/images, and the
   bibliography.

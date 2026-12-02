@@ -215,11 +215,17 @@ defmodule Mehungry.Social.Pinterest do
         end
 
       {:ok, %HTTPoison.Response{status_code: status, body: resp_body}} ->
-        Logger.warning("[Pinterest] create_board: HTTP #{status} for user #{user.id} — #{resp_body}")
+        Logger.warning(
+          "[Pinterest] create_board: HTTP #{status} for user #{user.id} — #{resp_body}"
+        )
+
         {:error, "Pinterest API returned #{status}: #{resp_body}"}
 
       {:error, %HTTPoison.Error{reason: reason}} ->
-        Logger.error("[Pinterest] create_board: request error for user #{user.id} — #{inspect(reason)}")
+        Logger.error(
+          "[Pinterest] create_board: request error for user #{user.id} — #{inspect(reason)}"
+        )
+
         {:error, inspect(reason)}
     end
   end
@@ -526,11 +532,14 @@ defmodule Mehungry.Social.Pinterest do
   # Build a rich pin description with the recipe's ingredients and steps (like the
   # Instagram/Facebook captions), followed by the hashtags. Pinterest caps the
   # description at 800 chars, so whole sections are dropped (instructions first,
-  # then ingredients) before the body is hard-truncated — the header and hashtags
-  # are always kept.
+  # then ingredients) before the body is hard-truncated — the header, the credit
+  # and the hashtags are always kept.
   defp build_description(%Recipe{} = recipe) do
-    hashtags = hashtags_line(recipe)
-    suffix = if hashtags == "", do: "", else: "\n\n" <> hashtags
+    # The credit (author, or source + licence) rides in the always-kept suffix.
+    suffix =
+      [Mehungry.Social.RecipeCredit.text(recipe), hashtags_line(recipe)]
+      |> Enum.reject(&(&1 in [nil, ""]))
+      |> Enum.map_join(&("\n\n" <> &1))
 
     sections =
       [header(recipe), ingredients_section(recipe), instructions_section(recipe)]

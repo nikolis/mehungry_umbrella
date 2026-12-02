@@ -80,12 +80,12 @@ defmodule MehungryWeb.Api.V1.RecipeController do
     ArgumentError -> {:error, :not_found}
   end
 
-  # Private recipes are visible only to their owner.
-  defp authorize_view(%{private: true} = recipe, user) do
-    if user && user.id == recipe.user_id, do: :ok, else: {:error, :not_found}
+  # The same visibility rule as the web recipe pages (`Food.can_view_recipe?/2`):
+  # a private recipe is a 404 unless it is the viewer's own, the viewer is the
+  # admin, or it is on the viewer's calendar.
+  defp authorize_view(recipe, user) do
+    if Food.can_view_recipe?(recipe, user), do: :ok, else: {:error, :not_found}
   end
-
-  defp authorize_view(_recipe, _user), do: :ok
 
   defp authorize_owner(recipe, user) do
     if user && user.id == recipe.user_id, do: :ok, else: {:error, :forbidden}

@@ -204,7 +204,7 @@ web view): `POST /users/reset_password`, `GET/POST /users/confirm`.
 ### `GET /api/v1/feed` 🔓
 The Home tab. Recipe cards from the community (`Food.Recipes.list_feed/…` +
 `Posts`), newest first, infinite scroll. Logged-in requests personalize (follow
-state).
+state). Private recipes never appear, not even the caller's own.
 ```json
 { "data": [ {
   "id": 149,
@@ -247,6 +247,13 @@ results.
 ### `GET /api/v1/recipes/:id` 🔓
 Full recipe detail (image, timing, servings, ingredients grouped, steps,
 nutrients, hashtags, engagement). Mirrors the recipe modal.
+
+**Private recipes** (`"private": true`) answer `404` unless the caller owns the
+recipe, is the admin, or has the recipe on their own calendar (a meal a
+nutritionist planned for them can use the nutritionist's private recipe). The
+same rule (`Food.can_view_recipe?/2`, shared with the web pages) guards
+`GET /recipes/:id/comments` and `POST /basket/import/recipe/:recipe_id`. Listings
+(`GET /feed`, `GET /search`) never return private recipes.
 ```json
 { "data": {
   "id": 149, "title": "…", "description": "…", "author": { … },
@@ -436,6 +443,8 @@ nutrient names with no known per-100g threshold contribute no ingredient entries
 currently toggles.)
 
 ### `GET /api/v1/recipes/:id/comments` 🔓
+`404` for a private recipe the caller may not see (same rule as
+`GET /recipes/:id`).
 ```json
 { "data": [ { "id": 7, "text": "Great!", "user": {"id":50,"alias":"Test Bot Two","avatar_url":null},
   "inserted_at": "…", "answers_count": 0, "votes_count": 2 } ] }
@@ -495,7 +504,9 @@ user (always `false` for anonymous requests or when viewing yourself-unfollowed)
 `blocked_by_me` is `true` when the viewer has blocked this user (§20) — always
 `false` for anonymous requests.
 ### `GET /api/v1/users/:id/recipes` 🔓 `?type=created|saved` — grid for a profile.
-Returns `[]` for a viewer who has blocked this user (§20).
+Returns `[]` for a viewer who has blocked this user (§20). The `created` grid
+holds only **public** recipes unless the caller is that user (or the admin);
+`GET /me/recipes?tab=created` always includes the caller's private ones.
 ### `GET /api/v1/me/recipes` 🔒 `?tab=saved|created`
    — powers the Profile tab's sub-tabs seen in the web app.
 ### `PUT /api/v1/me/profile` 🔒 — edit profile

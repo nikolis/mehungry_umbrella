@@ -13,12 +13,17 @@ defmodule Mehungry.Social.RecipeCaption do
       📊  Nutrition per serving
         • Energy: 250 kcal
 
+      Recipe by Maria
       🔗  https://www.m3hungry.com/browse/42
       #m3hungry #recipe
 
+  The credit line comes from `Mehungry.Social.RecipeCredit` (the author, or the
+  source + licence of an imported recipe).
+
   Facebook posts it as is; Instagram passes `max_length: 2200` (its caption
   limit). To fit a limit the description goes first, then the ingredient list
-  is cut short — the nutrition block and the footer are always kept.
+  is cut short — the nutrition block and the footer (credit included) are
+  always kept.
   """
 
   @priority_nutrients [
@@ -165,11 +170,18 @@ defmodule Mehungry.Social.RecipeCaption do
     Enum.find_index(@priority_nutrients, &(String.downcase(&1) == name))
   end
 
+  # Credit first (author, or source + licence for an imported recipe), then the
+  # link and hashtags. The footer is never trimmed, so the credit always travels.
   defp footer(recipe) do
-    case Map.get(recipe, :id) do
-      nil -> @hashtags
-      id -> "🔗  https://www.m3hungry.com/browse/#{id}\n" <> @hashtags
-    end
+    link =
+      case Map.get(recipe, :id) do
+        nil -> nil
+        id -> "🔗  https://www.m3hungry.com/browse/#{id}"
+      end
+
+    [Mehungry.Social.RecipeCredit.text(recipe), link, @hashtags]
+    |> Enum.reject(&is_nil/1)
+    |> Enum.join("\n")
   end
 
   defp loaded_list(recipe, key) do

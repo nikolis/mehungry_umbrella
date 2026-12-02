@@ -112,12 +112,22 @@ defmodule Mehungry.Posts do
   # posts exist. Only the fields the feed card actually renders are preloaded.
   @feed_candidate_window 200
 
+  # The feed is public: a post about a private recipe never enters it (the post
+  # row stays, so it shows again once the recipe is made public).
+  defp without_private_recipes(query) do
+    from(p in query,
+      left_join: r in assoc(p, :reference),
+      where: is_nil(r.id) or coalesce(r.private, false) == false
+    )
+  end
+
   def list_posts(nil) do
     now = NaiveDateTime.utc_now()
     ai_emails = ai_bot_emails()
     penalty = ai_content_penalty()
 
     from(p in Post, order_by: [desc: p.inserted_at, desc: p.id], limit: @feed_candidate_window)
+    |> without_private_recipes()
     |> Repo.all()
     |> Repo.preload([
       :user,
@@ -159,6 +169,7 @@ defmodule Mehungry.Posts do
       order_by: [desc: p.inserted_at, desc: p.id],
       limit: @feed_candidate_window
     )
+    |> without_private_recipes()
     |> Repo.all()
     |> Repo.preload([
       :user,

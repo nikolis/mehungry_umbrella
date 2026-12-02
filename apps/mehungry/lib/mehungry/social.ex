@@ -83,10 +83,16 @@ defmodule Mehungry.Social do
   Options: `:pages` — the Facebook Page maps (from `user.facebook_token`) to
   post to; `:board_id` / `:board_name` — the Pinterest board.
 
-  Returns `{:error, :not_owner | :platform_disabled}`, or one result per target:
+  A private recipe is refused: its link would lead nowhere for everyone else.
+
+  Returns `{:error, :not_owner | :private_recipe | :platform_disabled}`, or one result per target:
   `[{target_name, {:ok, %RecipePost{}} | {:error, reason}}]`.
   """
   def share_recipe(user, recipe, platform, opts \\ [])
+
+  def share_recipe(%{id: user_id}, %{user_id: owner_id, private: true}, _platform, _opts)
+      when not is_nil(user_id) and user_id == owner_id,
+      do: {:error, :private_recipe}
 
   def share_recipe(%{id: user_id} = user, %{user_id: owner_id} = recipe, platform, opts)
       when not is_nil(user_id) and user_id == owner_id do

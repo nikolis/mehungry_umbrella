@@ -171,6 +171,11 @@ defmodule MehungryWeb.ProfileLive.Index do
 
     recipe = Food.get_recipe!(id)
 
+    # A private recipe is a 404 for everyone it isn't visible to.
+    if not is_nil(recipe) and not Food.can_view_recipe?(recipe, socket.assigns.current_user) do
+      raise Ecto.NoResultsError, queryable: Mehungry.Food.Recipe
+    end
+
     if !is_nil(recipe) do
       Posts.subscribe_to_recipe(%{recipe_id: id})
 
@@ -192,7 +197,7 @@ defmodule MehungryWeb.ProfileLive.Index do
       socket
       |> assign(:nutrients, recipe.nutrients)
       |> assign(:primary_size, recipe.primary_nutrients_size)
-      |> assign(:page_title, recipe.title <> " from " <> recipe.user.email)
+      |> assign(:page_title, recipe.title <> " from " <> MehungryWeb.UserDisplay.display_name(recipe.user))
       |> assign(:recipe, recipe)
       |> assign(:cancel_path, cancel_path)
     else
@@ -237,7 +242,8 @@ defmodule MehungryWeb.ProfileLive.Index do
           {[], [], []}
 
         false ->
-          {Users.list_user_saved_recipes(user), Users.list_user_created_recipes(user),
+          {Users.list_user_saved_recipes(user),
+           Users.list_user_created_recipes(user, socket.assigns[:current_user]),
            Accounts.get_user_profile_by_user_id(user.id)}
       end
 

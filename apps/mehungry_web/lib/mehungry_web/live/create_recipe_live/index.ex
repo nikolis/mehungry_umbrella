@@ -346,7 +346,16 @@ defmodule MehungryWeb.CreateRecipeLive.Index do
   end
 
   defp apply_action(socket, :edit, %{"recipe_id" => id}) do
-    recipe = Food.get_recipe!(id) |> put_unit_selections()
+    recipe = Food.get_recipe!(id)
+    user = socket.assigns.user
+
+    # Only the recipe's owner (or the admin) may open the editor: a save from
+    # here updates the recipe. Anyone else gets a 404, as for a missing recipe.
+    if is_nil(recipe) or not (recipe.user_id == user.id or Mehungry.Accounts.admin?(user)) do
+      raise Ecto.NoResultsError, queryable: Recipe
+    end
+
+    recipe = put_unit_selections(recipe)
 
     socket
     |> assign(:changeset, Food.change_recipe(recipe))

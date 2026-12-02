@@ -11815,3 +11815,27 @@ msgid "%{count} earlier post"
 msgid_plural "%{count} earlier posts"
 msgstr[0] "%{count} παλαιότερη δημοσίευση"
 msgstr[1] "%{count} παλαιότερες δημοσιεύσεις"
+
+msgid "Shared!"
+msgstr "Κοινοποιήθηκε!"
+
+msgid "Share link"
+msgstr "Κοινοποίηση συνδέσμου"
+
+msgid "By"
+msgstr "Από"
+
+msgid "Post to my Facebook Page"
+msgstr "Δημοσίευση στη σελίδα μου στο Facebook"
+
+msgid "Post to my Pinterest"
+msgstr "Δημοσίευση στο Pinterest μου"
+
+msgid "Post to my Instagram"
+msgstr "Δημοσίευση στο Instagram μου"
+
+msgid "This recipe is private. Make it public before posting it."
+msgstr "Αυτή η συνταγή είναι ιδιωτική. Κάντε τη δημόσια πριν τη δημοσιεύσετε."
+
+msgid "Only the recipe's author can create its shareable graphic."
+msgstr "Μόνο ο δημιουργός της συνταγής μπορεί να φτιάξει το γραφικό κοινοποίησής της."

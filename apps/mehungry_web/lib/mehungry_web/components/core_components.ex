@@ -65,9 +65,8 @@ defmodule MehungryWeb.CoreComponents do
   end
 
   @doc """
-  Copy-link share control (a profile link, or a recipe link for `post=`).
-  Posting to a social network is not offered here: people post only their own
-  recipes, from the feed card menu or their profile's Created tab.
+  Copy-link share control for a person's profile. For any other public page
+  use `share_links/1`.
   """
   def share_button(%{user: _user, socket: _socket} = assigns) do
     ~H"""
@@ -108,41 +107,61 @@ defmodule MehungryWeb.CoreComponents do
     """
   end
 
-  def share_button(assigns) do
+  @doc """
+  Link-share control: share / copy the canonical URL of a public page, plus a
+  Facebook share link and (when the page has an image) a Pinterest pin link.
+
+  Sharing is always a link back to the page, so the author's credit travels
+  with it. Publishing a copy to one's own social accounts is a separate,
+  author-only action (`Mehungry.Social.share_recipe/4`).
+  """
+  attr :id, :string, required: true
+  attr :url, :string, required: true, doc: "absolute canonical URL of the page"
+  attr :title, :string, required: true
+  attr :image, :string, default: nil
+  attr :class, :string, default: nil
+
+  def share_links(assigns) do
+    assigns = assign(assigns, :encoded_url, URI.encode_www_form(assigns.url))
+
     ~H"""
-    <div
-      class="relative"
-      id={"share_utils_toggle" <> Integer.to_string(@post.id) }
-      phx-click-away={
-        Phoenix.LiveView.JS.remove_class("drop_down_visible ",
-          to: "#share_items_list" <> Integer.to_string(@post.id)
-        )
-      }
-      phx-click={
-        Phoenix.LiveView.JS.toggle_class("drop_down_visible ",
-          to: "#share_items_list" <> Integer.to_string(@post.id)
-        )
-      }
-    >
-      <.icon name="hero-share" class="stroke-white h-7 w-7 " />
-      <div
-        phx-hook="Copy"
-        class="drop_down_home  inner_utils m-auto pr-4"
-        data-to={"#control-codes" <> Integer.to_string(@post.id)}
-        id={"share_items_list"<> Integer.to_string(@post.id)}
+    <div class={["flex flex-wrap items-center gap-2", @class]}>
+      <button
+        id={@id}
+        type="button"
+        phx-hook="WebShare"
+        data-url={@url}
+        data-title={@title}
+        data-copy-label={gettext("Copy link")}
+        data-copied-label={gettext("Copied!")}
+        data-shared-label={gettext("Shared!")}
+        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-ink-panel2 hover:bg-ink text-parchment text-xs font-semibold transition"
       >
-        <input
-          type="text"
-          class="hidden"
-          id={"control-codes"<> Integer.to_string(@post.id)}
-          value={MehungryWeb.Endpoint.url() <> ~p"/show_recipe/#{Integer.to_string(@post.reference_id)}"}
-        />
-        <.icon
-          name="hero-link"
-          style="width: 40px;"
-          class="m-auto h-7 w-9 bg-white  text-white cursor-pointer"
-        />
-      </div>
+        <.icon name="hero-share" class="w-4 h-4" />
+        <span>{gettext("Share link")}</span>
+      </button>
+      <a
+        href={"https://www.facebook.com/sharer/sharer.php?u=" <> @encoded_url}
+        target="_blank"
+        rel="noopener"
+        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-ink-panel2 hover:bg-ink text-parchment text-xs font-semibold transition"
+      >
+        Facebook
+      </a>
+      <a
+        :if={is_binary(@image) and String.starts_with?(@image, "http")}
+        href={
+          "https://www.pinterest.com/pin/create/button/?url=" <>
+            @encoded_url <>
+            "&media=" <>
+            URI.encode_www_form(@image) <> "&description=" <> URI.encode_www_form(@title)
+        }
+        target="_blank"
+        rel="noopener"
+        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-ink-panel2 hover:bg-ink text-parchment text-xs font-semibold transition"
+      >
+        Pinterest
+      </a>
     </div>
     """
   end

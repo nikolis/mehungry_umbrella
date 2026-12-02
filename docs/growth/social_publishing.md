@@ -11,11 +11,35 @@ Instagram, Pinterest}`):
   `social_media_post_logs`) — see [`../implementation/ai/ai_bot.md`](../implementation/ai/ai_bot.md),
   which also covers connecting accounts (Instagram connects through Facebook).
 
+## The sharing policy
+
+Two different actions, kept apart in the UI and in the code:
+
+| Action | Who | What leaves the site |
+|---|---|---|
+| **Share link** | Anyone who can see the page, signed in or not | A link to the canonical page (`/<locale>/browse/:id`, `/<locale>/nutritionists/:slug[/articles/:slug]`, `/meal-plans/:slug`). The author's credit travels with the link, and it dies when the author unpublishes. |
+| **Post to my Facebook Page / Pinterest / Instagram** | The recipe's author only | A copy of the recipe (photo + caption) on the author's own account. |
+
+There is no in-app repost. Private content is never shareable by anyone: a
+private recipe shows no share control, cannot be posted (below), and is a 404
+for everyone who may not see it (`Food.can_view_recipe?/2` — see
+[`../implementation/entities/recipe.md`](../implementation/entities/recipe.md)).
+
+**Link sharing** is the `share_links/1` function component (`CoreComponents`):
+a Web Share / copy-link button (the `WebShare` hook, labels passed in as
+`data-*-label` so they are localized), a Facebook share link and, when the page
+has an image, a Pinterest pin link. It is on the recipe detail view, the public
+nutritionist profile and the article page; the latter two also set `og_image`
+(profile photo / article cover) so the link preview has a picture. Every URL
+comes from `MehungryWeb.SeoUrls.url/2`, so it is the same locale-prefixed URL
+the page declares as canonical.
+
 ## The rule: people post only their own recipes
 
 `Mehungry.Social.share_recipe(user, recipe, platform, opts)` is the single entry
 point for a person's post. It refuses a recipe the person did not create
-(`{:error, :not_owner}`) and a network that is off for them
+(`{:error, :not_owner}`), a recipe that is private (`{:error, :private_recipe}`
+— its link would lead nowhere) and a network that is off for them
 (`{:error, :platform_disabled}`), posts through the network client, and records
 every successful post. Options: `:pages` (Facebook Page maps), `:board_id` /
 `:board_name` (Pinterest).
@@ -24,9 +48,10 @@ The web layer repeats the rule so nothing is offered that would be refused:
 
 | Where | Behaviour |
 |---|---|
-| `/share_social_media/:id/:network` (`HomeLive.Index`) | Opens the share dialog only for the logged-in author; otherwise flashes "You can only post your own recipes." `?return_to=profile` sends the person back to their Created tab on close. |
-| Feed card share menu (`post_card.html.heex`) | Network entries appear only on the viewer's own recipes. Copy-link / Web Share stay for everyone. |
-| `CoreComponents.share_button/1` | Copy-link only. |
+| `/share_social_media/:id/:network` (`HomeLive.Index`) | Opens the share dialog only for the logged-in author of a public recipe; otherwise flashes "You can only post your own recipes." (or the private-recipe message). `?return_to=profile` sends the person back to their Created tab on close. |
+| Feed card share menu (`post_card.html.heex`) | "Share link" for everyone; "Post to my Facebook Page / Pinterest / Instagram" only on the viewer's own recipes. |
+| `CoreComponents.share_links/1` | Link sharing only (recipe detail, nutritionist profile, article). |
+| `CoreComponents.share_button/1` | Copy-link for a person's profile. |
 | Profile → Created (post tracking on) | A "Post" action per recipe and network. |
 
 `SocialMediaPostComponent` (the share dialog) only collects the target (Pages,
@@ -34,6 +59,28 @@ board, Instagram account) and calls `share_recipe/4`.
 
 The caption is shared across networks: `Mehungry.Social.RecipeCaption`
 (see [`hashtags.md`](hashtags.md)).
+
+## Credit on everything that leaves the site
+
+`Mehungry.Social.RecipeCredit` is the one rule for who is credited, the same
+one the recipe page shows (`recipe_source/1`):
+
+- an **imported** recipe (`recipes.author` set) is credited to its source, with
+  the source link (`original_url`) and the licence (`license`) — "Source:
+  UniTools — theunitools.com · Licensed under CC BY-SA 4.0". This is what the
+  CC BY-SA imports require wherever they are reproduced;
+- any other recipe is credited to the person who created it ("Recipe by
+  Maria", `Accounts.display_name/1`).
+
+Where it is applied:
+
+| Artifact | How |
+|---|---|
+| Facebook / Instagram caption (`RecipeCaption`) | Credit lines in the footer, above the link. The footer is never trimmed, so Instagram's 2200-character cut keeps it. |
+| Pinterest description (`Social.Pinterest`) | Credit in the always-kept suffix, before the hashtags; sections are dropped and the body cut before the credit is. |
+| Insight card (`MehungryWeb.InsightGraphic`) | A short "by …" line under the wordmark (`RecipeCredit.short/1`). |
+
+The bot pipeline uses the same builders, so its posts carry the same credit.
 
 ## Remembering posts: `recipe_social_posts`
 

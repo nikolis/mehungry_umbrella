@@ -80,6 +80,15 @@ defmodule Mehungry.Social.RecipePostsTest do
       assert RecipePosts.list_for_user(other.id) == []
     end
 
+    test "refuses a private recipe, even the person's own", %{user: user, recipe: recipe} do
+      user = with_instagram(user)
+
+      assert Social.share_recipe(user, %{recipe | private: true}, "instagram") ==
+               {:error, :private_recipe}
+
+      assert RecipePosts.list_for_user(user.id) == []
+    end
+
     test "refuses a network that is switched off for the person", %{user: user, recipe: recipe} do
       Application.put_env(:mehungry, :social_platforms, instagram: :owner_only)
 

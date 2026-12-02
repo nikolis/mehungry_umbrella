@@ -180,6 +180,9 @@ defmodule MehungryWeb.SocialMediaPostComponent do
           {:error, :not_owner} ->
             [{recipe.title, 0, "You can only post your own recipes."}]
 
+          {:error, :private_recipe} ->
+            [{recipe.title, 0, "This recipe is private. Make it public before posting it."}]
+
           {:error, :platform_disabled} ->
             [{platform, 0, "Posting to this network is currently unavailable."}]
 

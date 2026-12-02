@@ -606,6 +606,10 @@ defmodule MehungryWeb.RecipeBrowserLive.Index do
   defp apply_action(socket, :show_recipe, %{"id" => id}) do
     recipe = Food.get_recipe!(id, get_user_language(socket))
 
+    # A private recipe is treated as missing (404 below) for everyone it isn't
+    # visible to.
+    recipe = if Food.can_view_recipe?(recipe, socket.assigns.current_user), do: recipe
+
     if !is_nil(recipe) do
       Posts.subscribe_to_recipe(%{recipe_id: id})
 

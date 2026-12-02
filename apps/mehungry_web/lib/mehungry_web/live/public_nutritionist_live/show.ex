@@ -37,7 +37,7 @@ defmodule MehungryWeb.PublicNutritionistLive.Show do
          |> assign_new(:current_user, fn -> nil end)
          |> assign(:profile, profile)
          |> assign(:must_be_loged_in, nil)
-         |> assign(:created_recipes, Users.list_user_created_recipes(profile.user))
+         |> assign(:created_recipes, Users.list_user_created_recipes(profile.user, nil))
          |> assign(:articles, Professionals.list_published_articles_for_profile(profile.id))
          |> assign(
            :blueprints,
@@ -115,6 +115,8 @@ defmodule MehungryWeb.PublicNutritionistLive.Show do
     |> assign(:page_title, title)
     |> assign(:page_description, description)
     |> assign(:canonical_path, "/nutritionists/#{profile.slug}")
+    # The photo is the link-preview image when the profile is shared.
+    |> assign(:og_image, profile.photo_url)
     |> assign(:structured_data, structured_data(profile))
   end
 
@@ -211,6 +213,18 @@ defmodule MehungryWeb.PublicNutritionistLive.Show do
               class="text-paprika hover:underline"
             >Website</a>
           </div>
+          <.share_links
+            id="share-profile"
+            class="mt-4"
+            url={
+              MehungryWeb.SeoUrls.url(
+                Gettext.get_locale(MehungryWeb.Gettext),
+                "/nutritionists/#{@profile.slug}"
+              )
+            }
+            title={display_name(@profile)}
+            image={@profile.photo_url}
+          />
         </div>
       </div>
 

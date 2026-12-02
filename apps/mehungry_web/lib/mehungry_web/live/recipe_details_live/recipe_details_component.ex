@@ -37,6 +37,14 @@ defmodule MehungryWeb.RecipeDetailsComponent do
       is_nil(user) ->
         {:noreply, assign(socket, :must_be_loged_in, 1)}
 
+      not can_make_graphic?(recipe, user) ->
+        {:noreply,
+         assign(
+           socket,
+           :graphic_error,
+           gettext("Only the recipe's author can create its shareable graphic.")
+         )}
+
       Subscriptions.check_quota(user.id, "graphic_generation") == {:error, :quota_exceeded} ->
         {:noreply,
          assign(
@@ -59,6 +67,13 @@ defmodule MehungryWeb.RecipeDetailsComponent do
          end)}
     end
   end
+
+  # The shareable graphic is the author's to make (it becomes the recipe's share
+  # image); the admin may make one for any recipe.
+  defp can_make_graphic?(_recipe, nil), do: false
+
+  defp can_make_graphic?(recipe, user),
+    do: recipe.user_id == user.id or Mehungry.Accounts.admin?(user)
 
   @impl true
   def handle_async(:insight_graphic, {:ok, {:ok, graphic}}, socket) do
@@ -263,7 +278,7 @@ defmodule MehungryWeb.RecipeDetailsComponent do
               id={@id <> "like_container"}
               myself={@myself}
             />
-            <%= if hero_image do %>
+            <%= if hero_image && can_make_graphic?(@recipe, @current_user) do %>
               <button
                 type="button"
                 phx-click="generate_graphic"
@@ -275,7 +290,9 @@ defmodule MehungryWeb.RecipeDetailsComponent do
                   name={if @graphic_running, do: "hero-arrow-path", else: "hero-sparkles"}
                   class={"w-4 h-4 #{if @graphic_running, do: "animate-spin"}"}
                 />
-                {if @graphic_running, do: gettext("Creating graphic…"), else: gettext("Shareable graphic")}
+                {if @graphic_running,
+                  do: gettext("Creating graphic…"),
+                  else: gettext("Shareable graphic")}
               </button>
             <% end %>
           </div>
@@ -356,6 +373,21 @@ defmodule MehungryWeb.RecipeDetailsComponent do
                 {@recipe.servings} {gettext("servings")}
               </span>
             </div>
+            <%!-- Link sharing is open to every viewer of a public recipe; the
+                  link carries the author's credit with it. --%>
+            <.share_links
+              :if={@recipe.private != true}
+              id={"share-recipe-#{@recipe.id}"}
+              class="mb-4"
+              url={
+                MehungryWeb.SeoUrls.url(
+                  Gettext.get_locale(MehungryWeb.Gettext),
+                  "/browse/#{@recipe.id}"
+                )
+              }
+              title={@recipe.title}
+              image={@recipe.image_url}
+            />
             <!-- Author -->
             <div class="flex items-center justify-between gap-3 p-4 border border-ink-panel2 bg-black/20 rounded-xl">
               <a

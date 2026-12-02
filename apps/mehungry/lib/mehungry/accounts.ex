@@ -55,6 +55,8 @@ defmodule Mehungry.Accounts do
   defdelegate count_users(), to: Admin
   defdelegate dedupe_alias_accounts(opts \\ []), to: Admin
   defdelegate delete_user(user), to: Admin
+  defdelegate admin?(user), to: Admin
+  defdelegate display_name(user), to: Admin
 
   # ── Email/password auth ────────────────────────────────────────────────
 

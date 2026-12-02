@@ -46,18 +46,27 @@ bypasses.
 
 - **Admin** — per-row "Make graphic" on `/professional/recipes`
   (`ProfessionalLive.Recipes`); result preview + download link.
-- **Per-user** — "Shareable graphic" button on `RecipeDetailsComponent`
+- **Author** — "Shareable graphic" button on `RecipeDetailsComponent`
   (quota-gated), generated in-component via `start_async`; stored graphic +
-  download link.
+  download link. Shown to, and accepted from, **the recipe's author only** (and
+  the admin): the newest graphic becomes the recipe's share image, so it is not
+  for other viewers to make. Graphics made by other users before this rule
+  (2026-12-02) are still stored; `recipe_social_graphics` has no `user_id`, so
+  they cannot be told apart.
+
+The card carries a short credit line under the wordmark ("by Maria", or the
+source of an imported recipe) — the `:credit` key of the insight map, from
+`Mehungry.Social.RecipeCredit.short/1`. See
+[`../../growth/social_publishing.md`](../../growth/social_publishing.md).
 
 ## Posting the graphic to social
 
 When a recipe has a generated insight graphic, the manual share flow posts the
 **graphic** instead of the plain cover. `Food.recipe_with_share_image/1` swaps the
 recipe's `image_url` to the newest `RecipeSocialGraphic.image_url` (unchanged if
-none exists); `SocialMediaPostComponent` (Facebook / Instagram / Pinterest) and
-`RecipeDetailsComponent`'s direct post handlers call it before handing the recipe
-to the platform clients. The post caption is unchanged (still the recipe caption);
+none exists); `SocialMediaPostComponent` (Facebook / Instagram / Pinterest) calls
+it before handing the recipe to `Social.share_recipe/4`. The post caption is
+unchanged (still the recipe caption);
 only the image is swapped. The bot pipeline (`Social.Publisher`) still posts the
 cover.
 

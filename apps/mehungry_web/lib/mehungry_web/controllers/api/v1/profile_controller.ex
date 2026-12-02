@@ -115,7 +115,8 @@ defmodule MehungryWeb.Api.V1.ProfileController do
       if Mehungry.Moderation.blocked?(conn.assigns[:current_user], user.id) do
         json(conn, %{data: []})
       else
-        json(conn, %{data: recipe_cards(user, params["type"] || "created")})
+        viewer = conn.assigns[:current_user]
+        json(conn, %{data: recipe_cards(user, params["type"] || "created", viewer)})
       end
     end
   end
@@ -123,10 +124,11 @@ defmodule MehungryWeb.Api.V1.ProfileController do
   @doc "GET /api/v1/me/recipes?tab=saved|created — the Profile tab sub-tabs."
   def my_recipes(conn, params) do
     user = conn.assigns.current_user
-    json(conn, %{data: recipe_cards(user, params["tab"] || "created")})
+    json(conn, %{data: recipe_cards(user, params["tab"] || "created", user)})
   end
 
-  defp recipe_cards(user, "saved") do
+  # `viewer` decides whether private recipes are included (owner/admin only).
+  defp recipe_cards(user, "saved", _viewer) do
     user
     |> UserContent.list_user_saved_recipes()
     |> Enum.map(& &1.recipe)
@@ -134,9 +136,9 @@ defmodule MehungryWeb.Api.V1.ProfileController do
     |> Enum.map(&MehungryWeb.Api.V1.RecipeJSON.card/1)
   end
 
-  defp recipe_cards(user, _created) do
+  defp recipe_cards(user, _created, viewer) do
     user
-    |> UserContent.list_user_created_recipes()
+    |> UserContent.list_user_created_recipes(viewer)
     |> Enum.map(&MehungryWeb.Api.V1.RecipeJSON.card/1)
   end
 

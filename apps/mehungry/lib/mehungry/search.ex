@@ -23,7 +23,7 @@ defmodule Mehungry.Search do
   end
 
   def search_recipe(search_term, language_name \\ nil) do
-    query = RecipeSearch.run(Recipe, search_term)
+    query = Recipe |> RecipeSearch.run(search_term) |> Food.Recipes.public_only()
 
     results =
       Repo.all(query)

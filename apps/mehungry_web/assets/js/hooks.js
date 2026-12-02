@@ -280,9 +280,14 @@ Hooks.Copy = {
 
 Hooks.WebShare = {
   mounted() {
+    // Labels come from the server (data-*-label) so they are localized; the
+    // English literals are only the fallback for buttons that don't pass them.
+    const copyLabel = this.el.dataset.copyLabel || "Copy Link";
+    const copiedLabel = this.el.dataset.copiedLabel || "Copied!";
+    const sharedLabel = this.el.dataset.sharedLabel || "Shared!";
     if (!navigator.share) {
       const span = this.el.querySelector("span");
-      if (span) span.textContent = "Copy Link";
+      if (span) span.textContent = copyLabel;
     }
     this.el.addEventListener("click", (ev) => {
       ev.preventDefault();
@@ -309,11 +314,11 @@ Hooks.WebShare = {
       if (navigator.share) {
         const payload = text ? { title, text, url } : { title, url };
         navigator.share(payload)
-          .then(() => showFeedback("Shared!"))
+          .then(() => showFeedback(sharedLabel))
           .catch((err) => { if (err.name !== "AbortError") console.error("Share failed", err); });
       } else {
         navigator.clipboard.writeText(clipboardText)
-          .then(() => showFeedback("Copied!"))
+          .then(() => showFeedback(copiedLabel))
           .catch(() => {
             // last-resort fallback for HTTP or old browsers
             const ta = document.createElement("textarea");
@@ -324,7 +329,7 @@ Hooks.WebShare = {
             ta.select();
             document.execCommand("copy");
             document.body.removeChild(ta);
-            showFeedback("Copied!");
+            showFeedback(copiedLabel);
           });
       }
     });

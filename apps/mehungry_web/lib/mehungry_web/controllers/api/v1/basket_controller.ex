@@ -69,7 +69,7 @@ defmodule MehungryWeb.Api.V1.BasketController do
     servings = params["servings"] || 1
 
     with {:ok, basket} <- fetch_basket(conn, params["basket_id"]),
-         {:ok, recipe} <- fetch_recipe(recipe_id),
+         {:ok, recipe} <- fetch_recipe(conn, recipe_id),
          {:ok, _count} <-
            Inventory.add_items_from_recipe(basket.id, recipe, servings, uid(conn)) do
       json(conn, render_basket(conn, Inventory.get_shopping_basket!(basket.id)))
@@ -138,11 +138,14 @@ defmodule MehungryWeb.Api.V1.BasketController do
     Ecto.NoResultsError -> {:error, :not_found}
   end
 
-  defp fetch_recipe(id) do
-    case Food.get_recipe!(to_int(id)) do
-      nil -> {:error, :not_found}
-      recipe -> {:ok, recipe}
-    end
+  # A recipe the caller may not see (private, not theirs) is a 404, the same
+  # rule as the recipe page (`Food.can_view_recipe?/2`).
+  defp fetch_recipe(conn, id) do
+    recipe = Food.get_recipe!(to_int(id))
+
+    if Food.can_view_recipe?(recipe, conn.assigns[:current_user]),
+      do: {:ok, recipe},
+      else: {:error, :not_found}
   rescue
     Ecto.NoResultsError -> {:error, :not_found}
   end

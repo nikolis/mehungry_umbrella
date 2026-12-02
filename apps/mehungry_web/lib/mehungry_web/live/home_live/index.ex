@@ -179,16 +179,26 @@ defmodule MehungryWeb.HomeLive.Index do
 
         # People post only their own recipes (also enforced where the post is
         # made: Mehungry.Social.share_recipe/4).
-        if user && recipe.user_id == user.id do
-          Posts.subscribe_to_recipe(%{recipe_id: recipe.id})
+        cond do
+          is_nil(user) or recipe.user_id != user.id ->
+            socket
+            |> put_flash(:error, gettext("You can only post your own recipes."))
+            |> push_patch(to: ~p"/home")
 
-          socket
-          |> assign(:recipe, recipe)
-          |> assign(:social_media, social_media)
-        else
-          socket
-          |> put_flash(:error, gettext("You can only post your own recipes."))
-          |> push_patch(to: ~p"/home")
+          recipe.private == true ->
+            socket
+            |> put_flash(
+              :error,
+              gettext("This recipe is private. Make it public before posting it.")
+            )
+            |> push_patch(to: ~p"/home")
+
+          true ->
+            Posts.subscribe_to_recipe(%{recipe_id: recipe.id})
+
+            socket
+            |> assign(:recipe, recipe)
+            |> assign(:social_media, social_media)
         end
     end
   end
@@ -201,6 +211,11 @@ defmodule MehungryWeb.HomeLive.Index do
         id |> String.split("#") |> List.first() |> String.to_integer(),
         get_user_language(socket)
       )
+
+    # A private recipe is a 404 for everyone it isn't visible to.
+    if not is_nil(recipe) and not Food.can_view_recipe?(recipe, socket.assigns.user) do
+      raise Ecto.NoResultsError, queryable: Mehungry.Food.Recipe
+    end
 
     if !is_nil(recipe) do
       Posts.subscribe_to_recipe(%{recipe_id: recipe.id})

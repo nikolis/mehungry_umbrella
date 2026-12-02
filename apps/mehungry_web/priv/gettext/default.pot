@@ -10933,3 +10933,27 @@ msgstr[1] ""
 #, elixir-autogen, elixir-format
 msgid "Replace the whole week"
 msgstr ""
+
+msgid "Shared!"
+msgstr ""
+
+msgid "Share link"
+msgstr ""
+
+msgid "By"
+msgstr ""
+
+msgid "Post to my Facebook Page"
+msgstr ""
+
+msgid "Post to my Pinterest"
+msgstr ""
+
+msgid "Post to my Instagram"
+msgstr ""
+
+msgid "This recipe is private. Make it public before posting it."
+msgstr ""
+
+msgid "Only the recipe's author can create its shareable graphic."
+msgstr ""

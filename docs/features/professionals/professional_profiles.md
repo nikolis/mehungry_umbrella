@@ -72,6 +72,9 @@ Both live in the public, localized `:maybe` live_session:
   Emits `ItemList` JSON-LD.
 - **Empty results → waitlist.** When the directory (or a city/search filter) has nobody to show, the page renders the nutritionist waitlist form (`#find-help`) instead of "No nutritionists found" — see `docs/features/nutritionist_waitlist.md`.
 - `/nutritionists/:slug` → `PublicNutritionistLive.Show` — full profile + booking sidebar.
+  The header has a `share_links/1` control (Web Share / copy link, Facebook, Pinterest when
+  there is a photo) that shares the canonical locale-prefixed URL; the photo is assigned as
+  `og_image` for the link preview. Only public recipes are listed on the page.
   Emits **`LocalBusiness` + `Person` JSON-LD** (address/`areaServed` = city, telephone,
   specialty) for local ranking ("nutritionist Rethymno").
 
