@@ -69,11 +69,22 @@ defmodule MehungryWeb.Api.V1.RecipeJSON do
       comments_count: engagement.comments_count,
       liked_by_me: engagement.liked_by_me,
       saved_by_me: saved?(recipe, ctx),
-      following_author: following?(recipe.user, ctx)
+      following_author: following?(recipe.user, ctx),
+      share_platforms: share_platforms(recipe, ctx[:user])
     }
     |> maybe_blueprint_match(blueprint_match)
     |> data()
   end
+
+  # The social networks the viewer may post this recipe to (spec §21): empty
+  # unless it is their own public recipe, then the networks that are on for
+  # them. The app shows a "Post" action per entry and nothing otherwise.
+  defp share_platforms(%{user_id: owner_id, private: private}, %{id: user_id} = user)
+       when owner_id == user_id and private != true do
+    Enum.filter(Mehungry.Social.all_platforms(), &Mehungry.Social.platform_enabled?(&1, user))
+  end
+
+  defp share_platforms(_recipe, _viewer), do: []
 
   @doc """
   A lightweight card for profile grids (spec §6) — no engagement/post.
@@ -86,6 +97,7 @@ defmodule MehungryWeb.Api.V1.RecipeJSON do
       image_url: recipe.image_url,
       list_image_url: recipe.list_image_url || recipe.image_url,
       servings: recipe.servings,
+      private: Map.get(recipe, :private) == true,
       badges: badges(recipe),
       macros: macros(recipe)
     }

@@ -320,6 +320,33 @@ defmodule MehungryWeb.ProfileLive.CreatedStudioTest do
       view
     end
 
+    test "a Facebook connection that no longer works says to reconnect", %{
+      conn: conn,
+      user: user,
+      recipe: recipe
+    } do
+      connect_pages(user, ["M3hungry"])
+
+      Application.put_env(:mehungry, :facebook_http_stub,
+        get: fn _url, _headers, _opts ->
+          {:ok,
+           %HTTPoison.Response{
+             status_code: 400,
+             body: Mehungry.Social.FacebookHttpStub.invalid_token_body()
+           }}
+        end
+      )
+
+      on_exit(fn -> Application.delete_env(:mehungry, :facebook_http_stub) end)
+
+      view = open_share(conn, recipe)
+
+      assert has_element?(view, "#share-not-connected", "no longer accepts the connection")
+      assert has_element?(view, "#share-not-connected a", "Reconnect it")
+      refute has_element?(view, "#share-targets")
+      refute has_element?(view, "#share-post")
+    end
+
     test "several Pages: nothing is posted until one is chosen", %{
       conn: conn,
       user: user,

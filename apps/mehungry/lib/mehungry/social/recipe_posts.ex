@@ -70,6 +70,24 @@ defmodule Mehungry.Social.RecipePosts do
   def by_recipe(user_id), do: user_id |> list_for_user() |> Enum.group_by(& &1.recipe_id)
 
   @doc """
+  A person's posting state per recipe, for a client that only shows whether a
+  recipe was posted: `%{recipe_id => [%{post: latest, count: n}]}`, one entry
+  per network the recipe was posted to (the latest post there and how many
+  posts in all), networks in name order.
+  """
+  def latest_by_recipe(user_id) do
+    user_id
+    |> by_recipe()
+    |> Map.new(fn {recipe_id, posts} ->
+      {recipe_id,
+       posts
+       |> Enum.group_by(& &1.platform)
+       |> Enum.sort_by(fn {platform, _posts} -> platform end)
+       |> Enum.map(fn {_platform, [latest | _] = all} -> %{post: latest, count: length(all)} end)}
+    end)
+  end
+
+  @doc """
   Sums over a list of posts: `%{posts:, recipes:, reach:, likes:, comments:,
   shares:, saves:, views:, clicks:, refreshed_at:}`. A statistic no post
   carries is `nil` (unknown), not 0.

@@ -4,31 +4,23 @@ defmodule MehungryWeb.SocialMediaPostComponent do
   a Facebook Page, an Instagram account or a Pinterest board.
 
   One layout for every network: pick the image, pick where it goes, and see the
-  post as it will be sent (`Mehungry.Social.PostPreview`) before pressing Post.
-  The markup lives in `MehungryWeb.SocialShareComponents`; this module holds the
-  state and the per-network differences, which are only:
-
-    * `load_targets/2` — the destinations to choose from
-    * `share_opts/2` — what `Mehungry.Social.share_recipe/4` needs for them
-    * `copy/1` — the words
-
-  Posting itself is `Mehungry.Social.share_recipe/4` (own recipes only, every
-  post recorded).
+  post as it will be sent before pressing Post. The markup lives in
+  `MehungryWeb.SocialShareComponents`. What the dialog knows and does —
+  destinations, the preview with the author's edit applied, posting and its
+  outcome — is `Mehungry.Social.ShareDialog`, shared with the mobile API; this
+  module holds only the dialog's state, its events and its words (`copy/1`).
   """
   use MehungryWeb, :live_component
 
   alias Mehungry.Accounts
   alias Mehungry.Food
   alias Mehungry.Social
-  alias Mehungry.Social.Instagram
-  alias Mehungry.Social.Pinterest
+  alias Mehungry.Social.ShareDialog
   alias MehungryWeb.PinterestComponents
   alias MehungryWeb.SocialShareComponents, as: Share
   alias MehungryWeb.SvgComponents
 
   import MehungryWeb.CoreComponents
-
-  @networks ~w(facebook instagram pinterest)
 
   # ── Update ───────────────────────────────────────────────────────────────
 
@@ -48,7 +40,12 @@ defmodule MehungryWeb.SocialMediaPostComponent do
 
   defp assign_network(socket) do
     network = socket.assigns[:social_media]
-    assign(socket, :network, if(network in @networks, do: network, else: "facebook"))
+
+    assign(
+      socket,
+      :network,
+      if(network in ShareDialog.platforms(), do: network, else: "facebook")
+    )
   end
 
   # Which image goes out with the post: looked up once, then the person's pick
@@ -70,12 +67,12 @@ defmodule MehungryWeb.SocialMediaPostComponent do
   defp maybe_load_targets(%{assigns: %{targets: _}} = socket), do: socket
 
   defp maybe_load_targets(socket) do
-    {connection, targets, selected} = load_targets(socket.assigns.network, socket.assigns[:user])
+    loaded = ShareDialog.targets(socket.assigns[:user], socket.assigns.network)
 
     socket
-    |> assign(:connection, connection)
-    |> assign(:targets, targets)
-    |> assign(:selected, MapSet.new(selected))
+    |> assign(:connection, loaded.connection)
+    |> assign(:targets, loaded.targets)
+    |> assign(:selected, MapSet.new(loaded.selected))
     |> assign(:show_create_board, false)
     |> assign(:create_board_error, nil)
   end
@@ -90,143 +87,6 @@ defmodule MehungryWeb.SocialMediaPostComponent do
   end
 
   defp maybe_load_preview(socket), do: socket |> assign(:preview, nil) |> assign(:draft, "")
-
-  # ── Destinations, per network ────────────────────────────────────────────
-  #
-  # `{connection, targets, preselected_ids}` where connection is `:ok`,
-  # `:not_connected` or `:expired`, and a target is `%{id, name, meta, thumb}`.
-
-  defp load_targets(_network, nil), do: {:not_connected, [], []}
-
-  defp load_targets("facebook", user) do
-    targets =
-      user
-      |> facebook_pages()
-      |> Enum.map(fn page ->
-        %{
-          id: page["id"],
-          name: page["name"] || "Facebook Page",
-          meta: page_meta(page),
-          thumb: nil
-        }
-      end)
-      |> Enum.sort_by(&String.downcase(&1.name))
-
-    case targets do
-      [] -> {:not_connected, [], []}
-      [only] -> {:ok, targets, [only.id]}
-      _several -> {:ok, targets, []}
-    end
-  end
-
-  defp load_targets("instagram", user) do
-    token = user.instagram_token || %{}
-
-    if Instagram.Token.connected?(token) do
-      targets =
-        case Instagram.linked_accounts(user) do
-          # Connected without a Page list to choose from: the one stored account.
-          [] ->
-            [%{id: "current", name: instagram_name(token["username"]), meta: nil, thumb: nil}]
-
-          accounts ->
-            Enum.map(accounts, fn account ->
-              %{
-                id: account.page_id,
-                name: instagram_name(account.username, account.page_name),
-                meta: account.username && account.page_name,
-                thumb: nil
-              }
-            end)
-        end
-
-      current = token["facebook_page_id"]
-
-      selected =
-        cond do
-          Enum.any?(targets, &(&1.id == current)) -> [current]
-          match?([_], targets) -> [hd(targets).id]
-          true -> []
-        end
-
-      {:ok, targets, selected}
-    else
-      {:not_connected, [], []}
-    end
-  end
-
-  defp load_targets("pinterest", user) do
-    if is_map(user.pinterest_token) and map_size(user.pinterest_token) > 0 do
-      # An API/auth failure ("reconnect") is not an empty board list ("create
-      # your first board").
-      case Pinterest.get_boards(user) do
-        {:ok, boards} -> {:ok, Enum.map(boards, &board_target/1), []}
-        {:error, :not_connected} -> {:not_connected, [], []}
-        {:error, _reason} -> {:expired, [], []}
-      end
-    else
-      {:not_connected, [], []}
-    end
-  end
-
-  defp facebook_pages(user) do
-    (user.facebook_token || %{})
-    |> Map.values()
-    |> Enum.filter(&(is_map(&1) and is_binary(&1["id"])))
-  end
-
-  defp page_meta(page) do
-    [page["category"], instagram_handle(get_in(page, ["instagram_business_account", "username"]))]
-    |> Enum.reject(&(&1 in [nil, ""]))
-    |> case do
-      [] -> "Facebook Page"
-      parts -> Enum.join(parts, " · ")
-    end
-  end
-
-  defp instagram_handle(username) when is_binary(username) and username != "", do: "@" <> username
-  defp instagram_handle(_username), do: nil
-
-  defp instagram_name(username, fallback \\ "Your Instagram account"),
-    do: instagram_handle(username) || fallback || "Your Instagram account"
-
-  defp board_target(board) do
-    %{
-      id: board["id"],
-      name: board["name"] || "Board",
-      meta: board_meta(board),
-      thumb: board_cover(board)
-    }
-  end
-
-  defp board_meta(board) do
-    pins =
-      case board["pin_count"] do
-        1 -> "1 pin"
-        count when is_integer(count) -> "#{count} pins"
-        _ -> nil
-      end
-
-    privacy =
-      case board["privacy"] do
-        "SECRET" -> "Secret"
-        "PROTECTED" -> "Protected"
-        _ -> "Public"
-      end
-
-    [pins, privacy] |> Enum.reject(&is_nil/1) |> Enum.join(" · ")
-  end
-
-  defp board_cover(board) do
-    case board["media"] do
-      %{"image_cover_url" => url} when is_binary(url) and url != "" -> url
-      _ -> nil
-    end
-  end
-
-  # Facebook posts to several Pages at once; the others take one destination.
-  defp mode("facebook"), do: :multi
-  defp mode(_network), do: :single
 
   # ── Events ───────────────────────────────────────────────────────────────
 
@@ -260,7 +120,7 @@ defmodule MehungryWeb.SocialMediaPostComponent do
       not Enum.any?(targets, &(&1.id == id)) ->
         {:noreply, socket}
 
-      mode(network) == :multi ->
+      ShareDialog.mode(network) == :multi ->
         selected =
           if MapSet.member?(selected, id),
             do: MapSet.delete(selected, id),
@@ -285,12 +145,10 @@ defmodule MehungryWeb.SocialMediaPostComponent do
   def handle_event("create_pinterest_board", %{"board" => board_params}, socket) do
     user = Accounts.get_user!(socket.assigns.user.id)
 
-    case Pinterest.create_board(user, board_params) do
-      {:ok, board} ->
-        # Use the board Pinterest just returned instead of re-fetching the
-        # (eventually-consistent) list, which often omits it for a short window.
-        # Put it first and select it so the person can pin immediately.
-        target = board_target(board)
+    case ShareDialog.create_board(user, board_params) do
+      {:ok, target} ->
+        # The board Pinterest just returned, not a re-fetched list (which often
+        # omits it for a short window). First and selected, ready to pin to.
         targets = [target | Enum.reject(socket.assigns.targets, &(&1.id == target.id))]
 
         {:noreply,
@@ -308,23 +166,17 @@ defmodule MehungryWeb.SocialMediaPostComponent do
 
   @impl true
   def handle_event("post", _params, socket) do
-    if postable?(socket.assigns) do
-      network = socket.assigns.network
-      opts = share_opts(network, socket.assigns) ++ text_opts(socket.assigns)
-      {:noreply, share(socket, network, opts)}
-    else
-      {:noreply, socket}
-    end
+    if postable?(socket.assigns),
+      do: {:noreply, share(socket)},
+      else: {:noreply, socket}
   end
 
   # The Instagram account in use is a setting on the person's connection, so
   # choosing another one here switches it (as the profile's account picker does).
-  defp select_single(socket, "instagram", "current"), do: socket
-
   defp select_single(socket, "instagram", page_id) do
     user = Accounts.get_user!(socket.assigns.user.id)
 
-    case Instagram.connect_from_facebook_pages(user, page_id) do
+    case ShareDialog.select_instagram_account(user, page_id) do
       {:ok, updated_user} ->
         socket |> assign(:user, updated_user) |> assign(:selected, MapSet.new([page_id]))
 
@@ -338,49 +190,10 @@ defmodule MehungryWeb.SocialMediaPostComponent do
   defp selected_targets(%{targets: targets, selected: selected}),
     do: Enum.filter(targets, &MapSet.member?(selected, &1.id))
 
-  # What `Mehungry.Social.share_recipe/4` needs to reach the chosen destinations.
-  defp share_opts("facebook", assigns) do
-    # The stored Page maps carry each Page's access token.
-    [
-      pages:
-        Enum.filter(facebook_pages(assigns.user), &MapSet.member?(assigns.selected, &1["id"]))
-    ]
-  end
-
-  defp share_opts("pinterest", assigns) do
-    case selected_targets(assigns) do
-      [board | _] -> [board_id: board.id, board_name: board.name]
-      [] -> []
-    end
-  end
-
-  defp share_opts(_network, _assigns), do: []
-
-  # An untouched text is not sent at all, so the network client builds it as
-  # always; an edited one goes through `Social.share_recipe/4`'s `:text`.
-  defp text_opts(assigns), do: if(edited?(assigns), do: [text: assigns.draft], else: [])
-
-  defp edited?(%{preview: %{text: generated}, draft: draft}), do: draft != generated
-  defp edited?(_assigns), do: false
-
-  # The preview with the edit applied the way posting applies it.
-  defp shown_preview(%{preview: nil}), do: nil
-
-  defp shown_preview(assigns) do
-    if edited?(assigns),
-      do: Social.PostPreview.put_text(assigns.preview, assigns.recipe, assigns.draft),
-      else: assigns.preview
-  end
-
-  # Set when the author removed an imported recipe's source credit: posting
-  # puts it back, and the dialog says so.
-  defp credit_note(assigns, shown) do
-    credit = Social.RecipeCredit.required_text(assigns.recipe)
-
-    if edited?(assigns) and is_binary(credit) and shown.text != String.trim(assigns.draft) and
-         String.ends_with?(shown.text, credit),
-       do: credit
-  end
+  # The preview with the author's edit applied the way posting applies it:
+  # `%{preview:, edited?:, credit_note:}`, or nil when there is no recipe.
+  defp shown(%{preview: nil}), do: nil
+  defp shown(assigns), do: ShareDialog.apply_edit(assigns.recipe, assigns.preview, assigns.draft)
 
   # A post needs somewhere to go, a photo (all three networks post an image)
   # and some text.
@@ -395,32 +208,27 @@ defmodule MehungryWeb.SocialMediaPostComponent do
   defp preview_image(%{image_options: options, image_choice: choice, recipe: recipe}),
     do: Food.share_image_url(recipe, options, choice)
 
-  # Posts in the background through the one sharing entry point
-  # (`Mehungry.Social.share_recipe/4` — own recipes only, every post recorded)
-  # and hands the per-target outcome to the parent LiveView.
-  defp share(socket, platform, opts) do
+  # Posts in the background (`ShareDialog.post/4` — own recipes only, every post
+  # recorded) and hands the per-destination outcome to the parent LiveView.
+  defp share(socket) do
     parent = self()
-    user_id = socket.assigns.user.id
-    recipe = socket.assigns.recipe
-    image_choice = socket.assigns.image_choice
+    %{user: %{id: user_id}, recipe: recipe, network: network} = socket.assigns
+    chosen = selected_targets(socket.assigns)
+
+    opts = [
+      target_ids: Enum.map(chosen, & &1.id),
+      target_name: chosen |> List.first() |> then(&(&1 && &1.name)),
+      image: socket.assigns.image_choice,
+      text: socket.assigns.draft
+    ]
 
     Task.start(fn ->
       user = Accounts.get_user!(user_id)
-      recipe = Food.recipe_with_share_image(recipe, image_choice)
 
       results =
-        case Social.share_recipe(user, recipe, platform, opts) do
-          {:error, :not_owner} ->
-            [{recipe.title, 0, "You can only post your own recipes."}]
-
-          {:error, :private_recipe} ->
-            [{recipe.title, 0, "This recipe is private. Make it public before posting it."}]
-
-          {:error, :platform_disabled} ->
-            [{platform, 0, "Posting to this network is currently unavailable."}]
-
-          outcomes ->
-            Enum.map(outcomes, &post_outcome/1)
+        case ShareDialog.post(user, recipe, network, opts) do
+          {:ok, results} -> Enum.map(results, &{&1.name, if(&1.ok, do: 200, else: 0), &1.message})
+          {:error, reason} -> [{refusal_subject(reason, recipe, network), 0, refusal(reason)}]
         end
 
       notify_parent(parent, %{post_result: results})
@@ -429,19 +237,17 @@ defmodule MehungryWeb.SocialMediaPostComponent do
     assign(socket, :state, :posting)
   end
 
-  defp post_outcome({name, {:ok, _post}}), do: {name, 200, nil}
+  # Why nothing was sent. The button is disabled for the last three, so they
+  # only show if the dialog's state and the server's disagree.
+  defp refusal(:not_owner), do: "You can only post your own recipes."
+  defp refusal(:private_recipe), do: "This recipe is private. Make it public before posting it."
+  defp refusal(:platform_disabled), do: "Posting to this network is currently unavailable."
+  defp refusal(:no_target), do: "Choose where to post first."
+  defp refusal(:no_image), do: "This recipe has no photo. Add one before posting."
+  defp refusal(:no_text), do: "The post has no text. Write some, or reset it."
 
-  defp post_outcome({name, {:error, {:http_error, status, body}}}) when is_binary(body),
-    do: {name, status, body}
-
-  defp post_outcome({name, {:error, :media_not_ready}}),
-    do: {name, 0, "Instagram is still preparing the image. Wait a moment and post again."}
-
-  defp post_outcome({name, {:error, {:media_failed, _status}}}),
-    do: {name, 0, "Instagram could not use this image. Try the other image, or post again."}
-
-  defp post_outcome({name, {:error, reason}}) when is_binary(reason), do: {name, 0, reason}
-  defp post_outcome({name, {:error, reason}}), do: {name, 0, inspect(reason)}
+  defp refusal_subject(:platform_disabled, _recipe, network), do: network
+  defp refusal_subject(_reason, recipe, _network), do: recipe.title
 
   # ── Words, per network ───────────────────────────────────────────────────
 
@@ -560,15 +366,15 @@ defmodule MehungryWeb.SocialMediaPostComponent do
 
   defp render_dialog(assigns) do
     chosen = selected_targets(assigns)
-    shown = shown_preview(assigns)
+    shown = shown(assigns)
 
     assigns =
       assigns
-      |> assign(:shown, shown)
-      |> assign(:edited, edited?(assigns))
-      |> assign(:credit_note, shown && credit_note(assigns, shown))
+      |> assign(:shown, shown && shown.preview)
+      |> assign(:edited, shown != nil and shown.edited?)
+      |> assign(:credit_note, shown && shown.credit_note)
       |> assign(:copy, copy(assigns.network))
-      |> assign(:mode, mode(assigns.network))
+      |> assign(:mode, ShareDialog.mode(assigns.network))
       |> assign(:chosen, chosen)
       |> assign(:image, preview_image(assigns))
       |> assign(:postable, postable?(assigns))
@@ -688,7 +494,7 @@ defmodule MehungryWeb.SocialMediaPostComponent do
   defp not_connected(%{connection: :expired} = assigns) do
     ~H"""
     <Share.notice id="share-not-connected" tone={:warning}>
-      Could not load your Pinterest boards. The connection has probably expired.
+      {expired_text(@network)}
       <.connections_link>Reconnect it in your profile settings.</.connections_link>
     </Share.notice>
     """
@@ -729,6 +535,14 @@ defmodule MehungryWeb.SocialMediaPostComponent do
     </Share.notice>
     """
   end
+
+  defp expired_text("pinterest"),
+    do: "Could not load your Pinterest boards. The connection has probably expired."
+
+  defp expired_text("facebook"),
+    do: "Facebook no longer accepts the connection to your Pages. It has expired or was removed."
+
+  defp expired_text(_network), do: "The connection to this account has expired."
 
   slot :inner_block, required: true
 

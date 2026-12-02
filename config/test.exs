@@ -74,6 +74,11 @@ config :mehungry, :expo_push_client, Mehungry.Notifications.ExpoPushClientStub
 # responses per request via the `:pinterest_http_stub` app config key.
 config :mehungry, :pinterest_http_client, Mehungry.Social.PinterestHttpStub
 
+# Facebook Graph HTTP client (posting to a Page, the Page connection check) is
+# stubbed in tests — no network calls. Tests control responses per request via
+# the `:facebook_http_stub` app config key.
+config :mehungry, :facebook_http_client, Mehungry.Social.FacebookHttpStub
+
 # Taxonomy classifier is stubbed in tests — no AI/API calls
 config :mehungry, :taxonomy_classifier, Mehungry.AI.TaxonomyClassifierStub
 

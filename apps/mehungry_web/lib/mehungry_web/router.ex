@@ -170,6 +170,14 @@ defmodule MehungryWeb.Router do
     put("/me/ingredients/:id", IngredientController, :update)
     delete("/me/ingredients/:id", IngredientController, :delete)
 
+    # Posting one's own recipe to a social network (spec §21).
+    get("/recipes/:id/share/:platform", SocialShareController, :show)
+    post("/recipes/:id/share/:platform/preview", SocialShareController, :preview)
+    post("/recipes/:id/share/:platform", SocialShareController, :create)
+    post("/me/social/pinterest/boards", SocialShareController, :create_board)
+    put("/me/social/instagram/account", SocialShareController, :select_instagram_account)
+    get("/me/social/posts", SocialShareController, :posts)
+
     post("/recipes", RecipeController, :create)
     put("/recipes/:id", RecipeController, :update)
     delete("/recipes/:id", RecipeController, :delete)

@@ -78,6 +78,7 @@ drives the client. A later cursor upgrade (`?before=<id>`) is noted per-endpoint
 | My nutritionist — onboarding questionnaire (§18) | `Api.V1.ClientOnboardingController` | `Onboarding`, `Professionals` |
 | Self-tracking progress journal (§19) | `Api.V1.ProgressController` | `Mehungry.Progress` |
 | Moderation — report content, block users (§20) | `Api.V1.ModerationController` | `Mehungry.Moderation` |
+| Post a recipe to a social network (§21) | `Api.V1.SocialShareController` | `Mehungry.Social.ShareDialog` (the web share dialog's module) |
 | Nutritionist portal — pro persona (§14) | `Api.V1.NutritionistController` | `Professionals`, `History` |
 
 Add a new pipeline + scope in `router.ex`:
@@ -279,9 +280,14 @@ same rule (`Food.can_view_recipe?/2`, shared with the web pages) guards
   "primary_nutrients_size": 8,
   "ingredient_interactions": [],
   "likes_count": 0, "comments_count": 0, "liked_by_me": false,
-  "saved_by_me": false, "following_author": false
+  "saved_by_me": false, "following_author": false,
+  "share_platforms": ["facebook", "instagram", "pinterest"]
 } }
 ```
+
+`share_platforms` lists the social networks the viewer may post this recipe to
+(§21): empty unless it is their **own, public** recipe, then the networks that
+are switched on for them. Show one "Post" action per entry, none when empty.
 
 **Ingredient units.** A recipe ingredient resolves to one of three unit kinds,
 distinguished by the `measurement_unit_id` / `ingredient_portion_id` FKs:
@@ -516,6 +522,10 @@ Returns `[]` for a viewer who has blocked this user (§20). The `created` grid
 holds only **public** recipes unless the caller is that user (or the admin);
 `GET /me/recipes?tab=created` always includes the caller's private ones.
 ### `GET /api/v1/me/recipes` 🔒 `?tab=saved|created`
+
+Every card on the recipe grids (`/users/:id/recipes`, `/me/recipes`) carries
+`"private": true|false`. In the caller's own Created grid it marks the recipes
+that cannot be posted to a social network (§21).
    — powers the Profile tab's sub-tabs seen in the web app.
 ### `PUT /api/v1/me/profile` 🔒 — edit profile
 ```json
@@ -1937,6 +1947,256 @@ Anonymous requests are never filtered.
 
 ---
 
+## 21. Post a recipe to a social network
+
+The mobile counterpart of the web share dialog: the author picks the image and
+where the post goes, reads the post as it will be sent, and posts. Layout,
+states, copy and screenshots are in
+[`social_share_dialog_mobile_guide.md`](social_share_dialog_mobile_guide.md);
+this section is the contract. Backed by `Mehungry.Social.ShareDialog`, the same
+module the web dialog calls. All six routes are 🔒.
+
+`:platform` is `facebook`, `instagram` or `pinterest`. Only the caller's **own,
+public** recipe can be posted, on a network that is on for them — the recipe's
+`share_platforms` (§4) says which, so the app does not offer what would be
+refused.
+
+Errors, on the three `/recipes/:id/share/…` routes:
+
+| Status | `errors.detail` | When |
+|---|---|---|
+| 401 | — | Not signed in |
+| 403 | — | The recipe is someone else's |
+| 404 | — | Unknown recipe or platform, or a private recipe the caller may not see |
+| 422 | `private_recipe` | The caller's recipe is private — make it public first |
+| 422 | `platform_disabled` | The network is switched off for this caller |
+
+The two 422 details are fixed tokens to match on, not text to display.
+
+### `GET /api/v1/recipes/:id/share/:platform` 🔒 — open the dialog
+
+One call for everything the dialog shows. It asks the network (Facebook: are the
+Page tokens still valid; Pinterest: the board list), so it can take a few
+seconds — call it once when the dialog opens, and show a loading state.
+
+```json
+{ "data": {
+  "platform": "facebook",
+  "connection": "ok",
+  "connect_url": "https://www.m3hungry.com/profile?tab=connected_accounts",
+  "mode": "multi",
+  "targets": [
+    { "id": "1029384756", "name": "M3hungry", "meta": "Food Hall · @m3hungryapp", "thumb": null }
+  ],
+  "selected": ["1029384756"],
+  "images": {
+    "cover": "https://…/recipe.jpg",
+    "graphic": "https://…/insight.png",
+    "graphic_current": true,
+    "default": "graphic"
+  },
+  "preview": {
+    "image": "graphic",
+    "image_url": "https://…/insight.png",
+    "title": null,
+    "text": "Lemon chicken with…\n\n#chicken #dinner",
+    "generated_text": "Lemon chicken with…\n\n#chicken #dinner",
+    "link": null,
+    "length": 214,
+    "limit": null,
+    "edited": false,
+    "credit_note": null
+  }
+} }
+```
+
+| Field | Meaning |
+|---|---|
+| `connection` | `ok`; `not_connected` — no account for this network; `expired` — there is one but the network no longer accepts it. For the last two `targets` is empty: show the notice and open `connect_url` in the browser (accounts are connected on the website, not in the app) |
+| `mode` | `multi` — several destinations may be chosen (Facebook Pages); `single` — exactly one (Instagram account, Pinterest board) |
+| `targets[]` | The destinations. `meta` is one line of detail (Page category and Instagram handle; the Instagram account's Page; a board's pin count and privacy), `thumb` a board cover or `null` (draw the name's initial). No access token is ever included |
+| `selected` | Target ids to preselect: the Facebook Page when there is only one, the Instagram account in use, nothing for Pinterest |
+| `images` | The two image choices. `graphic` is `null` when the recipe has no insight graphic — then there is no choice to offer. `graphic_current` is `false` when the graphic was made from an older photo. `default` (`cover` / `graphic`) is the choice in effect until the author picks |
+| `preview` | The post as it will be sent — see below |
+
+`preview`:
+
+| Field | Meaning |
+|---|---|
+| `image`, `image_url` | The image choice in effect and its URL. `image_url` is `null` when the recipe has no photo: nothing can be posted, so keep the post button disabled |
+| `title`, `link` | Pinterest only (the pin's title and the recipe's page); `null` elsewhere |
+| `text` | The text that will be posted |
+| `generated_text` | What is posted when the author changes nothing — the value "Reset" restores |
+| `length`, `limit` | Characters in `text`, and the network's maximum (Instagram 2200, Pinterest 800, Facebook `null`). A longer text is cut to fit by the server; `text` is already the cut one |
+| `edited` | Whether `text` differs from `generated_text` |
+| `credit_note` | For a recipe imported from a source: the credit line the server put back at the end of `text` because the author's edit removed it. Tell the author; `null` otherwise |
+
+### `POST /api/v1/recipes/:id/share/:platform/preview` 🔒 — preview again
+
+After the author picks the other image or edits the text. It asks no network, so
+it is fast — safe to call (debounced) while typing.
+
+```json
+{ "image": "cover", "text": "In my own words." }
+```
+
+| Field | |
+|---|---|
+| `image` | `cover` or `graphic`; left out = the recipe's default |
+| `text` | The author's text; left out (or equal to `generated_text`) = not edited |
+
+→ `{ "data": <preview> }`, the same object as `preview` above. Show its `text`
+as what will be sent (the server trims it, cuts it to the limit and puts a
+removed source credit back), but keep the author's own typing in the input.
+
+### `POST /api/v1/recipes/:id/share/:platform` 🔒 — post
+
+```json
+{ "target_ids": ["1029384756", "5647382910"], "image": "graphic", "text": "In my own words." }
+```
+
+| Field | |
+|---|---|
+| `target_ids` | The chosen destinations, ids from `targets[]`: one or more Facebook Pages, or the one Pinterest board. Not needed for Instagram, which posts to the account in use |
+| `target_name` | Pinterest only: the board's name, kept with the post record |
+| `image` | `cover` or `graphic`; left out = the recipe's default |
+| `text` | The author's text; left out (or equal to `generated_text`) = the generated post is sent |
+
+The call **waits for the networks** and answers when every destination is done:
+usually a few seconds, up to about 40 in the worst case (Instagram prepares the
+image first). Use a **60-second client timeout**, show the "Posting…" state
+meanwhile, and do not retry automatically — a retry after a timeout can post
+twice. Several Facebook Pages are posted to at the same time.
+
+```json
+{ "data": {
+  "platform": "facebook",
+  "posted": 1,
+  "failed": 1,
+  "results": [
+    { "name": "M3hungry", "ok": true, "message": null },
+    { "name": "M3hungry Gr", "ok": false, "message": "(#200) The user must be an administrator of the page." }
+  ]
+} }
+```
+
+**200 means the attempt was made**, not that it worked: read `results`, one per
+destination, in the order of the Page names (Instagram and Pinterest return
+one, named `"Instagram"` / `"Pinterest"`). `message` is a sentence to show as it
+is — the network's own explanation, or ours ("The connection to this account
+has expired. Reconnect it in your profile settings, then post again.",
+"Instagram is still preparing the image. Wait a moment and post again."). A
+successful post is recorded in the author's posting history on the website.
+
+Errors before anything is sent, besides the table above:
+
+| Status | `errors.detail` | When |
+|---|---|---|
+| 422 | `no_target` | No destination chosen, or a Page that is not the caller's |
+| 422 | `no_image` | The recipe has no photo — every network posts one |
+| 422 | `no_text` | The author's text is blank |
+| 429 | — | More than 10 posts in a minute by this person |
+
+### `POST /api/v1/me/social/pinterest/boards` 🔒 — create a board
+
+For the dialog's "New board".
+
+```json
+{ "name": "Weeknight dinners", "description": "Fast ones", "privacy": "PUBLIC" }
+```
+
+`name` is required; `privacy` is `PUBLIC` (default) or `SECRET`.
+
+→ `201 { "data": { "id": "9876", "name": "Weeknight dinners", "meta": "Public", "thumb": null } }`
+— a target. Put it first in the list and select it, rather than opening the
+dialog again: Pinterest's own board list often leaves a new board out for a
+short while.
+
+| Status | `errors.detail` | When |
+|---|---|---|
+| 422 | `not_connected` | No Pinterest account connected |
+| 422 | `name_required` | `name` missing or blank |
+| 422 | `platform_disabled` | Pinterest is switched off for this caller |
+| 502 | — | Pinterest refused or did not answer; safe to try again |
+
+### `PUT /api/v1/me/social/instagram/account` 🔒 — switch Instagram account
+
+When the author picks another account in the Instagram dialog. The account in
+use is a setting saved on the person's connection — it is not a choice for one
+post, and it also changes the account shown on the website.
+
+```json
+{ "page_id": "1029384756" }
+```
+
+`page_id` is a target id from the Instagram dialog (the linked Facebook Page's
+id). → `{ "data": { "selected": ["1029384756"] } }`.
+
+| Status | `errors.detail` | When |
+|---|---|---|
+| 422 | `no_linked_instagram_account` | `page_id` missing, or no Instagram account is linked to that Page |
+| 422 | `platform_disabled` | Instagram is switched off for this caller |
+
+### `GET /api/v1/me/social/posts` 🔒 — what was already posted
+
+Everything the author's recipe list needs to draw a slot per network — "Not
+posted" + Post, the latest post + "Post again", or "Account not connected" +
+Connect — without opening the dialog. One call covers all of the caller's
+recipes; a recipe that was never posted is simply absent from `recipes`.
+
+```json
+{ "data": {
+  "enabled": true,
+  "connect_url": "https://www.m3hungry.com/profile?tab=connected_accounts",
+  "platforms": [
+    { "platform": "facebook", "connected": true },
+    { "platform": "pinterest", "connected": false }
+  ],
+  "recipes": [
+    { "recipe_id": 812, "posts": [
+      { "platform": "facebook", "target_name": "M3hungry",
+        "permalink": "https://www.facebook.com/…", "posted_at": "2026-12-01T10:00:00Z",
+        "count": 2, "stats": { "likes": 12, "comments": 3, "reach": 340 } },
+      { "platform": "pinterest", "target_name": "Weeknight dinners",
+        "permalink": null, "posted_at": "2026-11-28T18:30:00Z", "count": 1, "stats": {} }
+    ] }
+  ]
+} }
+```
+
+| Field | Meaning |
+|---|---|
+| `platforms[]` | The networks that are on for this caller (the same rule as `share_platforms`, §4), each with whether an account is connected. Always present, whatever `enabled` says. `connected` reads what is saved and does not ask the network, so an account whose connection has expired still reads `true`; the dialog call reports `expired` |
+| `connect_url` | Where to send the person for a network with `connected: false` |
+| `enabled` | `false` while post tracking is not switched on for this caller (it is being rolled out; owner-only for now). Then `recipes` is `[]` — show a plain "Post" action and nothing about earlier posts |
+| `posts[]` | One entry per network the recipe was posted to: the **latest** post there. Networks in name order |
+| `target_name` | The Page, account or board it went to |
+| `permalink` | The post on the network, to open in the browser; `null` until the network has given one |
+| `count` | How many times the recipe was posted to that network in all |
+| `stats` | The numbers read from the network so far — any of `likes`, `comments`, `shares`, `saves`, `reach`, `views`, `clicks`. A missing key means unknown, not zero; `{}` until the first read |
+
+Call it when the screen with the author's recipes opens, and again after a
+successful post.
+
+**Which recipes get slots.** `GET /me/recipes?tab=created` cards carry
+`private` but not `share_platforms`. Offer a slot per entry of `platforms` on
+every card with `private: false` — for the caller's own recipes that is exactly
+what `share_platforms` on the detail payload would say. A private recipe gets
+no slots (posting it answers 422 `private_recipe`).
+
+### Router additions (§21)
+
+```elixir
+get  "/recipes/:id/share/:platform",         SocialShareController, :show
+post "/recipes/:id/share/:platform/preview", SocialShareController, :preview
+post "/recipes/:id/share/:platform",         SocialShareController, :create
+post "/me/social/pinterest/boards",          SocialShareController, :create_board
+put  "/me/social/instagram/account",         SocialShareController, :select_instagram_account
+get  "/me/social/posts",                     SocialShareController, :posts
+```
+
+---
+
 ## 13. Phoenix Channels (real-time)
 
 Reuse the existing `MehungryWeb.UserSocket` (currently a no-op scaffold). Add
@@ -2165,6 +2425,14 @@ POST   /api/v1/me/invitations/:id/accept           POST /api/v1/me/invitations/:
 GET    /api/v1/me/appointments                      GET /api/v1/me/appointments/:id
 POST   /api/v1/me/appointments                      DELETE /api/v1/me/appointments/:id
 GET/PUT /api/v1/nutritionists/:professional_id/onboarding
+
+# Post a recipe to a social network (§21)
+GET    /api/v1/recipes/:id/share/:platform
+POST   /api/v1/recipes/:id/share/:platform/preview
+POST   /api/v1/recipes/:id/share/:platform
+POST   /api/v1/me/social/pinterest/boards
+PUT    /api/v1/me/social/instagram/account
+GET    /api/v1/me/social/posts
 
 # Moderation (§20)
 POST   /api/v1/reports

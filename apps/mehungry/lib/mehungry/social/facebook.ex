@@ -1,4 +1,12 @@
 defmodule Mehungry.Social.Facebook do
+  @moduledoc """
+  Facebook Graph API client: the person's Pages, posting a recipe to a Page,
+  Page insights.
+
+  Posting and the Page connection check go through the HTTP client named by
+  `config :mehungry, :facebook_http_client` (default `HTTPoison`;
+  `Mehungry.Social.FacebookHttpStub` in tests), so tests never reach Facebook.
+  """
   require Logger
 
   alias Mehungry.Food.Recipe
@@ -6,6 +14,8 @@ defmodule Mehungry.Social.Facebook do
   @api_base "https://graph.facebook.com/"
   @api_version "v21.0"
   @timeout_ms 15_000
+  # The connection check runs while a dialog opens, so it gives up quickly.
+  @check_timeout_ms 4_000
 
   @doc """
   Fetch the user's Facebook page list and store it on the user's tokens.
@@ -67,7 +77,7 @@ defmodule Mehungry.Social.Facebook do
     caption = opts[:caption] || caption(recipe)
 
     response =
-      HTTPoison.post(
+      http_client().post(
         @api_base <> @api_version <> "/" <> user_id <> "/photos",
         "",
         [{"Accept", "application/json"}],
@@ -95,6 +105,55 @@ defmodule Mehungry.Social.Facebook do
         {:error, {:transport_error, reason}}
     end
   end
+
+  # Graph API error code for an access token that is expired, revoked or
+  # otherwise no longer valid.
+  @invalid_token_code 190
+
+  @doc """
+  Whether a stored Page (a map from `user.facebook_token`, with its own
+  `"access_token"`) can still be posted to: `:ok` or `:expired`.
+
+  `:expired` only when Facebook says the token itself is no longer valid (it
+  expired, the person changed their password or removed the app). Any other
+  answer — a timeout, Facebook being down, an unrelated error — is `:ok`: a
+  failed check must not lock anyone out, and posting reports its own errors.
+  """
+  def page_connection(%{"id" => id, "access_token" => token})
+      when is_binary(id) and is_binary(token) and token != "" do
+    url = @api_base <> @api_version <> "/" <> id
+
+    opts = [
+      params: %{"fields" => "id", "access_token" => token},
+      timeout: @check_timeout_ms,
+      recv_timeout: @check_timeout_ms
+    ]
+
+    case http_client().get(url, [{"Accept", "application/json"}], opts) do
+      {:ok, %HTTPoison.Response{status_code: status, body: body}} when status >= 400 ->
+        if invalid_token?(body), do: :expired, else: :ok
+
+      _other ->
+        :ok
+    end
+  end
+
+  def page_connection(_page), do: :expired
+
+  @doc """
+  Whether a Graph API error body says the access token is no longer valid
+  (error code 190) — the person has to connect Facebook again.
+  """
+  def invalid_token?(body) when is_binary(body) do
+    case Jason.decode(body) do
+      {:ok, %{"error" => %{"code" => @invalid_token_code}}} -> true
+      _ -> false
+    end
+  end
+
+  def invalid_token?(_body), do: false
+
+  defp http_client, do: Application.get_env(:mehungry, :facebook_http_client, HTTPoison)
 
   # Each queried on its own: the Graph API rejects the *entire* request (error
   # #100) if any one metric in a comma list is invalid, and Meta deprecates

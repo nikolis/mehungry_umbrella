@@ -126,18 +126,25 @@ defmodule Mehungry.Social do
 
   def share_recipe(_user, _recipe, _platform, _opts), do: {:error, :not_owner}
 
-  defp post_to("facebook", user, recipe, opts) do
-    Enum.map(opts[:pages] || [], fn page ->
-      result =
-        with {:ok, response} <-
-               Mehungry.Social.Facebook.post_recipe_container(user, recipe, page,
-                 caption: opts[:text]
-               ),
-             {:ok, remote_id} <- facebook_post_id(response) do
-          record(user, recipe, "facebook", remote_id, page["id"], page["name"])
-        end
+  # Longer than the Facebook client's own connect + receive timeouts, so a Page
+  # that hangs is reported by the client, not cut off here.
+  @facebook_post_timeout_ms 40_000
 
-      {page["name"] || "Facebook", result}
+  # The Pages are posted to at the same time, so choosing several costs about
+  # as long as the slowest one. Results stay in the order the Pages were given.
+  defp post_to("facebook", user, recipe, opts) do
+    pages = opts[:pages] || []
+
+    pages
+    |> Task.async_stream(&post_to_page(user, recipe, &1, opts[:text]),
+      max_concurrency: max(length(pages), 1),
+      timeout: @facebook_post_timeout_ms,
+      on_timeout: :kill_task
+    )
+    |> Enum.zip(pages)
+    |> Enum.map(fn
+      {{:ok, result}, page} -> {page_name(page), result}
+      {{:exit, reason}, page} -> {page_name(page), {:error, {:transport_error, reason}}}
     end)
   end
 
@@ -164,6 +171,16 @@ defmodule Mehungry.Social do
 
     [{"Pinterest", result}]
   end
+
+  defp post_to_page(user, recipe, page, text) do
+    with {:ok, response} <-
+           Mehungry.Social.Facebook.post_recipe_container(user, recipe, page, caption: text),
+         {:ok, remote_id} <- facebook_post_id(response) do
+      record(user, recipe, "facebook", remote_id, page["id"], page["name"])
+    end
+  end
+
+  defp page_name(page), do: page["name"] || "Facebook"
 
   # `/photos` answers `%{"id" => photo_id, "post_id" => "<page>_<post>"}`; the
   # post id is what reactions and insights hang off.

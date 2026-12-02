@@ -13,7 +13,6 @@ defmodule MehungryWeb.ProfileLive.CreatedStudio do
   use MehungryWeb, :html
 
   alias Mehungry.Social
-  alias Mehungry.Social.Instagram.Token
 
   @networks [
     {"facebook", "Facebook"},
@@ -409,15 +408,9 @@ defmodule MehungryWeb.ProfileLive.CreatedStudio do
   # The networks this person may post to, with whether an account is connected.
   defp networks(user) do
     for {key, name} <- @networks, Social.platform_enabled?(key, user) do
-      %{key: key, name: name, connected: connected?(key, user)}
+      %{key: key, name: name, connected: Social.ShareDialog.account_connected?(user, key)}
     end
   end
-
-  defp connected?("facebook", user), do: map_size(user.facebook_token || %{}) > 0
-  defp connected?("instagram", user), do: Token.connected?(user.instagram_token || %{})
-
-  defp connected?("pinterest", user),
-    do: is_binary(Map.get(user.pinterest_token || %{}, "access_token"))
 
   defp slot_state(nil, %{connected: true}), do: "empty"
   defp slot_state(nil, _network), do: "disconnected"

@@ -148,7 +148,10 @@ defmodule MehungryWeb.Api.V1.RecipeController do
   # nutrient display names (spec §Language) — same labels as the web accordion.
   # `content_locale` is resolved once per request by `SetLocale`.
   defp viewer_ctx(user, conn, _params) do
-    user |> base_ctx() |> Map.put(:locale, conn.assigns[:content_locale])
+    user
+    |> base_ctx()
+    |> Map.put(:locale, conn.assigns[:content_locale])
+    |> Map.put(:user, user)
   end
 
   defp base_ctx(nil), do: %{saved_recipe_ids: [], follow_ids: []}

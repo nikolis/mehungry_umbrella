@@ -51,6 +51,8 @@ apps/mehungry_local_ai
 # Generated tool output (promo-video recorder build lives in _build_promo above;
 # graphify knowledge-graph output) — never part of the release.
 graphify-out
+# SEO audit reports + screenshots (/seo audit)
+*-audit
 
 # esbuild/tailwind output — `mix assets.deploy` in the Dockerfile regenerates both,
 # so the local dev build (~10MB app.js) is dead weight in the upload.

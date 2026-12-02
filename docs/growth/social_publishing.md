@@ -59,7 +59,27 @@ The web layer repeats the rule so nothing is offered that would be refused:
 
 `MehungryWeb.SocialMediaPostComponent` is one dialog for all three networks:
 pick the image, pick where the post goes, read the post as it will be sent,
-then post. It only collects the choice and calls `share_recipe/4`.
+then post.
+
+**Two layers.** What the dialog knows and does lives in the core app,
+`Mehungry.Social.ShareDialog`, so the web dialog and the mobile API share it:
+
+| Function | Answers |
+|---|---|
+| `targets/2` | Where can this person post on a network, is the connection still good (`:ok` / `:not_connected` / `:expired`), and what is preselected |
+| `preview/3`, `apply_edit/3` | The post as it will be sent, with the author's text applied, the image in effect, and the credit note |
+| `post/4` | Sends it through `share_recipe/4` and reports each destination as `%{name, ok, message}` |
+| `create_board/2`, `select_instagram_account/2` | The two things a person can change from inside the dialog |
+
+The component holds only the dialog's state, its events and its words.
+
+**Mobile.** The app's dialog is built on the same module through
+`MehungryWeb.Api.V1.SocialShareController` — open, preview, post, create a
+board, switch Instagram account, and read what was already posted
+(`RecipePosts.latest_by_recipe/1`, behind the same `:social_post_tracking`
+rollout as the web ledger) (`mobile_api_spec.md` §21). Posting there is
+synchronous (the request waits for the networks) and limited to 10 a minute per
+person; accounts are still connected on the website only.
 
 ```
 ┌ Post to Facebook · <recipe title> ──────────┐
@@ -89,13 +109,27 @@ thumbnail or initial, name, one line of detail, and a check mark.
 
 | Network | Destinations | Choice | Preselected |
 |---|---|---|---|
-| Facebook | The person's Pages (`users.facebook_token`), keyed by Page id; detail = category and the linked Instagram handle | Several (checkboxes) | The Page, when there is only one |
+| Facebook | The person's Pages (`users.facebook_token`) whose token Facebook still accepts, keyed by Page id; detail = category and the linked Instagram handle | Several (checkboxes) | The Page, when there is only one |
 | Instagram | `Instagram.linked_accounts/1`; choosing one switches the account in use (`Instagram.connect_from_facebook_pages/2`) | One (radio) | The account in use |
 | Pinterest | The person's boards (`Pinterest.get_boards/1`), with "New board" | One (radio) | None; a board just created is selected |
 
 The post button names the destination ("Post to M3hungry", "Post to 2 Pages",
 "Pin to Weeknight dinners") and stays disabled until one is chosen, or when the
 recipe has no photo (all three networks post an image).
+
+**A connection that stopped working.** When the dialog opens, Facebook is asked
+whether each stored Page token is still valid (`Facebook.page_connection/1`, all
+Pages at once, 4 seconds at most). A Page whose token is dead (Graph error 190:
+expired, password changed, app removed) is left out; when none is left the
+dialog shows "reconnect" instead of a list, as it already did for Pinterest. A
+check that fails for any other reason — a timeout, Facebook being down — counts
+as working, so a flaky check never locks anyone out. The same dead-token error
+at posting time reads "The connection to this account has expired. Reconnect it
+…" in the result, not Facebook's raw message.
+
+**Several Pages are posted to at the same time** (`Social.share_recipe/4`), so
+choosing five costs about as long as the slowest one. Results keep the Pages'
+order, and one Page failing does not affect the others.
 
 **The preview.** `Mehungry.Social.PostPreview` (`Social.preview_recipe/2`) is one
 struct for every network — `platform`, `image_url`, `title`, `text`, `link`,
@@ -152,9 +186,9 @@ and the previewed image comes from `Food.share_image_url/3`, the rule behind
 Instagram and Pinterest are sent equals the preview.
 
 **Adding a network** takes one `PostPreview.build/2` clause over its own text
-builder, one `preview_card/1` clause for its layout, and in the dialog a
-`load_targets/2`, `share_opts/2` and `copy/1` clause. No new picker or preview
-markup. The bot review screens can reuse `PostPreview` and `post_preview/1`
+builder, one `preview_card/1` clause for its layout, a `load/2` and
+`target_opts/3` clause in `ShareDialog`, and a `copy/1` clause in the dialog.
+No new picker or preview markup. The bot review screens can reuse `PostPreview` and `post_preview/1`
 as they are (neither checks ownership, since they perform nothing).
 
 **Where the dialog opens.** From the feed it is a route on `HomeLive.Index`
@@ -164,6 +198,10 @@ results to `SocialMediaPostComponent.show_results/1`.
 
 The caption is shared across networks: `Mehungry.Social.RecipeCaption`
 (see [`hashtags.md`](hashtags.md)).
+
+**Mobile hand-off.** Screenshots of every state, the design tokens and the
+endpoints the app still needs are in
+[`../implementation/new_dec_specs/social_share_dialog_mobile_guide.md`](../implementation/new_dec_specs/social_share_dialog_mobile_guide.md).
 
 ## Credit on everything that leaves the site
 

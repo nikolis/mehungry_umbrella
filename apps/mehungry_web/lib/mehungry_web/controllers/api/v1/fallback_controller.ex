@@ -38,6 +38,22 @@ defmodule MehungryWeb.Api.V1.FallbackController do
     conn |> put_status(:unprocessable_entity) |> json(errors("consent_version_mismatch"))
   end
 
+  # The share dialog (spec §21): why a recipe cannot be posted. Machine-readable
+  # detail tokens the client matches on.
+  def call(conn, {:error, reason})
+      when reason in [
+             :private_recipe,
+             :platform_disabled,
+             :no_target,
+             :no_image,
+             :no_text,
+             :not_connected,
+             :name_required,
+             :no_linked_instagram_account
+           ] do
+    conn |> put_status(:unprocessable_entity) |> json(errors(to_string(reason)))
+  end
+
   def call(conn, {:error, :quota_exceeded}) do
     conn
     |> put_status(:forbidden)
