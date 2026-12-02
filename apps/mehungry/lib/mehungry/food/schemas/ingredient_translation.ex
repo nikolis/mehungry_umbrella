@@ -1,8 +1,18 @@
 defmodule Mehungry.Food.IngredientTranslation do
-  @moduledoc false
+  @moduledoc """
+  A translated ingredient name.
+
+  `status` is the admin gate: a translation written by an AI run lands as
+  `"ai_draft"` and is **not shown to users** until an admin verifies it in the
+  translations hub (`/professional/translations`). Every user-facing lookup goes
+  through `live/1`; only admin tooling reads drafts.
+  """
 
   use Ecto.Schema
   import Ecto.Changeset
+  import Ecto.Query, only: [from: 2]
+
+  @live_status "verified"
 
   schema "ingredient_translations" do
     field :name, :string
@@ -21,6 +31,15 @@ defmodule Mehungry.Food.IngredientTranslation do
       type: :string
 
     timestamps()
+  end
+
+  @doc """
+  Narrows a query over this schema to the translations users may see (verified
+  ones). With no argument it is the query for all of them — usable as a preload
+  query: `preload(ingredient_translation: ^IngredientTranslation.live())`.
+  """
+  def live(query \\ __MODULE__) do
+    from t in query, where: t.status == @live_status
   end
 
   @spec changeset(

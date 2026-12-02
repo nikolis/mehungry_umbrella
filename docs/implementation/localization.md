@@ -223,6 +223,24 @@ one code path:
   nutritionist profile.
 - **Every translation row carries a `status`** (`"ai_draft"` | `"verified"`) plus
   `verified_at`/`verified_by_id`. Pre-existing rows were backfilled `"verified"`.
+- **Ingredient names are admin-gated (2026-12-02).** An `ai_draft` ingredient
+  translation is **not shown to users**: every user-facing lookup reads through
+  `Food.IngredientTranslation.live/1` (verified only), so the English name is used
+  until an admin verifies the Greek one in the hub. Gated reads:
+  `Localization.{ingredient_display_names, ingredient_display_names_by_name,
+  find_ingredient_translation, translate_ingredients_to, localize_recipe_ingredients}`,
+  `IngredientSearch.search_in_language` (web pickers + `/api/v1/search`),
+  `Ingredients.get_ingredient_by_translation_name` (food slugs) and the basket
+  preloads in `Inventory`. Admin tooling (the hub, `/professional/ingredients`
+  translated search, the ingredient edit form) still reads drafts. Writers:
+  `IngredientTranslationWorker` and `ResourceTranslationWorker` write `ai_draft`;
+  an admin save (`Translations.upsert`/`verify`, `Food.upsert_ingredient_translation`)
+  writes `verified`. A new read site must use `live/1` or it leaks drafts.
+  *Baseline:* on 2026-12-01/02 all 13,360 Greek rows were proofread (1,543 corrected:
+  mistranslations, stray CJK/Latin characters, invented "NFS" acronyms) and stamped
+  `verified` with `verified_at` set and `verified_by_id` nil — nil means "machine-
+  reviewed baseline", not a human check. Before that only 3 rows had ever been
+  verified by a person; the rest were `verified` by column default.
 - **Coverage** — `Mehungry.Languages.Coverage.stats/0` reports, per resource × target
   locale, `verified`/`ai_draft`/`missing` counts + a verified `pct` (e.g. "Ingredients
   EL: 62%"). A base row counts *verified* if any verified translation exists, *ai_draft*

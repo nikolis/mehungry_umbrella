@@ -185,7 +185,7 @@ defmodule Mehungry.Food.IngredientSearch do
     normalized = String.trim(search_term)
 
     base =
-      from t in IngredientTranslation,
+      from t in IngredientTranslation.live(),
         join: i in Ingredient,
         on: i.id == t.ingredient_id,
         where: t.language_name == ^language_name,

@@ -34,8 +34,9 @@ not promise client discovery, because the directory is still empty (see [`strate
       (secondary conversion for now — we bid on clicks).
 - [ ] **GA4 internal traffic:** your own visits are already suppressed when signed in as a team account;
       also avoid clicking your own ads (it spends budget and skews CTR).
-- [ ] **Clarity:** create a project at clarity.microsoft.com → `fly secrets set CLARITY_PROJECT_ID=<id>`
-      (restarts machines, no deploy). Turn on Clarity's form masking (default "balanced" is fine).
+- [x] **Clarity:** create a project at clarity.microsoft.com → `fly secrets set CLARITY_PROJECT_ID=<id>`
+      (restarts machines, no deploy) — done 2026-12-02. Still to check by hand: Clarity's form masking
+      is on (Settings → Masking, default "balanced" is fine).
 - [ ] **End-to-end tracking test:** in a private window, open
       `https://www.m3hungry.com/en/welcome?utm_source=test&utm_medium=test&utm_campaign=tracking_check`,
       register a throwaway account → `/professional/analytics` shows a `test / test` row. Delete the
@@ -124,8 +125,9 @@ Record the decision and why in the log.
 > now links to the nutritionist profile and hides the subscribe buttons while the plan activates;
 > the registration page links Terms + Privacy and can be scrolled clear of the cookie banner; the
 > landing page says a card is required for the free month; prices carry a "billed in euros" note;
-> "Priority support" is gone from the Plus card. **Still open:** `CLARITY_PROJECT_ID` is not set on
-> Fly (checked 2026-12-01 — no recordings until it is); check the Turnstile widget on a real phone.
+> "Priority support" is gone from the Plus card. `CLARITY_PROJECT_ID` was set on Fly on 2026-12-02
+> (Clarity project `m3hungry`; the tag is served only after the visitor accepts cookies — checked on
+> `/en/eat-well`). **Still open:** check the Turnstile widget on a real phone.
 
 ### Day-by-day
 

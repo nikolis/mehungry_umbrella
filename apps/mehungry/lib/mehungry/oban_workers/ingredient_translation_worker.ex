@@ -1,5 +1,9 @@
 defmodule Mehungry.IngredientTranslationWorker do
-  @moduledoc false
+  @moduledoc """
+  Translates untranslated ingredients to Greek in batches of #{50}, re-enqueueing
+  itself until none are left. Every row it writes is an **`ai_draft`** — hidden
+  from users until an admin verifies it at `/professional/translations`.
+  """
 
   use Oban.Worker, queue: :default, max_attempts: 3
 
@@ -66,6 +70,9 @@ defmodule Mehungry.IngredientTranslationWorker do
           name: greek_name,
           language_name: @language,
           ingredient_id: ingredient_id,
+          # Admin gate: an AI translation is a draft until an admin verifies it
+          # in the translations hub; users keep seeing the English name meanwhile.
+          status: "ai_draft",
           inserted_at: now,
           updated_at: now
         }

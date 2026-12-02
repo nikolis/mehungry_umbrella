@@ -6,6 +6,7 @@ defmodule Mehungry.Inventory do
   import Ecto.Query, warn: false
   alias Mehungry.Repo
   alias Mehungry.Food.Ingredient
+  alias Mehungry.Food.IngredientTranslation
   alias Mehungry.Inventory.BasketItem
   alias Mehungry.Inventory.BasketParams
   alias Mehungry.PublishedPlans.GroceryAisle
@@ -20,15 +21,20 @@ defmodule Mehungry.Inventory do
   # One preload shape for every basket loader, so a basket read through any of
   # them is the same struct (items, structured ingredients, and the people it
   # is shared with).
-  @basket_preloads [
-    basket_items: [:measurement_unit],
-    basket_ingredients: [
-      :measurement_unit,
-      ingredient: [:category, :ingredient_translation]
-    ],
-    user: :user_profile,
-    members: [user: :user_profile]
-  ]
+  # A function, not a module attribute, because the translation preload is a
+  # query: only verified ingredient translations reach the basket (the admin
+  # gate — see `IngredientTranslation.live/1`).
+  defp basket_preloads do
+    [
+      basket_items: [:measurement_unit],
+      basket_ingredients: [
+        :measurement_unit,
+        ingredient: [:category, ingredient_translation: IngredientTranslation.live()]
+      ],
+      user: :user_profile,
+      members: [user: :user_profile]
+    ]
+  end
 
   # ── Sharing (invitations, members) lives in Inventory.Sharing ────────────
   alias Mehungry.Inventory.Sharing
@@ -141,7 +147,7 @@ defmodule Mehungry.Inventory do
     |> Repo.one()
     |> case do
       nil -> nil
-      basket -> Repo.preload(basket, @basket_preloads)
+      basket -> Repo.preload(basket, basket_preloads())
     end
   end
 
@@ -167,7 +173,7 @@ defmodule Mehungry.Inventory do
       order_by: [asc: s.id]
     )
     |> Repo.all()
-    |> Repo.preload(@basket_preloads)
+    |> Repo.preload(basket_preloads())
   end
 
   @doc """
@@ -186,7 +192,7 @@ defmodule Mehungry.Inventory do
   """
   def get_shopping_basket!(id) do
     Repo.get!(ShoppingBasket, id)
-    |> Repo.preload(@basket_preloads)
+    |> Repo.preload(basket_preloads())
   end
 
   @doc """
@@ -199,7 +205,7 @@ defmodule Mehungry.Inventory do
     |> Repo.one()
     |> case do
       nil -> nil
-      basket -> Repo.preload(basket, @basket_preloads)
+      basket -> Repo.preload(basket, basket_preloads())
     end
   end
 
@@ -230,7 +236,7 @@ defmodule Mehungry.Inventory do
               :measurement_unit,
               ingredient: [
                 :category,
-                :ingredient_translation
+                ingredient_translation: IngredientTranslation.live()
               ]
             ]
           )
@@ -483,7 +489,7 @@ defmodule Mehungry.Inventory do
               :measurement_unit,
               ingredient: [
                 :category,
-                :ingredient_translation
+                ingredient_translation: IngredientTranslation.live()
               ]
             ]
           )

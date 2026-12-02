@@ -507,7 +507,7 @@ defmodule Mehungry.Food.Ingredients do
 
   def get_ingredient_by_translation_name(name) do
     result =
-      from(t in IngredientTranslation,
+      from(t in IngredientTranslation.live(),
         join: i in Ingredient,
         on: i.id == t.ingredient_id,
         where: fragment("lower(?) = lower(?)", t.name, ^name),

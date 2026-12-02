@@ -150,7 +150,7 @@ defmodule Mehungry.Food.Localization do
         join: ingredient in Ingredient,
         on: true,
         where: ingredient.id == rec_ing.ingredient_id,
-        join: tra in IngredientTranslation,
+        join: tra in ^IngredientTranslation.live(),
         on: true,
         where: tra.ingredient_id == ingredient.id,
         join: cat in Category,
@@ -239,7 +239,7 @@ defmodule Mehungry.Food.Localization do
     category_ids = collect_ids(ris, fn ri -> ri.ingredient && ri.ingredient.category_id end)
     portion_ids = collect_ids(ris, & &1.ingredient_portion_id)
 
-    ing_names = name_map(IngredientTranslation, :ingredient_id, ingredient_ids, codes)
+    ing_names = name_map(IngredientTranslation.live(), :ingredient_id, ingredient_ids, codes)
     unit_names = name_map(MeasurementUnitTranslation, :measurement_unit_id, unit_ids, codes)
     cat_names = name_map(CategoryTranslation, :category_id, category_ids, codes)
     portion_descrs = portion_desc_map(portion_ids, codes)
@@ -334,7 +334,7 @@ defmodule Mehungry.Food.Localization do
 
   def ingredient_display_names(ingredient_ids, language_name)
       when is_list(ingredient_ids) and language_name not in [nil, "en", "En"] do
-    from(t in IngredientTranslation,
+    from(t in IngredientTranslation.live(),
       where: t.language_name == ^language_name and t.ingredient_id in ^ingredient_ids,
       select: {t.ingredient_id, t.name}
     )
@@ -352,7 +352,7 @@ defmodule Mehungry.Food.Localization do
   """
   def ingredient_display_names_by_name(names, language_name)
       when is_list(names) and names != [] and language_name not in [nil, "en", "En"] do
-    from(t in IngredientTranslation,
+    from(t in IngredientTranslation.live(),
       join: i in assoc(t, :ingredient),
       where: t.language_name == ^language_name and i.name in ^names,
       select: {i.name, t.name}
@@ -397,15 +397,20 @@ defmodule Mehungry.Food.Localization do
   def upsert_ingredient_translation(ingredient_id, language_name, name) do
     now = NaiveDateTime.utc_now() |> NaiveDateTime.truncate(:second)
 
+    # Only admins call this (the AI-bot recipe translate page), and they are
+    # saving a name they have read — so the row is verified, including when it
+    # replaces an `ai_draft`.
     Repo.insert(
       %IngredientTranslation{
         ingredient_id: ingredient_id,
         language_name: language_name,
         name: name,
+        status: "verified",
+        verified_at: DateTime.utc_now() |> DateTime.truncate(:second),
         inserted_at: now,
         updated_at: now
       },
-      on_conflict: {:replace, [:name, :updated_at]},
+      on_conflict: {:replace, [:name, :status, :verified_at, :updated_at]},
       conflict_target: [:ingredient_id, :language_name]
     )
   end
@@ -655,7 +660,7 @@ defmodule Mehungry.Food.Localization do
 
   def find_ingredient_translation(language_name, ingredient_id) do
     query =
-      from in_tr in "ingredient_translations",
+      from in_tr in IngredientTranslation.live(),
         where: ^language_name == in_tr.language_name and ^ingredient_id == in_tr.ingredient_id,
         select: in_tr.name
 
