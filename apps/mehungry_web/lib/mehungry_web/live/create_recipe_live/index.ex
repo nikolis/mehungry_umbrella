@@ -673,12 +673,9 @@ defmodule MehungryWeb.CreateRecipeLive.Index do
     socket = assign(socket, :image_upload, path)
     recipe_params = get_params_with_image(socket, recipe_params)
 
-    recipe_params =
-      case socket.assigns[:current_language] do
-        lang when lang not in [nil, "en"] -> Map.put(recipe_params, "language_name", lang)
-        _ -> recipe_params
-      end
-
+    # The language is not re-stamped from the UI locale on edit: the recipe keeps
+    # its stored language unless the edited text itself is in another language
+    # (decided in Food.update_recipe/2 — see Mehungry.Languages.Detection).
     recipe_params = Map.put(recipe_params, "user_id", socket.assigns.current_user.id)
     recipe_params = recipe_params |> filter_empty_steps() |> drop_sort_drop_params()
 
@@ -801,8 +798,7 @@ defmodule MehungryWeb.CreateRecipeLive.Index do
   defp output_language(_locale, description), do: if(greek?(description), do: "el", else: "en")
 
   # True if the text contains any Greek-script character.
-  defp greek?(text) when is_binary(text), do: String.match?(text, ~r/\p{Greek}/u)
-  defp greek?(_), do: false
+  defp greek?(text), do: Mehungry.Languages.Detection.greek?(text)
 
   # Maps the viewer's content locale ("en"/"el"/nil) to the `languages.name` FK the
   # recipe row carries. The table holds legacy names "En"/"Gr" (not ISO codes), so

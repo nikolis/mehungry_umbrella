@@ -40,6 +40,18 @@
       </button>
       <button
         type="button"
+        phx-click="check_recipe_languages"
+        disabled={@language_running}
+        class="flex items-center gap-2 px-4 py-2 rounded-full bg-sky-700 hover:bg-sky-600 text-white font-semibold text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+      >
+        <.icon
+          name="hero-language"
+          class={"w-4 h-4 #{if @language_running, do: "animate-spin"}"}
+        />
+        {if @language_running, do: "Checking…", else: "Check recipe languages"}
+      </button>
+      <button
+        type="button"
         phx-click="delete_without_ingredients"
         disabled={@empty_count == 0}
         data-confirm={"Delete all #{@empty_count} recipe(s) with zero ingredients? This cannot be undone."}
@@ -261,6 +273,44 @@
         <span class="text-red-400">Failed
         <span class="font-semibold">{Map.get(@hashtag_counts, "failed", 0)}</span></span>
       </div>
+    </div>
+  <% end %>
+
+  <%= if @language_mismatches do %>
+    <div
+      id="recipe-language-report"
+      class="mb-6 rounded-xl border border-sky-800 bg-ink-panel p-4"
+    >
+      <div class="flex items-center justify-between gap-4">
+        <div>
+          <h2 class="text-white font-semibold">Recipe languages</h2>
+          <p class="text-sm text-gray-400">
+            <%= if @language_mismatches == [] do %>
+              Every recipe is tagged with the language it is written in.
+            <% else %>
+              {length(@language_mismatches)} recipe(s) are written in one language but tagged as the other, so they were never translated properly.
+            <% end %>
+          </p>
+        </div>
+        <button
+          :if={@language_mismatches != []}
+          type="button"
+          phx-click="fix_recipe_languages"
+          disabled={@language_running}
+          data-confirm={"Fix the language of #{length(@language_mismatches)} recipe(s)? Each one deletes its same-language translation and queues one AI translation."}
+          class="shrink-0 px-4 py-2 rounded-full bg-sky-700 hover:bg-sky-600 text-white font-semibold text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          Fix {length(@language_mismatches)} recipe(s)
+        </button>
+      </div>
+      <ul :if={@language_mismatches != []} class="mt-3 divide-y divide-gray-800 text-sm">
+        <li :for={m <- @language_mismatches} class="py-2 flex items-center justify-between gap-4">
+          <span class="text-white truncate">#{m.id} {m.title}</span>
+          <span class="shrink-0 text-gray-400">
+            tagged {m.language_name} → written in {Mehungry.Languages.Locale.label(m.detected)}
+          </span>
+        </li>
+      </ul>
     </div>
   <% end %>
 

@@ -20,4 +20,30 @@ defmodule MehungryWeb.IngredientSearchFnsTest do
       assert fns.icon_fn.([%{id: tomato.id}]) == %{tomato.id => "🍅"}
     end
   end
+
+  describe "item_fn matches either language, whatever the UI language" do
+    setup do
+      Mehungry.Languages.ensure_language("el")
+      leek = ingredient_fixture(%{name: "Zzqleek, raw"})
+
+      {:ok, _} =
+        Mehungry.Food.Localization.upsert_ingredient_translation(leek.id, "el", "Ζζκπράσο")
+
+      %{leek: leek}
+    end
+
+    test "Greek UI, English term: found and labelled in Greek", %{leek: leek} do
+      fns = IngredientSearchFns.search_fns("el", nil)
+      hit = Enum.find(fns.item_fn.("zzqleek"), &(&1.id == leek.id))
+
+      assert fns.label_fn.(hit) == "Ζζκπράσο"
+    end
+
+    test "English UI, Greek term: found and labelled in English", %{leek: leek} do
+      fns = IngredientSearchFns.search_fns("en", nil)
+      hit = Enum.find(fns.item_fn.("ζζκπράσο"), &(&1.id == leek.id))
+
+      assert fns.label_fn.(hit) == "Zzqleek, raw"
+    end
+  end
 end

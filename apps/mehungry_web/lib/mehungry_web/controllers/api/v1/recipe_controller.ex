@@ -125,9 +125,10 @@ defmodule MehungryWeb.Api.V1.RecipeController do
   defp upload_key_to_url("http" <> _ = url), do: url
   defp upload_key_to_url(key), do: Storage.public_url(key)
 
-  # Mirror the web create flow (create_recipe_live/index.ex): the base recipe is
-  # stored as "En" and only overridden for a non-English locale (translations use
-  # the locale code). This keeps `language_name` pointing at a real `languages` row.
+  # Only a fallback: `Food.create_recipe/1` sets the source language from the
+  # text itself (title, description, steps — `Mehungry.Languages.Detection`), for
+  # this API and the web form alike. This profile-language tag is what is stored
+  # when the text is too short to judge.
   defp recipe_language(user) do
     case Accounts.get_user_language(user.id) do
       lang when lang not in [nil, "en"] -> lang

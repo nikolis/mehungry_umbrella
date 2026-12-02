@@ -71,6 +71,20 @@ search(search_term, classes \\ [], owner_id \\ nil)
   for a language code, returning `%{id, name}` maps (drop-in for select dropdowns).
   Same visibility, Branded, and second-layer rules (the last inlined on the `[t, i]`
   binding since the ingredient isn't the first binding there).
+- `search_any_language/3` (`term, display_locale, owner_id`) — **what every
+  ingredient picker calls** (web `IngredientSearchFns` and the mobile
+  `GET /api/v1/ingredients/search?source=local`). The **script of the term**, not
+  the UI language, picks the index: a term with Greek letters runs
+  `search_in_language/3` over the Greek translations, anything else runs `search/3`
+  over the English base names. Results are then named in `display_locale` — English
+  hits get their verified Greek name in the Greek UI (English name kept when there
+  is no verified translation), Greek hits get their base name in the English UI. A
+  Greek term also returns the caller's own private ingredients whose base name
+  matches (a user's Greek-named ingredient has no translation row). Before this,
+  search covered only the UI language, so people switched the whole app to English
+  to find ingredients and then wrote the recipe in Greek — which mislabelled the
+  recipe's language (see `docs/implementation/localization.md`). Facade:
+  `Food.search_ingredients_any_language/3`.
 
 ---
 
@@ -142,7 +156,8 @@ exclusions, zero callers) were removed with their facade delegates.
 
 | Caller | Call |
 |---|---|
-| `mehungry_web/live/create_recipe_live/ingredient_component.ex:69,84` | `search_in_language(term, "el", owner_id)` and `search(term, [], owner_id)` |
+| `mehungry_web/live/ingredient_search_fns.ex` (recipe form + calendar meal form pickers) | `search_any_language(term, locale, owner_id)` |
+| `mehungry_web/controllers/api/v1/search_controller.ex` (`source=local`) | `search_any_language(q, locale, owner_id)` |
 | `mehungry_web/live/calendar_live/components/ingredient_user_meal.html.heex:17` | `search(term, [], @current_user_id)` (calendar picker) |
 | `mehungry_web/live/shopping_basket_live/index.ex:388` | `search(query, [], user_id)` |
 | `mehungry_web/live/professional_live/ai_bot_live/setups.ex:98` | `search(query)` (seed-ingredient picker) |

@@ -175,6 +175,10 @@ defmodule Mehungry.Food do
   defdelegate search_ingredient_search(search_term, classes \\ [], owner_id \\ nil),
     to: IngredientQueries
 
+  defdelegate search_ingredients_any_language(search_term, display_locale, owner_id \\ nil),
+    to: Mehungry.Food.IngredientSearch,
+    as: :search_any_language
+
   defdelegate search_ingredient_alt_admin(search_term, classes \\ [], data_types \\ []),
     to: IngredientQueries
 

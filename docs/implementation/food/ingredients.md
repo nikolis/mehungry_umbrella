@@ -72,6 +72,8 @@ search** (create-recipe & calendar pickers, shopping basket, bot setups, and the
 - `search/1` — ranked candidates for a plain name.
 - `search_for_select/*` — shaped for select components.
 - `search_in_language/*` — translated search.
+- `search_any_language/3` — the pickers' entry point: matches the term in whichever
+  language it is typed in and names results in the UI locale.
 
 **`Food.IngredientQueries`** owns everything else search-related: the full-text
 `search_ingredient*` family (now serving the **admin** ingredient listing —

@@ -52,18 +52,14 @@ defmodule MehungryWeb.Api.V1.SearchController do
   """
   def ingredients(conn, %{"q" => q, "source" => "local"} = params) when is_binary(q) and q != "" do
     owner_id = conn.assigns.current_user && conn.assigns.current_user.id
-    # Locale-aware exactly like the calendar meal-form picker: in Greek, search
-    # the translated ingredient names and return them as `name` (English base-name
-    # search otherwise). Reuses the same `Food.IngredientSearch` functions the
-    # LiveView picker uses so results never drift. Both branches yield items with
-    # `.id`/`.name`, so unit lookup + serialization below are unchanged.
+    # Exactly like the LiveView ingredient pickers (`IngredientSearchFns`): the
+    # term is matched in whichever language it is typed in (Greek letters →
+    # Greek translations, otherwise English base names) and `name` comes back in
+    # the request locale. Same core function, so results never drift. Items
+    # have `.id`/`.name`, so unit lookup + serialization below are unchanged.
     locale = Locale.resolve(conn, params)
 
-    ingredients =
-      case locale do
-        "el" -> Food.IngredientSearch.search_in_language(q, "el", owner_id)
-        _ -> Food.IngredientSearch.search(q, [], owner_id)
-      end
+    ingredients = Food.IngredientSearch.search_any_language(q, locale, owner_id)
 
     units_by_id = unit_options_by_id(ingredients, locale)
     icons_by_id = Food.ingredient_icons(Enum.map(ingredients, & &1.id))

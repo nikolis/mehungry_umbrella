@@ -28,6 +28,8 @@ defmodule MehungryWeb.ProfessionalLive.Recipes do
       |> assign(:recalc_run, NutrientRecalculationRuns.latest_run())
       |> assign(:portion_report, nil)
       |> assign(:portion_running, false)
+      |> assign(:language_mismatches, nil)
+      |> assign(:language_running, false)
       |> assign(:search_query, "")
       |> assign(:hashtag_running, false)
       |> assign(:hashtag_counts, HashtagReconciliations.counts())
@@ -286,6 +288,82 @@ defmodule MehungryWeb.ProfessionalLive.Recipes do
       socket
       |> assign(:portion_running, false)
       |> put_flash(:error, "Reconciliation failed: #{inspect(reason)}")
+
+    {:noreply, socket}
+  end
+
+  # Recipes saved with the wrong source language (text in one language, tag in
+  # the other). "check" only lists them; "fix" corrects the tag, deletes the
+  # same-language translation and queues the real one — one AI translation per
+  # recipe. See Mehungry.Food.RecipeLanguageRepair.
+  @impl true
+  def handle_event("check_recipe_languages", _params, socket) do
+    if socket.assigns.language_running do
+      {:noreply, socket}
+    else
+      socket =
+        socket
+        |> assign(:language_running, true)
+        |> start_async(:check_recipe_languages, &Mehungry.Food.RecipeLanguageRepair.mismatches/0)
+
+      {:noreply, socket}
+    end
+  end
+
+  @impl true
+  def handle_event("fix_recipe_languages", _params, socket) do
+    if socket.assigns.language_running do
+      {:noreply, socket}
+    else
+      Logger.info(
+        "[recipe_language_repair] requested by user " <>
+          "#{inspect(socket.assigns[:current_user] && socket.assigns.current_user.id)}"
+      )
+
+      socket =
+        socket
+        |> assign(:language_running, true)
+        |> start_async(:fix_recipe_languages, &Mehungry.Food.RecipeLanguageRepair.repair_all/0)
+
+      {:noreply, socket}
+    end
+  end
+
+  @impl true
+  def handle_async(:check_recipe_languages, {:ok, mismatches}, socket) do
+    socket =
+      socket
+      |> assign(:language_running, false)
+      |> assign(:language_mismatches, mismatches)
+      |> put_flash(:info, "#{length(mismatches)} recipe(s) are tagged with the wrong language.")
+
+    {:noreply, socket}
+  end
+
+  @impl true
+  def handle_async(:fix_recipe_languages, {:ok, report}, socket) do
+    socket =
+      socket
+      |> assign(:language_running, false)
+      |> assign(:language_mismatches, [])
+      |> put_flash(
+        :info,
+        "Fixed #{report.repaired} recipe(s): #{report.translations_deleted} same-language " <>
+          "translation(s) deleted, #{report.translations_queued} translation(s) queued."
+      )
+
+    {:noreply, socket}
+  end
+
+  @impl true
+  def handle_async(task, {:exit, reason}, socket)
+      when task in [:check_recipe_languages, :fix_recipe_languages] do
+    Logger.error("[recipe_language_repair] #{task} crashed: #{inspect(reason)}")
+
+    socket =
+      socket
+      |> assign(:language_running, false)
+      |> put_flash(:error, "Recipe language check failed: #{inspect(reason)}")
 
     {:noreply, socket}
   end

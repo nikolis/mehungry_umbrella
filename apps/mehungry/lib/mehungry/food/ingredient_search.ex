@@ -262,6 +262,89 @@ defmodule Mehungry.Food.IngredientSearch do
     Repo.all(base)
   end
 
+  @doc """
+  Ingredient search for a picker that must work whichever language the person
+  types in, independent of the language the app is shown in.
+
+  The **script of the term** picks the index: a term with Greek letters searches
+  the Greek translations (`search_in_language/3`), anything else searches the
+  English base names (`search/3`). The results are then named in
+  `display_locale`, so a Greek-UI user who types "tomato" gets the tomato rows
+  under their Greek names, and an English-UI user who types "ντομάτα" gets them
+  under their English names. A hit with no verified translation keeps its
+  English name.
+
+  Items keep the shape of the underlying search (anything with `.id`/`.name`).
+  """
+  def search_any_language(search_term, display_locale, owner_id \\ nil)
+      when is_binary(search_term) do
+    if Mehungry.Languages.Detection.greek?(search_term) do
+      translated =
+        search_term
+        |> search_in_language("el", owner_id)
+        |> name_in(display_locale, "el")
+
+      translated ++ own_base_name_hits(search_term, owner_id, translated)
+    else
+      search_term
+      |> search([], owner_id)
+      |> name_in(display_locale, "en")
+    end
+  end
+
+  # A person's own ingredient named in Greek has no translation row — its Greek
+  # name *is* the base name — so a Greek term also checks the base-name search,
+  # keeping only that person's private rows.
+  defp own_base_name_hits(_search_term, nil, _already), do: []
+
+  defp own_base_name_hits(search_term, owner_id, already) do
+    seen = MapSet.new(already, & &1.id)
+
+    search_term
+    |> search([], owner_id)
+    |> Enum.filter(&(&1.user_id == owner_id and not MapSet.member?(seen, &1.id)))
+  end
+
+  # Results are already named in the language they were found in.
+  defp name_in(results, display_locale, found_locale) when display_locale == found_locale,
+    do: results
+
+  defp name_in([], _display_locale, _found_locale), do: []
+
+  # English hits shown to a Greek-UI user: overlay the verified Greek names.
+  defp name_in(results, "el", _found_locale) do
+    ids = Enum.map(results, & &1.id)
+
+    names =
+      from(t in IngredientTranslation.live(),
+        where: t.ingredient_id in ^ids and t.language_name == "el",
+        select: {t.ingredient_id, t.name}
+      )
+      |> Repo.all()
+      |> Map.new()
+
+    Enum.map(results, fn item ->
+      case Map.get(names, item.id) do
+        nil -> item
+        name -> Map.put(item, :name, name)
+      end
+    end)
+  end
+
+  # Greek hits shown to anyone else: back to the ingredient's base (English) name.
+  defp name_in(results, _display_locale, "el") do
+    ids = Enum.map(results, & &1.id)
+
+    names =
+      from(i in Ingredient, where: i.id in ^ids, select: {i.id, i.name})
+      |> Repo.all()
+      |> Map.new()
+
+    Enum.map(results, fn item -> Map.put(item, :name, Map.get(names, item.id, item.name)) end)
+  end
+
+  defp name_in(results, _display_locale, _found_locale), do: results
+
   # ═════════════════════════════════════════════════════════════════════════
   # Query builders
   # ═════════════════════════════════════════════════════════════════════════

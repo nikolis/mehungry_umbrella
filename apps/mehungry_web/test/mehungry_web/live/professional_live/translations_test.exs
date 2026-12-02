@@ -123,7 +123,12 @@ defmodule MehungryWeb.ProfessionalLive.TranslationsTest do
       conn: conn,
       admin: admin
     } do
-      _greek = recipe_fixture(admin, %{title: "Ελληνικό πιάτο", language_name: "Gr"})
+      _greek =
+        recipe_fixture(admin, %{
+          title: "Ελληνικό πιάτο",
+          description: "Μια ελληνική συνταγή",
+          language_name: "Gr"
+        })
 
       # It must NOT appear in the Greek panel (it's already Greek)…
       {:ok, _view, el_html} = live(conn, ~p"/professional/translations/recipes?lang=el")
@@ -138,7 +143,12 @@ defmodule MehungryWeb.ProfessionalLive.TranslationsTest do
       conn: conn,
       admin: admin
     } do
-      greek = recipe_fixture(admin, %{title: "Ελληνικό πιάτο", language_name: "Gr"})
+      greek =
+        recipe_fixture(admin, %{
+          title: "Ελληνικό πιάτο",
+          description: "Μια ελληνική συνταγή",
+          language_name: "Gr"
+        })
 
       # No ?lang given — the editor must pick a target that differs from the
       # recipe's own language.
@@ -162,7 +172,14 @@ defmodule MehungryWeb.ProfessionalLive.TranslationsTest do
       before_el = Coverage.coverage(descriptor, "el").total
       before_en = Coverage.coverage(descriptor, "en").total
 
-      _greek = recipe_fixture(admin, %{language_name: "Gr"})
+      # The source language is detected from the text, so the recipe has to be
+      # written in Greek, not just tagged Greek.
+      _greek =
+        recipe_fixture(admin, %{
+          title: "Ελληνικό πιάτο #{System.unique_integer([:positive])}",
+          description: "Μια ελληνική συνταγή",
+          language_name: "Gr"
+        })
 
       # Needs an English translation (counts toward en) but not a Greek one.
       assert Coverage.coverage(descriptor, "el").total == before_el

@@ -847,6 +847,7 @@ defmodule Mehungry.Food.Recipes do
     changeset =
       validation_changeset(%Recipe{}, attrs)
       |> validate_title_unique()
+      |> put_detected_language()
 
     result =
       if changeset.valid? do
@@ -912,6 +913,80 @@ defmodule Mehungry.Food.Recipes do
     :ok
   end
 
+  # Sets the recipe's source language from the text the author typed (title,
+  # description, steps) instead of trusting the tag the caller sent, which is
+  # only the UI/profile language. The submitted tag is kept when the text is too
+  # short to judge, and when it already names the detected locale (so a legacy
+  # "Gr" tag is not rewritten to "el"). See Mehungry.Languages.Detection.
+  defp put_detected_language(%Ecto.Changeset{valid?: false} = changeset), do: changeset
+
+  defp put_detected_language(changeset) do
+    recipe = Ecto.Changeset.apply_changes(changeset)
+    detected = Mehungry.Languages.Detection.recipe_locale(recipe)
+
+    cond do
+      is_nil(detected) ->
+        changeset
+
+      detected == Mehungry.Languages.Locale.locale_of(recipe.language_name) ->
+        changeset
+
+      true ->
+        Ecto.Changeset.put_change(changeset, :language_name, source_language_code(detected))
+    end
+  end
+
+  @doc """
+  The `languages.name` code a recipe written in `locale` is tagged with: the
+  legacy `"En"` for English, the ISO code otherwise (the codes the recipe form
+  has always written). Makes sure the `languages` row exists.
+  """
+  def source_language_code("en"), do: "En"
+
+  def source_language_code(locale) do
+    Mehungry.Languages.ensure_language(locale)
+    locale
+  end
+
+  @doc """
+  Deletes a recipe's translation rows in `locale`. A translation into the
+  recipe's own source language is never shown as a translation and only
+  inflates coverage, so it is removed when the source language is corrected.
+  Returns the number of rows deleted.
+  """
+  def delete_recipe_translations_in(recipe_id, locale) do
+    codes = Mehungry.Languages.Locale.data_codes(locale)
+
+    {count, _} =
+      from(t in Mehungry.AI.Bot.RecipeTranslation,
+        where: t.recipe_id == ^recipe_id and t.language_name in ^codes
+      )
+      |> Repo.delete_all()
+
+    count
+  end
+
+  # An edit that changes the language the recipe is written in leaves the old
+  # translation pointing the wrong way: drop the row in the new source language
+  # and queue a translation into the other locale(s).
+  defp retranslate_if_source_language_changed(%Recipe{} = before, %Recipe{} = recipe) do
+    old_locale = Mehungry.Languages.Locale.locale_of(before.language_name)
+    new_locale = Mehungry.Languages.Locale.locale_of(recipe.language_name)
+
+    if old_locale != new_locale do
+      delete_recipe_translations_in(recipe.id, new_locale)
+      enqueue_auto_translations(recipe)
+    end
+
+    :ok
+  end
+
+  @doc """
+  Queues an AI translation of the recipe into every locale other than its own
+  source language.
+  """
+  def enqueue_recipe_translations(%Recipe{} = recipe), do: enqueue_auto_translations(recipe)
+
   def update_recipe(%Recipe{} = recipe_origin, attrs \\ %{}) do
     recipe_hashtags = get_recipe_hashtags(attrs)
 
@@ -920,6 +995,7 @@ defmodule Mehungry.Food.Recipes do
     changeset =
       validation_changeset(recipe_origin, attrs)
       |> validate_title_unique()
+      |> put_detected_language()
 
     result =
       if changeset.valid? do
@@ -947,6 +1023,8 @@ defmodule Mehungry.Food.Recipes do
         # reconcile above may have attached new hashtag rows not on `recipe`, so
         # let the next read reload the full, current recipe.
         Cachex.del(:recipes_cache, {@cache_key_ns, recipe.id})
+
+        retranslate_if_source_language_changed(recipe_origin, recipe)
 
         case Map.get(attrs, "image_url") do
           nil ->

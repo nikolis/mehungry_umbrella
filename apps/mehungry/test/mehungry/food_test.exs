@@ -95,7 +95,7 @@ defmodule Mehungry.FoodTest do
       # Greek recipe → queues an English ("en") translation, never Greek-into-Greek.
       {:ok, el_recipe} =
         base_params
-        |> Map.merge(%{title: "Greek recipe", language_name: "Gr"})
+        |> Map.merge(%{title: "Ελληνική συνταγή", language_name: "Gr"})
         |> Food.create_recipe()
 
       assert_enqueued(

@@ -392,6 +392,14 @@ single create call server-side; images uploaded separately (§11).
 ```
 `201` → full recipe. `PUT /api/v1/recipes/:id` (owner only), `DELETE …` (`204`).
 
+**Recipe language.** There is no language field in the body. The server decides
+the recipe's source language from the **text** (`title`, `description`, step
+`description`s — Greek letters vs Latin letters, `Mehungry.Languages.Detection`),
+on create and on every update; the account's `language_preference` is used only
+when the text is too short to judge. The recipe is then AI-translated into the
+other language. An update that changes the language the recipe is written in
+drops the old translation and queues a new one.
+
 ### Blueprint matching — `?blueprint_slug=` (optional, 🔓)
 
 Any recipe- or ingredient-returning endpoint below accepts an **optional**
@@ -1012,8 +1020,13 @@ used, revoked or expired invitation (either accept path) → `404`; a full list 
      `{ "data": [ {"fdc_id":169228,"description":"Onion","icon":"🧅","data_type":"…","brand":null} ] }`.
      `icon` is a single emoji derived from the USDA `description` (these aren't DB
      ingredients yet, so there's no species link — see §8 / `Food.SpeciesIcons`).
-   - **`&source=local`** — the app's **existing** ingredients (mirrors the calendar
-     meal form's ingredient picker, `Food.IngredientSearch.search`), each carrying
+   - **`&source=local`** — the app's **existing** ingredients (mirrors the web
+     ingredient pickers, `Food.IngredientSearch.search_any_language/3`). `q` is
+     matched in **whichever language it is typed in** — Greek letters search the
+     Greek names, anything else the English names — independent of the request
+     locale; `name` comes back in the request locale (§ Language), falling back to
+     the English name when there is no verified Greek one. So `q=tomato&lang=el`
+     and `q=ντομάτα&lang=en` both find tomato. Each row carries
      its unit/portion `units` so the client can build an `ingredient_user_meal`
      (§9) the same way the LiveView does:
      ```json

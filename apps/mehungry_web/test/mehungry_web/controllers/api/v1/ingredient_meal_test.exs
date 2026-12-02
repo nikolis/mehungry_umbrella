@@ -67,6 +67,42 @@ defmodule MehungryWeb.Api.V1.IngredientMealTest do
       assert Enum.any?(hits, &(&1["id"] == ingredient.id and &1["name"] == "Μπανάνα τεστ"))
     end
 
+    test "an English term with ?lang=el finds the ingredient, named in Greek", %{conn: conn} do
+      Mehungry.Languages.ensure_language("el")
+      ingredient = FoodFixtures.ingredient_fixture(%{name: "Zzqplantain parity"})
+
+      {:ok, _} =
+        Food.Localization.upsert_ingredient_translation(ingredient.id, "el", "Ζζκμπανάνα τεστ")
+
+      resp =
+        conn
+        |> get(~p"/api/v1/ingredients/search?q=zzqplantain&source=local&lang=el")
+        |> json_response(200)
+
+      assert %{"data" => hits} = resp
+      assert Enum.any?(hits, &(&1["id"] == ingredient.id and &1["name"] == "Ζζκμπανάνα τεστ"))
+    end
+
+    test "a Greek term without ?lang=el finds the ingredient, named in English", %{conn: conn} do
+      Mehungry.Languages.ensure_language("el")
+      ingredient = FoodFixtures.ingredient_fixture(%{name: "Zzqplantain parity en"})
+
+      {:ok, _} =
+        Food.Localization.upsert_ingredient_translation(ingredient.id, "el", "Ζζκπλατανός τεστ")
+
+      resp =
+        conn
+        |> get(~p"/api/v1/ingredients/search?q=Ζζκπλατανός&source=local&lang=en")
+        |> json_response(200)
+
+      assert %{"data" => hits} = resp
+
+      assert Enum.any?(
+               hits,
+               &(&1["id"] == ingredient.id and &1["name"] == "Zzqplantain parity en")
+             )
+    end
+
     test "default (no source) still routes to the USDA branch, not local", %{conn: conn} do
       _ingredient = FoodFixtures.ingredient_fixture(%{name: "Onion parity"})
 

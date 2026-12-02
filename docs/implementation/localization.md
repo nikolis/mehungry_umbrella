@@ -287,8 +287,9 @@ one code path:
   same screen without leaving the hub.
 - **Source-language-aware resources (recipes are bidirectional)** — most base rows
   are English, so the hub translates them *into* `el` only. **Recipes are the
-  exception**: a user can author a recipe directly in Greek (`/el/create_recipe`
-  stamps `recipe.language_name`), so the base row isn't always English. The recipes
+  exception**: a user can author a recipe directly in Greek, so the base row isn't
+  always English (`recipe.language_name` — set from the recipe's text, see **Recipe
+  source language** below). The recipes
   descriptor sets `source_language_field: :language_name`, which flips the hub to be
   **source-aware** for that resource: `Translations.target_locales/1` exposes **every**
   locale as a target (not just `el`), the listing/coverage queries **exclude rows
@@ -310,6 +311,34 @@ one code path:
   added. The drafts land as `"ai_draft"` and still require human verification in the
   translation hub before counting as verified coverage — the create-time job just
   removes the manual "AI-translate all missing" step for fresh recipes.
+  Recipe translation drafts are **shown to users as soon as they exist**
+  (`Localization.load_recipe_translations_map/2` does not filter by status) —
+  unlike ingredient names, which are gated to verified.
+- **Recipe source language (detected from the text)** — `recipes.language_name` is
+  decided by `Mehungry.Languages.Detection.recipe_locale/1` from the title,
+  description and step descriptions (Greek-script letters vs Latin letters; Greek
+  when at least half the letters are Greek; Greek typed in Latin letters reads as
+  English). `Food.create_recipe/1` and `Food.update_recipe/2` both apply it
+  (`put_detected_language/1`), so the web form, the mobile API, the bot and the
+  importers share one rule. The tag the caller sends — the UI locale on the web
+  form, the profile language on the API — is **only a fallback** for text too short
+  to judge, and a tag that already names the detected locale is kept as is (a
+  legacy `"Gr"` is not rewritten to `"el"`). Why: people switched the app to English
+  to search ingredients and then wrote in Greek, so the recipe was tagged English,
+  AI-"translated" Greek→Greek and never translated into English. The other half of
+  that fix is ingredient search matching either language
+  (`docs/implementation/food/ingredient_search.md`). The web form no longer
+  re-stamps the language on **edit**; `update_recipe/2` changes it only when the
+  edited text is in the other language, and then deletes the translation rows in
+  the new source language and queues a translation into the other locale. An edit
+  that keeps the language does **not** re-translate (it would overwrite verified
+  translations).
+- **Repairing recipes saved before detection** — `Food.RecipeLanguageRepair`:
+  `mismatches/0` lists recipes whose text and tag disagree (read-only);
+  `repair_all/0` corrects each tag, deletes its same-language translation rows and
+  queues the missing translation (one AI translation per recipe, `:ai_agents`
+  queue). Admin buttons on `/professional/recipes`: **"Check recipe languages"** →
+  list → **"Fix N recipe(s)"**.
 - **Locale codes** — `Mehungry.Languages.Locale` is the core-side twin of
   `MehungryWeb.Locale`: new rows are written under the ISO code (`"el"`), while coverage
   counts **both** ISO and legacy codes (`["el", "Gr"]`) so pre-existing `Gr` rows still

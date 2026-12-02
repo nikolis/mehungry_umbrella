@@ -3,10 +3,11 @@ defmodule MehungryWeb.IngredientSearchFns do
   Shared, locale-aware closures for the ingredient picker (`SelectComponentDeep`).
 
   Every ingredient picker — recipe creation and the calendar meal form — needs
-  the same behaviour: when the UI locale is Greek, search translated ingredient
-  names and label/resolve results by their Greek name; otherwise fall back to the
-  English base-name search. Keeping that swap in one place means a new picker is
-  locale-aware for free rather than re-hardcoding the English search.
+  the same behaviour: the search matches whichever language the person types in
+  (Greek letters → Greek translations, otherwise English base names — see
+  `IngredientSearch.search_any_language/3`), and results are labelled/resolved
+  in the UI locale. So nobody has to switch the app's language just to find an
+  ingredient. Keeping that in one place means a new picker gets it for free.
 
   Returns `%{item_fn, label_fn, get_by_id_fn, icon_fn}`:
     * `item_fn.(term)` — search function feeding the dropdown
@@ -29,7 +30,7 @@ defmodule MehungryWeb.IngredientSearchFns do
 
   def search_fns("el", owner_id) do
     %{
-      item_fn: fn term -> IngredientSearch.search_in_language(term, "el", owner_id) end,
+      item_fn: fn term -> IngredientSearch.search_any_language(term, "el", owner_id) end,
       label_fn: fn item -> item.name end,
       get_by_id_fn: fn id ->
         ingredient = Food.get_ingredient!(id)
@@ -45,7 +46,7 @@ defmodule MehungryWeb.IngredientSearchFns do
 
   def search_fns(_language, owner_id) do
     %{
-      item_fn: fn term -> IngredientSearch.search(term, [], owner_id) end,
+      item_fn: fn term -> IngredientSearch.search_any_language(term, "en", owner_id) end,
       label_fn: fn item -> Mehungry.Utils.remove_parenthesis(item.name) end,
       get_by_id_fn: &Food.get_ingredient!/1,
       icon_fn: &icon_map/1

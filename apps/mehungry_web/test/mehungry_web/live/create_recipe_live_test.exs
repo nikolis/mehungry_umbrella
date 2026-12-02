@@ -102,6 +102,54 @@ defmodule MehungryWeb.CreateRecipeLiveTest do
       assert recipe_ingredient.ingredient_id == ingredient2.id
     end
 
+    test "the recipe's language follows the text typed, not the UI language", %{
+      conn: conn,
+      measurement_unit: measurement_unit,
+      user: user
+    } do
+      [ingredient | _] = Food.search_ingredient("beans", nil)
+      [gram] = Food.search_measurement_unit("gram")
+
+      recipe =
+        Mehungry.FoodFixtures.recipe_fixture(user, %{
+          recipe_ingredients: [
+            %{ingredient_id: ingredient.id, measurement_unit_id: gram.id, quantity: 500}
+          ]
+        })
+
+      ingredients = %{
+        0 => %{
+          ingredient_id: ingredient.id,
+          measurement_unit_id: measurement_unit.id,
+          quantity: 500
+        }
+      }
+
+      edit_path = Routes.create_recipe_index_path(conn, :edit, recipe.id)
+
+      # English text saved from the Greek UI stays an English recipe.
+      {:ok, greek_ui, _html} = live(conn, "/el" <> edit_path)
+
+      greek_ui
+      |> form(".the_form", recipe: %{@create_params_recipe | title: "Bean stew, English UI test"})
+      |> render_submit(%{recipe: %{"recipe_ingredients" => ingredients}})
+
+      assert Mehungry.Languages.Locale.locale_of(
+               Food.get_recipe_no_caching!(recipe.id).language_name
+             ) == "en"
+
+      # Greek text saved from the English UI becomes a Greek recipe.
+      {:ok, english_ui, _html} = live(conn, edit_path)
+
+      english_ui
+      |> form(".the_form", recipe: %{@create_params_recipe | title: "Φασολάδα της γιαγιάς"})
+      |> render_submit(%{recipe: %{"recipe_ingredients" => ingredients}})
+
+      assert Mehungry.Languages.Locale.locale_of(
+               Food.get_recipe_no_caching!(recipe.id).language_name
+             ) == "el"
+    end
+
     test "Adding an ingredient in edit mode preserves the existing rows (regression)", %{
       conn: conn,
       user: user
