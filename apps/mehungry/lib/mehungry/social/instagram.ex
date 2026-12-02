@@ -172,6 +172,13 @@ defmodule Mehungry.Social.Instagram do
   `post_opts[:caption]` replaces the generated caption (an author's edited text).
   Returns `{:ok, %{media_id: id, account_id: ig_id, username: name}}` (the
   account it went to) or a typed error.
+
+  Posting is two calls: hand Instagram the image and caption (a "container"),
+  then publish it. Instagram fetches and prepares the image in between, and
+  refuses a publish that arrives before it is done, so this waits for the
+  container to be ready (`await_container/4`) and publishes then. Errors of its
+  own: `{:error, {:media_failed, status}}` when Instagram could not prepare the
+  image, `{:error, :media_not_ready}` when it was still not ready after the wait.
   """
   def post_recipe(%User{} = user, recipe, post_opts \\ []) do
     token = user.instagram_token || %{}
@@ -197,12 +204,64 @@ defmodule Mehungry.Social.Instagram do
                  caption,
                  opts
                ),
+             :ok <- await_container(access_token, container_id, opts, ready_checks()),
              {:ok, media_id} <-
-               client().publish_media_container(user_id, access_token, container_id, opts) do
+               publish_container(user_id, access_token, container_id, opts, publish_tries()) do
           {:ok, %{media_id: media_id, account_id: user_id, username: token["username"]}}
         end
     end
   end
+
+  # Asks Instagram where it is with the image until it says FINISHED. A failed
+  # status read is not a reason to give up — the publish below retries on
+  # Instagram's own "not ready" answer — so anything unexpected moves on.
+  defp await_container(_access_token, _container_id, _opts, 0), do: :ok
+
+  defp await_container(access_token, container_id, opts, checks_left) do
+    case client().container_status(access_token, container_id, opts) do
+      {:ok, "IN_PROGRESS"} ->
+        Process.sleep(ready_interval())
+        await_container(access_token, container_id, opts, checks_left - 1)
+
+      {:ok, status} when status in ["ERROR", "EXPIRED"] ->
+        {:error, {:media_failed, status}}
+
+      _finished_or_unknown ->
+        :ok
+    end
+  end
+
+  defp publish_container(user_id, access_token, container_id, opts, tries_left) do
+    case client().publish_media_container(user_id, access_token, container_id, opts) do
+      {:error, {:http_error, _status, body}} = error ->
+        cond do
+          not media_not_ready?(body) ->
+            error
+
+          tries_left > 1 ->
+            Process.sleep(ready_interval())
+            publish_container(user_id, access_token, container_id, opts, tries_left - 1)
+
+          true ->
+            {:error, :media_not_ready}
+        end
+
+      other ->
+        other
+    end
+  end
+
+  # Instagram's "The media is not ready for publishing" (code 9007, subcode 2207027).
+  defp media_not_ready?(%{"error" => %{"error_subcode" => 2_207_027}}), do: true
+  defp media_not_ready?(%{"error" => %{"code" => 9007}}), do: true
+  defp media_not_ready?(_body), do: false
+
+  # Up to ~30s of status checks, then up to 5 publish attempts 2s apart.
+  # `config :mehungry, :instagram_publish_wait, interval_ms: …, checks: …, tries: …`
+  defp ready_interval, do: publish_wait()[:interval_ms] || 2_000
+  defp ready_checks, do: publish_wait()[:checks] || 15
+  defp publish_tries, do: publish_wait()[:tries] || 5
+  defp publish_wait, do: Application.get_env(:mehungry, :instagram_publish_wait, [])
 
   @doc """
   Token status for a user or raw token map — see `Mehungry.Social.Instagram.Token.status/1`.

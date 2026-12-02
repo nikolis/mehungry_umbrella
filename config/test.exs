@@ -59,6 +59,8 @@ config :mehungry, :pubtator_rate_limit, 1_000_000
 
 # Instagram Graph API client + social media publisher are stubbed in tests
 config :mehungry, :instagram_client, Mehungry.Social.Instagram.ClientStub
+# No real waiting between Instagram's "is the image ready?" checks in tests.
+config :mehungry, :instagram_publish_wait, interval_ms: 0
 config :mehungry, :social_media_publisher, Mehungry.Social.PublisherStub
 config :mehungry, :social_post_stats_fetcher, Mehungry.Social.PostStats.FetcherStub
 

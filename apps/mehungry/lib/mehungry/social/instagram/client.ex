@@ -58,6 +58,20 @@ defmodule Mehungry.Social.Instagram.Client do
   end
 
   @impl true
+  def container_status(access_token, container_id, opts \\ []) do
+    result =
+      (base(opts) <> "/#{@api_version}/#{container_id}")
+      |> HTTPoison.get([Authorization: "Bearer #{access_token}"],
+        params: %{fields: "status_code"}
+      )
+      |> handle_response("container_status")
+
+    with {:ok, body} <- result do
+      {:ok, body["status_code"]}
+    end
+  end
+
+  @impl true
   def publish_media_container(user_id, access_token, container_id, opts \\ []) do
     with {:ok, body} <-
            post(

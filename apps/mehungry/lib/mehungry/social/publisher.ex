@@ -140,6 +140,12 @@ defmodule Mehungry.Social.Publisher do
       {:error, {:http_error, status, body}} ->
         {{:error, "Instagram HTTP #{status}: #{inspect(body)}"}, user_id, nil}
 
+      {:error, :media_not_ready} ->
+        {{:error, "Instagram was still preparing the image — try again"}, user_id, nil}
+
+      {:error, {:media_failed, status}} ->
+        {{:error, "Instagram could not prepare the image (#{status})"}, user_id, nil}
+
       {:error, reason} ->
         {{:error, inspect(reason)}, user_id, nil}
     end

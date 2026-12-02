@@ -27,6 +27,17 @@ defmodule Mehungry.Social.Instagram.ClientBehaviour do
               opts :: keyword()
             ) :: {:ok, container_id :: String.t()} | {:error, api_error()}
 
+  @doc """
+  Where Instagram is with preparing a media container: `"IN_PROGRESS"`,
+  `"FINISHED"`, `"ERROR"`, `"EXPIRED"` or `"PUBLISHED"`. A container can only
+  be published once it is `"FINISHED"`.
+  """
+  @callback container_status(
+              access_token :: String.t(),
+              container_id :: String.t(),
+              opts :: keyword()
+            ) :: {:ok, status :: String.t()} | {:error, api_error()}
+
   @callback publish_media_container(
               user_id :: String.t(),
               access_token :: String.t(),

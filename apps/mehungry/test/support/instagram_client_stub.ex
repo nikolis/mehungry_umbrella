@@ -50,6 +50,10 @@ defmodule Mehungry.Social.Instagram.ClientStub do
       )
 
   @impl true
+  def container_status(access_token, container_id, opts \\ []),
+    do: call(:container_status, [access_token, container_id], {:ok, "FINISHED"}, opts)
+
+  @impl true
   def publish_media_container(user_id, access_token, container_id, opts \\ []),
     do:
       call(

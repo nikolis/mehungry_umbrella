@@ -434,6 +434,12 @@ defmodule MehungryWeb.SocialMediaPostComponent do
   defp post_outcome({name, {:error, {:http_error, status, body}}}) when is_binary(body),
     do: {name, status, body}
 
+  defp post_outcome({name, {:error, :media_not_ready}}),
+    do: {name, 0, "Instagram is still preparing the image. Wait a moment and post again."}
+
+  defp post_outcome({name, {:error, {:media_failed, _status}}}),
+    do: {name, 0, "Instagram could not use this image. Try the other image, or post again."}
+
   defp post_outcome({name, {:error, reason}}) when is_binary(reason), do: {name, 0, reason}
   defp post_outcome({name, {:error, reason}}), do: {name, 0, inspect(reason)}
 

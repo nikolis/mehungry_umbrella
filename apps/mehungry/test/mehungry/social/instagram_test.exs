@@ -245,8 +245,90 @@ defmodule Mehungry.InstagramTest do
 
     test "creates and publishes a media container", %{user: user} do
       user = set_token(user, connected_token())
+
       assert {:ok, %{media_id: "stub-media-id", account_id: "42"}} =
                Instagram.post_recipe(user, recipe())
+    end
+
+    test "waits until Instagram has prepared the image before publishing", %{user: user} do
+      user = set_token(user, connected_token())
+      test_pid = self()
+      {:ok, checks} = Agent.start_link(fn -> 0 end)
+
+      stub(
+        container_status: fn _token, "stub-container-id" ->
+          case Agent.get_and_update(checks, &{&1, &1 + 1}) do
+            n when n < 2 -> {:ok, "IN_PROGRESS"}
+            _ -> {:ok, "FINISHED"}
+          end
+        end,
+        publish_media_container: fn _user_id, _token, _container ->
+          send(test_pid, {:published_after_checks, Agent.get(checks, & &1)})
+          {:ok, "media-1"}
+        end
+      )
+
+      assert {:ok, %{media_id: "media-1"}} = Instagram.post_recipe(user, recipe())
+      assert_received {:published_after_checks, 3}
+    end
+
+    test "an image Instagram could not prepare is not published", %{user: user} do
+      user = set_token(user, connected_token())
+      test_pid = self()
+
+      stub(
+        container_status: fn _token, _container -> {:ok, "ERROR"} end,
+        publish_media_container: fn _user_id, _token, _container ->
+          send(test_pid, :published)
+          {:ok, "media-1"}
+        end
+      )
+
+      assert {:error, {:media_failed, "ERROR"}} = Instagram.post_recipe(user, recipe())
+      refute_received :published
+    end
+
+    test "retries a publish Instagram answers with 'media is not ready'", %{user: user} do
+      user = set_token(user, connected_token())
+      {:ok, tries} = Agent.start_link(fn -> 0 end)
+
+      not_ready =
+        {:error,
+         {:http_error, 400,
+          %{
+            "error" => %{
+              "code" => 9007,
+              "error_subcode" => 2_207_027,
+              "message" => "Media ID is not available"
+            }
+          }}}
+
+      stub(
+        # The status read failing must not stop the post.
+        container_status: fn _token, _container -> {:error, {:transport_error, :timeout}} end,
+        publish_media_container: fn _user_id, _token, _container ->
+          case Agent.get_and_update(tries, &{&1, &1 + 1}) do
+            n when n < 2 -> not_ready
+            _ -> {:ok, "media-2"}
+          end
+        end
+      )
+
+      assert {:ok, %{media_id: "media-2"}} = Instagram.post_recipe(user, recipe())
+      assert Agent.get(tries, & &1) == 3
+
+      # Never ready: a typed error, after the configured number of attempts.
+      Agent.update(tries, fn _ -> 0 end)
+
+      stub(
+        publish_media_container: fn _user_id, _token, _container ->
+          Agent.update(tries, &(&1 + 1))
+          not_ready
+        end
+      )
+
+      assert {:error, :media_not_ready} = Instagram.post_recipe(user, recipe())
+      assert Agent.get(tries, & &1) == 5
     end
 
     test "propagates container-create errors with the response body", %{user: user} do

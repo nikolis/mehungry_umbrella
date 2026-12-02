@@ -111,6 +111,20 @@ editable. An untouched text is not sent at all — the network client builds it 
 always. An edited one is passed to `share_recipe/4` as `:text` and goes out as
 `PostPreview.final_text/3` makes it:
 
+**Instagram waits for the image.** An Instagram post is two calls: create a
+media container (image URL + caption), then publish it. Instagram fetches and
+prepares the image in between and refuses a publish that arrives too early
+(`code 9007`, `error_subcode 2207027`, "The media is not ready for
+publishing"). `Instagram.post_recipe/3` therefore reads the container's
+`status_code` (`Client.container_status/3`) every 2 s, up to 15 times, and
+publishes once it is `FINISHED`; a publish that still gets the "not ready"
+answer is retried up to 5 times. `ERROR` / `EXPIRED` → `{:error,
+{:media_failed, status}}`; never ready → `{:error, :media_not_ready}` — both
+shown in plain words in the dialog and the bot's post log. Timings:
+`config :mehungry, :instagram_publish_wait` (`interval_ms`, `checks`, `tries`;
+0 ms in tests). The same function serves the share dialog and the bot
+publisher.
+
 **One root element.** The component has three states — the form
 (`#share-form`), "Posting…" with the loading mark (`#share-posting`) and the
 results (`#share-results`) — and all three render inside the same
