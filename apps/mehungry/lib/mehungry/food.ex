@@ -86,6 +86,8 @@ defmodule Mehungry.Food do
   defdelegate create_weekly_plan_graphic(attrs), to: Recipes
   defdelegate latest_weekly_plan_graphic(user_id, week_start), to: Recipes
   defdelegate recipe_with_share_image(recipe), to: Recipes
+  defdelegate recipe_with_share_image(recipe, choice), to: Recipes
+  defdelegate share_image_options(recipe), to: Recipes
   defdelegate put_nutrient_info(changeset, attrs), to: Recipes
   defdelegate recipe_counts_by_user_id(), to: Recipes
   defdelegate count_user_created_recipes(user_id), to: Recipes

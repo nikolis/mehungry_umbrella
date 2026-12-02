@@ -300,28 +300,7 @@ defmodule MehungryWeb.HomeLive.Index do
         {MehungryWeb.SocialMediaPostComponent, %{post_result: results} = _parameters},
         socket
       ) do
-    results =
-      Enum.map(results, fn
-        # Successful posts carry no body; decoding nil would crash the
-        # LiveView and swallow the result screen.
-        {name, status, nil} ->
-          {name, status, nil}
-
-        {name, status, body} ->
-          message =
-            case Jason.decode(body) do
-              {:ok, decoded} -> get_in(decoded, ["error", "message"]) || body
-              {:error, _} -> body
-            end
-
-          {name, status, message}
-      end)
-
-    send_update(MehungryWeb.SocialMediaPostComponent, %{
-      state: :result,
-      results: results,
-      id: "recipe_social_media_component"
-    })
+    MehungryWeb.SocialMediaPostComponent.show_results(results)
 
     {:noreply, socket}
   end

@@ -52,10 +52,24 @@ The web layer repeats the rule so nothing is offered that would be refused:
 | Feed card share menu (`post_card.html.heex`) | "Share link" for everyone; "Post to my Facebook Page / Pinterest / Instagram" only on the viewer's own recipes. |
 | `CoreComponents.share_links/1` | Link sharing only (recipe detail, nutritionist profile, article). |
 | `CoreComponents.share_button/1` | Copy-link for a person's profile. |
-| Profile → Created (post tracking on) | A "Post" action per recipe and network. |
+| Profile → Created (post tracking on) | A "Post" action per recipe and network, opening the dialog over the profile. |
 
 `SocialMediaPostComponent` (the share dialog) only collects the target (Pages,
 board, Instagram account) and calls `share_recipe/4`.
+
+**Which image is posted.** The share dialog shows the image that will go out
+(`Food.share_image_options/1`). A recipe with a generated insight graphic offers
+both the graphic and the cover photo; the graphic is the default only when it
+was built from the recipe's current cover (`recipe_social_graphics.source_image_url`
+equals `recipes.image_url`). A graphic made from an earlier cover — or before the
+source was recorded — is still selectable but flagged, so a replaced cover never
+goes out with its old photo unnoticed. The pick is applied by
+`Food.recipe_with_share_image/2`.
+
+**Where the dialog opens.** From the feed it is a route on `HomeLive.Index`
+(over the feed); from Profile → Created it opens over the profile via the
+`open_share` event, with no page change. Both host the same component and hand
+results to `SocialMediaPostComponent.show_results/1`.
 
 The caption is shared across networks: `Mehungry.Social.RecipeCaption`
 (see [`hashtags.md`](hashtags.md)).

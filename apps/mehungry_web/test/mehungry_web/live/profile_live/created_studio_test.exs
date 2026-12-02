@@ -95,8 +95,11 @@ defmodule MehungryWeb.ProfileLive.CreatedStudioTest do
 
     assert has_element?(view, "#slot-#{recipe.id}-facebook[data-state=empty]")
 
-    assert view |> element("#post-#{recipe.id}-facebook") |> render() =~
-             "/share_social_media/#{recipe.id}/facebook?return_to=profile"
+    # Posting opens the share dialog over the profile, without leaving it.
+    refute has_element?(view, "#share_recipe_modal")
+    view |> element("#post-#{recipe.id}-facebook") |> render_click()
+    assert has_element?(view, "#share_recipe_modal")
+    assert has_element?(view, "#created-studio")
   end
 
   test "updates when new numbers arrive", %{conn: conn, user: user, recipe: recipe} do
@@ -119,6 +122,63 @@ defmodule MehungryWeb.ProfileLive.CreatedStudioTest do
     refute has_element?(view, "#created-studio")
     assert has_element?(view, "#edit-recipe-#{recipe.id}")
     assert render(view) =~ recipe.title
+  end
+
+  test "the share dialog shows the image that will be posted and lets the person choose", %{
+    conn: conn,
+    user: user,
+    recipe: recipe
+  } do
+    track(true)
+
+    {:ok, _user} =
+      Accounts.update_user_tokens(user, %{
+        "facebook_token" => %{
+          "M3hungry" => %{"id" => "1", "name" => "M3hungry", "access_token" => "t"}
+        }
+      })
+
+    {:ok, recipe} =
+      recipe
+      |> Ecto.Changeset.change(image_url: "https://x.test/new.jpg")
+      |> Mehungry.Repo.update()
+
+    # A graphic made from an earlier cover: offered, but never the default.
+    {:ok, _graphic} =
+      Mehungry.Food.create_recipe_social_graphic(%{
+        recipe_id: recipe.id,
+        image_url: "https://x.test/graphic.jpg",
+        source_image_url: "https://x.test/old.jpg",
+        insight_type: "macro"
+      })
+
+    assert %{default: :cover, graphic_current?: false} = Mehungry.Food.share_image_options(recipe)
+    assert Mehungry.Food.recipe_with_share_image(recipe).image_url == "https://x.test/new.jpg"
+
+    assert Mehungry.Food.recipe_with_share_image(recipe, :graphic).image_url ==
+             "https://x.test/graphic.jpg"
+
+    {:ok, view, _html} = live(conn, ~p"/profile")
+    view |> element("#post-#{recipe.id}-facebook") |> render_click()
+
+    assert has_element?(view, "#share-image-cover[aria-pressed=true]")
+    assert has_element?(view, "#share-image-graphic[aria-pressed=false]")
+    assert has_element?(view, "#share-image-stale")
+
+    view |> element("#share-image-graphic") |> render_click()
+    assert has_element?(view, "#share-image-graphic[aria-pressed=true]")
+
+    # A graphic made from the current cover is the default.
+    {:ok, _graphic} =
+      Mehungry.Food.create_recipe_social_graphic(%{
+        recipe_id: recipe.id,
+        image_url: "https://x.test/graphic2.jpg",
+        source_image_url: "https://x.test/new.jpg",
+        insight_type: "macro"
+      })
+
+    assert %{default: :graphic, graphic_current?: true} =
+             Mehungry.Food.share_image_options(recipe)
   end
 
   describe "sharing" do

@@ -43,6 +43,7 @@ defmodule MehungryWeb.InsightGraphicGenerator do
            Food.create_recipe_social_graphic(%{
              recipe_id: recipe_id,
              image_url: url,
+             source_image_url: recipe.image_url,
              insight_type: meta.insight_type,
              headline: meta.headline,
              caption: meta.caption

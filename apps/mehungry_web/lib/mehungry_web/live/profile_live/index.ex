@@ -49,6 +49,8 @@ defmodule MehungryWeb.ProfileLive.Index do
      |> assign(:recipe_posts, %{})
      |> assign(:post_totals, RecipePosts.totals([]))
      |> assign(:created_filter, "all")
+     # %{recipe:, network:} while the share dialog is open on the Created tab.
+     |> assign(:share, nil)
      |> assign(:user_recipes, [])
      |> assign(:user_ingredients, [])
      |> assign(:user_meal_plans, [])
@@ -495,6 +497,16 @@ defmodule MehungryWeb.ProfileLive.Index do
     {:noreply, load_recipe_posts(socket)}
   end
 
+  # The share dialog opened from the Created tab reports here.
+  def handle_info({MehungryWeb.SocialMediaPostComponent, %{post_result: results}}, socket) do
+    MehungryWeb.SocialMediaPostComponent.show_results(results)
+    {:noreply, load_recipe_posts(socket)}
+  end
+
+  def handle_info({MehungryWeb.SocialMediaPostComponent, :close}, socket) do
+    {:noreply, socket |> assign(:share, nil) |> load_recipe_posts()}
+  end
+
   @impl true
   def handle_info({MehungryWeb.Onboarding.FormComponent, "profile-saved"}, socket) do
     current_user_profile =
@@ -822,6 +834,25 @@ defmodule MehungryWeb.ProfileLive.Index do
   def handle_event("set_created_filter", %{"filter" => filter}, socket)
       when filter in ["all", "posted", "unposted"] do
     {:noreply, assign(socket, :created_filter, filter)}
+  end
+
+  # Opens the share dialog over the Created tab (no page change). People post
+  # only their own recipes — also enforced in Mehungry.Social.share_recipe/4.
+  def handle_event("open_share", %{"id" => id, "network" => network}, socket)
+      when network in ["facebook", "instagram", "pinterest"] do
+    user = socket.assigns.current_user
+    recipe = Enum.find(socket.assigns.user_created_recipes, &(to_string(&1.id) == id))
+
+    if user && recipe && recipe.user_id == user.id &&
+         Mehungry.Social.platform_enabled?(network, user) do
+      {:noreply, assign(socket, :share, %{recipe: Food.get_recipe!(recipe.id), network: network})}
+    else
+      {:noreply, socket}
+    end
+  end
+
+  def handle_event("close_share", _params, socket) do
+    {:noreply, assign(socket, :share, nil)}
   end
 
   def handle_event("refresh_post_stats", _params, socket) do

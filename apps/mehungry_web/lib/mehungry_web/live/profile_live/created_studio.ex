@@ -7,7 +7,7 @@ defmodule MehungryWeb.ProfileLive.CreatedStudio do
 
   Function components only — the state (recipes, posts, filter) lives in
   `MehungryWeb.ProfileLive.Index`, which also handles the events used here
-  (`set_created_filter`, `refresh_post_stats`, and the existing `edit-recipe`,
+  (`set_created_filter`, `refresh_post_stats`, `open_share`, and the existing `edit-recipe`,
   `delete_recipe`, `regenerate_recipe_image`).
   """
   use MehungryWeb, :html
@@ -259,10 +259,6 @@ defmodule MehungryWeb.ProfileLive.CreatedStudio do
       assigns
       |> assign(:latest, latest)
       |> assign(:earlier, earlier)
-      |> assign(
-        :post_path,
-        "/share_social_media/#{assigns.recipe.id}/#{assigns.network.key}?return_to=profile"
-      )
 
     ~H"""
     <div
@@ -287,13 +283,16 @@ defmodule MehungryWeb.ProfileLive.CreatedStudio do
             >
               {gettext("View post")}
             </a>
-            <.link
+            <button
               :if={@network.connected}
-              navigate={@post_path}
+              type="button"
+              phx-click="open_share"
+              phx-value-id={@recipe.id}
+              phx-value-network={@network.key}
               class="min-h-[44px] inline-flex items-center text-parchment-dim hover:text-parchment underline underline-offset-4 transition-colors motion-reduce:transition-none"
             >
               {gettext("Post again")}
-            </.link>
+            </button>
           </p>
           <details :if={@earlier != []} class="mt-1 text-sm">
             <summary class="cursor-pointer text-parchment-dim hover:text-parchment min-h-[44px] flex items-center">
@@ -306,13 +305,16 @@ defmodule MehungryWeb.ProfileLive.CreatedStudio do
         <% @network.connected -> %>
           <div class="flex items-center justify-between gap-3 rounded-xl border border-dashed border-parchment-dim/30 px-3">
             <span class="text-sm text-parchment-dim">{gettext("Not posted")}</span>
-            <.link
+            <button
               id={"post-#{@recipe.id}-#{@network.key}"}
-              navigate={@post_path}
+              type="button"
+              phx-click="open_share"
+              phx-value-id={@recipe.id}
+              phx-value-network={@network.key}
               class="min-h-[44px] inline-flex items-center font-semibold text-sm text-parchment hover:text-paprika-soft transition-colors motion-reduce:transition-none"
             >
               {gettext("Post")}
-            </.link>
+            </button>
           </div>
         <% true -> %>
           <div class="flex items-center justify-between gap-3 rounded-xl border border-dashed border-parchment-dim/30 px-3">

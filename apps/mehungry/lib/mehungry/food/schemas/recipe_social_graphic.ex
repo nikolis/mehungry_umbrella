@@ -17,6 +17,9 @@ defmodule Mehungry.Food.RecipeSocialGraphic do
 
   schema "recipe_social_graphics" do
     field :image_url, :string
+    # The recipe cover this graphic was composited from (nil = made before this
+    # was recorded). Compared with the recipe's current cover to spot a stale one.
+    field :source_image_url, :string
     field :insight_type, :string
     field :headline, :string
     field :caption, :string
@@ -28,7 +31,7 @@ defmodule Mehungry.Food.RecipeSocialGraphic do
 
   def changeset(graphic, attrs) do
     graphic
-    |> cast(attrs, [:recipe_id, :image_url, :insight_type, :headline, :caption])
+    |> cast(attrs, [:recipe_id, :image_url, :source_image_url, :insight_type, :headline, :caption])
     |> validate_required([:recipe_id, :image_url, :insight_type])
     |> foreign_key_constraint(:recipe_id)
   end

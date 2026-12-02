@@ -30,8 +30,8 @@ web app because it drives the web-only renderer):
    overlay rasterised via `svgload`) → 1080×1080 JPEG binary.
 4. **Store** — `Mehungry.Storage.put/3` → public URL.
 5. **Persist** — a `Food.RecipeSocialGraphic` row (`recipe_social_graphics`:
-   `image_url`, `insight_type`, `headline`, `caption`); newest is what the share
-   UI offers.
+   `image_url`, `source_image_url` — the recipe cover it was composited from —
+   `insight_type`, `headline`, `caption`); newest is what the share UI offers.
 6. **Meter + broadcast** — `Subscriptions.record_usage/2` on success; PubSub on
    `recipe_social_graphic:<id>` so the triggering LiveView swaps spinner → card.
 
@@ -61,10 +61,13 @@ source of an imported recipe) — the `:credit` key of the insight map, from
 
 ## Posting the graphic to social
 
-When a recipe has a generated insight graphic, the manual share flow posts the
-**graphic** instead of the plain cover. `Food.recipe_with_share_image/1` swaps the
-recipe's `image_url` to the newest `RecipeSocialGraphic.image_url` (unchanged if
-none exists); `SocialMediaPostComponent` (Facebook / Instagram / Pinterest) calls
+When a recipe has a generated insight graphic, the manual share flow offers the
+**graphic** next to the plain cover and shows which one will be posted
+(`Food.share_image_options/1`). The graphic is the default only when it was built
+from the recipe's **current** cover (`source_image_url == recipes.image_url`); one
+made from an earlier cover is selectable but flagged, never the default.
+`Food.recipe_with_share_image/2` applies the pick (`:cover` / `:graphic` / `:auto`);
+`SocialMediaPostComponent` (Facebook / Instagram / Pinterest) calls
 it before handing the recipe to `Social.share_recipe/4`. The post caption is
 unchanged (still the recipe caption);
 only the image is swapped. The bot pipeline (`Social.Publisher`) still posts the

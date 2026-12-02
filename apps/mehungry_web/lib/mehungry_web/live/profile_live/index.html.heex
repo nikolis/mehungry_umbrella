@@ -238,4 +238,26 @@
       />
     </div>
   <% end %>
+
+  <%!-- Share dialog for the Created tab: opens over the profile, so posting
+        never leaves the page. --%>
+  <MehungryWeb.CoreComponents.modal
+    :if={@share}
+    id="share_recipe_modal"
+    on_cancel={JS.push("close_share")}
+    show
+  >
+    <div class="w-full">
+      <.live_component
+        module={MehungryWeb.SocialMediaPostComponent}
+        id="recipe_social_media_component"
+        recipe={@share.recipe}
+        user={@current_user}
+        page_title={"Share Recipe #{@share.recipe.title}"}
+        user_follows={[]}
+        live_action={:share_social_media}
+        social_media={@share.network}
+      />
+    </div>
+  </MehungryWeb.CoreComponents.modal>
 </div>

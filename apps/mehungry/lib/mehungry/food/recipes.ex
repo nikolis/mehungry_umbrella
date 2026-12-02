@@ -1277,18 +1277,46 @@ defmodule Mehungry.Food.Recipes do
   end
 
   @doc """
-  Returns the recipe with its `image_url` swapped to the newest generated insight
-  social-graphic when one exists — so social-media posts surface the branded,
-  macro/compound-annotated graphic instead of the plain cover photo. Returns the
-  recipe unchanged when it has no generated graphic.
-  """
-  def recipe_with_share_image(%Recipe{} = recipe) do
-    case latest_recipe_social_graphic(recipe.id) do
-      %RecipeSocialGraphic{image_url: url} when is_binary(url) and url != "" ->
-        %{recipe | image_url: url}
+  The images a recipe can be posted with: its cover photo and, when one was
+  generated, the newest insight graphic.
 
-      _ ->
-        recipe
+      %{cover: url | nil, graphic: url | nil, graphic_current?: boolean, default: :cover | :graphic}
+
+  `graphic_current?` is true only when the graphic is known to be built from the
+  recipe's current cover; a graphic made from an earlier cover (or before the
+  source was recorded) is still offered but never the default — otherwise a
+  replaced cover would keep going out with its old photo.
+  """
+  def share_image_options(%Recipe{} = recipe) do
+    cover = if recipe.image_url in [nil, ""], do: nil, else: recipe.image_url
+
+    {graphic, current?} =
+      case latest_recipe_social_graphic(recipe.id) do
+        %RecipeSocialGraphic{image_url: url, source_image_url: source}
+        when is_binary(url) and url != "" ->
+          {url, not is_nil(cover) and source == cover}
+
+        _ ->
+          {nil, false}
+      end
+
+    default = if (graphic && current?) || (is_nil(cover) and graphic), do: :graphic, else: :cover
+    %{cover: cover, graphic: graphic, graphic_current?: current?, default: default}
+  end
+
+  @doc """
+  Returns the recipe with `image_url` set to the image it should be posted with:
+  `:graphic` (the newest insight graphic), `:cover` (the recipe's own photo), or
+  `:auto` — the graphic only when it was built from the current cover
+  (`share_image_options/1`).
+  """
+  def recipe_with_share_image(%Recipe{} = recipe, choice \\ :auto) do
+    options = share_image_options(recipe)
+    choice = if choice == :auto, do: options.default, else: choice
+
+    case {choice, options} do
+      {:graphic, %{graphic: url}} when is_binary(url) -> %{recipe | image_url: url}
+      _ -> recipe
     end
   end
 end

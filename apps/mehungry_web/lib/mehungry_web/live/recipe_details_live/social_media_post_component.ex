@@ -31,10 +31,23 @@ defmodule MehungryWeb.SocialMediaPostComponent do
       |> assign(:changeset, changeset)
       |> assign(:post, %FacebookPost{})
       |> assign(:state, Map.get(assigns, :state, :normal))
+      |> maybe_load_image_options()
       |> maybe_load_pinterest_boards()
 
     {:ok, socket}
   end
+
+  # Which image goes out with the post: looked up once, then the person's pick
+  # is kept across re-renders.
+  defp maybe_load_image_options(%{assigns: %{image_options: _}} = socket), do: socket
+
+  defp maybe_load_image_options(%{assigns: %{recipe: %{id: _} = recipe}} = socket) do
+    options = Food.share_image_options(recipe)
+    socket |> assign(:image_options, options) |> assign(:image_choice, options.default)
+  end
+
+  defp maybe_load_image_options(socket),
+    do: socket |> assign(:image_options, nil) |> assign(:image_choice, :cover)
 
   # Fetch the board list once per component instance. Re-renders (e.g. when the
   # parent sends a post result) must not re-fetch and reset the selection — that
@@ -86,6 +99,12 @@ defmodule MehungryWeb.SocialMediaPostComponent do
   def handle_event("close", _, socket) do
     notify_parent(self(), :close)
     {:noreply, socket}
+  end
+
+  @impl true
+  def handle_event("select_share_image", %{"choice" => choice}, socket)
+      when choice in ["cover", "graphic"] do
+    {:noreply, assign(socket, :image_choice, String.to_existing_atom(choice))}
   end
 
   @impl true
@@ -170,10 +189,11 @@ defmodule MehungryWeb.SocialMediaPostComponent do
     parent = self()
     user_id = socket.assigns.user.id
     recipe = socket.assigns.recipe
+    image_choice = socket.assigns.image_choice
 
     Task.start(fn ->
       user = Accounts.get_user!(user_id)
-      recipe = Food.recipe_with_share_image(recipe)
+      recipe = Food.recipe_with_share_image(recipe, image_choice)
 
       results =
         case Mehungry.Social.share_recipe(user, recipe, platform, opts) do
@@ -272,6 +292,7 @@ defmodule MehungryWeb.SocialMediaPostComponent do
                   <p class="text-sm text-parchment-dim">Save this recipe to one of your boards</p>
                 </div>
               </div>
+              <.share_image options={@image_options} choice={@image_choice} myself={@myself} />
               <%= if @user == nil or is_nil(@user.pinterest_token) or map_size(@user.pinterest_token) == 0 do %>
                 <div class="flex items-center gap-3 p-4 rounded-lg border border-ink-panel2 bg-black/20">
                   <.icon name="hero-exclamation-circle" class="h-5 w-5 text-parchment-dim flex-shrink-0" />
@@ -393,6 +414,7 @@ defmodule MehungryWeb.SocialMediaPostComponent do
                   <p class="text-sm text-parchment-dim">Post this recipe to your Instagram account</p>
                 </div>
               </div>
+              <.share_image options={@image_options} choice={@image_choice} myself={@myself} />
               <%= if @user == nil or not Mehungry.Social.Instagram.Token.connected?(@user.instagram_token) do %>
                 <div class="flex items-center gap-3 p-4 rounded-lg border border-ink-panel2 bg-black/20">
                   <.icon name="hero-exclamation-circle" class="h-5 w-5 text-parchment-dim flex-shrink-0" />
@@ -453,6 +475,7 @@ defmodule MehungryWeb.SocialMediaPostComponent do
                   <p class="text-sm text-parchment-dim">Post this recipe to your Facebook pages</p>
                 </div>
               </div>
+              <.share_image options={@image_options} choice={@image_choice} myself={@myself} />
               <%= case @user == nil or Enum.empty?(@user.facebook_token) do %>
                 <% true -> %>
                   <div class="flex items-center gap-3 p-4 rounded-lg border border-ink-panel2 bg-black/20">
@@ -498,6 +521,111 @@ defmodule MehungryWeb.SocialMediaPostComponent do
 
   defp prepend_board(boards, board) do
     [board | Enum.reject(boards, &(&1["id"] == board["id"]))]
+  end
+
+  attr :options, :map, default: nil
+  attr :choice, :atom, required: true
+  attr :myself, :any, required: true
+
+  # The image that will go out with the post. With an insight graphic available
+  # the person picks between it and the cover photo.
+  defp share_image(assigns) do
+    ~H"""
+    <div :if={@options && (@options.cover || @options.graphic)} id="share-image" class="space-y-2">
+      <p class="font-mono text-[0.7rem] tracking-[0.14em] uppercase text-parchment-dim">
+        Image that will be posted
+      </p>
+      <div class="flex gap-3">
+        <.share_image_option
+          :if={@options.cover}
+          value="cover"
+          label="Cover photo"
+          url={@options.cover}
+          selected={@choice == :cover}
+          selectable={not is_nil(@options.graphic)}
+          myself={@myself}
+        />
+        <.share_image_option
+          :if={@options.graphic}
+          value="graphic"
+          label="Insight graphic"
+          url={@options.graphic}
+          selected={@choice == :graphic}
+          selectable={not is_nil(@options.cover)}
+          myself={@myself}
+        />
+      </div>
+      <p
+        :if={@options.graphic && @options.cover && not @options.graphic_current?}
+        id="share-image-stale"
+        class="text-xs text-parchment-dim"
+      >
+        The insight graphic may show an earlier cover photo. Generate a new one to use the current photo.
+      </p>
+    </div>
+    """
+  end
+
+  attr :value, :string, required: true
+  attr :label, :string, required: true
+  attr :url, :string, required: true
+  attr :selected, :boolean, required: true
+  attr :selectable, :boolean, required: true
+  attr :myself, :any, required: true
+
+  defp share_image_option(assigns) do
+    ~H"""
+    <button
+      id={"share-image-#{@value}"}
+      type="button"
+      phx-click={@selectable && "select_share_image"}
+      phx-value-choice={@value}
+      phx-target={@myself}
+      aria-pressed={to_string(@selected)}
+      disabled={not @selectable}
+      class={[
+        "w-36 text-left rounded-xl border overflow-hidden transition-colors motion-reduce:transition-none",
+        if(@selected, do: "border-paprika", else: "border-ink-panel2 hover:border-parchment-dim")
+      ]}
+    >
+      <img src={MehungryWeb.ImageUrls.resized(@url, 400)} alt="" class="w-full aspect-square object-cover" />
+      <span class={[
+        "block px-2 py-1.5 text-xs",
+        if(@selected, do: "text-parchment font-semibold", else: "text-parchment-dim")
+      ]}>
+        {@label}
+      </span>
+    </button>
+    """
+  end
+
+  @doc """
+  Shows the outcome screen for a finished post. The hosting LiveView calls this
+  from its `handle_info({MehungryWeb.SocialMediaPostComponent, %{post_result:
+  results}}, socket)` — one place turns a network's error body into a message.
+  """
+  def show_results(results) do
+    results =
+      Enum.map(results, fn
+        # Successful posts carry no body.
+        {name, status, nil} ->
+          {name, status, nil}
+
+        {name, status, body} ->
+          message =
+            case Jason.decode(body) do
+              {:ok, %{} = decoded} -> get_in(decoded, ["error", "message"]) || body
+              _ -> body
+            end
+
+          {name, status, message}
+      end)
+
+    Phoenix.LiveView.send_update(__MODULE__, %{
+      state: :result,
+      results: results,
+      id: "recipe_social_media_component"
+    })
   end
 
   defp notify_parent(self, msg) do
