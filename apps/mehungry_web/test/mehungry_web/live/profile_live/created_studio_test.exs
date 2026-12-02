@@ -1,0 +1,140 @@
+defmodule MehungryWeb.ProfileLive.CreatedStudioTest do
+  @moduledoc """
+  The owner's Created tab as a posting ledger (post tracking on), the unchanged
+  card grid when it is off, and the rule that people post only their own recipes.
+  """
+  # Flips global app config (the tracking switch), so not async.
+  use MehungryWeb.ConnCase, async: false
+
+  import Mehungry.FoodFixtures
+  import Phoenix.LiveViewTest
+
+  alias Mehungry.Accounts
+  alias Mehungry.Social.RecipePosts
+
+  setup [:register_and_log_in_user]
+
+  setup %{user: user} do
+    previous = Application.get_env(:mehungry, :social_post_tracking)
+    on_exit(fn -> Application.put_env(:mehungry, :social_post_tracking, previous) end)
+
+    user.id
+    |> Accounts.get_user_profile_by_user_id()
+    |> Accounts.update_user_profile(%{onboarding_level: 1})
+
+    %{recipe: recipe_fixture(user)}
+  end
+
+  defp track(value), do: Application.put_env(:mehungry, :social_post_tracking, value)
+
+  defp post_fixture(user, recipe, stats) do
+    {:ok, post} =
+      RecipePosts.record(%{
+        user_id: user.id,
+        recipe_id: recipe.id,
+        platform: "facebook",
+        remote_id: "p-#{System.unique_integer([:positive])}",
+        target_name: "M3hungry"
+      })
+
+    {:ok, post} = RecipePosts.put_stats(post, stats, "https://facebook.com/p/1")
+    post
+  end
+
+  test "shows where each recipe was posted, with its numbers", %{
+    conn: conn,
+    user: user,
+    recipe: recipe
+  } do
+    track(true)
+    unposted = recipe_fixture(user)
+    post = post_fixture(user, recipe, %{"likes" => 18, "reach" => 1312})
+
+    {:ok, view, _html} = live(conn, ~p"/profile")
+
+    assert has_element?(view, "#created-studio")
+    assert has_element?(view, "#slot-#{recipe.id}-facebook[data-state=posted]")
+
+    line = view |> element("#social-post-#{post.id}") |> render()
+    assert line =~ "M3hungry"
+    assert line =~ "1,312"
+    assert line =~ "18"
+
+    summary = view |> element("#created-summary") |> render()
+    assert summary =~ "1,312"
+    assert summary =~ "people reached"
+
+    # A network with no connected account offers to connect, never to post.
+    assert has_element?(view, "#slot-#{unposted.id}-facebook[data-state=disconnected]")
+    refute has_element?(view, "#post-#{unposted.id}-facebook")
+
+    # The existing recipe actions are still there.
+    assert has_element?(view, "#edit-recipe-#{recipe.id}")
+    assert has_element?(view, "#delete-recipe-#{recipe.id}")
+
+    view |> element("#created-filter-unposted") |> render_click()
+    refute has_element?(view, "#created-recipe-#{recipe.id}")
+    assert has_element?(view, "#created-recipe-#{unposted.id}")
+  end
+
+  test "a connected network with no post offers to post from the recipe", %{
+    conn: conn,
+    user: user,
+    recipe: recipe
+  } do
+    track(true)
+
+    {:ok, _user} =
+      Accounts.update_user_tokens(user, %{
+        "facebook_token" => %{
+          "M3hungry" => %{"id" => "1", "name" => "M3hungry", "access_token" => "t"}
+        }
+      })
+
+    {:ok, view, _html} = live(conn, ~p"/profile")
+
+    assert has_element?(view, "#slot-#{recipe.id}-facebook[data-state=empty]")
+
+    assert view |> element("#post-#{recipe.id}-facebook") |> render() =~
+             "/share_social_media/#{recipe.id}/facebook?return_to=profile"
+  end
+
+  test "updates when new numbers arrive", %{conn: conn, user: user, recipe: recipe} do
+    track(true)
+    post = post_fixture(user, recipe, %{"likes" => 1})
+    {:ok, view, _html} = live(conn, ~p"/profile")
+
+    {:ok, _} = RecipePosts.put_stats(post, %{"likes" => 77})
+    RecipePosts.broadcast_updated(user.id)
+
+    assert view |> element("#social-post-#{post.id}") |> render() =~ "77"
+  end
+
+  test "people outside the rollout keep the card grid", %{conn: conn, user: user, recipe: recipe} do
+    track(:owner_only)
+    post_fixture(user, recipe, %{"likes" => 18})
+
+    {:ok, view, _html} = live(conn, ~p"/profile")
+
+    refute has_element?(view, "#created-studio")
+    assert has_element?(view, "#edit-recipe-#{recipe.id}")
+    assert render(view) =~ recipe.title
+  end
+
+  describe "sharing" do
+    test "the share dialog opens for the person's own recipe", %{conn: conn, recipe: recipe} do
+      {:ok, view, _html} = live(conn, ~p"/share_social_media/#{recipe.id}/facebook")
+
+      assert has_element?(view, "#recipe_details_modal")
+    end
+
+    test "someone else's recipe cannot be posted", %{conn: conn} do
+      theirs = recipe_fixture(Mehungry.AccountsFixtures.user_fixture())
+
+      assert {:error, {:live_redirect, %{to: "/home", flash: flash}}} =
+               live(conn, ~p"/share_social_media/#{theirs.id}/facebook")
+
+      assert flash["error"] =~ "only post your own recipes"
+    end
+  end
+end

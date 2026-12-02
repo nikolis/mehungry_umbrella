@@ -50,6 +50,19 @@ defmodule MehungryWeb.AiBotLive.SocialAccounts do
   end
 
   @impl true
+  def handle_event("select_instagram_account", %{"page_id" => page_id}, socket) do
+    case Mehungry.Social.Instagram.connect_from_facebook_pages(socket.assigns.bot_user, page_id) do
+      {:ok, bot_user} ->
+        {:noreply,
+         socket
+         |> assign(:bot_user, bot_user)
+         |> put_flash(:info, "Instagram account changed.")}
+
+      {:error, _reason} ->
+        {:noreply, put_flash(socket, :error, "That Instagram account is no longer available.")}
+    end
+  end
+
   def handle_event("save_facebook_pages", %{"facebook_pages" => pages}, socket) do
     config = socket.assigns.config
     clean = Map.reject(pages, fn {_, v} -> v == "" end)
@@ -175,6 +188,26 @@ defmodule MehungryWeb.AiBotLive.SocialAccounts do
               end
             }
             connect_url={~p"/auth/bot/target/#{@bot_user.id}/pinterest"}
+          />
+        </div>
+
+        <!-- Instagram account chooser (only when several Pages have one linked) -->
+        <div
+          :if={
+            Mehungry.Social.Instagram.token_status(@bot_user) in [:connected, :expiring] and
+              length(Mehungry.Social.Instagram.linked_accounts(@bot_user)) > 1
+          }
+          class="bg-ink-panel border border-ink-panel2 rounded-xl p-5 mb-8"
+        >
+          <h3 class="text-sm font-semibold text-white">Instagram account</h3>
+          <p class="text-xs text-parchment-dim mt-1">
+            Several of this bot user's Facebook Pages have an Instagram account linked. All bot
+            posts go to the one chosen here.
+          </p>
+          <MehungryWeb.InstagramAccountPicker.picker
+            id="bot-instagram-account-picker"
+            accounts={Mehungry.Social.Instagram.linked_accounts(@bot_user)}
+            selected={(@bot_user.instagram_token || %{})["facebook_page_id"]}
           />
         </div>
 

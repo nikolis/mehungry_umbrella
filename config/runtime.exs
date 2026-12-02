@@ -81,8 +81,9 @@ config :mehungry_local_ai,
 # Base URL of the mehungry_extractor batch-PMID analysis service (POST /analyze).
 # A saved UI setting (Extractor.Settings) overrides this at runtime; this is the
 # fallback used until one is saved.
-config :mehungry, :extractor_base_url,
-  System.get_env("EXTRACTOR_BASE_URL", "http://127.0.0.1:8000")
+config :mehungry,
+       :extractor_base_url,
+       System.get_env("EXTRACTOR_BASE_URL", "http://127.0.0.1:8000")
 
 # Optional bearer token for /analyze (fallback until a UI setting is saved).
 if token = System.get_env("EXTRACTOR_AUTH_TOKEN") do
@@ -147,10 +148,10 @@ config :mehungry,
   # "sc-domain:m3hungry.com", a URL-prefix property is "https://www.m3hungry.com/".
   gsc_site_url: System.get_env("GSC_SITE_URL")
 
-# Optional runtime override of the social-publishing kill switches
-# (see config.exs / Mehungry.Social). SOCIAL_PLATFORMS_DISABLED is a
-# comma-separated list of platforms to force off, e.g. "instagram,pinterest".
-# When unset, the compile-time defaults from config.exs apply.
+# Optional runtime kill switch for social publishing (see config.exs /
+# Mehungry.Social). SOCIAL_PLATFORMS_DISABLED is a comma-separated list of
+# platforms to force off, e.g. "instagram,pinterest". It only ever turns
+# platforms off — the others keep their config.exs setting.
 case System.get_env("SOCIAL_PLATFORMS_DISABLED") do
   nil ->
     :ok
@@ -161,10 +162,17 @@ case System.get_env("SOCIAL_PLATFORMS_DISABLED") do
       |> String.split(",", trim: true)
       |> Enum.map(&(&1 |> String.trim() |> String.downcase()))
 
-    config :mehungry, :social_platforms,
-      facebook: "facebook" not in disabled,
-      instagram: "instagram" not in disabled,
-      pinterest: "pinterest" not in disabled
+    config :mehungry,
+           :social_platforms_disabled,
+           for(
+             {name, key} <- [
+               {"facebook", :facebook},
+               {"instagram", :instagram},
+               {"pinterest", :pinterest}
+             ],
+             name in disabled,
+             do: key
+           )
 end
 
 # Open Food Facts (no API key; OFF requires an identifying User-Agent contact)

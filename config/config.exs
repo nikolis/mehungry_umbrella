@@ -86,15 +86,21 @@ config :mehungry, :connect_account_country, "GR"
 # 4-digit code Stripe confirms) if you ever need to force one.
 # config :mehungry, :connect_account_mcc, "7298"
 
-# Global social-publishing kill switches (see Mehungry.Social). Instagram and
-# Pinterest are disabled for now due to problems with the platform apps
-# themselves — no posts are attempted and their share entry points are hidden.
-# Flip a flag to `true` to re-enable. Can be overridden at runtime via
-# SOCIAL_PLATFORMS_DISABLED (see runtime.exs).
+# Global social-publishing switches (see Mehungry.Social): `true` = on for
+# everyone, `false` = off (no posts attempted, share entry points hidden),
+# `:owner_only` = on for the owner account (:admin_email) alone. Instagram is
+# owner-only until Meta's App Review approves its permissions for other people;
+# the bot publisher skips an owner-only platform. Platforms can be forced off at
+# runtime via SOCIAL_PLATFORMS_DISABLED (see runtime.exs).
 config :mehungry, :social_platforms,
   facebook: true,
-  instagram: false,
+  instagram: :owner_only,
   pinterest: true
+
+# Who sees the post-tracking surface (profile "Created" tab showing where each
+# recipe was posted + its statistics): true | false | :owner_only. Owner-only
+# until Meta's App Review approves the insights permissions.
+config :mehungry, :social_post_tracking, :owner_only
 
 # Compile-time env marker for the /test-accounts routes. In dev/test the routes
 # are open; other envs additionally require a matching TEST_ACCOUNTS_TOKEN

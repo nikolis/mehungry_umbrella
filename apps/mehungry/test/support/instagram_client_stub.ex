@@ -34,27 +34,36 @@ defmodule Mehungry.Social.Instagram.ClientStub do
         %{"access_token" => "stub-refreshed", "token_type" => "bearer", "expires_in" => 5_184_000}
       })
 
+  # Defaults to "lookup unavailable" so connect falls back to the OAuth user id.
   @impl true
-  def create_media_container(user_id, access_token, image_url, caption),
+  def fetch_account(access_token),
+    do: call(:fetch_account, [access_token], {:error, {:transport_error, :stubbed}})
+
+  @impl true
+  def create_media_container(user_id, access_token, image_url, caption, opts \\ []),
     do:
       call(
         :create_media_container,
         [user_id, access_token, image_url, caption],
-        {:ok, "stub-container-id"}
+        {:ok, "stub-container-id"},
+        opts
       )
 
   @impl true
-  def publish_media_container(user_id, access_token, container_id),
+  def publish_media_container(user_id, access_token, container_id, opts \\ []),
     do:
       call(
         :publish_media_container,
         [user_id, access_token, container_id],
-        {:ok, "stub-media-id"}
+        {:ok, "stub-media-id"},
+        opts
       )
 
-  defp call(fun_name, args, default) do
+  # An override may take the trailing `opts` too (one extra argument).
+  defp call(fun_name, args, default, opts \\ []) do
     case Application.get_env(:mehungry, :instagram_stub, [])[fun_name] do
       nil -> default
+      fun when is_function(fun, length(args) + 1) -> apply(fun, args ++ [opts])
       fun -> apply(fun, args)
     end
   end

@@ -16,6 +16,10 @@ defmodule Mehungry.Social.Instagram.Token do
         "last_refresh_error" => nil
       }
 
+  An account connected through Facebook Login additionally carries
+  `"via" => "facebook"`, `"facebook_page_id"` and `"username"`; its
+  `access_token` is the linked Page's token (no expiry, never refreshed).
+
   Legacy tokens (stored before the lifecycle rework) only carry
   `access_token/user_id/token_type/expires_in` — they are treated as connected
   with unknown expiry until the first refresh rewrites them into the new shape.
@@ -79,7 +83,13 @@ defmodule Mehungry.Social.Instagram.Token do
   least 24h old (Instagram rejects refreshing younger tokens). Legacy tokens
   without timestamps are considered refreshable — the API is the arbiter.
   """
-  def refreshable?(token, now \\ DateTime.utc_now()) do
+  def refreshable?(token, now \\ DateTime.utc_now())
+
+  # A Facebook-connected account publishes with a Page token, which does not
+  # expire and is not accepted by Instagram's refresh endpoint.
+  def refreshable?(%{"via" => "facebook"}, _now), do: false
+
+  def refreshable?(token, now) do
     case status(token, now) do
       s when s in [:connected, :expiring] ->
         case parse_datetime(token["last_refreshed_at"] || token["obtained_at"]) do

@@ -32,7 +32,11 @@ defmodule Ueberauth.Strategy.Instagram.OAuth do
       |> Keyword.merge(config)
       |> Keyword.merge(opts)
 
-    OAuth2.Client.new(opts)
+    # Without a JSON serializer OAuth2 leaves the token response as a raw
+    # string and stores the whole body as the "access token".
+    opts
+    |> OAuth2.Client.new()
+    |> OAuth2.Client.put_serializer("application/json", Jason)
   end
 
   @doc """
@@ -45,11 +49,72 @@ defmodule Ueberauth.Strategy.Instagram.OAuth do
     |> OAuth2.Client.authorize_url!(params)
   end
 
-  def get_token!(params \\ [], opts \\ []) do
-    opts
-    |> client
-    |> OAuth2.Client.get_token!(params)
+  @doc """
+  Exchanges the authorization code for a short-lived token.
+
+  Returns `{:ok, %OAuth2.AccessToken{}}` (normalized, see `normalize_token/1`)
+  or `{:error, {type, message}}` — never raises on an Instagram error response.
+  """
+  def get_token(params, opts) do
+    case opts |> client() |> OAuth2.Client.get_token(params) do
+      {:ok, %{token: token}} ->
+        {:ok, normalize_token(token)}
+
+      {:error, %OAuth2.Response{body: body, status_code: status}} ->
+        {:error, error_from_body(body, status)}
+
+      {:error, %OAuth2.Error{reason: reason}} ->
+        {:error, {"transport_error", inspect(reason)}}
+    end
   end
+
+  @doc """
+  Normalizes the token Instagram returned into a flat shape: `access_token` on
+  the struct, everything else (`user_id`, `permissions`, error fields) in
+  `other_params`.
+
+  Instagram's documented response wraps the fields in a `data` list
+  (`{"data": [{"access_token": …, "user_id": …}]}`) while the live endpoint has
+  also been seen answering flat, and a body that reached us undecoded is a JSON
+  string — all three are accepted.
+  """
+  def normalize_token(%OAuth2.AccessToken{} = token) do
+    payload =
+      token
+      |> raw_payload()
+      |> unwrap_data()
+
+    {access_token, other} = Map.pop(payload, "access_token")
+    %OAuth2.AccessToken{token | access_token: access_token, other_params: other}
+  end
+
+  defp raw_payload(%OAuth2.AccessToken{access_token: "{" <> _ = json} = token) do
+    case Jason.decode(json) do
+      {:ok, %{} = decoded} -> decoded
+      _ -> flat_payload(token)
+    end
+  end
+
+  defp raw_payload(token), do: flat_payload(token)
+
+  defp flat_payload(%OAuth2.AccessToken{access_token: nil, other_params: other}), do: other
+
+  defp flat_payload(%OAuth2.AccessToken{access_token: access_token, other_params: other}),
+    do: Map.put(other, "access_token", access_token)
+
+  defp unwrap_data(%{"data" => [%{} = inner | _]}), do: inner
+  defp unwrap_data(payload), do: payload
+
+  defp error_from_body(%{} = body, status) do
+    type = body["error_type"] || get_in(body, ["error", "type"]) || "http_#{status}"
+
+    message =
+      body["error_message"] || get_in(body, ["error", "message"]) || inspect(body)
+
+    {to_string(type), to_string(message)}
+  end
+
+  defp error_from_body(body, status), do: {"http_#{status}", inspect(body)}
 
   # Strategy Callbacks
 

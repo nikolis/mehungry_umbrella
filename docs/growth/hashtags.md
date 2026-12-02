@@ -162,9 +162,13 @@ picks them up on insert:
   crawlable landing page. See [`seo.md`](seo.md).
 
 ### Social captions (separate, brand-level)
-- Instagram captions are **not** built from recipe hashtags. `Social.Instagram.Caption`
-  appends a single fixed brand tag `@hashtag "#m3hungry"` as the caption suffix
-  (`social/instagram/caption.ex` ~9). This is unrelated to the `hashtags`/`recipe_hashtags`
+- Social captions are **not** built from recipe hashtags. Facebook and Instagram
+  share one caption, `Mehungry.Social.RecipeCaption` (`social/recipe_caption.ex`):
+  title + description, the ingredient list, the key nutrients per serving, then a
+  footer with the recipe link and the fixed brand tags `#m3hungry #recipe`.
+  Instagram (`Social.Instagram.Caption`) caps it at 2200 characters — the
+  description is dropped first, then the ingredient list is cut short; nutrition
+  and footer are always kept. This is unrelated to the `hashtags`/`recipe_hashtags`
   data model above.
 
 ## Diet mode — filtering browse/home by `#vegan`/`#vegetarian`

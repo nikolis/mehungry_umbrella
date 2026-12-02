@@ -125,3 +125,13 @@ config :mehungry, :public_api_token, "dev-public-api-token"
 # Stripe Checkout flow can be exercised end-to-end against test-mode Stripe.
 # This is dev-only; prod stays gated off (config/config.exs) until go-live.
 config :mehungry, :consultation_payments_enabled, true
+
+# Instagram is on in dev so the connect flow can be tried against the real
+# Instagram app before the global switch in config.exs is flipped for prod.
+config :mehungry, :social_platforms,
+  facebook: true,
+  instagram: true,
+  pinterest: true
+
+# The post-tracking Created tab is on for everyone in dev.
+config :mehungry, :social_post_tracking, true

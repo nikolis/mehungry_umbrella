@@ -43,6 +43,25 @@ defmodule Mehungry.InstagramTest do
       assert Token.status(token) == :connected
     end
 
+    test "prefers the professional account id from /me over the OAuth id", %{user: user} do
+      stub(
+        fetch_account: fn "stub-long-lived" ->
+          {:ok, %{"user_id" => "1784", "username" => "bot"}}
+        end
+      )
+
+      assert {:ok, updated} = Instagram.connect_account(user, "short", 123)
+      assert updated.instagram_token["user_id"] == "1784"
+      assert updated.instagram_token["app_scoped_user_id"] == "123"
+      assert updated.instagram_token["username"] == "bot"
+    end
+
+    test "refuses a missing short-lived token or an unknown account id", %{user: user} do
+      assert {:error, :missing_access_token} = Instagram.connect_account(user, nil, 123)
+      assert {:error, :missing_instagram_user_id} = Instagram.connect_account(user, "short", nil)
+      assert reload_token(user) == %{}
+    end
+
     test "saves nothing when the exchange fails", %{user: user} do
       stub(
         exchange_long_lived_token: fn _short ->
@@ -51,6 +70,100 @@ defmodule Mehungry.InstagramTest do
       )
 
       assert {:error, {:http_error, 400, _}} = Instagram.connect_account(user, "short", 123)
+      assert reload_token(user) == %{}
+    end
+  end
+
+  describe "connect_from_facebook_pages/1" do
+    test "connects the Instagram account linked to a stored Page", %{user: user} do
+      {:ok, user} =
+        Accounts.update_user_tokens(user, %{
+          "facebook_token" => %{
+            "Plain" => %{"id" => "1", "access_token" => "plain-token"},
+            "Linked" => %{
+              "id" => "2",
+              "access_token" => "page-token",
+              "instagram_business_account" => %{"id" => "1784", "username" => "m3hungry"}
+            }
+          }
+        })
+
+      assert {:ok, updated} = Instagram.connect_from_facebook_pages(user)
+      token = updated.instagram_token
+
+      assert %{
+               "access_token" => "page-token",
+               "user_id" => "1784",
+               "username" => "m3hungry",
+               "via" => "facebook",
+               "facebook_page_id" => "2"
+             } = token
+
+      assert Token.status(token) == :connected
+      refute Token.refreshable?(token, DateTime.add(DateTime.utc_now(), 3, :day))
+    end
+
+    test "publishes a Facebook-connected account through graph.facebook.com", %{user: user} do
+      user = set_token(user, connected_token(%{"via" => "facebook"}))
+      test_pid = self()
+
+      stub(
+        create_media_container: fn _id, _token, _url, _caption, opts ->
+          send(test_pid, {:create_opts, opts})
+          {:error, {:http_error, 400, %{}}}
+        end
+      )
+
+      Instagram.post_recipe(user, recipe())
+
+      assert_received {:create_opts, [api: :facebook]}
+    end
+
+    test "picks the requested account and keeps that choice on reconnect", %{user: user} do
+      page = fn id, ig, name ->
+        %{
+          "id" => id,
+          "name" => name,
+          "access_token" => "token-#{id}",
+          "instagram_business_account" => %{"id" => ig, "username" => name}
+        }
+      end
+
+      {:ok, user} =
+        Accounts.update_user_tokens(user, %{
+          "facebook_token" => %{
+            "Alpha" => page.("1", "111", "Alpha"),
+            "Beta" => page.("2", "222", "Beta")
+          }
+        })
+
+      assert [%{page_id: "1", username: "Alpha"}, %{page_id: "2", instagram_id: "222"}] =
+               Instagram.linked_accounts(user)
+
+      # No choice yet: the first account.
+      assert {:ok, user} = Instagram.connect_from_facebook_pages(user)
+      assert user.instagram_token["user_id"] == "111"
+
+      # Explicit choice.
+      assert {:ok, user} = Instagram.connect_from_facebook_pages(user, "2")
+      assert user.instagram_token["user_id"] == "222"
+      assert user.instagram_token["access_token"] == "token-2"
+
+      # A reconnect (no page given) keeps it.
+      assert {:ok, user} = Instagram.connect_from_facebook_pages(user)
+      assert user.instagram_token["facebook_page_id"] == "2"
+
+      assert {:error, :no_linked_instagram_account} =
+               Instagram.connect_from_facebook_pages(user, "nope")
+    end
+
+    test "leaves the token alone when no Page has a linked account", %{user: user} do
+      {:ok, user} =
+        Accounts.update_user_tokens(user, %{
+          "facebook_token" => %{"Plain" => %{"id" => "1", "access_token" => "t"}}
+        })
+
+      assert {:error, :no_linked_instagram_account} = Instagram.connect_from_facebook_pages(user)
       assert reload_token(user) == %{}
     end
   end
@@ -132,7 +245,8 @@ defmodule Mehungry.InstagramTest do
 
     test "creates and publishes a media container", %{user: user} do
       user = set_token(user, connected_token())
-      assert Instagram.post_recipe(user, recipe()) == {:ok, %{media_id: "stub-media-id"}}
+      assert {:ok, %{media_id: "stub-media-id", account_id: "42"}} =
+               Instagram.post_recipe(user, recipe())
     end
 
     test "propagates container-create errors with the response body", %{user: user} do

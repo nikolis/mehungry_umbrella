@@ -11723,3 +11723,95 @@ msgstr[1] "Αυτό διαγράφει οριστικά και τα %{count} γ�
 #, elixir-autogen, elixir-format
 msgid "Replace the whole week"
 msgstr "Αντικατάσταση ολόκληρης της εβδομάδας"
+
+msgid "Account not connected"
+msgstr "Ο λογαριασμός δεν έχει συνδεθεί"
+
+msgid "All"
+msgstr "Όλες"
+
+msgid "Connect"
+msgstr "Σύνδεση"
+
+msgid "Every recipe has been posted somewhere."
+msgstr "Όλες οι συνταγές έχουν δημοσιευτεί κάπου."
+
+msgid "No activity yet"
+msgstr "Καμία δραστηριότητα ακόμη"
+
+msgid "None of your recipes has been posted yet."
+msgstr "Καμία συνταγή σας δεν έχει δημοσιευτεί ακόμη."
+
+msgid "Not posted"
+msgstr "Δεν έχει δημοσιευτεί"
+
+msgid "Numbers are on their way"
+msgstr "Τα στοιχεία έρχονται"
+
+msgid "Numbers from %{time}"
+msgstr "Στοιχεία από %{time}"
+
+msgid "Post again"
+msgstr "Δημοσίευση ξανά"
+
+msgid "Posted"
+msgstr "Δημοσιευμένες"
+
+msgid "Refresh numbers"
+msgstr "Ανανέωση στοιχείων"
+
+msgid "Refreshing…"
+msgstr "Ανανέωση…"
+
+msgid "The network didn't share numbers for this post"
+msgstr "Το δίκτυο δεν έδωσε στοιχεία για αυτή τη δημοσίευση"
+
+msgid "View post"
+msgstr "Προβολή δημοσίευσης"
+
+msgid "You can only post your own recipes."
+msgstr "Μπορείτε να δημοσιεύετε μόνο τις δικές σας συνταγές."
+
+msgid "You haven't created a recipe yet."
+msgstr "Δεν έχετε δημιουργήσει ακόμη συνταγή."
+
+msgid "clicks"
+msgstr "κλικ"
+
+msgid "comments"
+msgstr "σχόλια"
+
+msgid "impressions"
+msgstr "εμφανίσεις"
+
+msgid "likes"
+msgstr "μου αρέσει"
+
+msgid "likes and reactions"
+msgstr "μου αρέσει και αντιδράσεις"
+
+msgid "people reached"
+msgstr "άτομα είδαν"
+
+msgid "posted"
+msgstr "δημοσιευμένες"
+
+msgid "reached"
+msgstr "άτομα"
+
+msgid "reactions"
+msgstr "αντιδράσεις"
+
+msgid "saves"
+msgstr "αποθηκεύσεις"
+
+msgid "shares"
+msgstr "κοινοποιήσεις"
+
+msgid "views"
+msgstr "προβολές"
+
+msgid "%{count} earlier post"
+msgid_plural "%{count} earlier posts"
+msgstr[0] "%{count} παλαιότερη δημοσίευση"
+msgstr[1] "%{count} παλαιότερες δημοσιεύσεις"

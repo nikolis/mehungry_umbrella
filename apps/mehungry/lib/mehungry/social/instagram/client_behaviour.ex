@@ -14,16 +14,23 @@ defmodule Mehungry.Social.Instagram.ClientBehaviour do
   @callback refresh_long_lived_token(access_token :: String.t()) ::
               {:ok, map()} | {:error, api_error()}
 
+  @doc """
+  The connected professional account: `%{"user_id" => ig_account_id, "username" => …}`.
+  """
+  @callback fetch_account(access_token :: String.t()) :: {:ok, map()} | {:error, api_error()}
+
   @callback create_media_container(
               user_id :: String.t(),
               access_token :: String.t(),
               image_url :: String.t(),
-              caption :: String.t()
+              caption :: String.t(),
+              opts :: keyword()
             ) :: {:ok, container_id :: String.t()} | {:error, api_error()}
 
   @callback publish_media_container(
               user_id :: String.t(),
               access_token :: String.t(),
-              container_id :: String.t()
+              container_id :: String.t(),
+              opts :: keyword()
             ) :: {:ok, media_id :: String.t()} | {:error, api_error()}
 end

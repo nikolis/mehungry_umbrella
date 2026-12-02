@@ -246,6 +246,7 @@
           language as the detail page. The save action is a BOOKMARK (save to my
           recipes / collection-building), distinct from the weekly-plan heart. --%>
     <% recipe = @post.reference %>
+    <% own_recipe? = not is_nil(@user) and recipe.user_id == @user.id %>
     <% {diff_label, diff_dot} = difficulty_label(recipe.difficulty) %>
     <% macros = Mehungry.AI.RecipeInsight.macros(recipe) %>
     <% has_macros = Mehungry.Food.servings_known?(recipe) and macros.calories > 0 %>
@@ -340,7 +341,9 @@
               </svg>
               <span>{gettext("Share")}</span>
             </button>
+            <%!-- Posting to a network is for the recipe's author only. --%>
             <a
+              :if={own_recipe? && Mehungry.Social.platform_enabled?("facebook", @user)}
               href={"/share_social_media/#{recipe.id}/facebook"}
               class="block px-4 py-2 text-sm text-parchment hover:bg-black/20 transition flex items-center gap-2"
             >
@@ -350,7 +353,7 @@
               Facebook
             </a>
             <a
-              :if={Mehungry.Social.platform_enabled?("pinterest")}
+              :if={own_recipe? && Mehungry.Social.platform_enabled?("pinterest", @user)}
               href={"/share_social_media/#{recipe.id}/pinterest"}
               class="block px-4 py-2 text-sm text-parchment hover:bg-black/20 transition flex items-center gap-2"
             >
@@ -360,7 +363,7 @@
               Pinterest
             </a>
             <a
-              :if={Mehungry.Social.platform_enabled?("instagram")}
+              :if={own_recipe? && Mehungry.Social.platform_enabled?("instagram", @user)}
               href={"/share_social_media/#{recipe.id}/instagram"}
               class="block px-4 py-2 text-sm text-parchment hover:bg-black/20 transition flex items-center gap-2"
             >

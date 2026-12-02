@@ -14,6 +14,8 @@ defmodule MehungryWeb.HomeLive.Index do
 
   @impl true
   def mount(_params, session, socket) do
+    socket = assign(socket, :share_return_to, ~p"/home")
+
     user =
       case is_nil(session["user_token"]) do
         true ->
@@ -157,20 +159,37 @@ defmodule MehungryWeb.HomeLive.Index do
     assign(socket, :recipe_landing, false)
   end
 
-  defp apply_action(socket, :share_social_media, %{"id" => id, "social_media" => social_media}) do
+  defp apply_action(
+         socket,
+         :share_social_media,
+         %{"id" => id, "social_media" => social_media} = params
+       ) do
     maybe_track_user(%{}, socket)
+    user = socket.assigns[:user]
+    socket = assign(socket, :share_return_to, share_return_path(params))
 
-    if Mehungry.Social.platform_enabled?(social_media) do
-      recipe = Food.get_recipe!(id, get_user_language(socket))
-      Posts.subscribe_to_recipe(%{recipe_id: recipe.id})
+    cond do
+      not Mehungry.Social.platform_enabled?(social_media, user) ->
+        socket
+        |> put_flash(:error, "Sharing to #{social_media} is currently unavailable.")
+        |> push_patch(to: ~p"/home")
 
-      socket
-      |> assign(:recipe, recipe)
-      |> assign(:social_media, social_media)
-    else
-      socket
-      |> put_flash(:error, "Sharing to #{social_media} is currently unavailable.")
-      |> push_patch(to: ~p"/home")
+      true ->
+        recipe = Food.get_recipe!(id, get_user_language(socket))
+
+        # People post only their own recipes (also enforced where the post is
+        # made: Mehungry.Social.share_recipe/4).
+        if user && recipe.user_id == user.id do
+          Posts.subscribe_to_recipe(%{recipe_id: recipe.id})
+
+          socket
+          |> assign(:recipe, recipe)
+          |> assign(:social_media, social_media)
+        else
+          socket
+          |> put_flash(:error, gettext("You can only post your own recipes."))
+          |> push_patch(to: ~p"/home")
+        end
     end
   end
 
@@ -248,6 +267,19 @@ defmodule MehungryWeb.HomeLive.Index do
      |> assign(:user_profile, user_profile)}
   end
 
+  # Where the share dialog goes when it closes: back to the profile's Created
+  # tab when it was opened from there, else the feed.
+  defp share_return_path(%{"return_to" => "profile"}), do: ~p"/profile?tab=created"
+  defp share_return_path(_params), do: ~p"/home"
+
+  defp leave_share(socket) do
+    case socket.assigns[:share_return_to] do
+      "/home" <> _ = path -> push_patch(socket, to: path)
+      nil -> push_patch(socket, to: ~p"/home")
+      path -> push_navigate(socket, to: path)
+    end
+  end
+
   @impl true
   def handle_info(
         {MehungryWeb.SocialMediaPostComponent, %{post_result: results} = _parameters},
@@ -281,7 +313,7 @@ defmodule MehungryWeb.HomeLive.Index do
 
   @impl true
   def handle_info({MehungryWeb.SocialMediaPostComponent, :close}, socket) do
-    {:noreply, push_patch(socket, to: ~p"/home")}
+    {:noreply, leave_share(socket)}
   end
 
   @impl true

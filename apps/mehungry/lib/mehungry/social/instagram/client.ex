@@ -1,6 +1,9 @@
 defmodule Mehungry.Social.Instagram.Client do
   @moduledoc """
-  HTTP client for the Instagram Graph API (Instagram Business Login tokens).
+  HTTP client for the Instagram Graph API. Publishing takes `api: :facebook`
+  for an account connected through Facebook Login (Page token, served by
+  `graph.facebook.com`); the default is `graph.instagram.com` (Instagram Login
+  tokens).
   All calls return `{:ok, decoded_body}` (or the extracted id for media calls)
   or `{:error, {:http_error, status, body} | {:transport_error, reason}}`.
   """
@@ -10,6 +13,7 @@ defmodule Mehungry.Social.Instagram.Client do
   require Logger
 
   @api_base "https://graph.instagram.com"
+  @facebook_api_base "https://graph.facebook.com"
   @api_version "v21.0"
 
   @impl true
@@ -30,21 +34,34 @@ defmodule Mehungry.Social.Instagram.Client do
   end
 
   @impl true
-  def create_media_container(user_id, access_token, image_url, caption) do
+  def fetch_account(access_token) do
+    get("/#{@api_version}/me", "fetch_account", %{
+      fields: "user_id,username",
+      access_token: access_token
+    })
+  end
+
+  @impl true
+  def create_media_container(user_id, access_token, image_url, caption, opts \\ []) do
+    # No `media_type`: a single image is the default, and "IMAGE" is not one of
+    # the documented values.
     with {:ok, body} <-
-           post("/#{@api_version}/#{user_id}/media", "create_media_container", access_token, %{
-             image_url: image_url,
-             caption: caption,
-             media_type: "IMAGE"
-           }) do
+           post(
+             base(opts),
+             "/#{@api_version}/#{user_id}/media",
+             "create_media_container",
+             access_token,
+             %{image_url: image_url, caption: caption}
+           ) do
       {:ok, body["id"]}
     end
   end
 
   @impl true
-  def publish_media_container(user_id, access_token, container_id) do
+  def publish_media_container(user_id, access_token, container_id, opts \\ []) do
     with {:ok, body} <-
            post(
+             base(opts),
              "/#{@api_version}/#{user_id}/media_publish",
              "publish_media_container",
              access_token,
@@ -60,13 +77,20 @@ defmodule Mehungry.Social.Instagram.Client do
     |> handle_response(op)
   end
 
-  defp post(path, op, access_token, params) do
+  defp base(opts) do
+    case opts[:api] do
+      :facebook -> @facebook_api_base
+      _ -> @api_base
+    end
+  end
+
+  defp post(base, path, op, access_token, params) do
     headers = [
       Authorization: "Bearer #{access_token}",
       Accept: "application/json; charset=utf-8"
     ]
 
-    (@api_base <> path)
+    (base <> path)
     |> HTTPoison.post("", headers, params: params)
     |> handle_response(op)
   end

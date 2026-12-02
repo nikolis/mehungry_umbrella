@@ -62,11 +62,14 @@ defmodule MehungryWeb.SocialOAuthControllerTest do
 
       conn = get(conn, "/auth/bot/target/#{bot.id}/instagram")
 
-      assert redirected_to(conn) == "/auth/instagram"
+      # Instagram connects through Facebook Login (no login of its own).
+      assert "/auth/facebook?scope=" <> scope = redirected_to(conn)
+      assert scope =~ "pages_manage_posts"
 
       assert get_session(conn, "oauth_intent") == %{
                "action" => "connect",
-               "target" => to_string(bot.id)
+               "target" => to_string(bot.id),
+               "provider" => "instagram"
              }
     end
   end

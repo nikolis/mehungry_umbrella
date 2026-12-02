@@ -149,6 +149,35 @@ Scoped to the **active config's bot user** for the current month.
 - Connection-status cards for Instagram / Facebook / Pinterest with Connect /
   Reconnect links to `/auth/bot/target/:bot_user_id/:provider`
   (`SocialOAuthController.set_target/2`, admin-gated). IG status via `Social.Instagram.token_status/1`.
+- **Instagram connects through the Facebook connection** (the Meta app's
+  "Instagram Graph API" product), not through a login of its own: Meta no longer
+  offers "Instagram Login" on new apps (replaced by "Unified login", 2026-10) and
+  the existing app never had it. The Instagram Connect link
+  (`/auth/bot/target/:id/instagram`, `/auth/connect/instagram`) therefore starts
+  the **Facebook** connect, which — while the Instagram platform is enabled —
+  also requests `pages_show_list,instagram_basic,instagram_content_publish,instagram_manage_insights,business_management`
+  (`business_management` so Pages owned by a business portfolio are listed;
+  `instagram_manage_insights` for per-post statistics — `docs/growth/social_publishing.md`).
+  `Social.Facebook.get_user_pages/3` asks each Page for its
+  `instagram_business_account`, and `Social.Instagram.connect_from_facebook_pages/1`
+  stores a linked account (`Social.Instagram.linked_accounts/1`) as `instagram_token` with `"via" => "facebook"`
+  — the first one, or the one already in use on a reconnect; when several Pages
+  have an account, `MehungryWeb.InstagramAccountPicker` (this page, the profile
+  Connections row and the share panel) lets the user choose via
+  `connect_from_facebook_pages/2` —
+  (the Page's token, no expiry, skipped by `InstagramTokenRefreshWorker`).
+  Publishing for such a token goes to `graph.facebook.com` (`api: :facebook`).
+  Requirements: the Instagram account is a professional (Business/Creator) one
+  **linked to the Facebook Page**, and the connecting Facebook user has a role
+  on the Meta app (Standard Access) until App Review grants Advanced Access.
+  No Instagram-specific credentials are needed (`INSTAGRAM_CLIENT_ID/SECRET`
+  are unused on this path). The older `Ueberauth.Strategy.Instagram`
+  ("Instagram Login", `graph.instagram.com`) is kept but nothing links to it.
+  Rollout: `config :mehungry, :social_platforms, instagram: :owner_only` —
+  Instagram is on for the owner account (`:admin_email`) alone
+  (`Mehungry.Social.platform_enabled?/2`: profile row, share menu, connect
+  scopes), and the **bot publisher skips it** (`platform_enabled?/1`). Flip to
+  `true` once Meta's App Review approves the permissions; it is `true` in dev.
 - `fetch_boards/1` distinguishes an auth failure (`:fetch_failed` → surface
   "reconnect") from a genuinely empty board list (→ "create your first board").
 - Per-language **Facebook page** and **Pinterest board** selectors persist to

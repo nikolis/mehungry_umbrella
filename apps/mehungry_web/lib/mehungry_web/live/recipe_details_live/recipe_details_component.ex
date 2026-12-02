@@ -5,9 +5,8 @@ defmodule MehungryWeb.RecipeDetailsComponent do
   import MehungryWeb.RecipeComponents
 
   alias Mehungry.Posts.Comment
-  alias Mehungry.{Posts, Users, Food, Accounts, Subscriptions}
+  alias Mehungry.{Posts, Users, Food, Subscriptions}
   alias Mehungry.AI.RecipeInsight
-  alias Mehungry.Social.Facebook
   alias MehungryWeb.InsightGraphicGenerator
   alias Phoenix.LiveView.AsyncResult
 
@@ -84,33 +83,6 @@ defmodule MehungryWeb.RecipeDetailsComponent do
      socket
      |> assign(:graphic_running, false)
      |> assign(:graphic_error, "Graphic generation failed. Please try again.")}
-  end
-
-  @impl true
-  def handle_event("post-on-facebook", %{"recipe_id" => recipe_id, "user_id" => user_id}, socket) do
-    recipe = recipe_id |> Food.get_recipe!() |> Food.recipe_with_share_image()
-    user = Accounts.get_user!(user_id)
-
-    Facebook.post_recipe_container(user, recipe, %{})
-
-    socket =
-      socket
-      |> assign(:reply, nil)
-
-    {:noreply, socket}
-  end
-
-  @impl true
-  def handle_event("post-on-instagram", %{"recipe_id" => recipe_id, "user_id" => user_id}, socket) do
-    recipe = recipe_id |> Food.get_recipe!() |> Food.recipe_with_share_image()
-    user = Accounts.get_user!(user_id)
-    Mehungry.Social.Instagram.post_recipe(user, recipe)
-
-    socket =
-      socket
-      |> assign(:reply, nil)
-
-    {:noreply, socket}
   end
 
   @impl true

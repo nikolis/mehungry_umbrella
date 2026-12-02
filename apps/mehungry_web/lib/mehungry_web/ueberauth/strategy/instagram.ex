@@ -56,15 +56,32 @@ defmodule Ueberauth.Strategy.Instagram do
   """
   def handle_callback!(%Plug.Conn{params: %{"code" => code}} = conn) do
     opts = [redirect_uri: callback_url(conn)]
-    token = Ueberauth.Strategy.Instagram.OAuth.get_token!([code: code], opts).token
 
-    if token.access_token == nil do
-      err = token.other_params["error"]
-      desc = token.other_params["error_description"]
-      set_errors!(conn, [error(err, desc)])
-    else
-      fetch_user(conn, token)
+    case Ueberauth.Strategy.Instagram.OAuth.get_token([code: code], opts) do
+      {:ok, %{access_token: nil} = token} ->
+        err = token.other_params["error_type"] || token.other_params["error"] || "no_token"
+
+        desc =
+          token.other_params["error_message"] || token.other_params["error_description"] ||
+            "Instagram returned no access token"
+
+        log_failure(err, desc)
+        set_errors!(conn, [error(err, desc)])
+
+      {:ok, token} ->
+        fetch_user(conn, token)
+
+      {:error, {err, desc}} ->
+        log_failure(err, desc)
+        set_errors!(conn, [error(err, desc)])
     end
+  end
+
+  # Instagram reports a denied/failed authorization on the redirect itself.
+  def handle_callback!(%Plug.Conn{params: %{"error" => err} = params} = conn) do
+    desc = params["error_description"] || params["error_reason"] || err
+    log_failure(err, desc)
+    set_errors!(conn, [error(err, desc)])
   end
 
   @doc false
@@ -136,6 +153,11 @@ defmodule Ueberauth.Strategy.Instagram do
         user: conn.private.instagram_user
       }
     }
+  end
+
+  defp log_failure(err, desc) do
+    require Logger
+    Logger.warning("[Instagram OAuth] callback failed: #{err} — #{desc}")
   end
 
   defp fetch_user(conn, token) do

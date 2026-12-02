@@ -41,17 +41,47 @@ defmodule Mehungry.Social.Instagram.CaptionTest do
   end
 
   describe "build/1" do
-    test "includes all sections and the hashtag" do
-      caption = Caption.build(recipe())
+    test "matches the Facebook post: ingredients and nutrition per serving" do
+      caption =
+        recipe(%{
+          id: 42,
+          servings: 2,
+          nutrients: %{
+            "kcal" => %{"name" => "Energy", "amount" => 500, "measurement_unit" => "kcal"},
+            "protein" => %{"name" => "Protein", "amount" => 5, "measurement_unit" => "g"},
+            "zinc" => %{"name" => "Zinc", "amount" => 1, "measurement_unit" => "mg"}
+          }
+        })
+        |> Caption.build()
 
-      assert caption =~ "Greek Salad"
-      assert caption =~ "Ingredients"
-      assert caption =~ "2 pieces tomato"
-      assert caption =~ "0.5 cup olive oil"
-      assert caption =~ "Instructions"
-      assert caption =~ "Nutrients"
-      assert caption =~ "Protein 5 g"
-      assert String.ends_with?(caption, "#m3hungry")
+      assert caption ==
+               Mehungry.Social.RecipeCaption.build(
+                 recipe(%{
+                   id: 42,
+                   servings: 2,
+                   nutrients: %{
+                     "kcal" => %{
+                       "name" => "Energy",
+                       "amount" => 500,
+                       "measurement_unit" => "kcal"
+                     },
+                     "protein" => %{"name" => "Protein", "amount" => 5, "measurement_unit" => "g"},
+                     "zinc" => %{"name" => "Zinc", "amount" => 1, "measurement_unit" => "mg"}
+                   }
+                 })
+               )
+
+      assert caption =~ "Greek Salad\nA fresh summer salad"
+      assert caption =~ "Ingredients  (2 servings)"
+      assert caption =~ "• 2 pieces  tomato"
+      assert caption =~ "• 0.5 cup  olive oil"
+      assert caption =~ "Nutrition per serving"
+      # Totals are divided by servings; energy leads; minor nutrients are left out.
+      assert caption =~ "• Energy: 250 kcal\n  • Protein: 2.5 g"
+      refute caption =~ "Zinc"
+      refute caption =~ "Chop everything"
+      assert caption =~ "https://www.m3hungry.com/browse/42"
+      assert String.ends_with?(caption, "#m3hungry #recipe")
     end
 
     test "integer nutrient amounts do not crash (legacy Float.to_string bug)" do
@@ -63,25 +93,36 @@ defmodule Mehungry.Social.Instagram.CaptionTest do
         })
         |> Caption.build()
 
-      assert caption =~ "Energy 250 kcal"
+      assert caption =~ "Energy: 250 kcal"
     end
 
-    test "drops trailing sections to stay within the limit" do
-      long_steps =
-        for i <- 1..40, do: %{title: "Step #{i}", description: String.duplicate("cook ", 20)}
-
-      caption = Caption.build(recipe(%{steps: long_steps}))
-
-      assert String.length(caption) <= @max_length
-      assert String.ends_with?(caption, "#m3hungry")
-      refute caption =~ "Nutrients"
-    end
-
-    test "hard-truncates when even header + ingredients exceed the limit" do
+    test "drops the description first to stay within the limit, keeping nutrition" do
       caption = Caption.build(recipe(%{description: String.duplicate("very tasty ", 300)}))
 
       assert String.length(caption) <= @max_length
-      assert String.ends_with?(caption, "#m3hungry")
+      refute caption =~ "very tasty"
+      assert caption =~ "• 2 pieces  tomato"
+      assert caption =~ "Protein: 5.0 g"
+      assert String.ends_with?(caption, "#m3hungry #recipe")
+    end
+
+    test "cuts the ingredient list short when it alone exceeds the limit" do
+      many =
+        for i <- 1..200 do
+          %{
+            quantity: 1,
+            measurement_unit: %{name: "cup"},
+            ingredient: %{name: "ingredient number #{i}"}
+          }
+        end
+
+      caption = Caption.build(recipe(%{recipe_ingredients: many}))
+
+      assert String.length(caption) <= @max_length
+      assert caption =~ "ingredient number 1\n"
+      assert caption =~ "…"
+      assert caption =~ "Protein: 5.0 g"
+      assert String.ends_with?(caption, "#m3hungry #recipe")
     end
 
     test "tolerates missing optional fields" do
@@ -94,7 +135,7 @@ defmodule Mehungry.Social.Instagram.CaptionTest do
           nutrients: nil
         })
 
-      assert caption == "Bare\n\n#m3hungry"
+      assert caption == "🍽️  Bare\n\n#m3hungry #recipe"
     end
   end
 end

@@ -6,7 +6,6 @@ defmodule MehungryWeb.SocialMediaPostComponent do
 
   alias Mehungry.Accounts
   alias Mehungry.Food
-  alias Mehungry.Social.Facebook
   alias Mehungry.Social.Pinterest
   alias MehungryWeb.PinterestComponents
   alias MehungryWeb.SvgComponents
@@ -91,34 +90,11 @@ defmodule MehungryWeb.SocialMediaPostComponent do
 
   @impl true
   def handle_event("post", params, socket) do
-    parent = self()
+    names = String.split(get_in(params, ["facebook_post", "pages"]) || "", ",", trim: true)
+    stored = socket.assigns.user.facebook_token || %{}
+    pages = for name <- names, %{} = page <- [Map.get(stored, name)], do: page
 
-    Task.start(fn ->
-      pages_str = get_in(params, ["facebook_post", "pages"]) || ""
-      pages = String.split(pages_str, ",", trim: true)
-      pages = Enum.map(pages, fn x -> Map.get(socket.assigns.user.facebook_token, x, nil) end)
-
-      recipe = Food.recipe_with_share_image(socket.assigns.recipe)
-      user = Accounts.get_user!(socket.assigns.user.id)
-
-      pages =
-        Enum.map(pages, fn x ->
-          case Facebook.post_recipe_container(user, recipe, x) do
-            {:ok, _response} ->
-              {x["name"], 200, nil}
-
-            {:error, {:http_error, status, body}} ->
-              {x["name"], status, body}
-
-            {:error, reason} ->
-              {x["name"], 0, Jason.encode!(%{"error" => %{"message" => inspect(reason)}})}
-          end
-        end)
-
-      notify_parent(parent, %{post_result: pages})
-    end)
-
-    {:noreply, assign(socket, :state, :posting)}
+    {:noreply, share(socket, "facebook", pages: pages)}
   end
 
   @impl true
@@ -160,58 +136,70 @@ defmodule MehungryWeb.SocialMediaPostComponent do
 
   @impl true
   def handle_event("post_pinterest", _params, socket) do
-    board_id = socket.assigns.pinterest_board_id
+    case socket.assigns.pinterest_board_id do
+      nil ->
+        {:noreply, socket}
 
-    if is_nil(board_id) do
-      {:noreply, socket}
-    else
-      parent = self()
+      board_id ->
+        board = Enum.find(socket.assigns.pinterest_boards || [], &(&1["id"] == board_id))
 
-      Task.start(fn ->
-        user = Accounts.get_user!(socket.assigns.user.id)
-        recipe = Food.recipe_with_share_image(socket.assigns.recipe)
+        {:noreply,
+         share(socket, "pinterest", board_id: board_id, board_name: board && board["name"])}
+    end
+  end
 
-        result =
-          case Pinterest.create_pin(user, recipe, board_id) do
-            {:ok, _pin} ->
-              [{"Pinterest", 200, nil}]
+  @impl true
+  def handle_event("select_instagram_account", %{"page_id" => page_id}, socket) do
+    user = Accounts.get_user!(socket.assigns.user.id)
 
-            {:error, reason} ->
-              [{"Pinterest", 0, Jason.encode!(%{"error" => %{"message" => reason}})}]
-          end
-
-        notify_parent(parent, %{post_result: result})
-      end)
-
-      {:noreply, assign(socket, :state, :posting)}
+    case Mehungry.Social.Instagram.connect_from_facebook_pages(user, page_id) do
+      {:ok, updated_user} -> {:noreply, assign(socket, :user, updated_user)}
+      {:error, _reason} -> {:noreply, socket}
     end
   end
 
   @impl true
   def handle_event("post_instagram", _params, socket) do
+    {:noreply, share(socket, "instagram")}
+  end
+
+  # Posts in the background through the one sharing entry point
+  # (`Mehungry.Social.share_recipe/4` — own recipes only, every post recorded)
+  # and hands the per-target outcome to the parent LiveView.
+  defp share(socket, platform, opts \\ []) do
     parent = self()
+    user_id = socket.assigns.user.id
+    recipe = socket.assigns.recipe
 
     Task.start(fn ->
-      recipe = Food.recipe_with_share_image(socket.assigns.recipe)
-      user = Accounts.get_user!(socket.assigns.user.id)
+      user = Accounts.get_user!(user_id)
+      recipe = Food.recipe_with_share_image(recipe)
 
-      result =
-        case Mehungry.Social.Instagram.post_recipe(user, recipe) do
-          {:ok, %{media_id: _}} ->
-            [{"Instagram", 200, nil}]
+      results =
+        case Mehungry.Social.share_recipe(user, recipe, platform, opts) do
+          {:error, :not_owner} ->
+            [{recipe.title, 0, "You can only post your own recipes."}]
 
-          {:error, {:http_error, status, body}} ->
-            [{"Instagram", status, Jason.encode!(%{"error" => %{"message" => inspect(body)}})}]
+          {:error, :platform_disabled} ->
+            [{platform, 0, "Posting to this network is currently unavailable."}]
 
-          {:error, reason} ->
-            [{"Instagram", 0, Jason.encode!(%{"error" => %{"message" => inspect(reason)}})}]
+          outcomes ->
+            Enum.map(outcomes, &post_outcome/1)
         end
 
-      notify_parent(parent, %{post_result: result})
+      notify_parent(parent, %{post_result: results})
     end)
 
-    {:noreply, assign(socket, :state, :posting)}
+    assign(socket, :state, :posting)
   end
+
+  defp post_outcome({name, {:ok, _post}}), do: {name, 200, nil}
+
+  defp post_outcome({name, {:error, {:http_error, status, body}}}) when is_binary(body),
+    do: {name, status, body}
+
+  defp post_outcome({name, {:error, reason}}) when is_binary(reason), do: {name, 0, reason}
+  defp post_outcome({name, {:error, reason}}), do: {name, 0, inspect(reason)}
 
   @impl true
   def render(assigns) do
@@ -402,21 +390,38 @@ defmodule MehungryWeb.SocialMediaPostComponent do
                   <p class="text-sm text-parchment-dim">Post this recipe to your Instagram account</p>
                 </div>
               </div>
-              <%= if @user == nil or is_nil(@user.instagram_token) or map_size(@user.instagram_token) == 0 do %>
+              <%= if @user == nil or not Mehungry.Social.Instagram.Token.connected?(@user.instagram_token) do %>
                 <div class="flex items-center gap-3 p-4 rounded-lg border border-ink-panel2 bg-black/20">
                   <.icon name="hero-exclamation-circle" class="h-5 w-5 text-parchment-dim flex-shrink-0" />
                   <p class="text-sm text-parchment-dim">
-                    No Instagram account connected.
+                    No Instagram account connected. It connects through Facebook and needs a
+                    Business or Creator account linked to one of your Facebook Pages.
                     <.link
                       navigate={~p"/profile?#{[tab: "connected_accounts"]}"}
                       class="text-paprika-soft hover:text-paprika underline"
-                    >Connect it in your profile settings.</.link>
+                    >See your connections.</.link>
                   </p>
                 </div>
+                <div :if={@user} class="flex justify-end">
+                  <a
+                    href="/auth/connect/instagram"
+                    class="flex items-center gap-2 bg-paprika hover:bg-paprika-soft text-ink px-5 py-2 rounded-lg font-bold transition-colors"
+                  >
+                    Connect Instagram
+                  </a>
+                </div>
               <% else %>
+                <MehungryWeb.InstagramAccountPicker.picker
+                  id="share-instagram-account-picker"
+                  accounts={Mehungry.Social.Instagram.linked_accounts(@user)}
+                  selected={@user.instagram_token["facebook_page_id"]}
+                  target={@myself}
+                />
                 <div class="p-4 rounded-lg border border-ink-panel2 bg-black/20 text-sm text-parchment-dim">
                   This will post <span class="font-semibold text-parchment">{@recipe.title}</span>
-                  as an image with the recipe caption to your connected Instagram account.
+                  as an image with the recipe caption to {if @user.instagram_token["username"],
+                    do: "@#{@user.instagram_token["username"]}",
+                    else: "your connected Instagram account"}.
                 </div>
                 <div class="flex justify-end">
                   <button

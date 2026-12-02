@@ -17,6 +17,7 @@ defmodule MehungryWeb.ProfileLive.Index do
   alias Mehungry.History
   alias Mehungry.Progress
   alias Mehungry.Progress.Period
+  alias Mehungry.Social.RecipePosts
   alias MehungryWeb.MeasurementChart
   alias MehungryWeb.ProgressOverlayChart
   # The chart SVG is index-to-baseline; specs/axis/legend/toggles stay on
@@ -42,6 +43,12 @@ defmodule MehungryWeb.ProfileLive.Index do
     {:ok,
      assign(socket, :content_state, :created)
      |> assign(:recipe, nil)
+     # Post tracking (owner-only for now): the Created tab as a ledger of where
+     # each recipe was posted. Off → everyone keeps the plain card grid.
+     |> assign(:tracking_enabled, false)
+     |> assign(:recipe_posts, %{})
+     |> assign(:post_totals, RecipePosts.totals([]))
+     |> assign(:created_filter, "all")
      |> assign(:user_recipes, [])
      |> assign(:user_ingredients, [])
      |> assign(:user_meal_plans, [])
@@ -346,7 +353,37 @@ defmodule MehungryWeb.ProfileLive.Index do
     |> assign(:created_count, Food.count_user_created_recipes(current_user.id) || 0)
     |> assign(:saved_count, Accounts.count_user_saved_recipes(current_user.id) || 0)
     |> assign(:meal_plans_count, PublishedPlans.count_plans_for_user(current_user.id))
+    |> maybe_load_post_tracking(content_state)
     |> maybe_load_progress(content_state)
+  end
+
+  # ── Post tracking (owner's Created tab) ──────────────────────────────────────
+
+  defp maybe_load_post_tracking(socket, :created) do
+    user = socket.assigns.current_user
+
+    if Mehungry.Social.post_tracking_enabled?(user) do
+      if connected?(socket) do
+        RecipePosts.subscribe(user.id)
+        # Stale numbers are re-read in the background; the tab updates on the
+        # `:social_posts_updated` broadcast.
+        Mehungry.ObanWorkers.SocialPostStatsWorker.enqueue(user.id)
+      end
+
+      socket |> assign(:tracking_enabled, true) |> load_recipe_posts()
+    else
+      assign(socket, :tracking_enabled, false)
+    end
+  end
+
+  defp maybe_load_post_tracking(socket, _content_state), do: socket
+
+  defp load_recipe_posts(socket) do
+    posts = RecipePosts.list_for_user(socket.assigns.current_user.id)
+
+    socket
+    |> assign(:recipe_posts, Enum.group_by(posts, & &1.recipe_id))
+    |> assign(:post_totals, RecipePosts.totals(posts))
   end
 
   # ── Progress journal (owner-only tab) ────────────────────────────────────────
@@ -401,7 +438,10 @@ defmodule MehungryWeb.ProfileLive.Index do
     |> assign(:progress_cards, MeasurementChart.cards(history))
     |> assign(:series_specs, specs)
     |> assign(:selected_series, selected)
-    |> assign(:overlay_chart_svg, ProgressOverlayChartIndexed.overlay_svg(specs, selected, bounds))
+    |> assign(
+      :overlay_chart_svg,
+      ProgressOverlayChartIndexed.overlay_svg(specs, selected, bounds)
+    )
     |> assign(:overlay_legend, ProgressOverlayChart.legend_entries(specs, selected))
   end
 
@@ -439,6 +479,11 @@ defmodule MehungryWeb.ProfileLive.Index do
 
   defp load_saved_recipes(user) do
     Users.list_user_saved_recipes(user)
+  end
+
+  @impl true
+  def handle_info({:social_posts_updated, _user_id}, socket) do
+    {:noreply, load_recipe_posts(socket)}
   end
 
   @impl true
@@ -765,6 +810,21 @@ defmodule MehungryWeb.ProfileLive.Index do
     end
   end
 
+  def handle_event("set_created_filter", %{"filter" => filter}, socket)
+      when filter in ["all", "posted", "unposted"] do
+    {:noreply, assign(socket, :created_filter, filter)}
+  end
+
+  def handle_event("refresh_post_stats", _params, socket) do
+    user = socket.assigns.current_user
+
+    if user && Mehungry.Social.post_tracking_enabled?(user) do
+      Mehungry.ObanWorkers.SocialPostStatsWorker.enqueue(user.id, force: true)
+    end
+
+    {:noreply, socket}
+  end
+
   def handle_event("edit-recipe", %{"id" => id}, socket) do
     {:noreply,
      socket
@@ -837,10 +897,10 @@ defmodule MehungryWeb.ProfileLive.Index do
     end
   end
 
-  def handle_event("disconnect_social", %{"provider" => provider}, socket) do
+  def handle_event("disconnect_social", %{"provider" => provider}, socket)
+      when provider in ["facebook", "instagram", "pinterest"] do
     user = socket.assigns.current_user
-    token_key = "#{provider}_token"
-    Accounts.update_user_tokens(user, %{token_key => %{}})
+    Accounts.update_user_tokens(user, disconnected_tokens(user, provider))
     updated_user = Accounts.get_user!(user.id)
 
     {:noreply,
@@ -848,6 +908,28 @@ defmodule MehungryWeb.ProfileLive.Index do
      |> assign(:current_user, updated_user)
      |> put_flash(:info, "#{String.capitalize(provider)} account disconnected.")}
   end
+
+  def handle_event("select_instagram_account", %{"page_id" => page_id}, socket) do
+    user = socket.assigns.current_user
+
+    case Mehungry.Social.Instagram.connect_from_facebook_pages(user, page_id) do
+      {:ok, updated_user} ->
+        {:noreply,
+         socket
+         |> assign(:current_user, updated_user)
+         |> put_flash(:info, "Instagram account changed.")}
+
+      {:error, _reason} ->
+        {:noreply, put_flash(socket, :error, "That Instagram account is no longer available.")}
+    end
+  end
+
+  # An Instagram account connected through Facebook publishes with the Page's
+  # token, so it goes when Facebook is disconnected.
+  defp disconnected_tokens(%{instagram_token: %{"via" => "facebook"}}, "facebook"),
+    do: %{"facebook_token" => %{}, "instagram_token" => %{}}
+
+  defp disconnected_tokens(_user, provider), do: %{"#{provider}_token" => %{}}
 
   # Reload the journal after a mutation, keeping the currently viewed period
   # (or pointing at `period` when given — e.g. right after share/reset).
@@ -862,6 +944,23 @@ defmodule MehungryWeb.ProfileLive.Index do
     |> assign(:progress_periods, Progress.list_periods(user.id))
     |> assign(:active_period, Progress.active_period(user.id))
     |> assign_progress_view(viewing)
+  end
+
+  # Owner with post tracking on: the ledger (where each recipe was posted + how
+  # it's doing). Everyone else, and every visitor, gets the card grid below.
+  def get_profile_content(
+        %{content_state: :created, tracking_enabled: true, live_action: :index} = assigns
+      ) do
+    ~H"""
+    <MehungryWeb.ProfileLive.CreatedStudio.studio
+      recipes={@user_created_recipes}
+      posts={@recipe_posts}
+      totals={@post_totals}
+      filter={@created_filter}
+      current_user={@current_user}
+      allow_image_regen={@current_user.email == "nikolisgal@gmail.com"}
+    />
+    """
   end
 
   def get_profile_content(%{content_state: :created} = assigns) do
@@ -1394,7 +1493,10 @@ defmodule MehungryWeb.ProfileLive.Index do
                   aria-valuemin="0"
                   aria-valuemax="100"
                 >
-                  <div class="h-full bg-paprika transition-all duration-200" style={"width: #{entry.progress}%"}>
+                  <div
+                    class="h-full bg-paprika transition-all duration-200"
+                    style={"width: #{entry.progress}%"}
+                  >
                   </div>
                 </div>
                 <button
@@ -1429,8 +1531,7 @@ defmodule MehungryWeb.ProfileLive.Index do
               :if={photos_uploading?(@uploads.progress_photo)}
               class="w-3.5 h-3.5 rounded-full border-2 border-ink/30 border-t-ink animate-spin motion-reduce:animate-none"
               aria-hidden="true"
-            >
-            </span>
+            ></span>
             {if photos_uploading?(@uploads.progress_photo),
               do: gettext("Uploading photos…"),
               else: gettext("Log entry")}
@@ -1640,8 +1741,23 @@ defmodule MehungryWeb.ProfileLive.Index do
       not is_nil(assigns.current_user) and
         map_size(Map.get(assigns.current_user, :pinterest_token, %{})) > 0
 
+    instagram_token =
+      (assigns.current_user && Map.get(assigns.current_user, :instagram_token)) || %{}
+
     assigns =
       assigns
+      |> assign(
+        :instagram_enabled,
+        Mehungry.Social.platform_enabled?("instagram", assigns.current_user)
+      )
+      |> assign(:instagram_status, Mehungry.Social.Instagram.token_status(instagram_token))
+      |> assign(:instagram_username, instagram_token["username"])
+      |> assign(:instagram_page_id, instagram_token["facebook_page_id"])
+      |> assign(
+        :instagram_accounts,
+        (assigns.current_user && Mehungry.Social.Instagram.linked_accounts(assigns.current_user)) ||
+          []
+      )
       |> assign(:facebook_connected, facebook_connected)
       |> assign(:facebook_is_primary_login, facebook_is_primary_login)
       |> assign(:pinterest_connected, pinterest_connected)
@@ -1771,6 +1887,81 @@ defmodule MehungryWeb.ProfileLive.Index do
           >
             Connect
           </a>
+        <% end %>
+      </div>
+
+      <%!-- Instagram connects through Facebook: the professional account linked
+            to one of the user's Facebook Pages. --%>
+      <div
+        :if={@instagram_enabled}
+        id="instagram-connection"
+        class="bg-ink-panel border border-ink-panel2 rounded-xl p-5 flex items-center justify-between gap-4"
+      >
+        <div class="flex items-center gap-4">
+          <div class="w-12 h-12 rounded-xl bg-gradient-to-tr from-amber-400 via-pink-600 to-purple-600 flex items-center justify-center flex-shrink-0">
+            <img src="/images/instagram-svgrepo-com.svg" class="w-6 h-6 brightness-0 invert" alt="" />
+          </div>
+          <div>
+            <p class="text-parchment font-semibold">Instagram</p>
+            <p class="text-parchment-dim text-sm">
+              <%= case @instagram_status do %>
+                <% status when status in [:connected, :expiring] -> %>
+                  Connected{if @instagram_username, do: " as @#{@instagram_username}"} through Facebook — you can post recipes to your Instagram account
+                <% status when status in [:stale, :error] -> %>
+                  The connection has expired — reconnect to keep posting
+                <% _ -> %>
+                  <%= if @facebook_connected do %>
+                    Uses your Facebook connection. Needs a Business or Creator Instagram account linked to one of your Facebook Pages
+                  <% else %>
+                    Instagram works through Facebook. Connect Facebook above first — a Business or Creator Instagram account linked to one of your Facebook Pages is picked up with it
+                  <% end %>
+              <% end %>
+            </p>
+            <MehungryWeb.InstagramAccountPicker.picker
+              :if={@instagram_status in [:connected, :expiring]}
+              id="instagram-account-picker"
+              accounts={@instagram_accounts}
+              selected={@instagram_page_id}
+            />
+          </div>
+        </div>
+        <%= if @instagram_status in [:connected, :expiring] do %>
+          <div class="flex flex-col items-end gap-1.5 flex-shrink-0">
+            <span class="flex items-center gap-1.5 text-green-400 text-sm font-medium">
+              <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                <path
+                  fill-rule="evenodd"
+                  d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"
+                  clip-rule="evenodd"
+                />
+              </svg>
+              Connected
+            </span>
+            <button
+              phx-click="disconnect_social"
+              phx-value-provider="instagram"
+              data-confirm="Disconnect your Instagram account?"
+              class="px-3 py-1.5 rounded-lg bg-ink-panel2 hover:bg-ink-panel text-parchment-dim text-xs font-medium transition"
+            >
+              Disconnect
+            </button>
+          </div>
+        <% else %>
+          <%= if @facebook_connected or @instagram_status in [:stale, :error] do %>
+            <a
+              href="/auth/connect/instagram"
+              class="flex-shrink-0 px-4 py-2 rounded-lg bg-pink-600 hover:bg-pink-500 text-white text-sm font-medium transition"
+            >
+              {if @instagram_status in [:stale, :error], do: "Reconnect", else: "Connect"}
+            </a>
+          <% else %>
+            <span
+              id="instagram-needs-facebook"
+              class="flex-shrink-0 px-3 py-1.5 rounded-lg border border-ink-panel2 text-parchment-dim text-xs font-medium"
+            >
+              Connect Facebook first
+            </span>
+          <% end %>
         <% end %>
       </div>
     </div>

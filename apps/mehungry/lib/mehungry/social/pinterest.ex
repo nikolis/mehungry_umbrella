@@ -131,6 +131,51 @@ defmodule Mehungry.Social.Pinterest do
   end
 
   @doc """
+  Lifetime-ish numbers for one pin (last 90 days — the API's maximum window):
+  `{:ok, %{"IMPRESSION" => n, "SAVE" => n, "PIN_CLICK" => n, "OUTBOUND_CLICK" => n}}`
+  with only the metrics Pinterest returned. `{:error, :sandbox}` outside the
+  live API (the sandbox has no analytics).
+  """
+  def pin_analytics(user, pin_id) do
+    if sandbox?() do
+      {:error, :sandbox}
+    else
+      today = Date.utc_today()
+
+      query =
+        URI.encode_query(%{
+          "start_date" => Date.to_iso8601(Date.add(today, -89)),
+          "end_date" => Date.to_iso8601(today),
+          "metric_types" => "IMPRESSION,SAVE,PIN_CLICK,OUTBOUND_CLICK"
+        })
+
+      url = "#{api_base()}/pins/#{pin_id}/analytics?#{query}"
+
+      result =
+        authed_request(
+          user,
+          fn token -> http_client().get(url, [{"Authorization", "Bearer #{token}"}]) end,
+          persist: false
+        )
+
+      case result do
+        {:ok, %HTTPoison.Response{status_code: 200, body: body}} ->
+          case Jason.decode(body) do
+            {:ok, %{"all" => %{"summary_metrics" => %{} = metrics}}} -> {:ok, metrics}
+            {:ok, _other} -> {:ok, %{}}
+            {:error, _} -> {:error, "Pinterest returned an unreadable analytics body"}
+          end
+
+        {:ok, %HTTPoison.Response{status_code: status, body: body}} ->
+          {:error, "Pinterest HTTP #{status}: #{String.slice(body, 0, 300)}"}
+
+        {:error, reason} ->
+          {:error, reason}
+      end
+    end
+  end
+
+  @doc """
   Creates a Pinterest board for the user.
   Accepts a map with "name" (required), "description" and "privacy" (optional).
   Returns {:ok, board_map} or {:error, reason}.

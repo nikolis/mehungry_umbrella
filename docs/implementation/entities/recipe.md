@@ -79,6 +79,16 @@ to an [Ingredient](ingredient.md) at a `quantity`, resolved to **either** a
 [Hashtag](hashtag.md) (virtual `temp_id`). `Recipe.changeset/2` pre-resolves incoming
 hashtags to existing `hashtag_id`s (`get_hashtags/1`) so duplicates reuse a tag.
 
+### Social posts
+
+`recipe_social_posts` (`Mehungry.Social.RecipePost`) — one row per post of the
+recipe to Facebook / Instagram / Pinterest by its author: `user_id`, `recipe_id`
+(both `on_delete: :delete_all`), `platform`, `remote_id` (the network's post id,
+unique per platform), `target_id`/`target_name`, `permalink`, `posted_at`, and
+the last statistics read (`stats` map, `stats_fetched_at`, `stats_error`).
+Written only by `Mehungry.Social.share_recipe/4`. See
+[`../../growth/social_publishing.md`](../../growth/social_publishing.md).
+
 ## Constraints
 
 - Unique `title_user_index` on `(title, user_id)`.

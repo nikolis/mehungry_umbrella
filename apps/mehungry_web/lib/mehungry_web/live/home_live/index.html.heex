@@ -80,7 +80,7 @@
 
     <MehungryWeb.CoreComponents.modal
       :if={@live_action in [:share_social_media]}
-      on_cancel={JS.patch(~p"/")}
+      on_cancel={JS.navigate(@share_return_to)}
       id="recipe_details_modal"
       show
     >

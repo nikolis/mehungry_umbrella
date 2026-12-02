@@ -90,8 +90,9 @@ nutritionist** hub (see below), since it is only meaningful once connected. The
 
 ### Recipe interaction (`RecipeDetailsComponent`)
 
-Open a recipe to: **save/unsave**, comment + reply + vote on comments, share to
-social (Facebook / Instagram / Pinterest), generate an insight social-graphic,
+Open a recipe to: **save/unsave**, comment + reply + vote on comments, post **your own**
+recipes to social (Facebook / Instagram / Pinterest — never someone else's; see
+[`../growth/social_publishing.md`](../growth/social_publishing.md)), generate an insight social-graphic,
 add to the calendar, and import ingredients to the basket. Full 168-nutrient
 breakdown per serving + nutrient-claim badges ("High in Iron") are shown — the
 [differentiator](product_foundation.md#the-differentiator) in the consumer's hands.
@@ -109,7 +110,7 @@ breakdown per serving + nutrient-claim badges ("High in Iron") are shown — the
 
 | Feature | What the user does | Entry point |
 |---|---|---|
-| **Profile** | Tabbed: **Saved · Created · Meal Plans**; hero links to edit, connections, ingredients; unsave/delete recipes, delete meal plans, disconnect social, unlink nutritionist, regenerate recipe images | `ProfileLive.Index` (`/profile`) |
+| **Profile** | Tabbed: **Saved · Created · Meal Plans**; hero links to edit, connections, ingredients; the **Connections** panel has Facebook, Pinterest and (while the platform is enabled) **Instagram** rows — Instagram connects through Facebook and needs a Business/Creator account linked to one of the user's Facebook Pages; until Facebook is connected the Instagram row shows "Connect Facebook first" instead of its own button; disconnecting Facebook also drops an Instagram account connected that way, and a user with several linked Instagram accounts picks which one to post to (here or in the share panel); unsave/delete recipes, delete meal plans, disconnect social, unlink nutritionist, regenerate recipe images. **Created as a posting ledger** (owner account only until Meta's App Review, `:social_post_tracking`): each recipe shows where it was posted, the post's reach/likes/comments/saves, and a Post action per network — everyone else keeps the card grid; see [`../growth/social_publishing.md`](../growth/social_publishing.md) | `ProfileLive.Index` (`/profile`) |
 | **My nutritionist** | Connect with / disconnect from a nutritionist, accept invitations, book + cancel appointments, and an **embedded chat thread** with *their* nutritionist (`MessagesComponent`, shown once assigned) | `MyNutritionistLive.Index` (`/my-nutritionist`) |
 | **Tutor invitations** | Accept/decline a nutritionist's invitation (badge) | `NutritionistLive.UserInvitations` (`/notifications/invitations`) |
 | **Upgrade / billing** | See quota usage, pick Plus/Pro monthly/yearly, Stripe checkout + billing portal | `UpgradeLive.Index` (`/upgrade`) |

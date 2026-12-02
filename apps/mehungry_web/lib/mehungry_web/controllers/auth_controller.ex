@@ -84,18 +84,31 @@ defmodule MehungryWeb.AuthController do
     case resolve_token_target(conn) do
       {:ok, target_user, redirect_path} ->
         token = auth.extra.raw_info.token.access_token
+        facebook_user_id = auth.extra.raw_info.user["id"]
+        acting_user = conn.assigns[:current_user]
 
-        Task.Supervisor.start_child(MehungryWeb.TaskSupervisor, fn ->
-          Mehungry.Social.Facebook.get_user_pages(
-            target_user,
-            token,
-            auth.extra.raw_info.user["id"]
-          )
-        end)
+        conn =
+          case get_session(conn, "oauth_intent") do
+            %{"provider" => "instagram"} ->
+              connect_instagram_now(conn, target_user, token, facebook_user_id)
+
+            _ ->
+              Task.Supervisor.start_child(MehungryWeb.TaskSupervisor, fn ->
+                with {:ok, user} <-
+                       Mehungry.Social.Facebook.get_user_pages(
+                         target_user,
+                         token,
+                         facebook_user_id
+                       ) do
+                  connect_linked_instagram(user, acting_user)
+                end
+              end)
+
+              put_flash(conn, :info, "Facebook account connected successfully.")
+          end
 
         conn
         |> delete_session("oauth_intent")
-        |> put_flash(:info, "Facebook account connected successfully.")
         |> redirect(to: redirect_path)
 
       :no_connect_intent ->
@@ -119,6 +132,50 @@ defmodule MehungryWeb.AuthController do
 
   def callback(%{assigns: %{ueberauth_auth: auth}} = conn, _params) do
     login_or_claim(conn, auth)
+  end
+
+  # The person asked for Instagram specifically, so do the Page lookup inline and
+  # say what happened to the Instagram account (the plain Facebook connect runs
+  # it in the background).
+  defp connect_instagram_now(conn, target_user, token, facebook_user_id) do
+    with {:ok, user} <-
+           Mehungry.Social.Facebook.get_user_pages(target_user, token, facebook_user_id),
+         {:ok, user} <- Mehungry.Social.Instagram.connect_from_facebook_pages(user) do
+      name =
+        case user.instagram_token["username"] do
+          nil -> "account"
+          username -> "account @#{username}"
+        end
+
+      put_flash(conn, :info, "Instagram #{name} connected.")
+    else
+      {:error, :no_linked_instagram_account} ->
+        put_flash(
+          conn,
+          :error,
+          "Facebook is connected, but none of the Facebook Pages you selected has an Instagram " <>
+            "account linked. Link a Business or Creator Instagram account to your Page, then " <>
+            "connect again and select it in the Facebook dialog."
+        )
+
+      {:error, _reason} ->
+        put_flash(conn, :error, "Could not read your Facebook Pages. Please try again.")
+    end
+  end
+
+  # Instagram connects through the Facebook connection: the professional
+  # account linked to one of the just-fetched Pages.
+  defp connect_linked_instagram(user, acting_user) do
+    if Mehungry.Social.platform_enabled?("instagram", acting_user) do
+      case Mehungry.Social.Instagram.connect_from_facebook_pages(user) do
+        {:ok, _user} ->
+          :ok
+
+        {:error, reason} ->
+          require Logger
+          Logger.warning("[Instagram] no account connected via Facebook: #{inspect(reason)}")
+      end
+    end
   end
 
   defp facebook_login_or_claim(conn, auth) do
