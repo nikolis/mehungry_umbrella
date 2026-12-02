@@ -197,7 +197,10 @@ defmodule MehungryWeb.ProfileLive.Index do
       socket
       |> assign(:nutrients, recipe.nutrients)
       |> assign(:primary_size, recipe.primary_nutrients_size)
-      |> assign(:page_title, recipe.title <> " from " <> MehungryWeb.UserDisplay.display_name(recipe.user))
+      |> assign(
+        :page_title,
+        recipe.title <> " from " <> MehungryWeb.UserDisplay.display_name(recipe.user)
+      )
       |> assign(:recipe, recipe)
       |> assign(:cancel_path, cancel_path)
     else
@@ -1740,9 +1743,6 @@ defmodule MehungryWeb.ProfileLive.Index do
       not is_nil(assigns.current_user) and
         map_size(Map.get(assigns.current_user, :facebook_token, %{})) > 0
 
-    facebook_is_primary_login =
-      facebook_connected and is_nil(assigns.current_user.hashed_password)
-
     pinterest_connected =
       not is_nil(assigns.current_user) and
         map_size(Map.get(assigns.current_user, :pinterest_token, %{})) > 0
@@ -1765,7 +1765,6 @@ defmodule MehungryWeb.ProfileLive.Index do
           []
       )
       |> assign(:facebook_connected, facebook_connected)
-      |> assign(:facebook_is_primary_login, facebook_is_primary_login)
       |> assign(:pinterest_connected, pinterest_connected)
 
     ~H"""
@@ -1826,18 +1825,16 @@ defmodule MehungryWeb.ProfileLive.Index do
                   clip-rule="evenodd"
                 />
               </svg>
-              {if @facebook_is_primary_login, do: "Primary login", else: "Connected"}
+              Connected
             </span>
-            <%= if not @facebook_is_primary_login do %>
-              <button
-                phx-click="disconnect_social"
-                phx-value-provider="facebook"
-                data-confirm="Disconnect your Facebook account?"
-                class="px-3 py-1.5 rounded-lg bg-ink-panel2 hover:bg-ink-panel text-parchment-dim text-xs font-medium transition"
-              >
-                Disconnect
-              </button>
-            <% end %>
+            <button
+              phx-click="disconnect_social"
+              phx-value-provider="facebook"
+              data-confirm="Disconnect your Facebook account?"
+              class="px-3 py-1.5 rounded-lg bg-ink-panel2 hover:bg-ink-panel text-parchment-dim text-xs font-medium transition"
+            >
+              Disconnect
+            </button>
           </div>
         <% else %>
           <a
