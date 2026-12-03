@@ -9,7 +9,7 @@ defmodule Mehungry.Social.PostPreview do
         image_url: "https://…/cover.jpg",
         title: "Greek Salad",          # networks with a separate title only
         text: "A fresh summer salad…", # caption / description, already cut to the limit
-        link: "https://www.m3hungry.com/browse/42", # networks with a separate link only
+        link: "https://www.m3hungry.com/en/browse/42?utm_source=pinterest…", # networks with a separate link only
         length: 412,                   # characters in `text`
         limit: 800                     # the network's limit, nil when it has none
       }

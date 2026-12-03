@@ -249,15 +249,20 @@ picks them up on insert:
   `sitemap.xml` (`sitemap_controller.ex` ~23, 110). Each tagged-recipe listing is a
   crawlable landing page. See [`seo.md`](seo.md).
 
-### Social captions (separate, brand-level)
-- Social captions are **not** built from recipe hashtags. Facebook and Instagram
-  share one caption, `Mehungry.Social.RecipeCaption` (`social/recipe_caption.ex`):
-  title + description, the ingredient list, the key nutrients per serving, then a
-  footer with the recipe link and the fixed brand tags `#m3hungry #recipe`.
-  Instagram (`Social.Instagram.Caption`) caps it at 2200 characters — the
-  description is dropped first, then the ingredient list is cut short; nutrition
-  and footer are always kept. This is unrelated to the `hashtags`/`recipe_hashtags`
-  data model above.
+### Social captions
+- Social captions **use the recipe's own hashtags** (`Mehungry.Social.RecipeFacts`):
+  the linked titles as bare words (`high-protein` → `#highprotein`; a network
+  cuts a hashtag at the hyphen), claim and diet tags first, the brand tag
+  `#m3hungry` last. Instagram gets at most 5 in all (its cap), Facebook 2,
+  Pinterest none (it reads sentences). Hashtags written inside the description
+  are taken out of the post text so they don't count against the cap.
+- The same linked tags decide the **diet words** in the post's first lines
+  ("Vegan", "Vegetarian", "Dairy-free"): a linked diet tag is an earned one, so
+  the caption can state it. "High in protein" / "High in fibre" come from
+  `Food.NutritionTags.for_recipe/1` directly. `low-carb` stays a hashtag only —
+  it is not an authorised EU nutrition claim.
+- What the captions say, per network, is in
+  [`social_publishing.md`](social_publishing.md) → *What a post says*.
 
 ## Diet mode — filtering browse/home by `#vegan`/`#vegetarian`
 

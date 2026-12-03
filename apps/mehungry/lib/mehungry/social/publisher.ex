@@ -32,7 +32,9 @@ defmodule Mehungry.Social.Publisher do
 
     results = %{
       instagram:
-        post_platform("instagram", allowed, fn -> post_instagram(bot_user, localized_recipe) end),
+        post_platform("instagram", allowed, fn ->
+          post_instagram(bot_user, localized_recipe, language_name)
+        end),
       facebook:
         post_platform("facebook", allowed, fn ->
           post_facebook(bot_user, localized_recipe, config, language_name, opts)
@@ -124,10 +126,10 @@ defmodule Mehungry.Social.Publisher do
 
   defp maybe_apply_translated_steps(recipe, _), do: recipe
 
-  defp post_instagram(bot_user, recipe) do
+  defp post_instagram(bot_user, recipe, language_name) do
     user_id = (bot_user.instagram_token || %{}) |> Map.get("user_id", "") |> to_string()
 
-    case Instagram.post_recipe(bot_user, recipe) do
+    case Instagram.post_recipe(bot_user, recipe, language: language_name) do
       {:ok, %{media_id: _}} ->
         {:ok, user_id, nil}
 
@@ -171,7 +173,7 @@ defmodule Mehungry.Social.Publisher do
         page_name = Map.get(page, "name")
 
         result =
-          case Facebook.post_recipe_container(bot_user, recipe, page) do
+          case Facebook.post_recipe_container(bot_user, recipe, page, language: language_name) do
             {:ok, _response} ->
               :ok
 
@@ -197,7 +199,7 @@ defmodule Mehungry.Social.Publisher do
 
       if board_id do
         result =
-          case Pinterest.create_pin(bot_user, recipe, board_id) do
+          case Pinterest.create_pin(bot_user, recipe, board_id, language: language_name) do
             {:ok, _} -> :ok
             {:error, reason} -> {:error, reason}
           end

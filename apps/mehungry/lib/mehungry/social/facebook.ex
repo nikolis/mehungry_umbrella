@@ -66,7 +66,8 @@ defmodule Mehungry.Social.Facebook do
   Uses recipe.image_url as the photo and a formatted caption with
   ingredients and key nutrients.
 
-  `opts[:caption]` replaces the generated caption (an author's edited text).
+  `opts[:caption]` replaces the generated caption (an author's edited text);
+  `opts[:language]` sets the language of the generated one.
 
   Returns `{:ok, decoded_body} | {:error, {:http_error, status, body}} |
   {:error, {:transport_error, reason}}`.
@@ -74,7 +75,7 @@ defmodule Mehungry.Social.Facebook do
   def post_recipe_container(_user, recipe, page, opts \\ []) do
     user_id = Map.get(page, "id", "")
     access_token = Map.get(page, "access_token", "")
-    caption = opts[:caption] || caption(recipe)
+    caption = opts[:caption] || caption(recipe, Keyword.take(opts, [:language]))
 
     response =
       http_client().post(
@@ -387,9 +388,13 @@ defmodule Mehungry.Social.Facebook do
   end
 
   @doc """
-  The text of a recipe post: the shared `Mehungry.Social.RecipeCaption`, uncut
-  (Facebook has no practical length limit). `post_recipe_container/3` sends
+  The text of a recipe post: `Mehungry.Social.RecipeCaption` in its Facebook
+  form (ingredients, nutrition per serving and a link to the method), uncut —
+  Facebook has no practical length limit. `post_recipe_container/3` sends
   exactly this, and `Mehungry.Social.PostPreview` shows it before posting.
+  `opts[:language]` sets the post language (default: the recipe's own).
   """
-  def caption(%Recipe{} = recipe), do: Mehungry.Social.RecipeCaption.build(recipe)
+  def caption(%Recipe{} = recipe, opts \\ []) do
+    Mehungry.Social.RecipeCaption.build(recipe, Keyword.put(opts, :network, :facebook))
+  end
 end

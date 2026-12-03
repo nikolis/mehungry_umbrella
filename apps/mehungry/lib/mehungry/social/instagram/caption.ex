@@ -1,8 +1,9 @@
 defmodule Mehungry.Social.Instagram.Caption do
   @moduledoc """
-  Instagram captions for recipes: the shared `Mehungry.Social.RecipeCaption`
-  (same text as the Facebook post — ingredients + nutrition per serving), kept
-  within Instagram's 2200-character caption limit.
+  Instagram captions for recipes: `Mehungry.Social.RecipeCaption` in its
+  Instagram form (the whole recipe — ingredients, method, nutrition per serving —
+  with a save prompt and at most 5 hashtags), kept within Instagram's
+  2200-character caption limit.
   """
 
   @max_length 2200
@@ -10,7 +11,13 @@ defmodule Mehungry.Social.Instagram.Caption do
   @doc "Instagram's caption limit, in characters."
   def max_length, do: @max_length
 
-  def build(recipe), do: Mehungry.Social.RecipeCaption.build(recipe, max_length: @max_length)
+  @doc "The caption. `opts[:language]` sets the post language (default: the recipe's own)."
+  def build(recipe, opts \\ []) do
+    Mehungry.Social.RecipeCaption.build(
+      recipe,
+      Keyword.merge(opts, network: :instagram, max_length: @max_length)
+    )
+  end
 
   @doc """
   Formats a quantity/amount for display. Instagram captions historically used

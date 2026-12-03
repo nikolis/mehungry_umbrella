@@ -202,8 +202,75 @@ as they are (neither checks ownership, since they perform nothing).
 `open_share` event, with no page change. Both host the same component and hand
 results to `SocialMediaPostComponent.show_results/1`.
 
-The caption is shared across networks: `Mehungry.Social.RecipeCaption`
-(see [`hashtags.md`](hashtags.md)).
+### What a post says
+
+The text is built for what each network does with it
+(`Mehungry.Social.RecipeCaption` for Facebook / Instagram,
+`Social.Pinterest.pin_content/2` for pins; both read the same
+`Mehungry.Social.RecipeFacts`).
+
+| | Instagram | Facebook | Pinterest |
+|---|---|---|---|
+| First line | Title · strongest attribute · time | same | Pin title: `Title – Attribute, 20 min` |
+| Second line | Up to two more attributes · kcal per serving | same | Opening of the description: the recipe's description, the attributes, where the recipe lives |
+| Ingredients | yes | yes | yes |
+| Method | yes, numbered, one line a step | no — the link leads to it | yes |
+| Nutrition | one line per serving | one line | one line |
+| Closing | save / send prompt, onboarding sentence, credit | `Full method: <link>`, onboarding sentence, credit | credit |
+| Link | none (not clickable): the site is named in the text | locale page + `utm_source=facebook` | locale page + `utm_source=pinterest` |
+| Hashtags | up to 5, brand tag last | up to 2 | none |
+
+```
+Greek Salad · Vegan · 20 min
+High in fibre · 250 kcal per serving
+
+A fresh summer salad
+
+🛒 Ingredients (2 servings)
+• 2 pieces tomato
+
+👩‍🍳 Method
+1. Chop everything.
+
+📊 Per serving: 250 kcal · 5 g protein · 12 g fat · 30 g carbs · 6 g fibre
+
+Save this for later 📌
+Got your own recipe? Add it at m3hungry.com and get its nutrition calculated.
+Recipe by Maria
+#vegan #greeksalad #m3hungry
+```
+
+Rules:
+
+- **Why the method is on Instagram and not on Facebook.** The goal of a post is
+  a save or a share, and the recipes are not hidden. A caption link cannot be
+  clicked on Instagram, so a complete recipe is what earns the save; on Facebook
+  the link works, so the post gives the ingredients and sends people to the
+  method.
+- **Only earned attributes.** "High in protein" / "High in fibre" follow the EU
+  conditions (`Food.NutritionTags`), diet words come from the recipe's linked
+  (earned) diet tags. The vitamin and mineral badges (`recipes.badges`) are
+  **not** printed in posts: they are judged per serving, and the EU condition is
+  per 100 g. Never a health or disease claim.
+- **Per-serving numbers need a servings count.** Without one the nutrition line
+  and the calories are left out (the only figure would be the whole pot).
+- **Language.** Labels and the fixed sentences are English or Greek: the
+  publishing pipeline passes the post's language, an author's own share uses the
+  recipe's language (`RecipeFacts.language/2`).
+- **Links** are the locale-prefixed canonical page with
+  `utm_source=<network>&utm_medium=social&utm_campaign=recipe`, so a sign-up is
+  attributed to the network (`Accounts.Acquisition`). The page's canonical tag is
+  path-only, so the labels don't make a duplicate.
+- **The two closing sentences rotate by recipe id** (save / send; "add your own
+  recipe" / "plan a week"), so a recipe always gets the same text and the
+  dialog's preview equals the post.
+- **Fitting Instagram's 2200 characters:** the description goes first, then the
+  method is replaced by "Full method at m3hungry.com", then the ingredient list
+  is cut short. The first two lines, the nutrition line and the closing block
+  (credit included) are always kept. A pin (800 characters) drops nutrition, then
+  the method, then the ingredients.
+
+Hashtag selection is described in [`hashtags.md`](hashtags.md) → *Social captions*.
 
 **Mobile hand-off.** Screenshots of every state, the design tokens and the
 endpoints the app still needs are in
@@ -311,8 +378,8 @@ Where it is applied:
 
 | Artifact | How |
 |---|---|
-| Facebook / Instagram caption (`RecipeCaption`) | Credit lines in the footer, above the link. The footer is never trimmed, so Instagram's 2200-character cut keeps it. |
-| Pinterest description (`Social.Pinterest`) | Credit in the always-kept suffix, before the hashtags; sections are dropped and the body cut before the credit is. |
+| Facebook / Instagram caption (`RecipeCaption`) | Credit lines in the closing block, above the hashtags. That block is never trimmed, so Instagram's 2200-character cut keeps it. |
+| Pinterest description (`Social.Pinterest`) | Credit in the always-kept suffix; sections are dropped and the body cut before the credit is. |
 | Insight card (`MehungryWeb.InsightGraphic`) | A short "by …" line under the wordmark (`RecipeCredit.short/1`). |
 
 The bot pipeline uses the same builders, so its posts carry the same credit.

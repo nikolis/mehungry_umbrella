@@ -191,7 +191,9 @@ defmodule Mehungry.Social.PinterestTest do
   end
 
   describe "create_pin/3 body" do
-    test "includes ingredients, steps, image and hashtags in the pin", %{user: user} do
+    test "a search-friendly title, then ingredients, steps and the credit; no hashtags", %{
+      user: user
+    } do
       user = set_token(user, %{"access_token" => "tok", "refresh_token" => "r"})
       test_pid = self()
 
@@ -218,7 +220,8 @@ defmodule Mehungry.Social.PinterestTest do
           %Mehungry.Food.Step{index: 1, description: "Toss with lemon."}
         ],
         recipe_hashtags: [
-          %Mehungry.Food.RecipeHashtag{hashtag: %{title: "pasta night"}}
+          %Mehungry.Food.RecipeHashtag{hashtag: %{title: "pasta night"}},
+          %Mehungry.Food.RecipeHashtag{hashtag: %{title: "vegetarian"}}
         ],
         author: "UniTools — theunitools.com",
         original_url: "https://theunitools.com/r/1",
@@ -235,18 +238,20 @@ defmodule Mehungry.Social.PinterestTest do
       assert {:ok, %{"id" => "pin_1"}} = Pinterest.create_pin(user, recipe, "board_1")
 
       assert_received {:pin_body, pin}
-      assert pin["title"] == "Lemon Pasta"
+      assert pin["title"] == "Lemon Pasta – Vegetarian, 20 min"
+
+      assert pin["link"] =~
+               "/en/browse/42?utm_source=pinterest&utm_medium=social&utm_campaign=recipe"
+
       assert pin["media_source"]["url"] == "https://img.example/lemon.jpg"
 
       description = pin["description"]
-      assert description =~ "Ingredients"
-      assert description =~ "200 g Spaghetti"
-      assert description =~ "1 piece Lemon"
-      assert description =~ "Instructions"
-      assert description =~ "Boil the pasta."
-      assert description =~ "Toss with lemon."
-      assert description =~ "#pastanight"
-      assert description =~ "#mehungry"
+      assert String.starts_with?(description, "Bright and zesty.\nVegetarian · 20 min\n")
+      assert description =~ "build your own recipes and meal plans"
+      assert description =~ "Ingredients\n200 g Spaghetti\n1 piece Lemon"
+      assert description =~ "Method\nBoil the pasta.\nToss with lemon."
+      # Pinterest reads sentences, not hashtags.
+      refute description =~ "#"
 
       assert description =~ "Source: UniTools — theunitools.com · Licensed under CC BY-SA 4.0"
       assert description =~ "https://theunitools.com/r/1"
@@ -281,7 +286,7 @@ defmodule Mehungry.Social.PinterestTest do
       assert pin["description"] =~ "Recipe by Maria"
     end
 
-    test "falls back to the brand hashtag when hashtags are not loaded", %{user: user} do
+    test "a recipe whose ingredients and hashtags are not loaded still makes a pin", %{user: user} do
       user = set_token(user, %{"access_token" => "tok", "refresh_token" => "r"})
       test_pid = self()
 
@@ -304,7 +309,9 @@ defmodule Mehungry.Social.PinterestTest do
 
       assert {:ok, _} = Pinterest.create_pin(user, recipe, "board_1")
       assert_received {:pin_body, pin}
-      assert pin["description"] =~ "#mehungry"
+      assert pin["title"] == "Plain"
+      assert String.starts_with?(pin["description"], "Simple.\n")
+      refute pin["description"] =~ "#"
     end
   end
 

@@ -2045,7 +2045,7 @@ seconds — call it once when the dialog opens, and show a loading state.
 | Field | Meaning |
 |---|---|
 | `image`, `image_url` | The image choice in effect and its URL. `image_url` is `null` when the recipe has no photo: nothing can be posted, so keep the post button disabled |
-| `title`, `link` | Pinterest only (the pin's title and the recipe's page); `null` elsewhere |
+| `title`, `link` | Pinterest only; `null` elsewhere. `title` is the recipe's title, followed where known by its strongest earned attribute and time (`"Lemon Pasta – Vegan, 20 min"`). `link` is the recipe's locale-prefixed page with `utm_*` labels (`…/en/browse/42?utm_source=pinterest&…`) |
 | `text` | The text that will be posted |
 | `generated_text` | What is posted when the author changes nothing — the value "Reset" restores |
 | `length`, `limit` | Characters in `text`, and the network's maximum (Instagram 2200, Pinterest 800, Facebook `null`). A longer text is cut to fit by the server; `text` is already the cut one |

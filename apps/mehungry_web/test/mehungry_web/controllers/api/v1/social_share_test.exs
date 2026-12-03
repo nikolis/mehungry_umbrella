@@ -133,8 +133,9 @@ defmodule MehungryWeb.Api.V1.SocialShareTest do
       assert %{"data" => %{"mode" => "single", "preview" => preview}} =
                conn |> get(~p"/api/v1/recipes/#{recipe.id}/share/pinterest") |> json_response(200)
 
-      assert preview["title"] == recipe.title
-      assert preview["link"] =~ "/browse/#{recipe.id}"
+      # The title also carries the recipe's strongest earned attribute and time.
+      assert String.starts_with?(preview["title"], recipe.title)
+      assert preview["link"] =~ "/en/browse/#{recipe.id}?utm_source=pinterest"
       assert preview["limit"] == 800
     end
 

@@ -24,6 +24,7 @@ defmodule Mehungry.Social.Pinterest do
   alias Mehungry.Food.Recipe
   alias Mehungry.Repo
   alias Mehungry.Social.Pinterest.Token
+  alias Mehungry.Social.{RecipeCaption, RecipeFacts}
 
   @doc """
   Returns `{:ok, boards}` with the user's Pinterest boards, `{:error, :not_connected}`
@@ -75,7 +76,8 @@ defmodule Mehungry.Social.Pinterest do
   text). Returns {:ok, pin_map} or {:error, reason}.
   """
   def create_pin(user, %Recipe{} = recipe, board_id, opts \\ []) do
-    with {:ok, body} <- build_pin_body(recipe, board_id, opts[:description]) do
+    with {:ok, body} <-
+           build_pin_body(recipe, board_id, opts[:description], Keyword.take(opts, [:language])) do
       result =
         authed_request(user, fn token ->
           http_client().post(
@@ -166,7 +168,14 @@ defmodule Mehungry.Social.Pinterest do
          media_id = to_string(media_id),
          :ok <- upload_video(upload_url, media["upload_parameters"] || %{}, video),
          :ok <- await_media(user, media_id, media_checks()) do
-      create_pin_from_media(user, recipe, board_id, media_id, opts[:description])
+      create_pin_from_media(
+        user,
+        recipe,
+        board_id,
+        media_id,
+        opts[:description],
+        Keyword.take(opts, [:language])
+      )
     else
       {:ok, %{} = unexpected} -> {:error, {:http_error, 200, Jason.encode!(unexpected)}}
       error -> error
@@ -227,15 +236,15 @@ defmodule Mehungry.Social.Pinterest do
   # The cover is a frame of the video. If Pinterest refuses that form of the
   # request, the recipe's photo is offered as the cover instead (a refused
   # request made no pin, so asking again cannot make two).
-  defp create_pin_from_media(user, recipe, board_id, media_id, description) do
+  defp create_pin_from_media(user, recipe, board_id, media_id, description, opts) do
     source = %{source_type: "video_id", media_id: media_id}
     frame = Map.put(source, :cover_image_key_frame_time, @video_cover_second)
 
-    case api_post(user, "/pins", pin_map(recipe, board_id, description, frame)) do
+    case api_post(user, "/pins", pin_map(recipe, board_id, description, frame, opts)) do
       {:error, {:http_error, status, _body}}
       when status in 400..499 and status != 401 and is_binary(recipe.image_url) ->
         photo = Map.put(source, :cover_image_url, recipe.image_url)
-        api_post(user, "/pins", pin_map(recipe, board_id, description, photo))
+        api_post(user, "/pins", pin_map(recipe, board_id, description, photo, opts))
 
       result ->
         result
@@ -701,21 +710,46 @@ defmodule Mehungry.Social.Pinterest do
   What a pin of this recipe says: `%{title:, description:, link:}`, already cut
   to Pinterest's limits. `create_pin/3` sends exactly this (plus the board and
   the image), and `Mehungry.Social.PostPreview` shows it before posting.
+
+  Pinterest is a search engine, so the words go where it reads them: the title
+  carries the dish, its strongest earned attribute and the time; the
+  description opens with the same facts as a sentence. No hashtags. The link is
+  the recipe's locale-prefixed page, tagged with `utm_source=pinterest`.
+  `opts[:language]` sets the pin's language (default: the recipe's own).
   """
-  def pin_content(%Recipe{} = recipe) do
+  def pin_content(%Recipe{} = recipe, opts \\ []) do
+    facts = RecipeFacts.build(recipe, opts)
+
     %{
-      title: String.slice(recipe.title || "", 0, @title_max),
-      description: build_description(recipe),
-      link: endpoint_module().url() <> "/browse/#{recipe.id}"
+      title: pin_title(recipe, facts),
+      description: build_description(recipe, facts),
+      link: RecipeFacts.url(recipe, :pinterest, facts.language, endpoint_module().url())
     }
   end
 
-  defp build_pin_body(%Recipe{} = recipe, board_id, description) do
+  # "Lemon Pasta – Vegan, 20 min"; the bare title when the extras do not fit.
+  defp pin_title(%Recipe{} = recipe, facts) do
+    title = recipe.title || ""
+
+    extras =
+      (Enum.take(RecipeCaption.attributes(facts), 1) ++ [RecipeCaption.time_label(facts)])
+      |> Enum.reject(&is_nil/1)
+      |> Enum.join(", ")
+
+    full = if extras == "", do: title, else: "#{title} – #{extras}"
+
+    if String.length(full) <= @title_max, do: full, else: String.slice(title, 0, @title_max)
+  end
+
+  defp build_pin_body(%Recipe{} = recipe, board_id, description, opts) do
     pin =
-      pin_map(recipe, board_id, description, %{
-        source_type: "image_url",
-        url: recipe.image_url || ""
-      })
+      pin_map(
+        recipe,
+        board_id,
+        description,
+        %{source_type: "image_url", url: recipe.image_url || ""},
+        opts
+      )
 
     case Jason.encode(pin) do
       {:ok, json} -> {:ok, json}
@@ -725,103 +759,62 @@ defmodule Mehungry.Social.Pinterest do
 
   # A pin as Pinterest takes it: the recipe's title, description and link, the
   # board, and what it shows (`media_source`: an image address or a video id).
-  defp pin_map(%Recipe{} = recipe, board_id, description, media_source) do
-    content = pin_content(recipe)
+  defp pin_map(%Recipe{} = recipe, board_id, description, media_source, opts) do
+    content = pin_content(recipe, opts)
 
     content
     |> Map.put(:description, description || content.description)
     |> Map.merge(%{board_id: board_id, media_source: media_source})
   end
 
-  # Build a rich pin description with the recipe's ingredients and steps (like the
-  # Instagram/Facebook captions), followed by the hashtags. Pinterest caps the
-  # description at 800 chars, so whole sections are dropped (instructions first,
-  # then ingredients) before the body is hard-truncated — the header, the credit
-  # and the hashtags are always kept.
-  defp build_description(%Recipe{} = recipe) do
+  # The pin description: an opening that reads as search text (the recipe's own
+  # description, its earned attributes, time and calories, where the recipe
+  # lives), then the ingredients, the method and the nutrition per serving.
+  # Pinterest caps it at 800 chars, so whole sections are dropped from the end
+  # (nutrition, then the method, then the ingredients) before the opening is
+  # hard-truncated — the credit is always kept.
+  defp build_description(%Recipe{} = recipe, facts) do
     # The credit (author, or source + licence) rides in the always-kept suffix.
     suffix =
-      [Mehungry.Social.RecipeCredit.text(recipe), hashtags_line(recipe)]
-      |> Enum.reject(&(&1 in [nil, ""]))
-      |> Enum.map_join(&("\n\n" <> &1))
+      case Mehungry.Social.RecipeCredit.text(recipe) do
+        nil -> ""
+        credit -> "\n\n" <> credit
+      end
 
     sections =
-      [header(recipe), ingredients_section(recipe), instructions_section(recipe)]
+      [
+        opening(recipe, facts),
+        section(RecipeCaption.label(facts, :ingredients), RecipeCaption.ingredient_lines(recipe)),
+        section(RecipeCaption.label(facts, :method), RecipeCaption.step_lines(recipe)),
+        RecipeCaption.nutrition_line(facts) || ""
+      ]
       |> Enum.reject(&(&1 == ""))
 
     fit(sections, suffix)
   end
 
-  defp header(%Recipe{} = recipe) do
-    base = recipe.description || recipe.title || ""
+  defp opening(%Recipe{} = recipe, facts) do
+    keywords =
+      (RecipeCaption.attributes(facts) ++
+         [RecipeCaption.time_label(facts), RecipeCaption.kcal_label(facts)])
+      |> Enum.reject(&is_nil/1)
+      |> Enum.join(" · ")
 
-    case recipe.cooking_time_lower_limit do
-      nil -> base
-      t -> String.trim("#{base} · #{t} min")
-    end
+    [
+      RecipeCaption.description(recipe) || recipe.title,
+      keywords,
+      RecipeCaption.pin_onboarding(facts)
+    ]
+    |> Enum.reject(&(&1 in [nil, ""]))
+    |> Enum.join("\n")
   end
-
-  defp ingredients_section(%Recipe{recipe_ingredients: items}) when is_list(items) do
-    lines =
-      items
-      |> Enum.reject(&match?(%Ecto.Association.NotLoaded{}, &1.ingredient))
-      |> Enum.map(fn ri ->
-        [
-          Mehungry.Social.Instagram.Caption.format_number(ri.quantity),
-          Mehungry.Food.RecipeIngredient.unit_label(ri),
-          ri.ingredient.name
-        ]
-        |> Enum.reject(&(&1 in [nil, ""]))
-        |> Enum.join(" ")
-      end)
-
-    section("Ingredients", lines)
-  end
-
-  defp ingredients_section(_), do: ""
-
-  defp instructions_section(%Recipe{steps: steps}) when is_list(steps) do
-    lines =
-      Enum.map(steps, fn step ->
-        [Map.get(step, :title), Map.get(step, :description)]
-        |> Enum.reject(&(&1 in [nil, ""]))
-        |> Enum.join("\n")
-      end)
-      |> Enum.reject(&(&1 == ""))
-
-    section("Instructions", lines)
-  end
-
-  defp instructions_section(_), do: ""
 
   defp section(_title, []), do: ""
   defp section(title, lines), do: title <> "\n" <> Enum.join(lines, "\n")
 
-  # Hashtags: the recipe's own hashtags (when loaded) plus the brand tag.
-  defp hashtags_line(%Recipe{recipe_hashtags: hashtags}) when is_list(hashtags) do
-    tags =
-      hashtags
-      |> Enum.map(fn rh ->
-        case rh.hashtag do
-          %{title: title} when is_binary(title) and title != "" -> "#" <> format_hashtag(title)
-          _ -> nil
-        end
-      end)
-      |> Enum.reject(&is_nil/1)
-
-    (tags ++ ["#mehungry"]) |> Enum.uniq() |> Enum.join(" ")
-  end
-
-  defp hashtags_line(_), do: "#mehungry"
-
-  defp format_hashtag(title) do
-    title
-    |> String.trim_leading("#")
-    |> String.replace(~r/\s+/, "")
-  end
-
-  # Drop trailing sections (instructions, then ingredients) until the pin fits;
-  # never drop the header before hard-truncating. The hashtag suffix is always kept.
+  # Drop trailing sections (nutrition, the method, then the ingredients) until
+  # the pin fits; never drop the opening before hard-truncating. The credit
+  # suffix is always kept.
   defp fit(sections, suffix) do
     body = Enum.join(sections, "\n\n")
     description = body <> suffix
