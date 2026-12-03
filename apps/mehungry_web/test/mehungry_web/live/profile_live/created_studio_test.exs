@@ -313,6 +313,14 @@ defmodule MehungryWeb.ProfileLive.CreatedStudioTest do
       :ok
     end
 
+    defp eventually(check, tries \\ 40) do
+      cond do
+        check.() -> true
+        tries == 0 -> false
+        true -> Process.sleep(25) && eventually(check, tries - 1)
+      end
+    end
+
     defp open_share(conn, recipe, network \\ "facebook") do
       track(true)
       {:ok, view, _html} = live(conn, ~p"/profile")
@@ -533,7 +541,8 @@ defmodule MehungryWeb.ProfileLive.CreatedStudioTest do
       assert pin["description"] =~ "Salad, my way."
       assert pin["description"] =~ "another author"
 
-      assert has_element?(view, "#share-dialog > #share-results")
+      # The result arrives from the posting task a moment after the pin is sent.
+      assert eventually(fn -> has_element?(view, "#share-dialog > #share-results") end)
     end
   end
 
