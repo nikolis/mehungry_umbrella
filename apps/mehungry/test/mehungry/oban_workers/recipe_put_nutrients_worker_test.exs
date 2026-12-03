@@ -31,6 +31,24 @@ defmodule Mehungry.RecipePutNutrientsWorkerTest do
     )
   end
 
+  describe "recipes that fail the recipe form's rules" do
+    import Ecto.Query
+
+    test "still recomputes, replacing stale badges" do
+      recipe = recipe_fixture(user_fixture())
+      stale = [%{"nutrient" => "Vitamin D", "level" => "high", "percent_nrv" => 2079}]
+
+      # An imported recipe with no cooking time: invalid for the form, but its
+      # derived nutrients must still be recomputable.
+      Mehungry.Repo.update_all(from(r in Mehungry.Food.Recipe, where: r.id == ^recipe.id),
+        set: [cooking_time_lower_limit: nil, badges: stale]
+      )
+
+      assert {:ok, updated} = perform(recipe.id)
+      refute updated.badges == stale
+    end
+  end
+
   describe "post backfill" do
     setup do
       %{user: user_fixture()}
@@ -63,7 +81,8 @@ defmodule Mehungry.RecipePutNutrientsWorkerTest do
       assert {:ok, _} = perform(recipe.id)
       assert post_count(recipe.id) == 0
 
-      {:ok, recipe} = Mehungry.Food.update_recipe(recipe, %{"image_url" => "https://example.com/i.jpg"})
+      {:ok, recipe} =
+        Mehungry.Food.update_recipe(recipe, %{"image_url" => "https://example.com/i.jpg"})
 
       # Running the worker on the now-imaged recipe backfills the post.
       assert {:ok, _} = perform(recipe.id)

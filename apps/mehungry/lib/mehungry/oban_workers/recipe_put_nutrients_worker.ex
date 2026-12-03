@@ -59,7 +59,13 @@ defmodule Mehungry.RecipePutNutrientsWorker do
             comments: [:user, votes: [:user], comment_answers: [:user, votes: [:user]]]
           ])
 
-        changeset = Food.change_recipe(recipe)
+        # A bare changeset, not `Food.change_recipe/1`: only derived columns
+        # (nutrients, badges) are written here, so the recipe form's rules must
+        # not apply. A stored recipe that fails them — an import with no cooking
+        # time, a recipe with no ingredients — made the form changeset invalid,
+        # and `put_nutrient_info/2` (valid changesets only) raised, leaving that
+        # recipe's nutrients and badges stale forever.
+        changeset = Ecto.Changeset.change(recipe)
 
         # Keep the recipe's feed post(s) in sync with its image. This worker runs
         # on every create *and* update, so a recipe created without an image

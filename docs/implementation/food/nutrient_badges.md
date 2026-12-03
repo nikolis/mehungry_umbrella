@@ -316,6 +316,11 @@ tier-colored (basil for high / paprika for source) rather than one flat accent.
 Because the worker now writes `badges` alongside `nutrients`, **the existing
 "recalculate nutrients" action is the badge backfill** — no dedicated job.
 
+The worker writes through a **bare changeset** (`Ecto.Changeset.change/1`), not the recipe
+form's `Food.change_recipe/1`, so a stored recipe that fails the form's rules (an import with
+no cooking time, a recipe with no ingredients) is still recomputed. Before 2026-12-03 those
+recipes raised `FunctionClauseError` in `put_nutrient_info/2` and kept their stale badges.
+
 **Run it after every change to the nutrient calculation or the claim rules.** `badges` and
 `nutrients` are stored, so a code fix alone leaves the old values on every recipe — the
 2026-11-30 variant fix went live without a recompute and the site kept showing Folate "high"
