@@ -127,6 +127,12 @@ as working, so a flaky check never locks anyone out. The same dead-token error
 at posting time reads "The connection to this account has expired. Reconnect it
 …" in the result, not Facebook's raw message.
 
+**Timeouts.** Instagram and Pinterest fetch the image from our storage before
+they answer a new post, so those calls wait 25 seconds for a reply
+(`Instagram.Client`, `Pinterest.create_pin/4`) instead of HTTPoison's 5-second
+default, which reported "the network did not answer" on posts that were going
+through.
+
 **Several Pages are posted to at the same time** (`Social.share_recipe/4`), so
 choosing five costs about as long as the slowest one. Results keep the Pages'
 order, and one Page failing does not affect the others.

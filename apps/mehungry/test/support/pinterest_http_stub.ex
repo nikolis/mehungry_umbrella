@@ -16,8 +16,15 @@ defmodule Mehungry.Social.PinterestHttpStub do
   """
 
   def get(url, headers \\ []) do
-    call(:get, [url, headers], {:ok, %HTTPoison.Response{status_code: 200, body: ~s({"items":[]})}})
+    call(
+      :get,
+      [url, headers],
+      {:ok, %HTTPoison.Response{status_code: 200, body: ~s({"items":[]})}}
+    )
   end
+
+  # Request options (timeouts) are not part of what tests stub.
+  def post(url, body, headers, _opts), do: post(url, body, headers)
 
   def post(url, body, headers \\ []) do
     call(:post, [url, body, headers], {:ok, %HTTPoison.Response{status_code: 200, body: "{}"}})

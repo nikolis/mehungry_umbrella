@@ -16,6 +16,13 @@ defmodule Mehungry.Social.Instagram.Client do
   @facebook_api_base "https://graph.facebook.com"
   @api_version "v21.0"
 
+  # HTTPoison gives up on a silent connection after 5 s by default. Instagram
+  # fetches the image from our storage before it answers a new container, and
+  # takes its time to publish one, so those two calls regularly run longer —
+  # which surfaced as "the network did not answer" on posts that were fine.
+  @write_timeout_ms 25_000
+  @read_timeout_ms 10_000
+
   @impl true
   def exchange_long_lived_token(short_lived_token) do
     get("/access_token", "exchange_long_lived_token", %{
@@ -62,7 +69,8 @@ defmodule Mehungry.Social.Instagram.Client do
     result =
       (base(opts) <> "/#{@api_version}/#{container_id}")
       |> HTTPoison.get([Authorization: "Bearer #{access_token}"],
-        params: %{fields: "status_code"}
+        params: %{fields: "status_code"},
+        recv_timeout: @read_timeout_ms
       )
       |> handle_response("container_status")
 
@@ -87,7 +95,7 @@ defmodule Mehungry.Social.Instagram.Client do
 
   defp get(path, op, params) do
     (@api_base <> path)
-    |> HTTPoison.get([], params: params)
+    |> HTTPoison.get([], params: params, recv_timeout: @read_timeout_ms)
     |> handle_response(op)
   end
 
@@ -105,7 +113,7 @@ defmodule Mehungry.Social.Instagram.Client do
     ]
 
     (base <> path)
-    |> HTTPoison.post("", headers, params: params)
+    |> HTTPoison.post("", headers, params: params, recv_timeout: @write_timeout_ms)
     |> handle_response(op)
   end
 

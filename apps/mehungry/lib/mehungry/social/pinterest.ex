@@ -84,7 +84,10 @@ defmodule Mehungry.Social.Pinterest do
             [
               {"Authorization", "Bearer #{token}"},
               {"Content-Type", "application/json"}
-            ]
+            ],
+            # Pinterest fetches the image before it answers; the 5 s default
+            # gave up on pins that were being made.
+            recv_timeout: 25_000
           )
         end)
 
