@@ -63,6 +63,7 @@ config :mehungry, :instagram_client, Mehungry.Social.Instagram.ClientStub
 config :mehungry, :instagram_publish_wait, interval_ms: 0
 config :mehungry, :instagram_reel_wait, interval_ms: 0, checks: 3
 config :mehungry, :facebook_reel_wait, interval_ms: 0, checks: 3
+config :mehungry, :pinterest_video_wait, interval_ms: 0, checks: 3
 config :mehungry, :social_media_publisher, Mehungry.Social.PublisherStub
 config :mehungry, :social_post_stats_fetcher, Mehungry.Social.PostStats.FetcherStub
 

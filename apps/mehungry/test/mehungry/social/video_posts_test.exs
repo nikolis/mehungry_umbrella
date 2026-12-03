@@ -96,7 +96,7 @@ defmodule Mehungry.Social.VideoPostsTest do
 
     test "refuses when video posting is off, and on a network without video", ctx do
       assert {:error, :video_posting_disabled} =
-               VideoPosts.queue(ctx.user, ctx.recipe, "pinterest", ctx.video.id)
+               VideoPosts.queue(ctx.user, ctx.recipe, "tiktok", ctx.video.id)
 
       Application.put_env(:mehungry, :social_video_posting, :owner_only)
 
@@ -445,6 +445,184 @@ defmodule Mehungry.Social.VideoPostsTest do
     end
   end
 
+  describe "Pinterest video pins" do
+    setup ctx do
+      on_exit(fn -> Application.delete_env(:mehungry, :pinterest_http_stub) end)
+
+      {:ok, user} =
+        Accounts.update_user_tokens(ctx.user, %{
+          "pinterest_token" => %{"access_token" => "pin-tok", "refresh_token" => "r"}
+        })
+
+      %{user: user}
+    end
+
+    defp resp(status, body),
+      do: {:ok, %HTTPoison.Response{status_code: status, body: body}}
+
+    # Pinterest's calls, reported to the test. `media` is the answers to the
+    # status reads, in order (the last one repeats).
+    defp stub_pinterest(test_pid, opts \\ []) do
+      {:ok, statuses} = Agent.start_link(fn -> opts[:media] || ["succeeded"] end)
+
+      Application.put_env(:mehungry, :pinterest_http_stub,
+        get: fn url, _headers ->
+          cond do
+            url == "https://example.com/v.mp4" ->
+              resp(200, "MP4BYTES")
+
+            url =~ "/media/" ->
+              status =
+                Agent.get_and_update(statuses, fn
+                  [only] -> {only, [only]}
+                  [next | rest] -> {next, rest}
+                end)
+
+              send(test_pid, {:media_status, status})
+              resp(200, Jason.encode!(%{"media_id" => "m1", "status" => status}))
+          end
+        end,
+        post: fn url, body, _headers ->
+          cond do
+            url =~ ~r{/media$} ->
+              send(test_pid, {:register, Jason.decode!(body)})
+
+              resp(
+                201,
+                Jason.encode!(%{
+                  "media_id" => "m1",
+                  "upload_url" => "https://upload.test/bucket",
+                  "upload_parameters" => %{"key" => "uploads/x", "policy" => "p"}
+                })
+              )
+
+            url == "https://upload.test/bucket" ->
+              send(test_pid, {:upload, body})
+              resp(204, "")
+
+            url =~ ~r{/pins$} ->
+              pin = Jason.decode!(body)
+              send(test_pid, {:pin, pin})
+              (opts[:pin] && opts[:pin].(pin)) || resp(201, Jason.encode!(%{"id" => "pin-55"}))
+          end
+        end
+      )
+    end
+
+    defp queue_pin!(ctx, opts \\ []) do
+      {:ok, [attempt]} =
+        VideoPosts.queue(
+          ctx.user,
+          ctx.recipe,
+          "pinterest",
+          ctx.video.id,
+          [target_ids: ["b7"], target_name: "Salads"] ++ opts
+        )
+
+      attempt
+    end
+
+    test "needs a board and a connection", ctx do
+      assert {:error, :no_target} =
+               VideoPosts.queue(ctx.user, ctx.recipe, "pinterest", ctx.video.id)
+
+      {:ok, user} = Accounts.update_user_tokens(ctx.user, %{"pinterest_token" => nil})
+
+      assert {:error, :not_connected} =
+               VideoPosts.queue(user, ctx.recipe, "pinterest", ctx.video.id, target_ids: ["b7"])
+    end
+
+    test "uploads the file, waits for Pinterest, then pins it to the board", ctx do
+      stub_pinterest(self(), media: ["registered", "processing", "succeeded"])
+      attempt = queue_pin!(ctx, text: "My own words")
+
+      assert :ok = perform_job(SocialVideoPostWorker, %{attempt_id: attempt.id})
+
+      assert_received {:register, %{"media_type" => "video"}}
+
+      # Pinterest's own form fields first, the file last.
+      assert_received {:upload, {:multipart, parts}}
+      assert {"key", "uploads/x"} in parts
+      assert {"policy", "p"} in parts
+
+      assert {"file", "MP4BYTES", _disposition, [{"Content-Type", "video/mp4"}]} =
+               List.last(parts)
+
+      assert_received {:media_status, "registered"}
+      assert_received {:media_status, "processing"}
+      assert_received {:media_status, "succeeded"}
+
+      assert_received {:pin, pin}
+      assert pin["board_id"] == "b7"
+      assert pin["description"] =~ "My own words"
+      assert pin["title"] not in [nil, ""]
+      assert pin["link"] =~ "#{ctx.recipe.id}"
+
+      assert pin["media_source"] == %{
+               "source_type" => "video_id",
+               "media_id" => "m1",
+               "cover_image_key_frame_time" => 8
+             }
+
+      assert %{status: "posted"} = Repo.get!(VideoPostAttempt, attempt.id)
+
+      assert [post] = RecipePosts.list_for_user(ctx.user.id)
+      assert post.platform == "pinterest"
+      assert post.media_type == "video"
+      assert post.remote_id == "pin-55"
+      assert {post.target_id, post.target_name} == {"b7", "Salads"}
+    end
+
+    test "a refused frame cover is tried again with the recipe's photo", ctx do
+      stub_pinterest(self(),
+        pin: fn pin ->
+          if pin["media_source"]["cover_image_key_frame_time"],
+            do: resp(400, ~s({"message":"cover_image_url is required"})),
+            else: nil
+        end
+      )
+
+      attempt = queue_pin!(ctx)
+      VideoPosts.run(attempt.id)
+
+      assert_received {:pin, %{"media_source" => %{"cover_image_key_frame_time" => 8}}}
+      assert_received {:pin, %{"media_source" => %{"cover_image_url" => @cover} = source}}
+      refute Map.has_key?(source, "cover_image_key_frame_time")
+
+      assert %{status: "posted"} = Repo.get!(VideoPostAttempt, attempt.id)
+    end
+
+    test "a video still processing when the wait ends makes no pin", ctx do
+      stub_pinterest(self(), media: ["processing"])
+      attempt = queue_pin!(ctx)
+      VideoPosts.run(attempt.id)
+
+      attempt = Repo.get!(VideoPostAttempt, attempt.id)
+      assert attempt.status == "failed"
+      assert attempt.error =~ "still processing"
+      refute_received {:pin, _pin}
+    end
+
+    test "a video Pinterest cannot process makes no pin", ctx do
+      stub_pinterest(self(), media: ["failed"])
+      attempt = queue_pin!(ctx)
+      VideoPosts.run(attempt.id)
+
+      assert %{status: "failed", error: error} = Repo.get!(VideoPostAttempt, attempt.id)
+      assert error =~ "could not use this video"
+      refute_received {:pin, _pin}
+    end
+
+    test "the dialog queues the pin for the chosen board", ctx do
+      assert {:ok, [%{name: "Salads", ok: true, pending: true}]} =
+               ShareDialog.post(ctx.user, ctx.recipe, "pinterest",
+                 image: :video,
+                 target_ids: ["b7"],
+                 target_name: "Salads"
+               )
+    end
+  end
+
   describe "state/1" do
     test "an attempt that never reported back is unknown, not posting forever", ctx do
       attempt = queue!(ctx.user, ctx.recipe, ctx.video)
@@ -462,7 +640,8 @@ defmodule Mehungry.Social.VideoPostsTest do
 
       assert id == ctx.video.id
       assert %{id: ^id} = ShareDialog.video_option(ctx.user, ctx.recipe, "facebook")
-      assert ShareDialog.video_option(ctx.user, ctx.recipe, "pinterest") == nil
+      assert %{id: ^id} = ShareDialog.video_option(ctx.user, ctx.recipe, "pinterest")
+      assert ShareDialog.video_option(ctx.user, ctx.recipe, "tiktok") == nil
 
       Application.put_env(:mehungry, :social_video_posting, :owner_only)
       assert ShareDialog.video_option(ctx.user, ctx.recipe, "instagram") == nil

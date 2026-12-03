@@ -134,6 +134,151 @@ defmodule Mehungry.Social.Pinterest do
     end
   end
 
+  # The second of the video its cover is taken from: late, when the whole card
+  # is on screen.
+  @video_cover_second 8
+
+  @doc """
+  Creates a **video pin** for the recipe on `board_id` from the video at
+  `video_url`. Unlike Facebook and Instagram, Pinterest does not fetch a video
+  by address: the file is downloaded here and uploaded to Pinterest.
+
+    1. `POST /media {"media_type": "video"}` → `media_id`, an `upload_url` and
+       the form fields that must go with the file (`upload_parameters`)
+    2. multipart `POST upload_url` with those fields and the file
+    3. `GET /media/{media_id}` until `status` is `"succeeded"` (a couple of
+       minutes for a 9-second video)
+    4. `POST /pins` with `media_source: {source_type: "video_id", media_id, …}`
+
+  Nothing is public until step 4, so a video Pinterest has not finished
+  processing when the wait ends is `{:error, :media_not_ready}` and no pin is
+  made. Blocks for minutes: call it from a background job.
+
+  `opts[:description]` replaces the generated description. Returns
+  `{:ok, pin_map}` or `{:error, reason}` — `:not_connected`, `:media_not_ready`,
+  `{:media_failed, status}`, `{:http_error, status, body}`,
+  `{:transport_error, reason}`.
+  """
+  def create_video_pin(user, %Recipe{} = recipe, board_id, video_url, opts \\ []) do
+    with {:ok, video} <- download(video_url),
+         {:ok, %{"media_id" => media_id, "upload_url" => upload_url} = media} <-
+           api_post(user, "/media", %{media_type: "video"}),
+         media_id = to_string(media_id),
+         :ok <- upload_video(upload_url, media["upload_parameters"] || %{}, video),
+         :ok <- await_media(user, media_id, media_checks()) do
+      create_pin_from_media(user, recipe, board_id, media_id, opts[:description])
+    else
+      {:ok, %{} = unexpected} -> {:error, {:http_error, 200, Jason.encode!(unexpected)}}
+      error -> error
+    end
+  end
+
+  defp download(url) do
+    case http_client().get(url, []) do
+      {:ok, %HTTPoison.Response{status_code: 200, body: body}} -> {:ok, body}
+      {:ok, %HTTPoison.Response{status_code: status}} -> {:error, {:video_download, status}}
+      {:error, %HTTPoison.Error{reason: reason}} -> {:error, {:transport_error, reason}}
+    end
+  end
+
+  # Pinterest's upload address is a storage bucket form: every field it gave
+  # us first, the file last.
+  defp upload_video(upload_url, parameters, video) do
+    fields = for {key, value} <- parameters, do: {to_string(key), to_string(value)}
+
+    file =
+      {"file", video, {"form-data", [name: "file", filename: "video.mp4"]},
+       [{"Content-Type", "video/mp4"}]}
+
+    case http_client().post(upload_url, {:multipart, fields ++ [file]}, [], recv_timeout: 120_000) do
+      {:ok, %HTTPoison.Response{status_code: status}} when status in 200..299 ->
+        :ok
+
+      {:ok, %HTTPoison.Response{status_code: status, body: body}} ->
+        {:error, {:http_error, status, body}}
+
+      {:error, %HTTPoison.Error{reason: reason}} ->
+        {:error, {:transport_error, reason}}
+    end
+  end
+
+  defp await_media(_user, _media_id, 0), do: {:error, :media_not_ready}
+
+  defp await_media(user, media_id, checks_left) do
+    case api_get(user, "/media/#{media_id}") do
+      {:ok, %{"status" => "succeeded"}} ->
+        :ok
+
+      {:ok, %{"status" => "failed"}} ->
+        {:error, {:media_failed, "failed"}}
+
+      # Registered or processing, or the status read itself failed: ask again.
+      _not_yet ->
+        Process.sleep(media_interval())
+        await_media(user, media_id, checks_left - 1)
+    end
+  end
+
+  # `config :mehungry, :pinterest_video_wait, interval_ms: …, checks: …`
+  defp media_interval, do: media_wait()[:interval_ms] || 10_000
+  defp media_checks, do: media_wait()[:checks] || 48
+  defp media_wait, do: Application.get_env(:mehungry, :pinterest_video_wait, [])
+
+  # The cover is a frame of the video. If Pinterest refuses that form of the
+  # request, the recipe's photo is offered as the cover instead (a refused
+  # request made no pin, so asking again cannot make two).
+  defp create_pin_from_media(user, recipe, board_id, media_id, description) do
+    source = %{source_type: "video_id", media_id: media_id}
+    frame = Map.put(source, :cover_image_key_frame_time, @video_cover_second)
+
+    case api_post(user, "/pins", pin_map(recipe, board_id, description, frame)) do
+      {:error, {:http_error, status, _body}}
+      when status in 400..499 and status != 401 and is_binary(recipe.image_url) ->
+        photo = Map.put(source, :cover_image_url, recipe.image_url)
+        api_post(user, "/pins", pin_map(recipe, board_id, description, photo))
+
+      result ->
+        result
+    end
+  end
+
+  defp api_post(user, path, body) do
+    user
+    |> authed_request(fn token ->
+      http_client().post(
+        api_base() <> path,
+        Jason.encode!(body),
+        [{"Authorization", "Bearer #{token}"}, {"Content-Type", "application/json"}],
+        recv_timeout: 25_000
+      )
+    end)
+    |> api_result()
+  end
+
+  defp api_get(user, path) do
+    user
+    |> authed_request(fn token ->
+      http_client().get(api_base() <> path, [{"Authorization", "Bearer #{token}"}])
+    end)
+    |> api_result()
+  end
+
+  defp api_result({:ok, %HTTPoison.Response{status_code: status, body: body}})
+       when status in 200..299 do
+    case Jason.decode(body) do
+      {:ok, decoded} -> {:ok, decoded}
+      _ -> {:ok, %{}}
+    end
+  end
+
+  defp api_result({:ok, %HTTPoison.Response{status_code: status, body: body}}),
+    do: {:error, {:http_error, status, body}}
+
+  defp api_result({:error, %HTTPoison.Error{reason: reason}}),
+    do: {:error, {:transport_error, reason}}
+
+  defp api_result({:error, reason}), do: {:error, reason}
+
   @pin_period_metrics "IMPRESSION,SAVE,PIN_CLICK,OUTBOUND_CLICK"
   @pin_lifetime_metrics "TOTAL_REACTIONS,TOTAL_COMMENTS"
 
@@ -566,23 +711,26 @@ defmodule Mehungry.Social.Pinterest do
   end
 
   defp build_pin_body(%Recipe{} = recipe, board_id, description) do
-    content = pin_content(recipe)
-
     pin =
-      content
-      |> Map.put(:description, description || content.description)
-      |> Map.merge(%{
-        board_id: board_id,
-        media_source: %{
-          source_type: "image_url",
-          url: recipe.image_url || ""
-        }
+      pin_map(recipe, board_id, description, %{
+        source_type: "image_url",
+        url: recipe.image_url || ""
       })
 
     case Jason.encode(pin) do
       {:ok, json} -> {:ok, json}
       err -> err
     end
+  end
+
+  # A pin as Pinterest takes it: the recipe's title, description and link, the
+  # board, and what it shows (`media_source`: an image address or a video id).
+  defp pin_map(%Recipe{} = recipe, board_id, description, media_source) do
+    content = pin_content(recipe)
+
+    content
+    |> Map.put(:description, description || content.description)
+    |> Map.merge(%{board_id: board_id, media_source: media_source})
   end
 
   # Build a rich pin description with the recipe's ingredients and steps (like the

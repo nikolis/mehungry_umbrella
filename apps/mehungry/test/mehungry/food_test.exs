@@ -509,6 +509,40 @@ defmodule Mehungry.FoodTest do
       assert "vegetarian" in titles
     end
 
+    # The Fasolada case: an author/AI-written #vegetarian #dairy-free on a recipe
+    # that lists anchovies. The claim must not be linked, must be unlinked if a
+    # past save linked it, and must leave the description.
+    test "a diet tag the ingredients contradict is retracted", %{user: user} do
+      {:ok, fish} =
+        case Food.get_category_by_name("Finfish and Shellfish Products") do
+          nil -> Food.create_category(%{name: "Finfish and Shellfish Products", description: "x"})
+          category -> {:ok, category}
+        end
+
+      recipe =
+        recipe_fixture(user, %{description: "Bean soup. #greek #vegetarian #dairy-free #soup"})
+
+      [ri | _] = Mehungry.Repo.preload(recipe, :recipe_ingredients).recipe_ingredients
+      ingredient = Food.get_ingredient!(ri.ingredient_id)
+      {:ok, _} = Food.update_ingredient(ingredient, %{category_id: fish.id})
+
+      assert {:ok, _} = Food.ensure_recipe_hashtags(recipe.id)
+
+      recipe = Food.get_recipe_no_caching!(recipe.id)
+      titles = Enum.map(recipe.recipe_hashtags, & &1.hashtag.title)
+
+      refute "vegetarian" in titles
+      refute "vegan" in titles
+      assert "dairy-free" in titles
+      assert "greek" in titles
+      assert "soup" in titles
+      assert recipe.description == "Bean soup. #greek #dairy-free #soup"
+
+      # Idempotent, and the planner's diet gate no longer sees it.
+      assert {:ok, 0} = Food.ensure_recipe_hashtags(recipe.id)
+      assert MapSet.size(Food.recipe_ids_with_diet_tag([recipe.id], :vegetarian)) == 0
+    end
+
     test "recipe with a meat ingredient is not auto-tagged vegan/vegetarian (Rule 5)", %{
       user: user
     } do

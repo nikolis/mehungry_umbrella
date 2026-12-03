@@ -217,7 +217,7 @@ and the preview becomes a player. It is never preselected.
 
 | | |
 |---|---|
-| Networks | **Instagram Reels** and **Facebook Reels** (`Social.video_platforms/0`). Pinterest video pins are planned; the dialog shows images only there. |
+| Networks | **Instagram Reels**, **Facebook Reels** and **Pinterest video pins** (`Social.video_platforms/0`). |
 | Who | Behind `config :mehungry, :social_video_posting` (`true` / `false` / `:owner_only`; now `:owner_only`). The usual rules still apply: own recipes only, not private, the network enabled. |
 | Which video | The newest one made from the recipe's **current** cover (`InsightVideo.current_video/1`). A video made from an earlier cover is not offered. |
 
@@ -229,7 +229,7 @@ and processes the video first (seconds to a few minutes), so
 ```
 ShareDialog.post(user, recipe, "instagram", image: :video, text: …)
    → Social.VideoPosts.queue/5        one social_video_post_attempts row per destination ("pending")
-   → ObanWorkers.SocialVideoPostWorker  (:default queue, max_attempts 1, 10-minute timeout)
+   → ObanWorkers.SocialVideoPostWorker  (:default queue, max_attempts 1, 15-minute timeout)
    → VideoPosts.run/1                 "posting" → Instagram.post_reel/4
         create a REELS container (video_url, caption, share_to_feed, cover at 8 s)
         ask for its status every 5 s for up to 5 minutes → publish
@@ -254,6 +254,26 @@ when the wait ends is recorded as posted. The recorded `remote_id` is the
 `post_id` from `finish` (what reactions and insights hang off), else the video
 id. The wait is `config :mehungry, :facebook_reel_wait, interval_ms:, checks:`.
 
+On Pinterest the job runs `Pinterest.create_video_pin/5` for the chosen board.
+Pinterest does not fetch a video by address, so this is the one network where
+the app downloads the MP4 from storage and uploads it:
+
+```
+GET  <the MP4's URL>                                   the file, into memory (a few MB)
+POST /v5/media  {"media_type": "video"}               → media_id, upload_url, upload_parameters
+POST upload_url  multipart: every upload_parameter, then the file
+GET  /v5/media/{media_id}   every 10 s for up to 8 minutes, until status "succeeded"
+POST /v5/pins   title, description, link, board_id,
+                media_source {source_type "video_id", media_id, cover_image_key_frame_time 8}
+```
+
+Nothing is public before the last call, so a video not processed in time
+(`:media_not_ready`) or one Pinterest cannot process makes no pin. If Pinterest
+refuses the frame-as-cover form (a 4xx), the pin is asked for once more with the
+recipe's photo as `cover_image_url`. The wait is `config :mehungry,
+:pinterest_video_wait, interval_ms:, checks:`. Video upload works on the live
+API only (`PINTEREST_ENV=live`); the sandbox refuses it.
+
 `social_video_post_attempts` (`Mehungry.Social.VideoPostAttempt`) keeps the
 outcome for when the dialog is long closed: `status` `pending` → `posting` →
 `posted` (with `recipe_social_post_id`) or `failed` (with `error`, in words).
@@ -266,9 +286,9 @@ Rules worth knowing before changing this:
   post it twice, so the job has one attempt and only a `pending` row is ever
   posted. An attempt stuck in `posting` for 20 minutes is reported as "may or
   may not have been made" (`VideoPosts.state/1` → `:unknown`).
-- **Never published blind (Instagram).** An image that is slow to prepare is
-  published anyway; a video that is not `FINISHED` after the wait fails with
-  `:media_not_ready`. (Facebook has no separate publish call to hold back.)
+- **Never published blind (Instagram, Pinterest).** An image that is slow to
+  prepare is published anyway; a video that is not ready after the wait fails
+  with `:media_not_ready`. (Facebook has no separate publish call to hold back.)
 - One video post per recipe and destination at a time (`:already_posting`).
 - The mobile API (`SocialShareController`) passes only `cover` / `graphic`, so
   its contract is unchanged; video is web-only for now.

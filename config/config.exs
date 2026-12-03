@@ -102,7 +102,7 @@ config :mehungry, :social_platforms,
 # until Meta's App Review approves the insights permissions.
 config :mehungry, :social_post_tracking, :owner_only
 
-# Who may post a recipe's insight video (Instagram and Facebook Reels so far) from the share
+# Who may post a recipe's insight video (Instagram / Facebook Reels, Pinterest video pins) from the share
 # dialog: true | false | :owner_only. Owner-only while the feature is private.
 config :mehungry, :social_video_posting, :owner_only
 

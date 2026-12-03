@@ -289,7 +289,9 @@ model retry when:
   drops ingredients in diet-excluded categories (`Categories.diet_category_ids/1`)
   — so "chicken" and "salmon" are excluded from a vegan plan, which the substring
   layer can't do. Vegan/vegetarian use the **positive** `#vegan`/`#vegetarian`
-  tag (`Food.recipe_ids_with_diet_tag/2`, precomputed by `DietClassifier`);
+  tag (`Food.recipe_ids_with_diet_tag/2`, precomputed by `DietClassifier` — the tag
+  is only ever earned from ingredient categories; a `#vegetarian` written in a
+  description that the ingredients contradict is unlinked, see `docs/growth/hashtags.md`);
   **pescatarian** has no such tag (it's "vegetarian ∪ fish-only"), so it uses the
   **inverse** `Food.pescatarian_recipe_ids/1` — keep recipes with no meat/poultry
   ingredient, fish allowed, computed over the candidate set, conservative on

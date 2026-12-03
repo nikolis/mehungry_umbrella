@@ -439,7 +439,7 @@ defmodule Mehungry.Social.ShareDialog do
              recipe,
              platform,
              video_id,
-             text_opts ++ [target_ids: opts[:target_ids]]
+             text_opts ++ [target_ids: opts[:target_ids], target_name: opts[:target_name]]
            ) do
       {:ok,
        Enum.map(attempts, fn attempt ->

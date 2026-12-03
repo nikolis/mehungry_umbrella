@@ -31,8 +31,9 @@ Two tables, a classic many-to-many between recipes and reusable tags.
 ## The shared reconciliation routine — `Food.ensure_recipe_hashtags/1`
 
 `Mehungry.Food.Recipes.ensure_recipe_hashtags/1` (delegated on the `Food` facade,
-`recipes.ex`) is the **one idempotent, additive routine** behind every path that
-should connect a recipe to its tags. It:
+`recipes.ex`) is the **one idempotent routine** behind every path that should connect a recipe
+to its tags — additive, except that it **retracts diet claims the ingredients
+contradict** (see below). It:
 
 1. re-parses the recipe's `description` for `#tags` (reconnect — see path 1 below),
 2. runs `Mehungry.Food.DietClassifier.classify/1` over the recipe's ingredient
@@ -40,8 +41,8 @@ should connect a recipe to its tags. It:
 3. get-or-creates each desired `Hashtag` and inserts any missing `RecipeHashtag`
    join row.
 
-It **never deletes** join rows or hashtags (stale tags are left to be reclaimed),
-and returns `{:ok, added_count}`. `create_recipe`/`update_recipe` call it after a
+Apart from contradicted diet claims it **never deletes** join rows, and it never
+deletes hashtags (stale tags are left to be reclaimed). It returns `{:ok, added_count}`. `create_recipe`/`update_recipe` call it after a
 successful write, so manual, AI, and bot creation all get the same treatment; the
 admin reconciliation sweep calls the exact same function, so the create path and
 the sweep can never diverge.
@@ -50,12 +51,48 @@ the sweep can never diverge.
 
 `diet_classifier.ex` is deterministic and reuses `Food.Categories.diet_category_ids/2`
 (the same excluded-category vocabulary the profile diet presets write): a recipe is
-`#vegan` when none of its ingredients fall in a vegan-excluded category
-(Meats/Fish/Poultry/Dairy/Pork/Sausages/Lamb/Beef) and `#vegetarian` when none fall
-in the vegetarian-excluded set (same minus Dairy). Because vegan-excluded ⊃
-vegetarian-excluded, a fully-plant recipe earns **both** tags. It is conservative on
-unknowns: a recipe with no ingredients, or **any** ingredient missing a category,
-gets no diet tag.
+`#vegan` when none of its ingredients fall in a vegan-excluded category (meat, fish,
+dairy, eggs) and `#vegetarian` when none fall in the vegetarian-excluded set (meat,
+fish). Because vegan-excluded ⊃ vegetarian-excluded, a fully-plant recipe earns
+**both** tags. It is conservative on unknowns: a recipe with no ingredients, or
+**any** ingredient missing a category, gets no diet tag.
+
+**Category coverage.** The excluded sets are keyword matches on the category name
+(`@meat_keywords`/`@fish_keywords`/`@dairy_keywords`/`@egg_keywords` in
+`categories.ex`), and the table holds two vocabularies: USDA SR/Foundation ("Beef
+Products", "Dairy and Egg Products") and the FNDDS survey set ("Meat mixed dishes",
+"Chicken, whole pieces", "Cheese", "Eggs and omelets"). Until 2026-12-03 the keywords
+only knew the first, so survey-category ingredients passed as plant foods — "Pepper
+steak" and "Cream cheese" did, and a chicken salad could be tagged `#vegan`. Plant
+foods named after animal ones ("Plant-based milk", "Soy and meat-alternative
+products") are exempted by `@plant_lookalikes`. When new categories are seeded, check
+them against these lists.
+
+**Known limit:** the check is per *category*, not per ingredient. Mixed categories
+(soups and sauces that may hold a meat stock, "Baked Products" made with egg) are not
+excluded, so a recipe can still earn a diet tag it shouldn't.
+
+### Diet claims are earned, never taken on trust
+
+A diet tag is a safety statement — the meal planner serves a vegetarian client only
+recipes tagged `#vegetarian` — so one written in a description (by an author or the
+AI) counts for nothing on its own. `DietClassifier.unearned_claims/2` names the
+claimed titles the ingredients contradict, and `ensure_recipe_hashtags/1` then:
+
+- does **not link** them,
+- **unlinks** them if an earlier save linked them, and
+- **removes them from the recipe's description**, so no surface (page, JSON-LD
+  keywords, API, social caption) repeats the claim; it logs a warning with the recipe id.
+
+Guarded spellings (`DietClassifier.claim/1`): vegan / plant-based, vegetarian / veggie /
+meatless / meat-free, pescatarian, dairy-free / lactose-free, plus the Greek vegan and
+vegetarian forms. Claims that categories can't check (`#gluten-free`, `#nut-free`) pass
+through untouched. This is what let a Fasolada listing anchovies and pepper steak stand
+as `#vegetarian #dairy-free`.
+
+**After changing the keyword lists or the guarded spellings, run the admin "Reconcile
+hashtags" sweep** on `/professional/recipes` — it is what applies the rules to recipes
+already stored.
 
 ## How tags get onto a recipe
 

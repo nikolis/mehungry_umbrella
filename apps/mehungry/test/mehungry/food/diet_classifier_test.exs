@@ -99,4 +99,75 @@ defmodule Mehungry.Food.DietClassifierTest do
   test "a recipe without loaded ingredients is not classified" do
     assert DietClassifier.classify(%{}) == []
   end
+
+  describe "category coverage (FNDDS survey categories)" do
+    # The FNDDS names carry none of the SR keywords ("Beef", "Dairy"…), so they
+    # used to pass as plant foods: "Pepper steak" is in "Meat mixed dishes".
+    test "meat, fish, dairy and egg survey categories are excluded" do
+      ids = fn names -> Enum.map(names, &ensure_category(&1).id) end
+
+      meat = ids.(["Meat mixed dishes", "Chicken, whole pieces", "Bacon", "Burgers"])
+      fish = ids.(["Seafood mixed dishes", "Finfish and Shellfish Products"])
+
+      dairy =
+        ids.([
+          "Cheese",
+          "Milk, whole",
+          "Yogurt, Greek",
+          "Cream cheese, sour cream, whipped cream"
+        ])
+
+      egg = ids.(["Eggs and omelets"])
+
+      vegan = Food.diet_category_ids(:vegan)
+      vegetarian = Food.diet_category_ids(:vegetarian)
+      pescatarian = Food.diet_category_ids(:pescatarian)
+      dairy_free = Food.diet_category_ids(:dairy_free)
+
+      assert (meat ++ fish ++ dairy ++ egg) -- vegan == []
+      assert (meat ++ fish) -- vegetarian == []
+      assert (dairy ++ egg) -- vegetarian == dairy ++ egg
+      assert meat -- pescatarian == []
+      assert fish -- pescatarian == fish
+      assert dairy -- dairy_free == []
+      assert (meat ++ fish ++ egg) -- dairy_free == meat ++ fish ++ egg
+    end
+
+    test "plant foods named after animal ones are not excluded" do
+      plant =
+        Enum.map(
+          [
+            "Plant-based milk",
+            "Plant-based yogurt",
+            "Soy and meat-alternative products",
+            "Peanut butter and jelly sandwiches",
+            "Vegetable sandwiches/burgers"
+          ],
+          &ensure_category(&1).id
+        )
+
+      assert plant -- Food.diet_category_ids(:vegan) == plant
+    end
+  end
+
+  describe "unearned_claims/2" do
+    test "names the claimed diet tags the ingredients contradict" do
+      fish_id = ensure_category("Finfish and Shellfish Products").id
+      cheese_id = ensure_category("Cheese").id
+      recipe = recipe_with_categories([plant_category_id(), fish_id, cheese_id])
+
+      assert DietClassifier.unearned_claims(recipe, ~w(greek soup Vegetarian dairy-free vegan)) ==
+               ~w(Vegetarian dairy-free vegan)
+    end
+
+    test "a plant-only recipe keeps every diet claim" do
+      recipe = recipe_with_categories([plant_category_id()])
+      assert DietClassifier.unearned_claims(recipe, ~w(vegan vegetarian dairy-free soup)) == []
+    end
+
+    test "nothing is earned when an ingredient has no category" do
+      recipe = recipe_with_categories([plant_category_id(), nil])
+      assert DietClassifier.unearned_claims(recipe, ~w(vegan soup)) == ["vegan"]
+    end
+  end
 end

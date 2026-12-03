@@ -15,7 +15,7 @@ defmodule Mehungry.Social.VideoPosts do
   switch (`Mehungry.Social.video_posting_enabled?/1`). A successful post is
   recorded like any other (`Mehungry.Social.RecipePosts`, `media_type: "video"`).
 
-  Networks: Instagram Reels and Facebook Reels
+  Networks: Instagram Reels, Facebook Reels and Pinterest video pins
   (`Mehungry.Social.video_platforms/0`).
   """
 
@@ -31,6 +31,7 @@ defmodule Mehungry.Social.VideoPosts do
   alias Mehungry.Social.{
     Facebook,
     Instagram,
+    Pinterest,
     PostPreview,
     RecipePosts,
     ShareDialog,
@@ -50,8 +51,8 @@ defmodule Mehungry.Social.VideoPosts do
   same video post to one of the destinations is still on its way).
 
   `opts[:text]` is the author's edited text (nil: the generated caption);
-  `opts[:target_ids]` the chosen Facebook Pages (Instagram posts as the account
-  in use).
+  `opts[:target_ids]` the chosen Facebook Pages or the Pinterest board (with
+  its name in `opts[:target_name]`); Instagram posts as the account in use.
   """
   def queue(user, recipe, platform, video_id, opts \\ []) do
     with :ok <- allowed(user, platform),
@@ -108,6 +109,16 @@ defmodule Mehungry.Social.VideoPosts do
     case Enum.filter(facebook_pages(user), &(&1["id"] in ids)) do
       [] -> {:error, :no_target}
       pages -> {:ok, Enum.map(pages, &%{id: &1["id"], name: &1["name"] || "Facebook"})}
+    end
+  end
+
+  defp targets("pinterest", user, opts) do
+    board = opts |> Keyword.get(:target_ids, []) |> List.wrap() |> List.first()
+
+    cond do
+      (user.pinterest_token || %{})["access_token"] in [nil, ""] -> {:error, :not_connected}
+      board in [nil, ""] -> {:error, :no_target}
+      true -> {:ok, [%{id: to_string(board), name: opts[:target_name] || "Pinterest"}]}
     end
   end
 
@@ -233,6 +244,16 @@ defmodule Mehungry.Social.VideoPosts do
     end
   end
 
+  defp post_to(%{platform: "pinterest"} = attempt, user, recipe, video_url) do
+    with {:ok, pin} <-
+           Pinterest.create_video_pin(user, recipe, attempt.target_id, video_url,
+             description: attempt.text
+           ),
+         id when id not in [nil, ""] <- pin["id"] || {:error, :no_post_id} do
+      {:ok, %{remote_id: id, target_id: attempt.target_id, target_name: attempt.target_name}}
+    end
+  end
+
   defp post_to(%{platform: "instagram", text: text}, user, recipe, video_url) do
     with {:ok, posted} <- Instagram.post_reel(user, recipe, video_url, caption: text) do
       {:ok,
@@ -245,7 +266,10 @@ defmodule Mehungry.Social.VideoPosts do
   end
 
   defp error_message(:media_not_ready),
-    do: "The network was still processing the video after five minutes. Post it again."
+    do: "The network was still processing the video after several minutes. Post it again."
+
+  defp error_message({:video_download, _status}),
+    do: "The video file could not be read from storage. Make a new video and post again."
 
   defp error_message({:media_failed, _status}),
     do: "The network could not use this video. Make a new video and post again."

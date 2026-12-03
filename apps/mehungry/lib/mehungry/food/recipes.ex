@@ -1224,7 +1224,10 @@ defmodule Mehungry.Food.Recipes do
   shared reconciliation routine behind manual/AI/bot creation and the admin
   reconciliation sweep, so those paths can never diverge.
 
-  It is **additive and idempotent**: it computes the desired title set as the
+  It is idempotent, and additive **except for diet claims the ingredients
+  contradict** (a `#vegetarian` on a recipe with anchovies): those are never
+  linked, are unlinked if already present, and are removed from the description —
+  see `Mehungry.Food.DietClassifier`. It computes the desired title set as the
   union of
 
     * the `#tags` parsed out of the recipe's `description` (reconnect), and
@@ -1232,9 +1235,9 @@ defmodule Mehungry.Food.Recipes do
       ingredient categories (`#vegan`/`#vegetarian`),
 
   then get-or-creates each desired `Hashtag` and inserts a `RecipeHashtag` join
-  row for any title not already linked. It never deletes join rows or hashtags —
-  stale tags are left to be reclaimed (deleting a recipe leaves its hashtags
-  alone). Returns `{:ok, added_count}`, or `{:error, :not_found}` if the recipe
+  row for any title not already linked. Apart from contradicted diet claims it
+  never deletes join rows, and it never deletes hashtags — stale tags are left to
+  be reclaimed (deleting a recipe leaves its hashtags alone). Returns `{:ok, added_count}`, or `{:error, :not_found}` if the recipe
   is gone.
 
   Accepts a `%Recipe{}` or an id.
@@ -1256,20 +1259,75 @@ defmodule Mehungry.Food.Recipes do
   defp reconcile_hashtags(recipe) do
     description_titles = parse_hashtag_titles(recipe.description)
     diet_titles = DietClassifier.classify(recipe)
-    desired = Enum.uniq(description_titles ++ diet_titles)
+
+    linked =
+      recipe.recipe_hashtags
+      |> Enum.filter(fn rh -> rh.hashtag && rh.hashtag.title end)
+      |> Enum.map(fn rh -> {rh.id, rh.hashtag.title} end)
+
+    # Diet claims (#vegetarian, #dairy-free, …) the ingredients contradict. They
+    # are not linked, are unlinked if a past save linked them, and are taken out
+    # of the description — see DietClassifier, "Diet claims are earned".
+    unearned =
+      recipe
+      |> DietClassifier.unearned_claims(description_titles ++ Enum.map(linked, &elem(&1, 1)))
+      |> MapSet.new()
+
+    removed = retract_unearned_claims(recipe, linked, unearned)
 
     existing =
-      recipe.recipe_hashtags
-      |> Enum.map(fn rh -> rh.hashtag && rh.hashtag.title end)
-      |> Enum.reject(&is_nil/1)
+      linked
+      |> Enum.map(&elem(&1, 1))
+      |> Enum.reject(&MapSet.member?(unearned, &1))
       |> MapSet.new()
 
     added =
-      desired
-      |> Enum.reject(&MapSet.member?(existing, &1))
+      (description_titles ++ diet_titles)
+      |> Enum.uniq()
+      |> Enum.reject(&(MapSet.member?(existing, &1) or MapSet.member?(unearned, &1)))
       |> Enum.count(fn title -> link_hashtag(recipe.id, title) == :ok end)
 
+    if removed, do: invalidate_recipe_cache(recipe.id)
+
     {:ok, added}
+  end
+
+  # Unlinks the unearned diet hashtags and strips them from the description.
+  # Returns whether anything changed.
+  defp retract_unearned_claims(recipe, linked, unearned) do
+    if MapSet.size(unearned) == 0 do
+      false
+    else
+      link_ids = for {id, title} <- linked, MapSet.member?(unearned, title), do: id
+
+      if link_ids != [],
+        do: Repo.delete_all(from rh in RecipeHashtag, where: rh.id in ^link_ids)
+
+      description = strip_hashtags(recipe.description, unearned)
+
+      if description != recipe.description do
+        Repo.update_all(from(r in Recipe, where: r.id == ^recipe.id),
+          set: [description: description]
+        )
+      end
+
+      Logger.warning(
+        "Recipe #{recipe.id}: removed diet tags its ingredients contradict: " <>
+          Enum.join(unearned, ", ")
+      )
+
+      true
+    end
+  end
+
+  # Removes each `#title` (whole tag only, with the whitespace before it) from a
+  # description.
+  defp strip_hashtags(nil, _titles), do: nil
+
+  defp strip_hashtags(description, titles) do
+    Enum.reduce(titles, description, fn title, acc ->
+      Regex.replace(~r/[ \t]*##{Regex.escape(title)}(?![\p{L}\p{N}_-])/ui, acc, "")
+    end)
   end
 
   # Bare titles parsed out of the description (no DB lookup), same regex/dedup as

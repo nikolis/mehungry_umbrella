@@ -74,19 +74,50 @@ defmodule Mehungry.Food.Categories do
   end
 
   def list_food_restriction_types() do
-    ReferenceCache.fetch(@restrictions_cache_key, fn -> Repo.all(from(a in FoodRestrictionType)) end)
+    ReferenceCache.fetch(@restrictions_cache_key, fn ->
+      Repo.all(from(a in FoodRestrictionType))
+    end)
   end
 
   # Animal-product categories excluded by each base diet, plus flag add-ons.
+  #
+  # Keywords are matched as case-insensitive substrings of the category name, and
+  # have to cover BOTH category vocabularies in the table: USDA SR/Foundation
+  # ("Beef Products", "Dairy and Egg Products") and the FNDDS survey set ("Meat
+  # mixed dishes", "Chicken, whole pieces", "Cheese", "Eggs and omelets"). The
+  # original list only knew the first, so "Pepper steak" (Meat mixed dishes) and
+  # "Cream cheese" passed as plant foods and a recipe holding them could be
+  # tagged #vegan.
+  @meat_keywords ~w(Poultry Chicken Turkey Pork Bacon Sausages Frankfurter Hotdogs
+                    Pepperoni Lamb Beef Burgers Meat) ++ ["Cold cuts"]
+  @fish_keywords ~w(fish Seafood Sushi Tuna)
+  @dairy_keywords ~w(Dairy Cheese Milk Yogurt Cream Butter)
+  @egg_keywords ~w(Egg Mayonnaise)
+
   @diet_category_names %{
-    vegan: ~w(fish Poultry Dairy Pork Sausages Lamb Beef),
-    vegetarian: ~w(fish Poultry Pork Sausages Lamb Beef),
-    pescatarian: ~w(Poultry Pork Sausages Lamb Beef),
+    vegan: @fish_keywords ++ @meat_keywords ++ @dairy_keywords ++ @egg_keywords,
+    vegetarian: @fish_keywords ++ @meat_keywords,
+    pescatarian: @meat_keywords,
+    dairy_free: @dairy_keywords,
     omnivore: []
   }
 
+  # Plant foods whose category name contains an animal keyword ("Plant-based
+  # milk", "Soy and meat-alternative products", "Peanut butter and jelly
+  # sandwiches"). A category whose name contains any of these is never excluded.
+  @plant_lookalikes [
+    "Plant-based",
+    "Plant Based",
+    "meat-alternative",
+    "Vegetarian",
+    "Vegetable sandwiches",
+    "Peanut butter",
+    "Nut & Seed Butters"
+  ]
+
   @doc """
-  Resolves a base diet (`:omnivore | :vegetarian | :vegan | :pescatarian`) plus
+  Resolves a base diet (`:omnivore | :vegetarian | :vegan | :pescatarian`, or
+  `:dairy_free` — the dairy categories alone, used to check a "dairy-free" claim) plus
   combinable flags (currently `:lactose_intolerant`) into the **union** of the
   ingredient-category ids a user of that diet avoids. Additive and deduped, so
   e.g. `diet_category_ids(:vegetarian, [:lactose_intolerant])` includes Dairy.
@@ -111,12 +142,27 @@ defmodule Mehungry.Food.Categories do
   # user whose saved rules predate a newly-seeded matching category still counts.
   defp diet_category_id_groups(base_diet, flags) do
     base = Map.get(@diet_category_names, base_diet, [])
-    flag_names = if :lactose_intolerant in flags, do: ["Dairy"], else: []
+    flag_names = if :lactose_intolerant in flags, do: @dairy_keywords, else: []
+
+    # One query for the whole vocabulary, matched in memory (was one `ilike`
+    # query per keyword — and this runs per recipe in the hashtag sweep).
+    categories =
+      Category
+      |> Repo.all()
+      |> Enum.map(&{&1.id, String.downcase(&1.name || "")})
+      |> Enum.reject(fn {_id, name} -> plant_lookalike?(name) end)
 
     (base ++ flag_names)
     |> Enum.uniq()
-    |> Enum.map(fn name -> name |> search_category() |> Enum.map(& &1.id) end)
+    |> Enum.map(fn keyword ->
+      keyword = String.downcase(keyword)
+      for {id, name} <- categories, String.contains?(name, keyword), do: id
+    end)
     |> Enum.reject(&(&1 == []))
+  end
+
+  defp plant_lookalike?(downcased_name) do
+    Enum.any?(@plant_lookalikes, &String.contains?(downcased_name, String.downcase(&1)))
   end
 
   @doc """

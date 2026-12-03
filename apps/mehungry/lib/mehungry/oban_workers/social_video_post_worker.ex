@@ -20,7 +20,8 @@ defmodule Mehungry.ObanWorkers.SocialVideoPostWorker do
     :ok
   end
 
-  # Longer than the five minutes Instagram may take to process a Reel.
+  # Longer than the slowest network's wait (Pinterest: download, upload, then up
+  # to eight minutes of processing).
   @impl Oban.Worker
-  def timeout(_job), do: :timer.minutes(10)
+  def timeout(_job), do: :timer.minutes(15)
 end

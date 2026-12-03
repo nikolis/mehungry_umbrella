@@ -85,7 +85,7 @@ hashtags to existing `hashtag_id`s (`get_hashtags/1`) so duplicates reuse a tag.
 recipe to Facebook / Instagram / Pinterest by its author: `user_id`, `recipe_id`
 (both `on_delete: :delete_all`), `platform`, `remote_id` (the network's post id,
 unique per platform), `media_type` (`image`, or `video` for an insight video
-posted as an Instagram or Facebook Reel), `target_id`/`target_name`, `permalink`, `posted_at`, and
+posted as an Instagram or Facebook Reel or a Pinterest video pin), `target_id`/`target_name`, `permalink`, `posted_at`, and
 the last statistics read (`stats` map, `stats_fetched_at`, `stats_error`).
 Written by `Mehungry.Social.share_recipe/4` and, for videos, by
 `Mehungry.Social.VideoPosts`, whose queued attempts live in
