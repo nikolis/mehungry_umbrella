@@ -51,6 +51,7 @@ defmodule MehungryWeb.ProfileLive.Index do
      |> assign(:tracking_enabled, false)
      |> assign(:posts_subscribed, false)
      |> assign(:recipe_posts, %{})
+     |> assign(:video_attempts, %{})
      |> assign(:post_totals, RecipePosts.totals([]))
      |> assign(:created_filter, "all")
      # %{recipe:, network:} while the share dialog is open on the Created tab.
@@ -417,6 +418,10 @@ defmodule MehungryWeb.ProfileLive.Index do
 
     socket
     |> assign(:recipe_posts, Enum.group_by(posts, & &1.recipe_id))
+    |> assign(
+      :video_attempts,
+      Mehungry.Social.VideoPosts.open_by_recipe(socket.assigns.current_user.id)
+    )
     |> assign(:post_totals, RecipePosts.totals(posts))
   end
 
@@ -1085,6 +1090,7 @@ defmodule MehungryWeb.ProfileLive.Index do
     <MehungryWeb.ProfileLive.CreatedStudio.studio
       recipes={@user_created_recipes}
       posts={@recipe_posts}
+      video_attempts={@video_attempts}
       totals={@post_totals}
       filter={@created_filter}
       current_user={@current_user}

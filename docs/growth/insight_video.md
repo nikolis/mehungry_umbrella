@@ -119,5 +119,4 @@ networks use that frame as the default thumbnail.
 
 ## Not built
 
-- Statistics that tell video posts apart.
 - Any surface for other users, a Greek version, quota metering.

@@ -535,6 +535,7 @@ defmodule MehungryWeb.Api.V1.SocialShareTest do
       assert [
                %{
                  "platform" => "facebook",
+                 "media_type" => "image",
                  "target_name" => "M3hungry",
                  "permalink" => "https://facebook.com/1",
                  "posted_at" => "2026-12-01T10:00:00Z",

@@ -28,6 +28,11 @@ defmodule Mehungry.Social.PostStats.Http do
     {"reach", ["post_impressions_unique", "post_total_media_view_unique"]},
     {"views", ["post_media_view", "post_impressions"]}
   ]
+  # A Reel's views are its plays, where Facebook reports them.
+  @facebook_video_insights [
+    {"reach", ["post_impressions_unique", "post_total_media_view_unique"]},
+    {"views", ["post_video_views", "post_media_view", "post_impressions"]}
+  ]
   @instagram_insights [
     {"reach", ["reach"]},
     {"saves", ["saved"]},
@@ -49,7 +54,12 @@ defmodule Mehungry.Social.PostStats.Http do
           "shares" => get_in(node, ["shares", "count"]) || 0
         })
 
-      insights = insights("#{@graph}/#{post.remote_id}/insights", token, @facebook_insights)
+      spec =
+        if Map.get(post, :media_type) == "video",
+          do: @facebook_video_insights,
+          else: @facebook_insights
+
+      insights = insights("#{@graph}/#{post.remote_id}/insights", token, spec)
       {:ok, %{stats: Map.merge(counts, insights), permalink: node["permalink_url"]}}
     end
   end

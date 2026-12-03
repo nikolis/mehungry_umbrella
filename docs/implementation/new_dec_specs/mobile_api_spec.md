@@ -2155,10 +2155,10 @@ recipes; a recipe that was never posted is simply absent from `recipes`.
   ],
   "recipes": [
     { "recipe_id": 812, "posts": [
-      { "platform": "facebook", "target_name": "M3hungry",
+      { "platform": "facebook", "media_type": "image", "target_name": "M3hungry",
         "permalink": "https://www.facebook.com/…", "posted_at": "2026-12-01T10:00:00Z",
         "count": 2, "stats": { "likes": 12, "comments": 3, "reach": 340 } },
-      { "platform": "pinterest", "target_name": "Weeknight dinners",
+      { "platform": "pinterest", "media_type": "image", "target_name": "Weeknight dinners",
         "permalink": null, "posted_at": "2026-11-28T18:30:00Z", "count": 1, "stats": {} }
     ] }
   ]
@@ -2171,6 +2171,7 @@ recipes; a recipe that was never posted is simply absent from `recipes`.
 | `connect_url` | Where to send the person for a network with `connected: false` |
 | `enabled` | `false` while post tracking is not switched on for this caller (it is being rolled out; owner-only for now). Then `recipes` is `[]` — show a plain "Post" action and nothing about earlier posts |
 | `posts[]` | One entry per network the recipe was posted to: the **latest** post there. Networks in name order |
+| `media_type` | `"image"`, or `"video"` when the latest post there was the recipe's insight video (a Reel on Facebook / Instagram, a video pin on Pinterest). Videos are posted from the web only; the app can label them |
 | `target_name` | The Page, account or board it went to |
 | `permalink` | The post on the network, to open in the browser; `null` until the network has given one |
 | `count` | How many times the recipe was posted to that network in all |

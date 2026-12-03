@@ -170,6 +170,121 @@ defmodule MehungryWeb.ProfileLive.CreatedStudioTest do
     assert view |> element("#social-post-#{post.id}") |> render() =~ "77"
   end
 
+  describe "video posts in the ledger" do
+    defp attempt_fixture(user, recipe, attrs) do
+      video =
+        Mehungry.Repo.insert!(%Mehungry.InsightVideo.Video{
+          recipe_id: recipe.id,
+          video_url: "https://x.test/reel.mp4",
+          source_image_url: recipe.image_url,
+          headline: "A headline"
+        })
+
+      Mehungry.Repo.insert!(
+        struct(
+          %Mehungry.Social.VideoPostAttempt{
+            user_id: user.id,
+            recipe_id: recipe.id,
+            video_id: video.id,
+            platform: "facebook",
+            target_id: "p1",
+            target_name: "M3hungry"
+          },
+          attrs
+        )
+      )
+    end
+
+    test "a video post is tagged as a Reel, or a video pin on Pinterest", %{
+      conn: conn,
+      user: user,
+      recipe: recipe
+    } do
+      track(true)
+
+      record = fn platform, media_type ->
+        {:ok, post} =
+          RecipePosts.record(%{
+            user_id: user.id,
+            recipe_id: recipe.id,
+            platform: platform,
+            media_type: media_type,
+            remote_id: "v-#{System.unique_integer([:positive])}",
+            target_name: "M3hungry"
+          })
+
+        post
+      end
+
+      reel = record.("facebook", "video")
+      pin = record.("pinterest", "video")
+      image = record.("instagram", "image")
+
+      {:ok, view, _html} = live(conn, ~p"/profile")
+
+      assert has_element?(view, "#social-post-#{reel.id}-video", "Reel")
+      assert has_element?(view, "#social-post-#{pin.id}-video", "Video pin")
+      refute has_element?(view, "#social-post-#{image.id}-video")
+    end
+
+    test "a video on its way is shown, and replaced by the post when it lands", %{
+      conn: conn,
+      user: user,
+      recipe: recipe
+    } do
+      track(true)
+      attempt = attempt_fixture(user, recipe, status: "posting")
+
+      {:ok, view, _html} = live(conn, ~p"/profile")
+
+      assert has_element?(
+               view,
+               "#video-attempt-#{recipe.id}-facebook-0[data-state=posting]",
+               "Posting the video to M3hungry"
+             )
+
+      {:ok, post} =
+        RecipePosts.record(%{
+          user_id: user.id,
+          recipe_id: recipe.id,
+          platform: "facebook",
+          media_type: "video",
+          remote_id: "p1_9",
+          target_id: "p1",
+          target_name: "M3hungry"
+        })
+
+      attempt
+      |> Ecto.Changeset.change(status: "posted", recipe_social_post_id: post.id)
+      |> Mehungry.Repo.update!()
+
+      RecipePosts.broadcast_updated(user.id)
+
+      assert has_element?(view, "#social-post-#{post.id}-video", "Reel")
+      refute has_element?(view, "#video-attempt-#{recipe.id}-facebook-0")
+    end
+
+    test "a failed video post stays in view with its reason", %{
+      conn: conn,
+      user: user,
+      recipe: recipe
+    } do
+      track(true)
+      attempt_fixture(user, recipe, status: "failed", error: "Facebook could not fetch the file")
+
+      {:ok, view, _html} = live(conn, ~p"/profile")
+
+      assert has_element?(
+               view,
+               "#video-attempt-#{recipe.id}-facebook-0[data-state=failed]",
+               "Facebook could not fetch the file"
+             )
+
+      # The other networks' slots say nothing about it.
+      refute has_element?(view, "#video-attempt-#{recipe.id}-pinterest-0")
+    end
+  end
+
   describe "a post's numbers" do
     defp post_line(conn, post) do
       {:ok, view, _html} = live(conn, ~p"/profile")

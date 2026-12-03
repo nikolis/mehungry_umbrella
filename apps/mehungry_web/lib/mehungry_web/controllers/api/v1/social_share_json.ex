@@ -71,6 +71,7 @@ defmodule MehungryWeb.Api.V1.SocialShareJSON do
   defp post(%{post: post, count: count}) do
     %{
       platform: post.platform,
+      media_type: post.media_type,
       target_name: post.target_name,
       permalink: post.permalink,
       posted_at: utc(post.posted_at),

@@ -291,7 +291,8 @@ Rules worth knowing before changing this:
   with `:media_not_ready`. (Facebook has no separate publish call to hold back.)
 - One video post per recipe and destination at a time (`:already_posting`).
 - The mobile API (`SocialShareController`) passes only `cover` / `graphic`, so
-  its contract is unchanged; video is web-only for now.
+  video is posted from the web only. Its posts listing does say which posts
+  were videos (`media_type`, spec §21).
 - The wait is `config :mehungry, :instagram_reel_wait, interval_ms:, checks:`.
 
 ## Credit on everything that leaves the site
@@ -348,6 +349,13 @@ degrades to the counts that are available.
 | Instagram media | likes, comments | reach, saves, shares, views | `instagram_basic`, **`instagram_manage_insights`** |
 | Pinterest pin | — | impressions, saves, clicks (last 90 days) + reactions, comments (lifetime totals); none in the sandbox | `pins:read` |
 
+**Video posts** (`media_type: "video"`) are read the same way, from the same
+ids. The one difference: a Facebook Reel's `views` asks for `post_video_views`
+(its plays) first, then the image post's metrics. Instagram's `views` and
+Pinterest's impressions already cover a Reel and a video pin. No Reel had been
+published when this was written, so the Facebook Reel numbers are untested
+against the real API; a metric Facebook refuses is left out like any other.
+
 Pinterest reactions and comments come from the same `GET /pins/:id/analytics`
 call (`TOTAL_REACTIONS`, `TOTAL_COMMENTS` → `lifetime_metrics`); if Pinterest
 answers 400 to the request with them in it, the 90-day numbers are read alone.
@@ -395,7 +403,12 @@ only the ledger and its statistics are the content creator's view.
 
 One row per recipe with a fixed slot per enabled network: the latest post (target,
 date, numbers, link), earlier posts folded away, "Post again"; or "Not posted" +
-"Post"; or "Account not connected" + "Connect". A summary line totals recipes,
+"Post"; or "Account not connected" + "Connect". A video post carries a small tag
+("Reel", or "Video pin" on Pinterest). A slot also says where a background video
+post stands (`VideoPosts.open_by_recipe/1`): "Posting the video to …" while it
+runs, and a failed or interrupted one stays there with its reason until the next
+video post to that destination goes through. The line updates by itself when the
+job finishes (`{:social_posts_updated, user_id}`). A summary line totals recipes,
 posted recipes, people reached and likes; filters: All / Posted / Not posted.
 Everyone else — a normal profile, anyone outside the rollout, and every visitor
 on `/profile/:id` — sees the plain card grid.

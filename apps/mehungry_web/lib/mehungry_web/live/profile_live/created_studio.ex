@@ -22,6 +22,11 @@ defmodule MehungryWeb.ProfileLive.CreatedStudio do
 
   attr :recipes, :list, required: true
   attr :posts, :map, required: true, doc: "%{recipe_id => [RecipePost]}, newest first"
+
+  attr :video_attempts, :map,
+    default: %{},
+    doc: "`VideoPosts.open_by_recipe/1`: video posts still on their way, or that failed"
+
   attr :totals, :map, required: true
   attr :filter, :string, default: "all"
   attr :current_user, :map, required: true
@@ -117,6 +122,7 @@ defmodule MehungryWeb.ProfileLive.CreatedStudio do
           :for={recipe <- @shown}
           recipe={recipe}
           posts={Map.get(@posts, recipe.id, [])}
+          video_attempts={Map.get(@video_attempts, recipe.id, [])}
           networks={@networks}
           allow_image_regen={@allow_image_regen}
         />
@@ -127,6 +133,7 @@ defmodule MehungryWeb.ProfileLive.CreatedStudio do
 
   attr :recipe, :map, required: true
   attr :posts, :list, required: true
+  attr :video_attempts, :list, default: []
   attr :networks, :list, required: true
   attr :allow_image_regen, :boolean, default: false
 
@@ -237,6 +244,7 @@ defmodule MehungryWeb.ProfileLive.CreatedStudio do
           recipe={@recipe}
           network={network}
           posts={Map.get(@by_network, network.key, [])}
+          video_attempts={Enum.filter(@video_attempts, &(&1.platform == network.key))}
         />
       </div>
     </article>
@@ -246,6 +254,7 @@ defmodule MehungryWeb.ProfileLive.CreatedStudio do
   attr :recipe, :map, required: true
   attr :network, :map, required: true
   attr :posts, :list, required: true
+  attr :video_attempts, :list, default: []
 
   defp slot_cell(assigns) do
     {latest, earlier} =
@@ -267,6 +276,21 @@ defmodule MehungryWeb.ProfileLive.CreatedStudio do
     >
       <p class="font-mono text-[0.7rem] tracking-[0.14em] uppercase text-parchment-dim mb-2">
         {@network.name}
+      </p>
+
+      <%!-- A video is posted in the background: say where it stands, and keep
+            a failure in view until the next post to that destination. --%>
+      <p
+        :for={{attempt, index} <- Enum.with_index(@video_attempts)}
+        id={"video-attempt-#{@recipe.id}-#{@network.key}-#{index}"}
+        data-state={attempt.state}
+        role={if attempt.state == :posting, do: "status"}
+        class={[
+          "mb-2 text-sm",
+          if(attempt.state == :posting, do: "text-parchment-dim", else: "text-paprika-soft")
+        ]}
+      >
+        {video_attempt_text(attempt)}
       </p>
 
       <%= cond do %>
@@ -346,6 +370,13 @@ defmodule MehungryWeb.ProfileLive.CreatedStudio do
         <span :if={@post.target_name not in [nil, ""]}>{@post.target_name} · </span>{day(
           @post.posted_at
         )}
+        <span
+          :if={@post.media_type == "video"}
+          id={"social-post-#{@post.id}-video"}
+          class="ml-1 font-mono text-[0.65rem] tracking-[0.12em] uppercase text-parchment-dim border border-parchment-dim/40 rounded px-1 py-0.5"
+        >
+          {video_label(@post.platform)}
+        </span>
       </p>
       <p
         :if={@numbers != []}
@@ -415,6 +446,26 @@ defmodule MehungryWeb.ProfileLive.CreatedStudio do
   defp slot_state(nil, %{connected: true}), do: "empty"
   defp slot_state(nil, _network), do: "disconnected"
   defp slot_state(_post, _network), do: "posted"
+
+  defp video_label("pinterest"), do: gettext("Video pin")
+  defp video_label(_reels), do: gettext("Reel")
+
+  defp video_attempt_text(%{state: :posting} = attempt),
+    do: gettext("Posting the video to %{name}…", name: attempt.name || gettext("this account"))
+
+  defp video_attempt_text(%{state: :unknown} = attempt),
+    do:
+      gettext(
+        "The video post to %{name} was interrupted. Check the account before posting again.",
+        name: attempt.name || gettext("this account")
+      )
+
+  defp video_attempt_text(attempt),
+    do:
+      gettext("The video post to %{name} failed: %{reason}",
+        name: attempt.name || gettext("this account"),
+        reason: attempt.message || gettext("unknown reason")
+      )
 
   # One reading order for every network — Instagram's, with Pinterest's clicks last.
   @stat_order ~w(reach views likes comments saves shares clicks)

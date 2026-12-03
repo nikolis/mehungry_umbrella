@@ -162,6 +162,29 @@ defmodule Mehungry.Social.VideoPosts do
   end
 
   @doc """
+  A person's video posts that did not (yet) go through, for the posting ledger:
+  `%{recipe_id => [%{platform:, state: :posting | :failed | :unknown, name:,
+  message:}]}`. One entry per destination, from its newest attempt; a
+  destination whose newest attempt was posted has nothing to say.
+  """
+  def open_by_recipe(user_id) do
+    from(a in VideoPostAttempt, where: a.user_id == ^user_id, order_by: [desc: a.id])
+    |> Repo.all()
+    |> Enum.uniq_by(&{&1.recipe_id, &1.platform, &1.target_id})
+    |> Enum.reject(&(&1.status == "posted"))
+    |> Enum.map(
+      &%{
+        recipe_id: &1.recipe_id,
+        platform: &1.platform,
+        state: state(&1),
+        name: &1.target_name,
+        message: &1.error
+      }
+    )
+    |> Enum.group_by(& &1.recipe_id)
+  end
+
+  @doc """
   Where an attempt stands: `:posting` (queued or running), `:posted`, `:failed`,
   or `:unknown` — it was running and never reported back, so the post may or
   may not have been made.
