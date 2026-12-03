@@ -87,8 +87,15 @@ defmodule Mehungry.RecipePutNutrientsWorker do
         # eviction. Deleting post-commit guarantees the next read reloads the
         # freshly-computed nutrients.
         case result do
-          {:ok, _recipe} -> Cachex.del(:recipes_cache, {Mehungry.Food, recipe_id})
-          _ -> :ok
+          {:ok, _recipe} ->
+            # The nutrition hashtags (#high-protein, #low-carb, …) are earned from
+            # the numbers just written, so reconcile again now: the reconcile in
+            # create/update ran before they existed.
+            Food.ensure_recipe_hashtags(recipe_id)
+            Cachex.del(:recipes_cache, {Mehungry.Food, recipe_id})
+
+          _ ->
+            :ok
         end
 
         result

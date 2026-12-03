@@ -47,6 +47,14 @@ defmodule Mehungry.RecipePutNutrientsWorkerTest do
       assert {:ok, updated} = perform(recipe.id)
       refute updated.badges == stale
     end
+
+    test "stores the nutrient-data coverage the nutrition tags are gated on" do
+      recipe = recipe_fixture(user_fixture())
+      assert is_nil(Mehungry.Repo.get!(Mehungry.Food.Recipe, recipe.id).nutrient_coverage)
+
+      assert {:ok, updated} = perform(recipe.id)
+      assert is_float(updated.nutrient_coverage)
+    end
   end
 
   describe "post backfill" do

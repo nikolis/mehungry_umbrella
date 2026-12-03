@@ -20,6 +20,7 @@ and a computed nutrition map.
 | `private` | boolean | Hidden from everyone but the owner, the admin, and a person who has the recipe on their own calendar. One rule, `Food.can_view_recipe?/2`, for every single-recipe surface (web pages + `/api/v1`, a refusal is a 404); listings go through `Food.Recipes.public_only/1` (browse, search, feed, another person's created list). A private recipe cannot be posted to a social network |
 | `list_image_url`, `image_url`, `detail_image_url`, `recipe_image_remote`, `original_url` | string | |
 | `primary_nutrients_size` | integer | |
+| `nutrient_coverage` | float | Derived: share (0.0–1.0) of the recipe's grams from ingredients with nutrient data; written by `Recipes.put_nutrient_info/2`, nil until first computed. Gates the nutrition hashtags (`Food.NutritionTags`) |
 | `nutrients` | map | **computed & stored** — see [`../food/nutrition_calculation.md`](../food/nutrition_calculation.md) |
 | `meal_roles_classified_at` | utc_datetime | **derived**; set when the meal-role classifier has attempted the recipe (even with no result) — see [`../food/meal_roles.md`](../food/meal_roles.md) |
 | `times_estimated_at` | utc_datetime | **derived**; set when the AI time estimator has attempted a recipe that had no prep/cook time (even with no result) — see [`../food/recipe_times.md`](../food/recipe_times.md) |

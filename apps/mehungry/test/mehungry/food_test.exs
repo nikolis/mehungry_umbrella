@@ -543,6 +543,56 @@ defmodule Mehungry.FoodTest do
       assert MapSet.size(Food.recipe_ids_with_diet_tag([recipe.id], :vegetarian)) == 0
     end
 
+    # Nutrition tags are earned from the stored numbers: linked when the rule
+    # holds, and a claimed one the numbers don't support is retracted.
+    test "nutrition tags follow the recipe's numbers", %{user: user} do
+      import Ecto.Query
+
+      node = fn name, amount, unit ->
+        %{"name" => name, "amount" => amount, "measurement_unit" => unit, "children" => []}
+      end
+
+      # 2000 kcal, 150 g protein (30% of energy), 300 g carbs.
+      nutrients = %{
+        "Energy" => node.("Energy", 2000.0, "kcal"),
+        "Protein" => node.("Protein", 150.0, "g"),
+        "Carbohydrates" => node.("Carbohydrates", 300.0, "g")
+      }
+
+      recipe = recipe_fixture(user, %{description: "Hearty stew #dinner #low-carb #keto"})
+
+      # Never computed yet → the claims are unknown, not contradicted.
+      assert {:ok, _} = Food.ensure_recipe_hashtags(recipe.id)
+      assert Food.get_recipe_no_caching!(recipe.id).description =~ "#low-carb"
+
+      Mehungry.Repo.update_all(from(r in Mehungry.Food.Recipe, where: r.id == ^recipe.id),
+        set: [nutrients: nutrients, nutrient_coverage: 1.0]
+      )
+
+      assert {:ok, _} = Food.ensure_recipe_hashtags(recipe.id)
+
+      recipe = Food.get_recipe_no_caching!(recipe.id)
+      titles = Enum.map(recipe.recipe_hashtags, & &1.hashtag.title)
+
+      assert "high-protein" in titles
+      assert "dinner" in titles
+      refute "low-carb" in titles
+      refute "keto" in titles
+      assert recipe.description == "Hearty stew #dinner"
+
+      # Data coverage drops below the floor → the earned tag goes too.
+      Mehungry.Repo.update_all(from(r in Mehungry.Food.Recipe, where: r.id == ^recipe.id),
+        set: [nutrient_coverage: 0.2]
+      )
+
+      assert {:ok, _} = Food.ensure_recipe_hashtags(recipe.id)
+
+      titles =
+        Food.get_recipe_no_caching!(recipe.id).recipe_hashtags |> Enum.map(& &1.hashtag.title)
+
+      refute "high-protein" in titles
+    end
+
     test "recipe with a meat ingredient is not auto-tagged vegan/vegetarian (Rule 5)", %{
       user: user
     } do

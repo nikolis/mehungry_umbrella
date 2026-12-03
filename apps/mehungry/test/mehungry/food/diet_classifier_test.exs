@@ -13,12 +13,12 @@ defmodule Mehungry.Food.DietClassifierTest do
     ensure_category("Beef")
     ensure_category("Dairy")
 
-    # A meat category is excluded by *both* diets, so it lives in the
-    # vegetarian-excluded set; Dairy is the vegan-only extra (vegan minus
-    # vegetarian). Picking `animal_category_id` from the vegetarian set (rather
-    # than `List.first(vegan_excluded)`, which can be Dairy) guarantees a true
-    # meat category regardless of which categories happen to be seeded.
-    meat_only = Food.diet_category_ids(:vegetarian)
+    # A meat category is excluded by every diet, so it lives in the
+    # pescatarian-excluded set (the vegetarian set also holds fish); dairy/egg is
+    # the vegan-only extra (vegan minus vegetarian). Picking `animal_category_id`
+    # from the pescatarian set guarantees a true meat category regardless of
+    # which categories happen to be seeded.
+    meat_only = Food.diet_category_ids(:pescatarian)
     dairy_only = Food.diet_category_ids(:vegan) -- Food.diet_category_ids(:vegetarian)
 
     %{
@@ -48,14 +48,16 @@ defmodule Mehungry.Food.DietClassifierTest do
     }
   end
 
-  test "a recipe with no animal categories is vegan and vegetarian" do
+  test "a recipe with no animal categories is vegan, vegetarian and dairy-free" do
     assert DietClassifier.classify(recipe_with_categories([plant_category_id()])) ==
-             ["vegan", "vegetarian"]
+             ["vegan", "vegetarian", "dairy-free"]
   end
 
   test "a recipe containing a meat category is neither", %{animal_category_id: beef_id} do
     refute is_nil(beef_id)
-    assert DietClassifier.classify(recipe_with_categories([plant_category_id(), beef_id])) == []
+    # Meat rules out every meat-free diet; it is still dairy-free.
+    assert DietClassifier.classify(recipe_with_categories([plant_category_id(), beef_id])) ==
+             ["dairy-free"]
   end
 
   test "a recipe whose only animal product is dairy is vegetarian but not vegan", %{
@@ -76,7 +78,9 @@ defmodule Mehungry.Food.DietClassifierTest do
     for name <- ["Lamb, Veal, and Game Products", "Lamb, goat, game"] do
       cid = Food.get_category_by_name(name).id
 
-      assert DietClassifier.classify(recipe_with_categories([plant_category_id(), cid])) == [],
+      # Meat earns no meat-free diet tag (it is still dairy-free).
+      assert DietClassifier.classify(recipe_with_categories([plant_category_id(), cid])) ==
+               ["dairy-free"],
              "#{name} should count as meat"
     end
   end
@@ -168,6 +172,189 @@ defmodule Mehungry.Food.DietClassifierTest do
     test "nothing is earned when an ingredient has no category" do
       recipe = recipe_with_categories([plant_category_id(), nil])
       assert DietClassifier.unearned_claims(recipe, ~w(vegan soup)) == ["vegan"]
+    end
+  end
+
+  # ── strict mode: opaque categories, ingredient names, pescatarian ────────────
+
+  defp recipe_with(ingredients) do
+    %{
+      recipe_ingredients:
+        Enum.map(ingredients, fn {name, category} ->
+          %{ingredient: %{name: name, category_id: ensure_category(category).id}}
+        end)
+    }
+  end
+
+  describe "classify/1 — what each recipe earns" do
+    test "plain plant foods: vegan, vegetarian, dairy-free" do
+      recipe =
+        recipe_with([
+          {"Beans, white, mature seeds, raw", "Legumes and Legume Products"},
+          {"Carrots, raw", "Vegetables and Vegetable Products"},
+          {"Oil, olive, salad or cooking", "Fats and Oils"}
+        ])
+
+      assert DietClassifier.classify(recipe) == ["vegan", "vegetarian", "dairy-free"]
+    end
+
+    test "cheese: vegetarian only" do
+      recipe =
+        recipe_with([
+          {"Carrots, raw", "Vegetables and Vegetable Products"},
+          {"Cheese, feta", "Cheese"}
+        ])
+
+      assert DietClassifier.classify(recipe) == ["vegetarian"]
+    end
+
+    test "an egg filed under 'Dairy and Egg Products' is vegetarian and dairy-free, not vegan" do
+      recipe =
+        recipe_with([
+          {"Egg, whole, raw, fresh", "Dairy and Egg Products"},
+          {"Spinach, raw", "Vegetables and Vegetable Products"}
+        ])
+
+      assert DietClassifier.classify(recipe) == ["vegetarian", "dairy-free"]
+
+      butter = recipe_with([{"Butter, salted", "Dairy and Egg Products"}])
+      assert DietClassifier.classify(butter) == ["vegetarian"]
+    end
+
+    test "fish and no meat: pescatarian (and dairy-free)" do
+      recipe =
+        recipe_with([
+          {"Fish, salmon, Atlantic, wild, raw", "Finfish and Shellfish Products"},
+          {"Lemons, raw, without peel", "Fruits and Fruit Juices"}
+        ])
+
+      assert DietClassifier.classify(recipe) == ["pescatarian", "dairy-free"]
+    end
+
+    test "a plant recipe is not tagged pescatarian, though it may claim it" do
+      recipe = recipe_with([{"Carrots, raw", "Vegetables and Vegetable Products"}])
+
+      refute "pescatarian" in DietClassifier.classify(recipe)
+      assert DietClassifier.unearned_claims(recipe, ["pescatarian"]) == []
+    end
+
+    test "meat: nothing but dairy-free" do
+      recipe =
+        recipe_with([
+          {"Chicken, broilers or fryers, breast, raw", "Poultry Products"},
+          {"Fish, salmon, Atlantic, wild, raw", "Finfish and Shellfish Products"}
+        ])
+
+      assert DietClassifier.classify(recipe) == ["dairy-free"]
+    end
+
+    test "honey keeps a recipe vegetarian but not vegan" do
+      recipe = recipe_with([{"Honey", "Sweets"}, {"Oats", "Breakfast Cereals"}])
+      assert DietClassifier.classify(recipe) == ["vegetarian", "dairy-free"]
+    end
+  end
+
+  describe "classify/1 — opaque (ready-made / mixed) categories" do
+    test "a soup or sauce base blocks every diet tag" do
+      for category <- ["Soups, Sauces, and Gravies", "Rice mixed dishes", "Pizza", "Fast Foods"] do
+        recipe =
+          recipe_with([
+            {"Something ready-made", category},
+            {"Carrots, raw", "Vegetables and Vegetable Products"}
+          ])
+
+        assert DietClassifier.classify(recipe) == [], "#{category} should block all diet tags"
+      end
+    end
+
+    test "baked goods block vegan and dairy-free, not vegetarian" do
+      recipe =
+        recipe_with([
+          {"Bread, white, commercially prepared", "Baked Products"},
+          {"Tomatoes, red, ripe, raw", "Vegetables and Vegetable Products"}
+        ])
+
+      assert DietClassifier.classify(recipe) == ["vegetarian"]
+    end
+  end
+
+  describe "classify/1 — ingredient names" do
+    test "an animal word in the name blocks the tag even in a plain category" do
+      plain = "Vegetables and Vegetable Products"
+
+      assert DietClassifier.classify(recipe_with([{"Beans, baked, with pork", plain}])) ==
+               ["dairy-free"]
+
+      assert DietClassifier.classify(recipe_with([{"Anchovies, canned in oil", plain}])) ==
+               ["pescatarian", "dairy-free"]
+
+      assert DietClassifier.classify(recipe_with([{"Potatoes, with cheeses", plain}])) ==
+               ["vegetarian"]
+
+      assert DietClassifier.classify(recipe_with([{"Noodles, egg, dry", plain}])) ==
+               ["vegetarian", "dairy-free"]
+    end
+
+    test "plant foods named after animal ones do not block" do
+      recipe =
+        recipe_with([
+          {"Peanut butter, smooth style", "Legumes and Legume Products"},
+          {"Nuts, coconut milk, raw (liquid expressed from grated meat and water)",
+           "Nut and Seed Products"},
+          {"Eggplant, raw", "Vegetables and Vegetable Products"},
+          {"Squash, winter, butternut, raw", "Vegetables and Vegetable Products"},
+          {"Melons, honeydew, raw", "Fruits and Fruit Juices"},
+          {"Beans, butter beans, canned", "Legumes and Legume Products"}
+        ])
+
+      assert DietClassifier.classify(recipe) == ["vegan", "vegetarian", "dairy-free"]
+    end
+  end
+
+  describe "classify/1 — the recipe's own words" do
+    # An import whose "egg whites" line matched no ingredient leaves a cake that
+    # looks vegan from its ingredient list alone.
+    test "an animal word in the title or a method step blocks the tag" do
+      plants =
+        recipe_with([{"Sugars, granulated", "Sweets"}, {"Salt, table", "Spices and Herbs"}])
+
+      assert DietClassifier.classify(plants) == ["vegan", "vegetarian", "dairy-free"]
+
+      cake =
+        Map.merge(plants, %{
+          title: "Angel Food Cake",
+          steps: [%{title: "Whip", description: "Beat the egg whites until stiff peaks form."}]
+        })
+
+      assert DietClassifier.classify(cake) == ["vegetarian", "dairy-free"]
+
+      assert DietClassifier.classify(Map.put(plants, :title, "Chicken Salad")) == ["dairy-free"]
+
+      garnish =
+        Map.put(plants, :steps, [%{title: nil, description: "Serve with feta and anchovies."}])
+
+      # Fish and cheese, no meat: pescatarian, and neither vegetarian nor dairy-free.
+      assert DietClassifier.classify(garnish) == ["pescatarian"]
+    end
+
+    test "plant phrases in the method do not block" do
+      recipe =
+        Map.merge(recipe_with([{"Carrots, raw", "Vegetables and Vegetable Products"}]), %{
+          title: "Coconut milk carrot curry",
+          steps: [%{title: nil, description: "Add the vegetable stock and peanut butter."}]
+        })
+
+      assert DietClassifier.classify(recipe) == ["vegan", "vegetarian", "dairy-free"]
+    end
+
+    test "baking powder and yeast do not count as a baked product" do
+      recipe =
+        recipe_with([
+          {"Leavening agents, baking powder, low-sodium", "Baked Products"},
+          {"Wheat flour, white, all-purpose", "Cereal Grains and Pasta"}
+        ])
+
+      assert DietClassifier.classify(recipe) == ["vegan", "vegetarian", "dairy-free"]
     end
   end
 end

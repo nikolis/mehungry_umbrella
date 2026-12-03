@@ -216,15 +216,11 @@ defmodule Mehungry.AI.Agents.MealPlanCore do
 
   @doc false
   # Keep only recipes carrying the diet hashtag (`#vegan`/`#vegetarian`, the same
-  # tag browse/home filter on). Pescatarian has no positive hashtag — keep
-  # recipes with no meat/poultry ingredient (fish allowed). No-op without a mode.
-  def reject_off_diet_recipes(recipes, mode) when mode in [:vegan, :vegetarian] do
+  # tag browse/home filter on; pescatarian = `#pescatarian` or `#vegetarian`).
+  # The tags are earned from the ingredients by `Food.DietClassifier`, which
+  # fails closed, so an untagged recipe is simply not offered. No-op without a mode.
+  def reject_off_diet_recipes(recipes, mode) when mode in [:vegan, :vegetarian, :pescatarian] do
     keep = Food.recipe_ids_with_diet_tag(Enum.map(recipes, & &1.recipe_id), mode)
-    Enum.filter(recipes, &MapSet.member?(keep, &1.recipe_id))
-  end
-
-  def reject_off_diet_recipes(recipes, :pescatarian) do
-    keep = Food.pescatarian_recipe_ids(Enum.map(recipes, & &1.recipe_id))
     Enum.filter(recipes, &MapSet.member?(keep, &1.recipe_id))
   end
 

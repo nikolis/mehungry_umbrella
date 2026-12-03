@@ -13,6 +13,7 @@ defmodule Mehungry.Food.Recipes do
   alias Mehungry.Food.{
     Categories,
     DietClassifier,
+    NutritionTags,
     Localization,
     NutrientClaims,
     Recipe,
@@ -715,8 +716,9 @@ defmodule Mehungry.Food.Recipes do
   @doc """
   Given a candidate list of recipe ids, returns the subset (a `MapSet`) whose
   recipe carries the diet hashtag for `diet_mode` (`:vegan | :vegetarian`) — the
-  same `#vegan`/`#vegetarian` tags `DietClassifier` attaches from ingredient
-  categories and the browse/home feeds filter on. For any other `diet_mode`
+  same `#vegan`/`#vegetarian` tags `DietClassifier` attaches from the
+  ingredients and the browse/home feeds filter on. `:pescatarian` keeps recipes
+  tagged `#pescatarian` **or** `#vegetarian`. For any other `diet_mode`
   (e.g. `nil`) returns the input ids unchanged (no diet filter applies).
 
   Deterministic diet enforcement: a vegan plan draws only from recipes tagged
@@ -724,13 +726,19 @@ defmodule Mehungry.Food.Recipes do
   `avoid_foods` substring filter misses.
   """
   def recipe_ids_with_diet_tag(recipe_ids, diet_mode)
-      when diet_mode in [:vegan, :vegetarian] and is_list(recipe_ids) do
-    tag = Atom.to_string(diet_mode)
+      when diet_mode in [:vegan, :vegetarian, :pescatarian] and is_list(recipe_ids) do
+    # A pescatarian eats everything a vegetarian does, plus fish — and the
+    # `#pescatarian` tag itself is only put on recipes that contain fish.
+    tags =
+      case diet_mode do
+        :pescatarian -> ["pescatarian", "vegetarian"]
+        mode -> [Atom.to_string(mode)]
+      end
 
     from(r in Recipe,
       join: rh in assoc(r, :recipe_hashtags),
       join: h in assoc(rh, :hashtag),
-      where: r.id in ^recipe_ids and h.title == ^tag,
+      where: r.id in ^recipe_ids and h.title in ^tags,
       select: r.id
     )
     |> Repo.all()
@@ -1066,7 +1074,9 @@ defmodule Mehungry.Food.Recipes do
 
       # Clear any stale claims — a recipe that lost its nutrition can't keep a
       # "High in Iron" badge.
-      Ecto.Changeset.put_change(changeset, :badges, [])
+      changeset
+      |> Ecto.Changeset.put_change(:badges, [])
+      |> Ecto.Changeset.put_change(:nutrient_coverage, coverage * 1.0)
     else
       nutrients =
         nutrients
@@ -1083,6 +1093,9 @@ defmodule Mehungry.Food.Recipes do
       |> Ecto.Changeset.put_change(:nutrients, nutrients)
       |> Ecto.Changeset.put_change(:primary_nutrients_size, primary_size)
       |> Ecto.Changeset.put_change(:badges, compute_badges(nutrients, attrs, coverage))
+      # Kept so the nutrition hashtags (Food.NutritionTags) can apply the same
+      # coverage floor later, from the stored recipe alone.
+      |> Ecto.Changeset.put_change(:nutrient_coverage, coverage * 1.0)
     end
   end
 
@@ -1258,20 +1271,26 @@ defmodule Mehungry.Food.Recipes do
 
   defp reconcile_hashtags(recipe) do
     description_titles = parse_hashtag_titles(recipe.description)
-    diet_titles = DietClassifier.classify(recipe)
+    # The tags the recipe earns: diet from its ingredients, nutrition from its
+    # numbers. Both are also the only way to hold those tags (see `unearned`).
+    diet_titles = DietClassifier.classify(recipe) ++ NutritionTags.for_recipe(recipe)
 
     linked =
       recipe.recipe_hashtags
       |> Enum.filter(fn rh -> rh.hashtag && rh.hashtag.title end)
       |> Enum.map(fn rh -> {rh.id, rh.hashtag.title} end)
 
-    # Diet claims (#vegetarian, #dairy-free, …) the ingredients contradict. They
-    # are not linked, are unlinked if a past save linked them, and are taken out
-    # of the description — see DietClassifier, "Diet claims are earned".
+    # Diet and nutrition claims (#vegetarian, #dairy-free, #high-protein, …) the
+    # recipe has not earned. They are not linked, are unlinked if a past save
+    # linked them, and are taken out of the description — see DietClassifier and
+    # NutritionTags, "claims are earned".
+    claimed = description_titles ++ Enum.map(linked, &elem(&1, 1))
+
     unearned =
-      recipe
-      |> DietClassifier.unearned_claims(description_titles ++ Enum.map(linked, &elem(&1, 1)))
-      |> MapSet.new()
+      MapSet.new(
+        DietClassifier.unearned_claims(recipe, claimed) ++
+          NutritionTags.unearned_claims(recipe, claimed)
+      )
 
     removed = retract_unearned_claims(recipe, linked, unearned)
 
@@ -1312,7 +1331,7 @@ defmodule Mehungry.Food.Recipes do
       end
 
       Logger.warning(
-        "Recipe #{recipe.id}: removed diet tags its ingredients contradict: " <>
+        "Recipe #{recipe.id}: removed diet/nutrition tags it has not earned: " <>
           Enum.join(unearned, ", ")
       )
 

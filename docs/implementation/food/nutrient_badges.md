@@ -129,6 +129,11 @@ marker; no new query or schema is needed. Ingredients whose unit didn't resolve
 to grams (`gram_weight == 0.0`) drop out of both numerator and denominator —
 their mass is unknown either way. Zero total mass → `0.0`.
 
+The ratio is also **stored** on the recipe (`recipes.nutrient_coverage`, written by
+`put_nutrient_info/2` with `nutrients`/`badges`; nil until first computed) so the nutrition
+hashtags (`Food.NutritionTags`, see `docs/growth/hashtags.md`) can apply the same floor
+from the stored recipe alone.
+
 The `with_coverage` entry point threads it out of the calculation layer:
 
 ```elixir

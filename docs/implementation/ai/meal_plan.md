@@ -292,10 +292,9 @@ model retry when:
   tag (`Food.recipe_ids_with_diet_tag/2`, precomputed by `DietClassifier` — the tag
   is only ever earned from ingredient categories; a `#vegetarian` written in a
   description that the ingredients contradict is unlinked, see `docs/growth/hashtags.md`);
-  **pescatarian** has no such tag (it's "vegetarian ∪ fish-only"), so it uses the
-  **inverse** `Food.pescatarian_recipe_ids/1` — keep recipes with no meat/poultry
-  ingredient, fish allowed, computed over the candidate set, conservative on
-  uncategorized ingredients.
+  **pescatarian** gates on the same function — recipes tagged `#pescatarian` (fish,
+  no meat) **or** `#vegetarian` — so all three diets rest on earned tags (the lenient
+  category-only `Food.pescatarian_recipe_ids/1` is no longer used by the planner).
 - **Condition-implicated ingredients** (nutritionist agent): the exact ingredient
   ids the client's conditions rule out (`ClientMealContext.avoid_ingredient_ids`)
   are dropped from ingredient search **and** any recipe containing one is dropped

@@ -40,6 +40,11 @@ defmodule Mehungry.Food.Recipe do
     # %{"nutrient" => _, "level" => "high"|"source", "percent_nrv" => int}.
     # Derived-only — never cast from user params.
     field :badges, {:array, :map}, default: []
+    # Mass-weighted share (0.0..1.0) of the recipe's grams that comes from
+    # ingredients with nutrient data, written by Recipes.put_nutrient_info/2 with
+    # :nutrients. Nil until first computed. Food.NutritionTags gates the
+    # nutrition hashtags on it. Derived-only — never cast from user params.
+    field :nutrient_coverage, :float
     # pgvector column created by 20260622000001_add_pgvector_and_recipe_embeddings.exs;
     # written by RecipeEmbeddingWorker, read by Search.RecipeVectorSearch.
     field :embedding, Pgvector.Ecto.Vector

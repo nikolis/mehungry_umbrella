@@ -115,6 +115,118 @@ defmodule Mehungry.Food.Categories do
     "Nut & Seed Butters"
   ]
 
+  # Categories of ready-made or mixed foods, whose members may hide an animal
+  # product the category name doesn't state. They never exclude a food from a
+  # user's diet — they only stop `Food.DietClassifier` from *asserting* a diet
+  # tag on a recipe that uses one.
+  #
+  #   * `:meat_fish`  — may hide meat, fish, stock or gelatin (and dairy/egg):
+  #     soups, sauces, mixed dishes, sandwiches, pizza, fast food…
+  #   * `:dairy_egg`  — may hide milk, butter or egg only: baked goods, candy,
+  #     puddings, mashed potatoes, margarine, bars, formula…
+  @opaque_keywords %{
+    meat_fish: [
+      "mixed dishes",
+      "mixtures",
+      "dishes",
+      "sandwich",
+      "wraps",
+      "pizza",
+      "burrito",
+      "nachos",
+      "soup",
+      "sauces",
+      "gravy",
+      "gravies",
+      "stew",
+      "fried rice",
+      "ramen",
+      "egg rolls",
+      "macaroni",
+      "fast foods",
+      "restaurant foods",
+      "meals",
+      "entrees",
+      "dinner",
+      "appetizers",
+      "deli",
+      "baby",
+      "gelatin",
+      "american indian",
+      "not included in a food category"
+    ],
+    dairy_egg: [
+      "baked products",
+      "bread",
+      "buns",
+      "rolls",
+      "bagels",
+      "biscuits",
+      "muffins",
+      "cake",
+      "pies",
+      "cookies",
+      "crackers",
+      "pastr",
+      "doughnuts",
+      "waffles",
+      "toast",
+      "croissants",
+      "dough",
+      "turnovers",
+      "candy",
+      "chocolate",
+      "pudding",
+      "custard",
+      "mashed potatoes",
+      "coleslaw",
+      "margarine",
+      "bars",
+      "formula",
+      "nutritional",
+      "smoothies"
+    ]
+  }
+
+  @doc """
+  One-query index of the category ids `Food.DietClassifier` reasons over:
+
+      %{meat: ids, fish: ids, dairy: ids, egg: ids,
+        opaque_meat_fish: ids, opaque_dairy_egg: ids, egg_named: ids}
+
+  each a `MapSet`. `meat`/`fish`/`dairy`/`egg` are the certain animal categories
+  (the same keyword lists `diet_category_ids/2` uses, plant lookalikes exempted);
+  the `opaque_*` sets are the mixed/ready-made categories (`@opaque_keywords`);
+  `egg_named` are the dairy categories whose name also says "egg" ("Dairy and Egg
+  Products"), so an egg filed there isn't mistaken for dairy.
+  """
+  def diet_category_index do
+    categories = Enum.map(Repo.all(Category), &{&1.id, String.downcase(&1.name || "")})
+    animal = Enum.reject(categories, fn {_id, name} -> plant_lookalike?(name) end)
+
+    ids = fn list, keywords ->
+      keywords = Enum.map(keywords, &String.downcase/1)
+
+      for {id, name} <- list,
+          Enum.any?(keywords, &String.contains?(name, &1)),
+          into: MapSet.new() do
+        id
+      end
+    end
+
+    dairy = ids.(animal, @dairy_keywords)
+
+    %{
+      meat: ids.(animal, @meat_keywords),
+      fish: ids.(animal, @fish_keywords),
+      dairy: dairy,
+      egg: ids.(animal, @egg_keywords),
+      opaque_meat_fish: ids.(categories, @opaque_keywords.meat_fish),
+      opaque_dairy_egg: ids.(categories, @opaque_keywords.dairy_egg),
+      egg_named: MapSet.intersection(dairy, ids.(animal, ["egg"]))
+    }
+  end
+
   @doc """
   Resolves a base diet (`:omnivore | :vegetarian | :vegan | :pescatarian`, or
   `:dairy_free` — the dairy categories alone, used to check a "dairy-free" claim) plus
