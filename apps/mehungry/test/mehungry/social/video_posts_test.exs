@@ -96,7 +96,7 @@ defmodule Mehungry.Social.VideoPostsTest do
 
     test "refuses when video posting is off, and on a network without video", ctx do
       assert {:error, :video_posting_disabled} =
-               VideoPosts.queue(ctx.user, ctx.recipe, "facebook", ctx.video.id)
+               VideoPosts.queue(ctx.user, ctx.recipe, "pinterest", ctx.video.id)
 
       Application.put_env(:mehungry, :social_video_posting, :owner_only)
 
@@ -237,6 +237,214 @@ defmodule Mehungry.Social.VideoPostsTest do
     end
   end
 
+  describe "Facebook Reels" do
+    setup ctx do
+      on_exit(fn -> Application.delete_env(:mehungry, :facebook_http_stub) end)
+
+      pages = %{
+        "Alpha" => %{"id" => "p1", "name" => "Alpha", "access_token" => "tok-1"},
+        "Beta" => %{"id" => "p2", "name" => "Beta", "access_token" => "tok-2"}
+      }
+
+      {:ok, user} = Accounts.update_user_tokens(ctx.user, %{"facebook_token" => pages})
+      %{user: user}
+    end
+
+    defp json(status, body),
+      do: {:ok, %HTTPoison.Response{status_code: status, body: Jason.encode!(body)}}
+
+    # Facebook's three calls, reported to the test in order.
+    defp stub_reels(test_pid, overrides \\ []) do
+      Application.put_env(:mehungry, :facebook_http_stub,
+        post: fn url, _body, headers, opts ->
+          params = opts[:params]
+          send(test_pid, {:fb_post, url, Map.new(headers), params})
+
+          cond do
+            overrides[:post] && overrides[:post].(url, params) ->
+              overrides[:post].(url, params)
+
+            params[:upload_phase] == "start" ->
+              json(200, %{"video_id" => "vid-1", "upload_url" => "https://rupload.test/vid-1"})
+
+            params[:upload_phase] == "finish" ->
+              json(200, %{"success" => true, "post_id" => "p1_777"})
+
+            true ->
+              json(200, %{"success" => true})
+          end
+        end,
+        get: fn _url, _headers, _opts ->
+          json(200, overrides[:status] || %{"status" => %{"video_status" => "ready"}})
+        end
+      )
+    end
+
+    test "one attempt and one job per chosen Page; an unknown Page selects nothing", ctx do
+      assert {:ok, [first, second]} =
+               VideoPosts.queue(ctx.user, ctx.recipe, "facebook", ctx.video.id,
+                 target_ids: ["p1", "p2", "someone-elses"]
+               )
+
+      assert Enum.sort([
+               {first.target_id, first.target_name},
+               {second.target_id, second.target_name}
+             ]) ==
+               [{"p1", "Alpha"}, {"p2", "Beta"}]
+
+      assert length(all_enqueued(worker: SocialVideoPostWorker)) == 2
+
+      assert {:error, :no_target} =
+               VideoPosts.queue(ctx.user, ctx.recipe, "facebook", ctx.video.id,
+                 target_ids: ["someone-elses"]
+               )
+
+      assert {:error, :no_target} =
+               VideoPosts.queue(ctx.user, ctx.recipe, "facebook", ctx.video.id)
+    end
+
+    test "a Page with a post on its way is refused; another Page is not", ctx do
+      {:ok, [_]} =
+        VideoPosts.queue(ctx.user, ctx.recipe, "facebook", ctx.video.id, target_ids: ["p1"])
+
+      assert {:error, :already_posting} =
+               VideoPosts.queue(ctx.user, ctx.recipe, "facebook", ctx.video.id,
+                 target_ids: ["p1", "p2"]
+               )
+
+      assert {:ok, [%{target_id: "p2"}]} =
+               VideoPosts.queue(ctx.user, ctx.recipe, "facebook", ctx.video.id,
+                 target_ids: ["p2"]
+               )
+    end
+
+    test "start, hand Facebook the file's address, finish as published, record the post", ctx do
+      stub_reels(self())
+
+      {:ok, [attempt]} =
+        VideoPosts.queue(ctx.user, ctx.recipe, "facebook", ctx.video.id,
+          target_ids: ["p1"],
+          text: "My own words"
+        )
+
+      assert :ok = perform_job(SocialVideoPostWorker, %{attempt_id: attempt.id})
+
+      assert_received {:fb_post, start_url, _headers,
+                       %{upload_phase: "start", access_token: "tok-1"}}
+
+      assert start_url =~ "/p1/video_reels"
+
+      assert_received {:fb_post, "https://rupload.test/vid-1", upload_headers, _params}
+      assert upload_headers["Authorization"] == "OAuth tok-1"
+      assert upload_headers["file_url"] == "https://example.com/v.mp4"
+
+      assert_received {:fb_post, _url, _headers,
+                       %{
+                         upload_phase: "finish",
+                         video_id: "vid-1",
+                         video_state: "PUBLISHED",
+                         description: "My own words" <> _credit
+                       }}
+
+      assert %{status: "posted"} = Repo.get!(VideoPostAttempt, attempt.id)
+
+      assert [post] = RecipePosts.list_for_user(ctx.user.id)
+      assert post.platform == "facebook"
+      assert post.media_type == "video"
+      assert post.remote_id == "p1_777"
+      assert {post.target_id, post.target_name} == {"p1", "Alpha"}
+    end
+
+    test "without edited text the recipe's caption is the description", ctx do
+      stub_reels(self())
+
+      {:ok, [attempt]} =
+        VideoPosts.queue(ctx.user, ctx.recipe, "facebook", ctx.video.id, target_ids: ["p1"])
+
+      VideoPosts.run(attempt.id)
+
+      assert_received {:fb_post, _url, _headers,
+                       %{upload_phase: "finish", description: description}}
+
+      assert description =~ ctx.recipe.title
+    end
+
+    test "a video Facebook rejects while processing fails with Facebook's reason", ctx do
+      stub_reels(self(),
+        status: %{
+          "status" => %{
+            "video_status" => "error",
+            "processing_phase" => %{"errors" => [%{"message" => "Bad aspect ratio"}]}
+          }
+        }
+      )
+
+      {:ok, [attempt]} =
+        VideoPosts.queue(ctx.user, ctx.recipe, "facebook", ctx.video.id, target_ids: ["p1"])
+
+      VideoPosts.run(attempt.id)
+
+      attempt = Repo.get!(VideoPostAttempt, attempt.id)
+      assert attempt.status == "failed"
+      assert RecipePosts.list_for_user(ctx.user.id) == []
+
+      assert %{state: :failed, name: "Alpha"} =
+               ShareDialog.video_status(ctx.user, ctx.recipe, "facebook")
+    end
+
+    test "a refused upload stops before anything is published", ctx do
+      stub_reels(self(),
+        post: fn url, _params ->
+          if url =~ "rupload",
+            do: json(400, %{"error" => %{"message" => "Could not fetch the file"}}),
+            else: nil
+        end
+      )
+
+      {:ok, [attempt]} =
+        VideoPosts.queue(ctx.user, ctx.recipe, "facebook", ctx.video.id, target_ids: ["p1"])
+
+      VideoPosts.run(attempt.id)
+
+      attempt = Repo.get!(VideoPostAttempt, attempt.id)
+      assert attempt.status == "failed"
+      assert attempt.error =~ "Could not fetch the file"
+      refute_received {:fb_post, _url, _headers, %{upload_phase: "finish"}}
+    end
+
+    test "a video still processing when the wait ends counts as posted", ctx do
+      stub_reels(self(), status: %{"status" => %{"video_status" => "processing"}})
+
+      {:ok, [attempt]} =
+        VideoPosts.queue(ctx.user, ctx.recipe, "facebook", ctx.video.id, target_ids: ["p1"])
+
+      VideoPosts.run(attempt.id)
+      assert %{status: "posted"} = Repo.get!(VideoPostAttempt, attempt.id)
+    end
+
+    test "a Page disconnected since the post was queued fails in words", ctx do
+      {:ok, [attempt]} =
+        VideoPosts.queue(ctx.user, ctx.recipe, "facebook", ctx.video.id, target_ids: ["p1"])
+
+      {:ok, _user} = Accounts.update_user_tokens(ctx.user, %{"facebook_token" => %{}})
+      VideoPosts.run(attempt.id)
+
+      assert %{status: "failed", error: error} = Repo.get!(VideoPostAttempt, attempt.id)
+      assert error =~ "no longer connected"
+    end
+
+    test "the dialog queues the chosen Pages", ctx do
+      assert {:ok, results} =
+               ShareDialog.post(ctx.user, ctx.recipe, "facebook",
+                 image: :video,
+                 target_ids: ["p1", "p2"]
+               )
+
+      assert Enum.sort(Enum.map(results, & &1.name)) == ["Alpha", "Beta"]
+      assert Enum.all?(results, &(&1.ok and &1.pending))
+    end
+  end
+
   describe "state/1" do
     test "an attempt that never reported back is unknown, not posting forever", ctx do
       attempt = queue!(ctx.user, ctx.recipe, ctx.video)
@@ -253,7 +461,8 @@ defmodule Mehungry.Social.VideoPostsTest do
                ShareDialog.video_option(ctx.user, ctx.recipe, "instagram")
 
       assert id == ctx.video.id
-      assert ShareDialog.video_option(ctx.user, ctx.recipe, "facebook") == nil
+      assert %{id: ^id} = ShareDialog.video_option(ctx.user, ctx.recipe, "facebook")
+      assert ShareDialog.video_option(ctx.user, ctx.recipe, "pinterest") == nil
 
       Application.put_env(:mehungry, :social_video_posting, :owner_only)
       assert ShareDialog.video_option(ctx.user, ctx.recipe, "instagram") == nil

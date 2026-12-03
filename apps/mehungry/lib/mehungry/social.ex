@@ -78,7 +78,7 @@ defmodule Mehungry.Social do
   The networks a recipe's insight video can be posted to. The others still take
   images only.
   """
-  def video_platforms, do: ["instagram"]
+  def video_platforms, do: ["instagram", "facebook"]
 
   @doc """
   Whether `user` may post a recipe's insight video. `config :mehungry,

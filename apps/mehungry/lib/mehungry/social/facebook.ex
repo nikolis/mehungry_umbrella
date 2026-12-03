@@ -106,6 +106,131 @@ defmodule Mehungry.Social.Facebook do
     end
   end
 
+  @reel_upload_base "https://rupload.facebook.com/video-upload/" <> @api_version <> "/"
+
+  @doc """
+  Posts a video to a Page as a **Reel**. `page` is a stored Page (a map from
+  `user.facebook_token`, with its own `"access_token"`); Facebook fetches the
+  video itself from `video_url`, which must be public.
+
+  Three calls (Meta's Reels publishing flow), then a wait:
+
+    1. `POST /{page}/video_reels upload_phase=start` → a `video_id`
+    2. `POST rupload.facebook.com/video-upload/…/{video_id}` with the header
+       `file_url` → Facebook downloads the file
+    3. `POST /{page}/video_reels upload_phase=finish video_state=PUBLISHED`
+       with the description → Facebook publishes once it has processed the video
+
+  After step 3 the Reel is on its way and cannot be taken back, so the wait
+  only looks for Facebook rejecting the video (`{:error, {:media_failed,
+  reason}}`); a video still processing when the wait ends counts as posted.
+  Blocks for up to a few minutes: call it from a background job.
+
+  Returns `{:ok, %{video_id: id, post_id: id | nil}}`, or the errors of
+  `post_recipe_container/4`, or `{:error, :no_video_id}`.
+  """
+  def post_reel(page, video_url, description) do
+    page_id = Map.get(page, "id", "")
+    token = Map.get(page, "access_token", "")
+    reels = @api_base <> @api_version <> "/" <> page_id <> "/video_reels"
+
+    with {:ok, started} <- graph_post(reels, [], %{upload_phase: "start", access_token: token}),
+         {:ok, video_id} <- reel_video_id(started),
+         {:ok, _uploaded} <-
+           graph_post(
+             started["upload_url"] || @reel_upload_base <> video_id,
+             [{"Authorization", "OAuth " <> token}, {"file_url", video_url}],
+             %{}
+           ),
+         {:ok, finished} <-
+           graph_post(reels, [], %{
+             upload_phase: "finish",
+             video_id: video_id,
+             video_state: "PUBLISHED",
+             description: description,
+             access_token: token
+           }),
+         :ok <- await_reel(video_id, token, reel_checks()) do
+      {:ok, %{video_id: video_id, post_id: is_map(finished) && finished["post_id"]}}
+    end
+  end
+
+  defp reel_video_id(%{"video_id" => id}) when is_binary(id) and id != "", do: {:ok, id}
+  defp reel_video_id(%{"video_id" => id}) when is_integer(id), do: {:ok, Integer.to_string(id)}
+  defp reel_video_id(_started), do: {:error, :no_video_id}
+
+  defp await_reel(_video_id, _token, 0), do: :ok
+
+  defp await_reel(video_id, token, checks_left) do
+    case reel_status(video_id, token) do
+      {:ok, %{"status" => %{"video_status" => "ready"}}} ->
+        :ok
+
+      {:ok, %{"status" => %{"video_status" => "error"} = status}} ->
+        {:error, {:media_failed, reel_error(status)}}
+
+      # Still processing, or the status read itself failed: ask again.
+      _not_yet ->
+        Process.sleep(reel_interval())
+        await_reel(video_id, token, checks_left - 1)
+    end
+  end
+
+  # Through `http_client/0` (not `graph_get/3`), so tests never reach Facebook.
+  defp reel_status(video_id, token) do
+    url = @api_base <> @api_version <> "/" <> video_id
+
+    opts = [
+      params: %{"fields" => "status", "access_token" => token},
+      timeout: @check_timeout_ms,
+      recv_timeout: @check_timeout_ms
+    ]
+
+    case http_client().get(url, [{"Accept", "application/json"}], opts) do
+      {:ok, %HTTPoison.Response{status_code: 200, body: body}} -> Jason.decode(body)
+      other -> {:error, other}
+    end
+  end
+
+  # The phase that failed says why, e.g. `processing_phase.errors[0].message`.
+  defp reel_error(status) do
+    Enum.find_value(~w(uploading_phase processing_phase publishing_phase), "error", fn phase ->
+      case status[phase] do
+        %{"errors" => [%{"message" => message} | _]} -> message
+        %{"error" => %{"message" => message}} -> message
+        _ -> nil
+      end
+    end)
+  end
+
+  # `config :mehungry, :facebook_reel_wait, interval_ms: …, checks: …`
+  defp reel_interval, do: reel_wait()[:interval_ms] || 4_000
+  defp reel_checks, do: reel_wait()[:checks] || 45
+  defp reel_wait, do: Application.get_env(:mehungry, :facebook_reel_wait, [])
+
+  defp graph_post(url, headers, params) do
+    response =
+      http_client().post(url, "", [{"Accept", "application/json"} | headers],
+        params: params,
+        timeout: @timeout_ms,
+        recv_timeout: @timeout_ms
+      )
+
+    case response do
+      {:ok, %HTTPoison.Response{status_code: status, body: body}} when status in 200..299 ->
+        case Jason.decode(body) do
+          {:ok, decoded} -> {:ok, decoded}
+          {:error, _} -> {:ok, body}
+        end
+
+      {:ok, %HTTPoison.Response{status_code: status, body: body}} ->
+        {:error, {:http_error, status, body}}
+
+      {:error, %HTTPoison.Error{reason: reason}} ->
+        {:error, {:transport_error, reason}}
+    end
+  end
+
   # Graph API error code for an access token that is expired, revoked or
   # otherwise no longer valid.
   @invalid_token_code 190

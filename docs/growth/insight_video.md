@@ -10,8 +10,8 @@ Format: **vertical 9:16, 1080×1920, 30 fps, H.264, 9 seconds, with a silent AAC
 stereo track** (Facebook Reels asks for an audio track; silence satisfies it).
 
 **Admin-only for now.** The one trigger is **Make video** on `/professional/recipes`.
-The result is a file to download, and the owner account can post it to
-**Instagram as a Reel** from the recipe's share dialog (see
+The result is a file to download, and the owner account can post it as a Reel to
+**Instagram** and to **Facebook Pages** from the recipe's share dialog (see
 [`social_publishing.md`](social_publishing.md) → *Posting the insight video*).
 
 ## How it fits together
@@ -118,8 +118,8 @@ networks use that frame as the default thumbnail.
 
 ## Not built
 
-- Posting to Facebook Reels and Pinterest video pins. Both upload flows were tried by
-  hand against the live APIs and accepted this file with the current connections (no
-  new permissions); only Instagram Reels is wired in.
+- Posting to Pinterest as a video pin. The upload was tried by hand against the live
+  API and accepted this file with the current connection; creating the pin from it
+  was not.
 - Statistics that tell video posts apart.
 - Any surface for other users, a Greek version, quota metering.

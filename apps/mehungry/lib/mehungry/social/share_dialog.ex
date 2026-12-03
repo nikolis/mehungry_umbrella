@@ -369,16 +369,24 @@ defmodule Mehungry.Social.ShareDialog do
   What became of the last video post of `recipe` to `platform`, for the dialog
   to say when it is opened again — nil when there was none or it went through:
 
-      %{state: :posting | :failed | :unknown, message: "…" | nil}
+      %{state: :posting | :failed | :unknown, name: "…" | nil, message: "…" | nil}
 
-  `:unknown`: the post was being made and never reported back.
+  `:unknown`: the post was being made and never reported back. With several
+  destinations (Facebook Pages) it is the one most worth knowing about: still
+  posting, else interrupted, else failed. `name` is that destination.
   """
   def video_status(%{id: user_id}, %{id: recipe_id}, platform) do
-    with %{} = attempt <- VideoPosts.latest(user_id, recipe_id, platform),
-         state when state != :posted <- VideoPosts.state(attempt) do
-      %{state: state, message: attempt.error}
-    else
-      _ -> nil
+    user_id
+    |> VideoPosts.latest_per_target(recipe_id, platform)
+    |> Enum.map(&{VideoPosts.state(&1), &1})
+    |> Enum.reject(fn {state, _attempt} -> state == :posted end)
+    |> Enum.min_by(
+      fn {state, _} -> Enum.find_index([:posting, :unknown, :failed], &(&1 == state)) end,
+      fn -> nil end
+    )
+    |> case do
+      {state, attempt} -> %{state: state, name: attempt.target_name, message: attempt.error}
+      nil -> nil
     end
   end
 
@@ -425,7 +433,14 @@ defmodule Mehungry.Social.ShareDialog do
   defp post_video(user, recipe, platform, opts) do
     with %{id: video_id} <- video_option(user, recipe, platform) || {:error, :no_video},
          {:ok, text_opts} <- text_opts(recipe, platform, opts[:text]),
-         {:ok, attempts} <- VideoPosts.queue(user, recipe, platform, video_id, text_opts) do
+         {:ok, attempts} <-
+           VideoPosts.queue(
+             user,
+             recipe,
+             platform,
+             video_id,
+             text_opts ++ [target_ids: opts[:target_ids]]
+           ) do
       {:ok,
        Enum.map(attempts, fn attempt ->
          %{name: attempt.target_name || platform, ok: true, pending: true, message: nil}

@@ -217,7 +217,7 @@ and the preview becomes a player. It is never preselected.
 
 | | |
 |---|---|
-| Networks | **Instagram Reels** only (`Social.video_platforms/0`). Facebook Reels and Pinterest video pins are planned; the dialog shows images only there. |
+| Networks | **Instagram Reels** and **Facebook Reels** (`Social.video_platforms/0`). Pinterest video pins are planned; the dialog shows images only there. |
 | Who | Behind `config :mehungry, :social_video_posting` (`true` / `false` / `:owner_only`; now `:owner_only`). The usual rules still apply: own recipes only, not private, the network enabled. |
 | Which video | The newest one made from the recipe's **current** cover (`InsightVideo.current_video/1`). A video made from an earlier cover is not offered. |
 
@@ -236,6 +236,24 @@ ShareDialog.post(user, recipe, "instagram", image: :video, text: …)
    → RecipePosts.record (media_type "video") → attempt "posted" → {:social_posts_updated, user_id}
 ```
 
+On Facebook there is one attempt, and one job, per chosen Page
+(`opts[:target_ids]`), and the job runs `Facebook.post_reel/3` instead:
+
+```
+POST /{page}/video_reels  upload_phase=start                      → video_id, upload_url
+POST upload_url           headers Authorization: OAuth <page token>, file_url: <the MP4's public URL>
+POST /{page}/video_reels  upload_phase=finish video_id video_state=PUBLISHED description=<text>
+GET  /{video_id}?fields=status   every 4 s for up to 3 minutes
+```
+
+Facebook downloads the file itself (`file_url`), so nothing is uploaded from the
+app. After `finish` the Reel is on its way and cannot be taken back, so the
+status reads only look for Facebook rejecting the video (`video_status:
+"error"` → the attempt fails with Facebook's reason); a video still processing
+when the wait ends is recorded as posted. The recorded `remote_id` is the
+`post_id` from `finish` (what reactions and insights hang off), else the video
+id. The wait is `config :mehungry, :facebook_reel_wait, interval_ms:, checks:`.
+
 `social_video_post_attempts` (`Mehungry.Social.VideoPostAttempt`) keeps the
 outcome for when the dialog is long closed: `status` `pending` → `posting` →
 `posted` (with `recipe_social_post_id`) or `failed` (with `error`, in words).
@@ -248,10 +266,10 @@ Rules worth knowing before changing this:
   post it twice, so the job has one attempt and only a `pending` row is ever
   posted. An attempt stuck in `posting` for 20 minutes is reported as "may or
   may not have been made" (`VideoPosts.state/1` → `:unknown`).
-- **Never published blind.** An image that is slow to prepare is published
-  anyway; a video that is not `FINISHED` after the wait fails with
-  `:media_not_ready`.
-- One video post per recipe and network at a time (`:already_posting`).
+- **Never published blind (Instagram).** An image that is slow to prepare is
+  published anyway; a video that is not `FINISHED` after the wait fails with
+  `:media_not_ready`. (Facebook has no separate publish call to hold back.)
+- One video post per recipe and destination at a time (`:already_posting`).
 - The mobile API (`SocialShareController`) passes only `cover` / `graphic`, so
   its contract is unchanged; video is web-only for now.
 - The wait is `config :mehungry, :instagram_reel_wait, interval_ms:, checks:`.

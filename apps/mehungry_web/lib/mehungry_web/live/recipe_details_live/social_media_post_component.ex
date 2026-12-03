@@ -549,6 +549,9 @@ defmodule MehungryWeb.SocialMediaPostComponent do
   defp video_status_text(%{state: :posting}),
     do: "A video of this recipe is being posted right now. It takes a few minutes."
 
+  defp video_status_text(%{state: :failed, name: name, message: message}) when is_binary(name),
+    do: "The last video post to #{name} did not go through: #{message}"
+
   defp video_status_text(%{state: :failed, message: message}),
     do: "The last video post did not go through: #{message}"
 

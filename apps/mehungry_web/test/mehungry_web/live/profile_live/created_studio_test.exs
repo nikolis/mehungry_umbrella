@@ -641,17 +641,24 @@ defmodule MehungryWeb.ProfileLive.CreatedStudioTest do
       assert has_element?(view, "#share-video-status", "being posted right now")
     end
 
-    test "is not offered on a network that takes images only", %{
+    test "on Facebook it is offered too, and queued for the chosen Page", %{
       conn: conn,
       user: user,
       recipe: recipe
     } do
       Application.put_env(:mehungry, :social_video_posting, true)
-      connect_pages(user, ["M3hungry"])
       view = open_share(conn, recipe)
 
-      assert has_element?(view, "#share-form")
-      refute has_element?(view, "#share-image-video")
+      view |> element("#share-image-video") |> render_click()
+      assert has_element?(view, ~s|#share-preview-video[src="https://x.test/reel.mp4"]|)
+
+      view |> element("#share-post") |> render_click()
+
+      assert eventually(fn -> has_element?(view, "#share-dialog > #share-results") end)
+      assert has_element?(view, "#share-results", "Posting in the background")
+
+      assert [%{status: "pending", target_id: "p1", target_name: "M3hungry"}] =
+               Mehungry.Social.VideoPosts.latest_per_target(user.id, recipe.id, "facebook")
     end
   end
 

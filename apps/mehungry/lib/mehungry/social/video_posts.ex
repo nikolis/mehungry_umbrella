@@ -15,7 +15,8 @@ defmodule Mehungry.Social.VideoPosts do
   switch (`Mehungry.Social.video_posting_enabled?/1`). A successful post is
   recorded like any other (`Mehungry.Social.RecipePosts`, `media_type: "video"`).
 
-  Networks: Instagram Reels (`Mehungry.Social.video_platforms/0`).
+  Networks: Instagram Reels and Facebook Reels
+  (`Mehungry.Social.video_platforms/0`).
   """
 
   import Ecto.Query, warn: false
@@ -26,7 +27,15 @@ defmodule Mehungry.Social.VideoPosts do
   alias Mehungry.ObanWorkers.{SocialPostStatsWorker, SocialVideoPostWorker}
   alias Mehungry.Repo
   alias Mehungry.Social
-  alias Mehungry.Social.{Instagram, PostPreview, RecipePosts, ShareDialog, VideoPostAttempt}
+
+  alias Mehungry.Social.{
+    Facebook,
+    Instagram,
+    PostPreview,
+    RecipePosts,
+    ShareDialog,
+    VideoPostAttempt
+  }
 
   # A job that has not reported back after this long died with its machine (a
   # deploy, a crash): the attempt's outcome is then unknown, not "still posting".
@@ -36,16 +45,19 @@ defmodule Mehungry.Social.VideoPosts do
   Queues `recipe`'s video `video_id` to be posted to `platform` for `user`.
   Returns `{:ok, [attempt]}` — one per destination — or, before anything is
   queued, `{:error, reason}`: `:video_posting_disabled`, `:not_owner`,
-  `:private_recipe`, `:platform_disabled`, `:not_connected`, or
-  `:already_posting` (the same video post is still on its way).
+  `:private_recipe`, `:platform_disabled`, `:not_connected`, `:no_target`
+  (Facebook: none of the person's Pages chosen), or `:already_posting` (the
+  same video post to one of the destinations is still on its way).
 
-  `opts[:text]` is the author's edited text (nil: the generated caption).
+  `opts[:text]` is the author's edited text (nil: the generated caption);
+  `opts[:target_ids]` the chosen Facebook Pages (Instagram posts as the account
+  in use).
   """
   def queue(user, recipe, platform, video_id, opts \\ []) do
     with :ok <- allowed(user, platform),
          :ok <- Social.check_share(user, recipe, platform),
-         {:ok, targets} <- targets(platform, user),
-         :ok <- not_already_posting(user, recipe, platform) do
+         {:ok, targets} <- targets(platform, user, opts),
+         :ok <- not_already_posting(user, recipe, platform, targets) do
       text = PostPreview.final_text(recipe, platform, opts[:text])
 
       Repo.transaction(fn ->
@@ -78,7 +90,7 @@ defmodule Mehungry.Social.VideoPosts do
   end
 
   # Instagram posts as the account in use, like an image post.
-  defp targets("instagram", user) do
+  defp targets("instagram", user, _opts) do
     token = user.instagram_token || %{}
 
     if Instagram.Token.connected?(token) do
@@ -89,14 +101,42 @@ defmodule Mehungry.Social.VideoPosts do
     end
   end
 
-  defp not_already_posting(user, recipe, platform) do
-    case latest(user.id, recipe.id, platform) do
-      %VideoPostAttempt{} = attempt ->
-        if state(attempt) == :posting, do: {:error, :already_posting}, else: :ok
+  # Only the person's own stored Pages: an id that is not theirs selects nothing.
+  defp targets("facebook", user, opts) do
+    ids = opts |> Keyword.get(:target_ids, []) |> List.wrap() |> Enum.map(&to_string/1)
 
-      nil ->
-        :ok
+    case Enum.filter(facebook_pages(user), &(&1["id"] in ids)) do
+      [] -> {:error, :no_target}
+      pages -> {:ok, Enum.map(pages, &%{id: &1["id"], name: &1["name"] || "Facebook"})}
     end
+  end
+
+  defp facebook_pages(user) do
+    for %{"id" => _} = page <- Map.values(user.facebook_token || %{}), do: page
+  end
+
+  defp not_already_posting(user, recipe, platform, targets) do
+    ids = Enum.map(targets, & &1.id)
+
+    posting? =
+      user.id
+      |> latest_per_target(recipe.id, platform)
+      |> Enum.any?(&(&1.target_id in ids and state(&1) == :posting))
+
+    if posting?, do: {:error, :already_posting}, else: :ok
+  end
+
+  @doc """
+  The newest attempt to post this recipe's video to each destination on
+  `platform` (each Facebook Page; the Instagram account), newest first.
+  """
+  def latest_per_target(user_id, recipe_id, platform) do
+    from(a in VideoPostAttempt,
+      where: a.user_id == ^user_id and a.recipe_id == ^recipe_id and a.platform == ^platform,
+      order_by: [desc: a.id]
+    )
+    |> Repo.all()
+    |> Enum.uniq_by(& &1.target_id)
   end
 
   @doc "The newest attempt to post this recipe's video to `platform`, or nil."
@@ -157,7 +197,7 @@ defmodule Mehungry.Social.VideoPosts do
     with :ok <- allowed(user, attempt.platform),
          :ok <- Social.check_share(user, recipe, attempt.platform),
          %Video{video_url: video_url} <- Repo.get(Video, attempt.video_id) || {:error, :no_video},
-         {:ok, posted} <- post_to(attempt.platform, user, recipe, video_url, attempt.text),
+         {:ok, posted} <- post_to(attempt, user, recipe, video_url),
          {:ok, post} <-
            RecipePosts.record(%{
              user_id: user.id,
@@ -176,7 +216,24 @@ defmodule Mehungry.Social.VideoPosts do
     error -> {:error, Exception.message(error)}
   end
 
-  defp post_to("instagram", user, recipe, video_url, text) do
+  # The Page is looked up again now: it may have been disconnected since the
+  # post was queued. The `post_id` is what reactions and insights hang off.
+  defp post_to(%{platform: "facebook"} = attempt, user, recipe, video_url) do
+    with %{} = page <-
+           Enum.find(facebook_pages(user), &(&1["id"] == attempt.target_id)) ||
+             {:error, :not_connected},
+         description = attempt.text || Facebook.caption(recipe),
+         {:ok, posted} <- Facebook.post_reel(page, video_url, description) do
+      {:ok,
+       %{
+         remote_id: posted.post_id || posted.video_id,
+         target_id: page["id"],
+         target_name: page["name"]
+       }}
+    end
+  end
+
+  defp post_to(%{platform: "instagram", text: text}, user, recipe, video_url) do
     with {:ok, posted} <- Instagram.post_reel(user, recipe, video_url, caption: text) do
       {:ok,
        %{
@@ -192,6 +249,11 @@ defmodule Mehungry.Social.VideoPosts do
 
   defp error_message({:media_failed, _status}),
     do: "The network could not use this video. Make a new video and post again."
+
+  defp error_message(:no_video_id), do: "Facebook did not accept the video upload. Post it again."
+
+  defp error_message(:not_connected),
+    do: "This account is no longer connected. Reconnect it in your profile settings."
 
   defp error_message(:no_video), do: "The video no longer exists. Make a new one and post again."
   defp error_message(:not_owner), do: "You can only post your own recipes."
