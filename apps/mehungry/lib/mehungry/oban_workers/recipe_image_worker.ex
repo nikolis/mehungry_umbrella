@@ -21,11 +21,22 @@ defmodule Mehungry.RecipeImageWorker do
     # nil falls back to the configured provider inside ImageGenerator.
     provider = parse_provider(Map.get(args, "provider"))
 
-    if not force and recipe.image_url not in [nil, ""] do
-      Logger.info("RecipeImageWorker: recipe #{recipe_id} already has an image, skipping")
-      :ok
-    else
-      generate_and_store(recipe, provider)
+    cond do
+      # A recipe that failed the recipe filter (Food.RecipeQuality) gets no
+      # cover image — not from a retry, a race, or a "regenerate" button.
+      recipe.quality_status in ["failed", "rechecking"] ->
+        Logger.info(
+          "RecipeImageWorker: recipe #{recipe_id} did not pass the recipe filter, skipping"
+        )
+
+        :ok
+
+      not force and recipe.image_url not in [nil, ""] ->
+        Logger.info("RecipeImageWorker: recipe #{recipe_id} already has an image, skipping")
+        :ok
+
+      true ->
+        generate_and_store(recipe, provider)
     end
   end
 

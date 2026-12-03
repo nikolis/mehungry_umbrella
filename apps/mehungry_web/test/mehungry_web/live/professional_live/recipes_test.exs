@@ -200,4 +200,42 @@ defmodule MehungryWeb.ProfessionalLive.RecipesTest do
       assert has_element?(view, ~s|#insight-video-result video[src="https://x/v.mp4"]|)
     end
   end
+
+  describe "recipe filter" do
+    alias Mehungry.Food.{Recipe, RecipeQuality}
+    alias Mehungry.ObanWorkers.RecipeQualityCheckWorker
+
+    test "a sweep makes non-recipes private and lists them; approve publishes one", %{
+      conn: conn,
+      recipe: recipe
+    } do
+      # The fixture recipe has one ingredient at 5 g and no steps: not a recipe.
+      {:ok, view, _html} = live(conn, ~p"/professional/recipes")
+
+      assert has_element?(view, "#run-recipe-filter", "1 unchecked")
+      refute has_element?(view, "#recipe-filter-failed")
+
+      view |> element("#run-recipe-filter") |> render_click()
+
+      run = RecipeQuality.latest_run()
+      assert run.total == 1
+      assert_enqueued(worker: RecipeQualityCheckWorker, args: %{"run_id" => run.id})
+      assert has_element?(view, "#run-recipe-filter[disabled]", "Filtering")
+
+      # One batch checks the recipe, the next finds nothing left and completes.
+      assert :ok = perform_job(RecipeQualityCheckWorker, %{"run_id" => run.id})
+      assert :ok = perform_job(RecipeQualityCheckWorker, %{"run_id" => run.id})
+
+      assert %Recipe{private: true, quality_status: "failed"} = Repo.get!(Recipe, recipe.id)
+      assert has_element?(view, "#recipe-filter-run", "Completed")
+      assert has_element?(view, "#quality-failed-#{recipe.id}", recipe.title)
+      assert has_element?(view, "#quality-failed-#{recipe.id}", "fewer than 2 ingredients")
+      assert has_element?(view, "#run-recipe-filter[disabled]", "0 unchecked")
+
+      view |> element("#quality-failed-#{recipe.id} button", "Approve") |> render_click()
+
+      assert %Recipe{private: false, quality_status: "approved"} = Repo.get!(Recipe, recipe.id)
+      refute has_element?(view, "#quality-failed-#{recipe.id}")
+    end
+  end
 end

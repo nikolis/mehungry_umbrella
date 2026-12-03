@@ -24,6 +24,10 @@ and a computed nutrition map.
 | `nutrients` | map | **computed & stored** — see [`../food/nutrition_calculation.md`](../food/nutrition_calculation.md) |
 | `meal_roles_classified_at` | utc_datetime | **derived**; set when the meal-role classifier has attempted the recipe (even with no result) — see [`../food/meal_roles.md`](../food/meal_roles.md) |
 | `times_estimated_at` | utc_datetime | **derived**; set when the AI time estimator has attempted a recipe that had no prep/cook time (even with no result) — see [`../food/recipe_times.md`](../food/recipe_times.md) |
+| `quality_status` | string | **derived**; the recipe filter's verdict: nil unchecked · `passed` · `failed` (forced private, no cover image) · `rechecking` · `approved` (admin override) — see [`../food/recipe_quality_filter.md`](../food/recipe_quality_filter.md) |
+| `quality_reasons` | string[] | **derived**; why it failed: `too_few_ingredients`, `too_little_food`, `no_real_steps`, `ai_not_a_recipe` |
+| `quality_note` | text | **derived**; the AI judge's one-sentence explanation |
+| `quality_checked_at` | utc_datetime | **derived**; set once the filter's verdict is final (nil = the admin sweep still has to check it) |
 | `condition_flags` | array\<map\> | **virtual**; filled at display by `MehungryWeb.RecipeFlags` for opted-in users: `%{condition, compound, recommendation, severity}` |
 
 ## Relationships

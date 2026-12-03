@@ -9,6 +9,7 @@ defmodule MehungryWeb.ProfessionalLive.Recipes do
   alias Mehungry.Food.Nutrients
   alias Mehungry.Food.NutrientRecalculationRuns
   alias Mehungry.Food.HashtagReconciliations
+  alias Mehungry.Food.RecipeQuality
   alias Mehungry.ObanWorkers.HashtagReconciliationWorker
   alias Mehungry.ReconcileRecipeIngredientPortions
   alias MehungryWeb.RecipeSocialGraphicWorker
@@ -22,11 +23,14 @@ defmodule MehungryWeb.ProfessionalLive.Recipes do
     if connected?(socket) do
       Phoenix.PubSub.subscribe(Mehungry.PubSub, NutrientRecalculationRuns.topic())
       Phoenix.PubSub.subscribe(Mehungry.PubSub, HashtagReconciliations.topic())
+      Phoenix.PubSub.subscribe(Mehungry.PubSub, RecipeQuality.topic())
     end
 
     socket =
       socket
       |> assign(:recalc_run, NutrientRecalculationRuns.latest_run())
+      |> assign(:quality_run, RecipeQuality.latest_run())
+      |> load_quality()
       |> assign(:portion_report, nil)
       |> assign(:portion_running, false)
       |> assign(:language_mismatches, nil)
@@ -290,6 +294,46 @@ defmodule MehungryWeb.ProfessionalLive.Recipes do
     {:noreply, socket}
   end
 
+  # Run the recipe filter (Food.RecipeQuality) over every recipe it has not
+  # checked yet: entries that are not really recipes go private. One tracked run,
+  # live progress below (Oban-UI-connected pattern).
+  @impl true
+  def handle_event("run_recipe_filter", _params, socket) do
+    Logger.info(
+      "[run_recipe_filter] requested by user #{inspect(socket.assigns[:current_user] && socket.assigns.current_user.id)}"
+    )
+
+    case Food.enqueue_recipe_quality_sweep() do
+      {:ok, run} ->
+        {:noreply,
+         socket
+         |> assign(:quality_run, run)
+         |> put_flash(:info, "Checking #{run.total} recipe(s) against the recipe filter.")}
+
+      {:error, :already_running} ->
+        {:noreply, put_flash(socket, :error, "The recipe filter is already running.")}
+
+      {:error, :nothing_pending} ->
+        {:noreply, put_flash(socket, :info, "Every recipe has already been checked.")}
+    end
+  end
+
+  # Admin override: accept a recipe the filter failed. It becomes public, gets a
+  # cover image if it has none, and is never filtered again.
+  @impl true
+  def handle_event("approve_recipe_quality", %{"id" => id}, socket) do
+    case Food.approve_recipe_quality(String.to_integer(id)) do
+      {:ok, recipe} ->
+        {:noreply,
+         socket
+         |> load_quality()
+         |> put_flash(:info, "“#{recipe.title}” approved and made public.")}
+
+      {:error, :not_found} ->
+        {:noreply, socket |> load_quality() |> put_flash(:error, "That recipe no longer exists.")}
+    end
+  end
+
   # Reconcile legacy RecipeIngredient rows onto the IngredientPortion model.
   # `dry_run` only assesses (no writes); otherwise it backfills, synthesizes
   # missing mass/volume portions, and reports the unresolvable pairs for review.
@@ -499,6 +543,12 @@ defmodule MehungryWeb.ProfessionalLive.Recipes do
     {:noreply, assign(socket, :recalc_run, run)}
   end
 
+  # Live progress of a recipe-filter sweep; the failed list follows each batch.
+  @impl true
+  def handle_info({:recipe_quality_run, run}, socket) do
+    {:noreply, socket |> assign(:quality_run, run) |> load_quality()}
+  end
+
   # Insight social-graphic generation result (async worker).
   @impl true
   def handle_info({:recipe_social_graphic, _recipe_id, {:ok, graphic}}, socket) do
@@ -607,6 +657,23 @@ defmodule MehungryWeb.ProfessionalLive.Recipes do
     total = hashtag_total(counts)
     if total > 0, do: round(hashtag_done(counts) / total * 100), else: 0
   end
+
+  defp load_quality(socket) do
+    socket
+    |> assign(:quality_counts, Food.recipe_quality_counts())
+    |> assign(:quality_failed, Food.list_recipes_failing_filter())
+  end
+
+  defp quality_percent(%{total: total, processed: processed}) when total > 0,
+    do: min(100, round(processed * 100 / total))
+
+  defp quality_percent(_run), do: 100
+
+  defp quality_reason("too_few_ingredients"), do: "fewer than 2 ingredients"
+  defp quality_reason("too_little_food"), do: "under 20 g of food per serving"
+  defp quality_reason("no_real_steps"), do: "steps under 40 characters"
+  defp quality_reason("ai_not_a_recipe"), do: "AI judge: not a recipe"
+  defp quality_reason(other), do: other
 
   defp load_stats(socket) do
     empty_recipes = Food.list_recipes_without_ingredients()

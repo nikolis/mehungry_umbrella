@@ -11842,3 +11842,30 @@ msgstr "Αυτή η συνταγή είναι ιδιωτική. Κάντε τη 
 
 msgid "Only the recipe's author can create its shareable graphic."
 msgstr "Μόνο ο δημιουργός της συνταγής μπορεί να φτιάξει το γραφικό κοινοποίησής της."
+
+msgid "it needs at least two ingredients"
+msgstr "χρειάζεται τουλάχιστον δύο υλικά"
+
+msgid "the ingredient amounts are too small to make a serving"
+msgstr "οι ποσότητες των υλικών είναι πολύ μικρές για μια μερίδα"
+
+msgid "the steps don't explain how to make it"
+msgstr "τα βήματα δεν εξηγούν πώς φτιάχνεται"
+
+msgid "it doesn't read like a real recipe"
+msgstr "δεν μοιάζει με πραγματική συνταγή"
+
+msgid "This recipe didn't pass our recipe check, so only you can see it. Edit it and save again to have it checked."
+msgstr "Αυτή η συνταγή δεν πέρασε τον έλεγχο συνταγών, οπότε τη βλέπετε μόνο εσείς. Διορθώστε την και αποθηκεύστε ξανά για να ελεγχθεί."
+
+msgid "This recipe didn't pass our recipe check, so only you can see it: %{reasons}. Edit it and save again to have it checked."
+msgstr "Αυτή η συνταγή δεν πέρασε τον έλεγχο συνταγών, οπότε τη βλέπετε μόνο εσείς: %{reasons}. Διορθώστε την και αποθηκεύστε ξανά για να ελεγχθεί."
+
+msgid "We're checking this recipe again. Only you can see it until it passes — that usually takes a few seconds."
+msgstr "Ελέγχουμε ξανά αυτή τη συνταγή. Τη βλέπετε μόνο εσείς μέχρι να περάσει — συνήθως χρειάζονται λίγα δευτερόλεπτα."
+
+msgid "Saved as private."
+msgstr "Αποθηκεύτηκε ως ιδιωτική."
+
+msgid "Saved."
+msgstr "Αποθηκεύτηκε."

@@ -410,6 +410,13 @@ defmodule Mehungry.Food do
     to: Mehungry.Food.RecipeTimeEstimation,
     as: :enqueue_estimation
 
+  # ── Recipe filter (non-recipes stay private, no cover image) ────────────
+
+  defdelegate recipe_quality_counts(), to: Mehungry.Food.RecipeQuality, as: :counts
+  defdelegate list_recipes_failing_filter(), to: Mehungry.Food.RecipeQuality, as: :list_failed
+  defdelegate approve_recipe_quality(recipe_id), to: Mehungry.Food.RecipeQuality, as: :approve
+  defdelegate enqueue_recipe_quality_sweep(), to: Mehungry.Food.RecipeQuality, as: :enqueue_sweep
+
   # ── Enrichment (scientific sidecar) ────────────────────────────────────
 
   defdelegate create_enrichment_source(attrs), to: Enrichment

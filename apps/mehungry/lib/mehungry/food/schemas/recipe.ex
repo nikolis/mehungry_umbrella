@@ -58,6 +58,17 @@ defmodule Mehungry.Food.Recipe do
     # result). Derived-only — never cast from user params. See
     # Food.RecipeTimeEstimation.
     field :times_estimated_at, :utc_datetime
+    # The recipe filter's verdict (Food.RecipeQuality): nil = unchecked,
+    # "passed", "failed" (kept private, no cover image), "rechecking" (a failed
+    # recipe whose edit passes the rules and awaits the AI judge — still
+    # private), "approved" (admin override, never re-failed). `quality_reasons`
+    # are reason codes, `quality_note` the AI judge's one-line explanation,
+    # `quality_checked_at` is set once the verdict is final. Derived-only —
+    # never cast from user params. See docs/implementation/food/recipe_quality_filter.md.
+    field :quality_status, :string
+    field :quality_reasons, {:array, :string}, default: []
+    field :quality_note, :string
+    field :quality_checked_at, :utc_datetime
 
     has_many :user_recipes, Mehungry.Accounts.UserRecipe
     has_one :post, Mehungry.Posts.Post

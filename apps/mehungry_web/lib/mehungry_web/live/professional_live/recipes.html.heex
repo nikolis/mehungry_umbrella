@@ -39,6 +39,22 @@
         {if @portion_running, do: "Reconciling…", else: "Reconcile portions"}
       </button>
       <button
+        id="run-recipe-filter"
+        type="button"
+        phx-click="run_recipe_filter"
+        disabled={RecipeQuality.running?(@quality_run) or @quality_counts.unchecked == 0}
+        data-confirm={"Check #{@quality_counts.unchecked} unchecked recipe(s) against the recipe filter? Entries that are not real recipes become private and their owners are notified."}
+        class="flex items-center gap-2 px-4 py-2 rounded-full bg-amber-700 hover:bg-amber-600 text-white font-semibold text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+      >
+        <.icon
+          name="hero-funnel"
+          class={"w-4 h-4 #{if RecipeQuality.running?(@quality_run), do: "animate-pulse"}"}
+        />
+        {if RecipeQuality.running?(@quality_run),
+          do: "Filtering…",
+          else: "Run recipe filter (#{@quality_counts.unchecked} unchecked)"}
+      </button>
+      <button
         type="button"
         phx-click="check_recipe_languages"
         disabled={@language_running}
@@ -220,6 +236,114 @@
           Last error: {@recalc_run.error}
         </p>
       <% end %>
+    </div>
+  <% end %>
+
+  <%= if @quality_run do %>
+    <div
+      id="recipe-filter-run"
+      class="bg-ink-panel border border-ink-panel2 rounded-2xl p-4 mb-6"
+    >
+      <div class="flex items-center justify-between mb-2">
+        <p class="text-xs font-semibold uppercase tracking-wider text-parchment-dim">
+          Recipe filter
+          <span class={[
+            "ml-2 inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold border",
+            cond do
+              RecipeQuality.running?(@quality_run) ->
+                "bg-amber-500/20 text-amber-300 border-amber-500/30"
+
+              @quality_run.status == "failed" ->
+                "bg-red-500/20 text-red-300 border-red-500/30"
+
+              true ->
+                "bg-emerald-500/20 text-emerald-300 border-emerald-500/30"
+            end
+          ]}>
+            {cond do
+              RecipeQuality.running?(@quality_run) -> "Running"
+              @quality_run.status == "failed" -> "Stopped"
+              true -> "Completed"
+            end}
+          </span>
+        </p>
+        <p class="text-sm font-semibold text-white">{quality_percent(@quality_run)}%</p>
+      </div>
+
+      <div class="w-full bg-ink-panel2 rounded-full h-2 overflow-hidden mb-3">
+        <div
+          class={[
+            "h-2 rounded-full transition-all duration-500",
+            if(RecipeQuality.running?(@quality_run), do: "bg-amber-500", else: "bg-emerald-500")
+          ]}
+          style={"width: #{quality_percent(@quality_run)}%"}
+        >
+        </div>
+      </div>
+
+      <div class="flex flex-wrap gap-4 text-sm">
+        <span class="text-parchment-dim">Total
+        <span class="text-white font-semibold">{@quality_run.total}</span></span>
+        <span class="text-green-400">Checked
+        <span class="font-semibold">{@quality_run.processed}</span></span>
+        <span class="text-red-400">Failed the filter
+        <span class="font-semibold">{@quality_run.failed_count}</span></span>
+      </div>
+
+      <%= if @quality_run.status == "failed" and @quality_run.error do %>
+        <p class="mt-2 text-xs text-red-400/80 truncate" title={@quality_run.error}>
+          The AI judge could not be reached: {@quality_run.error}. Run the filter again to continue.
+        </p>
+      <% end %>
+    </div>
+  <% end %>
+
+  <%= if @quality_failed != [] do %>
+    <div
+      id="recipe-filter-failed"
+      class="bg-ink-panel border border-ink-panel2 rounded-2xl p-4 mb-6"
+    >
+      <p class="text-xs font-semibold uppercase tracking-wider text-parchment-dim mb-1">
+        Failed the recipe filter ({@quality_counts.failed})
+      </p>
+      <p class="text-xs text-parchment-dim mb-3">
+        These are private and get no cover image. Approve one to publish it as it is;
+        an approved recipe is never filtered again.
+      </p>
+      <ul class="divide-y divide-ink-panel2">
+        <li
+          :for={recipe <- @quality_failed}
+          id={"quality-failed-#{recipe.id}"}
+          class="flex items-start justify-between gap-4 py-3"
+        >
+          <div class="min-w-0">
+            <.link
+              navigate={~p"/home/#{recipe.id}"}
+              class="font-semibold text-white hover:text-paprika break-words"
+            >
+              {recipe.title}
+            </.link>
+            <p class="text-xs text-parchment-dim">
+              #{recipe.id} · {(recipe.user && recipe.user.email) || "no owner"}
+            </p>
+            <p class="text-xs text-amber-300 mt-1">
+              {Enum.map_join(recipe.quality_reasons, " · ", &quality_reason/1)}
+            </p>
+            <p :if={recipe.quality_note} class="text-xs text-parchment-dim mt-1 italic">
+              {recipe.quality_note}
+            </p>
+          </div>
+          <button
+            type="button"
+            phx-click="approve_recipe_quality"
+            phx-value-id={recipe.id}
+            data-confirm={"Approve “#{recipe.title}” and make it public?"}
+            class="shrink-0 px-3 py-1.5 rounded-full bg-emerald-700 hover:bg-emerald-600 text-white font-semibold text-xs transition-colors"
+          >
+            Approve
+          </button>
+        </li>
+      </ul>
     </div>
   <% end %>
 
@@ -488,7 +612,10 @@
       bot records. This cannot be undone.
     </p>
 
-    <div :if={@graphic_error} class="mb-3 rounded-lg bg-red-900/40 border border-red-700 text-red-200 text-xs px-3 py-2">
+    <div
+      :if={@graphic_error}
+      class="mb-3 rounded-lg bg-red-900/40 border border-red-700 text-red-200 text-xs px-3 py-2"
+    >
       Graphic generation failed: {@graphic_error}
     </div>
 
@@ -515,7 +642,10 @@
       </div>
     </div>
 
-    <div :if={@video_error} class="mb-3 rounded-lg bg-red-900/40 border border-red-700 text-red-200 text-xs px-3 py-2">
+    <div
+      :if={@video_error}
+      class="mb-3 rounded-lg bg-red-900/40 border border-red-700 text-red-200 text-xs px-3 py-2"
+    >
       Video failed: {@video_error}
     </div>
 
@@ -542,8 +672,7 @@
         loop
         playsinline
         class="w-32 rounded-lg shrink-0 bg-black"
-      >
-      </video>
+      ></video>
       <div class="min-w-0 flex flex-col">
         <p class="text-white text-sm font-semibold">{@video_result.headline}</p>
         <p class="text-parchment-dim text-xs mt-1">Vertical 1080×1920, 9 seconds, no sound.</p>
@@ -575,7 +704,11 @@
           type="password"
           name="video[auth_token]"
           value=""
-          placeholder={if @video_token_set, do: "Token saved. Leave empty to keep it", else: "Token (optional)"}
+          placeholder={
+            if @video_token_set,
+              do: "Token saved. Leave empty to keep it",
+              else: "Token (optional)"
+          }
           autocomplete="off"
           class="w-full rounded-lg bg-ink border border-ink-panel2 text-white text-xs px-3 py-2 placeholder-parchment-dim focus:outline-none focus:border-indigo-500"
         />
@@ -640,7 +773,9 @@
             class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-paprika hover:bg-paprika-soft disabled:opacity-50 text-white font-semibold text-xs transition-colors"
           >
             <.icon
-              name={if @graphic_running_id == recipe.id, do: "hero-arrow-path", else: "hero-photo"}
+              name={
+                if @graphic_running_id == recipe.id, do: "hero-arrow-path", else: "hero-photo"
+              }
               class={"w-3.5 h-3.5 #{if @graphic_running_id == recipe.id, do: "animate-spin"}"}
             />
             {if @graphic_running_id == recipe.id, do: "Generating…", else: "Make graphic"}

@@ -96,6 +96,9 @@ defmodule Mehungry.ObanWorkers.PushNotificationWorker do
       "content_removed" ->
         {"Content removed", "Something you posted was removed for breaking our content rules"}
 
+      "recipe_filter_failed" ->
+        {"Recipe kept private", recipe_filter_body(title)}
+
       _ ->
         {"M3Hungry", "You have a new notification"}
     end
@@ -107,6 +110,12 @@ defmodule Mehungry.ObanWorkers.PushNotificationWorker do
       _ -> "#{actor} #{verb} a shopping list"
     end
   end
+
+  defp recipe_filter_body(title) when is_binary(title) and title != "",
+    do: "“#{title}” didn't pass our recipe check, so only you can see it"
+
+  defp recipe_filter_body(_),
+    do: "A recipe of yours didn't pass our recipe check, so only you can see it"
 
   defp comment_body(actor, nil), do: "#{actor} commented on your recipe"
   defp comment_body(actor, title), do: "#{actor} commented on #{title}"

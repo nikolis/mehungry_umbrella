@@ -26,8 +26,13 @@ defmodule Mehungry.Notifications.Notification do
   # (subject `basket_invitation`/<invitation id>; `data.basket_title`).
   # `basket_joined` — someone accepted the recipient's invitation (subject
   # `basket`/<basket id>). See `docs/features/shared_basket.md`.
+  #
+  # `recipe_filter_failed` — the recipient's recipe did not pass the recipe
+  # filter and was kept private (`Mehungry.Food.RecipeQuality`). No actor;
+  # subject `recipe`/<recipe id>; `data` carries `recipe_title` and `reasons`
+  # (reason codes).
   @types ~w(follow comment comment_answer ai_ready invitation content_removed
-            basket_invitation basket_joined)
+            basket_invitation basket_joined recipe_filter_failed)
 
   schema "notifications" do
     field :type, :string

@@ -263,6 +263,7 @@ same rule (`Food.can_view_recipe?/2`, shared with the web pages) guards
   "servings": 4, "difficulty": 1, "cousine": "Mediterranean",
   "prep_time": {"lower":20,"upper":20}, "cook_time": {"lower":40,"upper":40},
   "private": false, "original_url": null,
+  "quality_status": null, "quality_reasons": [], "quality_message": null,
   "hashtags": ["vegetarian"],
   "badges": [ {"nutrient": "Iron", "level": "high", "percent_nrv": 47} ],
   "ingredients": [
@@ -398,6 +399,25 @@ single create call server-side; images uploaded separately (§11).
   "image_upload_id": "s3-key-or-upload-token" }
 ```
 `201` → full recipe. `PUT /api/v1/recipes/:id` (owner only), `DELETE …` (`204`).
+
+**Recipe filter.** A saved entry that is not really a recipe is kept **private**,
+whatever `private` the request sent, and gets no cover image
+(`Mehungry.Food.RecipeQuality`). The recipe payload reports it in three fields:
+
+| field | value |
+|---|---|
+| `quality_status` | `null` (not checked yet) · `"passed"` · `"failed"` · `"rechecking"` · `"approved"` |
+| `quality_reasons` | `[]`, or reason codes: `too_few_ingredients` (fewer than 2), `too_little_food` (under 20 g per serving), `no_real_steps` (steps under 40 characters), `ai_not_a_recipe` |
+| `quality_message` | `null`, or a ready-to-show sentence in the request locale when the status is `failed` or `rechecking` |
+
+`failed` and `rechecking` both mean "private until it passes" — show
+`quality_message` to the author on the create/edit result and on the recipe screen.
+The rules run inside the create/update call, so their verdict is already in that
+response. A second, AI check runs a few seconds later on recipes that pass the rules;
+if it fails the recipe, the author gets a `recipe_filter_failed` notification (§5.1,
+subject = the `recipe`, `data.recipe_title`, `data.reasons`) and the next read of the
+recipe is `private: true`, `quality_status: "failed"`. Editing and saving a failed
+recipe has it checked again; it turns `rechecking`, then public once it passes.
 
 **Recipe language.** There is no language field in the body. The server decides
 the recipe's source language from the **text** (`title`, `description`, step
@@ -2239,7 +2259,7 @@ def id(socket), do: "user_socket:#{socket.assigns.user_id}"
   ```jsonc
   {
     "id": 12345,
-    "type": "follow",            // follow | comment | comment_answer | ai_ready | invitation | content_removed | basket_invitation | basket_joined
+    "type": "follow",            // follow | comment | comment_answer | ai_ready | invitation | content_removed | basket_invitation | basket_joined | recipe_filter_failed
     "actor": { "id": 42, "alias": "Maria", "avatar_url": "https://…" }, // null for system
     "subject": { "type": "user", "id": 42 },  // deep-link target (recipe|user|meal|comment); null if none
     "data": { "recipe_title": "Fasolada", "preview": "Looks delicious!" },

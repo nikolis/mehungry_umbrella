@@ -145,8 +145,12 @@ defmodule MehungryWeb.CreateRecipeLive.Index do
      |> assign(:ai_pending_prompt, nil)}
   end
 
-  def handle_event("spoonacular_search", _params, %{assigns: %{spoonacular_enabled: false}} = socket),
-    do: {:noreply, socket}
+  def handle_event(
+        "spoonacular_search",
+        _params,
+        %{assigns: %{spoonacular_enabled: false}} = socket
+      ),
+      do: {:noreply, socket}
 
   def handle_event("spoonacular_search", %{"query" => query}, socket) when query != "" do
     with :ok <- spoonacular_rate_limit(socket.assigns.user.id),
@@ -169,8 +173,12 @@ defmodule MehungryWeb.CreateRecipeLive.Index do
 
   def handle_event("spoonacular_search", _params, socket), do: {:noreply, socket}
 
-  def handle_event("spoonacular_select", _params, %{assigns: %{spoonacular_enabled: false}} = socket),
-    do: {:noreply, socket}
+  def handle_event(
+        "spoonacular_select",
+        _params,
+        %{assigns: %{spoonacular_enabled: false}} = socket
+      ),
+      do: {:noreply, socket}
 
   def handle_event("spoonacular_select", %{"id" => id}, socket) do
     user_id = socket.assigns.user.id
@@ -513,7 +521,9 @@ defmodule MehungryWeb.CreateRecipeLive.Index do
         case result do
           {:ok, attrs, unmatched} ->
             language_name =
-              recipe_language_name(socket.assigns[:ai_language] || socket.assigns[:current_language])
+              recipe_language_name(
+                socket.assigns[:ai_language] || socket.assigns[:current_language]
+              )
 
             attrs =
               attrs
@@ -537,6 +547,7 @@ defmodule MehungryWeb.CreateRecipeLive.Index do
                  socket
                  |> assign(:ai_generating, false)
                  |> assign(:ai_task_ref, nil)
+                 |> put_save_flash(recipe, nil)
                  |> push_navigate(to: ~p"/create_recipe/#{recipe.id}")}
 
               {:error, %Ecto.Changeset{} = changeset} ->
@@ -687,7 +698,7 @@ defmodule MehungryWeb.CreateRecipeLive.Index do
 
         {:noreply,
          socket
-         |> put_flash(:info, "Recipe updated succesfully")
+         |> put_save_flash(recipe, "Recipe updated succesfully")
          |> push_navigate(to: "/profile")}
 
       {:error, %Ecto.Changeset{} = changeset} ->
@@ -737,7 +748,7 @@ defmodule MehungryWeb.CreateRecipeLive.Index do
         {:noreply,
          socket
          |> MehungryWeb.GoogleAnalytics.track("create_recipe", %{recipe_id: recipe.id})
-         |> put_flash(:info, "Recipe created succesfully")
+         |> put_save_flash(recipe, "Recipe created succesfully")
          |> push_navigate(to: "/profile")}
 
       {:error, %Ecto.Changeset{} = changeset} ->
@@ -750,6 +761,17 @@ defmodule MehungryWeb.CreateRecipeLive.Index do
          |> assign(:changeset, changeset)
          |> put_form(%{changeset | action: :insert})
          |> put_flash(:error, save_error_flash(changeset))}
+    end
+  end
+
+  # The flash after a successful save. A recipe the recipe filter is holding
+  # private (Mehungry.Food.RecipeQuality) gets the reason instead of the plain
+  # success message, so the author knows why nobody else can see it.
+  defp put_save_flash(socket, recipe, success) do
+    case {MehungryWeb.RecipeQualityMessages.save_flash(recipe), success} do
+      {nil, nil} -> socket
+      {nil, success} -> put_flash(socket, :info, success)
+      {held, _} -> put_flash(socket, :error, held)
     end
   end
 

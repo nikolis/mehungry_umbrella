@@ -91,6 +91,12 @@ config :mehungry, :meal_role_classifier, Mehungry.AI.RecipeMealRoleClassifierStu
 # Recipe prep/cook time estimator is stubbed in tests — no AI/API calls
 config :mehungry, :recipe_time_estimator, Mehungry.AI.RecipeTimeEstimatorStub
 
+# Recipe filter (Food.RecipeQuality): the AI judge is stubbed, and the on-save
+# check is off by default — the shared fixtures save one-ingredient recipes, which
+# the filter would (rightly) keep private. Its own tests switch it on.
+config :mehungry, :recipe_quality_judge, Mehungry.AI.RecipeQualityJudgeStub
+config :mehungry, :recipe_quality_on_save, false
+
 # Mined-fact relevance classifier is stubbed in tests — no AI/API calls
 config :mehungry, :fact_relevance_classifier, Mehungry.AI.FactRelevanceClassifierStub
 

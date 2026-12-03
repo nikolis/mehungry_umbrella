@@ -239,6 +239,19 @@ defmodule MehungryWeb.RecipeDetailsComponent do
         <% claims = claim_rows(@recipe) %>
         <% following? = not is_nil(@current_user) and @recipe.user.id in @user_follows %>
         <% locale = Gettext.get_locale(MehungryWeb.Gettext) %>
+        <% quality_message =
+          can_make_graphic?(@recipe, @current_user) &&
+            MehungryWeb.RecipeQualityMessages.message(@recipe) %>
+        <%!-- The recipe filter is holding this recipe private: tell its author why. --%>
+        <div
+          :if={quality_message}
+          id="recipe-quality-notice"
+          role="status"
+          class="mb-6 flex items-start gap-3 rounded-2xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-100"
+        >
+          <.icon name="hero-eye-slash" class="w-5 h-5 shrink-0 mt-0.5" />
+          <p>{quality_message}</p>
+        </div>
         <!-- Hero -->
         <div class="bg-ink-panel rounded-2xl overflow-hidden border border-ink-panel2 mb-6">
           <!-- Image -->

@@ -880,15 +880,6 @@ defmodule Mehungry.Food.Recipes do
         # meal planner — see Food.MealRoleAssignments.
         Mehungry.Food.MealRoleAssignments.maybe_classify_on_save(recipe.id)
 
-        # Accept either key form: form/AI callers pass string keys, the
-        # Spoonacular importer builds atom-keyed attrs. A string-only lookup
-        # missed an imported image_url and queued a needless AI cover image.
-        if (attrs["image_url"] || attrs[:image_url]) in [nil, ""] do
-          %{recipe_id: recipe.id}
-          |> Mehungry.RecipeImageWorker.new()
-          |> Oban.insert()
-        end
-
         Mehungry.ObanWorkers.RecipeEmbeddingWorker.enqueue(recipe.id)
 
         # Auto-translate the fresh recipe into every supported locale it isn't
@@ -897,7 +888,11 @@ defmodule Mehungry.Food.Recipes do
         # until a human verifies them in the translation hub.
         enqueue_auto_translations(recipe)
 
-        result
+        # The recipe filter: an entry that is not really a recipe is kept
+        # private and gets no cover image. It also owns the AI cover-image
+        # enqueue (only for a recipe saved without an image, and only once the
+        # recipe passes) — see Food.RecipeQuality.
+        {:ok, Mehungry.Food.RecipeQuality.check_after_save(recipe, attrs, :create)}
 
       _ ->
         result
@@ -1036,7 +1031,7 @@ defmodule Mehungry.Food.Recipes do
 
         case Map.get(attrs, "image_url") do
           nil ->
-            result
+            :ok
 
           _image_url ->
             %{
@@ -1046,9 +1041,12 @@ defmodule Mehungry.Food.Recipes do
             }
             |> Mehungry.RecipeCreationWorker.new()
             |> Oban.insert()
-
-            result
         end
+
+        # Re-run the recipe filter on the edited recipe (Food.RecipeQuality): a
+        # failed recipe stays private until it passes, a passing one that now
+        # fails goes private.
+        {:ok, Mehungry.Food.RecipeQuality.check_after_save(recipe, attrs, :update)}
 
       {:error, changeset} ->
         Logger.warning("Trying to save with errors #{inspect(changeset.errors)} ")

@@ -32,7 +32,10 @@ defmodule MehungryWeb.Api.V1.RecipeController do
 
     with {:ok, %{id: id}} <- Food.create_recipe(create_attrs(params, user)) do
       recipe = Food.get_recipe!(id)
-      MehungryWeb.Api.Broadcaster.recipe_created(%{id: recipe.id, title: recipe.title})
+      # A private recipe — the author's choice, or one the recipe filter is
+      # holding (Food.RecipeQuality) — is not announced to the public feed.
+      if recipe.private != true,
+        do: MehungryWeb.Api.Broadcaster.recipe_created(%{id: recipe.id, title: recipe.title})
 
       conn
       |> put_status(:created)

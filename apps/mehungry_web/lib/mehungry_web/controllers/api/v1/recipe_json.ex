@@ -27,10 +27,11 @@ defmodule MehungryWeb.Api.V1.RecipeJSON do
       servings: recipe.servings,
       badges: badges(recipe),
       macros: macros(recipe),
-      prep_time: time_range(recipe.preperation_time_lower_limit, recipe.preperation_time_upper_limit),
+      prep_time:
+        time_range(recipe.preperation_time_lower_limit, recipe.preperation_time_upper_limit),
       cook_time: time_range(recipe.cooking_time_lower_limit, recipe.cooking_time_upper_limit),
       likes_count: length(post.upvotes || []),
-      comments_count: length((recipe.comments) || []),
+      comments_count: length(recipe.comments || []),
       liked_by_me: liked_by_me?(post, ctx),
       saved_by_me: saved?(recipe, ctx),
       following_author: following?(author, ctx),
@@ -55,9 +56,15 @@ defmodule MehungryWeb.Api.V1.RecipeJSON do
       servings: recipe.servings,
       difficulty: recipe.difficulty,
       cousine: recipe.cousine,
-      prep_time: time_range(recipe.preperation_time_lower_limit, recipe.preperation_time_upper_limit),
+      prep_time:
+        time_range(recipe.preperation_time_lower_limit, recipe.preperation_time_upper_limit),
       cook_time: time_range(recipe.cooking_time_lower_limit, recipe.cooking_time_upper_limit),
       private: recipe.private,
+      # The recipe filter's verdict (Mehungry.Food.RecipeQuality): a "failed" or
+      # "rechecking" recipe is held private; `quality_message` says why.
+      quality_status: Map.get(recipe, :quality_status),
+      quality_reasons: Map.get(recipe, :quality_reasons) || [],
+      quality_message: MehungryWeb.RecipeQualityMessages.message(recipe, ctx[:locale]),
       original_url: recipe.original_url,
       hashtags: hashtags(recipe),
       ingredients: Enum.map(recipe.recipe_ingredients || [], &ingredient/1),
@@ -164,7 +171,6 @@ defmodule MehungryWeb.Api.V1.RecipeJSON do
   defp step(step) do
     %{index: step.index, title: step.title, description: step.description}
   end
-
 
   defp hashtags(recipe) do
     case recipe.recipe_hashtags do
