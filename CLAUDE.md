@@ -171,6 +171,8 @@ A custom Anthropic API layer — do not use raw HTTPoison calls for AI work:
 
 **Bumblebee/EXLA is gone from the deployed apps.** The local extractive-QA model for measurement extraction now lives in a separate, **non-deployed** umbrella app, `apps/mehungry_local_ai` (`MehungryLocalAi.{QA, PMC, Extractor, Client}` + `mix local_ai.extract`), which runs on a GPU box and talks to the server only over the token-guarded `/api/local_ai/*` REST API — it does PMC fetch + parse + QA extraction locally and posts full text + candidates back. It's excluded from the release and the Docker build, so `nx`/`exla`/`bumblebee`/`xla` are never fetched or compiled in production. See `docs/implementation/ai/measurement_extraction.md`. (`AI.EmbeddingServer` was dead code and was removed; the surviving recipe-embedding path uses the OpenAI API + pgvector, no Nx.)
 
+- `Mehungry.InsightVideo` — the **animated** version of the insight graphic (9 s vertical MP4), **admin-only** ("Make video" on `/professional/recipes`). The app only builds the card data (`card/1`, same per-serving macros as the static card) and stores the result (`recipe_insight_videos`); an **external render service** (`scripts/insight_video/server.mjs`, headless Chrome + ffmpeg, `POST /render`) does the rendering, reached through the `:insight_video_client` seam like the fact-miner (URL + token saved on the page in `app_settings`, else `INSIGHT_VIDEO_BASE_URL`/`INSIGHT_VIDEO_AUTH_TOKEN`, default `:8822`). `ObanWorkers.RecipeInsightVideoWorker` on `:default`, snoozes on the service's 429. See `docs/growth/insight_video.md`. The owner can post the video to **Instagram as a Reel** from the share dialog's "Video" choice (`Mehungry.Social.VideoPosts`, queued, tracked in `social_video_post_attempts`, behind `config :mehungry, :social_video_posting` = `:owner_only`) — see `docs/growth/social_publishing.md` → *Posting the insight video*.
+
 Config key: `:anthropic_api_key` (read from `ANTHROPIC_API_KEY` env var in `runtime.exs`).
 
 ### AI Bot Pipeline (`apps/mehungry/lib/mehungry/ai/bot/`)
@@ -201,7 +203,7 @@ Stripe events are handled via `POST /webhooks/stripe` → `StripeWebhookControll
 ### Oban Queues
 
 ```
-default:             5 concurrent  — ingredient translation, recipe publishing
+default:             5 concurrent  — ingredient translation, recipe publishing, insight video (waits on the external render service), insight-video posting to Instagram Reels (`SocialVideoPostWorker`, never retried — waits up to 5 min on the network's processing)
 ai_agents:           1 concurrent  — recipe generation, translation, image generation, nutritionist agent, meal-role classification + recipe time estimation + mined-fact relevance (`FactRelevanceWorker`) sweeps
 ai_interactive:      1 concurrent  — user-facing AI a person is waiting on: every own-plan run of UserMealPlanAgent (MehungryWeb.Api.MealPlanWorker) — web calendar, blueprint plans, and the mobile "Plan with AI" job. Its own slot so it never queues behind batch work on :ai_agents; killed after 8 min (timeout/1), and an orphaned `generating` tracking row is failed on the next poll (MealPlanJobs.fail_if_stale/1)
 mailers:             3 concurrent  — appointment emails/ICS (AppointmentMailerWorker), Google Calendar push sync (AppointmentCalendarSyncWorker), Expo push (PushNotificationWorker)
@@ -319,6 +321,7 @@ Required at runtime:
 - `FDC_API_KEY` — required for USDA food lookups (basket search + AI ingredient creation); there is no fallback key
 - `SPOONACULAR_API_KEY` — optional; the shared paid key behind the "Import from Spoonacular" flow on `/create_recipe` (`FoodData.SpoonacularImporter`). When unset the import UI fails fast with a friendly message instead of a 401; per-user rate-limited (20 req/min)
 - `OPENAI_API_KEY` — optional (embeddings, cover images)
+- `INSIGHT_VIDEO_BASE_URL`, `INSIGHT_VIDEO_AUTH_TOKEN` — optional; the external insight-video render service (overridden by the values saved on `/professional/recipes`; default `http://127.0.0.1:8822`)
 - `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` — Cloudflare Turnstile CAPTCHA on registration (optional; verification is skipped when the secret key is unset)
 
 ## Deployment Notes

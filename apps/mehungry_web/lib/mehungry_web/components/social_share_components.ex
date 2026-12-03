@@ -110,6 +110,11 @@ defmodule MehungryWeb.SocialShareComponents do
   # ── Image choice ─────────────────────────────────────────────────────────
 
   attr :options, :map, default: nil
+
+  attr :video, :map,
+    default: nil,
+    doc: "`ShareDialog.video_option/3`: the insight video, when it can be posted"
+
   attr :choice, :atom, required: true
   attr :target, :any, required: true
 
@@ -120,11 +125,20 @@ defmodule MehungryWeb.SocialShareComponents do
   `%{"choice" => "cover" | "graphic"}`.
   """
   def share_image(assigns) do
+    assigns =
+      assign(
+        assigns,
+        :has_graphic,
+        not is_nil(assigns.options) and is_binary(assigns.options.cover) and
+          is_binary(assigns.options.graphic)
+      )
+
     ~H"""
-    <div :if={@options && @options.cover && @options.graphic} id="share-image" class="space-y-2">
-      <.eyebrow>Image</.eyebrow>
+    <div :if={@has_graphic or @video} id="share-image" class="space-y-2">
+      <.eyebrow>{if @video, do: "Image or video", else: "Image"}</.eyebrow>
       <div class="flex gap-3">
         <.share_image_option
+          :if={@options && @options.cover}
           value="cover"
           label="Cover photo"
           url={@options.cover}
@@ -132,15 +146,24 @@ defmodule MehungryWeb.SocialShareComponents do
           target={@target}
         />
         <.share_image_option
+          :if={@has_graphic}
           value="graphic"
           label="Insight graphic"
           url={@options.graphic}
           selected={@choice == :graphic}
           target={@target}
         />
+        <.share_image_option
+          :if={@video}
+          value="video"
+          label="Video"
+          video={@video.url}
+          selected={@choice == :video}
+          target={@target}
+        />
       </div>
       <p
-        :if={not @options.graphic_current?}
+        :if={@has_graphic and not @options.graphic_current?}
         id="share-image-stale"
         class="text-xs text-parchment-dim"
       >
@@ -152,7 +175,8 @@ defmodule MehungryWeb.SocialShareComponents do
 
   attr :value, :string, required: true
   attr :label, :string, required: true
-  attr :url, :string, required: true
+  attr :url, :string, default: nil
+  attr :video, :string, default: nil, doc: "a video URL, shown paused on a late frame"
   attr :selected, :boolean, required: true
   attr :target, :any, required: true
 
@@ -175,10 +199,20 @@ defmodule MehungryWeb.SocialShareComponents do
       ]}
     >
       <img
+        :if={@url}
         src={MehungryWeb.ImageUrls.resized(@url, 400)}
         alt=""
         class="w-full aspect-square object-cover"
       />
+      <%!-- `#t=8`: paused on a frame where the whole card is on screen. --%>
+      <video
+        :if={@video}
+        src={@video <> "#t=8"}
+        muted
+        playsinline
+        preload="metadata"
+        class="w-full aspect-square object-cover bg-ink-panel2"
+      ></video>
       <%!-- Same selection mark as a destination row. --%>
       <span
         :if={@selected}
@@ -271,6 +305,7 @@ defmodule MehungryWeb.SocialShareComponents do
   attr :edited, :boolean, default: false
   attr :credit_note, :string, default: nil, doc: "a source credit that posting will add back"
   attr :image_url, :string, default: nil, doc: "the chosen image; falls back to the preview's own"
+  attr :video_url, :string, default: nil, doc: "the video, when that is what is being posted"
   attr :identity, :string, default: nil, doc: "who it posts as / where: Page, @account or board"
   attr :more, :integer, default: 0, doc: "further destinations getting the same post"
   attr :target, :any, default: nil
@@ -291,6 +326,7 @@ defmodule MehungryWeb.SocialShareComponents do
           preview={@preview}
           draft={@draft}
           image={@image}
+          video={@video_url}
           identity={@identity}
           more={@more}
           target={@target}
@@ -322,6 +358,7 @@ defmodule MehungryWeb.SocialShareComponents do
   attr :preview, PostPreview, required: true
   attr :draft, :string, required: true
   attr :image, :string, default: nil
+  attr :video, :string, default: nil
   attr :identity, :string, default: nil
   attr :more, :integer, default: 0
   attr :target, :any, default: nil
@@ -330,7 +367,11 @@ defmodule MehungryWeb.SocialShareComponents do
   defp preview_card(%{preview: %PostPreview{platform: "pinterest"}} = assigns) do
     ~H"""
     <div class="p-3 space-y-2.5">
-      <.preview_image url={@image} class="aspect-[2/3] max-w-[10rem] mx-auto rounded-2xl" />
+      <.preview_image
+        url={@image}
+        video={@video}
+        class="aspect-[2/3] max-w-[10rem] mx-auto rounded-2xl"
+      />
       <p
         :if={@preview.title not in [nil, ""]}
         id="share-preview-title"
@@ -357,7 +398,7 @@ defmodule MehungryWeb.SocialShareComponents do
   defp preview_card(%{preview: %PostPreview{platform: "instagram"}} = assigns) do
     ~H"""
     <.preview_identity identity={@identity} more={@more} placeholder="Your Instagram account" />
-    <.preview_image url={@image} class="h-56" />
+    <.preview_image url={@image} video={@video} class="h-56" />
     <div class="p-3">
       <.preview_text draft={@draft} limit={@preview.limit} rows={4} target={@target} />
     </div>
@@ -371,7 +412,7 @@ defmodule MehungryWeb.SocialShareComponents do
     <div class="px-3 pb-3">
       <.preview_text draft={@draft} limit={@preview.limit} rows={6} target={@target} />
     </div>
-    <.preview_image url={@image} class="max-h-56" />
+    <.preview_image url={@image} video={@video} class="max-h-56" />
     """
   end
 
@@ -408,7 +449,25 @@ defmodule MehungryWeb.SocialShareComponents do
   end
 
   attr :url, :string, default: nil
+  attr :video, :string, default: nil
   attr :class, :string, default: nil
+
+  # A video is shown whole (it is vertical; cropping it to the image box would
+  # hide most of the card).
+  defp preview_image(%{video: video} = assigns) when is_binary(video) and video != "" do
+    ~H"""
+    <video
+      id="share-preview-video"
+      src={@video}
+      controls
+      muted
+      loop
+      playsinline
+      preload="metadata"
+      class="w-full max-h-96 object-contain bg-black"
+    ></video>
+    """
+  end
 
   defp preview_image(assigns) do
     ~H"""

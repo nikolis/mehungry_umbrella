@@ -115,6 +115,17 @@ if ms = System.get_env("FACT_MINER_TIMEOUT_MS") do
   config :mehungry, :fact_miner_timeout_ms, String.to_integer(ms)
 end
 
+# The insight-video render service (scripts/insight_video/server.mjs) behind the
+# admin "Make video" action (Mehungry.InsightVideo). A URL/token saved on
+# /professional/recipes overrides these; unset, the URL defaults to :8822.
+if url = System.get_env("INSIGHT_VIDEO_BASE_URL") do
+  config :mehungry, :insight_video_base_url, url
+end
+
+if token = System.get_env("INSIGHT_VIDEO_AUTH_TOKEN") do
+  config :mehungry, :insight_video_auth_token, token
+end
+
 # Optional shared secret that unlocks the /test-accounts routes outside of
 # dev/test. When unset, those routes 404 in staging/prod.
 if token = System.get_env("TEST_ACCOUNTS_TOKEN") do

@@ -75,6 +75,42 @@ defmodule Mehungry.Social do
   end
 
   @doc """
+  The networks a recipe's insight video can be posted to. The others still take
+  images only.
+  """
+  def video_platforms, do: ["instagram"]
+
+  @doc """
+  Whether `user` may post a recipe's insight video. `config :mehungry,
+  :social_video_posting` — `true`, `false` or `:owner_only` (the default while
+  the feature is private).
+  """
+  def video_posting_enabled?(user) do
+    case Application.get_env(:mehungry, :social_video_posting, false) do
+      true -> true
+      :owner_only -> owner?(user)
+      _ -> false
+    end
+  end
+
+  @doc """
+  Whether `user` may post `recipe` to `platform` at all — the rule
+  `share_recipe/4` applies, for callers that post by another route (a video is
+  posted by a background job): `:ok`, or `{:error, :not_owner | :private_recipe
+  | :platform_disabled}`.
+  """
+  def check_share(%{id: user_id} = user, %{user_id: owner_id} = recipe, platform)
+      when not is_nil(user_id) and user_id == owner_id do
+    cond do
+      recipe.private == true -> {:error, :private_recipe}
+      not platform_enabled?(platform, user) -> {:error, :platform_disabled}
+      true -> :ok
+    end
+  end
+
+  def check_share(_user, _recipe, _platform), do: {:error, :not_owner}
+
+  @doc """
   What posting `recipe` to `platform` would send — a
   `Mehungry.Social.PostPreview` (image, text, link, length and limit), built by
   the same functions that build the post. Performs nothing; show it before

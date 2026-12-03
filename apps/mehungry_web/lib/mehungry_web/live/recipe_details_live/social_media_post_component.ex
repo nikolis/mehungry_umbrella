@@ -22,6 +22,8 @@ defmodule MehungryWeb.SocialMediaPostComponent do
 
   import MehungryWeb.CoreComponents
 
+  @queued_text "Posting in the background. The network processes a video first, which takes a few minutes. You can close this; the post appears under the recipe in your profile when it is out."
+
   # ── Update ───────────────────────────────────────────────────────────────
 
   @impl true
@@ -54,11 +56,25 @@ defmodule MehungryWeb.SocialMediaPostComponent do
 
   defp maybe_load_image_options(%{assigns: %{recipe: %{id: _} = recipe}} = socket) do
     options = Food.share_image_options(recipe)
-    socket |> assign(:image_options, options) |> assign(:image_choice, options.default)
+    %{user: user, network: network} = socket.assigns
+
+    # The insight video is a third choice where the network takes one and the
+    # person may post it; never the default. `video_status` is what became of
+    # the last video post, when that is worth saying.
+    socket
+    |> assign(:image_options, options)
+    |> assign(:image_choice, options.default)
+    |> assign(:video, ShareDialog.video_option(user, recipe, network))
+    |> assign(:video_status, ShareDialog.video_status(user, recipe, network))
   end
 
-  defp maybe_load_image_options(socket),
-    do: socket |> assign(:image_options, nil) |> assign(:image_choice, :cover)
+  defp maybe_load_image_options(socket) do
+    socket
+    |> assign(:image_options, nil)
+    |> assign(:image_choice, :cover)
+    |> assign(:video, nil)
+    |> assign(:video_status, nil)
+  end
 
   # The destinations are loaded once per dialog. Re-renders (the parent sending
   # a post result, PubSub updates) must not re-fetch and reset the selection —
@@ -100,6 +116,12 @@ defmodule MehungryWeb.SocialMediaPostComponent do
   def handle_event("select_share_image", %{"choice" => choice}, socket)
       when choice in ["cover", "graphic"] do
     {:noreply, assign(socket, :image_choice, String.to_existing_atom(choice))}
+  end
+
+  def handle_event("select_share_image", %{"choice" => "video"}, socket) do
+    if socket.assigns.video,
+      do: {:noreply, assign(socket, :image_choice, :video)},
+      else: {:noreply, socket}
   end
 
   @impl true
@@ -227,7 +249,7 @@ defmodule MehungryWeb.SocialMediaPostComponent do
 
       results =
         case ShareDialog.post(user, recipe, network, opts) do
-          {:ok, results} -> Enum.map(results, &{&1.name, if(&1.ok, do: 200, else: 0), &1.message})
+          {:ok, results} -> Enum.map(results, &result_row/1)
           {:error, reason} -> [{refusal_subject(reason, recipe, network), 0, refusal(reason)}]
         end
 
@@ -237,6 +259,11 @@ defmodule MehungryWeb.SocialMediaPostComponent do
     assign(socket, :state, :posting)
   end
 
+  # `{name, code, message}` rows for the results screen: 200 posted, 202 queued
+  # (a video is posted in the background), 0 failed.
+  defp result_row(%{pending: true} = result), do: {result.name, 202, @queued_text}
+  defp result_row(result), do: {result.name, if(result.ok, do: 200, else: 0), result.message}
+
   # Why nothing was sent. The button is disabled for the last three, so they
   # only show if the dialog's state and the server's disagree.
   defp refusal(:not_owner), do: "You can only post your own recipes."
@@ -245,6 +272,14 @@ defmodule MehungryWeb.SocialMediaPostComponent do
   defp refusal(:no_target), do: "Choose where to post first."
   defp refusal(:no_image), do: "This recipe has no photo. Add one before posting."
   defp refusal(:no_text), do: "The post has no text. Write some, or reset it."
+  defp refusal(:no_video), do: "This recipe has no video to post."
+  defp refusal(:video_posting_disabled), do: "Posting videos is currently unavailable."
+
+  defp refusal(:not_connected),
+    do: "No account is connected for this network. Connect it in your profile settings."
+
+  defp refusal(:already_posting),
+    do: "This video is already being posted. Give it a few minutes before posting it again."
 
   defp refusal_subject(:platform_disabled, _recipe, network), do: network
   defp refusal_subject(_reason, recipe, _network), do: recipe.title
@@ -315,7 +350,16 @@ defmodule MehungryWeb.SocialMediaPostComponent do
           <div class="space-y-3">
             <%= for {name, code, result} <- @results do %>
               <div class="flex items-start gap-3 p-3 rounded-lg border border-ink-panel2 bg-black/20">
-                <%= if is_nil(result) or (is_integer(code) and code >= 200 and code < 300) do %>
+                <%= if code == 202 do %>
+                  <div class="w-7 h-7 rounded-full bg-amber-500/20 flex items-center justify-center flex-shrink-0 mt-0.5">
+                    <.icon name="hero-clock" class="h-4 w-4 text-amber-300" />
+                  </div>
+                  <div>
+                    <p class="text-sm font-semibold text-parchment">{name}</p>
+                    <p class="text-xs text-parchment-dim">{result}</p>
+                  </div>
+                <% end %>
+                <%= if code != 202 and (is_nil(result) or (is_integer(code) and code >= 200 and code < 300)) do %>
                   <div class="w-7 h-7 rounded-full bg-green-500/20 flex items-center justify-center flex-shrink-0 mt-0.5">
                     <.icon name="hero-check" class="h-4 w-4 text-green-400" />
                   </div>
@@ -323,7 +367,8 @@ defmodule MehungryWeb.SocialMediaPostComponent do
                     <p class="text-sm font-semibold text-parchment">{name}</p>
                     <p class="text-xs text-parchment-dim">Posted successfully</p>
                   </div>
-                <% else %>
+                <% end %>
+                <%= if code != 202 and not (is_nil(result) or (is_integer(code) and code >= 200 and code < 300)) do %>
                   <div class="w-7 h-7 rounded-full bg-red-500/20 flex items-center justify-center flex-shrink-0 mt-0.5">
                     <.icon name="hero-x-mark" class="h-4 w-4 text-red-400" />
                   </div>
@@ -394,7 +439,20 @@ defmodule MehungryWeb.SocialMediaPostComponent do
 
       <div :if={@connection == :ok} class="grid gap-6 md:grid-cols-2">
         <div class="space-y-5 min-w-0">
-          <Share.share_image options={@image_options} choice={@image_choice} target={@myself} />
+          <Share.share_image
+            options={@image_options}
+            video={@video}
+            choice={@image_choice}
+            target={@myself}
+          />
+
+          <Share.notice
+            :if={@video_status}
+            id="share-video-status"
+            tone={if @video_status.state == :posting, do: :info, else: :warning}
+          >
+            {video_status_text(@video_status)}
+          </Share.notice>
 
           <div class="space-y-2">
             <Share.eyebrow id="share-targets-label">{@copy.targets}</Share.eyebrow>
@@ -452,6 +510,7 @@ defmodule MehungryWeb.SocialMediaPostComponent do
             credit_note={@credit_note}
             target={@myself}
             image_url={@image}
+            video_url={@image_choice == :video && @video && @video.url}
             identity={@chosen != [] && hd(@chosen).name}
             more={max(length(@chosen) - 1, 0)}
           />
@@ -485,6 +544,17 @@ defmodule MehungryWeb.SocialMediaPostComponent do
     </div>
     """
   end
+
+  # What became of the last video post of this recipe here.
+  defp video_status_text(%{state: :posting}),
+    do: "A video of this recipe is being posted right now. It takes a few minutes."
+
+  defp video_status_text(%{state: :failed, message: message}),
+    do: "The last video post did not go through: #{message}"
+
+  defp video_status_text(%{state: :unknown}),
+    do:
+      "The last video post was interrupted, so it may or may not have been made. Check the account before posting it again."
 
   attr :network, :string, required: true
   attr :connection, :atom, required: true

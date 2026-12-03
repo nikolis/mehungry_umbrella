@@ -209,6 +209,53 @@ The caption is shared across networks: `Mehungry.Social.RecipeCaption`
 endpoints the app still needs are in
 [`../implementation/new_dec_specs/social_share_dialog_mobile_guide.md`](../implementation/new_dec_specs/social_share_dialog_mobile_guide.md).
 
+### Posting the insight video
+
+Where a recipe has an insight video ([`insight_video.md`](insight_video.md)), the
+dialog offers it as a third choice beside the cover and the graphic ("Video"),
+and the preview becomes a player. It is never preselected.
+
+| | |
+|---|---|
+| Networks | **Instagram Reels** only (`Social.video_platforms/0`). Facebook Reels and Pinterest video pins are planned; the dialog shows images only there. |
+| Who | Behind `config :mehungry, :social_video_posting` (`true` / `false` / `:owner_only`; now `:owner_only`). The usual rules still apply: own recipes only, not private, the network enabled. |
+| Which video | The newest one made from the recipe's **current** cover (`InsightVideo.current_video/1`). A video made from an earlier cover is not offered. |
+
+**A video post is queued, not made while the dialog waits.** The network fetches
+and processes the video first (seconds to a few minutes), so
+`ShareDialog.post/4` with `image: :video` only queues it and answers
+`ok: true, pending: true`; the dialog says "Posting in the background".
+
+```
+ShareDialog.post(user, recipe, "instagram", image: :video, text: …)
+   → Social.VideoPosts.queue/5        one social_video_post_attempts row per destination ("pending")
+   → ObanWorkers.SocialVideoPostWorker  (:default queue, max_attempts 1, 10-minute timeout)
+   → VideoPosts.run/1                 "posting" → Instagram.post_reel/4
+        create a REELS container (video_url, caption, share_to_feed, cover at 8 s)
+        ask for its status every 5 s for up to 5 minutes → publish
+   → RecipePosts.record (media_type "video") → attempt "posted" → {:social_posts_updated, user_id}
+```
+
+`social_video_post_attempts` (`Mehungry.Social.VideoPostAttempt`) keeps the
+outcome for when the dialog is long closed: `status` `pending` → `posting` →
+`posted` (with `recipe_social_post_id`) or `failed` (with `error`, in words).
+Opened again, the dialog shows the last attempt when it is still on its way,
+failed, or was interrupted (`ShareDialog.video_status/3`).
+
+Rules worth knowing before changing this:
+
+- **Never retried.** A job that died after Instagram accepted the Reel would
+  post it twice, so the job has one attempt and only a `pending` row is ever
+  posted. An attempt stuck in `posting` for 20 minutes is reported as "may or
+  may not have been made" (`VideoPosts.state/1` → `:unknown`).
+- **Never published blind.** An image that is slow to prepare is published
+  anyway; a video that is not `FINISHED` after the wait fails with
+  `:media_not_ready`.
+- One video post per recipe and network at a time (`:already_posting`).
+- The mobile API (`SocialShareController`) passes only `cover` / `graphic`, so
+  its contract is unchanged; video is web-only for now.
+- The wait is `config :mehungry, :instagram_reel_wait, interval_ms:, checks:`.
+
 ## Credit on everything that leaves the site
 
 `Mehungry.Social.RecipeCredit` is the one rule for who is credited, the same
@@ -241,6 +288,7 @@ history for earlier posts).
 |---|---|
 | `user_id`, `recipe_id` | Author and recipe (rows go with either) |
 | `platform` | `facebook` · `instagram` · `pinterest` |
+| `media_type` | `image` (default) or `video` (an insight video posted as a Reel) |
 | `remote_id` | The network's id: Facebook `post_id`, Instagram media id, Pinterest pin id. Unique per platform |
 | `target_id`, `target_name` | Page / Instagram account / board it went to |
 | `permalink` | Link to the post, filled in with the first statistics read |
@@ -320,6 +368,7 @@ on `/profile/:id` — sees the plain card grid.
 |---|---|---|
 | `config :mehungry, :social_platforms` | per network `true` / `false` / `:owner_only` | Instagram `:owner_only` |
 | `config :mehungry, :social_post_tracking` | `true` / `false` / `:owner_only` | `:owner_only` |
+| `config :mehungry, :social_video_posting` | `true` / `false` / `:owner_only` | `:owner_only` |
 | `SOCIAL_PLATFORMS_DISABLED` (runtime) | comma list, only turns networks off | unset |
 
 `:owner_only` means the account in `config :mehungry, :admin_email`. Both are

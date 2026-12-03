@@ -18,12 +18,14 @@ defmodule Mehungry.Social.ShareDialog do
   """
 
   alias Mehungry.Food
+  alias Mehungry.InsightVideo
   alias Mehungry.Social
   alias Mehungry.Social.Facebook
   alias Mehungry.Social.Instagram
   alias Mehungry.Social.Pinterest
   alias Mehungry.Social.PostPreview
   alias Mehungry.Social.RecipeCredit
+  alias Mehungry.Social.VideoPosts
 
   @platforms ~w(facebook instagram pinterest)
 
@@ -41,8 +43,16 @@ defmodule Mehungry.Social.ShareDialog do
   """
   @type connection :: :ok | :not_connected | :expired
 
-  @typedoc "How one destination's post went. `message` is nil when it was posted."
-  @type result :: %{name: String.t(), ok: boolean(), message: String.t() | nil}
+  @typedoc """
+  How one destination's post went. `message` is nil when it was posted. A video
+  post is only queued when `post/4` returns, and carries `pending: true`.
+  """
+  @type result :: %{
+          required(:name) => String.t(),
+          required(:ok) => boolean(),
+          required(:message) => String.t() | nil,
+          optional(:pending) => boolean()
+        }
 
   @doc "The networks a recipe can be posted to."
   def platforms, do: @platforms
@@ -336,6 +346,44 @@ defmodule Mehungry.Social.ShareDialog do
        do: credit
   end
 
+  # ── Video ────────────────────────────────────────────────────────────────
+
+  @doc """
+  The recipe's insight video as a third thing to post beside the cover and the
+  graphic — `%{id: video_id, url: mp4_url, headline: "…"}` — or nil when there
+  is nothing to offer: the network takes images only, video posting is not on
+  for this person (`Social.video_posting_enabled?/1`), or the recipe has no
+  video made from its current cover.
+  """
+  def video_option(user, recipe, platform) do
+    with true <- platform in Social.video_platforms(),
+         true <- Social.video_posting_enabled?(user),
+         %{id: id, video_url: url, headline: headline} <- InsightVideo.current_video(recipe) do
+      %{id: id, url: url, headline: headline}
+    else
+      _ -> nil
+    end
+  end
+
+  @doc """
+  What became of the last video post of `recipe` to `platform`, for the dialog
+  to say when it is opened again — nil when there was none or it went through:
+
+      %{state: :posting | :failed | :unknown, message: "…" | nil}
+
+  `:unknown`: the post was being made and never reported back.
+  """
+  def video_status(%{id: user_id}, %{id: recipe_id}, platform) do
+    with %{} = attempt <- VideoPosts.latest(user_id, recipe_id, platform),
+         state when state != :posted <- VideoPosts.state(attempt) do
+      %{state: state, message: attempt.error}
+    else
+      _ -> nil
+    end
+  end
+
+  def video_status(_user, _recipe, _platform), do: nil
+
   # ── Posting ──────────────────────────────────────────────────────────────
 
   @doc """
@@ -352,7 +400,10 @@ defmodule Mehungry.Social.ShareDialog do
       Pages (one or more) or the Pinterest board (one). Instagram posts to the
       account in use and takes none.
     * `:target_name` — the Pinterest board's name, kept with the post record.
-    * `:image` — `:cover`, `:graphic` or `:auto` (default).
+    * `:image` — `:cover`, `:graphic` or `:auto` (default); or `:video`, the
+      recipe's insight video (`video_option/3`). A video post is **queued**, not
+      made: each result comes back `ok: true, pending: true`, and the outcome is
+      read later (`video_status/3`, and the post ledger once it is out).
     * `:text` — the author's text. Leave it out, or pass the generated text
       back unchanged, and the generated post is sent.
 
@@ -360,10 +411,29 @@ defmodule Mehungry.Social.ShareDialog do
   is not the person's), `:no_image` (the recipe has no photo — every network
   posts one), `:no_text` (the author's text is blank), and
   `Mehungry.Social.share_recipe/4`'s `:not_owner`, `:private_recipe` and
-  `:platform_disabled`.
+  `:platform_disabled`. For a video also `:no_video` (none to post),
+  `:not_connected` and `:already_posting` (the same video post is still on its
+  way).
   """
   @spec post(map(), map(), String.t(), keyword()) :: {:ok, [result()]} | {:error, atom()}
   def post(user, recipe, platform, opts \\ []) do
+    if opts[:image] == :video,
+      do: post_video(user, recipe, platform, opts),
+      else: post_image(user, recipe, platform, opts)
+  end
+
+  defp post_video(user, recipe, platform, opts) do
+    with %{id: video_id} <- video_option(user, recipe, platform) || {:error, :no_video},
+         {:ok, text_opts} <- text_opts(recipe, platform, opts[:text]),
+         {:ok, attempts} <- VideoPosts.queue(user, recipe, platform, video_id, text_opts) do
+      {:ok,
+       Enum.map(attempts, fn attempt ->
+         %{name: attempt.target_name || platform, ok: true, pending: true, message: nil}
+       end)}
+    end
+  end
+
+  defp post_image(user, recipe, platform, opts) do
     image = if opts[:image] in [:cover, :graphic], do: opts[:image], else: :auto
     recipe = Food.recipe_with_share_image(recipe, image)
 
@@ -422,8 +492,14 @@ defmodule Mehungry.Social.ShareDialog do
   def result({name, {:ok, _post}}), do: %{name: name, ok: true, message: nil}
   def result({name, {:error, reason}}), do: %{name: name, ok: false, message: message(reason)}
 
+  @doc "A posting error in words a person can read (the `message` of a failed `t:result/0`)."
+  def error_message(reason), do: message(reason)
+
   # A network's own error body: say "reconnect" when the token is dead,
   # otherwise the network's message.
+  defp message({:http_error, _status, %{} = body}),
+    do: message({:http_error, 0, Jason.encode!(body)})
+
   defp message({:http_error, _status, body}) when is_binary(body) do
     if Facebook.invalid_token?(body) do
       "The connection to this account has expired. Reconnect it in your profile settings, then post again."

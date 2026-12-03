@@ -102,6 +102,10 @@ config :mehungry, :social_platforms,
 # until Meta's App Review approves the insights permissions.
 config :mehungry, :social_post_tracking, :owner_only
 
+# Who may post a recipe's insight video (Instagram Reels so far) from the share
+# dialog: true | false | :owner_only. Owner-only while the feature is private.
+config :mehungry, :social_video_posting, :owner_only
+
 # Compile-time env marker for the /test-accounts routes. In dev/test the routes
 # are open; other envs additionally require a matching TEST_ACCOUNTS_TOKEN
 # (set in runtime.exs). See MehungryWeb.TestAccountsController.

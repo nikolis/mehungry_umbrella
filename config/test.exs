@@ -61,6 +61,7 @@ config :mehungry, :pubtator_rate_limit, 1_000_000
 config :mehungry, :instagram_client, Mehungry.Social.Instagram.ClientStub
 # No real waiting between Instagram's "is the image ready?" checks in tests.
 config :mehungry, :instagram_publish_wait, interval_ms: 0
+config :mehungry, :instagram_reel_wait, interval_ms: 0, checks: 3
 config :mehungry, :social_media_publisher, Mehungry.Social.PublisherStub
 config :mehungry, :social_post_stats_fetcher, Mehungry.Social.PostStats.FetcherStub
 
@@ -112,6 +113,9 @@ config :mehungry, :extractor_client, Mehungry.Extractor.ClientStub
 # Biomed-fact-miner client is stubbed in tests — no network calls. Tests control
 # the returned FactSheet + reachability via the `:fact_miner_stub_*` app config keys.
 config :mehungry, :fact_miner_client, Mehungry.FactMining.ClientStub
+
+# Insight-video render service is stubbed in tests — no network calls.
+config :mehungry, :insight_video_client, Mehungry.InsightVideo.ClientStub
 
 # Chrome
 # default

@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Recipe insight reel</title>
+<!--
+  The animated recipe insight card (vertical 1080×1920).
+
+  The whole card is a pure function of time: `seek(t)` sets every element to its
+  state at second `t`, with no CSS animations and no timers. `render.mjs` calls
+  it once per frame and screenshots the page, so a take is exactly repeatable.
+
+  Same truthful data and colour tokens as the static card
+  (MehungryWeb.InsightGraphic / SocialGraphic.Svg): protein = paprika,
+  carbs = basil, fat = amber, donut split by calorie share.
+
+  Open it in a browser with ?preview to watch it play in real time.
+-->
+<style>
+  @font-face {
+    font-family: "Literata"; font-style: normal; font-weight: 400 700;
+    src: url("/fonts/literata-greek.woff2") format("woff2");
+    unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+  }
+  @font-face {
+    font-family: "Literata"; font-style: normal; font-weight: 400 700;
+    src: url("/fonts/literata-latin.woff2") format("woff2");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  }
+
+  :root {
+    --ink: #17140F;
+    --parchment: #F4EEDD;
+    --parchment-dim: #B8AE98;
+    --paprika: #E8622C;
+    --basil: #45C4AE;
+    --amber: #E8B04B;
+    --panel: #4A4436;
+    --sans: "Open Sans", "Noto Sans", "Liberation Sans", Arial, sans-serif;
+    --serif: "Literata", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--ink); }
+
+  #stage {
+    position: relative; width: 1080px; height: 1920px; overflow: hidden;
+    background: var(--ink); color: var(--parchment); font-family: var(--sans);
+  }
+
+  /* ── photo ─────────────────────────────────────────────────────────────── */
+  #photo { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
+  #top-shade {
+    position: absolute; inset: 0 0 auto 0; height: 520px;
+    background: linear-gradient(to bottom, rgba(23,20,15,.62), rgba(23,20,15,0));
+  }
+  #scrim {
+    position: absolute; left: 0; right: 0; top: 600px; height: 660px;
+    background: linear-gradient(to bottom, rgba(23,20,15,0), rgba(23,20,15,.9) 62%, rgba(23,20,15,.96));
+  }
+
+  /* ── brand lockup ──────────────────────────────────────────────────────── */
+  #brand {
+    /* Everything that must be read sits between y=285 and y=1635: the centre
+       4:5 of the frame, which is all Instagram shows of a Reel in the feed. */
+    position: absolute; left: 56px; top: 312px; height: 100px;
+    display: flex; align-items: center; gap: 20px; padding: 0 34px 0 14px;
+    border-radius: 50px; background: rgba(23,20,15,.5);
+    border: 1.5px solid rgba(244,238,221,.2);
+    font-weight: 800; font-size: 48px; letter-spacing: .4px; white-space: nowrap;
+  }
+  #brand svg { width: 74px; height: 74px; flex: none; }
+  #brand .three { color: var(--paprika); }
+  #brand-suffix { display: inline-block; overflow: hidden; vertical-align: bottom; color: var(--parchment-dim); }
+  #credit {
+    position: absolute; left: 70px; top: 430px;
+    font-size: 30px; font-weight: 600; color: rgba(244,238,221,.92);
+    text-shadow: 0 2px 12px rgba(23,20,15,.7);
+  }
+
+  /* ── title + headline ──────────────────────────────────────────────────── */
+  #copy { position: absolute; left: 64px; right: 64px; bottom: 842px; }
+  #title {
+    font-size: 31px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase;
+    color: var(--parchment); opacity: .9; margin-bottom: 22px;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    line-height: 1.3;
+  }
+  #headline {
+    font-family: var(--serif); font-weight: 700; font-size: 104px; line-height: 1.04;
+    letter-spacing: -1.5px; color: var(--parchment);
+  }
+  #headline .word { display: inline-block; white-space: pre; will-change: transform, opacity; }
+
+  /* ── data sheet ────────────────────────────────────────────────────────── */
+  #sheet {
+    position: absolute; left: 0; right: 0; top: 1110px; bottom: -80px;
+    background: var(--ink); border-radius: 56px 56px 0 0;
+    border-top: 1.5px solid rgba(244,238,221,.14);
+    will-change: transform;
+  }
+  #per-serving {
+    position: absolute; left: 64px; top: 46px;
+    font-size: 26px; font-weight: 700; letter-spacing: 4px; text-transform: uppercase;
+    color: var(--parchment-dim);
+  }
+  #donut { position: absolute; left: 64px; top: 104px; width: 320px; height: 320px; }
+  #donut svg { width: 320px; height: 320px; transform: rotate(-90deg); }
+  #donut circle { fill: none; stroke-width: 46; }
+  #donut .track { stroke: var(--panel); stroke-opacity: .55; }
+  #kcal {
+    position: absolute; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+  }
+  #kcal-num { font-size: 82px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+  #kcal-unit { font-size: 28px; font-weight: 600; color: rgba(244,238,221,.75); margin-top: 6px; }
+
+  #legend { position: absolute; left: 440px; top: 112px; width: 500px; }
+  .row { height: 102px; will-change: transform, opacity; }
+  .row .line { display: flex; align-items: baseline; gap: 16px; }
+  .row .dot { width: 22px; height: 22px; border-radius: 50%; flex: none; align-self: center; }
+  .row .name { font-size: 36px; font-weight: 600; flex: 1; }
+  .row .grams {
+    font-size: 46px; font-weight: 800; font-variant-numeric: tabular-nums;
+    display: inline-block; transform-origin: 100% 60%;
+  }
+  .row .grams small { font-size: 30px; font-weight: 700; color: var(--parchment-dim); margin-left: 4px; }
+  .row .bar { margin-top: 12px; height: 10px; border-radius: 5px; background: rgba(74,68,54,.6); overflow: hidden; }
+  .row .fill { height: 100%; border-radius: 5px; width: 0; }
+
+  #claims {
+    position: absolute; left: 64px; right: 120px; top: 446px;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 14px;
+  }
+  #claims .lead { font-size: 30px; font-weight: 700; color: var(--parchment-dim); margin-right: 4px; }
+  .chip {
+    font-size: 30px; font-weight: 700; padding: 13px 26px; border-radius: 40px;
+    color: var(--basil); background: rgba(69,196,174,.13); border: 1.5px solid rgba(69,196,174,.5);
+    will-change: transform, opacity;
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <img id="photo" alt="">
+  <div id="top-shade"></div>
+  <div id="scrim"></div>
+
+  <div id="brand">
+    <!-- the m3hungry mark, same paths as SocialGraphic.Svg -->
+    <svg viewBox="0 0 1024 1024">
+      <rect width="1024" height="1024" rx="180" fill="#F4EEDD"/>
+      <g fill="none" stroke="#45C4AE" stroke-width="26" stroke-linecap="round">
+        <ellipse cx="512" cy="430" rx="275" ry="108" transform="rotate(18 512 430)"/>
+        <ellipse cx="512" cy="430" rx="275" ry="108" transform="rotate(-18 512 430)"/>
+      </g>
+      <circle cx="307" cy="366" r="31" fill="#45C4AE"/>
+      <circle cx="674" cy="532" r="31" fill="#45C4AE"/>
+      <path d="M706 267 C741 226 787 218 824 224 C828 266 816 309 783 337 C753 362 719 357 696 346 C700 318 708 291 706 267Z" fill="#45C4AE"/>
+      <path d="M714 340 C737 306 760 276 796 244" fill="none" stroke="#F4EEDD" stroke-width="12" stroke-linecap="round"/>
+      <path d="M244 584 C315 616 709 616 780 584 L760 752 C746 850 646 922 512 922 C378 922 278 850 264 752 Z" fill="#E8622C"/>
+      <path d="M244 584 C299 551 725 551 780 584 C724 623 300 623 244 584Z" fill="#E8622C"/>
+      <path d="M275 584 C344 605 680 605 749 584 C678 566 346 566 275 584Z" fill="#F4EEDD"/>
+      <path d="M467 913 C481 931 543 931 557 913 C552 902 472 902 467 913Z" fill="#E8622C"/>
+    </svg>
+    <span>m<span class="three">3</span>hungry<span id="brand-suffix">.com</span></span>
+  </div>
+  <div id="credit"></div>
+
+  <div id="copy">
+    <div id="title"></div>
+    <div id="headline"></div>
+  </div>
+
+  <div id="sheet">
+    <div id="per-serving"></div>
+    <div id="donut">
+      <svg viewBox="0 0 320 320">
+        <circle class="track" cx="160" cy="160" r="130"/>
+        <circle class="seg" data-key="protein" cx="160" cy="160" r="130" stroke="#E8622C"/>
+        <circle class="seg" data-key="carbs" cx="160" cy="160" r="130" stroke="#45C4AE"/>
+        <circle class="seg" data-key="fat" cx="160" cy="160" r="130" stroke="#E8B04B"/>
+      </svg>
+      <div id="kcal"><div id="kcal-num">0</div><div id="kcal-unit">kcal</div></div>
+    </div>
+    <div id="legend"></div>
+    <div id="claims"></div>
+  </div>
+</div>
+
+<script>
+"use strict";
+
+// Length of the clip in seconds; render.mjs reads it.
+window.DURATION = 9;
+
+const W = 1080, H = 1920;
+const MACROS = [
+  { key: "protein", color: "#E8622C", kcalPerG: 4 },
+  { key: "carbs",   color: "#45C4AE", kcalPerG: 4 },
+  { key: "fat",     color: "#E8B04B", kcalPerG: 9 },
+];
+const DEFAULT_LABELS = {
+  protein: "Protein", carbs: "Carbs", fat: "Fat",
+  per_serving: "Per serving", kcal: "kcal", high_in: "High in",
+};
+
+// ── easing ──────────────────────────────────────────────────────────────────
+const clamp01 = (x) => Math.min(1, Math.max(0, x));
+const prog = (t, start, dur) => clamp01((t - start) / dur);
+const outCubic = (x) => 1 - Math.pow(1 - x, 3);
+const inOutCubic = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+const outBack = (x) => { const c = 1.9; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+const lerp = (a, b, x) => a + (b - a) * x;
+const $ = (id) => document.getElementById(id);
+
+let card = null;      // the data
+let shares = null;    // calorie share per macro (sums to 1)
+let photo = null;     // start + end placement of the photo
+let els = null;
+
+// ── setup ───────────────────────────────────────────────────────────────────
+window.init = async function init(data) {
+  card = data;
+  const labels = { ...DEFAULT_LABELS, ...(data.labels || {}) };
+
+  $("title").textContent = data.title || "";
+  $("title").style.display = data.title ? "" : "none";
+  $("credit").textContent = data.credit || "";
+  $("per-serving").textContent = labels.per_serving;
+  $("kcal-unit").textContent = labels.kcal;
+
+  // Headline: one span per word so the words can rise one by one.
+  const words = String(data.headline || "").trim().split(/\s+/);
+  $("headline").innerHTML = "";
+  words.forEach((w, i) => {
+    const s = document.createElement("span");
+    s.className = "word";
+    s.textContent = w + (i < words.length - 1 ? " " : "");
+    $("headline").appendChild(s);
+  });
+  // Smaller type for long headlines (a recipe title can stand in for one).
+  const longest = Math.max(...words.map((w) => w.length));
+  const chars = String(data.headline).length;
+  const size = chars > 44 ? 68 : longest > 13 || chars > 34 ? 78 : chars > 26 ? 88 : 104;
+  $("headline").style.fontSize = size + "px";
+
+  // Calorie share, the same rule as the static card (4 / 4 / 9 kcal per gram).
+  const kcal = MACROS.map((m) => Math.max(0, Number(data.macros[m.key + "_g"]) || 0) * m.kcalPerG);
+  const total = kcal.reduce((a, b) => a + b, 0);
+  shares = kcal.map((k) => (total > 0 ? k / total : 0));
+
+  $("legend").innerHTML = "";
+  MACROS.forEach((m, i) => {
+    const row = document.createElement("div");
+    row.className = "row";
+    row.innerHTML =
+      '<div class="line"><span class="dot"></span><span class="name"></span>' +
+      '<span class="grams"><span class="n">0</span><small>g</small></span></div>' +
+      '<div class="bar"><div class="fill"></div></div>';
+    row.querySelector(".dot").style.background = m.color;
+    row.querySelector(".fill").style.background = m.color;
+    row.querySelector(".name").textContent = labels[m.key];
+    $("legend").appendChild(row);
+  });
+
+  $("claims").innerHTML = "";
+  const claims = (data.claims || []).slice(0, 3);
+  if (claims.length) {
+    const lead = document.createElement("span");
+    lead.className = "lead";
+    lead.textContent = labels.high_in;
+    $("claims").appendChild(lead);
+    claims.forEach((c) => {
+      const chip = document.createElement("span");
+      chip.className = "chip";
+      chip.textContent = c;
+      $("claims").appendChild(chip);
+    });
+  }
+
+  const img = $("photo");
+  img.src = data.photo;
+  await img.decode();
+  await document.fonts.ready;
+
+  // Photo placement: full-bleed at the start, then framed in the area above the
+  // sheet, focused on `focus` (0..1 of the picture; the plate, by default centre).
+  const nw = img.naturalWidth, nh = img.naturalHeight;
+  const fx = (data.focus && data.focus.x) ?? 0.5, fy = (data.focus && data.focus.y) ?? 0.5;
+  const place = (boxH, zoom) => {
+    const s = Math.max(W / nw, boxH / nh) * zoom;
+    const x = Math.min(0, Math.max(W - nw * s, W / 2 - fx * nw * s));
+    const y = Math.min(0, Math.max(boxH - nh * s, boxH / 2 - fy * nh * s));
+    return { s, x, y };
+  };
+  photo = { from: place(H, 1.0), to: place(1170, 1.04) };
+
+  els = {
+    img,
+    words: [...document.querySelectorAll("#headline .word")],
+    segs: [...document.querySelectorAll("#donut .seg")],
+    rows: [...document.querySelectorAll("#legend .row")],
+    lead: document.querySelector("#claims .lead"),
+    chips: [...document.querySelectorAll("#claims .chip")],
+    suffixWidth: $("brand-suffix").getBoundingClientRect().width,
+  };
+
+  window.seek(0);
+  return { duration: window.DURATION };
+};
+
+// ── the card at second t ────────────────────────────────────────────────────
+window.seek = function seek(t) {
+  if (!els) return;
+
+  // Photo: settle above the sheet, then drift slowly for the rest.
+  const settle = inOutCubic(prog(t, 1.0, 1.1));
+  const drift = 1 + 0.06 * (t / window.DURATION);
+  const s = lerp(photo.from.s, photo.to.s, settle) * drift;
+  const cx = W / 2, cy = lerp(H / 2, 585, settle);
+  const x = lerp(photo.from.x, photo.to.x, settle), y = lerp(photo.from.y, photo.to.y, settle);
+  // keep the drift zoom centred on the visible area
+  const dx = x - (drift - 1) * (cx - x), dy = y - (drift - 1) * (cy - y);
+  els.img.style.transform = `translate(${dx}px, ${dy}px) scale(${s})`;
+  // Fully visible from the first frame: networks use it as the thumbnail, and
+  // a fade-in from dark reads as a blank start.
+  els.img.style.opacity = 1;
+
+  $("top-shade").style.opacity = outCubic(prog(t, 0.2, 0.6));
+  $("scrim").style.opacity = settle;
+
+  // Brand lockup in, later ".com" slides out of it.
+  const b = outCubic(prog(t, 0.35, 0.6));
+  $("brand").style.opacity = b;
+  $("brand").style.transform = `translateY(${lerp(-24, 0, b)}px)`;
+  const sfx = inOutCubic(prog(t, 6.7, 0.7));
+  $("brand-suffix").style.width = els.suffixWidth * sfx + "px";
+  $("brand-suffix").style.opacity = sfx;
+  $("credit").style.opacity = outCubic(prog(t, 0.7, 0.6));
+
+  // Sheet rises with the photo's move.
+  const up = outCubic(prog(t, 1.05, 0.95));
+  $("sheet").style.transform = `translateY(${lerp(940, 0, up)}px)`;
+
+  // Title, then the headline word by word.
+  const ti = outCubic(prog(t, 1.55, 0.55));
+  $("title").style.opacity = 0.9 * ti;
+  $("title").style.transform = `translateY(${lerp(22, 0, ti)}px)`;
+  els.words.forEach((w, i) => {
+    const p = outCubic(prog(t, 1.85 + i * 0.15, 0.6));
+    w.style.opacity = p;
+    w.style.transform = `translateY(${lerp(46, 0, p)}px)`;
+  });
+
+  // Donut: one continuous sweep through protein → carbs → fat; kcal counts up.
+  $("per-serving").style.opacity = outCubic(prog(t, 2.5, 0.5));
+  $("donut").style.opacity = outCubic(prog(t, 2.5, 0.5));
+  const sweep = inOutCubic(prog(t, 2.9, 1.6));
+  const C = 2 * Math.PI * 130, GAP = 5;
+  let start = 0;
+  els.segs.forEach((seg, i) => {
+    const len = shares[i] * C;
+    const shown = Math.max(0, Math.min(len, sweep * C - start) - (len > GAP * 2 ? GAP : 0));
+    seg.style.strokeDasharray = `${shown} ${C}`;
+    seg.style.strokeDashoffset = -start;
+    seg.style.opacity = shown > 0.5 ? 1 : 0;
+    start += len;
+  });
+  $("kcal-num").textContent = Math.round((Number(card.macros.calories) || 0) * sweep);
+
+  // Legend rows: slide in, grams count up, calorie-share bar grows.
+  els.rows.forEach((row, i) => {
+    const t0 = 3.3 + i * 0.36;
+    const p = outCubic(prog(t, t0, 0.5));
+    row.style.opacity = p;
+    row.style.transform = `translateX(${lerp(48, 0, p)}px)`;
+    const grow = outCubic(prog(t, t0 + 0.1, 0.9));
+    const grams = Number(card.macros[MACROS[i].key + "_g"]) || 0;
+    row.querySelector(".n").textContent = Math.round(grams * grow);
+    row.querySelector(".fill").style.width = shares[i] * 100 * grow + "%";
+
+    // The standout macro gets one pulse once everything is on screen.
+    const g = row.querySelector(".grams");
+    if (MACROS[i].key === card.standout) {
+      const pulse = Math.sin(Math.PI * prog(t, 5.9, 0.7));
+      g.style.transform = `scale(${1 + 0.16 * pulse})`;
+      g.style.color = pulse > 0.02 ? MACROS[i].color : "";
+    } else {
+      g.style.transform = "";
+    }
+  });
+
+  // Nutrient claims pop in.
+  if (els.lead) els.lead.style.opacity = outCubic(prog(t, 4.9, 0.4));
+  els.chips.forEach((chip, i) => {
+    const p = prog(t, 5.1 + i * 0.2, 0.5);
+    chip.style.opacity = clamp01(p * 3);
+    chip.style.transform = `scale(${lerp(0.6, 1, outBack(p))})`;
+  });
+
+  // Two frames, so the screenshot sees the new styles painted.
+  return new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(t))));
+};
+
+// Watch it in a browser: template.html?preview (expects /card.json beside it).
+if (new URLSearchParams(location.search).has("preview")) {
+  fetch("/card.json").then((r) => r.json()).then(async (data) => {
+    await window.init(data);
+    const t0 = performance.now();
+    const tick = () => {
+      window.seek(((performance.now() - t0) / 1000) % (window.DURATION + 1));
+      requestAnimationFrame(tick);
+    };
+    tick();
+  });
+}
+</script>
+</body>
+</html>

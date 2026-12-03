@@ -50,6 +50,16 @@ defmodule Mehungry.Social.Instagram.ClientStub do
       )
 
   @impl true
+  def create_reel_container(user_id, access_token, video_url, caption, opts \\ []),
+    do:
+      call(
+        :create_reel_container,
+        [user_id, access_token, video_url, caption],
+        {:ok, "stub-reel-container-id"},
+        opts
+      )
+
+  @impl true
   def container_status(access_token, container_id, opts \\ []),
     do: call(:container_status, [access_token, container_id], {:ok, "FINISHED"}, opts)
 

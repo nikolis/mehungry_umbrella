@@ -149,4 +149,55 @@ defmodule MehungryWeb.ProfessionalLive.RecipesTest do
 
     assert {:error, {:redirect, %{to: "/home"}}} = live(conn, ~p"/professional/recipes")
   end
+
+  describe "insight video" do
+    setup do
+      on_exit(fn -> Application.delete_env(:mehungry, :insight_video_stub_reachable) end)
+    end
+
+    test "Make video queues a job for the recipe", %{conn: conn, recipe: recipe} do
+      {:ok, view, _html} = live(conn, ~p"/professional/recipes")
+
+      view
+      |> element(~s|button[phx-click="generate_video"][phx-value-id="#{recipe.id}"]|)
+      |> render_click()
+
+      assert has_element?(view, "#insight-video-running", "recipe ##{recipe.id}")
+
+      assert_enqueued(
+        worker: Mehungry.ObanWorkers.RecipeInsightVideoWorker,
+        args: %{recipe_id: recipe.id}
+      )
+    end
+
+    test "nothing is queued when the render service does not answer", %{
+      conn: conn,
+      recipe: recipe
+    } do
+      Application.put_env(
+        :mehungry,
+        :insight_video_stub_reachable,
+        {:error, {:network, :econnrefused}}
+      )
+
+      {:ok, view, _html} = live(conn, ~p"/professional/recipes")
+
+      html =
+        view
+        |> element(~s|button[phx-click="generate_video"][phx-value-id="#{recipe.id}"]|)
+        |> render_click()
+
+      assert html =~ "is not answering"
+      refute_enqueued(worker: Mehungry.ObanWorkers.RecipeInsightVideoWorker)
+    end
+
+    test "the finished video is shown with a download link", %{conn: conn, recipe: recipe} do
+      {:ok, view, _html} = live(conn, ~p"/professional/recipes")
+
+      video = %Mehungry.InsightVideo.Video{video_url: "https://x/v.mp4", headline: "High Protein"}
+      send(view.pid, {:recipe_insight_video, recipe.id, {:ok, video}})
+
+      assert has_element?(view, ~s|#insight-video-result video[src="https://x/v.mp4"]|)
+    end
+  end
 end

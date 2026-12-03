@@ -28,6 +28,18 @@ defmodule Mehungry.Social.Instagram.ClientBehaviour do
             ) :: {:ok, container_id :: String.t()} | {:error, api_error()}
 
   @doc """
+  A container for a Reel: Instagram fetches the video from `video_url` and
+  prepares it, which takes far longer than an image.
+  """
+  @callback create_reel_container(
+              user_id :: String.t(),
+              access_token :: String.t(),
+              video_url :: String.t(),
+              caption :: String.t(),
+              opts :: keyword()
+            ) :: {:ok, container_id :: String.t()} | {:error, api_error()}
+
+  @doc """
   Where Instagram is with preparing a media container: `"IN_PROGRESS"`,
   `"FINISHED"`, `"ERROR"`, `"EXPIRED"` or `"PUBLISHED"`. A container can only
   be published once it is `"FINISHED"`.

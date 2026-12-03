@@ -1,0 +1,208 @@
+defmodule Mehungry.Social.VideoPosts do
+  @moduledoc """
+  Posting a recipe's insight video (`Mehungry.InsightVideo`) to a social network.
+
+  An image post is answered within seconds, so the share dialog waits for it. A
+  video is different: the network fetches and processes it first, which takes
+  from half a minute to several minutes. So a video post is **queued**
+  (`queue/5` → `Mehungry.ObanWorkers.SocialVideoPostWorker` → `run/1`), and each
+  one is a `Mehungry.Social.VideoPostAttempt` row that keeps the outcome where
+  the person can find it later (`latest/3`, `state/1`) — the dialog may be long
+  closed when the post lands or fails.
+
+  The rules are the ones for image posts (`Mehungry.Social.check_share/3`: own
+  recipes only, not private, the network enabled), plus the video rollout
+  switch (`Mehungry.Social.video_posting_enabled?/1`). A successful post is
+  recorded like any other (`Mehungry.Social.RecipePosts`, `media_type: "video"`).
+
+  Networks: Instagram Reels (`Mehungry.Social.video_platforms/0`).
+  """
+
+  import Ecto.Query, warn: false
+
+  alias Mehungry.Accounts
+  alias Mehungry.Food
+  alias Mehungry.InsightVideo.Video
+  alias Mehungry.ObanWorkers.{SocialPostStatsWorker, SocialVideoPostWorker}
+  alias Mehungry.Repo
+  alias Mehungry.Social
+  alias Mehungry.Social.{Instagram, PostPreview, RecipePosts, ShareDialog, VideoPostAttempt}
+
+  # A job that has not reported back after this long died with its machine (a
+  # deploy, a crash): the attempt's outcome is then unknown, not "still posting".
+  @stale_after_minutes 20
+
+  @doc """
+  Queues `recipe`'s video `video_id` to be posted to `platform` for `user`.
+  Returns `{:ok, [attempt]}` — one per destination — or, before anything is
+  queued, `{:error, reason}`: `:video_posting_disabled`, `:not_owner`,
+  `:private_recipe`, `:platform_disabled`, `:not_connected`, or
+  `:already_posting` (the same video post is still on its way).
+
+  `opts[:text]` is the author's edited text (nil: the generated caption).
+  """
+  def queue(user, recipe, platform, video_id, opts \\ []) do
+    with :ok <- allowed(user, platform),
+         :ok <- Social.check_share(user, recipe, platform),
+         {:ok, targets} <- targets(platform, user),
+         :ok <- not_already_posting(user, recipe, platform) do
+      text = PostPreview.final_text(recipe, platform, opts[:text])
+
+      Repo.transaction(fn ->
+        Enum.map(targets, fn target ->
+          attempt =
+            %VideoPostAttempt{}
+            |> VideoPostAttempt.changeset(%{
+              user_id: user.id,
+              recipe_id: recipe.id,
+              video_id: video_id,
+              platform: platform,
+              target_id: target.id,
+              target_name: target.name,
+              text: text,
+              status: "pending"
+            })
+            |> Repo.insert!()
+
+          %{attempt_id: attempt.id} |> SocialVideoPostWorker.new() |> Oban.insert!()
+          attempt
+        end)
+      end)
+    end
+  end
+
+  defp allowed(user, platform) do
+    if platform in Social.video_platforms() and Social.video_posting_enabled?(user),
+      do: :ok,
+      else: {:error, :video_posting_disabled}
+  end
+
+  # Instagram posts as the account in use, like an image post.
+  defp targets("instagram", user) do
+    token = user.instagram_token || %{}
+
+    if Instagram.Token.connected?(token) do
+      name = if token["username"], do: "@" <> token["username"], else: "Instagram"
+      {:ok, [%{id: token["user_id"] && to_string(token["user_id"]), name: name}]}
+    else
+      {:error, :not_connected}
+    end
+  end
+
+  defp not_already_posting(user, recipe, platform) do
+    case latest(user.id, recipe.id, platform) do
+      %VideoPostAttempt{} = attempt ->
+        if state(attempt) == :posting, do: {:error, :already_posting}, else: :ok
+
+      nil ->
+        :ok
+    end
+  end
+
+  @doc "The newest attempt to post this recipe's video to `platform`, or nil."
+  def latest(user_id, recipe_id, platform) do
+    Repo.one(
+      from(a in VideoPostAttempt,
+        where: a.user_id == ^user_id and a.recipe_id == ^recipe_id and a.platform == ^platform,
+        order_by: [desc: a.id],
+        limit: 1
+      )
+    )
+  end
+
+  @doc """
+  Where an attempt stands: `:posting` (queued or running), `:posted`, `:failed`,
+  or `:unknown` — it was running and never reported back, so the post may or
+  may not have been made.
+  """
+  def state(%VideoPostAttempt{status: "posted"}), do: :posted
+  def state(%VideoPostAttempt{status: "failed"}), do: :failed
+
+  def state(%VideoPostAttempt{updated_at: updated_at}) do
+    age = NaiveDateTime.diff(NaiveDateTime.utc_now(), updated_at, :minute)
+    if age >= @stale_after_minutes, do: :unknown, else: :posting
+  end
+
+  # ── The job ─────────────────────────────────────────────────────────────
+
+  @doc """
+  Makes the post for one queued attempt and writes the outcome onto it. Called
+  by `SocialVideoPostWorker`; blocks for as long as the network takes to
+  process the video.
+
+  Only a `"pending"` attempt is posted, and it is marked `"posting"` first, so
+  an attempt can never be posted twice (a job that died mid-post is not run
+  again: the post may already be out).
+  """
+  def run(attempt_id) do
+    with %VideoPostAttempt{status: "pending"} = attempt <- Repo.get(VideoPostAttempt, attempt_id),
+         {:ok, attempt} <- save(attempt, %{status: "posting"}) do
+      outcome =
+        case post(attempt) do
+          {:ok, post} -> save(attempt, %{status: "posted", recipe_social_post_id: post.id})
+          {:error, reason} -> save(attempt, %{status: "failed", error: error_message(reason)})
+        end
+
+      RecipePosts.broadcast_updated(attempt.user_id)
+      outcome
+    else
+      _not_pending -> :ok
+    end
+  end
+
+  defp post(attempt) do
+    user = Accounts.get_user!(attempt.user_id)
+    recipe = Food.get_recipe_no_caching!(attempt.recipe_id)
+
+    with :ok <- allowed(user, attempt.platform),
+         :ok <- Social.check_share(user, recipe, attempt.platform),
+         %Video{video_url: video_url} <- Repo.get(Video, attempt.video_id) || {:error, :no_video},
+         {:ok, posted} <- post_to(attempt.platform, user, recipe, video_url, attempt.text),
+         {:ok, post} <-
+           RecipePosts.record(%{
+             user_id: user.id,
+             recipe_id: recipe.id,
+             platform: attempt.platform,
+             media_type: "video",
+             remote_id: to_string(posted.remote_id),
+             target_id: posted.target_id || attempt.target_id,
+             target_name: posted.target_name || attempt.target_name
+           }) do
+      SocialPostStatsWorker.enqueue(user.id)
+      {:ok, post}
+    end
+  rescue
+    # A crash must still leave the attempt with an outcome, not "posting" forever.
+    error -> {:error, Exception.message(error)}
+  end
+
+  defp post_to("instagram", user, recipe, video_url, text) do
+    with {:ok, posted} <- Instagram.post_reel(user, recipe, video_url, caption: text) do
+      {:ok,
+       %{
+         remote_id: posted.media_id,
+         target_id: posted[:account_id],
+         target_name: posted[:username] && "@" <> posted[:username]
+       }}
+    end
+  end
+
+  defp error_message(:media_not_ready),
+    do: "The network was still processing the video after five minutes. Post it again."
+
+  defp error_message({:media_failed, _status}),
+    do: "The network could not use this video. Make a new video and post again."
+
+  defp error_message(:no_video), do: "The video no longer exists. Make a new one and post again."
+  defp error_message(:not_owner), do: "You can only post your own recipes."
+
+  defp error_message(:private_recipe),
+    do: "This recipe is private. Make it public before posting it."
+
+  defp error_message(reason) when reason in [:platform_disabled, :video_posting_disabled],
+    do: "Posting videos to this network is currently unavailable."
+
+  defp error_message(reason), do: ShareDialog.error_message(reason)
+
+  defp save(attempt, attrs), do: attempt |> VideoPostAttempt.changeset(attrs) |> Repo.update()
+end

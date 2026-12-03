@@ -14,6 +14,8 @@ defmodule Mehungry.Social.RecipePost do
     belongs_to :recipe, Mehungry.Food.Recipe
     field :platform, :string
     field :remote_id, :string
+    # "image" or "video" (an insight video, posted as a Reel / video pin).
+    field :media_type, :string, default: "image"
     field :target_id, :string
     field :target_name, :string
     field :permalink, :string
@@ -35,6 +37,7 @@ defmodule Mehungry.Social.RecipePost do
       :recipe_id,
       :platform,
       :remote_id,
+      :media_type,
       :target_id,
       :target_name,
       :permalink,
@@ -42,6 +45,7 @@ defmodule Mehungry.Social.RecipePost do
     ])
     |> validate_required([:user_id, :recipe_id, :platform, :remote_id, :posted_at])
     |> validate_inclusion(:platform, @platforms)
+    |> validate_inclusion(:media_type, ~w(image video))
     |> unique_constraint([:platform, :remote_id])
     |> foreign_key_constraint(:user_id)
     |> foreign_key_constraint(:recipe_id)

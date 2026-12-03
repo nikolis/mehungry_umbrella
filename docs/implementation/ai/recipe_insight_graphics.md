@@ -73,6 +73,11 @@ unchanged (still the recipe caption);
 only the image is swapped. The bot pipeline (`Social.Publisher`) still posts the
 cover.
 
+## Animated version
+
+The same card as a 9-second vertical video (admin-only, rendered by an external
+service, not in the app): see [`../../growth/insight_video.md`](../../growth/insight_video.md).
+
 ## Known constraints
 
 - The renderer needs the libvips build to support `svgload` (rsvg) + font

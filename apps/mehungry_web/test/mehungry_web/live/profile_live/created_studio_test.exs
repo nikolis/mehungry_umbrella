@@ -546,6 +546,115 @@ defmodule MehungryWeb.ProfileLive.CreatedStudioTest do
     end
   end
 
+  describe "posting the insight video" do
+    setup %{user: user, recipe: recipe} do
+      previous = Application.get_env(:mehungry, :social_platforms)
+      previous_video = Application.get_env(:mehungry, :social_video_posting)
+
+      on_exit(fn ->
+        Application.put_env(:mehungry, :social_platforms, previous)
+        Application.put_env(:mehungry, :social_video_posting, previous_video)
+      end)
+
+      Application.put_env(:mehungry, :social_platforms,
+        facebook: true,
+        instagram: true,
+        pinterest: true
+      )
+
+      page = %{
+        "id" => "p1",
+        "name" => "M3hungry",
+        "access_token" => "t",
+        "instagram_business_account" => %{"id" => "42", "username" => "m3hungryapp"}
+      }
+
+      token =
+        %{"access_token" => "page-token", "token_type" => "bearer"}
+        |> Mehungry.Social.Instagram.Token.build("42")
+        |> Map.merge(%{
+          "via" => "facebook",
+          "username" => "m3hungryapp",
+          "facebook_page_id" => "p1"
+        })
+
+      {:ok, _user} =
+        Accounts.update_user_tokens(user, %{
+          "facebook_token" => %{"M3hungry" => page},
+          "instagram_token" => token
+        })
+
+      video =
+        Mehungry.Repo.insert!(%Mehungry.InsightVideo.Video{
+          recipe_id: recipe.id,
+          video_url: "https://x.test/reel.mp4",
+          source_image_url: recipe.image_url,
+          headline: "A headline"
+        })
+
+      %{video: video}
+    end
+
+    defp open_instagram(conn, recipe) do
+      track(true)
+      {:ok, view, _html} = live(conn, ~p"/profile")
+      view |> element("#post-#{recipe.id}-instagram") |> render_click()
+      view
+    end
+
+    test "is not offered while video posting is off for the person", %{conn: conn, recipe: recipe} do
+      Application.put_env(:mehungry, :social_video_posting, :owner_only)
+      view = open_instagram(conn, recipe)
+
+      assert has_element?(view, "#share-form")
+      refute has_element?(view, "#share-image-video")
+    end
+
+    test "is a third choice, shown as a video in the preview, and is queued on Post", %{
+      conn: conn,
+      user: user,
+      recipe: recipe
+    } do
+      Application.put_env(:mehungry, :social_video_posting, true)
+      view = open_instagram(conn, recipe)
+
+      # Offered, never preselected.
+      assert has_element?(view, "#share-image-video[aria-pressed=false]")
+      refute has_element?(view, "#share-preview-video")
+
+      view |> element("#share-image-video") |> render_click()
+
+      assert has_element?(view, "#share-image-video[aria-pressed=true]")
+      assert has_element?(view, ~s|#share-preview-video[src="https://x.test/reel.mp4"]|)
+      refute has_element?(view, "#share-preview-image")
+
+      view |> element("#share-post") |> render_click()
+
+      assert eventually(fn -> has_element?(view, "#share-dialog > #share-results") end)
+      assert has_element?(view, "#share-results", "Posting in the background")
+
+      assert %{status: "pending"} =
+               Mehungry.Social.VideoPosts.latest(user.id, recipe.id, "instagram")
+
+      # Opened again while it is on its way, the dialog says so.
+      view = open_instagram(conn, recipe)
+      assert has_element?(view, "#share-video-status", "being posted right now")
+    end
+
+    test "is not offered on a network that takes images only", %{
+      conn: conn,
+      user: user,
+      recipe: recipe
+    } do
+      Application.put_env(:mehungry, :social_video_posting, true)
+      connect_pages(user, ["M3hungry"])
+      view = open_share(conn, recipe)
+
+      assert has_element?(view, "#share-form")
+      refute has_element?(view, "#share-image-video")
+    end
+  end
+
   describe "sharing" do
     test "the share dialog opens for the person's own recipe", %{conn: conn, recipe: recipe} do
       {:ok, view, _html} = live(conn, ~p"/share_social_media/#{recipe.id}/facebook")

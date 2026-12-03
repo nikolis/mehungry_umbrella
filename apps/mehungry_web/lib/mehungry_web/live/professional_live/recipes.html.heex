@@ -515,6 +515,85 @@
       </div>
     </div>
 
+    <div :if={@video_error} class="mb-3 rounded-lg bg-red-900/40 border border-red-700 text-red-200 text-xs px-3 py-2">
+      Video failed: {@video_error}
+    </div>
+
+    <%!-- The rows below are a stream, so they do not re-render when a render
+         starts; this line is what shows that one is running. --%>
+    <div
+      :if={@video_running_id}
+      id="insight-video-running"
+      class="mb-3 rounded-lg bg-ink border border-ink-panel2 text-parchment-dim text-xs px-3 py-2 flex items-center gap-2"
+    >
+      <.icon name="hero-arrow-path" class="w-3.5 h-3.5 animate-spin" />
+      Rendering the video for recipe #{@video_running_id}. This takes about two minutes.
+    </div>
+
+    <div
+      :if={@video_result}
+      id="insight-video-result"
+      class="mb-4 rounded-xl bg-ink border border-ink-panel2 p-3 flex gap-3"
+    >
+      <video
+        src={@video_result.video_url}
+        controls
+        muted
+        loop
+        playsinline
+        class="w-32 rounded-lg shrink-0 bg-black"
+      >
+      </video>
+      <div class="min-w-0 flex flex-col">
+        <p class="text-white text-sm font-semibold">{@video_result.headline}</p>
+        <p class="text-parchment-dim text-xs mt-1">Vertical 1080×1920, 9 seconds, no sound.</p>
+        <a
+          href={@video_result.video_url}
+          target="_blank"
+          rel="noopener"
+          class="mt-auto inline-flex items-center gap-1.5 text-paprika hover:text-paprika-soft text-xs font-semibold"
+        >
+          <.icon name="hero-arrow-down-tray" class="w-3.5 h-3.5" /> Open / download
+        </a>
+      </div>
+    </div>
+
+    <details class="mb-3 rounded-lg bg-ink border border-ink-panel2 px-3 py-2">
+      <summary class="text-parchment-dim text-xs cursor-pointer">
+        Video render service: {@video_base_url}
+      </summary>
+      <form id="insight-video-settings" phx-submit="save_video_settings" class="mt-2 space-y-2">
+        <input
+          type="text"
+          name="video[base_url]"
+          value={@video_base_url}
+          placeholder="http://127.0.0.1:8822"
+          autocomplete="off"
+          class="w-full rounded-lg bg-ink border border-ink-panel2 text-white text-xs px-3 py-2 placeholder-parchment-dim focus:outline-none focus:border-indigo-500"
+        />
+        <input
+          type="password"
+          name="video[auth_token]"
+          value=""
+          placeholder={if @video_token_set, do: "Token saved. Leave empty to keep it", else: "Token (optional)"}
+          autocomplete="off"
+          class="w-full rounded-lg bg-ink border border-ink-panel2 text-white text-xs px-3 py-2 placeholder-parchment-dim focus:outline-none focus:border-indigo-500"
+        />
+        <label :if={@video_token_set} class="flex items-center gap-2 text-parchment-dim text-xs">
+          <input type="checkbox" name="video[clear_token]" value="true" /> Remove the saved token
+        </label>
+        <div class="flex items-center gap-3">
+          <button
+            type="submit"
+            class="px-3 py-1.5 rounded-full bg-ink-panel2 hover:bg-ink-panel text-white font-semibold text-xs transition-colors"
+          >
+            Save and check
+          </button>
+          <span :if={@video_status} class="text-parchment-dim text-xs">{@video_status}</span>
+        </div>
+      </form>
+    </details>
+
     <form
       id="admin-recipe-search"
       phx-change="search_recipes"
@@ -565,6 +644,14 @@
               class={"w-3.5 h-3.5 #{if @graphic_running_id == recipe.id, do: "animate-spin"}"}
             />
             {if @graphic_running_id == recipe.id, do: "Generating…", else: "Make graphic"}
+          </button>
+          <button
+            type="button"
+            phx-click="generate_video"
+            phx-value-id={recipe.id}
+            class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-basil hover:opacity-90 text-ink font-semibold text-xs transition-colors"
+          >
+            <.icon name="hero-film" class="w-3.5 h-3.5" /> Make video
           </button>
           <button
             type="button"

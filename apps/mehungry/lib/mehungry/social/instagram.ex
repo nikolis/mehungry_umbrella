@@ -212,6 +212,68 @@ defmodule Mehungry.Social.Instagram do
     end
   end
 
+  @doc """
+  Posts a video as a Reel (also shown in the feed) to the user's Instagram
+  account, with the recipe's caption or `post_opts[:caption]`. Same return as
+  `post_recipe/3`.
+
+  Instagram has to fetch and process the video before it can be published,
+  which takes from seconds to a few minutes, so this blocks for that long: call
+  it from a background job, never from a request. Unlike an image, a video that
+  is still not ready after the wait is not published blind:
+  `{:error, :media_not_ready}`.
+  """
+  def post_reel(%User{} = user, recipe, video_url, post_opts \\ []) do
+    token = user.instagram_token || %{}
+
+    case Token.status(token) do
+      :not_connected ->
+        {:error, :not_connected}
+
+      status when status in [:stale, :error] ->
+        {:error, :token_stale}
+
+      _connected ->
+        user_id = to_string(token["user_id"] || "")
+        access_token = token["access_token"]
+        caption = post_opts[:caption] || Caption.build(recipe)
+        opts = api_opts(token)
+
+        with {:ok, container_id} <-
+               client().create_reel_container(user_id, access_token, video_url, caption, opts),
+             :ok <- await_reel(access_token, container_id, opts, reel_checks()),
+             {:ok, media_id} <-
+               publish_container(user_id, access_token, container_id, opts, publish_tries()) do
+          {:ok, %{media_id: media_id, account_id: user_id, username: token["username"]}}
+        end
+    end
+  end
+
+  # Meta's guidance for video: ask about once a minute for up to five minutes.
+  # We ask more often (videos here are 9 seconds and are usually ready in
+  # under half a minute) over the same five minutes.
+  defp await_reel(_access_token, _container_id, _opts, 0), do: {:error, :media_not_ready}
+
+  defp await_reel(access_token, container_id, opts, checks_left) do
+    case client().container_status(access_token, container_id, opts) do
+      {:ok, "FINISHED"} ->
+        :ok
+
+      {:ok, status} when status in ["ERROR", "EXPIRED"] ->
+        {:error, {:media_failed, status}}
+
+      # Still in progress, or the status read itself failed: ask again.
+      _not_yet ->
+        Process.sleep(reel_interval())
+        await_reel(access_token, container_id, opts, checks_left - 1)
+    end
+  end
+
+  # `config :mehungry, :instagram_reel_wait, interval_ms: …, checks: …`
+  defp reel_interval, do: reel_wait()[:interval_ms] || 5_000
+  defp reel_checks, do: reel_wait()[:checks] || 60
+  defp reel_wait, do: Application.get_env(:mehungry, :instagram_reel_wait, [])
+
   # Asks Instagram where it is with the image until it says FINISHED. A failed
   # status read is not a reason to give up — the publish below retries on
   # Instagram's own "not ready" answer — so anything unexpected moves on.

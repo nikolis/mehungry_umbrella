@@ -4,6 +4,7 @@ defmodule MehungryWeb.ProfessionalLive.Recipes do
   require Logger
 
   alias Mehungry.Food
+  alias Mehungry.InsightVideo
   alias Mehungry.Settings
   alias Mehungry.Food.Nutrients
   alias Mehungry.Food.NutrientRecalculationRuns
@@ -37,6 +38,10 @@ defmodule MehungryWeb.ProfessionalLive.Recipes do
       |> assign(:graphic_running_id, nil)
       |> assign(:graphic_result, nil)
       |> assign(:graphic_error, nil)
+      |> assign(:video_running_id, nil)
+      |> assign(:video_result, nil)
+      |> assign(:video_error, nil)
+      |> assign_video_connection()
       |> assign(:image_provider, Settings.image_provider())
       |> assign(:bfl_configured, Application.get_env(:mehungry, :bfl_api_key, "") != "")
       |> load_stats()
@@ -71,6 +76,57 @@ defmodule MehungryWeb.ProfessionalLive.Recipes do
      |> assign(:graphic_running_id, recipe_id)
      |> assign(:graphic_result, nil)
      |> assign(:graphic_error, nil)}
+  end
+
+  # Animated insight video: the external render service does the work (see
+  # Mehungry.InsightVideo). Refuse up front when the service does not answer,
+  # instead of queueing a job that can only fail.
+  @impl true
+  def handle_event("generate_video", %{"id" => id}, socket) do
+    recipe_id = String.to_integer(id)
+
+    case InsightVideo.reachable?() do
+      :ok ->
+        if connected?(socket) do
+          Phoenix.PubSub.subscribe(Mehungry.PubSub, InsightVideo.topic(recipe_id))
+        end
+
+        InsightVideo.enqueue(recipe_id)
+
+        {:noreply,
+         socket
+         |> assign(:video_running_id, recipe_id)
+         |> assign(:video_result, nil)
+         |> assign(:video_error, nil)}
+
+      {:error, reason} ->
+        {base_url, _token} = InsightVideo.connection()
+
+        {:noreply,
+         assign(
+           socket,
+           :video_error,
+           "the render service at #{base_url} is not answering (#{inspect(reason)})"
+         )}
+    end
+  end
+
+  @impl true
+  def handle_event("save_video_settings", %{"video" => params}, socket) do
+    case InsightVideo.update_connection(params) do
+      :ok ->
+        status =
+          case InsightVideo.reachable?() do
+            :ok -> "Saved. The service is answering."
+            {:error, reason} -> "Saved, but the service is not answering (#{inspect(reason)})."
+          end
+
+        {:noreply, socket |> assign_video_connection() |> assign(:video_status, status)}
+
+      {:error, :invalid_url} ->
+        {:noreply,
+         assign(socket, :video_status, "Not saved: the URL must start with http:// or https://")}
+    end
   end
 
   # Flip the recipe-cover image provider (gpt-image-2 ↔ FLUX 2 pro). Persisted in
@@ -461,6 +517,24 @@ defmodule MehungryWeb.ProfessionalLive.Recipes do
      |> assign(:graphic_error, inspect(reason))}
   end
 
+  # Insight video result (async worker).
+  @impl true
+  def handle_info({:recipe_insight_video, _recipe_id, {:ok, video}}, socket) do
+    {:noreply,
+     socket
+     |> assign(:video_running_id, nil)
+     |> assign(:video_result, video)
+     |> assign(:video_error, nil)}
+  end
+
+  @impl true
+  def handle_info({:recipe_insight_video, _recipe_id, {:error, reason}}, socket) do
+    {:noreply,
+     socket
+     |> assign(:video_running_id, nil)
+     |> assign(:video_error, inspect(reason))}
+  end
+
   # High-frequency per-recipe reconciliation broadcasts (full-row terminal and
   # lightweight processing): don't re-query per message. Arm a single flush timer
   # and refresh the aggregate counts once per window.
@@ -551,5 +625,16 @@ defmodule MehungryWeb.ProfessionalLive.Recipes do
 
   defp load_search_results(socket, query) do
     stream(socket, :search_results, Food.search_recipes_for_admin(query), reset: true)
+  end
+
+  # The render-service URL shown in the settings form. The token is never sent
+  # back to the page, only whether one is saved.
+  defp assign_video_connection(socket) do
+    {base_url, auth_token} = InsightVideo.connection()
+
+    socket
+    |> assign(:video_base_url, base_url)
+    |> assign(:video_token_set, is_binary(auth_token))
+    |> assign_new(:video_status, fn -> nil end)
   end
 end
