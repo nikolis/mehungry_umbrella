@@ -193,7 +193,10 @@ defmodule Mehungry.Social.Instagram do
       _connected ->
         user_id = to_string(token["user_id"] || "")
         access_token = token["access_token"]
-        caption = post_opts[:caption] || Caption.build(recipe)
+
+        caption =
+          post_opts[:caption] || Caption.build(recipe, Keyword.take(post_opts, [:language]))
+
         opts = api_opts(token)
 
         with {:ok, container_id} <-
@@ -236,7 +239,10 @@ defmodule Mehungry.Social.Instagram do
       _connected ->
         user_id = to_string(token["user_id"] || "")
         access_token = token["access_token"]
-        caption = post_opts[:caption] || Caption.build(recipe)
+
+        caption =
+          post_opts[:caption] || Caption.build(recipe, Keyword.take(post_opts, [:language]))
+
         opts = api_opts(token)
 
         with {:ok, container_id} <-

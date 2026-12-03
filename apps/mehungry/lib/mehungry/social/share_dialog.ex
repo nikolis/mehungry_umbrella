@@ -25,9 +25,10 @@ defmodule Mehungry.Social.ShareDialog do
   alias Mehungry.Social.Pinterest
   alias Mehungry.Social.PostPreview
   alias Mehungry.Social.RecipeCredit
+  alias Mehungry.Social.TikTok
   alias Mehungry.Social.VideoPosts
 
-  @platforms ~w(facebook instagram pinterest)
+  @platforms ~w(facebook instagram pinterest tiktok)
 
   @typedoc "One selectable destination: a Facebook Page, an Instagram account or a Pinterest board."
   @type target :: %{
@@ -54,7 +55,10 @@ defmodule Mehungry.Social.ShareDialog do
           optional(:pending) => boolean()
         }
 
-  @doc "The networks a recipe can be posted to."
+  @doc """
+  The networks a recipe can be posted to. TikTok takes the video only
+  (`Mehungry.Social.video_only_platforms/0`): `post/4` refuses an image there.
+  """
   def platforms, do: @platforms
 
   @doc """
@@ -77,6 +81,9 @@ defmodule Mehungry.Social.ShareDialog do
 
   def account_connected?(user, "pinterest"),
     do: is_binary(Map.get(user.pinterest_token || %{}, "access_token"))
+
+  def account_connected?(user, "tiktok"),
+    do: is_binary(Map.get(user.tiktok_token || %{}, "access_token"))
 
   def account_connected?(_user, _platform), do: false
 
@@ -172,7 +179,78 @@ defmodule Mehungry.Social.ShareDialog do
     end
   end
 
+  # Read from what is stored; TikTok itself is asked by `post_settings/2`.
+  defp load("tiktok", user) do
+    token = user.tiktok_token || %{}
+
+    cond do
+      TikTok.Token.connected?(token) ->
+        id = token["open_id"] || "current"
+        target = %{id: id, name: TikTok.Token.display_name(token), meta: nil, thumb: nil}
+        {:ok, [target], [id]}
+
+      is_binary(token["access_token"]) ->
+        {:expired, [], []}
+
+      true ->
+        {:not_connected, [], []}
+    end
+  end
+
   defp load(_platform, _user), do: {:not_connected, [], []}
+
+  # ── Settings a network asks for per post ─────────────────────────────────
+
+  @doc """
+  What the posting screen has to show and ask for on a network that wants the
+  person to choose settings for each post — TikTok — or nil for the others:
+
+      {:ok, %{nickname: "M3hungry", username: "m3hungry", avatar: "https://…",
+              privacy_options: [%{value: "SELF_ONLY", label: "Only me"}, …],
+              comment_disabled: false, duet_disabled: false, stitch_disabled: false,
+              audited: false}}
+
+  `audited` is `config :mehungry, :tiktok_audited`: until TikTok has approved
+  the app, it only takes posts as "Only me" from private accounts, and the
+  screen says so.
+
+  `{:error, :expired}` when TikTok no longer accepts the connection, and
+  `{:error, message}` when the account cannot post right now (its daily limit,
+  …) — in words to show.
+
+  This asks TikTok: call it once when the dialog opens.
+  """
+  def post_settings(%{} = user, "tiktok") do
+    case TikTok.creator_info(user) do
+      {:ok, info} ->
+        {:ok,
+         %{
+           nickname: info["creator_nickname"] || info["creator_username"] || "TikTok",
+           username: info["creator_username"],
+           avatar: info["creator_avatar_url"],
+           privacy_options:
+             for level <- info["privacy_level_options"] || [] do
+               %{value: level, label: TikTok.PostSettings.privacy_label(level)}
+             end,
+           comment_disabled: info["comment_disabled"] == true,
+           duet_disabled: info["duet_disabled"] == true,
+           stitch_disabled: info["stitch_disabled"] == true,
+           audited: Application.get_env(:mehungry, :tiktok_audited, false) == true
+         }}
+
+      {:error, :not_connected} ->
+        {:error, :expired}
+
+      {:error, {:tiktok, code, _message}}
+      when code in ["access_token_invalid", "scope_not_authorized"] ->
+        {:error, :expired}
+
+      {:error, reason} ->
+        {:error, message(reason)}
+    end
+  end
+
+  def post_settings(_user, _platform), do: nil
 
   # The Pages stored on the person's Facebook connection; each map carries the
   # Page's own access token, which never leaves the server.
@@ -353,12 +431,15 @@ defmodule Mehungry.Social.ShareDialog do
   graphic — `%{id: video_id, url: mp4_url, headline: "…"}` — or nil when there
   is nothing to offer: the network takes images only, video posting is not on
   for this person (`Social.video_posting_enabled?/1`), or the recipe has no
-  video made from its current cover.
+  video made from its current cover. `url` is the file this network gets
+  (`Social.video_url/2`): TikTok's is the one without the m3hungry mark, and a
+  video made before that version existed is not offered there.
   """
   def video_option(user, recipe, platform) do
     with true <- platform in Social.video_platforms(),
          true <- Social.video_posting_enabled?(user),
-         %{id: id, video_url: url, headline: headline} <- InsightVideo.current_video(recipe) do
+         %{id: id, headline: headline} = video <- InsightVideo.current_video(recipe),
+         url when is_binary(url) <- Social.video_url(video, platform) do
       %{id: id, url: url, headline: headline}
     else
       _ -> nil
@@ -421,13 +502,20 @@ defmodule Mehungry.Social.ShareDialog do
   `Mehungry.Social.share_recipe/4`'s `:not_owner`, `:private_recipe` and
   `:platform_disabled`. For a video also `:no_video` (none to post),
   `:not_connected` and `:already_posting` (the same video post is still on its
-  way).
+  way). TikTok: `:video_only` for anything but `image: :video`, and what
+  `Mehungry.Social.VideoPosts.queue/5` says about `:tiktok`.
+
+    * `:tiktok` — the person's choices for a TikTok post (who can see it,
+      comments / duet / stitch, commercial content), from `post_settings/2`'s
+      screen: see `Mehungry.Social.TikTok.PostSettings`.
   """
-  @spec post(map(), map(), String.t(), keyword()) :: {:ok, [result()]} | {:error, atom()}
+  @spec post(map(), map(), String.t(), keyword()) :: {:ok, [result()]} | {:error, term()}
   def post(user, recipe, platform, opts \\ []) do
-    if opts[:image] == :video,
-      do: post_video(user, recipe, platform, opts),
-      else: post_image(user, recipe, platform, opts)
+    cond do
+      opts[:image] == :video -> post_video(user, recipe, platform, opts)
+      platform in Social.video_only_platforms() -> {:error, :video_only}
+      true -> post_image(user, recipe, platform, opts)
+    end
   end
 
   defp post_video(user, recipe, platform, opts) do
@@ -439,7 +527,12 @@ defmodule Mehungry.Social.ShareDialog do
              recipe,
              platform,
              video_id,
-             text_opts ++ [target_ids: opts[:target_ids], target_name: opts[:target_name]]
+             text_opts ++
+               [
+                 target_ids: opts[:target_ids],
+                 target_name: opts[:target_name],
+                 tiktok: opts[:tiktok]
+               ]
            ) do
       {:ok,
        Enum.map(attempts, fn attempt ->
@@ -528,6 +621,22 @@ defmodule Mehungry.Social.ShareDialog do
       end
     end
   end
+
+  defp message({:tiktok, code, text}), do: TikTok.error_message(code, text)
+
+  defp message(:no_privacy_level), do: "Choose who can see the post first."
+
+  defp message(:invalid_privacy_level),
+    do: "This TikTok account cannot post with that privacy setting. Choose another."
+
+  defp message(:disclosure_incomplete),
+    do: "Say whether the post promotes your own brand, someone else's, or both."
+
+  defp message(:branded_content_private),
+    do: "Branded content cannot be posted as \"Only me\". Choose who can see the post."
+
+  defp message(:video_too_long), do: "This TikTok account cannot post a video this long."
+  defp message(:video_only), do: "TikTok takes the video only."
 
   defp message(:media_not_ready),
     do: "Instagram is still preparing the image. Wait a moment and post again."

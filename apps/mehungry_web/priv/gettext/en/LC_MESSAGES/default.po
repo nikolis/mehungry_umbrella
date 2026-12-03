@@ -10096,6 +10096,12 @@ msgstr ""
 msgid "Post to my Pinterest"
 msgstr ""
 
+msgid "Post to my TikTok"
+msgstr ""
+
+msgid "Video"
+msgstr ""
+
 msgid "Post to my Instagram"
 msgstr ""
 

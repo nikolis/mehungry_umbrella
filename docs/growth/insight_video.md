@@ -11,9 +11,10 @@ stereo track** (Facebook Reels asks for an audio track; silence satisfies it).
 
 **Admin-only for now.** The one trigger is **Make video** on `/professional/recipes`.
 The result is a file to download, and the owner account can post it from the
-recipe's share dialog: as a Reel to **Instagram** and to **Facebook Pages**, and as
-a video pin to **Pinterest** (see
-[`social_publishing.md`](social_publishing.md) → *Posting the insight video*).
+recipe's share dialog: as a Reel to **Instagram** and to **Facebook Pages**, as
+a video pin to **Pinterest**, and to **TikTok** (see
+[`social_publishing.md`](social_publishing.md) → *Posting the insight video* and
+*TikTok*).
 
 ## How it fits together
 
@@ -27,7 +28,7 @@ the data, an **external render service** does the heavy work, the app stores the
    → InsightVideo.card/1                       recipe → card (plain data)
    → InsightVideo.Client  POST /render  ───►   scripts/insight_video/server.mjs
                                                headless Chrome + ffmpeg → MP4
-   → Storage.put  recipe_insight_videos/<id>-<ts>.mp4
+   → Storage.put  recipe_insight_videos/<id>-<ts>.mp4  and  …-plain.mp4 (rendered again without the mark)
    → recipe_insight_videos row  → PubSub → the page shows the video + download link
 ```
 
@@ -85,6 +86,7 @@ and ffmpeg and change the URL in the form. Nothing in the app changes.
 | `standout` | `"protein"` when the recipe is high in protein; that number pulses once. |
 | `claims` | Up to three `recipes.badges` of level `high`, highest first, shown as "High in …". A badge above 300% of the reference value is treated as a data error and left out. |
 | `credit` | `Mehungry.Social.RecipeCredit.short/1` ("by Maria"). |
+| `brand` | `true`, or `false` for the render without the m3hungry mark (see *Two files per video*). |
 
 Optional keys the template also understands, not sent by the app today: `focus`
 (`{x, y}` 0–1, the point of the photo to keep in view) and `labels` (Greek or other
@@ -116,6 +118,18 @@ The lower-right corner is also kept clear, where Instagram and TikTok draw their
 
 **First frame.** The photo is fully visible on frame one (no fade-in from dark), because
 networks use that frame as the default thumbnail.
+
+## Two files per video
+
+Every video is rendered twice, one after the other, from the same card: with the
+m3hungry mark (`video_url`) and with `brand: false` (`plain_video_url` — the
+template hides the mark and the author's credit moves up into its place). The
+second is what TikTok is sent, because TikTok does not allow an app's own brand
+name, logo or link on what it posts (`social_publishing.md` → *TikTok*). Both
+are rendered before either is stored, so a failed render leaves nothing behind.
+Making a video therefore takes twice as long, and the job's time limit is 22
+minutes. Videos made before 2026-12-03 have no `plain_video_url`; make them
+again to post them to TikTok.
 
 ## Not built
 

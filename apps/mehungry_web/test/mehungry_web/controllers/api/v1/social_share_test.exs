@@ -42,6 +42,48 @@ defmodule MehungryWeb.Api.V1.SocialShareTest do
     page
   end
 
+  describe "TikTok, which takes the video only" do
+    test "is not a network the app's share endpoints know", %{conn: conn, recipe: recipe} do
+      Application.put_env(:mehungry, :social_platforms, facebook: true, tiktok: true)
+
+      assert conn |> get(~p"/api/v1/recipes/#{recipe.id}/share/tiktok") |> json_response(404)
+
+      assert conn
+             |> post(~p"/api/v1/recipes/#{recipe.id}/share/tiktok", %{})
+             |> json_response(404)
+
+      assert %{"data" => %{"platforms" => platforms}} =
+               conn |> get(~p"/api/v1/me/social/posts") |> json_response(200)
+
+      refute "tiktok" in Enum.map(platforms, & &1["platform"])
+    end
+
+    test "is listed among the connected accounts and can be disconnected", %{
+      conn: conn,
+      user: user
+    } do
+      on_exit(fn -> Application.delete_env(:mehungry, :tiktok_http_stub) end)
+
+      assert %{"data" => accounts} =
+               conn |> get(~p"/api/v1/me/connected_accounts") |> json_response(200)
+
+      assert %{"provider" => "tiktok", "connected" => false} in accounts
+
+      {:ok, _user} =
+        Accounts.update_user_tokens(user, %{
+          "tiktok_token" => %{"access_token" => "tt", "refresh_token" => "r"}
+        })
+
+      assert %{"data" => accounts} =
+               conn |> get(~p"/api/v1/me/connected_accounts") |> json_response(200)
+
+      assert %{"provider" => "tiktok", "connected" => true} in accounts
+
+      assert conn |> delete(~p"/api/v1/me/connected_accounts/tiktok") |> response(204)
+      assert Accounts.get_user!(user.id).tiktok_token == %{}
+    end
+  end
+
   describe "GET /recipes/:id/share/:platform" do
     test "opens the dialog: destinations, images and the post as it will be sent", %{
       conn: conn,
@@ -133,8 +175,9 @@ defmodule MehungryWeb.Api.V1.SocialShareTest do
       assert %{"data" => %{"mode" => "single", "preview" => preview}} =
                conn |> get(~p"/api/v1/recipes/#{recipe.id}/share/pinterest") |> json_response(200)
 
-      assert preview["title"] == recipe.title
-      assert preview["link"] =~ "/browse/#{recipe.id}"
+      # The title also carries the recipe's strongest earned attribute and time.
+      assert String.starts_with?(preview["title"], recipe.title)
+      assert preview["link"] =~ "/en/browse/#{recipe.id}?utm_source=pinterest"
       assert preview["limit"] == 800
     end
 

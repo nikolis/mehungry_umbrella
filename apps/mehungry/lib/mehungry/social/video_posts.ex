@@ -15,8 +15,10 @@ defmodule Mehungry.Social.VideoPosts do
   switch (`Mehungry.Social.video_posting_enabled?/1`). A successful post is
   recorded like any other (`Mehungry.Social.RecipePosts`, `media_type: "video"`).
 
-  Networks: Instagram Reels, Facebook Reels and Pinterest video pins
-  (`Mehungry.Social.video_platforms/0`).
+  Networks: Instagram Reels, Facebook Reels, Pinterest video pins and TikTok
+  (`Mehungry.Social.video_platforms/0`). TikTok is the one that asks the person
+  for settings per post (who can see it, comments, …): they are checked when
+  the post is queued and kept on the attempt (`options`).
   """
 
   import Ecto.Query, warn: false
@@ -35,6 +37,7 @@ defmodule Mehungry.Social.VideoPosts do
     PostPreview,
     RecipePosts,
     ShareDialog,
+    TikTok,
     VideoPostAttempt
   }
 
@@ -52,13 +55,22 @@ defmodule Mehungry.Social.VideoPosts do
 
   `opts[:text]` is the author's edited text (nil: the generated caption);
   `opts[:target_ids]` the chosen Facebook Pages or the Pinterest board (with
-  its name in `opts[:target_name]`); Instagram posts as the account in use.
+  its name in `opts[:target_name]`); Instagram and TikTok post as the account
+  in use.
+
+  TikTok also takes `opts[:tiktok]`, the person's choices for this post
+  (`Mehungry.Social.TikTok.PostSettings.validate/2`), checked against what the
+  account allows right now. That adds `:no_privacy_level`,
+  `:invalid_privacy_level`, `:disclosure_incomplete`,
+  `:branded_content_private`, `:video_too_long`, and TikTok's own refusals as
+  `{:tiktok, code, message}` (the account may not post today, …).
   """
   def queue(user, recipe, platform, video_id, opts \\ []) do
     with :ok <- allowed(user, platform),
          :ok <- Social.check_share(user, recipe, platform),
          {:ok, targets} <- targets(platform, user, opts),
-         :ok <- not_already_posting(user, recipe, platform, targets) do
+         :ok <- not_already_posting(user, recipe, platform, targets),
+         {:ok, options} <- options(platform, user, opts) do
       text = PostPreview.final_text(recipe, platform, opts[:text])
 
       Repo.transaction(fn ->
@@ -73,6 +85,7 @@ defmodule Mehungry.Social.VideoPosts do
               target_id: target.id,
               target_name: target.name,
               text: text,
+              options: options,
               status: "pending"
             })
             |> Repo.insert!()
@@ -122,9 +135,28 @@ defmodule Mehungry.Social.VideoPosts do
     end
   end
 
+  # TikTok posts as the connected account.
+  defp targets("tiktok", user, _opts) do
+    token = user.tiktok_token || %{}
+
+    if TikTok.Token.connected?(token),
+      do: {:ok, [%{id: token["open_id"], name: TikTok.Token.display_name(token)}]},
+      else: {:error, :not_connected}
+  end
+
   defp facebook_pages(user) do
     for %{"id" => _} = page <- Map.values(user.facebook_token || %{}), do: page
   end
+
+  # The person's choices for this post, where the network asks for any. TikTok
+  # is asked what the account allows now, not what the screen was shown.
+  defp options("tiktok", user, opts) do
+    with {:ok, creator_info} <- TikTok.creator_info(user) do
+      TikTok.PostSettings.validate(opts[:tiktok], creator_info)
+    end
+  end
+
+  defp options(_platform, _user, _opts), do: {:ok, %{}}
 
   defp not_already_posting(user, recipe, platform, targets) do
     ids = Enum.map(targets, & &1.id)
@@ -230,7 +262,9 @@ defmodule Mehungry.Social.VideoPosts do
 
     with :ok <- allowed(user, attempt.platform),
          :ok <- Social.check_share(user, recipe, attempt.platform),
-         %Video{video_url: video_url} <- Repo.get(Video, attempt.video_id) || {:error, :no_video},
+         %Video{} = video <- Repo.get(Video, attempt.video_id) || {:error, :no_video},
+         video_url when is_binary(video_url) <-
+           Social.video_url(video, attempt.platform) || {:error, :no_video},
          {:ok, posted} <- post_to(attempt, user, recipe, video_url),
          {:ok, post} <-
            RecipePosts.record(%{
@@ -240,7 +274,8 @@ defmodule Mehungry.Social.VideoPosts do
              media_type: "video",
              remote_id: to_string(posted.remote_id),
              target_id: posted.target_id || attempt.target_id,
-             target_name: posted.target_name || attempt.target_name
+             target_name: posted.target_name || attempt.target_name,
+             permalink: posted[:permalink]
            }) do
       SocialPostStatsWorker.enqueue(user.id)
       {:ok, post}
@@ -287,6 +322,35 @@ defmodule Mehungry.Social.VideoPosts do
        }}
     end
   end
+
+  # A post only the person can see has no public id; TikTok's id for the
+  # publishing itself stands in for it, and there is no link to give.
+  defp post_to(%{platform: "tiktok"} = attempt, user, recipe, video_url) do
+    post_info =
+      TikTok.PostSettings.post_info(attempt.options, attempt.text || TikTok.caption(recipe))
+
+    with {:ok, posted} <- TikTok.post_video(user, video_url, post_info) do
+      username = (user.tiktok_token || %{})["username"]
+
+      permalink =
+        if posted.post_id && username,
+          do: "https://www.tiktok.com/@#{username}/video/#{posted.post_id}"
+
+      {:ok,
+       %{
+         remote_id: posted.post_id || posted.publish_id,
+         target_id: attempt.target_id,
+         target_name: attempt.target_name,
+         permalink: permalink
+       }}
+    end
+  end
+
+  defp error_message(:tiktok_still_processing),
+    do:
+      "TikTok was still processing the video after several minutes. It may still appear: check your TikTok profile before posting again."
+
+  defp error_message(:video_too_large), do: "The video file is too large to post."
 
   defp error_message(:media_not_ready),
     do: "The network was still processing the video after several minutes. Post it again."

@@ -227,6 +227,11 @@ window.init = async function init(data) {
   $("title").textContent = data.title || "";
   $("title").style.display = data.title ? "" : "none";
   $("credit").textContent = data.credit || "";
+  // `brand: false`: no m3hungry mark (logo and name) — for networks that do not
+  // allow an app's own branding on what it posts. The credit takes its place.
+  const branded = data.brand !== false;
+  $("brand").style.display = branded ? "" : "none";
+  $("credit").style.top = branded ? "" : "336px";
   $("per-serving").textContent = labels.per_serving;
   $("kcal-unit").textContent = labels.kcal;
 

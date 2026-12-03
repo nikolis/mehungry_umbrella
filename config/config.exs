@@ -95,15 +95,22 @@ config :mehungry, :connect_account_country, "GR"
 config :mehungry, :social_platforms,
   facebook: true,
   instagram: :owner_only,
-  pinterest: true
+  pinterest: true,
+  # Owner-only until TikTok has audited the app (see :tiktok_audited).
+  tiktok: :owner_only
+
+# Whether TikTok has audited the app for the Content Posting API. Until it has,
+# TikTok only takes posts as "Only me" from accounts that are themselves
+# private, and the posting screen says so.
+config :mehungry, :tiktok_audited, false
 
 # Who sees the post-tracking surface (profile "Created" tab showing where each
 # recipe was posted + its statistics): true | false | :owner_only. Owner-only
 # until Meta's App Review approves the insights permissions.
 config :mehungry, :social_post_tracking, :owner_only
 
-# Who may post a recipe's insight video (Instagram / Facebook Reels, Pinterest video pins) from the share
-# dialog: true | false | :owner_only. Owner-only while the feature is private.
+# Who may post a recipe's insight video (Instagram / Facebook Reels, Pinterest video pins, TikTok) from
+# the share dialog: true | false | :owner_only. Owner-only while the feature is private.
 config :mehungry, :social_video_posting, :owner_only
 
 # Compile-time env marker for the /test-accounts routes. In dev/test the routes
@@ -252,6 +259,8 @@ config :mehungry, Oban,
     {Oban.Plugins.Lifeline, rescue_after: :timer.minutes(30)},
     {Oban.Plugins.Cron,
      crontab: [
+       # 1:15am UTC daily — renew TikTok connections whose refresh token is running out
+       {"15 1 * * *", Mehungry.ObanWorkers.TikTokTokenRefreshWorker},
        # 1:30am UTC daily — refresh Instagram long-lived tokens before the 2am run
        {"30 1 * * *", Mehungry.ObanWorkers.InstagramTokenRefreshWorker},
        # 1:45am UTC daily — refresh Pinterest access tokens before the 2am run
@@ -411,6 +420,7 @@ config :ueberauth, Ueberauth,
        [
          default_scope: "boards:read,boards:write,pins:read,pins:write,user_accounts:read"
        ]},
+    tiktok: {Ueberauth.Strategy.TikTok, [default_scope: "user.info.basic,video.publish"]},
     google: {Ueberauth.Strategy.Google, []},
     identity:
       {Ueberauth.Strategy.Identity,
@@ -437,6 +447,11 @@ config :ueberauth, Ueberauth.Strategy.Instagram.OAuth,
 
 config :ueberauth, Ueberauth.Strategy.Pinterest.OAuth,
   client_id: nil,
+  client_secret: nil
+
+# TikTok calls its client id a "client key".
+config :ueberauth, Ueberauth.Strategy.TikTok.OAuth,
+  client_key: nil,
   client_secret: nil
 
 config :esbuild,

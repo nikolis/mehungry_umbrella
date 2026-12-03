@@ -195,6 +195,8 @@ defmodule MehungryWeb.PrivacyPolicyLive do
             {"Meta (Facebook / Instagram)",
              "Sign-in (OAuth) and, if you choose, social-media publishing integrations."},
             {"Pinterest", "Social-media publishing integration (only if you connect it)."},
+            {"TikTok",
+             "Social-media publishing integration (only if you connect it): we store the access token TikTok gives us and send the videos you choose to post."},
             {"Cloudflare Turnstile", "Bot/abuse protection on sign-up forms."},
             {"Sentry",
              "Crash and error monitoring for the mobile app, hosted in the EU region (reports are stored in the European Union). A report contains app and device diagnostics and an approximate, city-level location Sentry derives from your connection; we disable IP-address storage and attach no account identity."}

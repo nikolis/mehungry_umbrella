@@ -77,8 +77,12 @@ defmodule Mehungry.Social.PostPreviewTest do
       recipe = recipe(%{description: String.duplicate("very long text ", 100)})
       preview = PostPreview.build(recipe, "pinterest")
 
-      assert preview.title == "Lemon Pasta"
-      assert preview.link == "https://test.m3hungry.com/browse/42"
+      assert preview.title == "Lemon Pasta – 20 min"
+
+      assert preview.link ==
+               "https://test.m3hungry.com/en/browse/42" <>
+                 "?utm_source=pinterest&utm_medium=social&utm_campaign=recipe"
+
       assert preview.limit == 800
       assert preview.length <= 800
       assert preview.text =~ "Recipe by Maria"

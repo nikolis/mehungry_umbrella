@@ -95,10 +95,16 @@ defmodule Mehungry.InsightVideo do
   insight graphic, or the top insight candidate when there is none. When the only
   thing to say is the "balanced" fallback, the recipe title is the headline
   instead, because a "balanced" headline above a lopsided chart reads as wrong.
-  """
-  def card(%{image_url: url}) when url in [nil, ""], do: {:error, :no_image}
 
-  def card(recipe) do
+  `brand: false` asks for the video without the m3hungry mark (logo and name):
+  TikTok does not allow an app to put its own branding on what it posts. The
+  author's credit stays.
+  """
+  def card(recipe, opts \\ [])
+
+  def card(%{image_url: url}, _opts) when url in [nil, ""], do: {:error, :no_image}
+
+  def card(recipe, opts) do
     macros = RecipeInsight.macros(recipe)
     candidates = RecipeInsight.candidates(recipe)
     {title, headline} = title_and_headline(recipe, candidates)
@@ -117,7 +123,8 @@ defmodule Mehungry.InsightVideo do
        },
        standout: standout(candidates),
        claims: claims(recipe),
-       credit: RecipeCredit.short(recipe)
+       credit: RecipeCredit.short(recipe),
+       brand: Keyword.get(opts, :brand, true)
      }}
   end
 
@@ -169,6 +176,9 @@ defmodule Mehungry.InsightVideo do
 
   @doc """
   Build the card, have the service render it, store the MP4 and record it.
+  The video is rendered twice, one after the other: with the m3hungry mark
+  (`video_url`) and without it (`plain_video_url`, what TikTok is sent). Both
+  are rendered before either is stored, so a failure leaves nothing behind.
   Returns `{:ok, %Video{}}` or `{:error, reason}`; `{:error, {:rate_limited, s}}`
   means the service is busy and the caller should try again in `s` seconds.
   """
@@ -177,12 +187,16 @@ defmodule Mehungry.InsightVideo do
 
     with {:ok, card} <- card(recipe),
          {:ok, mp4} <- client().render(card),
-         key = "recipe_insight_videos/#{recipe.id}-#{System.system_time(:second)}.mp4",
-         {:ok, %{url: url}} <- Storage.put(key, mp4, content_type: "video/mp4") do
+         {:ok, plain_mp4} <- client().render(%{card | brand: false}),
+         key = "recipe_insight_videos/#{recipe.id}-#{System.system_time(:second)}",
+         {:ok, %{url: url}} <- Storage.put(key <> ".mp4", mp4, content_type: "video/mp4"),
+         {:ok, %{url: plain_url}} <-
+           Storage.put(key <> "-plain.mp4", plain_mp4, content_type: "video/mp4") do
       %Video{}
       |> Video.changeset(%{
         recipe_id: recipe.id,
         video_url: url,
+        plain_video_url: plain_url,
         source_image_url: recipe.image_url,
         headline: card.headline
       })

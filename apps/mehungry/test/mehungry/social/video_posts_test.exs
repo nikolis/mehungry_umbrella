@@ -30,7 +30,8 @@ defmodule Mehungry.Social.VideoPostsTest do
     Application.put_env(:mehungry, :social_platforms,
       facebook: true,
       instagram: true,
-      pinterest: true
+      pinterest: true,
+      tiktok: true
     )
 
     Application.put_env(:mehungry, :social_video_posting, true)
@@ -44,6 +45,7 @@ defmodule Mehungry.Social.VideoPostsTest do
       Repo.insert!(%Video{
         recipe_id: recipe.id,
         video_url: "https://example.com/v.mp4",
+        plain_video_url: "https://example.com/v-plain.mp4",
         source_image_url: @cover,
         headline: "A headline"
       })
@@ -96,7 +98,7 @@ defmodule Mehungry.Social.VideoPostsTest do
 
     test "refuses when video posting is off, and on a network without video", ctx do
       assert {:error, :video_posting_disabled} =
-               VideoPosts.queue(ctx.user, ctx.recipe, "tiktok", ctx.video.id)
+               VideoPosts.queue(ctx.user, ctx.recipe, "nosuchnetwork", ctx.video.id)
 
       Application.put_env(:mehungry, :social_video_posting, :owner_only)
 
@@ -633,6 +635,289 @@ defmodule Mehungry.Social.VideoPostsTest do
     end
   end
 
+  describe "TikTok" do
+    setup ctx do
+      on_exit(fn -> Application.delete_env(:mehungry, :tiktok_http_stub) end)
+
+      token =
+        Mehungry.Social.TikTok.Token.build(%{
+          "access_token" => "tt-tok",
+          "refresh_token" => "tt-refresh",
+          "expires_in" => 7200,
+          "refresh_expires_in" => 15_552_000,
+          "open_id" => "open-1",
+          "scope" => "user.info.basic,video.publish",
+          "username" => "m3hungry",
+          "nickname" => "M3hungry"
+        })
+
+      {:ok, user} = Accounts.update_user_tokens(ctx.user, %{"tiktok_token" => token})
+      %{user: user}
+    end
+
+    @choices %{"privacy_level" => "SELF_ONLY", "allow_comment" => "true"}
+
+    defp tiktok(data), do: Jason.encode!(%{"data" => data, "error" => %{"code" => "ok"}})
+
+    defp tiktok_error(code),
+      do: Jason.encode!(%{"data" => %{}, "error" => %{"code" => code, "message" => "refused"}})
+
+    defp creator(overrides \\ %{}) do
+      Map.merge(
+        %{
+          "creator_nickname" => "M3hungry",
+          "creator_username" => "m3hungry",
+          "creator_avatar_url" => "https://example.com/a.jpg",
+          "privacy_level_options" => ["FOLLOWER_OF_CREATOR", "MUTUAL_FOLLOW_FRIENDS", "SELF_ONLY"],
+          "comment_disabled" => false,
+          "duet_disabled" => true,
+          "stitch_disabled" => false,
+          "max_video_post_duration_sec" => 600
+        },
+        overrides
+      )
+    end
+
+    # TikTok's calls, reported to the test. `statuses` is the answers to the
+    # status reads, in order (the last one repeats).
+    defp stub_tiktok(test_pid, opts \\ []) do
+      {:ok, statuses} =
+        Agent.start_link(fn -> opts[:statuses] || [%{"status" => "PUBLISH_COMPLETE"}] end)
+
+      Application.put_env(:mehungry, :tiktok_http_stub,
+        # TikTok is sent the video without the m3hungry mark.
+        get: fn "https://example.com/v-plain.mp4", _headers -> resp(200, "MP4BYTES") end,
+        put: fn url, body, headers ->
+          send(test_pid, {:upload, url, body, headers})
+          resp(201, "")
+        end,
+        post: fn url, body, headers ->
+          cond do
+            url =~ "/creator_info/query/" ->
+              (opts[:creator] && opts[:creator].()) || resp(200, tiktok(creator()))
+
+            url =~ "/video/init/" ->
+              send(test_pid, {:init, Jason.decode!(body), headers})
+
+              (opts[:init] && opts[:init].()) ||
+                resp(
+                  200,
+                  tiktok(%{"publish_id" => "pub-9", "upload_url" => "https://upload.test/tt"})
+                )
+
+            url =~ "/status/fetch/" ->
+              status =
+                Agent.get_and_update(statuses, fn
+                  [only] -> {only, [only]}
+                  [next | rest] -> {next, rest}
+                end)
+
+              send(test_pid, {:status, Jason.decode!(body)})
+              resp(200, tiktok(status))
+          end
+        end
+      )
+    end
+
+    defp queue_tiktok(ctx, opts \\ [tiktok: @choices]),
+      do: VideoPosts.queue(ctx.user, ctx.recipe, "tiktok", ctx.video.id, opts)
+
+    test "needs a connected account", ctx do
+      stub_tiktok(self())
+      {:ok, user} = Accounts.update_user_tokens(ctx.user, %{"tiktok_token" => %{}})
+
+      assert {:error, :not_connected} =
+               VideoPosts.queue(user, ctx.recipe, "tiktok", ctx.video.id, tiktok: @choices)
+    end
+
+    test "needs the person's choices, checked against what the account allows", ctx do
+      stub_tiktok(self())
+
+      assert {:error, :no_privacy_level} = queue_tiktok(ctx, [])
+
+      assert {:error, :invalid_privacy_level} =
+               queue_tiktok(ctx, tiktok: %{"privacy_level" => "PUBLIC_TO_EVERYONE"})
+
+      assert {:error, :disclosure_incomplete} =
+               queue_tiktok(ctx, tiktok: %{"privacy_level" => "SELF_ONLY", "disclose" => "true"})
+
+      assert {:error, :branded_content_private} =
+               queue_tiktok(ctx,
+                 tiktok: %{
+                   "privacy_level" => "SELF_ONLY",
+                   "disclose" => "true",
+                   "branded_content" => "true"
+                 }
+               )
+
+      refute_enqueued(worker: SocialVideoPostWorker)
+    end
+
+    test "says so when the account may not post today", ctx do
+      stub_tiktok(self(), creator: fn -> resp(200, tiktok_error("spam_risk_too_many_posts")) end)
+
+      assert {:error, {:tiktok, "spam_risk_too_many_posts", _}} = queue_tiktok(ctx)
+      refute_enqueued(worker: SocialVideoPostWorker)
+    end
+
+    test "keeps the choices on the attempt; an interaction the account has off stays off", ctx do
+      stub_tiktok(self())
+
+      assert {:ok, [attempt]} =
+               queue_tiktok(ctx, tiktok: Map.put(@choices, "allow_duet", "true"))
+
+      assert attempt.target_id == "open-1"
+      assert attempt.target_name == "@m3hungry"
+
+      assert attempt.options == %{
+               "privacy_level" => "SELF_ONLY",
+               "allow_comment" => true,
+               "allow_duet" => false,
+               "allow_stitch" => false,
+               "your_brand" => false,
+               "branded_content" => false
+             }
+    end
+
+    test "uploads the video in one piece, waits for TikTok, and records the post", ctx do
+      stub_tiktok(self(),
+        statuses: [%{"status" => "PROCESSING_UPLOAD"}, %{"status" => "PUBLISH_COMPLETE"}]
+      )
+
+      {:ok, [attempt]} = queue_tiktok(ctx, tiktok: @choices, text: "My own words")
+      assert :ok = perform_job(SocialVideoPostWorker, %{attempt_id: attempt.id})
+
+      assert_received {:init, init, headers}
+      assert {"Authorization", "Bearer tt-tok"} in headers
+
+      assert init["source_info"] == %{
+               "source" => "FILE_UPLOAD",
+               "video_size" => 8,
+               "chunk_size" => 8,
+               "total_chunk_count" => 1
+             }
+
+      assert %{
+               "title" => "My own words\n\nSource: another author",
+               "privacy_level" => "SELF_ONLY",
+               "disable_comment" => false,
+               "disable_duet" => true,
+               "disable_stitch" => true,
+               "brand_organic_toggle" => false,
+               "brand_content_toggle" => false
+             } = init["post_info"]
+
+      assert_received {:upload, "https://upload.test/tt", "MP4BYTES", upload_headers}
+      assert {"Content-Range", "bytes 0-7/8"} in upload_headers
+      assert {"Content-Type", "video/mp4"} in upload_headers
+
+      assert_received {:status, %{"publish_id" => "pub-9"}}
+      assert_received {:status, %{"publish_id" => "pub-9"}}
+
+      attempt = Repo.get!(VideoPostAttempt, attempt.id)
+      assert attempt.status == "posted"
+
+      # "Only me": TikTok gives no public id, so its publish id stands in.
+      assert [post] = RecipePosts.list_for_user(ctx.user.id)
+      assert post.platform == "tiktok"
+      assert post.media_type == "video"
+      assert post.remote_id == "pub-9"
+      assert post.target_name == "@m3hungry"
+      assert post.permalink == nil
+    end
+
+    test "a public post is recorded with its id and link; the caption is generated", ctx do
+      stub_tiktok(self(),
+        creator: fn ->
+          resp(200, tiktok(creator(%{"privacy_level_options" => ["PUBLIC_TO_EVERYONE"]})))
+        end,
+        statuses: [
+          %{"status" => "PUBLISH_COMPLETE", "publicaly_available_post_id" => [7_123_456]}
+        ]
+      )
+
+      {:ok, [attempt]} = queue_tiktok(ctx, tiktok: %{"privacy_level" => "PUBLIC_TO_EVERYONE"})
+      assert :ok = perform_job(SocialVideoPostWorker, %{attempt_id: attempt.id})
+
+      assert_received {:init, %{"post_info" => %{"title" => title}}, _headers}
+      assert title =~ ctx.recipe.title
+
+      assert [post] = RecipePosts.list_for_user(ctx.user.id)
+      assert post.remote_id == "7123456"
+      assert post.permalink == "https://www.tiktok.com/@m3hungry/video/7123456"
+    end
+
+    test "TikTok's refusal is kept in words a person can read", ctx do
+      stub_tiktok(self(),
+        init: fn ->
+          resp(403, tiktok_error("unaudited_client_can_only_post_to_private_accounts"))
+        end
+      )
+
+      {:ok, [attempt]} = queue_tiktok(ctx)
+      assert :ok = perform_job(SocialVideoPostWorker, %{attempt_id: attempt.id})
+
+      attempt = Repo.get!(VideoPostAttempt, attempt.id)
+      assert attempt.status == "failed"
+      assert attempt.error =~ "set your TikTok account to private"
+      refute_received {:upload, _, _, _}
+      assert RecipePosts.list_for_user(ctx.user.id) == []
+    end
+
+    test "a video TikTok rejects, and one it has not finished with", ctx do
+      stub_tiktok(self(),
+        statuses: [%{"status" => "FAILED", "fail_reason" => "frame_rate_check_failed"}]
+      )
+
+      {:ok, [attempt]} = queue_tiktok(ctx)
+      perform_job(SocialVideoPostWorker, %{attempt_id: attempt.id})
+      assert Repo.get!(VideoPostAttempt, attempt.id).error =~ "could not use this video"
+
+      Repo.delete_all(VideoPostAttempt)
+      stub_tiktok(self(), statuses: [%{"status" => "PROCESSING_UPLOAD"}])
+
+      {:ok, [attempt]} = queue_tiktok(ctx)
+      perform_job(SocialVideoPostWorker, %{attempt_id: attempt.id})
+      attempt = Repo.get!(VideoPostAttempt, attempt.id)
+      assert attempt.status == "failed"
+      assert attempt.error =~ "check your TikTok profile before posting again"
+    end
+
+    test "the share dialog: the account, what to ask, and the video only", ctx do
+      stub_tiktok(self())
+
+      assert %{connection: :ok, mode: :single, selected: ["open-1"], targets: [target]} =
+               ShareDialog.targets(ctx.user, "tiktok")
+
+      assert target.name == "@m3hungry"
+
+      assert {:ok, settings} = ShareDialog.post_settings(ctx.user, "tiktok")
+      assert settings.nickname == "M3hungry"
+      assert settings.duet_disabled
+      refute settings.comment_disabled
+      refute settings.audited
+      assert %{value: "SELF_ONLY", label: "Only me"} in settings.privacy_options
+      assert ShareDialog.post_settings(ctx.user, "instagram") == nil
+
+      assert {:error, :video_only} =
+               ShareDialog.post(ctx.user, ctx.recipe, "tiktok", image: :cover)
+
+      assert {:ok, [%{name: "@m3hungry", ok: true, pending: true}]} =
+               ShareDialog.post(ctx.user, ctx.recipe, "tiktok", image: :video, tiktok: @choices)
+
+      assert ShareDialog.error_message(:no_privacy_level) == "Choose who can see the post first."
+    end
+
+    test "the share dialog: a connection TikTok no longer accepts", ctx do
+      stub_tiktok(self(), creator: fn -> resp(401, tiktok_error("scope_not_authorized")) end)
+      assert {:error, :expired} = ShareDialog.post_settings(ctx.user, "tiktok")
+
+      stale = Map.put(ctx.user.tiktok_token, "status", "stale")
+      {:ok, user} = Accounts.update_user_tokens(ctx.user, %{"tiktok_token" => stale})
+      assert %{connection: :expired, targets: []} = ShareDialog.targets(user, "tiktok")
+    end
+  end
+
   describe "the share dialog" do
     test "offers the video only on a network that takes one, to a person who may post it", ctx do
       assert %{id: id, url: "https://example.com/v.mp4"} =
@@ -640,8 +925,17 @@ defmodule Mehungry.Social.VideoPostsTest do
 
       assert id == ctx.video.id
       assert %{id: ^id} = ShareDialog.video_option(ctx.user, ctx.recipe, "facebook")
-      assert %{id: ^id} = ShareDialog.video_option(ctx.user, ctx.recipe, "pinterest")
+
+      # TikTok gets the file without the m3hungry mark, and nothing when a
+      # video was made before that file existed.
+      assert %{id: ^id, url: "https://example.com/v-plain.mp4"} =
+               ShareDialog.video_option(ctx.user, ctx.recipe, "tiktok")
+
+      ctx.video |> Ecto.Changeset.change(plain_video_url: nil) |> Repo.update!()
       assert ShareDialog.video_option(ctx.user, ctx.recipe, "tiktok") == nil
+      assert %{id: ^id} = ShareDialog.video_option(ctx.user, ctx.recipe, "instagram")
+      assert %{id: ^id} = ShareDialog.video_option(ctx.user, ctx.recipe, "pinterest")
+      assert ShareDialog.video_option(ctx.user, ctx.recipe, "nosuchnetwork") == nil
 
       Application.put_env(:mehungry, :social_video_posting, :owner_only)
       assert ShareDialog.video_option(ctx.user, ctx.recipe, "instagram") == nil

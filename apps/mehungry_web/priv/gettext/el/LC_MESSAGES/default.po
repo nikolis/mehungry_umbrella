@@ -11834,6 +11834,12 @@ msgstr "Δημοσίευση στη σελίδα μου στο Facebook"
 msgid "Post to my Pinterest"
 msgstr "Δημοσίευση στο Pinterest μου"
 
+msgid "Post to my TikTok"
+msgstr "Δημοσίευση στο TikTok μου"
+
+msgid "Video"
+msgstr "Βίντεο"
+
 msgid "Post to my Instagram"
 msgstr "Δημοσίευση στο Instagram μου"
 

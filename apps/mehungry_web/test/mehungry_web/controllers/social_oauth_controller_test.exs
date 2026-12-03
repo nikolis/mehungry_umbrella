@@ -8,7 +8,8 @@ defmodule MehungryWeb.SocialOAuthControllerTest do
       while plain login (bare `/auth/facebook`) does not;
     * connecting a managed bot user's account is admin-only.
   """
-  use MehungryWeb.ConnCase, async: true
+  # The TikTok test sets app config (credentials, the HTTP stub), so not async.
+  use MehungryWeb.ConnCase, async: false
 
   import Mehungry.AccountsFixtures
 
@@ -26,6 +27,77 @@ defmodule MehungryWeb.SocialOAuthControllerTest do
                "action" => "connect",
                "target" => to_string(user.id)
              }
+    end
+
+    test "TikTok: connect sends the person to TikTok and stores the token they come back with",
+         %{conn: conn, user: user} do
+      previous = Application.get_env(:ueberauth, Ueberauth.Strategy.TikTok.OAuth)
+      Application.put_env(:ueberauth, Ueberauth.Strategy.TikTok.OAuth, client_key: "key-1")
+
+      on_exit(fn ->
+        Application.put_env(:ueberauth, Ueberauth.Strategy.TikTok.OAuth, previous)
+        Application.delete_env(:mehungry, :tiktok_http_stub)
+      end)
+
+      Application.put_env(:mehungry, :tiktok_http_stub,
+        post: fn url, _body, _headers ->
+          body =
+            if url =~ "/oauth/token/" do
+              %{
+                "access_token" => "act-1",
+                "refresh_token" => "rft-1",
+                "expires_in" => 7200,
+                "refresh_expires_in" => 15_552_000,
+                "open_id" => "open-1",
+                "scope" => "user.info.basic,video.publish"
+              }
+            else
+              %{
+                "data" => %{"creator_username" => "m3hungry", "creator_nickname" => "M3hungry"},
+                "error" => %{"code" => "ok"}
+              }
+            end
+
+          {:ok, %HTTPoison.Response{status_code: 200, body: Jason.encode!(body)}}
+        end
+      )
+
+      conn = get(conn, "/auth/connect/tiktok")
+      assert redirected_to(conn) == "/auth/tiktok"
+
+      conn = get(conn, "/auth/tiktok")
+      %URI{host: "www.tiktok.com", query: query} = conn |> redirected_to() |> URI.parse()
+
+      assert %{
+               "client_key" => "key-1",
+               "scope" => "user.info.basic,video.publish",
+               "response_type" => "code",
+               "state" => state
+             } = sent = URI.decode_query(query)
+
+      assert sent["redirect_uri"] =~ "/auth/tiktok/callback"
+
+      conn = get(conn, "/auth/tiktok/callback", %{"code" => "code-1", "state" => state})
+
+      assert redirected_to(conn) == "/profile"
+      assert Phoenix.Flash.get(conn.assigns.flash, :info) =~ "TikTok account connected"
+      refute get_session(conn, "oauth_intent")
+
+      token = Mehungry.Accounts.get_user!(user.id).tiktok_token
+      assert %{"access_token" => "act-1", "open_id" => "open-1", "username" => "m3hungry"} = token
+    end
+
+    test "TikTok: coming back without having started a connect is not a login", %{conn: conn} do
+      conn = get(conn, "/auth/tiktok")
+
+      %{"state" => state} =
+        conn |> redirected_to() |> URI.parse() |> Map.get(:query) |> URI.decode_query()
+
+      conn = get(conn, "/auth/tiktok/callback", %{"code" => "code-1", "state" => state})
+
+      # No token came back from the (unstubbed) exchange, and there was no
+      # connect intent: nothing is stored either way.
+      assert redirected_to(conn) in ["/", "/users/log_in"]
     end
 
     test "Facebook connect requests the Page publishing scopes per-request", %{conn: conn} do

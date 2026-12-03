@@ -179,7 +179,8 @@ case System.get_env("SOCIAL_PLATFORMS_DISABLED") do
              {name, key} <- [
                {"facebook", :facebook},
                {"instagram", :instagram},
-               {"pinterest", :pinterest}
+               {"pinterest", :pinterest},
+               {"tiktok", :tiktok}
              ],
              name in disabled,
              do: key
@@ -297,6 +298,10 @@ if config_env() == :prod do
   config :ueberauth, Ueberauth.Strategy.Pinterest.OAuth,
     client_id: System.get_env("PINTEREST_CLIENT_ID"),
     client_secret: System.get_env("PINTEREST_CLIENT_SECRET")
+
+  config :ueberauth, Ueberauth.Strategy.TikTok.OAuth,
+    client_key: System.get_env("TIKTOK_CLIENT_KEY"),
+    client_secret: System.get_env("TIKTOK_CLIENT_SECRET")
 end
 
 if config_env() == :prod do

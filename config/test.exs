@@ -64,6 +64,7 @@ config :mehungry, :instagram_publish_wait, interval_ms: 0
 config :mehungry, :instagram_reel_wait, interval_ms: 0, checks: 3
 config :mehungry, :facebook_reel_wait, interval_ms: 0, checks: 3
 config :mehungry, :pinterest_video_wait, interval_ms: 0, checks: 3
+config :mehungry, :tiktok_video_wait, interval_ms: 0, checks: 3
 config :mehungry, :social_media_publisher, Mehungry.Social.PublisherStub
 config :mehungry, :social_post_stats_fetcher, Mehungry.Social.PostStats.FetcherStub
 
@@ -76,6 +77,9 @@ config :mehungry, :expo_push_client, Mehungry.Notifications.ExpoPushClientStub
 # Pinterest v5 HTTP client is stubbed in tests — no network calls. Tests control
 # responses per request via the `:pinterest_http_stub` app config key.
 config :mehungry, :pinterest_http_client, Mehungry.Social.PinterestHttpStub
+
+# TikTok's HTTP client likewise (`:tiktok_http_stub`).
+config :mehungry, :tiktok_http_client, Mehungry.Social.TikTokHttpStub
 
 # Facebook Graph HTTP client (posting to a Page, the Page connection check) is
 # stubbed in tests — no network calls. Tests control responses per request via

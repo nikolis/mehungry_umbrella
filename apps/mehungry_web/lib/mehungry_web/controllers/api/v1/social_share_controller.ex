@@ -115,7 +115,7 @@ defmodule MehungryWeb.Api.V1.SocialShareController do
 
     # The networks that are on for the caller, with whether an account is stored.
     platforms =
-      for platform <- ShareDialog.platforms(), Social.platform_enabled?(platform, user) do
+      for platform <- platforms(), Social.platform_enabled?(platform, user) do
         %{platform: platform, connected: ShareDialog.account_connected?(user, platform)}
       end
 
@@ -144,7 +144,11 @@ defmodule MehungryWeb.Api.V1.SocialShareController do
   end
 
   defp known_platform(platform),
-    do: if(platform in ShareDialog.platforms(), do: :ok, else: {:error, :not_found})
+    do: if(platform in platforms(), do: :ok, else: {:error, :not_found})
+
+  # The app posts images. A network that takes the video only (TikTok) is
+  # posted to from the web, so these endpoints do not know it.
+  defp platforms, do: ShareDialog.platforms() -- Social.video_only_platforms()
 
   # Un-localized, like the web dialog: the post is built from the recipe as its
   # author wrote it.

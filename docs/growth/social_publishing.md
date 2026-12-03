@@ -1,7 +1,8 @@
 # Social publishing
 
-How recipes reach Facebook, Instagram and Pinterest, who may post what, and how
-the app remembers and measures each post.
+How recipes reach Facebook, Instagram, Pinterest and TikTok, who may post what,
+and how the app remembers and measures each post. TikTok takes the recipe's
+video only — see [*TikTok*](#tiktok).
 
 Two publishers share the same network clients (`Mehungry.Social.{Facebook,
 Instagram, Pinterest}`):
@@ -57,9 +58,10 @@ The web layer repeats the rule so nothing is offered that would be refused:
 
 ## The share dialog
 
-`MehungryWeb.SocialMediaPostComponent` is one dialog for all three networks:
+`MehungryWeb.SocialMediaPostComponent` is one dialog for every network:
 pick the image, pick where the post goes, read the post as it will be sent,
-then post.
+then post. (On TikTok there is no image to pick, and there are settings to
+choose — see [*TikTok*](#tiktok).)
 
 **Two layers.** What the dialog knows and does lives in the core app,
 `Mehungry.Social.ShareDialog`, so the web dialog and the mobile API share it:
@@ -202,8 +204,75 @@ as they are (neither checks ownership, since they perform nothing).
 `open_share` event, with no page change. Both host the same component and hand
 results to `SocialMediaPostComponent.show_results/1`.
 
-The caption is shared across networks: `Mehungry.Social.RecipeCaption`
-(see [`hashtags.md`](hashtags.md)).
+### What a post says
+
+The text is built for what each network does with it
+(`Mehungry.Social.RecipeCaption` for Facebook / Instagram / TikTok,
+`Social.Pinterest.pin_content/2` for pins; both read the same
+`Mehungry.Social.RecipeFacts`).
+
+| | Instagram (and TikTok) | Facebook | Pinterest |
+|---|---|---|---|
+| First line | Title · strongest attribute · time | same | Pin title: `Title – Attribute, 20 min` |
+| Second line | Up to two more attributes · kcal per serving | same | Opening of the description: the recipe's description, the attributes, where the recipe lives |
+| Ingredients | yes | yes | yes |
+| Method | yes, numbered, one line a step | no — the link leads to it | yes |
+| Nutrition | one line per serving | one line | one line |
+| Closing | save / send prompt, onboarding sentence, credit | `Full method: <link>`, onboarding sentence, credit | credit |
+| Link | none (not clickable): the site is named in the text | locale page + `utm_source=facebook` | locale page + `utm_source=pinterest` |
+| Hashtags | up to 5, brand tag last | up to 2 | none |
+
+```
+Greek Salad · Vegan · 20 min
+High in fibre · 250 kcal per serving
+
+A fresh summer salad
+
+🛒 Ingredients (2 servings)
+• 2 pieces tomato
+
+👩‍🍳 Method
+1. Chop everything.
+
+📊 Per serving: 250 kcal · 5 g protein · 12 g fat · 30 g carbs · 6 g fibre
+
+Save this for later 📌
+Got your own recipe? Add it at m3hungry.com and get its nutrition calculated.
+Recipe by Maria
+#vegan #greeksalad #m3hungry
+```
+
+Rules:
+
+- **Why the method is on Instagram and not on Facebook.** The goal of a post is
+  a save or a share, and the recipes are not hidden. A caption link cannot be
+  clicked on Instagram, so a complete recipe is what earns the save; on Facebook
+  the link works, so the post gives the ingredients and sends people to the
+  method.
+- **Only earned attributes.** "High in protein" / "High in fibre" follow the EU
+  conditions (`Food.NutritionTags`), diet words come from the recipe's linked
+  (earned) diet tags. The vitamin and mineral badges (`recipes.badges`) are
+  **not** printed in posts: they are judged per serving, and the EU condition is
+  per 100 g. Never a health or disease claim.
+- **Per-serving numbers need a servings count.** Without one the nutrition line
+  and the calories are left out (the only figure would be the whole pot).
+- **Language.** Labels and the fixed sentences are English or Greek: the
+  publishing pipeline passes the post's language, an author's own share uses the
+  recipe's language (`RecipeFacts.language/2`).
+- **Links** are the locale-prefixed canonical page with
+  `utm_source=<network>&utm_medium=social&utm_campaign=recipe`, so a sign-up is
+  attributed to the network (`Accounts.Acquisition`). The page's canonical tag is
+  path-only, so the labels don't make a duplicate.
+- **The two closing sentences rotate by recipe id** (save / send; "add your own
+  recipe" / "plan a week"), so a recipe always gets the same text and the
+  dialog's preview equals the post.
+- **Fitting Instagram's 2200 characters:** the description goes first, then the
+  method is replaced by "Full method at m3hungry.com", then the ingredient list
+  is cut short. The first two lines, the nutrition line and the closing block
+  (credit included) are always kept. A pin (800 characters) drops nutrition, then
+  the method, then the ingredients.
+
+Hashtag selection is described in [`hashtags.md`](hashtags.md) → *Social captions*.
 
 **Mobile hand-off.** Screenshots of every state, the design tokens and the
 endpoints the app still needs are in
@@ -217,7 +286,7 @@ and the preview becomes a player. It is never preselected.
 
 | | |
 |---|---|
-| Networks | **Instagram Reels**, **Facebook Reels** and **Pinterest video pins** (`Social.video_platforms/0`). |
+| Networks | **Instagram Reels**, **Facebook Reels**, **Pinterest video pins** and **TikTok** (`Social.video_platforms/0`). |
 | Who | Behind `config :mehungry, :social_video_posting` (`true` / `false` / `:owner_only`; now `:owner_only`). The usual rules still apply: own recipes only, not private, the network enabled. |
 | Which video | The newest one made from the recipe's **current** cover (`InsightVideo.current_video/1`). A video made from an earlier cover is not offered. |
 
@@ -274,6 +343,10 @@ recipe's photo as `cover_image_url`. The wait is `config :mehungry,
 :pinterest_video_wait, interval_ms:, checks:`. Video upload works on the live
 API only (`PINTEREST_ENV=live`); the sandbox refuses it.
 
+On TikTok the job runs `TikTok.post_video/3` — see [*TikTok*](#tiktok) for the
+calls, the settings the person chooses, and what TikTok allows before it has
+audited the app.
+
 `social_video_post_attempts` (`Mehungry.Social.VideoPostAttempt`) keeps the
 outcome for when the dialog is long closed: `status` `pending` → `posting` →
 `posted` (with `recipe_social_post_id`) or `failed` (with `error`, in words).
@@ -290,10 +363,121 @@ Rules worth knowing before changing this:
   prepare is published anyway; a video that is not ready after the wait fails
   with `:media_not_ready`. (Facebook has no separate publish call to hold back.)
 - One video post per recipe and destination at a time (`:already_posting`).
+- **TikTok is told apart when the wait runs out.** Its upload is already in, so
+  the post may still appear: the attempt fails with "check your TikTok profile
+  before posting again" (`:tiktok_still_processing`), not "post it again".
 - The mobile API (`SocialShareController`) passes only `cover` / `graphic`, so
-  video is posted from the web only. Its posts listing does say which posts
+  video is posted from the web only — and it does not know TikTok at all. Its posts listing does say which posts
   were videos (`media_type`, spec §21).
 - The wait is `config :mehungry, :instagram_reel_wait, interval_ms:, checks:`.
+
+## TikTok
+
+TikTok is a fourth network for one thing: posting a recipe's insight video to
+the person's own account (`Mehungry.Social.TikTok`, Content Posting API, "Direct
+Post"). There is no image post and the bot pipeline does not use it
+(`Social.video_only_platforms/0`; `Social.all_platforms/0` and
+`share_recipe/4` do not include it).
+
+**Connecting.** `/auth/connect/tiktok` → `Ueberauth.Strategy.TikTok` → TikTok's
+consent screen (scopes `user.info.basic,video.publish`) → `/auth/tiktok/callback`
+→ `TikTok.connect_account/2`, which stores the token in `users.tiktok_token`
+with the account's name. Connect-only, never a login. A connection made without
+the permission to post is not kept. TikTok's OAuth uses `client_key` where the
+standard says `client_id`, so the two requests are made by `Social.TikTok`
+itself rather than the `oauth2` library. Disconnecting also revokes the token at
+TikTok.
+
+**Tokens.** An access token lives about two hours; the refresh token, months.
+Every call reads the stored token again and exchanges it first when it has
+under 20 minutes left. TikTok may answer with a new refresh token, and the one
+it returns is the one stored. A refused refresh token marks the connection
+stale ("reconnect") — unless another process refreshed meanwhile, in which case
+that newer token is used. `TikTokTokenRefreshWorker` (01:15 UTC) renews
+connections whose refresh token ends within 30 days, so an account nobody posts
+from does not lapse.
+
+**The posting screen.** TikTok's Content Sharing Guidelines say what a person
+must see and choose before a post, and its audit checks it. The dialog's TikTok
+block (`SocialShareComponents.tiktok_settings/1`, fed by
+`ShareDialog.post_settings/2` → `TikTok.creator_info/1`) therefore has:
+
+| Required by TikTok | In the dialog |
+|---|---|
+| The account's nickname | "Posting as …" |
+| Who can see the post: a list from the account's own options, **no default** | The select starts on "Choose…"; Post stays disabled until one is picked |
+| Comment / Duet / Stitch: off until turned on, greyed where the account has them off | Three unticked boxes |
+| Commercial content disclosure, off by default; when on, "Your brand" and/or "Branded content" must be ticked | The switch, the two boxes, and the "Promotional content" / "Paid partnership" label line |
+| Branded content cannot be "Only me" | That option is disabled and a chosen "Only me" is cleared |
+| The agreement next to the button | "By posting, you agree to TikTok's Music Usage Confirmation" (plus the Branded Content Policy for branded content) |
+| A preview, an editable text, and word that processing takes a few minutes | The video player, the text box, the "Posting in the background" result |
+
+The choices are checked again on the server against a fresh `creator_info`
+(`TikTok.PostSettings.validate/2`, called by `VideoPosts.queue/5`) and kept on
+the attempt (`social_video_post_attempts.options`).
+
+**Posting** (`TikTok.post_video/3`, in the job):
+
+```
+GET  <the MP4's URL>                                   the file, into memory (a few MB)
+POST /v2/post/publish/video/init/    post_info {title, privacy_level, disable_comment, disable_duet,
+                                                disable_stitch, brand_organic_toggle, brand_content_toggle,
+                                                video_cover_timestamp_ms 8000}
+                                     source_info {source "FILE_UPLOAD", video_size, chunk_size, total_chunk_count 1}
+                                     → publish_id, upload_url
+PUT  upload_url                      Content-Type video/mp4, Content-Range bytes 0-(n-1)/n
+POST /v2/post/publish/status/fetch/  every 10 s for up to 8 minutes, until PUBLISH_COMPLETE or FAILED
+```
+
+The file is uploaded rather than fetched by TikTok (`PULL_FROM_URL`) because
+TikTok only fetches from an address whose ownership has been proven to it, and
+the videos live on the storage host. TikTok reports most refusals in the body
+(`error.code`, sometimes with HTTP 200); they become `{:tiktok, code, message}`
+and are worded for a person by `TikTok.error_message/2`. The wait is
+`config :mehungry, :tiktok_video_wait, interval_ms:, checks:`.
+
+The recorded post (`recipe_social_posts`, `platform "tiktok"`, `media_type
+"video"`) has TikTok's public video id as `remote_id`, with a `permalink`, when
+TikTok gives one — it does only for a post others can see, after moderation.
+Otherwise the `publish_id` stands in and there is no link. No statistics are
+read for TikTok (that needs the `video.list` scope).
+
+**Before TikTok has audited the app** (`config :mehungry, :tiktok_audited,
+false`; the dialog says so):
+
+- every post goes out as "Only me" (`SELF_ONLY`), whatever is chosen;
+- the TikTok account itself must be set to private, or TikTok refuses the post
+  (`unaudited_client_can_only_post_to_private_accounts`);
+- at most 5 accounts may post through the app in 24 hours.
+
+**Setting it up** (done once, at developers.tiktok.com):
+
+1. Create the app with the products *Login Kit* and *Content Posting API*
+   (Direct Post on), scopes `user.info.basic` and `video.publish`, and the
+   redirect address `https://www.m3hungry.com/auth/tiktok/callback` (TikTok
+   takes https addresses only, so the connect flow cannot be tried on plain
+   `http://localhost`).
+2. Verify `m3hungry.com` there (TikTok gives a DNS record to add).
+3. Set `TIKTOK_CLIENT_KEY` and `TIKTOK_CLIENT_SECRET`.
+4. For the audit, send a screen recording of the whole flow (connect → the
+   posting screen → the post in TikTok). When TikTok approves, set
+   `:tiktok_audited` to `true` and open `:social_platforms` `tiktok:`.
+
+**No m3hungry branding on a TikTok post.** TikTok's Content Sharing Guidelines
+("Watermark Guidelines") say an app must not "superimpose or otherwise include
+any brand name, logo, watermark, other promotional branding, link or
+promotional text" on or in what it posts. So TikTok gets its own form of both
+halves of the post (`Social.plain_video_platforms/0`):
+
+- **The video** is the one without the m3hungry mark:
+  `recipe_insight_videos.plain_video_url`, picked by `Social.video_url/2` in the
+  dialog's preview and in the job. A video made before that file existed has
+  none, and the dialog asks for the video to be made again.
+- **The text** is `RecipeCaption.build(recipe, network: :tiktok, brand: false)`:
+  no link, no invitation to the site, no `#m3hungry` (all five hashtags are the
+  recipe's own), and a method too long to fit is dropped instead of replaced by
+  "Full method at m3hungry.com". The recipe's own credit ("Recipe by …") stays —
+  it names the author, not the app.
 
 ## Credit on everything that leaves the site
 
@@ -311,8 +495,8 @@ Where it is applied:
 
 | Artifact | How |
 |---|---|
-| Facebook / Instagram caption (`RecipeCaption`) | Credit lines in the footer, above the link. The footer is never trimmed, so Instagram's 2200-character cut keeps it. |
-| Pinterest description (`Social.Pinterest`) | Credit in the always-kept suffix, before the hashtags; sections are dropped and the body cut before the credit is. |
+| Facebook / Instagram caption (`RecipeCaption`) | Credit lines in the closing block, above the hashtags. That block is never trimmed, so Instagram's 2200-character cut keeps it. |
+| Pinterest description (`Social.Pinterest`) | Credit in the always-kept suffix; sections are dropped and the body cut before the credit is. |
 | Insight card (`MehungryWeb.InsightGraphic`) | A short "by …" line under the wordmark (`RecipeCredit.short/1`). |
 
 The bot pipeline uses the same builders, so its posts carry the same credit.
@@ -417,7 +601,8 @@ on `/profile/:id` — sees the plain card grid.
 
 | Setting | Values | Now |
 |---|---|---|
-| `config :mehungry, :social_platforms` | per network `true` / `false` / `:owner_only` | Instagram `:owner_only` |
+| `config :mehungry, :social_platforms` | per network `true` / `false` / `:owner_only` | Instagram and TikTok `:owner_only` |
+| `config :mehungry, :tiktok_audited` | `true` / `false` — whether TikTok has audited the app (the dialog's "Only me" note) | `false` |
 | `config :mehungry, :social_post_tracking` | `true` / `false` / `:owner_only` | `:owner_only` |
 | `config :mehungry, :social_video_posting` | `true` / `false` / `:owner_only` | `:owner_only` |
 | `SOCIAL_PLATFORMS_DISABLED` (runtime) | comma list, only turns networks off | unset |
