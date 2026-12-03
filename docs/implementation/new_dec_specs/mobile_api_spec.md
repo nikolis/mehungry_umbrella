@@ -231,7 +231,8 @@ Query: `?page`, `?page_size`, future `?before=<recipe_id>` cursor.
 Reg. 1169/2011 & 1924/2006), computed from USDA data and persisted on the recipe;
 coverage-gated server-side. Each entry: `nutrient` (canonical English name),
 `level` (`"high"` ≥30% NRV, `"source"` ≥15% NRV), `percent_nrv` (share of the EU
-NRV one serving supplies). Sorted strongest-first; `[]` when none. Present on the
+NRV one serving supplies). Sorted strongest-first; `[]` when none, and always `[]`
+for a recipe with no servings count (no per-serving figure exists). Present on the
 feed card, recipe detail, and profile card payloads. Render as a neutral
 label-style claim ("High in Iron"), never as health/medical advice.
 

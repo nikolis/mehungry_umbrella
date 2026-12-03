@@ -98,10 +98,14 @@ HTTP request.
      then **`select_nutrient_variants/1`** does the same for every other nutrient: per
      normalized label, keep the USDA total row (`@preferred_numbers`: Vitamin A RAE `320`,
      Vitamin D `328`, Folate total `417`>DFE>food, B12 `418`, E `323`, Choline total `421`,
-     Total lipid `204`, Carbohydrate `205`); else drop IU rows when a mass row exists
+     Total lipid `204`, Carbohydrate `205`, Total Sugars `269`>`269.3`); else drop IU rows when a mass row exists
      (Vitamin D IU-only → µg at 0.025 µg/IU; Vitamin A IU-only dropped — no fixed factor);
      else sum (distinct forms, e.g. Vitamin K1 + dihydro-K1 + MK-4). USDA section-header rows
      (`300` Minerals, `500`, `950`, `951`, `952`; always 0) are dropped.
+     > **2026-12-03 fix.** Sugars was missing from `@preferred_numbers`: Foundation foods carry
+     > the one value as both "Total Sugars" (`269`) and "Sugars, Total" (`269.3`), so Apples
+     > showed 26.6 g sugars against 15.7 g carbohydrate.
+     >
      > **2026-11-30 fix.** Before this, every USDA row folded onto a label was summed: an egg's
      > Vitamin D was 82 IU + 2 µg D3 + 2 µg total = "86 µg" (the 1240%-NRV shakshuka badge),
      > folate ×3, spinach Vitamin A 469 µg RAE + 9377 IU, choline total + its 5 components,

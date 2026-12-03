@@ -381,6 +381,10 @@ defmodule Mehungry.Food.NutrientCalculation do
   # each one was counted several times — e.g. Vitamin D = 82 IU + 2 µg D3 + 2 µg
   # total = "86 µg" for one egg, folate ×3, spinach vitamin A ×21. Per label,
   # the first USDA number listed here that the ingredient has wins outright.
+  #
+  # Total sugars is the same story for Foundation foods, which carry the one
+  # value twice — "Total Sugars" (269) and "Sugars, Total" (269.3) — so an apple
+  # read 26.6 g sugars against 15.7 g carbohydrate.
   @preferred_numbers %{
     "Vitamin A" => ["320"],
     "Vitamin D" => ["328"],
@@ -389,7 +393,8 @@ defmodule Mehungry.Food.NutrientCalculation do
     "Vitamin E" => ["323"],
     "Choline" => ["421"],
     "Total Fat" => ["204", "298"],
-    "Carbohydrates" => ["205"]
+    "Carbohydrates" => ["205"],
+    "Total Sugars" => ["269", "269.3"]
   }
 
   # 1 IU of vitamin D = 0.025 µg (exact, by definition). Vitamin A has no
@@ -412,7 +417,8 @@ defmodule Mehungry.Food.NutrientCalculation do
   label with several rows:
 
     1. if the ingredient has a preferred USDA number for that label (the total,
-       e.g. Vitamin A RAE `320`, Vitamin D `328`, Folate total `417`), that row
+       e.g. Vitamin A RAE `320`, Vitamin D `328`, Folate total `417`, Total
+       Sugars `269`), that row
        alone is kept;
     2. otherwise rows in a non-mass unit (IU) are dropped when a mass-unit row
        exists — Vitamin D in IU only is converted to µg;

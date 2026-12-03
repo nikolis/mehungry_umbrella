@@ -164,12 +164,9 @@ defmodule Mehungry.Food.NutrientClaims do
   surfaces that present numbers *as per serving* (cards, the feed) must hide
   them rather than show a stock pot as a 1300-kcal portion.
   """
-  def servings_known?(recipe) do
-    case Map.get(recipe, :servings) do
-      s when is_number(s) and s > 0 -> true
-      _ -> false
-    end
-  end
+  def servings_known?(recipe), do: positive_servings?(Map.get(recipe, :servings))
+
+  defp positive_servings?(servings), do: is_number(servings) and servings > 0
 
   @doc """
   Convenience over `badges/3` for a recipe struct/map: reads its stored
@@ -207,8 +204,9 @@ defmodule Mehungry.Food.NutrientClaims do
 
   Robustness:
 
-    * `servings` that is nil / non-numeric / `<= 0` falls back to `1` (the raw
-      total), mirroring `NutrientUtils.consumed_fraction/1`.
+    * `servings` that is nil / non-numeric / `<= 0` yields **no badges**. A
+      claim is a per-serving statement; without a count the only figure
+      available is the whole pot, which would over-claim on every nutrient.
     * A nutrient missing from the tree, carrying a non-numeric amount, or stored
       in a non-mass unit (e.g. vitamin A/D in IU, where `to_grams/2` returns
       `:error`) is **skipped** — no badge rather than a wrong one.
@@ -216,10 +214,11 @@ defmodule Mehungry.Food.NutrientClaims do
   def badges(nutrients, servings, opts \\ []) do
     coverage = Keyword.get(opts, :coverage)
 
-    if is_number(coverage) and coverage < @coverage_floor do
+    if (is_number(coverage) and coverage < @coverage_floor) or
+         not positive_servings?(servings) do
       []
     else
-      divisor = servings_divisor(servings)
+      divisor = servings * 1.0
       level_filter = Keyword.get(opts, :level)
 
       @nrv
@@ -272,7 +271,4 @@ defmodule Mehungry.Food.NutrientClaims do
       true -> nil
     end
   end
-
-  defp servings_divisor(servings) when is_number(servings) and servings > 0, do: servings * 1.0
-  defp servings_divisor(_servings), do: 1.0
 end

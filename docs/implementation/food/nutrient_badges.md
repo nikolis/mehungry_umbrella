@@ -88,14 +88,14 @@ Returns `%{nutrient: label, level: :high | :source, percent_nrv: integer}`,
 
 ### Robustness (no false claims)
 
-- `servings` nil / non-numeric / `≤ 0` falls back to `1` (the raw total) in the arithmetic.
-  That total is **not a per-serving figure**, so surfaces that present numbers as per serving
-  hide them: `Food.servings_known?/1` (`NutrientClaims.servings_known?/1`) gates the claim
-  badges (`RecipeComponents.high_badges/2`) and the macro line on the shared `recipe_card` and
-  the home-feed `post_card`. A recipe with no servings count shows neither until one is set;
-  `/professional/recipes` lists them ("Recipes without a servings count",
-  `Food.list_recipes_without_servings/1`) with an edit link. The recipe detail page and
-  `/api/v1` still show the raw total — not yet gated.
+- `servings` nil / non-numeric / `≤ 0` → **no badges** (`badges/3` returns `[]`, so nothing is
+  stored in `recipes.badges`). Without a count the only figure is the whole pot, which is
+  **not a per-serving figure** and would over-claim on every nutrient. This closes the gap on
+  the recipe detail page and `/api/v1`, which read the stored column. Surfaces that also show
+  per-serving macros still check `Food.servings_known?/1` (`NutrientClaims.servings_known?/1`)
+  for the macro line (shared `recipe_card`, home-feed `post_card`). A recipe with no servings
+  count shows neither until one is set; `/professional/recipes` lists them ("Recipes without a
+  servings count", `Food.list_recipes_without_servings/1`) with an edit link.
 - A nutrient missing from the tree, carrying a non-numeric amount, or stored in a
   non-mass unit (e.g. Vitamin A/D in `IU`, where `to_grams/2` returns `:error`)
   is **skipped** — no badge rather than a wrong one.
@@ -315,6 +315,11 @@ tier-colored (basil for high / paprika for source) rather than one flat accent.
 
 Because the worker now writes `badges` alongside `nutrients`, **the existing
 "recalculate nutrients" action is the badge backfill** — no dedicated job.
+
+**Run it after every change to the nutrient calculation or the claim rules.** `badges` and
+`nutrients` are stored, so a code fix alone leaves the old values on every recipe — the
+2026-11-30 variant fix went live without a recompute and the site kept showing Folate "high"
+on most recipes (counted ×3) and Vitamin D at 430% / 2079% (IU added to µg) until it was run.
 
 - **Prod (recommended):** admin UI → **`/professional/maintenance`** → **"Recalculate
   all"** (calls `Food.enqueue_nutrient_recalculation_for_all/0` on the live node;

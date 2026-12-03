@@ -346,6 +346,41 @@ defmodule Mehungry.Food.NutrientCalculationTest do
       assert %{"amount" => 0.89} = node(tree, "Vitamin B12")
     end
 
+    # Real USDA Foundation rows for "Apples, fuji, with skin, raw" (per 100 g):
+    # the one sugars value under two names/numbers. Summed, the food page showed
+    # 26.6 g sugars against 15.7 g carbohydrate.
+    test "total sugars listed twice (269 + 269.3) is counted once" do
+      apple = %Ingredient{
+        ingredient_nutrients: [
+          ing_nutrient("Carbohydrate, by difference", 15.7, "gram", number: "205"),
+          ing_nutrient("Total Sugars", 13.3, "gram", number: "269"),
+          ing_nutrient("Sugars, Total", 13.3, "gram", number: "269.3"),
+          ing_nutrient("Fructose", 8.6, "gram", number: "212"),
+          ing_nutrient("Glucose", 3.0, "gram", number: "211"),
+          ing_nutrient("Sucrose", 1.7, "gram", number: "210")
+        ]
+      }
+
+      sugars =
+        apple
+        |> NC.build_nutrient_list(100.0)
+        |> Enum.filter(&(&1.nutrient_number in ["269", "269.3"]))
+
+      assert [%{nutrient_number: "269", amount: 13.3}] = sugars
+
+      tree = NC.ingredient_nutrient_tree(apple, 100.0)
+      assert %{"amount" => 13.3} = node(tree, "Total Sugars")
+      assert node(tree, "Total Sugars")["amount"] <= node(tree, "Carbohydrates")["amount"]
+    end
+
+    test "a lone 269.3 sugars row is kept" do
+      ing = %Ingredient{
+        ingredient_nutrients: [ing_nutrient("Sugars, Total", 12.2, "gram", number: "269.3")]
+      }
+
+      assert [%{amount: 12.2}] = NC.build_nutrient_list(ing, 100.0)
+    end
+
     test "genuinely distinct forms are still summed (vitamin K1 + dihydro-K1)" do
       tree = NC.ingredient_nutrient_tree(egg(), 100.0)
       assert_in_delta node(tree, "Vitamin K")["amount"], 0.4, 1.0e-9

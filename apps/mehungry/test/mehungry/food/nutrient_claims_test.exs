@@ -124,12 +124,18 @@ defmodule Mehungry.Food.NutrientClaimsTest do
     end
   end
 
-  describe "badges/3 — servings fallback" do
-    test "nil / zero servings falls back to the raw total" do
-      tree = vitamins([leaf("Vitamin C", 24.0, "mg")])
+  describe "badges/3 — unknown servings" do
+    # Without a servings count the only figure is the whole pot, which is not a
+    # per-serving claim — so no badge at all, rather than an inflated one.
+    test "nil / zero / negative / non-numeric servings yields no badges" do
+      tree = vitamins([leaf("Vitamin C", 2400.0, "mg")])
 
-      assert [%{nutrient: "Vitamin C", percent_nrv: 30}] = Claims.badges(tree, nil)
-      assert [%{nutrient: "Vitamin C", percent_nrv: 30}] = Claims.badges(tree, 0)
+      assert [] = Claims.badges(tree, nil)
+      assert [] = Claims.badges(tree, 0)
+      assert [] = Claims.badges(tree, -2)
+      assert [] = Claims.badges(tree, "4")
+      assert [] = Claims.badges_for_storage(tree, nil, coverage: 1.0)
+      assert [] = Claims.badges_for_recipe(%{nutrients: tree, servings: nil})
     end
   end
 
