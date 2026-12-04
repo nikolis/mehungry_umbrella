@@ -258,8 +258,13 @@ request-only (no charge), prices become display-only. In-flight authorized holds
 
 - [x] **§1** v2 code shipped behind `:stripe_accounts_api` toggle (default `:v1`). **Launch on v1** — enable "Accounts v1 support" in the Stripe dashboard. v2 is the GA fast-follow (flip toggle + sandbox-verify then).
 - [ ] **§2** Enable Connect + platform profile/branding/support; confirm `debit_negative_balances`
-- [ ] **§2** Platform webhook endpoint + consultation events on `https://www.m3hungry.com/webhooks/stripe`; `STRIPE_WEBHOOK_SECRET`
-- [ ] **§2** Connect webhook endpoint (same URL, `account.updated` + `account.application.deauthorized`); `STRIPE_CONNECT_WEBHOOK_SECRET`
+- [x] **§2** Platform webhook endpoint + consultation events on `https://www.m3hungry.com/webhooks/stripe`; `STRIPE_WEBHOOK_SECRET` — **fixed 2026-12-04**: the live endpoint `we_1TbpZa…` pointed at `https://m3hungry.com/stripe` (apex 301 + wrong path → every delivery failed, so no subscription could ever activate). URL corrected, secret unchanged.
+- [~] **§2** Connect webhook endpoint (same URL, `account.updated` + `account.application.deauthorized`); `STRIPE_CONNECT_WEBHOOK_SECRET` — `we_1UiwEk…` created 2026-12-04 via the Stripe MCP, but it carries `application: ca_VYRx…` (the MCP's app). **Recreate it in the dashboard** ("Events on Connected accounts") to be sure it listens to *our* connected accounts, delete the MCP one, and set its secret on Fly.
+
+### Stripe catalog cleanup (2026-12-04, live)
+- "Mehungry Pro Yearly" default price was `price_1UGxV2…` — €290 / £249 **billed monthly**. Replaced by `price_1UiwEZJLUlPgZOH4jb7qzvfh` (€290 / £249, **yearly**), made the product default, old one archived. **`STRIPE_NUTRITIONIST_YEARLY_PRICE_ID` must point at the new id** (until set, yearly Pro checkout hits an archived price).
+- Archived the legacy €59/mo and €599/yr Pro prices, and the unused "over 15 users" products (€99 monthly, €999 "yearly" that billed monthly).
+- Prod still missing in the dashboard: Connect branding (logo/colour, display name is the owner's personal name not M3Hungry), support email.
 - [x] Second webhook secret, per-account country (EU only), env-var switch, Terms §6 gated on the flag (2026-12-04)
 - [x] **§3a** Refund copy wired into Terms + booking step (2026-11-03) — ⏳ owner reviews final wording
 - [x] **§3b** Stripe sub-processor line in the privacy policy covers Connect onboarding + client card payments (verified 2026-12-04)

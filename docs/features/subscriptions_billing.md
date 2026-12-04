@@ -18,6 +18,14 @@
 
 **Stripe API version.** The period end moved between Stripe API versions: older ones carry `current_period_end` on the subscription, newer ones (2025-03-31 "basil" onwards) carry it on each subscription item. `StripeHandler.subscription_period_end/1` reads both shapes (latest item end wins) and is the only reader — used by `checkout.session.completed` (the fetched subscription) and `customer.subscription.updated` (the webhook payload, whose shape follows the *webhook endpoint's* version, not ours). Before this a recent account default stored a trial as `active` with no end date. Separately, the stable v1 calls can be pinned: set `STRIPE_API_VERSION` (→ `:stripe_api_version`) to the version shown in the Stripe dashboard (Developers → API version) and every v1 request sends it as `Stripe-Version`; unset, no header is sent and the account default applies. The Accounts v2 calls keep their own preview pin (`:stripe_accounts_api_version`).
 
+### Open question: Greek banks rejecting the €0 trial card-save
+
+**Seen 2026-12-04 (live):** saving a Greek Visa debit card for the free Pro month failed — the SetupIntent's 3-D Secure result was `failed` / `rejected`. The bank showed a web login, then refused **without any approval request in its mobile app**, i.e. the issuer declined on its own risk rules before a challenge. Nothing in our code runs at that step; Stripe only relays the issuer's answer. Not yet known whether this is that one card's settings or a pattern for Greek issuers on €0, off-session (saved-card) setups.
+
+**Considered and parked — a small "verification" charge (e.g. €0.10):** probably would not help. Stripe already authorises the card (a €0 or small, immediately released auth) when it saves it for a trial, and a real charge needs the same 3DS step the bank rejected. It would also cost more than it looks: Stripe's EUR minimum is €0.50, the fixed fee isn't returned on refund, and a charge on a "free" trial reads as misleading.
+
+**Decision:** gather evidence first. After real nutritionist sign-ups, count trial SetupIntents whose latest attempt ends in 3DS `rejected` (by card country). If Greek cards fail often, the better fix is a **card-less trial** (`payment_method_collection: if_required` in Checkout + `trial_settings[end_behavior][missing_payment_method]`), accepting a lower trial→paid conversion — not a micro-charge. Meanwhile, users who hit it: approve in the bank app if prompted, enable e-commerce / foreign-merchant / saved-card payments for the card, or use another card.
+
 ## Currencies (EUR + GBP)
 
 Subscription prices live in one table, `Mehungry.Subscriptions.Pricing` (tier × interval × currency, in minor units). Everything that shows or reports a price reads it: `/upgrade`, `/for-nutritionists`, `/eat-well`, the mobile plans endpoint, and the GA4 `begin_checkout` / `purchase` events.
