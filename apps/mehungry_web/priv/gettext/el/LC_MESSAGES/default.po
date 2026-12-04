@@ -11889,3 +11889,113 @@ msgstr "Η online πληρωμή έρχεται σύντομα"
 #, elixir-autogen, elixir-format
 msgid "For now, clients send you a booking request and nothing is charged through M3Hungry — you take payment the way you do today. The prices you list below are shown on your public profile."
 msgstr "Προς το παρόν, οι πελάτες σάς στέλνουν αίτημα κράτησης και δεν γίνεται καμία χρέωση μέσω του M3Hungry — εισπράττετε όπως κάνετε σήμερα. Οι τιμές που καταχωρίζετε παρακάτω εμφανίζονται στο δημόσιο προφίλ σας."
+
+#: lib/mehungry_web/live/for_nutritionists_live.ex
+#, elixir-autogen, elixir-format
+msgid "M3Hungry — Practice Software for Dietitians & Nutritionists"
+msgstr "M3Hungry — Λογισμικό γραφείου για διαιτολόγους και διατροφολόγους"
+
+#: lib/mehungry_web/live/for_nutritionists_live.ex
+#, elixir-autogen, elixir-format
+msgid "Practice software for dietitians and nutritionists: client records, booking, a public profile page of your own, graded PubMed evidence and AI meal-plan drafts you approve."
+msgstr "Λογισμικό γραφείου για διαιτολόγους και διατροφολόγους: φάκελοι πελατών, ραντεβού, δική σας δημόσια σελίδα προφίλ, βαθμολογημένη τεκμηρίωση από το PubMed και προσχέδια διατροφικών πλάνων με AI που εγκρίνετε εσείς."
+
+#: lib/mehungry_web/live/for_nutritionists_live.ex
+#, elixir-autogen, elixir-format
+msgid "Practice software for dietitians and nutritionists"
+msgstr "Λογισμικό γραφείου για διαιτολόγους και διατροφολόγους"
+
+#: lib/mehungry_web/live/for_nutritionists_live.ex
+#, elixir-autogen, elixir-format
+msgid "Describe the goal, a cuisine, a constraint. The AI drafts a week from recipes whose nutrition is calculated from USDA data, within the client's diet, leaving out the foods on their avoid list by name. That is a filter, not an allergen check: you read every meal before you approve. Nothing reaches your client until you approve it, and you can change any meal afterwards."
+msgstr "Περιγράψτε τον στόχο, μια κουζίνα, έναν περιορισμό. Το AI ετοιμάζει μια εβδομάδα από συνταγές με διατροφική αξία υπολογισμένη από δεδομένα USDA, μέσα στη διατροφή του πελάτη, αφήνοντας έξω ονομαστικά τις τροφές που αποφεύγει. Αυτό είναι φίλτρο, όχι έλεγχος αλλεργιογόνων: διαβάζετε κάθε γεύμα πριν εγκρίνετε. Τίποτα δεν φτάνει στον πελάτη σας πριν από την έγκρισή σας, και μπορείτε να αλλάξετε οποιοδήποτε γεύμα αργότερα."
+
+#: lib/mehungry_web/live/for_nutritionists_live.ex
+#, elixir-autogen, elixir-format
+msgid "Your clients' data"
+msgstr "Τα δεδομένα των πελατών σας"
+
+#: lib/mehungry_web/live/for_nutritionists_live.ex
+#, elixir-autogen, elixir-format
+msgid "Health data, handled like health data."
+msgstr "Δεδομένα υγείας, με τη φροντίδα που τους αξίζει."
+
+#: lib/mehungry_web/live/for_nutritionists_live.ex
+#, elixir-autogen, elixir-format
+msgid "The full detail is in the"
+msgstr "Όλες οι λεπτομέρειες βρίσκονται στην"
+
+#: lib/mehungry_web/live/for_nutritionists_live.ex
+#, elixir-autogen, elixir-format
+msgid "privacy policy"
+msgstr "πολιτική απορρήτου"
+
+#: lib/mehungry_web/live/for_nutritionists_live.ex
+#, elixir-autogen, elixir-format
+msgid "and the list of providers in the"
+msgstr "και η λίστα των παρόχων στη"
+
+#: lib/mehungry_web/live/for_nutritionists_live.ex
+#, elixir-autogen, elixir-format
+msgid "legal notice"
+msgstr "νομική σημείωση"
+
+#: lib/mehungry_web/live/for_nutritionists_live.ex
+#, elixir-autogen, elixir-format
+msgid "Who runs M3Hungry"
+msgstr "Ποιος βρίσκεται πίσω από το M3Hungry"
+
+#: lib/mehungry_web/live/for_nutritionists_live.ex
+#, elixir-autogen, elixir-format
+msgid "M3Hungry is built and run by one software engineer, Nikolaos Galerakis, in Greece — not a clinic and not a venture-funded company. When you write in, you reach the person who builds the product."
+msgstr "Το M3Hungry το φτιάχνει και το λειτουργεί ένας μηχανικός λογισμικού, ο Νικόλαος Γαλεράκης, στην Ελλάδα — ούτε κλινική ούτε εταιρεία με επενδυτές. Όταν μας γράφετε, μιλάτε με τον άνθρωπο που φτιάχνει το προϊόν."
+
+#: lib/mehungry_web/live/for_nutritionists_live.ex
+#, elixir-autogen, elixir-format
+msgid "More about the project"
+msgstr "Περισσότερα για το εγχείρημα"
+
+#: lib/mehungry_web/live/for_nutritionists_live.ex
+#, elixir-autogen, elixir-format
+msgid "Your client files are yours"
+msgstr "Οι φάκελοι των πελατών σας είναι δικοί σας"
+
+#: lib/mehungry_web/live/for_nutritionists_live.ex
+#, elixir-autogen, elixir-format
+msgid "We don't market to your clients, sell their data or pass them to another nutritionist. Client records are visible to you and to that client's own account, not to other users."
+msgstr "Δεν απευθυνόμαστε διαφημιστικά στους πελάτες σας, δεν πουλάμε τα δεδομένα τους και δεν τους παραπέμπουμε σε άλλον διατροφολόγο. Τους φακέλους τους βλέπετε εσείς και ο λογαριασμός του ίδιου του πελάτη, όχι άλλοι χρήστες."
+
+#: lib/mehungry_web/live/for_nutritionists_live.ex
+#, elixir-autogen, elixir-format
+msgid "Covered by the GDPR"
+msgstr "Υπό τον GDPR"
+
+#: lib/mehungry_web/live/for_nutritionists_live.ex
+#, elixir-autogen, elixir-format
+msgid "Client records are health data. They are processed under the EU General Data Protection Regulation, on the basis of the client's explicit consent or the care you provide them."
+msgstr "Οι φάκελοι πελατών είναι δεδομένα υγείας. Η επεξεργασία τους γίνεται σύμφωνα με τον Γενικό Κανονισμό Προστασίας Δεδομένων της ΕΕ, με βάση τη ρητή συγκατάθεση του πελάτη ή τη φροντίδα που του παρέχετε."
+
+#: lib/mehungry_web/live/for_nutritionists_live.ex
+#, elixir-autogen, elixir-format
+msgid "What the AI sees"
+msgstr "Τι βλέπει το AI"
+
+#: lib/mehungry_web/live/for_nutritionists_live.ex
+#, elixir-autogen, elixir-format
+msgid "When you ask for a meal-plan draft, the client details needed to write it go to our AI provider, Anthropic: first name, diet, avoided foods, conditions, goal, measurements, your latest note and recent meals. The draft comes back to you, not to the client."
+msgstr "Όταν ζητάτε προσχέδιο διατροφικού πλάνου, τα στοιχεία του πελάτη που χρειάζονται για να γραφτεί αποστέλλονται στον πάροχο AI μας, την Anthropic: μικρό όνομα, διατροφή, τροφές που αποφεύγει, παθήσεις, στόχος, μετρήσεις, η τελευταία σας σημείωση και τα πρόσφατα γεύματα. Το προσχέδιο επιστρέφει σε εσάς, όχι στον πελάτη."
+
+#: lib/mehungry_web/live/for_nutritionists_live.ex
+#, elixir-autogen, elixir-format
+msgid "Named providers, and you can leave"
+msgstr "Επώνυμοι πάροχοι, και φεύγετε όποτε θέλετε"
+
+#: lib/mehungry_web/live/for_nutritionists_live.ex
+#, elixir-autogen, elixir-format
+msgid "Every provider that handles data is listed by name, each under a data-processing agreement. There is no contract term: cancel Pro whenever you like, and an account can be deleted at any time."
+msgstr "Κάθε πάροχος που χειρίζεται δεδομένα αναφέρεται ονομαστικά, καθένας με σύμβαση επεξεργασίας δεδομένων. Δεν υπάρχει δέσμευση διάρκειας: ακυρώνετε το Pro όποτε θέλετε, και ένας λογαριασμός μπορεί να διαγραφεί ανά πάσα στιγμή."
+
+#: lib/mehungry_web/live/nutritionist_live/plan_draft_review.ex
+#, elixir-autogen, elixir-format
+msgid "Check allergens before you approve. The draft leaves out the foods on the client's avoid list by name; it does not check every ingredient of a recipe or other names for the same food."
+msgstr "Ελέγξτε τα αλλεργιογόνα πριν εγκρίνετε. Το προσχέδιο αφήνει έξω ονομαστικά τις τροφές που αποφεύγει ο πελάτης· δεν ελέγχει κάθε συστατικό μιας συνταγής ούτε άλλες ονομασίες της ίδιας τροφής."

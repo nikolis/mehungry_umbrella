@@ -9,7 +9,8 @@ defmodule MehungryWeb.ForNutritionistsLive do
 
   Sections: hero → the practice (a slider of four benefits, pinned on desktop:
   literature, client records, AI drafts, the public page) → statement → pricing
-  (Pro, and Free for clients) → questions → closing. Shared building blocks are
+  (Pro, and Free for clients) → your clients' data (how health data is handled,
+  and who runs the product) → questions → closing. Shared building blocks are
   in `MehungryWeb.LandingComponents`.
 
   **Every claim on this page must be true today.** Numbers and offers are read
@@ -57,10 +58,10 @@ defmodule MehungryWeb.ForNutritionistsLive do
 
     {:ok,
      assign(socket,
-       page_title: gettext("M3Hungry — Grow Your Nutrition Practice"),
+       page_title: gettext("M3Hungry — Practice Software for Dietitians & Nutritionists"),
        page_description:
          gettext(
-           "For nutritionists: a public profile page of your own, client records, graded PubMed evidence and AI meal-plan drafts you approve. Your whole practice in one place."
+           "Practice software for dietitians and nutritionists: client records, booking, a public profile page of your own, graded PubMed evidence and AI meal-plan drafts you approve."
          ),
        featured_professional: featured_professional,
        research_condition_count: research_condition_count,
@@ -132,6 +133,7 @@ defmodule MehungryWeb.ForNutritionistsLive do
         pro_yearly_price={@pro_yearly_price}
         currency={@currency}
       />
+      <.client_data current_language={@current_language} />
       <.faq_section
         current_language={@current_language}
         items={faq_items(@pro_trial_days, @pro_price)}
@@ -165,7 +167,7 @@ defmodule MehungryWeb.ForNutritionistsLive do
       <div class="relative mx-auto w-full max-w-6xl px-4 sm:px-6">
         <p class="lp-eyebrow lp-rise text-basil">
           <span class="lp-rule" aria-hidden="true"></span>
-          {gettext("For nutritionists")}
+          {gettext("Practice software for dietitians and nutritionists")}
         </p>
 
         <h1
@@ -310,7 +312,7 @@ defmodule MehungryWeb.ForNutritionistsLive do
                 </:visual>
                 <p>
                   {gettext(
-                    "Describe the goal, a cuisine, a constraint. The AI drafts a week from recipes whose nutrition is calculated from USDA data, keeping to the client's diet and the foods they avoid. Nothing reaches your client until you approve it, and you can change any meal afterwards."
+                    "Describe the goal, a cuisine, a constraint. The AI drafts a week from recipes whose nutrition is calculated from USDA data, within the client's diet, leaving out the foods on their avoid list by name. That is a filter, not an allergen check: you read every meal before you approve. Nothing reaches your client until you approve it, and you can change any meal afterwards."
                   )}
                 </p>
                 <ul class="mt-5 space-y-2.5 text-sm text-parchment">
@@ -625,6 +627,87 @@ defmodule MehungryWeb.ForNutritionistsLive do
 
   defp pro_note(_trial_days, yearly_price),
     do: gettext("or %{price} a year", price: yearly_price)
+
+  # ── Your clients' data ──────────────────────────────────────────────────────
+  #
+  # What a professional asks before typing a client's health details in. Every
+  # line restates something the privacy policy or the code already says; nothing
+  # here may promise more than they do (no hosting-region or certification
+  # claims). Update it together with `PrivacyPolicyLive` and `/legal`.
+
+  attr :current_language, :string, required: true
+
+  defp client_data(assigns) do
+    ~H"""
+    <section
+      id="client-data"
+      class="scroll-mt-20 border-t border-ink-panel2 bg-ink-panel py-24 sm:py-32"
+      aria-labelledby="client-data-heading"
+    >
+      <div class="mx-auto max-w-4xl px-4 sm:px-6">
+        <div class="max-w-3xl" data-reveal>
+          <p class="lp-eyebrow text-basil">
+            <span class="lp-rule" aria-hidden="true"></span>{gettext("Your clients' data")}
+          </p>
+          <h2
+            id="client-data-heading"
+            class="mt-4 font-display text-4xl font-medium tracking-tight text-parchment sm:text-5xl"
+          >
+            {gettext("Health data, handled like health data.")}
+          </h2>
+        </div>
+
+        <dl class="mt-12 grid gap-x-12 gap-y-8 sm:grid-cols-2" data-reveal>
+          <div :for={{term, detail} <- client_data_points()}>
+            <dt class="font-display text-lg font-medium text-parchment">{term}</dt>
+            <dd class="mt-2 text-sm leading-relaxed text-parchment-dim">{detail}</dd>
+          </div>
+        </dl>
+
+        <p class="mt-10 text-sm text-parchment-dim" data-reveal>
+          {gettext("The full detail is in the")}
+          <a href="/privacy_policy" class="text-paprika-soft underline-offset-4 hover:underline">{gettext("privacy policy")}</a>
+          {gettext("and the list of providers in the")}
+          <a href="/legal" class="text-paprika-soft underline-offset-4 hover:underline">{gettext("legal notice")}</a>.
+        </p>
+
+        <div class="mt-10 rounded-2xl border border-ink-panel2 bg-ink p-6" data-reveal>
+          <p class="font-display text-lg font-medium text-parchment">{gettext("Who runs M3Hungry")}</p>
+          <p class="mt-2 text-sm leading-relaxed text-parchment-dim">
+            {gettext(
+              "M3Hungry is built and run by one software engineer, Nikolaos Galerakis, in Greece — not a clinic and not a venture-funded company. When you write in, you reach the person who builds the product."
+            )}
+            <a
+              href={"/#{@current_language}/about"}
+              class="text-paprika-soft underline-offset-4 hover:underline"
+            >{gettext("More about the project")}</a>
+          </p>
+        </div>
+      </div>
+    </section>
+    """
+  end
+
+  defp client_data_points do
+    [
+      {gettext("Your client files are yours"),
+       gettext(
+         "We don't market to your clients, sell their data or pass them to another nutritionist. Client records are visible to you and to that client's own account, not to other users."
+       )},
+      {gettext("Covered by the GDPR"),
+       gettext(
+         "Client records are health data. They are processed under the EU General Data Protection Regulation, on the basis of the client's explicit consent or the care you provide them."
+       )},
+      {gettext("What the AI sees"),
+       gettext(
+         "When you ask for a meal-plan draft, the client details needed to write it go to our AI provider, Anthropic: first name, diet, avoided foods, conditions, goal, measurements, your latest note and recent meals. The draft comes back to you, not to the client."
+       )},
+      {gettext("Named providers, and you can leave"),
+       gettext(
+         "Every provider that handles data is listed by name, each under a data-processing agreement. There is no contract term: cancel Pro whenever you like, and an account can be deleted at any time."
+       )}
+    ]
+  end
 
   # ── Questions ───────────────────────────────────────────────────────────────
 

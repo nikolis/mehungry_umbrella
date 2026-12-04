@@ -40,6 +40,26 @@ defmodule MehungryWeb.ForNutritionistsLiveTest do
       refute html =~ "Get M3Hungry Plus"
     end
 
+    test "says what it is, how client data is handled and who runs it", %{conn: conn} do
+      {:ok, lv, html} = live(conn, "/en/for-nutritionists")
+
+      assert page_title(lv) =~ "Practice Software for Dietitians"
+      assert html =~ "Practice software for dietitians and nutritionists"
+      assert has_element?(lv, "#client-data", "Your client files are yours")
+      assert has_element?(lv, "#client-data", "Anthropic")
+      assert has_element?(lv, ~s(#client-data a[href="/privacy_policy"]))
+      assert has_element?(lv, "#client-data", "Who runs M3Hungry")
+      # No personal mailbox on the ad destination's own sections.
+      refute has_element?(lv, "#client-data", "gmail.com")
+    end
+
+    test "the AI draft is described as a filter, not an allergen check", %{conn: conn} do
+      {:ok, _lv, html} = live(conn, "/en/for-nutritionists")
+
+      assert html =~ "not an allergen check"
+      refute html =~ "and the foods they avoid"
+    end
+
     test "plan allowances are read from Subscriptions", %{conn: conn} do
       {:ok, _lv, html} = live(conn, "/en/for-nutritionists")
       drafts = Mehungry.Subscriptions.monthly_limit("pro", "nutritionist_meal_plan")

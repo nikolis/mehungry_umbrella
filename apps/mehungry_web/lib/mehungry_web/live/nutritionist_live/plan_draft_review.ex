@@ -228,6 +228,12 @@ defmodule MehungryWeb.NutritionistLive.PlanDraftReview do
         </li>
       </ol>
 
+      <p class="mt-4 text-xs text-parchment-dim">
+        {gettext(
+          "Check allergens before you approve. The draft leaves out the foods on the client's avoid list by name; it does not check every ingredient of a recipe or other names for the same food."
+        )}
+      </p>
+
       <div class="mt-4 flex flex-wrap items-center gap-2">
         <.action
           variant={@approve_variant}
