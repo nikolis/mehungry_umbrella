@@ -22,18 +22,21 @@ Hooks.VisitEngagement = {
 
 // Timezone <select> on the nutritionist profile editor: while nothing is chosen
 // yet, pre-select the browser's IANA zone and tell LiveView, so a new profile is
-// saved with the right zone instead of silently falling back to UTC. A saved
-// value is never replaced.
+// saved with the right zone instead of silently falling back to UTC. When the
+// browser's zone can't be read, `data-fallback-zone` (Europe/Athens for Greek)
+// is used. A saved value is never replaced.
 Hooks.TimezoneDefault = {
   mounted() {
     if (this.el.value) return
+    const known = (z) => z && Array.from(this.el.options).some((o) => o.value === z)
     let zone
     try {
       zone = Intl.DateTimeFormat().resolvedOptions().timeZone
     } catch (_e) {
-      return
+      zone = null
     }
-    if (!zone || !Array.from(this.el.options).some((o) => o.value === zone)) return
+    if (!known(zone)) zone = this.el.dataset.fallbackZone
+    if (!known(zone)) return
     this.el.value = zone
     this.el.dispatchEvent(new Event("change", { bubbles: true }))
   }

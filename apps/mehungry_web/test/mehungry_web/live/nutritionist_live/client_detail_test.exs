@@ -456,6 +456,44 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailTest do
     assert html =~ ~s(value="2026-04-20")
   end
 
+  test "appointment times and the prefilled visit date use the nutritionist's timezone", %{
+    conn: conn,
+    nutritionist: nutritionist,
+    client_user: client_user
+  } do
+    {:ok, _} =
+      Professionals.create_professional_profile(%{
+        user_id: nutritionist.id,
+        specialization: "Clinical",
+        timezone: "Europe/Athens"
+      })
+
+    # 23:30 UTC on Jan 15 is 01:30 on Jan 16 in Athens.
+    appt =
+      Repo.insert!(%Appointment{
+        professional_id: nutritionist.id,
+        client_id: client_user.id,
+        scheduled_at: ~N[2026-01-15 23:30:00],
+        title: "Late consult",
+        status: "accepted"
+      })
+
+    {:ok, view, html} = live(conn, "/nutritionist/clients/#{client_user.id}")
+    assert html =~ "Jan 16, 2026 · 01:30"
+
+    view |> element("button", "New visit") |> render_click()
+
+    html =
+      view
+      |> form("#new-visit-modal form")
+      |> render_change(%{
+        "_target" => ["consultation_note", "appointment_id"],
+        "consultation_note" => %{"appointment_id" => "#{appt.id}"}
+      })
+
+    assert html =~ ~s(value="2026-01-16")
+  end
+
   test "picking an appointment with a meeting link also prefills the online modality", %{
     conn: conn,
     nutritionist: nutritionist,

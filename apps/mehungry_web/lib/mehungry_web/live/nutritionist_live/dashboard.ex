@@ -57,6 +57,13 @@ defmodule MehungryWeb.NutritionistLive.Dashboard do
         href: "/nutritionist/profile",
         cta: gettext("Publish")
       },
+      # Every appointment time is shown in this zone; without one they are UTC.
+      %{
+        label: gettext("Set your timezone"),
+        done: not is_nil(profile && profile.timezone),
+        href: "/nutritionist/profile",
+        cta: gettext("Set timezone")
+      },
       %{
         label: gettext("Add or invite your first client"),
         done: client_count > 0 or pending_invitations_sent > 0,
@@ -217,8 +224,9 @@ defmodule MehungryWeb.NutritionistLive.Dashboard do
                 <div>
                   <p class="text-parchment text-sm font-medium">{appt.title}</p>
                   <p class="text-parchment-dim text-xs">
-                    {(appt.client && appt.client.name) || appt.external_client_name} · {Calendar.strftime(
+                    {(appt.client && appt.client.name) || appt.external_client_name} · {MehungryWeb.LocalTime.strftime(
                       appt.scheduled_at,
+                      @tz,
                       "%b %d, %Y %H:%M"
                     )}
                   </p>

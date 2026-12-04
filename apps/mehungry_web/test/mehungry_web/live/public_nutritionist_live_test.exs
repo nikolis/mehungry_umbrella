@@ -272,6 +272,35 @@ defmodule MehungryWeb.PublicNutritionistLiveTest do
 
     # The booking wizard is a LiveComponent, so events must be driven through the
     # DOM (so `phx-target` routes them to the component, not the root LiveView).
+    test "slots are grouped and shown on the nutritionist's local clock", %{conn: conn} do
+      {user, profile} = public_profile(%{timezone: "Europe/Athens", display_name: "Eleni"})
+      with_availability(user)
+      conn = log_in_user(conn, Mehungry.AccountsFixtures.user_fixture())
+
+      {:ok, view, _html} = live(conn, ~p"/nutritionists/#{profile.slug}")
+
+      # Slots are stored/submitted as UTC; 09:00 Athens is 07:00 or 06:00 UTC.
+      today = Date.utc_today()
+      [slot | _] = Professionals.available_slots(profile.user_id, today, Date.add(today, 30))
+      local = Mehungry.Time.to_local_dt(slot, "Europe/Athens")
+      assert local.hour in [9, 10]
+      refute slot.hour == local.hour
+
+      html =
+        view
+        |> element(
+          ~s|button[phx-click="select_booking_date"][phx-value-date="#{Date.to_iso8601(DateTime.to_date(local))}"]|
+        )
+        |> render_click()
+
+      assert html =~ Calendar.strftime(local, "%H:%M")
+      assert html =~ local.zone_abbr
+      refute html =~ ~r/>\s*#{Calendar.strftime(slot, "%H:%M")}\s*</
+
+      html = select_slot(view, slot)
+      assert html =~ Calendar.strftime(local, "%H:%M") <> " " <> local.zone_abbr
+    end
+
     defp select_date(view, slot) do
       date = slot |> NaiveDateTime.to_date() |> Date.to_iso8601()
 

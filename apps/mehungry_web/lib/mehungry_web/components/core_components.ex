@@ -2059,6 +2059,10 @@ defmodule MehungryWeb.CoreComponents do
   attr :placeholder, :string, default: nil
   attr :height_class, :string, default: "max-h-96"
 
+  attr :tz, :string,
+    default: nil,
+    doc: "IANA zone the timestamps are shown in (the nutritionist's); nil → UTC"
+
   attr :target, :any,
     default: nil,
     doc: "phx-target for `send_message` (e.g. a `@myself`); nil routes to the host LiveView"
@@ -2084,7 +2088,7 @@ defmodule MehungryWeb.CoreComponents do
                   "text-[10px] mt-1",
                   if(mine, do: "text-ink/70", else: "text-parchment-dim")
                 ]}>
-                  {Calendar.strftime(message.inserted_at, "%b %d, %H:%M")}
+                  {MehungryWeb.LocalTime.strftime(message.inserted_at, @tz, "%b %d, %H:%M")}
                 </p>
               </div>
             </div>

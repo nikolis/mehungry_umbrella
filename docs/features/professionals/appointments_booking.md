@@ -189,12 +189,24 @@ drops the tokens + cached busy rows.
 
 ## Notes / future
 
-- Times are handled in UTC end-to-end; per-nutritionist timezone display uses the profile
-  `timezone`, which the nutritionist sets in the profile editor (`/nutritionist/profile`,
-  Weekly availability — see `professional_profiles.md`); unset means UTC. The client "My nutritionist" hub (`MyNutritionistLive.Index`) renders each
-  appointment in its **professional's** timezone with the zone abbreviation (e.g. `14:00 EET`)
-  via `Mehungry.Time`, so a client in another zone isn't misled. (Not yet applied to the
-  public booking calendar — future polish.)
+- **Times are stored in UTC and shown on the nutritionist's local clock.** The zone is the
+  profile `timezone`, set in the profile editor (`/nutritionist/profile`, Weekly availability —
+  see `professional_profiles.md`); unset means UTC. A new profile is pre-filled with the
+  browser's zone (`TimezoneDefault` hook), falling back to `Europe/Athens` for Greek when the
+  browser's zone can't be read, and "Set your timezone" is a dashboard setup step until one is
+  saved. Where it applies:
+  - **Public booking widget** (`AppointmentBookingComponent`): slots are grouped into days and
+    labelled in the nutritionist's zone, with a "Times are ‹name›'s local time (Europe/Athens,
+    EET)" note and the zone abbreviation on the confirm line. The submitted value stays the UTC
+    ISO string.
+  - **Client "My nutritionist" hub**: each appointment in its professional's zone with the
+    abbreviation (e.g. `14:00 EET`); the message thread uses the same zone.
+  - **Nutritionist workspace**: `NutritionistAuthLive` assigns `@tz` once per mount; the
+    dashboard upcoming list, the client-file session ribbon ("Today / Tomorrow" against the
+    local date), appointment history, the visit form's appointment picker and visit-date
+    prefill, and message timestamps all go through `MehungryWeb.LocalTime`
+    (`local_dt/2`, `strftime/3`, `today/1`). The appointment calendar already converted.
+  - Emails and `.ics` invites were already localised (`UserNotifier.format_dt/3`).
 - Paid bookings are built (see `docs/implementation/professionals/payments/…`); auto-generated
   Meet links now ship via the Google Calendar sync above (see
   `docs/implementation/professionals/integrations/google_meet.md`).

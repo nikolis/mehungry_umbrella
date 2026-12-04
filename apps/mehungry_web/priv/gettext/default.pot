@@ -10988,3 +10988,18 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "Did your bank reject the card? Some banks block online or recurring payments by default. Try Apple Pay or Google Pay, allow online payments for the card in your bank's app, or use another card such as Revolut."
 msgstr ""
+
+#: lib/mehungry_web/live/components/appointment_booking_component.ex:0
+#, elixir-autogen, elixir-format
+msgid "Times are %{name}'s local time (%{zone})."
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/dashboard.ex:0
+#, elixir-autogen, elixir-format
+msgid "Set your timezone"
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/dashboard.ex:0
+#, elixir-autogen, elixir-format
+msgid "Set timezone"
+msgstr ""

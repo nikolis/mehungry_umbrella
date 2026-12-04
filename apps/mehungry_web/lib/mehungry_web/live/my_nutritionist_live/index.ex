@@ -400,6 +400,7 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
           id="my-nutritionist-messages"
           assignment={@assignment}
           current_user={@current_user}
+          tz={Mehungry.Time.tz(@connected_profile)}
         />
       </section>
 
@@ -496,7 +497,10 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
     Calendar.strftime(dt, "%A %b %-d, %Y · %H:%M") <> " " <> dt.zone_abbr
   end
 
-  defp professional_tz(%{professional: %{user_profile: profile}}), do: Mehungry.Time.tz(profile)
+  # The timezone lives on the ProfessionalProfile (not the consumer UserProfile).
+  defp professional_tz(%{professional: %{professional_profile: %{} = profile}}),
+    do: Mehungry.Time.tz(profile)
+
   defp professional_tz(_), do: Mehungry.Time.tz(nil)
 
   defp payment_line(%{status: "paid", amount_cents: amount}),

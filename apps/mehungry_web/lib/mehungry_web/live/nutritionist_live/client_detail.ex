@@ -356,7 +356,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
     changeset =
       Professionals.change_consultation_note(%ConsultationNote{
         visit_number: next_visit_number(socket.assigns.visits),
-        visit_date: Date.utc_today(),
+        visit_date: MehungryWeb.LocalTime.today(socket.assigns.tz),
         modality: "in_person"
       })
 
@@ -415,7 +415,11 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
       (socket.assigns.editing_visit || %ConsultationNote{})
       |> Professionals.change_consultation_note(params)
       |> Map.put(:action, :validate)
-      |> prefill_from_appointment(payload["_target"], socket.assigns.appointments)
+      |> prefill_from_appointment(
+        payload["_target"],
+        socket.assigns.appointments,
+        socket.assigns.tz
+      )
 
     {:noreply, assign_visit_form(socket, changeset)}
   end
@@ -768,18 +772,23 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
   # only on the appointment-field change, so an edited value is never clobbered.
   # Appointments are already scoped to this professional+client, so only a
   # legitimately-owned appointment can be linked.
-  defp prefill_from_appointment(changeset, ["consultation_note", "appointment_id"], appointments) do
+  defp prefill_from_appointment(
+         changeset,
+         ["consultation_note", "appointment_id"],
+         appointments,
+         tz
+       ) do
     with id when not is_nil(id) <- Ecto.Changeset.get_field(changeset, :appointment_id),
          %{scheduled_at: %NaiveDateTime{} = at} = appt <- Enum.find(appointments, &(&1.id == id)) do
       changeset
-      |> Ecto.Changeset.put_change(:visit_date, NaiveDateTime.to_date(at))
+      |> Ecto.Changeset.put_change(:visit_date, MehungryWeb.LocalTime.local_date(at, tz))
       |> prefill_modality(appt)
     else
       _ -> changeset
     end
   end
 
-  defp prefill_from_appointment(changeset, _target, _appointments), do: changeset
+  defp prefill_from_appointment(changeset, _target, _appointments, _tz), do: changeset
 
   # An appointment carrying a meeting link is an online consult.
   defp prefill_modality(changeset, %{meeting_url: url}) when is_binary(url) and url != "",
@@ -1191,7 +1200,12 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
 
       <!-- ── Overview: today's work ────────────────────────────────────────── -->
       <div :if={@tab == "overview"}>
-        <.session_ribbon next_session={@next_session} summary={@summary} client_id={@client_id} />
+        <.session_ribbon
+          next_session={@next_session}
+          summary={@summary}
+          client_id={@client_id}
+          tz={@tz}
+        />
 
         <.client_summary
           summary={@summary}
@@ -1219,6 +1233,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
         <.appointment_history
           appointments={@appointments}
           noted_appointment_ids={@noted_appointment_ids}
+          tz={@tz}
         />
       </div>
 
@@ -1251,6 +1266,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
           message_body={@message_body}
           client_name={@client.name || @client.email}
           unread_count={@unread_count}
+          tz={@tz}
         />
       </div>
 
@@ -1288,6 +1304,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
         :if={@show_visit_form}
         visit_form={@visit_form}
         appointments={@appointments}
+        tz={@tz}
         editing={@editing_visit != nil}
         reference_visit={@reference_visit}
       />

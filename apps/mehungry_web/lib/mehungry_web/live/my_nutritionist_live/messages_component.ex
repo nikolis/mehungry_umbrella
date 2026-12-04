@@ -99,6 +99,7 @@ defmodule MehungryWeb.MyNutritionistLive.MessagesComponent do
         current_user_id={@current_user.id}
         body={@message_body}
         target={@myself}
+        tz={@tz}
         placeholder={gettext("Message your nutritionist…")}
       />
     </div>

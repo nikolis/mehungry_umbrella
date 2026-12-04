@@ -149,6 +149,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
 
   attr(:next_session, :any, default: nil)
   attr(:summary, :map, required: true)
+  attr(:tz, :string, default: nil)
   attr(:client_id, :any, required: true)
 
   # Opens the Overview when there's an appointment within the window: the whole
@@ -162,7 +163,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
     >
       <div class="min-w-0">
         <p class="text-[11px] uppercase tracking-wide font-semibold text-paprika-soft inline-flex items-center gap-1.5">
-          <.icon name="hero-clock" class="w-3.5 h-3.5" /> {session_when(@next_session.scheduled_at)}
+          <.icon name="hero-clock" class="w-3.5 h-3.5" /> {session_when(@next_session.scheduled_at, @tz)}
         </p>
         <p class="text-parchment font-medium truncate">
           {@next_session.title}
@@ -189,19 +190,22 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
     """
   end
 
-  # "Today 14:00" / "Tomorrow 09:30" / "Thu, Mar 12 · 10:00" from a naive UTC stamp.
-  defp session_when(%NaiveDateTime{} = at) do
-    date = NaiveDateTime.to_date(at)
-    time = Calendar.strftime(at, "%H:%M")
+  # "Today 14:00" / "Tomorrow 09:30" / "Thu, Mar 12 · 10:00" from a naive UTC
+  # stamp, on the nutritionist's local wall clock (`tz`).
+  defp session_when(%NaiveDateTime{} = at, tz) do
+    local = MehungryWeb.LocalTime.local_dt(at, tz)
+    date = DateTime.to_date(local)
+    today = MehungryWeb.LocalTime.today(tz)
+    time = Calendar.strftime(local, "%H:%M")
 
     cond do
-      date == Date.utc_today() -> gettext("Today %{time}", time: time)
-      date == Date.add(Date.utc_today(), 1) -> gettext("Tomorrow %{time}", time: time)
-      true -> "#{Calendar.strftime(at, "%a, %b %d")} · #{time}"
+      date == today -> gettext("Today %{time}", time: time)
+      date == Date.add(today, 1) -> gettext("Tomorrow %{time}", time: time)
+      true -> "#{Calendar.strftime(local, "%a, %b %d")} · #{time}"
     end
   end
 
-  defp session_when(_), do: nil
+  defp session_when(_, _tz), do: nil
 
   # Appointments carry no modality column — one with a meeting link is online.
   defp appointment_modality(%{meeting_url: url}) when is_binary(url) and url != "",
@@ -1303,6 +1307,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
 
   attr(:visit_form, :any, required: true)
   attr(:appointments, :list, default: [])
+  attr(:tz, :string, default: nil)
   attr(:editing, :boolean, default: false)
   attr(:reference_visit, :any, default: nil)
 
@@ -1375,7 +1380,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
               field={@visit_form[:appointment_id]}
               type="select"
               prompt={gettext("— none —")}
-              options={appointment_options(@appointments)}
+              options={appointment_options(@appointments, @tz)}
             />
           </.labeled>
           <.labeled label={gettext("Notes")}>
@@ -1557,6 +1562,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
   attr(:message_body, :string, default: "")
   attr(:client_name, :string, default: nil)
   attr(:unread_count, :integer, default: 0)
+  attr(:tz, :string, default: nil)
 
   # Opening this tab is the read receipt (handled server-side in
   # `handle_params`), so the thread is never marked read just by loading the
@@ -1581,6 +1587,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
         current_user_id={@current_user_id}
         body={@message_body}
         height_class="max-h-[32rem]"
+        tz={@tz}
         placeholder={gettext("Message your client…")}
       />
     </.panel_card>
@@ -1787,6 +1794,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
 
   attr(:appointments, :list, required: true)
   attr(:noted_appointment_ids, :any, required: true)
+  attr(:tz, :string, default: nil)
 
   def appointment_history(assigns) do
     ~H"""
@@ -1802,7 +1810,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
             <div class="flex items-start justify-between">
               <p class="text-parchment text-sm font-medium">{appt.title}</p>
               <span class="text-parchment-dim text-xs shrink-0 ml-2">
-                {Calendar.strftime(appt.scheduled_at, "%b %d, %Y")}
+                {MehungryWeb.LocalTime.strftime(appt.scheduled_at, @tz, "%b %d, %Y · %H:%M")}
               </span>
             </div>
             <p :if={appt.notes} class="text-parchment-dim text-xs mt-1">{appt.notes}</p>
@@ -1936,9 +1944,10 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
 
   defp recall_value(_, _), do: nil
 
-  defp appointment_options(appointments) do
+  defp appointment_options(appointments, tz) do
     for a <- appointments do
-      {"#{Calendar.strftime(a.scheduled_at, "%b %d, %Y")} — #{a.title}", a.id}
+      {"#{MehungryWeb.LocalTime.strftime(a.scheduled_at, tz, "%b %d, %Y · %H:%M")} — #{a.title}",
+       a.id}
     end
   end
 

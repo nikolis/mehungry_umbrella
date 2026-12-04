@@ -891,7 +891,7 @@ defmodule Mehungry.Professionals do
       from a in Appointment,
         where: a.client_id == ^client_id,
         order_by: [desc: a.scheduled_at],
-        preload: [:payment, :service, professional: :user_profile]
+        preload: [:payment, :service, professional: [:user_profile, :professional_profile]]
     )
   end
 

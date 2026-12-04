@@ -22,6 +22,12 @@ defmodule MehungryWeb.NutritionistAuthLive do
             assign_new(socket, :current_language, fn ->
               Accounts.get_user_language(user.id)
             end)
+            # The nutritionist's timezone, assigned once for the whole workspace:
+            # every stored UTC time is shown on this wall clock
+            # (`MehungryWeb.LocalTime`).
+            |> assign_new(:tz, fn ->
+              Mehungry.Time.tz(Mehungry.Professionals.get_professional_profile(user.id))
+            end)
 
           {:cont, socket}
         else

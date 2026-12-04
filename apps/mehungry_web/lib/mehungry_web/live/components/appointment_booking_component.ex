@@ -174,18 +174,38 @@ defmodule MehungryWeb.AppointmentBookingComponent do
     (intro || first).id
   end
 
+  # Slots come back as UTC naive datetimes (the stored form, and what is
+  # submitted). Days are grouped and times shown on the nutritionist's local
+  # wall clock (`profile.timezone`), tagged with the zone abbreviation.
   defp load_slots(socket) do
     profile = socket.assigns.profile
-    today = Date.utc_today()
+    tz = Mehungry.Time.tz(profile)
+    today = Mehungry.Time.local_today(tz)
 
     slots_by_date =
       profile.user_id
       |> Professionals.available_slots(today, Date.add(today, @booking_window_days))
-      |> Enum.group_by(&NaiveDateTime.to_date/1)
+      |> Enum.group_by(&(&1 |> Mehungry.Time.to_local(tz) |> NaiveDateTime.to_date()))
       |> Enum.sort_by(fn {date, _} -> date end, Date)
 
-    assign(socket, :slots_by_date, slots_by_date)
+    socket
+    |> assign(:tz, tz)
+    |> assign(:slots_by_date, slots_by_date)
   end
+
+  # "09:00", or "Monday Dec 7, 09:00 EET" — a UTC slot on the nutritionist's clock.
+  defp local_time(slot, tz) do
+    slot |> Mehungry.Time.to_local_dt(tz) |> Calendar.strftime("%H:%M")
+  end
+
+  defp local_when(slot, tz, format) do
+    dt = Mehungry.Time.to_local_dt(slot, tz)
+    Calendar.strftime(dt, format) <> " " <> dt.zone_abbr
+  end
+
+  # "Europe/Athens, EET" — the abbreviation of the chosen day (DST-aware).
+  defp zone_label([slot | _], tz), do: "#{tz}, #{Mehungry.Time.to_local_dt(slot, tz).zone_abbr}"
+  defp zone_label([], tz), do: tz
 
   defp slots_for(_slots_by_date, nil), do: []
 
@@ -269,7 +289,7 @@ defmodule MehungryWeb.AppointmentBookingComponent do
                 <p class="text-sm text-parchment-dim">
                   {gettext(
                     "You asked to meet on %{when}. %{name} will confirm by email — nothing is charged or final until they accept.",
-                    when: Calendar.strftime(@booked_slot, "%A %b %-d at %H:%M"),
+                    when: local_when(@booked_slot, @tz, "%A %b %-d at %H:%M"),
                     name: display_name(@profile)
                   )}
                 </p>
@@ -392,6 +412,12 @@ defmodule MehungryWeb.AppointmentBookingComponent do
                 <p class="text-[11px] font-semibold text-parchment-dim uppercase tracking-wide mb-2">
                   {gettext("%{n} · Choose a time", n: if(@services != [], do: "3", else: "2"))}
                 </p>
+                <p class="text-xs text-parchment-dim mb-2">
+                  {gettext("Times are %{name}'s local time (%{zone}).",
+                    name: display_name(@profile),
+                    zone: zone_label(@day_slots, @tz)
+                  )}
+                </p>
                 <div class="flex flex-wrap gap-2 mb-5 max-h-40 overflow-y-auto m3-scrollbar">
                   <button
                     :for={slot <- @day_slots}
@@ -407,7 +433,7 @@ defmodule MehungryWeb.AppointmentBookingComponent do
                       )
                     ]}
                   >
-                    {Calendar.strftime(slot, "%H:%M")}
+                    {local_time(slot, @tz)}
                   </button>
                 </div>
               </div>
@@ -445,7 +471,7 @@ defmodule MehungryWeb.AppointmentBookingComponent do
                 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                   <p class="text-sm text-parchment flex items-center gap-1.5">
                     <.icon name="hero-calendar-days" class="w-4 h-4 text-paprika flex-none" />
-                    {Calendar.strftime(@booking_slot, "%A %b %-d, %H:%M")}
+                    {local_when(@booking_slot, @tz, "%A %b %-d, %H:%M")}
                   </p>
                   <button
                     type="submit"

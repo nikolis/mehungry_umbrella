@@ -115,6 +115,32 @@ defmodule MehungryWeb.MyNutritionistLive.IndexTest do
     assert appt.scheduled_at == slot
   end
 
+  test "connected: appointments are shown on the nutritionist's clock, with the zone",
+       %{conn: conn, user: client} do
+    professional = Mehungry.AccountsFixtures.user_fixture()
+
+    {:ok, _} =
+      Professionals.create_professional_profile(%{
+        user_id: professional.id,
+        specialization: "Clinical",
+        timezone: "Europe/Athens"
+      })
+
+    assign_nutritionist(client, professional)
+
+    # 07:00 UTC on a winter day is 09:00 in Athens (EET, UTC+2).
+    Repo.insert!(%Professionals.Appointment{
+      professional_id: professional.id,
+      client_id: client.id,
+      scheduled_at: ~N[2099-01-15 07:00:00],
+      title: "First consult",
+      status: "accepted"
+    })
+
+    {:ok, _view, html} = live(conn, "/en/my-nutritionist")
+    assert html =~ "09:00 EET"
+  end
+
   test "connected without a published profile: still shows the nutritionist, never the directory",
        %{conn: conn, user: client} do
     professional = Mehungry.AccountsFixtures.user_fixture()

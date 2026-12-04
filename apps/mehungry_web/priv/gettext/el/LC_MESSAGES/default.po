@@ -12122,3 +12122,18 @@ msgstr "Η πληρωμή ακυρώθηκε — δεν έγινε καμία χ
 #, elixir-autogen, elixir-format
 msgid "Did your bank reject the card? Some banks block online or recurring payments by default. Try Apple Pay or Google Pay, allow online payments for the card in your bank's app, or use another card such as Revolut."
 msgstr "Απέρριψε η τράπεζά σας την κάρτα; Ορισμένες τράπεζες μπλοκάρουν από προεπιλογή τις ηλεκτρονικές ή επαναλαμβανόμενες πληρωμές. Δοκιμάστε Apple Pay ή Google Pay, ενεργοποιήστε τις ηλεκτρονικές πληρωμές για την κάρτα στην εφαρμογή της τράπεζάς σας ή χρησιμοποιήστε άλλη κάρτα, π.χ. Revolut."
+
+#: lib/mehungry_web/live/components/appointment_booking_component.ex:0
+#, elixir-autogen, elixir-format
+msgid "Times are %{name}'s local time (%{zone})."
+msgstr "Οι ώρες είναι στην τοπική ώρα του/της %{name} (%{zone})."
+
+#: lib/mehungry_web/live/nutritionist_live/dashboard.ex:0
+#, elixir-autogen, elixir-format
+msgid "Set your timezone"
+msgstr "Ορίστε τη ζώνη ώρας σας"
+
+#: lib/mehungry_web/live/nutritionist_live/dashboard.ex:0
+#, elixir-autogen, elixir-format
+msgid "Set timezone"
+msgstr "Ορισμός ζώνης ώρας"

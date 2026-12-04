@@ -51,4 +51,41 @@ defmodule MehungryWeb.NutritionistLive.DashboardTest do
     # A completed step is struck through rather than offering its CTA link.
     assert html =~ "line-through"
   end
+
+  test "the timezone is a setup step until one is saved", %{conn: conn, nutritionist: n} do
+    {:ok, profile} =
+      Professionals.create_professional_profile(%{user_id: n.id, specialization: "Clinical"})
+
+    {:ok, _view, html} = live(conn, "/nutritionist")
+    assert html =~ "Set timezone"
+
+    {:ok, _} = Professionals.update_professional_profile(profile, %{timezone: "Europe/Athens"})
+    {:ok, _view, html} = live(conn, "/nutritionist")
+    refute html =~ "Set timezone"
+  end
+
+  test "upcoming appointments show the nutritionist's local time", %{
+    conn: conn,
+    nutritionist: n
+  } do
+    {:ok, _} =
+      Professionals.create_professional_profile(%{
+        user_id: n.id,
+        specialization: "Clinical",
+        timezone: "Europe/Athens"
+      })
+
+    # 07:00 UTC on a winter day is 09:00 in Athens (EET, UTC+2).
+    Mehungry.Repo.insert!(%Professionals.Appointment{
+      professional_id: n.id,
+      external_client_name: "Walk-in",
+      scheduled_at: ~N[2099-01-15 07:00:00],
+      title: "First consult",
+      status: "accepted"
+    })
+
+    {:ok, _view, html} = live(conn, "/nutritionist")
+    assert html =~ "Jan 15, 2099 09:00"
+    refute html =~ "Jan 15, 2099 07:00"
+  end
 end

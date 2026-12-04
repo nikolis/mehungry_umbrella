@@ -61,6 +61,11 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
     {:ok, socket}
   end
 
+  # Used by the TimezoneDefault hook only when the browser's zone can't be read.
+  defp fallback_zone do
+    if Gettext.get_locale(MehungryWeb.Gettext) == "el", do: "Europe/Athens", else: nil
+  end
+
   @impl true
   def handle_event("validate", %{"professional_profile" => params}, socket) do
     changeset =
@@ -457,6 +462,7 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
                 options={@timezones}
                 prompt={gettext("Select your timezone")}
                 phx-hook="TimezoneDefault"
+                data-fallback-zone={fallback_zone()}
               />
               <p class="text-parchment-dim text-xs mt-1">
                 {gettext("Your weekly hours and every appointment time are in this timezone.")}
