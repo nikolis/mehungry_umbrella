@@ -107,6 +107,7 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
 
     socket
     |> assign(:assignment, assignment)
+    |> assign(:clinical_consent?, MehungryWeb.ClinicalConsent.granted?(user.id))
     |> assign(:connected_profile, connected_profile)
     |> assign(:invitations, Professionals.list_pending_invitations_for_client(user.id))
   end
@@ -149,6 +150,28 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
       {:error, _} ->
         {:noreply, put_flash(socket, :error, gettext("Could not decline invitation."))}
     end
+  end
+
+  # Clinical-data consent (health data shared with the nutritionist): given or
+  # withdrawn here, with equal ease.
+  @impl true
+  def handle_event("grant_clinical_consent", _params, socket) do
+    {:ok, _consent} = MehungryWeb.ClinicalConsent.grant(socket.assigns.current_user.id)
+
+    {:noreply,
+     socket
+     |> assign(:clinical_consent?, true)
+     |> put_flash(:info, gettext("Thank you — your consent is recorded."))}
+  end
+
+  @impl true
+  def handle_event("withdraw_clinical_consent", _params, socket) do
+    MehungryWeb.ClinicalConsent.withdraw(socket.assigns.current_user.id)
+
+    {:noreply,
+     socket
+     |> assign(:clinical_consent?, false)
+     |> put_flash(:info, gettext("Your consent is withdrawn."))}
   end
 
   @impl true
@@ -389,6 +412,12 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
         >
           {gettext("Get the Android app")} →
         </a>
+      </section>
+
+      <%!-- Health-data consent: asked once connected, withdrawable from the same place. --%>
+      <section :if={@assignment} id="health-data-consent" class="mb-10">
+        <MehungryWeb.ClinicalConsent.consent_card :if={not @clinical_consent?} />
+        <MehungryWeb.ClinicalConsent.consent_status :if={@clinical_consent?} />
       </section>
 
       <%!-- Messages — the client↔nutritionist thread, embedded here (no standalone

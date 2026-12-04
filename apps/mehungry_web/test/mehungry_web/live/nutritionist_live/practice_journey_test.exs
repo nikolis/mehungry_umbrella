@@ -207,6 +207,10 @@ defmodule MehungryWeb.NutritionistLive.PracticeJourneyTest do
 
     # ── 6. The client fills the nutritionist's questionnaire ───────────────────
     {:ok, view, html} = live(client_conn, "/en/nutritionist-onboarding/#{nutritionist.id}")
+    # Health data: the client is asked for consent before any question.
+    assert html =~ "Your consent for health data"
+    refute html =~ "Reason for visit"
+    html = render_click(view, "grant_clinical_consent")
     assert html =~ "Reason for visit"
     [question] = Onboarding.list_active_questions("client", nutritionist.id)
 
@@ -371,6 +375,18 @@ defmodule MehungryWeb.NutritionistLive.PracticeJourneyTest do
     assert html =~ "Weight"
     assert html =~ "<svg"
     assert html =~ "Your nutritionist now tracks your progress"
+
+    # Consent can be withdrawn as easily as it was given — the recorded
+    # measurements then disappear from the client's screen until they agree again.
+    {:ok, view, html} = live(client_conn, "/en/my-nutritionist")
+    assert html =~ "You agreed to share health data"
+    render_click(view, "withdraw_clinical_consent")
+
+    {:ok, view, html} = live(client_conn, "/en/profile?tab=progress")
+    assert html =~ "Your consent for health data"
+    refute html =~ ~s(phx-click="toggle_series")
+    html = render_click(view, "grant_clinical_consent")
+    assert html =~ ~s(phx-click="toggle_series")
 
     # ── 11. Follow-up: booked from the hub, accepted, then cancelled ───────────
     {:ok, view, html} = live(client_conn, "/en/my-nutritionist")

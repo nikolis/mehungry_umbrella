@@ -356,10 +356,19 @@ defmodule MehungryWeb.ProfileLiveTest do
     {:ok, inv} = Mehungry.Professionals.invite_client(nutritionist.id, user.email)
     {:ok, _} = Mehungry.Professionals.accept_invitation(inv.id, user.id)
 
-    {:ok, _index_live, html} =
+    {:ok, index_live, html} =
       live(conn, Routes.profile_index_path(conn, :index) <> "?tab=progress")
 
     assert html =~ "My progress"
+    # Nutritionist-recorded measurements are health data: hidden until the
+    # client gives the clinical-data consent (same rule as GET /me/progress).
+    assert html =~ "Your consent for health data"
+    refute html =~ ~s(phx-click="toggle_series")
+
+    html = render_click(index_live, "grant_clinical_consent")
+    refute html =~ "Your consent for health data"
+    assert Mehungry.Professionals.clinical_consent_granted?(user.id)
+
     # Overlay dashboard: a KPI-card toggle per metric + the server-rendered SVG trend.
     assert html =~ ~s(phx-click="toggle_series")
     assert html =~ "Weight"

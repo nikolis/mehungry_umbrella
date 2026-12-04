@@ -195,6 +195,29 @@ defmodule MehungryWeb.MyNutritionistLive.IndexTest do
     assert html =~ "utm_medium%3Dmobile_strip"
   end
 
+  test "connected: health-data consent is asked, recorded, and can be withdrawn here",
+       %{conn: conn, user: client} do
+    assign_nutritionist(client, Mehungry.AccountsFixtures.user_fixture())
+
+    {:ok, view, html} = live(conn, "/en/my-nutritionist")
+    assert html =~ "Your consent for health data"
+    refute Professionals.clinical_consent_granted?(client.id)
+
+    html = render_click(view, "grant_clinical_consent")
+    assert html =~ "You agreed to share health data"
+    refute html =~ "Your consent for health data"
+    assert Professionals.clinical_consent_granted?(client.id)
+
+    html = render_click(view, "withdraw_clinical_consent")
+    assert html =~ "Your consent for health data"
+    refute Professionals.clinical_consent_granted?(client.id)
+  end
+
+  test "unconnected: consent is not asked", %{conn: conn} do
+    {:ok, _view, html} = live(conn, "/en/my-nutritionist")
+    refute html =~ "health-data-consent"
+  end
+
   test "unconnected: no message thread is shown", %{conn: conn} do
     {:ok, _view, html} = live(conn, "/en/my-nutritionist")
     refute html =~ "send_message"

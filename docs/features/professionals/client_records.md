@@ -321,7 +321,10 @@ nutritionist-recorded history renders inside the client's **nutritionist-aligned
 (date-filtered `measurement_history_for_user/1` — still aggregated across all nutritionists,
 `source: intake | visit`), alongside their own past self-tracked periods. The read path uses only
 `current_user.id` and the tab is rendered only on the owner's own `:index` profile (never on a
-`:show` of someone else) — a client only ever sees their own body data.
+`:show` of someone else) — a client only ever sees their own body data. The
+nutritionist-recorded history is shown only after the client has given the **clinical-data
+consent**; until then the aligned period shows the consent request instead (see
+[`client_connection.md`](client_connection.md) → *Health-data consent*).
 
 **Shared self-tracking journal (read-only).** When the client opts to **share** one of their own
 journal periods, the client file shows a **"Client's own journal (shared with you)"** dashboard

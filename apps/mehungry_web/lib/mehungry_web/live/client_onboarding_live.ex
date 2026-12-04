@@ -4,6 +4,9 @@ defmodule MehungryWeb.ClientOnboardingLive do
   only for a user who actually has a client file with the given nutritionist; the
   answers are stored against that `ProfessionalClient` and surfaced back to the
   nutritionist on the client's file.
+
+  The answers are health data, so the form is shown and saved only after the
+  client has given the clinical-data consent (`MehungryWeb.ClinicalConsent`).
   """
   use MehungryWeb, :live_view
 
@@ -30,6 +33,7 @@ defmodule MehungryWeb.ClientOnboardingLive do
         {:ok,
          socket
          |> assign(:professional_client, record)
+         |> assign(:consent?, MehungryWeb.ClinicalConsent.granted?(user.id))
          |> assign(:questions, questions)
          |> assign(:answers, Onboarding.get_answers("professional_client", record.id))
          |> assign(:locale, Gettext.get_locale(MehungryWeb.Gettext))
@@ -53,11 +57,14 @@ defmodule MehungryWeb.ClientOnboardingLive do
         {gettext("Thanks — your answers have been saved. You can update them any time.")}
       </div>
 
+      <%!-- The answers are health data: ask for consent before collecting them. --%>
+      <MehungryWeb.ClinicalConsent.consent_card :if={not @consent? and @questions != []} />
+
       <div :if={@questions == []} class="text-parchment-dim text-sm py-8 text-center">
         {gettext("Your nutritionist hasn't set up any questions yet.")}
       </div>
 
-      <form :if={@questions != []} phx-submit="save" class="space-y-6">
+      <form :if={@consent? and @questions != []} phx-submit="save" class="space-y-6">
         <div :for={q <- @questions} class="space-y-2">
           <label class="block text-sm font-semibold text-parchment">
             {Question.prompt(q, @locale)}<span :if={q.required} class="text-paprika"> *</span>
@@ -140,6 +147,17 @@ defmodule MehungryWeb.ClientOnboardingLive do
   defp selected_keys(%{selected_options: keys}), do: keys || []
 
   @impl true
+  def handle_event("grant_clinical_consent", _params, socket) do
+    {:ok, _consent} = MehungryWeb.ClinicalConsent.grant(socket.assigns.current_user.id)
+    {:noreply, assign(socket, :consent?, true)}
+  end
+
+  # Checked again here, not only in the template: the form is hidden without
+  # consent, but a crafted submit must not store health answers either.
+  def handle_event("save", _params, %{assigns: %{consent?: false}} = socket) do
+    {:noreply, socket}
+  end
+
   def handle_event("save", params, socket) do
     answers = Map.get(params, "answers", %{})
     record = socket.assigns.professional_client

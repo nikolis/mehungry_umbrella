@@ -14,7 +14,9 @@ defmodule MehungryWeb.NutritionistLive.OnboardingQuestionsTest do
 
   setup %{conn: conn} do
     nutritionist = user_fixture()
-    {:ok, _} = Subscriptions.upsert_subscription(nutritionist.id, %{tier: "pro", status: "active"})
+
+    {:ok, _} =
+      Subscriptions.upsert_subscription(nutritionist.id, %{tier: "pro", status: "active"})
 
     client = user_fixture()
 
@@ -65,7 +67,20 @@ defmodule MehungryWeb.NutritionistLive.OnboardingQuestionsTest do
       |> log_in_user(client)
       |> live(~p"/nutritionist-onboarding/#{nutritionist.id}")
 
+    # The answers are health data: nothing is asked before the client consents.
+    assert html =~ "Your consent for health data"
+    refute html =~ "Reason for visit"
+
+    # A crafted submit without consent stores nothing.
+    render_submit(view, "save", %{
+      "answers" => %{to_string(q.id) => %{"value_text" => "Sneaked in"}}
+    })
+
+    assert Onboarding.get_answers("professional_client", record.id) == %{}
+
+    html = render_click(view, "grant_clinical_consent")
     assert html =~ "Reason for visit"
+    assert Professionals.clinical_consent_granted?(client.id)
 
     view
     |> form("form", %{"answers" => %{to_string(q.id) => %{"value_text" => "Weight management"}}})
@@ -73,6 +88,23 @@ defmodule MehungryWeb.NutritionistLive.OnboardingQuestionsTest do
 
     answers = Onboarding.get_answers("professional_client", record.id)
     assert answers[q.id].value_text == "Weight management"
+  end
+
+  test "a client who already consented goes straight to the questions", %{
+    conn: conn,
+    nutritionist: nutritionist,
+    client: client
+  } do
+    {:ok, _} =
+      Professionals.grant_clinical_consent(client.id, Professionals.clinical_consent_version())
+
+    {:ok, _view, html} =
+      conn
+      |> log_in_user(client)
+      |> live(~p"/nutritionist-onboarding/#{nutritionist.id}")
+
+    assert html =~ "Reason for visit"
+    refute html =~ "Your consent for health data"
   end
 
   test "self-fill is refused to a non-client", %{conn: conn, nutritionist: nutritionist} do

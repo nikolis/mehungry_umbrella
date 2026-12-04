@@ -22,6 +22,28 @@ One thread per nutritionist–client pair (`assignment_messages`,
 nutritionist on the client file's **Messages** tab. An open thread receives
 new messages live and counts them as read.
 
+## Health-data consent
+
+A client's answers to the nutritionist's questionnaire and the body
+measurements the nutritionist records are special-category health data (GDPR
+Art. 9). They are collected and shown in the app only after the client
+explicitly agrees. The rule, the record and the version are the same on web and
+mobile (`Professionals.grant_clinical_consent/2`,
+`clinical_consent_version/0`; the mobile app enforces it on `/api/v1`).
+
+On the web (`MehungryWeb.ClinicalConsent`):
+
+- **Hub** (`/my-nutritionist`) — a connected client sees the consent request;
+  once given, a status line with **Withdraw consent** (as easy as giving it).
+- **Questionnaire** (`/nutritionist-onboarding/:professional_id`) — the request
+  is shown instead of the questions; a submit without consent stores nothing.
+- **My progress** (`/profile?tab=progress`) — a nutritionist-aligned period
+  shows the request instead of the recorded measurements. The client's own
+  self-logged periods are never gated.
+
+Withdrawing hides these again until the client agrees again. It does not delete
+what the nutritionist already keeps in their own client record.
+
 ## Telling the other side
 
 All of these are triggered in the `Professionals` context, so the web app, the

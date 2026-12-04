@@ -37,6 +37,9 @@ question. One generic engine (`Mehungry.Onboarding`) serves two surfaces.
   nutritionist's linked clients — a link appears on the client's
   `/notifications/invitations` page). Answers are stored against the
   `ProfessionalClient` (`subject_type: "professional_client"`).
+- The answers are health data: the page asks for the client's **clinical-data
+  consent** first and shows/saves the questions only once it is given (see
+  `docs/features/professionals/client_connection.md` → *Health-data consent*).
 - **The nutritionist reads these answers** on the client's file, in the same
   "Onboarding answers" panel, listed after the client's sign-up answers
   (`Onboarding.answers_for_client/1`).

@@ -460,6 +460,7 @@ defmodule MehungryWeb.ProfileLive.Index do
   defp assign_progress_view(socket, nil) do
     socket
     |> assign(:viewing_period, nil)
+    |> assign(:progress_consent_needed?, false)
     |> assign(:period_entries, [])
     |> assign(:photo_markers, [])
     |> assign(:photo_axis, nil)
@@ -473,7 +474,14 @@ defmodule MehungryWeb.ProfileLive.Index do
 
   defp assign_progress_view(socket, %Period{} = period) do
     user = socket.assigns.current_user
-    history = Progress.measurement_history_for_period(period)
+    # Measurements a nutritionist recorded are health data shared in the app:
+    # shown only once the client has given the clinical-data consent (the same
+    # rule the mobile API enforces). The user's own self-logged periods are not
+    # affected.
+    consent_needed? =
+      period.kind == "nutritionist_aligned" and not MehungryWeb.ClinicalConsent.granted?(user.id)
+
+    history = if consent_needed?, do: [], else: Progress.measurement_history_for_period(period)
     nutrition = load_nutrition_history(user.id, period, history)
     specs = ProgressOverlayChart.series_specs(history, nutrition)
     selected = ProgressOverlayChart.sanitize_selection(socket.assigns[:selected_series], specs)
@@ -481,6 +489,7 @@ defmodule MehungryWeb.ProfileLive.Index do
 
     socket
     |> assign(:viewing_period, period)
+    |> assign(:progress_consent_needed?, consent_needed?)
     # Diary reads newest-first; the chart gets the ascending history.
     |> assign(:period_entries, user.id |> Progress.list_entries(period.id) |> Enum.reverse())
     |> assign(:photo_markers, Progress.photo_markers(period))
@@ -601,6 +610,15 @@ defmodule MehungryWeb.ProfileLive.Index do
 
   defp plural(1, word), do: word
   defp plural(_, word), do: word <> "s"
+
+  def handle_event("grant_clinical_consent", _params, socket) do
+    {:ok, _consent} = MehungryWeb.ClinicalConsent.grant(socket.assigns.current_user.id)
+
+    case socket.assigns[:viewing_period] do
+      nil -> {:noreply, socket}
+      period -> {:noreply, assign_progress_view(socket, period)}
+    end
+  end
 
   def handle_event("toggle_series", %{"series" => key}, socket) do
     specs = socket.assigns.series_specs
@@ -1299,6 +1317,9 @@ defmodule MehungryWeb.ProfileLive.Index do
           </div>
         </figure>
       </div>
+
+      <%!-- Nutritionist-recorded measurements wait for the client's consent --%>
+      <MehungryWeb.ClinicalConsent.consent_card :if={@progress_consent_needed?} />
 
       <%!-- Nutritionist-aligned notice: the active period is tracked for you --%>
       <div
