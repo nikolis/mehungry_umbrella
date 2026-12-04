@@ -2,9 +2,10 @@ defmodule MehungryWeb.Api.V1.ClientOnboardingController do
   @moduledoc """
   The per-nutritionist onboarding questionnaire a client fills (spec §18) —
   mirrors `MehungryWeb.ClientOnboardingLive`. Keyed by `:professional_id` (not the
-  assignment): gated on the nutritionist having opened a `ProfessionalClient` file
-  for the user (`get_client_record_by_user/2`; `404` if none). Answers persist
-  against that file (`subject_type: "professional_client"`) and surface to the
+  assignment): open to that nutritionist's client — connected, or already holding a
+  `ProfessionalClient` file (`Professionals.questionnaire_access/2`; `404`
+  otherwise). Answers persist against that file, which the first `PUT` creates when
+  the nutritionist has not started one (`subject_type: "professional_client"`) and surface to the
   nutritionist on the client file. Prompts/options localize via `Accept-Language`
   (resolved by `SetLocale` into `conn.assigns.content_locale`). 🔒.
   """
@@ -30,6 +31,7 @@ defmodule MehungryWeb.Api.V1.ClientOnboardingController do
          :ok <- require_consent(conn) do
       questions = active_questions(pro_id)
       answers = Map.get(params, "answers", %{})
+      {:ok, record} = ensure_record(conn, pro_id, record)
       Onboarding.upsert_answers("professional_client", record.id, answers, questions)
       json(conn, data(%{questions: questions_payload(pro_id, record, conn)}))
     end
@@ -48,16 +50,22 @@ defmodule MehungryWeb.Api.V1.ClientOnboardingController do
 
   defp fetch_record(conn, professional_id) do
     with pro_id when is_integer(pro_id) <- to_int(professional_id),
-         %{} = record <- Professionals.get_client_record_by_user(pro_id, uid(conn)) do
+         {:ok, record} <- Professionals.questionnaire_access(pro_id, uid(conn)) do
       {:ok, record, pro_id}
     else
       _ -> {:error, :not_found}
     end
   end
 
+  # A connected client with no file yet: the first answers create it.
+  defp ensure_record(conn, pro_id, nil),
+    do: Professionals.ensure_client_record(pro_id, Mehungry.Accounts.get_user!(uid(conn)))
+
+  defp ensure_record(_conn, _pro_id, record), do: {:ok, record}
+
   defp questions_payload(professional_id, record, conn) do
     questions = active_questions(professional_id)
-    answers = Onboarding.get_answers("professional_client", record.id)
+    answers = if record, do: Onboarding.get_answers("professional_client", record.id), else: %{}
     locale = conn.assigns[:content_locale]
 
     Enum.map(questions, &JSON.question(&1, Map.get(answers, &1.id), locale))

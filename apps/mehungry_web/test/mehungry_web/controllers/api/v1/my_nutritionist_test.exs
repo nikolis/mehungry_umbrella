@@ -175,9 +175,48 @@ defmodule MehungryWeb.Api.V1.MyNutritionistTest do
   end
 
   describe "onboarding questionnaire" do
-    test "404 when the nutritionist keeps no client file for the user", %{conn: conn} do
+    test "404 when the user is neither this nutritionist's client nor on file", %{conn: conn} do
       {nutritionist, _profile} = public_nutritionist()
       assert conn |> get(~p"/api/v1/nutritionists/#{nutritionist.id}/onboarding") |> json_response(404)
+    end
+
+    test "a connected client with no file yet can read and answer; the first PUT starts the file",
+         %{conn: conn, user: user} do
+      {nutritionist, _profile} = public_nutritionist()
+
+      Mehungry.Repo.insert!(%Mehungry.Professionals.TutorClientAssignment{
+        professional_id: nutritionist.id,
+        client_id: user.id
+      })
+
+      {:ok, _} =
+        Mehungry.Onboarding.create_question(%{
+          "scope" => "client_default",
+          "prompt_en" => "Reason for visit",
+          "question_type" => "value"
+        })
+
+      path = ~p"/api/v1/nutritionists/#{nutritionist.id}/onboarding"
+
+      # Health data: still consent-gated.
+      assert conn |> get(path) |> json_response(403)
+
+      {:ok, _} =
+        Professionals.grant_clinical_consent(user.id, Professionals.clinical_consent_version())
+
+      assert %{"data" => %{"questions" => [question]}} = conn |> get(path) |> json_response(200)
+      assert Professionals.get_client_record_by_user(nutritionist.id, user.id) == nil
+
+      answers = %{to_string(question["id"]) => %{"value_text" => "Bloating"}}
+      assert conn |> put(path, %{"answers" => answers}) |> json_response(200)
+
+      record = Professionals.get_client_record_by_user(nutritionist.id, user.id)
+      assert record
+
+      assert [answer] =
+               "professional_client" |> Mehungry.Onboarding.get_answers(record.id) |> Map.values()
+
+      assert answer.value_text == "Bloating"
     end
   end
 

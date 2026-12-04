@@ -22,6 +22,15 @@ One thread per nutritionist–client pair (`assignment_messages`,
 nutritionist on the client file's **Messages** tab. An open thread receives
 new messages live and counts them as read.
 
+## The client's hub
+
+`/my-nutritionist` (`MehungryWeb.MyNutritionistLive.Index`) is the client's one
+place for the relationship: the nutritionist's card, the health-data consent,
+the nutritionist's **questionnaire** (a card with "n of m answered", shown when
+the nutritionist asks any questions), the message thread, booking, and the
+appointment list. A confirmed appointment shows a **Join video call** link from
+acceptance until the appointment is over.
+
 ## Health-data consent
 
 A client's answers to the nutritionist's questionnaire and the body

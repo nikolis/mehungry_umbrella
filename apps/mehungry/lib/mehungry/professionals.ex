@@ -2442,6 +2442,28 @@ defmodule Mehungry.Professionals do
     end
   end
 
+  @doc """
+  Whether `user_id` may fill `professional_id`'s client questionnaire, and the
+  client file their answers belong to.
+
+    * `{:ok, record}` — the nutritionist already keeps a file for them;
+    * `{:ok, nil}` — they are this nutritionist's client but no file exists yet
+      (a new client can answer before the first session; the file is created on
+      their first save with `ensure_client_record/2`);
+    * `{:error, :not_found}` — no file and no connection.
+
+  Shared by the web page and the REST endpoint.
+  """
+  def questionnaire_access(professional_id, user_id) do
+    case get_client_record_by_user(professional_id, user_id) do
+      %ProfessionalClient{} = record ->
+        {:ok, record}
+
+      nil ->
+        if get_assignment(professional_id, user_id), do: {:ok, nil}, else: {:error, :not_found}
+    end
+  end
+
   def update_client_record(%ProfessionalClient{} = client, attrs) do
     client
     |> ProfessionalClient.changeset(attrs)

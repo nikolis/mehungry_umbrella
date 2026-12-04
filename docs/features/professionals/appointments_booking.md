@@ -144,6 +144,10 @@ full-refund note). Both cancel handlers enqueue the matching email. The nutritio
 confirmation after cancelling promises a refund only when a payment was held or taken; otherwise
 it says the client has been notified.
 
+**Video link** — the link the nutritionist adds on accepting (or the generated Meet link) is
+in the acceptance email and `.ics`, on the mobile appointment payload, and on the client's web
+hub as **Join video call** for a confirmed appointment that is not over yet.
+
 **Moved appointments** — when a nutritionist changes the start time of an **accepted**
 appointment with a platform client, `Professionals.update_appointment/2` itself queues a
 **`rescheduled`** email (new time + a fresh `.ics`) and emits an `appointment_rescheduled`

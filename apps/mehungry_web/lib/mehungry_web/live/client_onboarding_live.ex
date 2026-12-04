@@ -1,9 +1,11 @@
 defmodule MehungryWeb.ClientOnboardingLive do
   @moduledoc """
   Client-facing self-fill of a nutritionist's onboarding questionnaire. Mounted
-  only for a user who actually has a client file with the given nutritionist; the
-  answers are stored against that `ProfessionalClient` and surfaced back to the
-  nutritionist on the client's file.
+  only for that nutritionist's client (connected, or already holding a client
+  file — `Professionals.questionnaire_access/2`), so a new client can answer
+  before the first session. The answers are stored against the
+  `ProfessionalClient` file (created on the first save if the nutritionist has
+  not started one) and surfaced back to the nutritionist on the client's file.
 
   The answers are health data, so the form is shown and saved only after the
   client has given the clinical-data consent (`MehungryWeb.ClinicalConsent`).
@@ -19,23 +21,26 @@ defmodule MehungryWeb.ClientOnboardingLive do
     professional_id = String.to_integer(professional_id)
     user = socket.assigns.current_user
 
-    case Professionals.get_client_record_by_user(professional_id, user.id) do
-      nil ->
+    case Professionals.questionnaire_access(professional_id, user.id) do
+      {:error, :not_found} ->
         {:ok,
          socket
          |> put_flash(:error, gettext("This questionnaire isn't available to you."))
          |> redirect(to: "/home")}
 
-      record ->
+      # `record` is nil for a new client the nutritionist has not started a file
+      # for yet — it is created on the first save.
+      {:ok, record} ->
         Onboarding.ensure_client_questions(professional_id)
         questions = Onboarding.list_active_questions("client", professional_id)
 
         {:ok,
          socket
+         |> assign(:professional_id, professional_id)
          |> assign(:professional_client, record)
          |> assign(:consent?, MehungryWeb.ClinicalConsent.granted?(user.id))
          |> assign(:questions, questions)
-         |> assign(:answers, Onboarding.get_answers("professional_client", record.id))
+         |> assign(:answers, answers(record))
          |> assign(:locale, Gettext.get_locale(MehungryWeb.Gettext))
          |> assign(:saved?, false)}
     end
@@ -160,13 +165,28 @@ defmodule MehungryWeb.ClientOnboardingLive do
 
   def handle_event("save", params, socket) do
     answers = Map.get(params, "answers", %{})
-    record = socket.assigns.professional_client
+
+    {:ok, record} =
+      case socket.assigns.professional_client do
+        nil ->
+          Professionals.ensure_client_record(
+            socket.assigns.professional_id,
+            socket.assigns.current_user
+          )
+
+        record ->
+          {:ok, record}
+      end
 
     Onboarding.upsert_answers("professional_client", record.id, answers, socket.assigns.questions)
 
     {:noreply,
      socket
-     |> assign(:answers, Onboarding.get_answers("professional_client", record.id))
+     |> assign(:professional_client, record)
+     |> assign(:answers, answers(record))
      |> assign(:saved?, true)}
   end
+
+  defp answers(nil), do: %{}
+  defp answers(record), do: Onboarding.get_answers("professional_client", record.id)
 end

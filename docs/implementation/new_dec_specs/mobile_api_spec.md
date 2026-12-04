@@ -1545,11 +1545,13 @@ when unconnected.
 ### Onboarding questionnaire
 
 The per-nutritionist intake form a client fills (`ClientOnboardingLive`). Keyed by
-`:professional_id` (**not** the assignment) because it is gated on the nutritionist
-having opened a `ProfessionalClient` file for the user
-(`get_client_record_by_user/2`); `404` if no record exists. Answers persist
-against that file (`subject_type: "professional_client"`) and surface to the
-nutritionist on the client file. Prompts/options localize via `Accept-Language`.
+`:professional_id`. Open to that nutritionist's client: the user is **connected**
+to them, or the nutritionist already keeps a `ProfessionalClient` file for the user
+(`Professionals.questionnaire_access/2`); `404` otherwise. A newly connected client
+can therefore read and answer before the nutritionist has started a file — `GET`
+then returns the questions with no answers, and the first `PUT` creates the file.
+Answers persist against that file (`subject_type: "professional_client"`) and
+surface to the nutritionist on the client file. Prompts/options localize via `Accept-Language`.
 
 #### `GET /api/v1/nutritionists/:professional_id/onboarding` 🔒
 Loads `Onboarding.ensure_client_questions/1` + `list_active_questions("client",

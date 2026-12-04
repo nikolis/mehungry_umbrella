@@ -11,7 +11,8 @@ defmodule MehungryWeb.NutritionistLive.PracticeJourneyTest do
     2. a member of the public finds it in the directory and requests a slot;
     3. the nutritionist accepts (with a video link) and the client is emailed;
     4. the nutritionist invites the booker, who accepts on their hub;
-    5. the client fills the nutritionist's questionnaire;
+    5. the client gives the health-data consent and fills the nutritionist's
+       questionnaire, before the nutritionist has started a file;
     6. the nutritionist keeps the client file (details, dietary history,
        conditions, a visit tied to the appointment, a second visit);
     7. both sides exchange messages;
@@ -182,30 +183,23 @@ defmodule MehungryWeb.NutritionistLive.PracticeJourneyTest do
     html = render_click(client_hub, "accept_invitation", %{"id" => to_string(invitation.id)})
     assert html =~ "You now have a nutritionist!"
     assert html =~ "Dr. Journey Nutri"
-    # The appointment booked before connecting is on the hub, confirmed.
+    # The appointment booked before connecting is on the hub, confirmed, with
+    # its video link.
     assert html =~ "Confirmed"
+    assert html =~ "Join video call"
+    assert html =~ @meeting_url
 
     assert Professionals.get_assignment(nutritionist.id, client.id)
 
     {:ok, _view, html} = live(pro_conn, "/nutritionist/clients")
     assert html =~ "Katerina Journey"
 
-    # ── 5. The nutritionist opens the file: personal details ───────────────────
-    {:ok, view, _html} = live(pro_conn, "/nutritionist/clients/#{client.id}")
-    view |> element("button", "Edit details") |> render_click()
+    # ── 5. The client fills the questionnaire, before any file exists ──────────
+    # The hub offers it straight away — the nutritionist has not started a file.
+    assert Professionals.get_client_record_by_user(nutritionist.id, client.id) == nil
+    {:ok, _view, html} = live(client_conn, "/en/my-nutritionist")
+    assert html =~ "Fill in the questionnaire"
 
-    html =
-      view
-      |> form("#client-details-form",
-        client: %{full_name: "Katerina Journey", phone: "6900000000", date_of_birth: "1988-03-14"}
-      )
-      |> render_submit()
-
-    assert html =~ "Client saved."
-    record = Professionals.get_client_record_by_user(nutritionist.id, client.id)
-    assert record.phone == "6900000000"
-
-    # ── 6. The client fills the nutritionist's questionnaire ───────────────────
     {:ok, view, html} = live(client_conn, "/en/nutritionist-onboarding/#{nutritionist.id}")
     # Health data: the client is asked for consent before any question.
     assert html =~ "Your consent for health data"
@@ -219,6 +213,21 @@ defmodule MehungryWeb.NutritionistLive.PracticeJourneyTest do
       "answers" => %{to_string(question.id) => %{"value_text" => "Bloating and fatigue"}}
     })
     |> render_submit()
+
+    # ── 6. The nutritionist opens the file: personal details ───────────────────
+    {:ok, view, _html} = live(pro_conn, "/nutritionist/clients/#{client.id}")
+    view |> element("button", "Edit details") |> render_click()
+
+    html =
+      view
+      |> form("#client-details-form",
+        client: %{full_name: "Katerina Journey", phone: "6900000000", date_of_birth: "1988-03-14"}
+      )
+      |> render_submit()
+
+    assert html =~ "Client saved."
+    record = Professionals.get_client_record_by_user(nutritionist.id, client.id)
+    assert record.phone == "6900000000"
 
     # ── 7. Dietary history, condition, and the visit tied to the appointment ───
     {:ok, view, html} = live(pro_conn, "/nutritionist/clients/#{client.id}?tab=record")

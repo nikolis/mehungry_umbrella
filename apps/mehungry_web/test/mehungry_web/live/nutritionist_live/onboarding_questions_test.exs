@@ -107,6 +107,39 @@ defmodule MehungryWeb.NutritionistLive.OnboardingQuestionsTest do
     refute html =~ "Your consent for health data"
   end
 
+  test "a new client with no file yet can answer; the first save starts the file", %{
+    conn: conn,
+    nutritionist: nutritionist
+  } do
+    newcomer = user_fixture()
+
+    Repo.insert!(%TutorClientAssignment{professional_id: nutritionist.id, client_id: newcomer.id})
+
+    {:ok, _} =
+      Professionals.grant_clinical_consent(newcomer.id, Professionals.clinical_consent_version())
+
+    {:ok, view, html} =
+      conn
+      |> log_in_user(newcomer)
+      |> live(~p"/nutritionist-onboarding/#{nutritionist.id}")
+
+    assert html =~ "Reason for visit"
+    # Opening the page alone does not create a file.
+    assert Professionals.get_client_record_by_user(nutritionist.id, newcomer.id) == nil
+
+    [q] = Onboarding.list_active_questions("client", nutritionist.id)
+
+    html =
+      view
+      |> form("form", %{"answers" => %{to_string(q.id) => %{"value_text" => "New here"}}})
+      |> render_submit()
+
+    assert html =~ "your answers have been saved"
+    record = Professionals.get_client_record_by_user(nutritionist.id, newcomer.id)
+    assert record
+    assert Onboarding.get_answers("professional_client", record.id)[q.id].value_text == "New here"
+  end
+
   test "self-fill is refused to a non-client", %{conn: conn, nutritionist: nutritionist} do
     stranger = user_fixture()
 

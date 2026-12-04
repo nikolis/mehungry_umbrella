@@ -3,7 +3,6 @@ defmodule MehungryWeb.NutritionistLive.UserInvitations do
 
   alias Mehungry.Professionals
   alias Mehungry.Onboarding
-  alias Mehungry.Professionals.ProfessionalClient
 
   @impl true
   def mount(_params, _session, socket) do
@@ -15,20 +14,23 @@ defmodule MehungryWeb.NutritionistLive.UserInvitations do
       socket
       |> assign(:invitations, invitations)
       |> assign(:active_assignment, active_assignment)
-      |> assign(:onboarding_professional_id, onboarding_professional_id(client_id, active_assignment))
+      |> assign(
+        :onboarding_professional_id,
+        onboarding_professional_id(client_id, active_assignment)
+      )
       |> assign(:page_title, gettext("Tutor Invitations"))
 
     {:ok, socket}
   end
 
-  # The nutritionist's onboarding questionnaire is offered only when the client
-  # already has a file with them and the nutritionist has active questions.
+  # The nutritionist's onboarding questionnaire is offered when the nutritionist
+  # has active questions (a connected client needs no file yet).
   defp onboarding_professional_id(_client_id, nil), do: nil
 
   defp onboarding_professional_id(client_id, assignment) do
     pid = assignment.professional_id
 
-    with %ProfessionalClient{} <- Professionals.get_client_record_by_user(pid, client_id),
+    with {:ok, _record} <- Professionals.questionnaire_access(pid, client_id),
          [_ | _] <- Onboarding.list_active_questions("client", pid) do
       pid
     else
@@ -98,7 +100,9 @@ defmodule MehungryWeb.NutritionistLive.UserInvitations do
   def render(assigns) do
     ~H"""
     <div class="max-w-2xl mx-auto px-4 py-8">
-      <h1 class="text-2xl font-display font-bold text-parchment mb-6">{gettext("Tutor Invitations")}</h1>
+      <h1 class="text-2xl font-display font-bold text-parchment mb-6">
+        {gettext("Tutor Invitations")}
+      </h1>
 
       <!-- Active nutritionist banner -->
       <%= if @active_assignment do %>
@@ -120,7 +124,11 @@ defmodule MehungryWeb.NutritionistLive.UserInvitations do
             </div>
             <button
               phx-click="unlink_nutritionist"
-              data-confirm={gettext("Remove your nutritionist? They will no longer be linked to your account. You can be re-invited later.")}
+              data-confirm={
+                gettext(
+                  "Remove your nutritionist? They will no longer be linked to your account. You can be re-invited later."
+                )
+              }
               class="flex-shrink-0 px-3 py-1.5 rounded-lg bg-ink-panel2 hover:bg-ink text-parchment-dim text-xs font-medium transition"
             >
               {gettext("Remove")}

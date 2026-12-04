@@ -108,8 +108,33 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
     socket
     |> assign(:assignment, assignment)
     |> assign(:clinical_consent?, MehungryWeb.ClinicalConsent.granted?(user.id))
+    |> assign(:questionnaire, questionnaire(assignment, user))
     |> assign(:connected_profile, connected_profile)
     |> assign(:invitations, Professionals.list_pending_invitations_for_client(user.id))
+  end
+
+  # The connected nutritionist's questionnaire, when they ask one: how many
+  # questions there are and how many this client has answered. nil when there is
+  # nothing to fill in.
+  defp questionnaire(nil, _user), do: nil
+
+  defp questionnaire(assignment, user) do
+    professional_id = assignment.professional_id
+    Mehungry.Onboarding.ensure_client_questions(professional_id)
+
+    case Mehungry.Onboarding.list_active_questions("client", professional_id) do
+      [] ->
+        nil
+
+      questions ->
+        answered =
+          case Professionals.get_client_record_by_user(professional_id, user.id) do
+            nil -> 0
+            record -> map_size(Mehungry.Onboarding.get_answers("professional_client", record.id))
+          end
+
+        %{professional_id: professional_id, total: length(questions), answered: answered}
+    end
   end
 
   defp load_appointments(socket) do
@@ -420,6 +445,42 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
         <MehungryWeb.ClinicalConsent.consent_status :if={@clinical_consent?} />
       </section>
 
+      <%!-- The nutritionist's questionnaire, when they ask one. --%>
+      <section
+        :if={@questionnaire}
+        id="questionnaire-card"
+        class="mb-10 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-ink-panel2 bg-ink-panel px-5 py-4"
+      >
+        <div class="flex min-w-0 items-center gap-3">
+          <.icon name="hero-clipboard-document-list" class="h-6 w-6 flex-none text-basil" />
+          <div>
+            <p class="text-sm text-parchment">
+              <%= if @questionnaire.answered == 0 do %>
+                {gettext("Your nutritionist has a few questions for you before your session.")}
+              <% else %>
+                {gettext("You answered your nutritionist's questionnaire. You can update it any time.")}
+              <% end %>
+            </p>
+            <p class="text-xs text-parchment-dim mt-0.5">
+              {gettext("%{answered} of %{total} answered",
+                answered: @questionnaire.answered,
+                total: @questionnaire.total
+              )}
+            </p>
+          </div>
+        </div>
+        <.link
+          navigate={~p"/nutritionist-onboarding/#{@questionnaire.professional_id}"}
+          class="flex-none text-sm font-semibold text-paprika-soft transition-colors hover:text-parchment"
+        >
+          <%= if @questionnaire.answered == 0 do %>
+            {gettext("Fill in the questionnaire")} →
+          <% else %>
+            {gettext("Review your answers")} →
+          <% end %>
+        </.link>
+      </section>
+
       <%!-- Messages — the client↔nutritionist thread, embedded here (no standalone
            page): messaging is only meaningful once a client is connected. --%>
       <section :if={@assignment} id="messages" class="mb-10">
@@ -456,6 +517,15 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
                 <p :if={appt.payment} class="text-parchment-dim text-xs mt-1">
                   {payment_line(appt.payment)}
                 </p>
+                <a
+                  :if={joinable?(appt)}
+                  href={appt.meeting_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="inline-flex items-center gap-1.5 mt-2 text-sm font-semibold text-basil hover:text-parchment transition"
+                >
+                  <.icon name="hero-video-camera" class="w-4 h-4" /> {gettext("Join video call")}
+                </a>
               </div>
               <div :if={cancellable?(appt)} class="flex-shrink-0">
                 <button
@@ -494,6 +564,16 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
     status in ["requested", "accepted"] and
       NaiveDateTime.compare(at, NaiveDateTime.utc_now()) == :gt
   end
+
+  # The video link is offered for a confirmed appointment until it is over
+  # (an appointment with no recorded end is treated as one hour long).
+  defp joinable?(%{status: "accepted", meeting_url: url, scheduled_at: at} = appt)
+       when is_binary(url) and url != "" do
+    ends_at = Map.get(appt, :ends_at) || NaiveDateTime.add(at, 3600)
+    NaiveDateTime.compare(ends_at, NaiveDateTime.utc_now()) == :gt
+  end
+
+  defp joinable?(_appt), do: false
 
   defp cancel_confirm(appt) do
     refund = Professionals.client_cancellation_refund_cents(appt)

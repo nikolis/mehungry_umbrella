@@ -33,10 +33,14 @@ question. One generic engine (`Mehungry.Onboarding`) serves two surfaces.
   reorder). Later admin edits to the template do **not** disturb an existing
   nutritionist's copy (`ensure_client_questions/1`).
 - **The client self-fills** the questionnaire at
-  `/:locale/nutritionist-onboarding/:professional_id` (only reachable by that
-  nutritionist's linked clients — a link appears on the client's
-  `/notifications/invitations` page). Answers are stored against the
-  `ProfessionalClient` (`subject_type: "professional_client"`).
+  `/:locale/nutritionist-onboarding/:professional_id`. It is reachable by that
+  nutritionist's clients — connected, or already on file
+  (`Professionals.questionnaire_access/2`) — so a new client can answer before the
+  first session. A card on the client's hub (`/my-nutritionist`) links to it and
+  shows how many questions are answered; the `/notifications/invitations` page
+  links to it too. Answers are stored against the `ProfessionalClient`
+  (`subject_type: "professional_client"`), which the first save creates when the
+  nutritionist has not started a file yet.
 - The answers are health data: the page asks for the client's **clinical-data
   consent** first and shows/saves the questions only once it is given (see
   `docs/features/professionals/client_connection.md` → *Health-data consent*).
