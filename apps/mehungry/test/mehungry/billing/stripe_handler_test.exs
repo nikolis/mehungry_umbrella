@@ -272,6 +272,25 @@ defmodule Mehungry.Billing.StripeHandlerTest do
       assert Subscriptions.nutritionist_trial_days(user.id) == 0
     end
 
+    test "v1 connected accounts use controller properties with Stripe as losses collector" do
+      params = StripeHandler.connect_account_v1_params("n@x.y", "GR")
+
+      refute Map.has_key?(params, "type")
+      assert params["controller[stripe_dashboard][type]"] == "express"
+      assert params["controller[requirement_collection]"] == "stripe"
+      assert params["controller[losses][payments]"] == "stripe"
+      assert params["controller[fees][payer]"] == "application"
+      assert params["country"] == "GR"
+      assert params["capabilities[card_payments][requested]"] == "true"
+      assert params["capabilities[transfers][requested]"] == "true"
+    end
+
+    test "an explicit api_version overrides the configured Stripe-Version header" do
+      assert StripeHandler.api_version_header("2026-11-18.endive") == [
+               {"Stripe-Version", "2026-11-18.endive"}
+             ]
+    end
+
     test "subscription checkout always asks for the billing address" do
       args = [1, "a@b.c", "price_x", "https://s", "https://c", "pro"]
 

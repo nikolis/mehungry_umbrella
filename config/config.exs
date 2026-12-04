@@ -76,6 +76,10 @@ config :mehungry, :stripe_accounts_api, :v1
 # newer preview, or once v2 leaves preview, to the GA version string. Only the
 # /v2/core/* calls send it; subscriptions stay on the stable v1 endpoints.
 config :mehungry, :stripe_accounts_api_version, "2026-10-28.preview"
+# v1 connected-account creation sends controller properties with Stripe as the
+# losses collector (Express + platform-paid fees), which needs this version or
+# later; pinned on that one request only (StripeHandler.create_connect_account_v1).
+config :mehungry, :stripe_connect_accounts_api_version, "2026-11-18.endive"
 # Fallback country for a connected account (ISO-3166 alpha-2), used only when
 # the nutritionist's pick on /nutritionist/payments is missing or not allowed.
 # The pick itself comes from `Mehungry.Professionals.PayoutCountries` (EU only

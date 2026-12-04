@@ -193,36 +193,55 @@ defmodule Mehungry.Billing.StripeHandler do
     end
   end
 
-  # v1 (stable, live-verified): a flat Express account requesting the `transfers`
-  # + `card_payments` capabilities. Classification is left to the nutritionist's
-  # onboarding industry pick; product_description/url/MCC reinforce it when set.
+  # v1 (stable): an Express-dashboard account requesting the `transfers` +
+  # `card_payments` capabilities, described with **controller properties** rather
+  # than the legacy `type: express`. Stripe no longer lets a new platform create
+  # `type`-based accounts with the platform liable for losses (live 400,
+  # 2026-12-04: "…using the legacy `type` field with your platform as the losses
+  # collector"), so Stripe carries unrecoverable negative balances
+  # (`controller[losses][payments]=stripe`) while the platform still pays Stripe's
+  # processing fees (`controller[fees][payer]=application`) — destination charges
+  # bill those to the platform anyway. Express dashboard + Stripe-collected KYC are
+  # unchanged. This combination needs API version `2026-11-18.endive` or later, so
+  # the request pins `:stripe_connect_accounts_api_version` (only this call).
+  # Classification is left to the nutritionist's onboarding industry pick;
+  # product_description/url/MCC reinforce it when set.
   defp create_connect_account_v1(email, country) do
-    params =
-      %{
-        "type" => "express",
-        "country" => country,
-        "email" => email,
-        "capabilities[transfers][requested]" => "true",
-        "capabilities[card_payments][requested]" => "true"
-      }
-      |> maybe_put("business_profile[product_description]", opt(:connect_product_description))
-      |> maybe_put("business_profile[url]", opt(:connect_business_url))
-      |> maybe_put("business_profile[mcc]", opt(:connect_account_mcc))
+    params = connect_account_v1_params(email, country)
 
-    case post("/accounts", params) do
+    case post("/accounts", params, api_version: config(:stripe_connect_accounts_api_version)) do
       {:ok, %{"id" => account_id}} -> {:ok, account_id}
       {:ok, body} -> {:error, "unexpected response: #{inspect(body)}"}
       {:error, reason} -> {:error, reason}
     end
   end
 
+  @doc false
+  # The form params for a v1 connected account (public for tests).
+  def connect_account_v1_params(email, country) do
+    %{
+      "controller[stripe_dashboard][type]" => "express",
+      "controller[requirement_collection]" => "stripe",
+      "controller[losses][payments]" => "stripe",
+      "controller[fees][payer]" => "application",
+      "country" => country,
+      "email" => email,
+      "capabilities[transfers][requested]" => "true",
+      "capabilities[card_payments][requested]" => "true"
+    }
+    |> maybe_put("business_profile[product_description]", opt(:connect_product_description))
+    |> maybe_put("business_profile[url]", opt(:connect_business_url))
+    |> maybe_put("business_profile[mcc]", opt(:connect_account_mcc))
+  end
+
   # v2 (Accounts v2, preview API). We keep the destination-charge + `on_behalf_of`
   # flow where the nutritionist is the merchant of record, so the account gets
   # **both** configurations: `merchant` (requests `card_payments` — MoR for the
   # charge) and `recipient` (requests `stripe_balance.stripe_transfers` — receives
-  # the destination transfer). Responsibilities are platform-owned
-  # (`fees_collector`/`losses_collector = application`), as required for
-  # destination charges: we carry negative-balance and dispute liability. MCC is
+  # the destination transfer). The platform pays Stripe's fees
+  # (`fees_collector = application`); Stripe carries unrecoverable negative
+  # balances (`losses_collector = stripe`) — Stripe refuses platform-liable new
+  # accounts (see the v1 note above). MCC is
   # left to the onboarding industry pick unless `:connect_account_mcc` is set.
   defp create_connect_account_v2(email, country) do
     body =
@@ -232,7 +251,7 @@ defmodule Mehungry.Billing.StripeHandler do
         "defaults" => %{
           "responsibilities" => %{
             "fees_collector" => "application",
-            "losses_collector" => "application"
+            "losses_collector" => "stripe"
           }
         },
         "identity" => %{"country" => country},
@@ -800,7 +819,7 @@ defmodule Mehungry.Billing.StripeHandler do
         [
           {"Authorization", "Bearer #{secret_key}"},
           {"Content-Type", "application/x-www-form-urlencoded"}
-        ] ++ api_version_header() ++ idempotency_header(opts[:idempotency_key])
+        ] ++ api_version_header(opts[:api_version]) ++ idempotency_header(opts[:idempotency_key])
 
       case HTTPoison.post(@stripe_api <> path, body, headers, recv_timeout: 15_000) do
         {:ok, %HTTPoison.Response{status_code: code, body: resp_body}} when code in 200..299 ->
@@ -901,7 +920,12 @@ defmodule Mehungry.Billing.StripeHandler do
   # `STRIPE_API_VERSION` to the version the integration was verified on so a
   # change of the account's default version can't alter response shapes under
   # us; unset, no header is sent and Stripe uses the account default.
-  def api_version_header do
+  def api_version_header(override \\ nil)
+
+  def api_version_header(override) when is_binary(override) and override != "",
+    do: [{"Stripe-Version", override}]
+
+  def api_version_header(_) do
     case config(:stripe_api_version) do
       version when is_binary(version) and version != "" -> [{"Stripe-Version", version}]
       _ -> []

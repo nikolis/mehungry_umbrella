@@ -31,6 +31,21 @@ payouts that could not happen. Flipping the flag brings all three back with no o
   the flag is on; while off it says online payment is coming soon and nothing is charged through
   M3Hungry (`terms_payments_test.exs`).
 
+**Live probe 2026-12-04 → account creation changed to controller properties.** With Connect set up,
+production's v1 create (`type: express`) was refused with 400: *"You tried to create an Accounts v1
+connected account using the legacy `type` field with your platform as the losses collector. Use
+Accounts v2, remove `type`, and set `losses_collector` to `stripe`."* Stripe no longer lets a new
+platform be liable for connected accounts' losses. Fix (stays on stable v1, no preview API):
+`create_connect_account_v1` now sends **controller properties** — `controller[stripe_dashboard][type]=express`,
+`controller[requirement_collection]=stripe`, `controller[losses][payments]=stripe`,
+`controller[fees][payer]=application` — pinned to `Stripe-Version: 2026-11-18.endive` (the version that
+added this Express + Stripe-liable combination to v1; config `:stripe_connect_accounts_api_version`, on
+that request only). The dormant v2 path now sets `losses_collector: stripe` too. Money flow is
+unchanged (destination charge + `on_behalf_of` + 5% application fee); Stripe now carries unrecoverable
+negative balances on connected accounts. Managed Risk *protection* applies only to direct charges, so
+disputes on our destination charges still hit the platform balance first, as before. The older
+"enable Accounts v1 support" notes below are superseded by this.
+
 The four tracks below are **independent and parallelisable**; only §4 (the flag flip) is gated on
 all of them.
 
@@ -257,7 +272,7 @@ request-only (no charge), prices become display-only. In-flight authorized holds
 ## Checklist
 
 - [x] **§1** v2 code shipped behind `:stripe_accounts_api` toggle (default `:v1`). **Launch on v1** — enable "Accounts v1 support" in the Stripe dashboard. v2 is the GA fast-follow (flip toggle + sandbox-verify then).
-- [ ] **§2** Enable Connect + platform profile/branding/support; confirm `debit_negative_balances`
+- [x] **§2** Enable Connect + platform profile/branding/support; confirm `debit_negative_balances` — **done 2026-12-04**: live dashboard shows "Connect setup complete" (integration choices: prebuilt full-page Checkout); branding ink `#17140f` / paprika `#e8622c` + icon/logo; public name M3Hungry; `debit_negative_balances` on; Google Pay + Revolut Pay on (PayPal not available yet). Live create probe failed on the legacy `type` field → fixed with controller properties (see top); re-probe after deploy. Support email still empty.
 - [x] **§2** Platform webhook endpoint + consultation events on `https://www.m3hungry.com/webhooks/stripe`; `STRIPE_WEBHOOK_SECRET` — **fixed 2026-12-04**: the live endpoint `we_1TbpZa…` pointed at `https://m3hungry.com/stripe` (apex 301 + wrong path → every delivery failed, so no subscription could ever activate). URL corrected, secret unchanged.
 - [~] **§2** Connect webhook endpoint (same URL, `account.updated` + `account.application.deauthorized`); `STRIPE_CONNECT_WEBHOOK_SECRET` — `we_1UiwEk…` created 2026-12-04 via the Stripe MCP, but it carries `application: ca_VYRx…` (the MCP's app). **Recreate it in the dashboard** ("Events on Connected accounts") to be sure it listens to *our* connected accounts, delete the MCP one, and set its secret on Fly.
 
