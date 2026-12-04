@@ -26,6 +26,7 @@ defmodule MehungryWeb.NutritionistLive.Dashboard do
       |> assign(:pending_invitations_sent, pending_sent)
       |> assign(:blueprint_count, blueprint_count)
       |> assign(:net_earnings_cents, net_earnings_cents)
+      |> assign(:payments_enabled, Professionals.consultation_payments_enabled?())
       |> assign(:setup_steps, setup_steps)
       |> assign(:setup_complete?, Enum.all?(setup_steps, & &1.done))
       |> assign(:page_title, gettext("Nutritionist Dashboard"))
@@ -47,7 +48,7 @@ defmodule MehungryWeb.NutritionistLive.Dashboard do
         cta: gettext("Set up")
       },
       %{
-        label: gettext("Publish your profile so clients can find you"),
+        label: gettext("Publish your profile so you can share it with clients"),
         done: (profile && profile.is_public) || false,
         href: "/nutritionist/profile",
         cta: gettext("Publish")
@@ -110,7 +111,7 @@ defmodule MehungryWeb.NutritionistLive.Dashboard do
         <div class="bg-basil/10 border border-basil/30 rounded-xl p-5 mb-6">
           <p class="text-parchment font-medium mb-1">{gettext("Set up your practice")}</p>
           <p class="text-parchment-dim text-sm mb-4">
-            {gettext("A few steps to get discovered and start seeing clients.")}
+            {gettext("A few steps to get your practice ready for clients.")}
           </p>
           <ul class="space-y-2">
             <li :for={step <- @setup_steps} class="flex items-center justify-between gap-3">
@@ -175,7 +176,7 @@ defmodule MehungryWeb.NutritionistLive.Dashboard do
             class="text-paprika hover:text-paprika-soft text-xs mt-2 block"
           >{gettext("Author & share")} →</a>
         </div>
-        <div class="bg-ink-panel border border-ink-panel2 rounded-xl p-5">
+        <div :if={@payments_enabled} class="bg-ink-panel border border-ink-panel2 rounded-xl p-5">
           <p class="text-parchment-dim text-sm">{gettext("Net Earnings")}</p>
           <p class="text-3xl font-bold text-basil [font-variant-numeric:tabular-nums] mt-1">
             {euros(@net_earnings_cents)}

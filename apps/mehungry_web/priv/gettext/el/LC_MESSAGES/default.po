@@ -11875,3 +11875,23 @@ msgstr "Αποθηκεύτηκε ως ιδιωτική."
 
 msgid "Saved."
 msgstr "Αποθηκεύτηκε."
+
+#: lib/mehungry_web/live/nutritionist_live/dashboard.ex
+#, elixir-autogen, elixir-format
+msgid "A few steps to get your practice ready for clients."
+msgstr "Λίγα βήματα για να ετοιμάσετε το γραφείο σας για πελάτες."
+
+#: lib/mehungry_web/live/nutritionist_live/dashboard.ex
+#, elixir-autogen, elixir-format
+msgid "Publish your profile so you can share it with clients"
+msgstr "Δημοσιεύστε το προφίλ σας ώστε να το μοιράζεστε με πελάτες"
+
+#: lib/mehungry_web/live/nutritionist_live/payments.ex
+#, elixir-autogen, elixir-format
+msgid "Online payment is coming soon"
+msgstr "Η online πληρωμή έρχεται σύντομα"
+
+#: lib/mehungry_web/live/nutritionist_live/payments.ex
+#, elixir-autogen, elixir-format
+msgid "For now, clients send you a booking request and nothing is charged through M3Hungry — you take payment the way you do today. The prices you list below are shown on your public profile."
+msgstr "Προς το παρόν, οι πελάτες σάς στέλνουν αίτημα κράτησης και δεν γίνεται καμία χρέωση μέσω του M3Hungry — εισπράττετε όπως κάνετε σήμερα. Οι τιμές που καταχωρίζετε παρακάτω εμφανίζονται στο δημόσιο προφίλ σας."

@@ -188,6 +188,16 @@ defmodule MehungryWeb.ProfileLiveTest do
     assert view =~ "Ingredients"
   end
 
+  test "a public profile page never puts the email address in its title", %{conn: conn} do
+    other = Mehungry.AccountsFixtures.user_fixture()
+
+    html = conn |> get(Routes.profile_index_path(conn, :show, other.id)) |> html_response(200)
+
+    refute html =~ other.email
+    refute html =~ other.email |> String.split("@") |> hd()
+    assert html =~ "<title"
+  end
+
   test "Test Visit Other Profile Page Like Recipe from Listing ", %{conn: conn, user: user} do
     user2 = Mehungry.AccountsFixtures.user_fixture()
     _recipe = recipe_fixture(user)

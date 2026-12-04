@@ -34,6 +34,7 @@ defmodule MehungryWeb.NutritionistLive.Payments do
      |> assign(:profile, profile)
      |> assign(:service_form, nil)
      |> assign(:editing_id, nil)
+     |> assign(:payments_enabled, Professionals.consultation_payments_enabled?())
      |> maybe_sync_stripe(profile, params)
      |> load_services()}
   end
@@ -44,6 +45,11 @@ defmodule MehungryWeb.NutritionistLive.Payments do
     profile = socket.assigns.profile
 
     cond do
+      # Online payment is switched off: don't send anyone through Stripe's
+      # identity checks for payouts that cannot happen yet.
+      not socket.assigns.payments_enabled ->
+        {:noreply, socket}
+
       is_nil(profile.id) ->
         {:noreply,
          put_flash(
@@ -247,8 +253,27 @@ defmodule MehungryWeb.NutritionistLive.Payments do
     <div class="max-w-3xl mx-auto pb-16">
       <h1 class="text-2xl font-display font-bold text-parchment mb-6">{gettext("Payments")}</h1>
 
+      <!-- Online payment is not live yet: say so, and offer no payout setup -->
+      <section
+        :if={not @payments_enabled}
+        id="payments-coming-soon"
+        class="bg-ink-panel border border-ink-panel2 rounded-xl p-6 space-y-2 mb-6"
+      >
+        <h2 class="text-lg font-display font-semibold text-parchment">
+          {gettext("Online payment is coming soon")}
+        </h2>
+        <p class="text-parchment-dim text-sm">
+          {gettext(
+            "For now, clients send you a booking request and nothing is charged through M3Hungry — you take payment the way you do today. The prices you list below are shown on your public profile."
+          )}
+        </p>
+      </section>
+
       <!-- Stripe onboarding -->
-      <section class="bg-ink-panel border border-ink-panel2 rounded-xl p-6 space-y-4 mb-6">
+      <section
+        :if={@payments_enabled}
+        class="bg-ink-panel border border-ink-panel2 rounded-xl p-6 space-y-4 mb-6"
+      >
         <h2 class="text-lg font-display font-semibold text-parchment">
           {gettext("Get paid through M3Hungry")}
         </h2>
