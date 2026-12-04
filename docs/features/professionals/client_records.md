@@ -302,7 +302,9 @@ Measurements can be logged two ways, both writing a `ConsultationNote`:
    `/nutritionist/appointments` (`NutritionistLive.AppointmentCalendar`). It resolves the appointment's
    client `User` → `ProfessionalClient` via `ensure_client_record/2` (lazy-create) and opens a
    measurement form whose saved note is pre-linked to that `appointment_id`. The button is **hidden
-   for external-client appointments** (no `client_id` → no platform user → no clinical file possible).
+   for external-client appointments** (no `client_id` → no platform user → no clinical file possible)
+   **and for a booker who is not this nutritionist's client yet** (the handler refuses it too, so no
+   record is created for a non-client — the appointment offers "Invite as client" instead).
    This surface enforces **one note per meeting**: re-logging the same appointment re-opens the form
    **pre-filled** with the existing note and **updates** it on save (not a new row), via
    `Professionals.upsert_consultation_note_for_appointment/1`, which also consolidates any pre-existing

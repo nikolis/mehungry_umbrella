@@ -10,7 +10,8 @@ defmodule MehungryWeb.NutritionistLive.PracticeJourneyTest do
     1. the nutritionist publishes a profile with weekly availability;
     2. a member of the public finds it in the directory and requests a slot;
     3. the nutritionist accepts (with a video link) and the client is emailed;
-    4. the nutritionist invites the booker, who accepts on their hub;
+    4. the nutritionist invites the booker from the appointment itself; the
+       client is emailed and accepts on their hub;
     5. the client gives the health-data consent and fills the nutritionist's
        questionnaire, before the nutritionist has started a file;
     6. the nutritionist keeps the client file (details, dietary history,
@@ -153,16 +154,18 @@ defmodule MehungryWeb.NutritionistLive.PracticeJourneyTest do
     end)
 
     # ── 4. The nutritionist invites the booker; the client accepts on the hub ──
-    {:ok, view, _html} = live(pro_conn, "/nutritionist/invitations")
+    # The booker is not a client yet; their appointment says so and offers the
+    # invitation right there.
+    html = render_click(view, "edit_appointment", %{"id" => to_string(first_appt.id)})
+    assert html =~ "not yet your client"
+    refute html =~ "Log measurement"
 
-    html = render_change(form(view, "form[phx-change=search_users]"), %{"query" => "katerina"})
-    assert html =~ "Katerina Journey"
+    html =
+      view
+      |> element("button[phx-click=invite_booker][phx-value-id='#{first_appt.id}']")
+      |> render_click()
 
-    view
-    |> element("button[phx-click=invite_user][phx-value-id='#{client.id}']")
-    |> render_click()
-
-    assert render(view) =~ "Invitation sent"
+    assert html =~ "Invitation sent"
 
     # The client hears about it without opening the app: an email with a link to
     # answer, and an entry in their notifications.

@@ -144,6 +144,13 @@ full-refund note). Both cancel handlers enqueue the matching email. The nutritio
 confirmation after cancelling promises a refund only when a payment was held or taken; otherwise
 it says the client has been notified.
 
+**Booked by a non-client** — a visitor who books is not automatically a client. The request
+panel tags them "Not yet your client"; the appointment modal shows the booker as a fixed line
+with **Invite as client** (`"invite_booker"` → `Professionals.invite_client_by_id/3`) in place of
+the client picker, so rescheduling keeps them on the appointment. "Log measurement" and "Open
+client file" appear only for an actual client. See
+[`client_connection.md`](client_connection.md) → *Connecting*.
+
 **Video link** — the link the nutritionist adds on accepting (or the generated Meet link) is
 in the acceptance email and `.ics`, on the mobile appointment payload, and on the client's web
 hub as **Join video call** for a confirmed appointment that is not over yet.

@@ -90,7 +90,9 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendarTest do
     assert html =~ "06:00"
 
     html =
-      render_click(view, "select_date", %{"date" => Date.to_iso8601(Date.add(Date.utc_today(), 3))})
+      render_click(view, "select_date", %{
+        "date" => Date.to_iso8601(Date.add(Date.utc_today(), 3))
+      })
 
     # Day modal shows an hourly agenda with its "+ New" affordance.
     assert html =~ "+ New"
@@ -104,7 +106,10 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendarTest do
     assert html =~ "Connect Google Calendar"
   end
 
-  test "shows the connected state once a Google Calendar is linked", %{conn: conn, attacker: attacker} do
+  test "shows the connected state once a Google Calendar is linked", %{
+    conn: conn,
+    attacker: attacker
+  } do
     {:ok, _} =
       Professionals.connect_google_calendar(attacker.id, %{
         "access_token" => "ya29.x",
@@ -190,9 +195,120 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendarTest do
     assert Repo.get(Professionals.Appointment, appt.id).status == "cancelled"
   end
 
+  describe "an appointment booked by someone who is not a client yet" do
+    setup %{attacker: nutritionist} do
+      booker = Mehungry.AccountsFixtures.user_fixture()
+      booker = Repo.update!(Ecto.Changeset.change(booker, name: "Booker Person"))
+
+      {:ok, appt} =
+        Professionals.create_appointment(%{
+          professional_id: nutritionist.id,
+          client_id: booker.id,
+          scheduled_at: ~N[2099-03-01 10:00:00],
+          ends_at: ~N[2099-03-01 11:00:00],
+          title: "Intro call",
+          status: "accepted"
+        })
+
+      %{nutritionist: nutritionist, booker: booker, booked: appt}
+    end
+
+    test "the appointment offers 'Invite as client', which invites and then shows it as pending",
+         %{conn: conn, nutritionist: nutritionist, booker: booker, booked: appt} do
+      {:ok, view, _html} = live(conn, "/nutritionist/appointments")
+
+      html = render_click(view, "edit_appointment", %{"id" => to_string(appt.id)})
+      assert html =~ "Booker Person"
+      assert html =~ "not yet your client"
+      # No clinical record for a non-client, and no file to open.
+      refute html =~ "Log measurement"
+      refute html =~ "Open client file"
+
+      html =
+        view
+        |> element("button[phx-click=invite_booker][phx-value-id='#{appt.id}']")
+        |> render_click()
+
+      assert html =~ "Invitation sent"
+      assert html =~ "waiting for them to accept"
+      refute has_element?(view, "button[phx-click=invite_booker]")
+
+      assert [inv] = Professionals.list_sent_invitations(nutritionist.id)
+      assert inv.client_id == booker.id
+      assert inv.status == "pending"
+    end
+
+    test "a crafted log_measurement for a non-client is refused and creates no record",
+         %{conn: conn, nutritionist: nutritionist, booker: booker, booked: appt} do
+      {:ok, view, _html} = live(conn, "/nutritionist/appointments")
+
+      html = render_click(view, "log_measurement", %{"id" => to_string(appt.id)})
+
+      refute html =~ "measurement-modal"
+      assert Professionals.get_client_record_by_user(nutritionist.id, booker.id) == nil
+    end
+
+    test "moving the appointment keeps the person who booked it",
+         %{conn: conn, booker: booker, booked: appt} do
+      {:ok, view, _html} = live(conn, "/nutritionist/appointments")
+      render_click(view, "edit_appointment", %{"id" => to_string(appt.id)})
+
+      html =
+        view
+        |> form("#appointment-form",
+          appointment: %{date: "2099-03-02", start_hour: "12", end_hour: "13"}
+        )
+        |> render_submit()
+
+      assert html =~ "Appointment saved"
+      moved = Repo.get(Professionals.Appointment, appt.id)
+      assert moved.client_id == booker.id
+      assert NaiveDateTime.to_date(moved.scheduled_at) == ~D[2099-03-02]
+    end
+
+    test "once they are a client, the appointment offers the file and measurements instead",
+         %{conn: conn, nutritionist: nutritionist, booker: booker, booked: appt} do
+      Repo.insert!(%Professionals.TutorClientAssignment{
+        professional_id: nutritionist.id,
+        client_id: booker.id
+      })
+
+      {:ok, view, _html} = live(conn, "/nutritionist/appointments")
+      html = render_click(view, "edit_appointment", %{"id" => to_string(appt.id)})
+
+      refute html =~ "not yet your client"
+      assert html =~ "Log measurement"
+      assert html =~ "/nutritionist/clients/#{booker.id}"
+    end
+
+    test "a pending request from a non-client is tagged in the requests panel",
+         %{conn: conn, nutritionist: nutritionist} do
+      stranger = Mehungry.AccountsFixtures.user_fixture()
+
+      {:ok, _} =
+        Professionals.create_appointment(%{
+          professional_id: nutritionist.id,
+          client_id: stranger.id,
+          scheduled_at: ~N[2099-05-01 10:00:00],
+          ends_at: ~N[2099-05-01 11:00:00],
+          title: "New request",
+          status: "requested"
+        })
+
+      {:ok, _view, html} = live(conn, "/nutritionist/appointments")
+      assert html =~ "Not yet your client"
+    end
+  end
+
   describe "log measurement" do
     setup %{attacker: attacker} do
       client = Mehungry.AccountsFixtures.user_fixture()
+
+      # Measurements go on a client file, so the person must be a client.
+      Repo.insert!(%Professionals.TutorClientAssignment{
+        professional_id: attacker.id,
+        client_id: client.id
+      })
 
       {:ok, appt} =
         Professionals.create_appointment(%{
@@ -341,8 +457,12 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendarTest do
 
       appt = Repo.get_by(Professionals.Appointment, title: "Local 14:00 booking")
       assert appt
-      assert appt.scheduled_at == Mehungry.Time.to_utc(NaiveDateTime.new!(local_date, ~T[14:00:00]), tz)
-      assert appt.ends_at == Mehungry.Time.to_utc(NaiveDateTime.new!(local_date, ~T[15:00:00]), tz)
+
+      assert appt.scheduled_at ==
+               Mehungry.Time.to_utc(NaiveDateTime.new!(local_date, ~T[14:00:00]), tz)
+
+      assert appt.ends_at ==
+               Mehungry.Time.to_utc(NaiveDateTime.new!(local_date, ~T[15:00:00]), tz)
     end
   end
 end

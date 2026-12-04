@@ -41,6 +41,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
       socket
       |> assign(:appointments, appointments)
       |> assign(:clients, clients)
+      |> assign(:invited_ids, invited_ids(professional_id))
       |> assign(:pending_requests, pending)
       |> assign(:availabilities, availabilities)
       |> assign(:google_connected, google_connected)
@@ -141,7 +142,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
         {:noreply,
          socket
          |> assign(:show_modal, true)
-         |> assign(:editing_appointment, appt)
+         |> assign(:editing_appointment, Mehungry.Repo.preload(appt, :client))
          |> assign(:appointment_changeset, changeset)
          |> assign(:form_date, form_date)
          |> assign(:form_start_hour, start_h)
@@ -162,6 +163,9 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
 
     with appt when not is_nil(appt) <- fetch_owned(socket, id),
          client_id when not is_nil(client_id) <- appt.client_id,
+         # A clinical record is kept only for one's own clients — someone who
+         # merely booked a slot is invited first (see "invite_booker").
+         true <- client?(socket.assigns.clients, client_id),
          user <- Accounts.get_user!(client_id),
          {:ok, record} <- Professionals.ensure_client_record(professional_id, user) do
       # If progress was already logged for this meeting, pre-fill the form with
@@ -182,7 +186,10 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
        |> assign(:measurement_appointment_id, appt.id)
        |> assign(:measurement_context, %{
          client: client_display(user),
-         date: appt.scheduled_at |> Mehungry.Time.to_local(socket.assigns.tz) |> NaiveDateTime.to_date()
+         date:
+           appt.scheduled_at
+           |> Mehungry.Time.to_local(socket.assigns.tz)
+           |> NaiveDateTime.to_date()
        })
        |> assign(:measurement_form, to_form(Professionals.change_consultation_note(note)))}
     else
@@ -227,6 +234,41 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
 
       {:error, changeset} ->
         {:noreply, assign(socket, :measurement_form, to_form(changeset))}
+    end
+  end
+
+  # Someone booked through the public profile but is not a client yet: invite
+  # them straight from their appointment (they are notified and emailed).
+  @impl true
+  def handle_event("invite_booker", %{"id" => id}, socket) do
+    professional_id = socket.assigns.current_user.id
+
+    with appt when not is_nil(appt) <- fetch_owned(socket, id),
+         client_id when not is_nil(client_id) <- appt.client_id do
+      case Professionals.invite_client_by_id(professional_id, client_id) do
+        {:ok, _invitation} ->
+          {:noreply,
+           socket
+           |> assign(:invited_ids, invited_ids(professional_id))
+           |> put_flash(
+             :info,
+             gettext("Invitation sent — they become your client once they accept.")
+           )}
+
+        {:error, :already_invited} ->
+          {:noreply,
+           socket
+           |> assign(:invited_ids, invited_ids(professional_id))
+           |> put_flash(:info, gettext("You have already invited them."))}
+
+        {:error, :already_client} ->
+          {:noreply, assign(socket, :clients, Professionals.list_clients(professional_id))}
+
+        {:error, _reason} ->
+          {:noreply, put_flash(socket, :error, gettext("Could not send the invitation."))}
+      end
+    else
+      _ -> {:noreply, appointment_not_found(socket)}
     end
   end
 
@@ -398,7 +440,11 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
   end
 
   defp reload_appointments(socket) do
-    month_appointments(socket.assigns.current_user.id, socket.assigns.current_month, socket.assigns.tz)
+    month_appointments(
+      socket.assigns.current_user.id,
+      socket.assigns.current_month,
+      socket.assigns.tz
+    )
   end
 
   # Appointments for the local month, localized to the professional's tz. The
@@ -492,10 +538,30 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
 
       id ->
         case Integer.parse(to_string(id)) do
-          {cid, ""} -> Enum.any?(socket.assigns.clients, &(&1.client_id == cid))
+          {cid, ""} -> client?(socket.assigns.clients, cid) or editing_booker?(socket, cid)
           _ -> false
         end
     end
+  end
+
+  # An appointment keeps the person who booked it, even when they are not (yet)
+  # a client — editing its time must not drop or swap them.
+  defp editing_booker?(%{assigns: %{editing_appointment: %{client_id: cid}}}, cid), do: true
+  defp editing_booker?(_socket, _cid), do: false
+
+  defp client?(clients, client_id), do: Enum.any?(clients, &(&1.client_id == client_id))
+
+  # A platform user on an appointment who is not one of this nutritionist's clients.
+  defp non_client_booker?(%Appointment{client_id: client_id}, clients) when is_integer(client_id),
+    do: not client?(clients, client_id)
+
+  defp non_client_booker?(_appointment, _clients), do: false
+
+  defp invited_ids(professional_id) do
+    professional_id
+    |> Professionals.list_sent_invitations()
+    |> Enum.filter(&(&1.status == "pending"))
+    |> MapSet.new(& &1.client_id)
   end
 
   defp client_display(%{name: name}) when is_binary(name) and name != "", do: name
@@ -559,7 +625,10 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
     socket
     |> assign(:form_date, Map.get(params, "date", socket.assigns.form_date))
     |> assign(:form_start_hour, parse_int(params["start_hour"], socket.assigns.form_start_hour))
-    |> assign(:form_start_minute, parse_int(params["start_minute"], socket.assigns.form_start_minute))
+    |> assign(
+      :form_start_minute,
+      parse_int(params["start_minute"], socket.assigns.form_start_minute)
+    )
     |> assign(:form_end_hour, parse_int(params["end_hour"], socket.assigns.form_end_hour))
     |> assign(:form_end_minute, parse_int(params["end_minute"], socket.assigns.form_end_minute))
   end
@@ -714,8 +783,18 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
 
     Enum.map(day_busy, fn b ->
       # Busy intervals are stored UTC; render them on the local agenda.
-      starts = b.starts_at |> DateTime.to_naive() |> Mehungry.Time.to_local(tz) |> clamp_naive(day_start, day_end)
-      ends = b.ends_at |> DateTime.to_naive() |> Mehungry.Time.to_local(tz) |> clamp_naive(day_start, day_end)
+      starts =
+        b.starts_at
+        |> DateTime.to_naive()
+        |> Mehungry.Time.to_local(tz)
+        |> clamp_naive(day_start, day_end)
+
+      ends =
+        b.ends_at
+        |> DateTime.to_naive()
+        |> Mehungry.Time.to_local(tz)
+        |> clamp_naive(day_start, day_end)
+
       {NaiveDateTime.to_time(starts), NaiveDateTime.to_time(ends)}
     end)
   end
@@ -740,7 +819,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
 
   # Minutes below the agenda's start hour, clamped to the visible window.
   defp minutes_from_start(hour, minute) do
-    (hour - @agenda_start_hour) * 60 + minute
+    ((hour - @agenda_start_hour) * 60 + minute)
     |> max(0)
     |> min((@agenda_end_hour - @agenda_start_hour) * 60)
   end
@@ -755,7 +834,10 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
   end
 
   defp dot_class("requested"), do: "bg-amber-500"
-  defp dot_class(status) when status in ["declined", "cancelled", "no_show"], do: "bg-parchment-dim/40"
+
+  defp dot_class(status) when status in ["declined", "cancelled", "no_show"],
+    do: "bg-parchment-dim/40"
+
   defp dot_class(_accepted), do: "bg-basil"
 
   # Only surface the public booking link once the profile is actually public
@@ -788,7 +870,9 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
             <.link
               href={~p"/nutritionist/google-calendar/disconnect"}
               method="delete"
-              data-confirm={gettext("Disconnect Google Calendar? Accepted appointments will stop syncing.")}
+              data-confirm={
+                gettext("Disconnect Google Calendar? Accepted appointments will stop syncing.")
+              }
               class="text-parchment-dim hover:text-red-200 text-xs underline"
             >
               {gettext("Disconnect")}
@@ -835,6 +919,12 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
                     <p class="text-parchment text-sm font-medium truncate">
                       {client_display(req.client)} · {req.title}
                     </p>
+                    <p
+                      :if={non_client_booker?(req, @clients)}
+                      class="text-amber-200 text-[11px] uppercase tracking-wide"
+                    >
+                      {gettext("Not yet your client")}
+                    </p>
                     <p class="text-parchment-dim text-xs mb-2">
                       {Calendar.strftime(req.scheduled_at, "%a %b %-d, %H:%M")}
                       <%= if req.notes && req.notes != "" do %>
@@ -850,7 +940,12 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
                       />
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
-                      <.action type="submit" variant={:primary} size={:sm} phx-disable-with={gettext("Accepting...")}>
+                      <.action
+                        type="submit"
+                        variant={:primary}
+                        size={:sm}
+                        phx-disable-with={gettext("Accepting...")}
+                      >
                         {gettext("Accept")}
                       </.action>
                       <%= unless @google_connected do %>
@@ -981,7 +1076,9 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
                   {Calendar.strftime(@selected_date, "%A, %b %-d, %Y")}
                 </h3>
                 <p class="text-parchment-dim text-xs mt-0.5">
-                  {ngettext("%{count} appointment", "%{count} appointments", length(appts), count: length(appts))}
+                  {ngettext("%{count} appointment", "%{count} appointments", length(appts),
+                    count: length(appts)
+                  )}
                 </p>
               </div>
               <div class="flex items-center gap-2 flex-shrink-0">
@@ -1069,11 +1166,19 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
 
             <!-- Status legend -->
             <div class="flex flex-wrap items-center gap-3 mt-3 text-[10px] text-parchment-dim">
-              <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-basil"></span>{gettext("Accepted")}</span>
-              <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-amber-500"></span>{gettext("Requested")}</span>
-              <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-basil/30"></span>{gettext("Available")}</span>
+              <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-basil"></span>{gettext(
+                "Accepted"
+              )}</span>
+              <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-amber-500"></span>{gettext(
+                "Requested"
+              )}</span>
+              <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-basil/30"></span>{gettext(
+                "Available"
+              )}</span>
               <%= if @google_connected do %>
-                <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-ink-panel2 border border-parchment-dim/40"></span>{gettext("Busy")}</span>
+                <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-ink-panel2 border border-parchment-dim/40"></span>{gettext(
+                  "Busy"
+                )}</span>
               <% end %>
             </div>
           </div>
@@ -1093,8 +1198,45 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
           phx-submit="save_appointment"
           class="space-y-4"
         >
+          <!-- Booked by someone who is not a client yet: the person is fixed, and
+               can be invited from here. -->
+          <div
+            :if={@editing_appointment && non_client_booker?(@editing_appointment, @clients)}
+            id="booker-not-client"
+            class="bg-amber-500/10 border border-amber-500/30 rounded-lg p-3 space-y-2"
+          >
+            <input type="hidden" name="appointment[client_id]" value={@editing_appointment.client_id} />
+            <p class="text-parchment text-sm font-medium">
+              {client_display(@editing_appointment.client)}
+            </p>
+            <p class="text-amber-200 text-xs">
+              {gettext(
+                "Booked through your public profile — not yet your client. Invite them to open a client file, message them and plan their meals."
+              )}
+            </p>
+            <%= if MapSet.member?(@invited_ids, @editing_appointment.client_id) do %>
+              <p class="text-parchment-dim text-xs inline-flex items-center gap-1.5">
+                <.icon name="hero-clock" class="w-4 h-4" />
+                {gettext("Invitation sent — waiting for them to accept.")}
+              </p>
+            <% else %>
+              <.action
+                type="button"
+                variant={:primary}
+                size={:sm}
+                phx-click="invite_booker"
+                phx-value-id={@editing_appointment.id}
+              >
+                {gettext("Invite as client")}
+              </.action>
+            <% end %>
+          </div>
+
           <!-- Client selector (internal or external) -->
-          <div x-data={"{ clientType: '#{initial_client_type(@editing_appointment)}' }"}>
+          <div
+            :if={!(@editing_appointment && non_client_booker?(@editing_appointment, @clients))}
+            x-data={"{ clientType: '#{initial_client_type(@editing_appointment)}' }"}
+          >
             <label class="block text-sm text-parchment-dim mb-1">{gettext("Client")}</label>
 
             <!-- Toggle -->
@@ -1153,7 +1295,9 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
 
           <!-- Title -->
           <div>
-            <label for="appointment_title" class="block text-sm text-parchment-dim mb-1">{gettext("Title")}</label>
+            <label for="appointment_title" class="block text-sm text-parchment-dim mb-1">{gettext(
+              "Title"
+            )}</label>
             <.input
               field={f[:title]}
               type="text"
@@ -1164,7 +1308,9 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
 
           <!-- Date -->
           <div>
-            <label for="appointment_date" class="block text-sm text-parchment-dim mb-1">{gettext("Date")}</label>
+            <label for="appointment_date" class="block text-sm text-parchment-dim mb-1">{gettext(
+              "Date"
+            )}</label>
             <input
               id="appointment_date"
               type="date"
@@ -1177,7 +1323,9 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
           <!-- From / Until time row -->
           <div class="grid grid-cols-2 gap-3">
             <div>
-              <label for="appointment_start_hour" class="block text-sm text-parchment-dim mb-1">{gettext("From")}</label>
+              <label for="appointment_start_hour" class="block text-sm text-parchment-dim mb-1">{gettext(
+                "From"
+              )}</label>
               <div class="flex gap-1">
                 <select
                   id="appointment_start_hour"
@@ -1200,7 +1348,9 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
               </div>
             </div>
             <div>
-              <label for="appointment_end_hour" class="block text-sm text-parchment-dim mb-1">{gettext("Until")}</label>
+              <label for="appointment_end_hour" class="block text-sm text-parchment-dim mb-1">{gettext(
+                "Until"
+              )}</label>
               <div class="flex gap-1">
                 <select
                   id="appointment_end_hour"
@@ -1226,7 +1376,9 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
 
           <!-- Notes -->
           <div>
-            <label for="appointment_notes" class="block text-sm text-parchment-dim mb-1">{gettext("Session notes (optional)")}</label>
+            <label for="appointment_notes" class="block text-sm text-parchment-dim mb-1">{gettext(
+              "Session notes (optional)"
+            )}</label>
             <.input
               field={f[:notes]}
               type="textarea"
@@ -1295,7 +1447,8 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
                 </.action>
               <% end %>
             <% end %>
-            <%= if @editing_appointment && @editing_appointment.client_id do %>
+            <%= if @editing_appointment && @editing_appointment.client_id &&
+                  client?(@clients, @editing_appointment.client_id) do %>
               <.action
                 type="button"
                 variant={:secondary}
@@ -1304,6 +1457,12 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
               >
                 {gettext("Log measurement")}
               </.action>
+              <.link
+                navigate={~p"/nutritionist/clients/#{@editing_appointment.client_id}"}
+                class="text-sm text-parchment-dim hover:text-parchment underline underline-offset-2"
+              >
+                {gettext("Open client file")}
+              </.link>
             <% end %>
             <.action type="button" variant={:ghost} phx-click="close_modal">
               {gettext("Close")}
@@ -1324,7 +1483,10 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
           </h3>
           <%= if @measurement_context do %>
             <p class="text-parchment-dim text-xs mt-0.5">
-              {@measurement_context.client} · {Calendar.strftime(@measurement_context.date, "%b %-d, %Y")}
+              {@measurement_context.client} · {Calendar.strftime(
+                @measurement_context.date,
+                "%b %-d, %Y"
+              )}
             </p>
           <% end %>
         </div>
@@ -1340,40 +1502,60 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
           </p>
           <div class="grid grid-cols-2 gap-4">
             <div>
-              <label for="consultation_note_visit_date" class="block text-sm text-parchment-dim mb-1">{gettext("Visit date")}</label>
+              <label for="consultation_note_visit_date" class="block text-sm text-parchment-dim mb-1">{gettext(
+                "Visit date"
+              )}</label>
               <.input field={@measurement_form[:visit_date]} type="date" />
             </div>
             <div>
-              <label for="consultation_note_weight_kg" class="block text-sm text-parchment-dim mb-1">{gettext("Weight (kg)")}</label>
+              <label for="consultation_note_weight_kg" class="block text-sm text-parchment-dim mb-1">{gettext(
+                "Weight (kg)"
+              )}</label>
               <.input field={@measurement_form[:weight_kg]} type="number" step="any" />
             </div>
             <div>
-              <label for="consultation_note_body_fat_percentage" class="block text-sm text-parchment-dim mb-1">{gettext("Body fat (%)")}</label>
+              <label
+                for="consultation_note_body_fat_percentage"
+                class="block text-sm text-parchment-dim mb-1"
+              >{gettext("Body fat (%)")}</label>
               <.input field={@measurement_form[:body_fat_percentage]} type="number" step="any" />
             </div>
             <div>
-              <label for="consultation_note_waist_cm" class="block text-sm text-parchment-dim mb-1">{gettext("Waist (cm)")}</label>
+              <label for="consultation_note_waist_cm" class="block text-sm text-parchment-dim mb-1">{gettext(
+                "Waist (cm)"
+              )}</label>
               <.input field={@measurement_form[:waist_cm]} type="number" step="any" />
             </div>
             <div>
-              <label for="consultation_note_muscle_mass_kg" class="block text-sm text-parchment-dim mb-1">{gettext("Muscle mass (kg)")}</label>
+              <label
+                for="consultation_note_muscle_mass_kg"
+                class="block text-sm text-parchment-dim mb-1"
+              >{gettext("Muscle mass (kg)")}</label>
               <.input field={@measurement_form[:muscle_mass_kg]} type="number" step="any" />
             </div>
             <div>
-              <label for="consultation_note_hands_cm" class="block text-sm text-parchment-dim mb-1">{gettext("Hands (cm)")}</label>
+              <label for="consultation_note_hands_cm" class="block text-sm text-parchment-dim mb-1">{gettext(
+                "Hands (cm)"
+              )}</label>
               <.input field={@measurement_form[:hands_cm]} type="number" step="any" />
             </div>
             <div>
-              <label for="consultation_note_glutes_cm" class="block text-sm text-parchment-dim mb-1">{gettext("Glutes (cm)")}</label>
+              <label for="consultation_note_glutes_cm" class="block text-sm text-parchment-dim mb-1">{gettext(
+                "Glutes (cm)"
+              )}</label>
               <.input field={@measurement_form[:glutes_cm]} type="number" step="any" />
             </div>
             <div>
-              <label for="consultation_note_feet_cm" class="block text-sm text-parchment-dim mb-1">{gettext("Feet (cm)")}</label>
+              <label for="consultation_note_feet_cm" class="block text-sm text-parchment-dim mb-1">{gettext(
+                "Feet (cm)"
+              )}</label>
               <.input field={@measurement_form[:feet_cm]} type="number" step="any" />
             </div>
           </div>
           <div>
-            <label for="consultation_note_body" class="block text-sm text-parchment-dim mb-1">{gettext("Notes (optional)")}</label>
+            <label for="consultation_note_body" class="block text-sm text-parchment-dim mb-1">{gettext(
+              "Notes (optional)"
+            )}</label>
             <.input field={@measurement_form[:body]} type="textarea" rows="2" />
           </div>
 

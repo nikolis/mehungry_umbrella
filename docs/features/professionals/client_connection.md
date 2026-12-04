@@ -10,6 +10,13 @@ side does must reach the other side even when their app is closed.**
   (search by name, or by email) — `Professionals.invite_client_by_id/3`. Someone
   with no account is sent an onboarding email instead
   (`onboard_client_by_email/4`, a managed account they claim).
+- **Someone who booked through the public profile is not a client yet.** A
+  booking is only an appointment. On `/nutritionist/appointments` the request
+  is tagged "Not yet your client", and the appointment itself offers **Invite as
+  client** (the same invitation, one click), then shows "waiting for them to
+  accept". Until they accept there is no client file: "Log measurement" is not
+  offered and is refused server-side, so no clinical record is created for a
+  non-client. Editing such an appointment keeps the person who booked it.
 - The client answers on their hub, `/my-nutritionist` (accept / decline). A
   client has at most one nutritionist; accepting replaces an earlier one.
 - Either side can end the link (the nutritionist from the roster, the client
