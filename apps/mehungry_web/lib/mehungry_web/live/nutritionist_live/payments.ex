@@ -11,7 +11,8 @@ defmodule MehungryWeb.NutritionistLive.Payments do
   use MehungryWeb, :live_view
 
   alias Mehungry.Professionals
-  alias Mehungry.Professionals.{ProfessionalProfile, ProfessionalService}
+  alias Mehungry.Accounts
+  alias Mehungry.Professionals.{PayoutCountries, ProfessionalProfile, ProfessionalService}
   alias Mehungry.Billing.StripeHandler
 
   # ═══════════════════════════════════════════════════════════════════════════
@@ -35,12 +36,14 @@ defmodule MehungryWeb.NutritionistLive.Payments do
      |> assign(:service_form, nil)
      |> assign(:editing_id, nil)
      |> assign(:payments_enabled, Professionals.consultation_payments_enabled?())
+     |> assign(:payout_countries, PayoutCountries.all())
+     |> assign(:payout_country, default_payout_country(user))
      |> maybe_sync_stripe(profile, params)
      |> load_services()}
   end
 
   @impl true
-  def handle_event("connect_stripe", _params, socket) do
+  def handle_event("connect_stripe", params, socket) do
     user = socket.assigns.current_user
     profile = socket.assigns.profile
 
@@ -59,7 +62,7 @@ defmodule MehungryWeb.NutritionistLive.Payments do
          )}
 
       true ->
-        with {:ok, account_id} <- ensure_stripe_account(profile, user),
+        with {:ok, account_id} <- ensure_stripe_account(profile, user, params["country"]),
              {:ok, url} <-
                StripeHandler.create_account_link(
                  account_id,
@@ -192,7 +195,10 @@ defmodule MehungryWeb.NutritionistLive.Payments do
         case Professionals.delete_service(service) do
           {:ok, _} ->
             {:noreply, socket |> load_services() |> put_flash(:info, gettext("Service removed."))}
-          {:error, :intro_undeletable} -> {:noreply, socket}
+
+          {:error, :intro_undeletable} ->
+            {:noreply, socket}
+
           {:error, _} ->
             {:noreply, put_flash(socket, :error, gettext("Could not remove the service."))}
         end
@@ -211,13 +217,14 @@ defmodule MehungryWeb.NutritionistLive.Payments do
   defp next_position([]), do: 0
   defp next_position(services), do: (services |> Enum.map(& &1.position) |> Enum.max()) + 1
 
-  # Create the Connect account on first use and persist its id.
-  defp ensure_stripe_account(%{stripe_connect_account_id: id} = _p, _user)
+  # Create the Connect account on first use and persist its id. The country is
+  # only read here, at creation: Stripe fixes it on the account for good.
+  defp ensure_stripe_account(%{stripe_connect_account_id: id} = _p, _user, _country)
        when is_binary(id) and id != "",
        do: {:ok, id}
 
-  defp ensure_stripe_account(profile, user) do
-    with {:ok, account_id} <- StripeHandler.create_connect_account(user.email),
+  defp ensure_stripe_account(profile, user, country) do
+    with {:ok, account_id} <- StripeHandler.create_connect_account(user.email, country),
          {:ok, _} <-
            Professionals.update_professional_stripe(profile, %{
              stripe_connect_account_id: account_id
@@ -227,7 +234,9 @@ defmodule MehungryWeb.NutritionistLive.Payments do
   end
 
   # After Stripe redirects back, refresh charges_enabled from the API.
-  defp maybe_sync_stripe(socket, %{stripe_connect_account_id: id} = profile, %{"stripe" => "return"})
+  defp maybe_sync_stripe(socket, %{stripe_connect_account_id: id} = profile, %{
+         "stripe" => "return"
+       })
        when is_binary(id) and id != "" do
     case StripeHandler.get_connect_account(id) do
       {:ok, %{charges_enabled: enabled}} ->
@@ -242,6 +251,18 @@ defmodule MehungryWeb.NutritionistLive.Payments do
   end
 
   defp maybe_sync_stripe(socket, _profile, _params), do: socket
+
+  # Preselect the country from the person's own profile when it is one we take
+  # payments in; Greece otherwise.
+  defp default_payout_country(user) do
+    case Accounts.get_user_profile_by_user_id(user.id) do
+      %{country: country} when is_binary(country) ->
+        if PayoutCountries.allowed?(country), do: String.upcase(country), else: "GR"
+
+      _ ->
+        "GR"
+    end
+  end
 
   # ═══════════════════════════════════════════════════════════════════════════
   # Render
@@ -279,23 +300,59 @@ defmodule MehungryWeb.NutritionistLive.Payments do
         </h2>
         <%= if is_nil(@profile.id) do %>
           <p class="text-parchment-dim text-sm">
-            {gettext("Set up your")} <a href="/nutritionist/profile" class="text-paprika hover:text-paprika-soft">{gettext("public profile")}</a>
+            {gettext("Set up your")}
+            <a href="/nutritionist/profile" class="text-paprika hover:text-paprika-soft">{gettext(
+              "public profile"
+            )}</a>
             {gettext("first, then connect payouts here.")}
           </p>
         <% else %>
           <div class="flex items-center gap-3">
-            <%= if @profile.stripe_charges_enabled do %>
-              <span class="inline-flex items-center gap-1 text-basil text-sm">
-                <.icon name="hero-check-circle" class="w-5 h-5" /> {gettext("Accepting payments")}
-              </span>
-            <% else %>
-              <button
-                type="button"
-                phx-click="connect_stripe"
-                class="px-4 py-2 rounded-lg border border-paprika/40 text-paprika hover:bg-paprika/10 text-sm transition"
-              >
-                {gettext("Connect payouts with Stripe")}
-              </button>
+            <%= cond do %>
+              <% @profile.stripe_charges_enabled -> %>
+                <span class="inline-flex items-center gap-1 text-basil text-sm">
+                  <.icon name="hero-check-circle" class="w-5 h-5" /> {gettext("Accepting payments")}
+                </span>
+              <% is_nil(@profile.stripe_connect_account_id) -> %>
+                <form id="connect-stripe-form" phx-submit="connect_stripe" class="space-y-3 w-full">
+                  <div>
+                    <label for="payout-country" class="block text-sm text-parchment-dim mb-1">
+                      {gettext("Country where your practice is registered")}
+                    </label>
+                    <select
+                      id="payout-country"
+                      name="country"
+                      class="w-full sm:w-72 rounded-lg bg-ink border border-ink-panel2 text-parchment text-sm"
+                    >
+                      <option
+                        :for={{code, name} <- @payout_countries}
+                        value={code}
+                        selected={code == @payout_country}
+                      >
+                        {name}
+                      </option>
+                    </select>
+                    <p class="text-parchment-dim text-xs mt-1">
+                      {gettext(
+                        "Stripe sets this once and it can't be changed later. Online payment is available in EU countries for now."
+                      )}
+                    </p>
+                  </div>
+                  <button
+                    type="submit"
+                    class="px-4 py-2 rounded-lg border border-paprika/40 text-paprika hover:bg-paprika/10 text-sm transition"
+                  >
+                    {gettext("Connect payouts with Stripe")}
+                  </button>
+                </form>
+              <% true -> %>
+                <button
+                  type="button"
+                  phx-click="connect_stripe"
+                  class="px-4 py-2 rounded-lg border border-paprika/40 text-paprika hover:bg-paprika/10 text-sm transition"
+                >
+                  {gettext("Finish setting up payouts with Stripe")}
+                </button>
             <% end %>
           </div>
           <p class="text-parchment-dim text-xs">
@@ -310,8 +367,9 @@ defmodule MehungryWeb.NutritionistLive.Payments do
       <section class="bg-basil/10 border border-basil/30 rounded-xl p-4 mb-6 flex gap-3">
         <.icon name="hero-information-circle" class="w-5 h-5 text-basil flex-shrink-0 mt-0.5" />
         <p class="text-parchment-dim text-sm">
-          {gettext("Every nutritionist on the platform offers a")} <strong class="text-parchment">{gettext("free 15-minute intro")}</strong>.
-          {gettext("Clients can request one from your public profile; you accept or decline it like any booking.")}
+          {gettext("Every nutritionist on the platform offers a")} <strong class="text-parchment">{gettext("free 15-minute intro")}</strong>. {gettext(
+            "Clients can request one from your public profile; you accept or decline it like any booking."
+          )}
           {gettext("This can't be turned off.")}
         </p>
       </section>
@@ -354,7 +412,9 @@ defmodule MehungryWeb.NutritionistLive.Payments do
                 <div class="flex items-center gap-2 flex-wrap">
                   <span class="text-parchment font-medium">{service.name}</span>
                   {kind_badge(service)}
-                  <span :if={not service.active} class="text-parchment-dim text-xs">{gettext("(hidden)")}</span>
+                  <span :if={not service.active} class="text-parchment-dim text-xs">{gettext(
+                    "(hidden)"
+                  )}</span>
                 </div>
                 <p :if={service.description} class="text-parchment-dim text-sm mt-1">
                   {service.description}
@@ -499,7 +559,9 @@ defmodule MehungryWeb.NutritionistLive.Payments do
       )
 
   defp service_meta(%{kind: "session"} = s) do
-    duration = if s.duration_minutes, do: gettext(" · %{count} min", count: s.duration_minutes), else: ""
+    duration =
+      if s.duration_minutes, do: gettext(" · %{count} min", count: s.duration_minutes), else: ""
+
     "#{euros(s.price_cents)}#{duration}"
   end
 

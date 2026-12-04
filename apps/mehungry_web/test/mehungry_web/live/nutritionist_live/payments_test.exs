@@ -7,7 +7,10 @@ defmodule MehungryWeb.NutritionistLive.PaymentsTest do
 
   setup %{conn: conn} do
     nutritionist = Mehungry.AccountsFixtures.user_fixture()
-    {:ok, _} = Subscriptions.upsert_subscription(nutritionist.id, %{tier: "pro", status: "active"})
+
+    {:ok, _} =
+      Subscriptions.upsert_subscription(nutritionist.id, %{tier: "pro", status: "active"})
+
     %{conn: log_in_user(conn, nutritionist), nutritionist: nutritionist}
   end
 
@@ -40,6 +43,30 @@ defmodule MehungryWeb.NutritionistLive.PaymentsTest do
 
     assert html =~ "Get paid through M3Hungry"
     refute html =~ "Online payment is coming soon"
+  end
+
+  test "before connecting, the nutritionist picks an EU country (no UK)", %{
+    conn: conn,
+    nutritionist: n
+  } do
+    Application.put_env(:mehungry, :consultation_payments_enabled, true)
+    on_exit(fn -> Application.put_env(:mehungry, :consultation_payments_enabled, false) end)
+
+    {:ok, _} =
+      Professionals.create_professional_profile(%{
+        user_id: n.id,
+        display_name: "Dr. Test",
+        specialization: "Clinical",
+        city: "Athens",
+        bio: "Clinical dietitian."
+      })
+
+    {:ok, view, html} = live(conn, "/nutritionist/payments")
+
+    assert html =~ "Country where your practice is registered"
+    assert has_element?(view, ~s|#payout-country option[value="GR"][selected]|)
+    assert has_element?(view, ~s|#payout-country option[value="IE"]|)
+    refute has_element?(view, ~s|#payout-country option[value="GB"]|)
   end
 
   test "adds a paid session", %{conn: conn, nutritionist: n} do

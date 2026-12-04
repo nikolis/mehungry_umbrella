@@ -76,9 +76,11 @@ config :mehungry, :stripe_accounts_api, :v1
 # newer preview, or once v2 leaves preview, to the GA version string. Only the
 # /v2/core/* calls send it; subscriptions stay on the stable v1 endpoints.
 config :mehungry, :stripe_accounts_api_version, "2026-10-28.preview"
-# Home country stamped on each connected account at creation (ISO-3166 alpha-2).
-# ~all nutritionists are in Greece; a non-GR nutritionist needs this overridden
-# before they onboard (v2 account creation requires identity.country).
+# Fallback country for a connected account (ISO-3166 alpha-2), used only when
+# the nutritionist's pick on /nutritionist/payments is missing or not allowed.
+# The pick itself comes from `Mehungry.Professionals.PayoutCountries` (EU only
+# at launch — UK is not allowed until cross-border on_behalf_of from our Greek
+# platform is confirmed with Stripe).
 config :mehungry, :connect_account_country, "GR"
 # Leave :connect_account_mcc UNSET — Stripe has no numeric "wellness coaching" MCC,
 # and a manually set code must match the account's chosen industry or Stripe

@@ -10110,3 +10110,18 @@ msgstr ""
 
 msgid "Only the recipe's author can create its shareable graphic."
 msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/payments.ex:0
+#, elixir-autogen, elixir-format
+msgid "Country where your practice is registered"
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/payments.ex:0
+#, elixir-autogen, elixir-format
+msgid "Stripe sets this once and it can't be changed later. Online payment is available in EU countries for now."
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/payments.ex:0
+#, elixir-autogen, elixir-format
+msgid "Finish setting up payouts with Stripe"
+msgstr ""

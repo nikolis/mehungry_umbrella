@@ -126,7 +126,8 @@ defmodule Mehungry.Billing.StripeHandler do
   """
   def ensure_currency_options do
     for {tier, interval, currency, cents} <- Subscriptions.Pricing.currency_options() do
-      {tier, interval, currency, ensure_currency_option(price_id(tier, interval), currency, cents)}
+      {tier, interval, currency,
+       ensure_currency_option(price_id(tier, interval), currency, cents)}
     end
   end
 
@@ -179,20 +180,23 @@ defmodule Mehungry.Billing.StripeHandler do
   (Accounts v2) runs on a **preview** API version and is the fast-follow — flip
   the toggle to `:v2` once Accounts v2 is GA.
   """
-  def create_connect_account(email) do
+  def create_connect_account(email, country \\ nil) do
+    country = connect_account_country(country)
+
     case accounts_api() do
-      :v2 -> create_connect_account_v2(email)
-      _ -> create_connect_account_v1(email)
+      :v2 -> create_connect_account_v2(email, country)
+      _ -> create_connect_account_v1(email, country)
     end
   end
 
   # v1 (stable, live-verified): a flat Express account requesting the `transfers`
   # + `card_payments` capabilities. Classification is left to the nutritionist's
   # onboarding industry pick; product_description/url/MCC reinforce it when set.
-  defp create_connect_account_v1(email) do
+  defp create_connect_account_v1(email, country) do
     params =
       %{
         "type" => "express",
+        "country" => country,
         "email" => email,
         "capabilities[transfers][requested]" => "true",
         "capabilities[card_payments][requested]" => "true"
@@ -216,7 +220,7 @@ defmodule Mehungry.Billing.StripeHandler do
   # (`fees_collector`/`losses_collector = application`), as required for
   # destination charges: we carry negative-balance and dispute liability. MCC is
   # left to the onboarding industry pick unless `:connect_account_mcc` is set.
-  defp create_connect_account_v2(email) do
+  defp create_connect_account_v2(email, country) do
     body =
       %{
         "contact_email" => email,
@@ -227,7 +231,7 @@ defmodule Mehungry.Billing.StripeHandler do
             "losses_collector" => "application"
           }
         },
-        "identity" => %{"country" => connect_account_country()},
+        "identity" => %{"country" => country},
         "configuration" => %{
           "merchant" => merchant_configuration(),
           "recipient" => %{
@@ -262,10 +266,21 @@ defmodule Mehungry.Billing.StripeHandler do
     end
   end
 
-  defp connect_account_country do
-    case Application.get_env(:mehungry, :connect_account_country) do
-      c when is_binary(c) and c != "" -> c
-      _ -> "GR"
+  # The account's country is fixed by Stripe once the account exists, and an
+  # Express account cannot change it during onboarding — so it is always sent,
+  # never left to default to the platform's own country. The nutritionist's pick
+  # wins when it is one of the countries we take payments in; otherwise the
+  # configured default (GR).
+  defp connect_account_country(country) do
+    code = country |> to_string() |> String.trim() |> String.upcase()
+
+    if code in Mehungry.Professionals.PayoutCountries.codes() do
+      code
+    else
+      case Application.get_env(:mehungry, :connect_account_country) do
+        c when is_binary(c) and c != "" -> c
+        _ -> "GR"
+      end
     end
   end
 
@@ -527,11 +542,16 @@ defmodule Mehungry.Billing.StripeHandler do
   @doc """
   Verifies the Stripe webhook signature and dispatches the event.
   Returns :ok or {:error, reason}.
+
+  Stripe signs events from two kinds of endpoint with different secrets: the
+  platform's own endpoint (`:stripe_webhook_secret` — subscriptions and the
+  consultation charge flow) and the **Connect** endpoint that carries events on
+  connected accounts (`:stripe_connect_webhook_secret` — `account.updated`,
+  `account.application.deauthorized`). Both point at the same URL, so an event
+  is accepted when it verifies against either secret.
   """
   def handle_webhook(raw_body, signature_header) do
-    webhook_secret = config(:stripe_webhook_secret)
-
-    case verify_signature(raw_body, signature_header, webhook_secret) do
+    case verify_any_signature(raw_body, signature_header, webhook_secrets()) do
       :ok ->
         case Jason.decode(raw_body) do
           {:ok, event} -> dispatch_event(event)
@@ -694,6 +714,27 @@ defmodule Mehungry.Billing.StripeHandler do
   end
 
   # ── Private: signature verification ──────────────────────────────────────────
+
+  defp webhook_secrets do
+    [config(:stripe_webhook_secret), config(:stripe_connect_webhook_secret)]
+    |> Enum.filter(&(is_binary(&1) and &1 != ""))
+  end
+
+  # Accept the event when any configured secret verifies it. A stale timestamp
+  # is reported as such (it is the same for every secret); anything else that
+  # fails every secret is an invalid signature.
+  defp verify_any_signature(_body, _sig, []), do: {:error, :webhook_secret_not_configured}
+
+  defp verify_any_signature(body, sig_header, secrets) do
+    results = Enum.map(secrets, &verify_signature(body, sig_header, &1))
+
+    cond do
+      :ok in results -> :ok
+      {:error, :missing_signature} in results -> {:error, :missing_signature}
+      {:error, :timestamp_outside_tolerance} in results -> {:error, :timestamp_outside_tolerance}
+      true -> {:error, :invalid_signature}
+    end
+  end
 
   defp verify_signature(_body, _sig, ""), do: {:error, :webhook_secret_not_configured}
   defp verify_signature(_body, nil, _secret), do: {:error, :missing_signature}

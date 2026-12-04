@@ -28,6 +28,10 @@ config :mehungry,
   expo_access_token: System.get_env("EXPO_ACCESS_TOKEN"),
   stripe_secret_key: System.get_env("STRIPE_SECRET_KEY", ""),
   stripe_webhook_secret: System.get_env("STRIPE_WEBHOOK_SECRET", ""),
+  # Signing secret of the separate **Connect** webhook endpoint (events on the
+  # nutritionists' connected accounts: account.updated, deauthorized). Same URL
+  # as the platform endpoint; the handler accepts either secret.
+  stripe_connect_webhook_secret: System.get_env("STRIPE_CONNECT_WEBHOOK_SECRET", ""),
   # Currencies subscription prices are shown and charged in. Add `gbp` only
   # after its amounts are on the Stripe prices
   # (`Billing.StripeHandler.ensure_currency_options/0`).
@@ -45,6 +49,21 @@ config :mehungry,
   # is unset (dev/test), verification is skipped so local signups still work.
   turnstile_site_key: System.get_env("TURNSTILE_SITE_KEY"),
   turnstile_secret_key: System.get_env("TURNSTILE_SECRET_KEY")
+
+# Online payment for consultations (Stripe Connect) — the production switch.
+# Only set when CONSULTATION_PAYMENTS_ENABLED is present, so the compiled
+# defaults (false in config.exs, true in dev.exs, per-test overrides) stand
+# otherwise. Turn on/off in prod without a code change:
+#   fly secrets set CONSULTATION_PAYMENTS_ENABLED=true   (or false to roll back)
+case System.get_env("CONSULTATION_PAYMENTS_ENABLED") do
+  nil ->
+    :ok
+
+  value ->
+    config :mehungry,
+           :consultation_payments_enabled,
+           String.downcase(String.trim(value)) == "true"
+end
 
 # Shared-secret bearer token for the local-AI REST API (/api/local_ai/*) that the
 # non-deployed mehungry_local_ai service posts full text + candidates to. Only override

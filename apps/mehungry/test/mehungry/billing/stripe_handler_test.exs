@@ -106,6 +106,41 @@ defmodule Mehungry.Billing.StripeHandlerTest do
       assert Subscriptions.get_subscription(user.id).tier == "free"
     end
 
+    test "accepts an event signed with the Connect endpoint's secret", %{user: user} do
+      prev = Application.get_env(:mehungry, :stripe_connect_webhook_secret)
+      Application.put_env(:mehungry, :stripe_connect_webhook_secret, "whsec_connect_secret")
+      on_exit(fn -> restore(:stripe_connect_webhook_secret, prev) end)
+
+      body = checkout_completed_body(user.id, %{"tier" => "pro"})
+
+      assert :ok = StripeHandler.handle_webhook(body, sign(body, "whsec_connect_secret"))
+      # The platform secret still works alongside it.
+      assert :ok = StripeHandler.handle_webhook(body, sign(body))
+
+      assert {:error, :invalid_signature} =
+               StripeHandler.handle_webhook(body, sign(body, "whsec_wrong_secret"))
+    end
+
+    test "with only the Connect secret set, platform-signed events are rejected", %{user: user} do
+      prev = Application.get_env(:mehungry, :stripe_connect_webhook_secret)
+      Application.put_env(:mehungry, :stripe_webhook_secret, "")
+      Application.put_env(:mehungry, :stripe_connect_webhook_secret, "whsec_connect_secret")
+      on_exit(fn -> restore(:stripe_connect_webhook_secret, prev) end)
+
+      body = checkout_completed_body(user.id, %{"tier" => "pro"})
+
+      assert {:error, :invalid_signature} = StripeHandler.handle_webhook(body, sign(body))
+      assert :ok = StripeHandler.handle_webhook(body, sign(body, "whsec_connect_secret"))
+    end
+
+    test "with no secret configured, every event is refused", %{user: user} do
+      Application.put_env(:mehungry, :stripe_webhook_secret, "")
+      body = checkout_completed_body(user.id, %{"tier" => "pro"})
+
+      assert {:error, :webhook_secret_not_configured} =
+               StripeHandler.handle_webhook(body, sign(body))
+    end
+
     test "rejects a non-numeric timestamp", %{user: user} do
       body = checkout_completed_body(user.id, %{"tier" => "pro"})
 

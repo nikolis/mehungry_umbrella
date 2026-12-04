@@ -12097,3 +12097,18 @@ msgstr "Ραντεβού: αιτήματα προς απάντηση και η �
 #, elixir-autogen, elixir-format
 msgid "Screens from the product. The clients shown are fictional."
 msgstr "Οθόνες από το προϊόν. Οι πελάτες που εμφανίζονται είναι φανταστικοί."
+
+#: lib/mehungry_web/live/nutritionist_live/payments.ex:0
+#, elixir-autogen, elixir-format
+msgid "Country where your practice is registered"
+msgstr "Χώρα όπου είναι εγγεγραμμένο το γραφείο σας"
+
+#: lib/mehungry_web/live/nutritionist_live/payments.ex:0
+#, elixir-autogen, elixir-format
+msgid "Stripe sets this once and it can't be changed later. Online payment is available in EU countries for now."
+msgstr "Η Stripe το ορίζει μία φορά και δεν μπορεί να αλλάξει αργότερα. Η ηλεκτρονική πληρωμή είναι προς το παρόν διαθέσιμη σε χώρες της ΕΕ."
+
+#: lib/mehungry_web/live/nutritionist_live/payments.ex:0
+#, elixir-autogen, elixir-format
+msgid "Finish setting up payouts with Stripe"
+msgstr "Ολοκληρώστε τη ρύθμιση πληρωμών με Stripe"

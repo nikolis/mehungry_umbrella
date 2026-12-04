@@ -12,6 +12,25 @@ still show on the public profile), the `connect_stripe` event is a no-op, and th
 its "Net Earnings" tile. Before this, a nutritionist could finish Stripe's identity checks for
 payouts that could not happen. Flipping the flag brings all three back with no other change.
 
+**Go-live prep shipped (2026-12-04, branch `consultation-payments-go-live`):**
+- **Two webhook secrets.** Stripe delivers events on connected accounts (`account.updated`,
+  `account.application.deauthorized`) only to a separate **Connect** endpoint with its own signing
+  secret. `StripeHandler.handle_webhook/2` now accepts an event signed by either
+  `STRIPE_WEBHOOK_SECRET` (platform endpoint) or `STRIPE_CONNECT_WEBHOOK_SECRET` (Connect endpoint).
+  Test mode never showed this: `stripe listen` signs everything with one secret.
+- **Account country.** Express accounts can't change country during onboarding, and v1 creation sent
+  none (so every account defaulted to the platform's GR). The nutritionist now picks the country
+  their practice is registered in on `/nutritionist/payments` before connecting
+  (`Mehungry.Professionals.PayoutCountries`: the 27 EU states, Greece first, **no UK** until
+  cross-border `on_behalf_of` from a Greek platform is confirmed with Stripe), passed to
+  `create_connect_account/2` for both v1 (`country`) and v2 (`identity.country`).
+- **Production switch** is the env var `CONSULTATION_PAYMENTS_ENABLED` read in `config/runtime.exs`
+  (only when set, so dev/test defaults stand): `fly secrets set CONSULTATION_PAYMENTS_ENABLED=true`
+  turns it on, `=false` rolls back — no code change or build.
+- **Terms §6** shows the Stripe Connect sentence and the cancellation & refunds subsection only while
+  the flag is on; while off it says online payment is coming soon and nothing is charged through
+  M3Hungry (`terms_payments_test.exs`).
+
 The four tracks below are **independent and parallelisable**; only §4 (the flag flip) is gated on
 all of them.
 
@@ -108,17 +127,22 @@ since the v1 `account.updated` clause remains.
    (our `create_connect_account` already stamps `business_profile`); instruct nutritionists to pick
    that industry at onboarding.
 
-### Webhook endpoint (Developers → Webhooks → add endpoint)
-- **URL:** `https://www.m3hungry.com/webhooks/stripe`
-- **Events to subscribe** (the payment flow + Connect account lifecycle):
-  - `checkout.session.completed`, `checkout.session.expired`
-  - `payment_intent.canceled`, `payment_intent.payment_failed`
-  - `charge.refunded`, `charge.dispute.created`
-  - `account.updated` (v1) **or** `v2.core.account[configuration.merchant].updated` (after §1)
-  - `account.application.deauthorized`
-  - *(keep the existing subscription events: `customer.subscription.updated/deleted` — same endpoint)*
-- Copy the endpoint's **signing secret** → set prod env **`STRIPE_WEBHOOK_SECRET`** (Fly secret).
-  Our handler verifies every event against it (`StripeHandler.verify_signature`).
+### Webhook endpoints (Developers → Webhooks) — **two** endpoints, same URL
+Stripe sends events on the platform account and events on connected accounts to different
+endpoints, each with its own signing secret. Both point at
+`https://www.m3hungry.com/webhooks/stripe`; the handler accepts either secret.
+
+1. **Platform endpoint** ("Events on your account") — likely already exists for subscriptions; add
+   the consultation events to it:
+   - `checkout.session.completed`, `checkout.session.expired`
+   - `payment_intent.canceled`, `payment_intent.payment_failed`
+   - `charge.refunded`, `charge.dispute.created`
+   - *(keep the subscription events: `customer.subscription.updated/deleted`)*
+   - Secret → Fly secret **`STRIPE_WEBHOOK_SECRET`** (unchanged if the endpoint already existed).
+2. **Connect endpoint** ("Events on connected accounts"):
+   - `account.updated` (v1; on v2 the `v2.core.account[...]` events — see §1)
+   - `account.application.deauthorized`
+   - Secret → Fly secret **`STRIPE_CONNECT_WEBHOOK_SECRET`**.
 
 ### Secrets (Fly) — reuse the subscriptions account
 - `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` already set for subscriptions — the **same platform
@@ -216,8 +240,7 @@ EU cross-border reverse charge. The ledger already records `fee_vat_cents` per r
 Then:
 
 1. Final **test-mode** pass green (onboard → book → authorize → capture → decline → refund tiers).
-2. Set prod config **`:consultation_payments_enabled = true`** (prod `config/runtime.exs` or the
-   prod config path — **not** `config/dev.exs`, which is the dev-only switch) and deploy.
+2. `fly secrets set CONSULTATION_PAYMENTS_ENABLED=true` (restarts the machines; no build).
 3. **Prod smoke test** (§2 "Verify") — one real low-value live booking + refund with your own card.
 4. Announce to nutritionists: connect payouts on `/nutritionist/payments`, pick **Health &
    Wellness Coaching** at Stripe onboarding, set their service prices.
@@ -225,7 +248,7 @@ Then:
    mechanism live (§3c).
 
 ### Rollback
-Flip `:consultation_payments_enabled` back to `false` and deploy — booking instantly reverts to
+`fly secrets set CONSULTATION_PAYMENTS_ENABLED=false` — booking instantly reverts to
 request-only (no charge), prices become display-only. In-flight authorized holds expire on Stripe
 (~7 days) or are released by `AppointmentHoldExpiryWorker`. No data migration needed either way.
 
@@ -235,8 +258,10 @@ request-only (no charge), prices become display-only. In-flight authorized holds
 
 - [x] **§1** v2 code shipped behind `:stripe_accounts_api` toggle (default `:v1`). **Launch on v1** — enable "Accounts v1 support" in the Stripe dashboard. v2 is the GA fast-follow (flip toggle + sandbox-verify then).
 - [ ] **§2** Enable Connect + platform profile/branding/support; confirm `debit_negative_balances`
-- [ ] **§2** Register webhook endpoint + events on `https://www.m3hungry.com/webhooks/stripe`; set `STRIPE_WEBHOOK_SECRET`
+- [ ] **§2** Platform webhook endpoint + consultation events on `https://www.m3hungry.com/webhooks/stripe`; `STRIPE_WEBHOOK_SECRET`
+- [ ] **§2** Connect webhook endpoint (same URL, `account.updated` + `account.application.deauthorized`); `STRIPE_CONNECT_WEBHOOK_SECRET`
+- [x] Second webhook secret, per-account country (EU only), env-var switch, Terms §6 gated on the flag (2026-12-04)
 - [x] **§3a** Refund copy wired into Terms + booking step (2026-11-03) — ⏳ owner reviews final wording
-- [ ] **§3b** Extend Stripe sub-processor line in privacy policy *(done with this doc)*
+- [x] **§3b** Stripe sub-processor line in the privacy policy covers Connect onboarding + client card payments (verified 2026-12-04)
 - [~] **§3c** Commission-invoicing mechanism — **deferred to first income** (income €0 now); brief drafted (`accountant_commission_invoicing_note.md`); agree with accountant **before the first paid booking**
-- [ ] **§4** Flip `:consultation_payments_enabled` in prod + smoke test
+- [ ] **§4** `fly secrets set CONSULTATION_PAYMENTS_ENABLED=true` + smoke test

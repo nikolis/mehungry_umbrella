@@ -56,7 +56,10 @@ Onboarding only — enough for a nutritionist to become payable, with no chargin
   `consultation_fee_cents`.
 - **`Billing.StripeHandler`** (account lifecycle has **both v1 and v2** implementations, selected by
   `config :mehungry, :stripe_accounts_api`, **default `:v1`** — see `go_live_runbook.md` §1):
-  - `create_connect_account/1` — **v1** (default): `POST /v1/accounts` (Express, requests
+  - `create_connect_account/2` (email, country) — the country is the nutritionist's pick on
+    `/nutritionist/payments` from `Professionals.PayoutCountries` (EU only; falls back to
+    `:connect_account_country`, GR) and is always sent, because Stripe fixes it on the account.
+    **v1** (default): `POST /v1/accounts` (Express, `country`, requests
     `transfers` + `card_payments`). **v2**: `POST /v2/core/accounts` requesting
     `configuration.merchant.card_payments` **and** `configuration.recipient.stripe_balance.stripe_transfers`
     (both, because we keep `on_behalf_of` with the nutritionist as merchant of record; platform owns
