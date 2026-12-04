@@ -6,9 +6,10 @@ to-do list and can be deleted once TikTok is live.
 
 ## State
 
-- Branch **`tiktok-video-posting`**, cut from `seasonality-app` at `0a78508c1`.
-  One commit. Not pushed, not merged, not deployed.
-- Full suite passes on it (core 2280, web 1163). `BasketChannelTest` fails now
+- Merged into `master` on 2026-12-04 (merge commit `f5ab8f2dd`) and deployed
+  the same day. The TikTok credentials are **not** set in production yet, so
+  the connect link does nothing useful until step 4 below.
+- Full suite passes (core 2280, web 1169). `BasketChannelTest` fails now
   and then in the full run only and passes alone (known).
 - **Never run against the real TikTok API.** Everything is tested against a stub
   (`Mehungry.Social.TikTokHttpStub`). There is no TikTok developer app yet, so
@@ -40,7 +41,7 @@ Switches: `config :mehungry, :social_platforms` `tiktok: :owner_only`;
 
 ## Next steps, in order
 
-1. **Locally:** `git checkout tiktok-video-posting && mix ecto.migrate`.
+1. **Locally:** `mix ecto.migrate` (production ran both migrations on deploy).
 2. **Restart the render service** (`scripts/insight_video/server.mjs`) so it
    uses the changed template. Not checked whether it reads the template fresh on
    every render.
@@ -56,8 +57,8 @@ Switches: `config :mehungry, :social_platforms` `tiktok: :owner_only`;
    - verify the domain `m3hungry.com` with the DNS TXT record TikTok gives;
    - copy the Client key and Client secret.
 4. `fly secrets set TIKTOK_CLIENT_KEY=… TIKTOK_CLIENT_SECRET=…`
-5. **Merge and deploy** (`fly deploy --depot=false`, see `CLAUDE.md` → *How to
-   deploy*). Both migrations only add columns, so the rolling deploy is safe.
+5. Setting the secrets restarts the machines; no new deploy is needed for
+   them.
 6. **First real test** (TikTok takes https redirects only, so this cannot be
    done on localhost):
    - set the TikTok account to **private**;

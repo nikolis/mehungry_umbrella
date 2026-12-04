@@ -58,3 +58,6 @@ graphify-out
 # so the local dev build (~10MB app.js) is dead weight in the upload.
 apps/mehungry_web/priv/static/js
 apps/mehungry_web/priv/static/css
+
+# local SEO audit output
+m3hungry.com-audit/
