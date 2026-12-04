@@ -251,7 +251,7 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
               <.input
                 field={f[:display_name]}
                 type="text"
-                placeholder={gettext("e.g. Maria Papadaki")}
+                placeholder={gettext("e.g. Sarah Murphy")}
                 class="w-full"
               />
             </.labeled>
@@ -372,7 +372,7 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
           <.labeled label={gettext("Handle")}>
             <div class="flex items-center gap-2">
               <span class="text-parchment-dim text-sm whitespace-nowrap">{@short_link_host}/@</span>
-              <.input field={f[:handle]} type="text" placeholder="maria" class="flex-1" />
+              <.input field={f[:handle]} type="text" placeholder={gettext("yourname")} class="flex-1" />
             </div>
           </.labeled>
           <div :if={(f[:handle].value || "") != ""} class="flex items-center gap-3 flex-wrap">
@@ -398,14 +398,14 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
         <section class="bg-ink-panel border border-ink-panel2 rounded-xl p-6 space-y-4">
           <h2 class="text-lg font-display font-semibold text-parchment">{gettext("Contact & location")}</h2>
           <p class="text-parchment-dim text-sm">
-            {gettext("The city is used to rank your profile for local searches (e.g. “nutritionist Rethymno”).")}
+            {gettext("The city is used to rank your profile for local searches (e.g. “dietitian Dublin”).")}
           </p>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <.labeled label={gettext("City")}>
-              <.input field={f[:city]} type="text" placeholder="Rethymno" class="w-full" />
+              <.input field={f[:city]} type="text" placeholder={gettext("e.g. Dublin")} class="w-full" />
             </.labeled>
             <.labeled label={gettext("Region")}>
-              <.input field={f[:region]} type="text" placeholder="Crete" class="w-full" />
+              <.input field={f[:region]} type="text" placeholder={gettext("e.g. Leinster")} class="w-full" />
             </.labeled>
             <.labeled label={gettext("Office address")}>
               <.input field={f[:office_address]} type="text" class="w-full" />

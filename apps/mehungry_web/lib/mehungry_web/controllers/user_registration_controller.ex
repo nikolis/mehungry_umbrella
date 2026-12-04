@@ -33,12 +33,16 @@ defmodule MehungryWeb.UserRegistrationController do
   defp remember_plan(conn, _params), do: conn
 
   defp render_new(conn, changeset) do
+    pro_intent = get_session(conn, :signup_plan) == "pro"
+
     render(conn, "new.html",
       changeset: changeset,
       turnstile_site_key: Turnstile.site_key(),
-      pro_intent: get_session(conn, :signup_plan) == "pro",
+      pro_intent: pro_intent,
       pro_trial_days: Mehungry.Subscriptions.nutritionist_trial_length_days(),
-      page_title: "Create Your Free Account"
+      # The nutritionist path leads to a paid plan with a trial, so "free
+      # account" would be the wrong promise in the tab title.
+      page_title: if(pro_intent, do: "Start Your Practice", else: "Create Your Free Account")
     )
   end
 

@@ -11999,3 +11999,31 @@ msgstr "Κάθε πάροχος που χειρίζεται δεδομένα α�
 #, elixir-autogen, elixir-format
 msgid "Check allergens before you approve. The draft leaves out the foods on the client's avoid list by name; it does not check every ingredient of a recipe or other names for the same food."
 msgstr "Ελέγξτε τα αλλεργιογόνα πριν εγκρίνετε. Το προσχέδιο αφήνει έξω ονομαστικά τις τροφές που αποφεύγει ο πελάτης· δεν ελέγχει κάθε συστατικό μιας συνταγής ούτε άλλες ονομασίες της ίδιας τροφής."
+
+#, elixir-autogen, elixir-format
+msgid "e.g. Sarah Murphy"
+msgstr "π.χ. Μαρία Παπαδάκη"
+
+#, elixir-autogen, elixir-format
+msgid "The city is used to rank your profile for local searches (e.g. “dietitian Dublin”)."
+msgstr "Η πόλη χρησιμοποιείται για την κατάταξη του προφίλ σας στις τοπικές αναζητήσεις (π.χ. «διατροφολόγος Ρέθυμνο»)."
+
+#, elixir-autogen, elixir-format
+msgid "e.g. Dublin"
+msgstr "π.χ. Ρέθυμνο"
+
+#, elixir-autogen, elixir-format
+msgid "e.g. Leinster"
+msgstr "π.χ. Κρήτη"
+
+#, elixir-autogen, elixir-format
+msgid "yourname"
+msgstr "toonomasas"
+
+#, elixir-autogen, elixir-format
+msgid "The nutritionist workspace is part of Pro. Start Pro to open it."
+msgstr "Ο χώρος εργασίας διατροφολόγου ανήκει στο Pro. Ξεκινήστε το Pro για να τον ανοίξετε."
+
+#, elixir-autogen, elixir-format
+msgid "Online payment through M3Hungry is coming soon. Revenue will show up here once it is live."
+msgstr "Η online πληρωμή μέσω M3Hungry έρχεται σύντομα. Τα έσοδα θα εμφανίζονται εδώ μόλις ενεργοποιηθεί."

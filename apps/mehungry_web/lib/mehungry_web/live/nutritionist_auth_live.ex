@@ -27,7 +27,10 @@ defmodule MehungryWeb.NutritionistAuthLive do
         else
           {:halt,
            socket
-           |> Phoenix.LiveView.put_flash(:error, "Professional subscription required.")
+           |> Phoenix.LiveView.put_flash(
+             :error,
+             gettext("The nutritionist workspace is part of Pro. Start Pro to open it.")
+           )
            |> redirect(to: "/home")}
         end
     end

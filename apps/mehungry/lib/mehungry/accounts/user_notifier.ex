@@ -143,7 +143,7 @@ defmodule Mehungry.Accounts.UserNotifier do
     email =
       new()
       |> to(recipient)
-      |> from({"Mehungry", "noreply@m3hungry.com"})
+      |> from({"M3Hungry", "noreply@m3hungry.com"})
       |> subject(subject)
       |> text_body(text)
       |> html_body(html)
@@ -1058,7 +1058,7 @@ defmodule Mehungry.Accounts.UserNotifier do
     email =
       new()
       |> to(recipient)
-      |> from({"Mehungry", "noreply@m3hungry.com"})
+      |> from({"M3Hungry", "noreply@m3hungry.com"})
       |> subject(subject)
       |> text_body(text)
       |> html_body(html)
