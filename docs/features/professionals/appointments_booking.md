@@ -14,7 +14,8 @@ calendar invite. Profile/discovery is in `professional_profiles.md`.
   (`requested | accepted | declined | cancelled`, default `requested`) and a `meeting_url`.
   A booking sets `client_id` = the logged-in visitor, `status: "requested"`. No
   `TutorClientAssignment` is required — anyone can request; accepting doesn't make them a
-  managed client.
+  managed client. `reminder_sent_at` (utc, null) records when the 24-hour reminder went out
+  (migration `20261204120000`); it is cleared whenever `scheduled_at` changes.
 
 ## Slot engine — `Professionals.available_slots/3`
 
@@ -150,6 +151,15 @@ with **Invite as client** (`"invite_booker"` → `Professionals.invite_client_by
 the client picker, so rescheduling keeps them on the appointment. "Log measurement" and "Open
 client file" appear only for an actual client. See
 [`client_connection.md`](client_connection.md) → *Connecting*.
+
+**Reminders** — `Mehungry.ObanWorkers.AppointmentReminderWorker` runs hourly (cron `20 * * * *`,
+`:mailers`) and reminds **both** the client and the nutritionist of every accepted appointment
+with a platform client that starts within the next 24 hours: an `appointment_reminder`
+notification and an email each, in the recipient's language, with the video link when there is
+one. `Professionals.claim_appointment_reminder/1` stamps `reminder_sent_at` atomically before
+sending, so each appointment is reminded once across both nodes and retries; a moved appointment
+is re-armed for its new time. Requested, declined and cancelled appointments and external
+clients are skipped; a placeholder address gets the notification only.
 
 **Video link** — the link the nutritionist adds on accepting (or the generated Meet link) is
 in the acceptance email and `.ics`, on the mobile appointment payload, and on the client's web

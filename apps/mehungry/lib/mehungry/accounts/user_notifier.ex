@@ -1048,6 +1048,85 @@ defmodule Mehungry.Accounts.UserNotifier do
     )
   end
 
+  @doc """
+  Remind one side of a confirmed appointment that it is within the next day.
+  `recipient` is `:client` or `:professional`; `other_name` names the person
+  they are meeting; `cta_url` opens their own view of it. `appointment` must
+  have `:professional` and `:client` preloaded. Carries the video link when
+  there is one.
+  """
+  def deliver_appointment_reminder(appointment, recipient, other_name, cta_url, locale \\ "en")
+      when recipient in [:client, :professional] do
+    to = if recipient == :client, do: appointment.client.email, else: appointment.professional.email
+    when_str = format_dt(appointment.scheduled_at, appt_tz(appointment), locale)
+    meeting = appointment.meeting_url
+    meeting? = is_binary(meeting) and meeting != ""
+    other = html_escape(other_name)
+
+    {cta_label, cta_target} =
+      if meeting?,
+        do: {tr(locale, "Join the video call", "Συμμετοχή στην κλήση βίντεο"), meeting},
+        else: {tr(locale, "Open Mehungry", "Άνοιγμα Mehungry"), cta_url}
+
+    text =
+      tr(
+        locale,
+        """
+        Hi,
+
+        A reminder: you have an appointment with #{other_name}.
+
+        When: #{when_str}
+        #{if meeting?, do: "Video call: #{meeting}", else: ""}
+
+        Details: #{cta_url}
+        """,
+        """
+        Γεια σας,
+
+        Υπενθύμιση: έχετε ραντεβού με τον/την #{other_name}.
+
+        Πότε: #{when_str}
+        #{if meeting?, do: "Κλήση βίντεο: #{meeting}", else: ""}
+
+        Λεπτομέρειες: #{cta_url}
+        """
+      )
+
+    html =
+      html_layout(
+        tr(locale, "Appointment reminder", "Υπενθύμιση ραντεβού"),
+        tr(locale, "Your appointment is coming up", "Το ραντεβού σας πλησιάζει"),
+        tr(locale, "Hi,", "Γεια σας,"),
+        tr(
+          locale,
+          "You have an appointment with <strong>#{other}</strong> on <strong>#{when_str}</strong>." <>
+            if(meeting?, do: " The video call link is below.", else: ""),
+          "Έχετε ραντεβού με τον/την <strong>#{other}</strong> στις <strong>#{when_str}</strong>." <>
+            if(meeting?, do: " Ο σύνδεσμος της κλήσης βίντεο βρίσκεται παρακάτω.", else: "")
+        ),
+        cta_label,
+        cta_target,
+        tr(
+          locale,
+          "We send one reminder about a day before each confirmed appointment.",
+          "Στέλνουμε μία υπενθύμιση περίπου μία ημέρα πριν από κάθε επιβεβαιωμένο ραντεβού."
+        ),
+        locale
+      )
+
+    deliver(
+      to,
+      tr(
+        locale,
+        "Reminder: appointment with #{other_name}",
+        "Υπενθύμιση: ραντεβού με τον/την #{other_name}"
+      ),
+      text,
+      html
+    )
+  end
+
   @doc "Notify the client that the nutritionist declined the request."
   def deliver_appointment_declined(appointment, professional_name, cta_url, locale \\ "en") do
     client = appointment.client

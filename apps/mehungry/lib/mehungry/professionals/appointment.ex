@@ -15,10 +15,15 @@ defmodule Mehungry.Professionals.Appointment do
     field :status, :string, default: "requested"
     field :meeting_url, :string
     field :google_event_id, :string
+    # Set by AppointmentReminderWorker; cleared when the time changes.
+    field :reminder_sent_at, :utc_datetime
 
     belongs_to :professional, Mehungry.Accounts.User
     belongs_to :client, Mehungry.Accounts.User
-    belongs_to :service, Mehungry.Professionals.ProfessionalService, foreign_key: :professional_service_id
+
+    belongs_to :service, Mehungry.Professionals.ProfessionalService,
+      foreign_key: :professional_service_id
+
     has_one :payment, Mehungry.Professionals.AppointmentPayment
 
     timestamps()

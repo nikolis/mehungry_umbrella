@@ -2288,8 +2288,10 @@ def id(socket), do: "user_socket:#{socket.assigns.user_id}"
   `data.client_id` → the message thread; at most one unread `message` per sender, so
   treat it as "new messages from X", not one row per message) and
   `appointment_rescheduled` (subject = `appointment`, `data.scheduled_at` UTC ISO-8601,
-  `data.professional_name` → the appointment). `appointment_reminder` is reserved for
-  the 24-hour reminder. Clients must ignore types they do not know.
+  `data.professional_name` → the appointment) and `appointment_reminder` (sent to
+  **both** sides about 24 h before a confirmed appointment; subject = `appointment`,
+  `data.scheduled_at` UTC ISO-8601, `data.other_name` = the person being met → the
+  appointment). Clients must ignore types they do not know.
   Self-notifications and duplicate unread follows/messages
   are suppressed server-side. Backed by `MehungryWeb.Api.Broadcaster.dispatch/5`
   → `Mehungry.Notifications`.

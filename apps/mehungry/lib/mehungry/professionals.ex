@@ -1018,6 +1018,7 @@ defmodule Mehungry.Professionals do
   def update_appointment(%Appointment{} = appointment, attrs) do
     appointment
     |> Appointment.changeset(attrs)
+    |> clear_reminder_on_move()
     |> Repo.update()
     |> case do
       {:ok, updated} ->
@@ -1029,6 +1030,48 @@ defmodule Mehungry.Professionals do
       error ->
         error
     end
+  end
+
+  # A moved appointment gets a fresh 24-hour reminder for its new time.
+  defp clear_reminder_on_move(%Ecto.Changeset{} = changeset) do
+    if Ecto.Changeset.get_change(changeset, :scheduled_at),
+      do: Ecto.Changeset.put_change(changeset, :reminder_sent_at, nil),
+      else: changeset
+  end
+
+  @doc """
+  Confirmed appointments with a platform client that start within the next
+  `hours` hours and have not had their reminder yet. Read by
+  `AppointmentReminderWorker`.
+  """
+  def appointments_due_reminder(hours \\ 24) do
+    now = NaiveDateTime.utc_now() |> NaiveDateTime.truncate(:second)
+    until = NaiveDateTime.add(now, hours * 3600, :second)
+
+    Repo.all(
+      from a in Appointment,
+        where:
+          a.status == "accepted" and not is_nil(a.client_id) and is_nil(a.reminder_sent_at) and
+            a.scheduled_at > ^now and a.scheduled_at <= ^until,
+        order_by: [asc: a.scheduled_at]
+    )
+  end
+
+  @doc """
+  Claims an appointment's reminder: stamps `reminder_sent_at` only if it is
+  still unset, so two nodes (or a retried job) never remind twice. Returns
+  `true` when this caller claimed it.
+  """
+  def claim_appointment_reminder(%Appointment{id: id}) do
+    now = DateTime.utc_now() |> DateTime.truncate(:second)
+
+    {count, _} =
+      Repo.update_all(
+        from(a in Appointment, where: a.id == ^id and is_nil(a.reminder_sent_at)),
+        set: [reminder_sent_at: now]
+      )
+
+    count == 1
   end
 
   # A confirmed appointment with a platform client that now starts at another

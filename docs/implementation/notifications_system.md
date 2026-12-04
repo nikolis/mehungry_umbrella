@@ -89,6 +89,10 @@ Trigger sites (context):
   start time changes → `emit(client, "appointment_rescheduled", actor_id: professional,
   subject: appointment/<id>, data: %{scheduled_at, professional_name})`, plus a `rescheduled`
   email with a new `.ics`.
+- **Appointment reminder** — the hourly `ObanWorkers.AppointmentReminderWorker` (not a
+  context write) → `emit(each side, "appointment_reminder", actor_id: the other side,
+  subject: appointment/<id>, data: %{scheduled_at, other_name})` for accepted appointments
+  starting within 24h, once per appointment (`reminder_sent_at`).
 
 See `docs/features/professionals/client_connection.md`.
 

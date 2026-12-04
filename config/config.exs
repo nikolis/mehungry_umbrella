@@ -279,6 +279,8 @@ config :mehungry, Oban,
        {"0 4 * * 1", Mehungry.ObanWorkers.OffDeltaSyncWorker},
        # hourly — release consultation card-holds before Stripe voids them (~7d)
        {"0 * * * *", Mehungry.ObanWorkers.AppointmentHoldExpiryWorker},
+       # hourly at :20 — remind both sides of confirmed appointments starting within 24h
+       {"20 * * * *", Mehungry.ObanWorkers.AppointmentReminderWorker},
        # every 20 min — import connected nutritionists' Google Calendar busy times
        {"*/20 * * * *", Mehungry.ObanWorkers.GoogleCalendarBusyImportWorker},
        # 3:15am UTC daily — delete moderation reports resolved over 12 months ago
