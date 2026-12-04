@@ -942,8 +942,13 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
           {[], %{}}
 
         record ->
-          {Professionals.measurement_history(record.id),
-           Professionals.measurement_context(record.id)}
+          # Points dated after today (logged ahead of an upcoming appointment)
+          # stay out of the cards and the trend until their day comes.
+          today = Mehungry.Time.local_today(socket.assigns.tz)
+
+          {record.id
+           |> Professionals.measurement_history()
+           |> Enum.reject(&future?(&1.date, today)), Professionals.measurement_context(record.id)}
       end
 
     available = MeasurementChart.available_metrics(history)
@@ -998,22 +1003,28 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
   # new queries. Call after anything that changes intake / visits / measurements.
   defp assign_summary(socket) do
     a = socket.assigns
-    last_visit = newest_visit(a.visits)
-    # Always the latest assessment — never a historical row browsed on the
-    # Record tab (that is `@intake`).
-    li = a.latest_intake
+    today = Mehungry.Time.local_today(a.tz)
+    # A visit dated after today (a measurement logged ahead of an upcoming
+    # appointment) is not the "last visit" and must not hide what was agreed.
+    past_visits = Enum.reject(a.visits, &future?(&1.visit_date, today))
+    last_visit = newest_visit(past_visits)
+    # The latest assessment — never a historical row browsed on the Record tab
+    # (that is `@intake`) — with weight / BMI / BMR / TDEE brought up to date
+    # from the newest measured visit, so the cards agree with the trend.
+    current = Anthropometrics.current(a.latest_intake, past_visits, today)
 
     summary = %{
-      goal: li && li.goal,
+      goal: current && current.goal,
       weight_card: Enum.find(a.progress_cards, &(&1.key == "weight_kg")),
-      ideal_weight_kg: li && li.ideal_weight_kg,
-      bmi: li && li.bmi,
+      ideal_weight_kg: current && current.ideal_weight_kg,
+      bmi: current && current.bmi,
       bmi_band: MeasurementChart.band(a.measurement_context, "bmi"),
       last_visit: last_visit,
-      # The agreed follow-ups from the last visit — the single most useful
-      # pre-session fact, so it earns a card instead of hiding in the timeline.
-      next_steps: last_visit && last_visit.todo,
-      intake: li
+      # The agreed follow-ups — the single most useful pre-session fact, so it
+      # earns a card. A measurement-only visit doesn't wipe them: they come from
+      # the newest visit that recorded any.
+      next_steps: past_visits |> Enum.filter(&filled?(&1.todo)) |> newest_visit() |> todo(),
+      intake: current
     }
 
     assign(socket, :summary, summary)
@@ -1023,6 +1034,14 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
 
   defp newest_visit(visits),
     do: Enum.max_by(visits, &(&1.visit_date || ~D[0001-01-01]), Date, fn -> nil end)
+
+  defp future?(%Date{} = date, today), do: Date.compare(date, today) == :gt
+  defp future?(_date, _today), do: false
+
+  defp filled?(text), do: is_binary(text) and String.trim(text) != ""
+
+  defp todo(%{todo: todo}), do: todo
+  defp todo(nil), do: nil
 
   # The appointment the session ribbon highlights: the soonest accepted one
   # that is still ahead and within the next ~48h — "you have Maria shortly".

@@ -51,22 +51,22 @@ the owner overrides them.
 
 In the agreed order. These are correctness, trust and workflow fixes, not looks.
 
-### P1-01 · Local times everywhere — S
-- [ ] Add one shared `local_dt(at, tz)` helper and assign the nutritionist's timezone once in the `NutritionistAuthLive` on_mount.
-- [ ] Public booking widget: convert slots to local time before grouping by day and displaying them. Show the zone abbreviation; keep the submitted ISO value in UTC (`appointment_booking_component.ex:177-187, :272, :410, :448`).
-- [ ] Dashboard upcoming list uses local times (`dashboard.ex:220-223`).
-- [ ] Client-file session ribbon: `session_when/1` compares against `Date.utc_today()` (`client_detail_components.ex:193-201`).
-- [ ] Message timestamps (`core_components.ex:1989-1993`).
-- [ ] New profiles get a timezone from the browser (the `TimezoneDefault` hook), falling back to `Europe/Athens` for `el`. Make it a setup-checklist step (`profile_edit.ex`).
-- **Done when:** an Athens nutritionist with 09:00 availability appears as 09:00 to a client, in the confirmation email, on the dashboard and on the client file.
+### P1-01 · Local times everywhere — S · ✅ `6c07fd0c5` (deployed v165)
+- [x] `NutritionistAuthLive` assigns `@tz` once; shared display helper `MehungryWeb.LocalTime` over `Mehungry.Time`.
+- [x] Public booking widget: slots grouped by the nutritionist's local day, local times, zone named; the submitted value stays UTC.
+- [x] Dashboard, client file (session ribbon, appointment history, visit-form picker and pre-filled date) and message timestamps use local time.
+- [x] The client's `/my-nutritionist` hub read the timezone from the consumer `user_profile` (always UTC); it now reads the `professional_profile`.
+- [x] "Set your timezone" dashboard setup step; new profiles fall back to `Europe/Athens` for Greek when the browser's zone can't be read.
+- [ ] Follow-up: existing prod profiles with `timezone IS NULL` still read their availability as UTC. Find them and have those nutritionists set it.
 
 ### P1-02 · The client summary tells the truth — S
-- [ ] BMI, BMR and TDEE are computed from the **latest measurement**, not the intake (`client_detail.ex:1001`).
-- [ ] `newest_visit` ignores visits dated after today (`client_detail.ex:1014-1015`); `ConsultationNote` rejects future `visit_date`.
-- [ ] Hide "Log measurement" on future appointments (`appointment_calendar.ex:160`).
-- [ ] "Next steps" is never wiped by a measurement-only visit: it falls back to the last visit that has next steps.
-- [ ] "Appointment history" lists past appointments only; upcoming ones go in their own block.
-- **Done when:** the weight, BMI and trend cards agree, and logging a measurement from tomorrow's appointment changes neither "Last visit" nor "Next steps".
+- [x] BMI, BMR and TDEE come from the **latest measurement**, not the intake: one core rule, `Professionals.get_current_intake/1` / `Anthropometrics.current/3`.
+- [x] *(widened while fixing)* The AI planner's calorie band and calorie target (`ClientMealContext`) use the same current figures, so the Energy card and a draft's calorie range can't disagree.
+- [x] Visits dated after today (in the nutritionist's timezone) are never the "Last visit", don't feed the cards, and stay out of the progress trend. `ConsultationNote` rejects a `visit_date` more than a day past today's UTC date; the visit form's date picker stops at today.
+- [x] "Log measurement" is hidden on appointments whose day hasn't come, and the event is refused. The measurement's pre-filled date is now the appointment's local day (it used the UTC day).
+- [x] "Next steps" comes from the newest visit that recorded some, so a measurement-only visit doesn't wipe it.
+- [x] The Overview's appointment list is split into **Upcoming** (soonest first, with times) and **Past**.
+- **Done when:** the weight, BMI and trend cards agree, and logging a measurement from tomorrow's appointment changes neither "Last visit" nor "Next steps". Guarded by `anthropometrics_test.exs` (`current/3`), `consultation_note_test.exs`, and the P1-02 tests in `client_detail_test.exs` and `appointment_calendar_test.exs`.
 
 ### P1-03 · Connection-lost indicator — S
 - [ ] Render the `client-error` / `server-error` disconnect flashes in the nutritionist layout (`nutritionist_live.heex`; see `core_components.flash_group` :675-696), styled with tokens and translated.

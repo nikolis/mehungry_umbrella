@@ -314,8 +314,9 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendarTest do
         Professionals.create_appointment(%{
           professional_id: attacker.id,
           client_id: client.id,
-          scheduled_at: ~N[2099-02-01 10:00:00],
-          ends_at: ~N[2099-02-01 11:00:00],
+          # A meeting that has happened: measurements can't be logged ahead.
+          scheduled_at: ~N[2026-02-01 10:00:00],
+          ends_at: ~N[2026-02-01 11:00:00],
           title: "My consultation",
           status: "accepted"
         })
@@ -350,7 +351,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendarTest do
 
       render_submit(view, "save_measurement", %{
         "consultation_note" => %{
-          "visit_date" => "2099-02-01",
+          "visit_date" => "2026-02-01",
           "weight_kg" => "72",
           "body_fat_percentage" => "28"
         }
@@ -366,6 +367,31 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendarTest do
       assert note.body_fat_percentage == 28.0
       assert note.bmi == 24.9
       assert note.bmr_kcal == 1452
+    end
+
+    test "a future appointment offers no Log measurement and refuses the event", %{
+      conn: conn,
+      attacker: attacker,
+      measured_client: client
+    } do
+      {:ok, future} =
+        Professionals.create_appointment(%{
+          professional_id: attacker.id,
+          client_id: client.id,
+          scheduled_at: ~N[2099-02-01 10:00:00],
+          ends_at: ~N[2099-02-01 11:00:00],
+          title: "Next month",
+          status: "accepted"
+        })
+
+      {:ok, view, _html} = live(conn, "/nutritionist/appointments")
+
+      html = render_click(view, "edit_appointment", %{"id" => to_string(future.id)})
+      refute html =~ "Log measurement"
+
+      html = render_click(view, "log_measurement", %{"id" => to_string(future.id)})
+      assert html =~ "once the appointment day has come"
+      refute Repo.get_by(Professionals.ConsultationNote, appointment_id: future.id)
     end
 
     test "hides Log measurement for an external-client appointment", %{

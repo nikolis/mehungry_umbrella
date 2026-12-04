@@ -352,7 +352,9 @@ checked the day total. The band closes all three.
 | nothing | no band — no calorie check | — |
 
 - **Nutritionist drafts** take the band from `ClientMealContext.resolve/2`
-  (`calorie_band`; `calorie_target` is its aim). `goal_type` is a Lose / Maintain /
+  (`calorie_band`; `calorie_target` is its aim). Its TDEE is the client's *current*
+  one (`Professionals.get_current_intake/1`: the latest intake brought up to date from
+  the newest measured visit), the same figure the client file's Energy card shows. `goal_type` is a Lose / Maintain /
   Gain select on the client intake.
 - **A person's own calendar plan** gets ±10% around
   `Professionals.effective_calorie_target/2` (their nutritionist's prescription

@@ -111,6 +111,59 @@ defmodule Mehungry.Professionals.Anthropometrics do
     |> Map.new()
   end
 
+  @doc """
+  The client's **current** body figures: `intake` (a `ClientIntake`, or `nil`)
+  with `weight_kg` / `bmi` / `bmr_kcal` / `tdee_kcal` brought up to date from
+  the newest visit that measured weight on or after the intake's `assessed_on`.
+
+  The intake is the assessment; later visits re-weigh the client. Without this,
+  the client file showed the intake's BMI next to the newest visit's weight
+  (BMI 30.7 on the card, 28.2 on the trend). Height, sex, age and activity
+  level still come from the intake; a value the visit recorded (`bmi`,
+  `bmr_kcal`) wins over one derived here. TDEE is re-derived from the new BMR
+  and the intake's activity level, falling back to the intake's own TDEE.
+
+  Visits dated after `today` are ignored — a measurement logged ahead of an
+  upcoming appointment must not read as the latest. `nil` intake → `nil`.
+  """
+  def current(nil, _visits, _today), do: nil
+
+  def current(intake, visits, %Date{} = today) do
+    case latest_measured_visit(visits, Map.get(intake, :assessed_on), today) do
+      nil ->
+        intake
+
+      visit ->
+        derived =
+          compute(%{
+            height_m: intake.height_m,
+            weight_kg: visit.weight_kg,
+            sex: intake.sex,
+            age: intake.age
+          })
+
+        bmr = Map.get(visit, :bmr_kcal) || derived[:bmr_kcal] || intake.bmr_kcal
+
+        %{
+          intake
+          | weight_kg: visit.weight_kg,
+            bmi: Map.get(visit, :bmi) || derived[:bmi] || intake.bmi,
+            bmr_kcal: bmr,
+            tdee_kcal: tdee_kcal(bmr, intake.activity_level) || intake.tdee_kcal
+        }
+    end
+  end
+
+  defp latest_measured_visit(visits, since, today) do
+    visits
+    |> Enum.filter(fn v ->
+      is_number(v.weight_kg) and match?(%Date{}, v.visit_date) and
+        Date.compare(v.visit_date, today) != :gt and
+        (is_nil(since) or Date.compare(v.visit_date, since) != :lt)
+    end)
+    |> Enum.max_by(& &1.visit_date, Date, fn -> nil end)
+  end
+
   defp sex_offset("male"), do: 5
   defp sex_offset("female"), do: -161
 

@@ -51,7 +51,7 @@ defmodule Mehungry.Professionals.ClientMealContext do
   def resolve(professional_id, client_id) do
     record = Professionals.get_client_record_by_user(professional_id, client_id)
     profile = Accounts.get_user_profile_by_user_id(client_id)
-    intake = record && Professionals.get_latest_intake(record.id)
+    intake = record && Professionals.get_current_intake(record.id)
     conditions = if record, do: Professionals.list_client_conditions(record.id), else: []
 
     latest_note =
@@ -69,7 +69,8 @@ defmodule Mehungry.Professionals.ClientMealContext do
       lactose_intolerant: profile_lactose(profile),
       # Where the client lives: seasonal fruit is picked for their country, not
       # the nutritionist's. No nutritionist-side field, so client-sourced.
-      country: (profile && profile.country) || Mehungry.Food.SeasonalAvailability.default_country(),
+      country:
+        (profile && profile.country) || Mehungry.Food.SeasonalAvailability.default_country(),
       calorie_target: calorie_target_from(intake, profile),
       calorie_band: calorie_band_from(intake, profile),
       goal_type: intake && intake.goal_type,
@@ -100,7 +101,7 @@ defmodule Mehungry.Professionals.ClientMealContext do
   """
   def calorie_target(professional_id, client_id) do
     record = Professionals.get_client_record_by_user(professional_id, client_id)
-    intake = record && Professionals.get_latest_intake(record.id)
+    intake = record && Professionals.get_current_intake(record.id)
     calorie_target_from(intake, Accounts.get_user_profile_by_user_id(client_id))
   end
 
@@ -144,7 +145,7 @@ defmodule Mehungry.Professionals.ClientMealContext do
   """
   def calorie_band(professional_id, client_id) do
     record = Professionals.get_client_record_by_user(professional_id, client_id)
-    intake = record && Professionals.get_latest_intake(record.id)
+    intake = record && Professionals.get_current_intake(record.id)
     calorie_band_from(intake, Accounts.get_user_profile_by_user_id(client_id))
   end
 

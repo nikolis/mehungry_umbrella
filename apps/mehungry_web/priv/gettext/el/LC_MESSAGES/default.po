@@ -12257,3 +12257,21 @@ msgstr "Πρόσκληση ως πελάτη"
 #, elixir-autogen, elixir-format
 msgid "Open client file"
 msgstr "Άνοιγμα φακέλου πελάτη"
+
+msgid "Times are in %{zone}."
+msgstr "Οι ώρες είναι σε %{zone}."
+
+#: lib/mehungry_web/live/nutritionist_live/appointment_calendar.ex
+#, elixir-autogen, elixir-format
+msgid "You can log measurements once the appointment day has come."
+msgstr "Μπορείτε να καταγράψετε μετρήσεις όταν έρθει η ημέρα του ραντεβού."
+
+#: lib/mehungry_web/live/nutritionist_live/client_detail_components.ex
+#, elixir-autogen, elixir-format
+msgid "Upcoming"
+msgstr "Επερχόμενα"
+
+#: lib/mehungry_web/live/nutritionist_live/client_detail_components.ex
+#, elixir-autogen, elixir-format
+msgid "Past"
+msgstr "Προηγούμενα"

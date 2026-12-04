@@ -70,7 +70,20 @@ defmodule Mehungry.Professionals.ConsultationNote do
     |> validate_number(:hands_cm, greater_than: 0)
     |> validate_number(:glutes_cm, greater_than: 0)
     |> validate_number(:feet_cm, greater_than: 0)
+    |> validate_not_future(:visit_date)
     |> foreign_key_constraint(:professional_client_id)
     |> foreign_key_constraint(:appointment_id)
+  end
+
+  # A visit records a meeting that has happened. Core has no timezone, so it
+  # allows one day of slack past the UTC date (a visit dated "today" in Athens
+  # can be tomorrow in UTC); the screens apply the exact rule against the
+  # nutritionist's local day.
+  defp validate_not_future(changeset, field) do
+    validate_change(changeset, field, fn ^field, date ->
+      if Date.compare(date, Date.add(Date.utc_today(), 1)) == :gt,
+        do: [{field, "can't be in the future"}],
+        else: []
+    end)
   end
 end

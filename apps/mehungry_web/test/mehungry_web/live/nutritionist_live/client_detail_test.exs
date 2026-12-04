@@ -1454,4 +1454,101 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailTest do
     assert html =~ "window.print()"
     assert html =~ "@media print"
   end
+
+  # ── Summary strip agrees with the trend (worklist P1-02) ──────────────────────
+
+  test "the summary shows current figures, ignores a future-dated visit and keeps next steps",
+       %{conn: conn, nutritionist: nutritionist, client_user: client_user} do
+    today = Date.utc_today()
+
+    {:ok, record} =
+      Professionals.create_client_record(%{
+        professional_id: nutritionist.id,
+        user_id: client_user.id,
+        full_name: "Platform Client"
+      })
+
+    {:ok, _intake} =
+      Professionals.create_intake(%{
+        "professional_client_id" => record.id,
+        "assessed_on" => Date.to_iso8601(Date.add(today, -60)),
+        "height_m" => "1.70",
+        "sex" => "female",
+        "age" => "34",
+        "weight_kg" => "89"
+      })
+
+    # The visit that agreed the next steps…
+    {:ok, _} =
+      Professionals.create_consultation_note(%{
+        professional_client_id: record.id,
+        visit_number: 1,
+        visit_date: Date.add(today, -30),
+        weight_kg: 85.0,
+        todo: "Cut sugary drinks"
+      })
+
+    # …then a measurement-only visit, which must not wipe them.
+    measured_on = Date.add(today, -2)
+
+    {:ok, _} =
+      Professionals.create_consultation_note(%{
+        professional_client_id: record.id,
+        visit_number: 2,
+        visit_date: measured_on,
+        weight_kg: 80.0
+      })
+
+    # A legacy row dated ahead (now rejected by the changeset): never "last".
+    future_on = Date.add(today, 10)
+
+    Repo.insert!(%Professionals.ConsultationNote{
+      professional_client_id: record.id,
+      visit_number: 3,
+      visit_date: future_on,
+      weight_kg: 70.0
+    })
+
+    {:ok, _view, html} = live(conn, "/nutritionist/clients/#{client_user.id}")
+
+    # BMI from the latest weight (80 kg), the same figure the trend ends on —
+    # not the intake's 89 kg BMI.
+    assert html =~ to_string(Professionals.Anthropometrics.bmi(1.70, 80.0))
+    refute html =~ ">#{Professionals.Anthropometrics.bmi(1.70, 89.0)}<"
+
+    # The "Last visit" card is the real last meeting; the future row stays in
+    # the visit list but doesn't take its place.
+    [_, card] = String.split(html, "Last visit", parts: 2)
+    [last_visit_card, next_steps_card] = String.split(card, "Next steps", parts: 2)
+    assert last_visit_card =~ Calendar.strftime(measured_on, "%b %d, %Y")
+    refute last_visit_card =~ Calendar.strftime(future_on, "%b %d, %Y")
+    assert next_steps_card =~ "Cut sugary drinks"
+  end
+
+  test "appointments are split into upcoming and past", %{
+    conn: conn,
+    nutritionist: nutritionist,
+    client_user: client_user
+  } do
+    for {title, at} <- [
+          {"Next check-in", ~N[2099-05-01 09:00:00]},
+          {"First consult", ~N[2025-05-01 09:00:00]}
+        ] do
+      Repo.insert!(%Appointment{
+        professional_id: nutritionist.id,
+        client_id: client_user.id,
+        scheduled_at: at,
+        title: title,
+        status: "accepted"
+      })
+    end
+
+    {:ok, _view, html} = live(conn, "/nutritionist/clients/#{client_user.id}")
+
+    [_, after_upcoming] = String.split(html, "Upcoming", parts: 2)
+    [upcoming_part, past_part] = String.split(after_upcoming, "Past", parts: 2)
+    assert upcoming_part =~ "Next check-in"
+    refute upcoming_part =~ "First consult"
+    assert past_part =~ "First consult"
+  end
 end

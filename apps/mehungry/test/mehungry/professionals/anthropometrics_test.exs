@@ -80,4 +80,81 @@ defmodule Mehungry.Professionals.AnthropometricsTest do
       assert Anthropometrics.compute(%{}) == %{}
     end
   end
+
+  describe "current/3" do
+    alias Mehungry.Professionals.{ClientIntake, ConsultationNote}
+
+    @today ~D[2026-06-15]
+
+    defp intake do
+      %ClientIntake{
+        assessed_on: ~D[2026-01-10],
+        height_m: 1.70,
+        sex: "female",
+        age: 34,
+        activity_level: "moderate",
+        weight_kg: 89.0,
+        bmi: Anthropometrics.bmi(1.70, 89.0),
+        bmr_kcal: Anthropometrics.bmr_kcal("female", 34, 1.70, 89.0),
+        tdee_kcal: 2500
+      }
+    end
+
+    defp visit(date, weight, extra \\ []),
+      do: struct(%ConsultationNote{visit_date: date, weight_kg: weight}, extra)
+
+    test "nil intake stays nil" do
+      assert Anthropometrics.current(nil, [visit(~D[2026-03-01], 80.0)], @today) == nil
+    end
+
+    test "without a later measured visit the intake is returned as recorded" do
+      i = intake()
+      assert Anthropometrics.current(i, [], @today) == i
+      # Before the assessment, or with no weight: not newer figures.
+      assert Anthropometrics.current(i, [visit(~D[2026-01-01], 70.0)], @today) == i
+      assert Anthropometrics.current(i, [visit(~D[2026-03-01], nil)], @today) == i
+    end
+
+    test "the newest measured visit since the intake updates weight, BMI, BMR and TDEE" do
+      current =
+        Anthropometrics.current(
+          intake(),
+          [visit(~D[2026-02-01], 85.0), visit(~D[2026-03-01], 80.0)],
+          @today
+        )
+
+      bmr = Anthropometrics.bmr_kcal("female", 34, 1.70, 80.0)
+      assert current.weight_kg == 80.0
+      assert current.bmi == Anthropometrics.bmi(1.70, 80.0)
+      assert current.bmr_kcal == bmr
+      assert current.tdee_kcal == Anthropometrics.tdee_kcal(bmr, "moderate")
+      # The assessment itself is untouched.
+      assert current.height_m == 1.70
+      assert current.assessed_on == ~D[2026-01-10]
+    end
+
+    test "values the visit recorded win over derived ones" do
+      current =
+        Anthropometrics.current(
+          intake(),
+          [visit(~D[2026-03-01], 80.0, bmi: 27.0, bmr_kcal: 1500)],
+          @today
+        )
+
+      assert current.bmi == 27.0
+      assert current.bmr_kcal == 1500
+      assert current.tdee_kcal == Anthropometrics.tdee_kcal(1500, "moderate")
+    end
+
+    test "a visit dated after today is ignored" do
+      current =
+        Anthropometrics.current(
+          intake(),
+          [visit(~D[2026-03-01], 80.0), visit(~D[2026-06-16], 60.0)],
+          @today
+        )
+
+      assert current.weight_kg == 80.0
+    end
+  end
 end

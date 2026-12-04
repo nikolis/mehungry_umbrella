@@ -97,3 +97,6 @@ msgstr "απαιτείται για να αποθηκεύσουμε το αίτ�
 
 msgid "must be a valid email"
 msgstr "πρέπει να είναι έγκυρο email"
+
+msgid "can't be in the future"
+msgstr "δεν μπορεί να είναι στο μέλλον"

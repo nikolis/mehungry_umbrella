@@ -1330,7 +1330,11 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
         >
           <div class="grid grid-cols-2 gap-4">
             <.labeled label={gettext("Visit date")}>
-              <.input field={@visit_form[:visit_date]} type="date" />
+              <.input
+                field={@visit_form[:visit_date]}
+                type="date"
+                max={Date.to_iso8601(Mehungry.Time.local_today(@tz))}
+              />
             </.labeled>
             <.labeled label={gettext("Visit #")}>
               <.input field={@visit_form[:visit_number]} type="number" />
@@ -1796,34 +1800,91 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
   attr(:noted_appointment_ids, :any, required: true)
   attr(:tz, :string, default: nil)
 
+  # Upcoming and past appointments listed apart: an appointment that hasn't
+  # happened yet is not "history". Upcoming runs soonest-first; past runs
+  # newest-first (the order the list arrives in).
   def appointment_history(assigns) do
+    now = NaiveDateTime.utc_now()
+
+    {upcoming, past} =
+      Enum.split_with(assigns.appointments, fn a ->
+        match?(%NaiveDateTime{}, a.scheduled_at) and
+          NaiveDateTime.compare(a.scheduled_at, now) == :gt and
+          a.status not in ["cancelled", "declined"]
+      end)
+
+    assigns =
+      assigns
+      |> assign(:upcoming, Enum.sort_by(upcoming, & &1.scheduled_at, NaiveDateTime))
+      |> assign(:past, past)
+
     ~H"""
     <.panel_card>
       <h2 class="font-display text-base font-semibold text-parchment mb-4">
-        {gettext("Appointment History")}
+        {gettext("Appointments")}
       </h2>
       <%= if Enum.empty?(@appointments) do %>
         <p class="text-parchment-dim text-sm">{gettext("No appointments yet.")}</p>
       <% else %>
-        <div class="space-y-3 max-h-64 overflow-y-auto overscroll-contain">
-          <div :for={appt <- @appointments} class="border-b border-ink-panel2 pb-3 last:border-0">
-            <div class="flex items-start justify-between">
-              <p class="text-parchment text-sm font-medium">{appt.title}</p>
-              <span class="text-parchment-dim text-xs shrink-0 ml-2">
-                {MehungryWeb.LocalTime.strftime(appt.scheduled_at, @tz, "%b %d, %Y · %H:%M")}
-              </span>
-            </div>
-            <p :if={appt.notes} class="text-parchment-dim text-xs mt-1">{appt.notes}</p>
-            <span
-              :if={MapSet.member?(@noted_appointment_ids, appt.id)}
-              class="inline-flex items-center gap-1 mt-1.5 px-2 py-0.5 rounded-full bg-basil/15 text-basil text-xs"
-            >
-              <.icon name="hero-check" class="w-3 h-3" /> {gettext("Visit note recorded")}
-            </span>
+        <div :if={@upcoming != []} class="mb-4">
+          <h3 class="text-[11px] uppercase tracking-wide font-semibold text-parchment-dim mb-2">
+            {gettext("Upcoming")}
+          </h3>
+          <div class="space-y-3">
+            <.appointment_line
+              :for={appt <- @upcoming}
+              appt={appt}
+              tz={@tz}
+              noted?={false}
+              with_time?={true}
+            />
+          </div>
+        </div>
+        <div :if={@past != []}>
+          <h3 class="text-[11px] uppercase tracking-wide font-semibold text-parchment-dim mb-2">
+            {gettext("Past")}
+          </h3>
+          <div class="space-y-3 max-h-64 overflow-y-auto overscroll-contain">
+            <.appointment_line
+              :for={appt <- @past}
+              appt={appt}
+              tz={@tz}
+              noted?={MapSet.member?(@noted_appointment_ids, appt.id)}
+              with_time?={false}
+            />
           </div>
         </div>
       <% end %>
     </.panel_card>
+    """
+  end
+
+  attr(:appt, :any, required: true)
+  attr(:tz, :string, default: nil)
+  attr(:noted?, :boolean, default: false)
+  attr(:with_time?, :boolean, default: false)
+
+  defp appointment_line(assigns) do
+    ~H"""
+    <div class="border-b border-ink-panel2 pb-3 last:border-0">
+      <div class="flex items-start justify-between">
+        <p class="text-parchment text-sm font-medium">{@appt.title}</p>
+        <span class="text-parchment-dim text-xs shrink-0 ml-2 tabular-nums">
+          {MehungryWeb.LocalTime.strftime(
+            @appt.scheduled_at,
+            @tz,
+            if(@with_time?, do: "%b %d, %Y · %H:%M", else: "%b %d, %Y")
+          )}
+        </span>
+      </div>
+      <p :if={@appt.notes} class="text-parchment-dim text-xs mt-1">{@appt.notes}</p>
+      <span
+        :if={@noted?}
+        class="inline-flex items-center gap-1 mt-1.5 px-2 py-0.5 rounded-full bg-basil/15 text-basil text-xs"
+      >
+        <.icon name="hero-check" class="w-3 h-3" /> {gettext("Visit note recorded")}
+      </span>
+    </div>
     """
   end
 

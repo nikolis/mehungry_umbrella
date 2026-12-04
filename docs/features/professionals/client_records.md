@@ -244,13 +244,27 @@ The Overview opens with a
 single **at-a-glance summary strip**: six KPI cards — Goal, Weight (latest reading + since-baseline
 delta vs. the intake's ideal weight), BMI (healthy-band dot), **Energy** (TDEE headline with BMR
 underneath — one card, since they are one concept; when a prescribed `target_kcal` is set it leads
-instead, with TDEE and the signed gap underneath, and the card edits the target inline), Last visit, and **Next steps** (the last visit's
-`todo`, surfaced for pre-session prep instead of being buried in the timeline) — plus a compact
+instead, with TDEE and the signed gap underneath, and the card edits the target inline), Last visit, and **Next steps** (the
+`todo` of the newest visit that recorded one — a later measurement-only visit doesn't wipe it —
+surfaced for pre-session prep instead of being buried in the timeline) — plus a compact
 **reference line** underneath with the latest intake's anthropometrics (sex, age, activity, height,
 weight at intake, ideal/usual/adjusted weight; only filled fields show). The **Goal card edits
 inline** (`edit_goal`/`save_goal`): one sentence shouldn't open the whole intake form, so the save
 writes just `goal` onto the latest intake (lazily creating the record + a goal-only intake on first
-use). This is the **one**
+use).
+
+**The cards agree with the trend.** BMI, BMR and TDEE are the client's *current* figures, not the
+intake's: `Professionals.get_current_intake/1` / `Anthropometrics.current/3` take the latest intake
+and bring weight, BMI, BMR (and TDEE, from the intake's activity level) up to date from the newest
+visit that measured weight since it. The same figures feed the AI planner's calorie band
+(`ClientMealContext`), so the Energy card and a draft's calorie range can't disagree. **Dates after
+today don't count:** a visit dated in the future is never the "Last visit", never feeds the cards,
+and stays out of the progress trend until its day comes (judged in the nutritionist's timezone).
+`ConsultationNote` rejects a `visit_date` more than a day past today's UTC date, and the visit
+form's date picker stops at today. The appointment list on the Overview is split into
+**Upcoming** (soonest first, with times) and **Past**.
+
+This is the **one**
 metrics overview on the page — the Dietary History card (on the **Record** tab) deliberately repeats
 none of it and holds only the qualitative record (assessed date, conditions, goal, questionnaire,
 24h recall). The **Record** tab surfaces the client's dietary-history record **grouped by lifecycle**
@@ -304,7 +318,10 @@ Measurements can be logged two ways, both writing a `ConsultationNote`:
    measurement form whose saved note is pre-linked to that `appointment_id`. The button is **hidden
    for external-client appointments** (no `client_id` → no platform user → no clinical file possible)
    **and for a booker who is not this nutritionist's client yet** (the handler refuses it too, so no
-   record is created for a non-client — the appointment offers "Invite as client" instead).
+   record is created for a non-client — the appointment offers "Invite as client" instead),
+   and **for appointments whose day hasn't come yet** in the nutritionist's timezone (the event is
+   refused too) — a measurement logged ahead would read as the client's latest visit. The visit
+   date is pre-filled with the appointment's local day.
    This surface enforces **one note per meeting**: re-logging the same appointment re-opens the form
    **pre-filled** with the existing note and **updates** it on save (not a new row), via
    `Professionals.upsert_consultation_note_for_appointment/1`, which also consolidates any pre-existing

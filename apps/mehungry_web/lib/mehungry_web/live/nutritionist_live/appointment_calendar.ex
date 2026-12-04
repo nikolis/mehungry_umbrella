@@ -162,6 +162,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
     professional_id = socket.assigns.current_user.id
 
     with appt when not is_nil(appt) <- fetch_owned(socket, id),
+         {:due, true} <- {:due, measurable?(appt, socket.assigns.tz)},
          client_id when not is_nil(client_id) <- appt.client_id,
          # A clinical record is kept only for one's own clients — someone who
          # merely booked a slot is invited first (see "invite_booker").
@@ -173,7 +174,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
       note =
         Professionals.get_consultation_note_by_appointment(appt.id) ||
           %ConsultationNote{
-            visit_date: NaiveDateTime.to_date(appt.scheduled_at),
+            visit_date: local_date(appt.scheduled_at, socket.assigns.tz),
             appointment_id: appt.id,
             modality: "in_person"
           }
@@ -186,14 +187,20 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
        |> assign(:measurement_appointment_id, appt.id)
        |> assign(:measurement_context, %{
          client: client_display(user),
-         date:
-           appt.scheduled_at
-           |> Mehungry.Time.to_local(socket.assigns.tz)
-           |> NaiveDateTime.to_date()
+         date: local_date(appt.scheduled_at, socket.assigns.tz)
        })
        |> assign(:measurement_form, to_form(Professionals.change_consultation_note(note)))}
     else
-      _ -> {:noreply, appointment_not_found(socket)}
+      {:due, false} ->
+        {:noreply,
+         put_flash(
+           socket,
+           :error,
+           gettext("You can log measurements once the appointment day has come.")
+         )}
+
+      _ ->
+        {:noreply, appointment_not_found(socket)}
     end
   end
 
@@ -488,6 +495,16 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
   # Fetch an appointment by a client-supplied id, scoped to the current
   # professional. Returns nil for junk ids or appointments owned by someone else
   # so a nutritionist can never mutate another nutritionist's appointments.
+  # Measurements belong to a meeting that has happened (or is happening today,
+  # in the nutritionist's timezone). One logged ahead of time would become the
+  # client's "last visit" and hide what was agreed at the real last one.
+  defp measurable?(%{scheduled_at: %NaiveDateTime{} = at}, tz),
+    do: Date.compare(local_date(at, tz), Mehungry.Time.local_today(tz)) != :gt
+
+  defp measurable?(_appt, _tz), do: false
+
+  defp local_date(utc, tz), do: MehungryWeb.LocalTime.local_date(utc, tz)
+
   defp fetch_owned(socket, id) do
     case Integer.parse(to_string(id)) do
       {int, ""} ->
@@ -1448,7 +1465,8 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
               <% end %>
             <% end %>
             <%= if @editing_appointment && @editing_appointment.client_id &&
-                  client?(@clients, @editing_appointment.client_id) do %>
+                  client?(@clients, @editing_appointment.client_id) &&
+                     measurable?(@editing_appointment, @tz) do %>
               <.action
                 type="button"
                 variant={:secondary}

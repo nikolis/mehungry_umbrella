@@ -2576,6 +2576,19 @@ defmodule Mehungry.Professionals do
     )
   end
 
+  @doc """
+  The latest intake with its weight / BMI / BMR / TDEE brought up to date from
+  the newest measured visit since it (see `Anthropometrics.current/3`). Use this
+  wherever the client's *current* figures matter — the client-file summary, the
+  AI planner's calorie band — and `get_latest_intake/1` for the assessment as
+  recorded. `nil` when the client has no intake.
+  """
+  def get_current_intake(professional_client_id, today \\ Date.utc_today()) do
+    professional_client_id
+    |> get_latest_intake()
+    |> Anthropometrics.current(list_consultation_notes(professional_client_id), today)
+  end
+
   def list_intakes(professional_client_id) do
     Repo.all(
       from i in ClientIntake,
