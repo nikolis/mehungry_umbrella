@@ -21,6 +21,9 @@ defmodule MehungryWeb.NutritionistLive.DashboardTest do
     assert html =~ "Set up your practice"
     assert html =~ "Create your professional profile"
     assert html =~ "Add or invite your first client"
+    # The last step is the advertised AI client draft, not the blueprint editor.
+    assert html =~ "Draft a client&#39;s week with AI"
+    refute html =~ "Draft your first meal-plan blueprint"
     # The incomplete, unbuilt payouts step must not appear.
     refute html =~ "Connect payouts"
     # Online payment is off, so there is no earnings tile, and the directory is

@@ -12027,3 +12027,39 @@ msgstr "Ο χώρος εργασίας διατροφολόγου ανήκει �
 #, elixir-autogen, elixir-format
 msgid "Online payment through M3Hungry is coming soon. Revenue will show up here once it is live."
 msgstr "Η online πληρωμή μέσω M3Hungry έρχεται σύντομα. Τα έσοδα θα εμφανίζονται εδώ μόλις ενεργοποιηθεί."
+
+#, elixir-autogen, elixir-format
+msgid "Professional register (optional)"
+msgstr "Επαγγελματικό μητρώο (προαιρετικό)"
+
+#, elixir-autogen, elixir-format
+msgid "e.g. HCPC, CORU, BDA, AfN"
+msgstr "π.χ. Ένωση Διαιτολόγων-Διατροφολόγων Ελλάδος"
+
+#, elixir-autogen, elixir-format
+msgid "Registration number (optional)"
+msgstr "Αριθμός μητρώου (προαιρετικό)"
+
+#, elixir-autogen, elixir-format
+msgid "Shown on your public profile as you enter it, so clients can look you up on the register. We do not verify it."
+msgstr "Εμφανίζεται στο δημόσιο προφίλ σας όπως το γράφετε, ώστε οι πελάτες να μπορούν να σας αναζητήσουν στο μητρώο. Δεν το επαληθεύουμε."
+
+#, elixir-autogen, elixir-format
+msgid "as stated by the nutritionist"
+msgstr "όπως δηλώνεται από τον διατροφολόγο"
+
+#, elixir-autogen, elixir-format
+msgid "Registered with %{body}"
+msgstr "Εγγεγραμμένος/η στο %{body}"
+
+#, elixir-autogen, elixir-format
+msgid "Registered with %{body} · %{number}"
+msgstr "Εγγεγραμμένος/η στο %{body} · %{number}"
+
+#, elixir-autogen, elixir-format
+msgid "Draft a client's week with AI"
+msgstr "Ετοιμάστε με AI την εβδομάδα ενός πελάτη"
+
+#, elixir-autogen, elixir-format
+msgid "Draft"
+msgstr "Προσχέδιο"

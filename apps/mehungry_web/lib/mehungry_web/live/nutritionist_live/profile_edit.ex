@@ -265,6 +265,25 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
             </.labeled>
           </div>
 
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <.labeled label={gettext("Professional register (optional)")}>
+              <.input
+                field={f[:registration_body]}
+                type="text"
+                placeholder={gettext("e.g. HCPC, CORU, BDA, AfN")}
+                class="w-full"
+              />
+            </.labeled>
+            <.labeled label={gettext("Registration number (optional)")}>
+              <.input field={f[:registration_number]} type="text" class="w-full" />
+            </.labeled>
+          </div>
+          <p class="text-parchment-dim text-xs -mt-2">
+            {gettext(
+              "Shown on your public profile as you enter it, so clients can look you up on the register. We do not verify it."
+            )}
+          </p>
+
           <.labeled label={gettext("Short bio")}>
             <.input field={f[:bio]} type="textarea" rows="3" class="w-full" />
           </.labeled>

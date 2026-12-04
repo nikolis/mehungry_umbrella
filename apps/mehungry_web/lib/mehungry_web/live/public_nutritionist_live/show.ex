@@ -97,6 +97,18 @@ defmodule MehungryWeb.PublicNutritionistLive.Show do
   @impl true
   def handle_info({:appointment_booked, _appt}, socket), do: {:noreply, socket}
 
+  # "Registered with HCPC · DT012345" from the self-declared register fields;
+  # nil when no register is named (a bare number says nothing).
+  defp registration_line(%{registration_body: body} = profile) when is_binary(body) do
+    case {String.trim(body), String.trim(profile.registration_number || "")} do
+      {"", _} -> nil
+      {body, ""} -> gettext("Registered with %{body}", body: body)
+      {body, number} -> gettext("Registered with %{body} · %{number}", body: body, number: number)
+    end
+  end
+
+  defp registration_line(_profile), do: nil
+
   defp display_name(profile), do: profile.display_name || profile.specialization || "Nutritionist"
 
   # ── SEO ────────────────────────────────────────────────────────────────────
@@ -191,6 +203,10 @@ defmodule MehungryWeb.PublicNutritionistLive.Show do
         <div class="flex-1">
           <h1 class="text-3xl font-display font-bold text-parchment">{display_name(@profile)}</h1>
           <p class="text-lg text-parchment-dim">{@profile.specialization}</p>
+          <p :if={registration_line(@profile)} id="profile-registration" class="text-sm text-parchment-dim mt-1">
+            {registration_line(@profile)}
+            <span class="text-parchment-dim/70">· {gettext("as stated by the nutritionist")}</span>
+          </p>
           <p :if={@profile.city} class="text-parchment-dim mt-1">
             📍 {[@profile.city, @profile.region] |> Enum.reject(&is_nil/1) |> Enum.join(", ")}
           </p>

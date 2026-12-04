@@ -51,6 +51,14 @@ defmodule Mehungry.Professionals.PlanDrafts do
     end)
   end
 
+  @doc """
+  Whether this nutritionist has ever had a client draft written, in any status
+  (pending, approved or discarded). Ticks the dashboard's "draft a week" step.
+  """
+  def any_for_professional?(professional_id) do
+    Repo.exists?(from d in PlanDraft, where: d.professional_id == ^professional_id)
+  end
+
   @doc "The draft awaiting review for this nutritionist + client, or nil."
   def get_pending(professional_id, client_id) do
     Repo.one(pending_query(professional_id, client_id))

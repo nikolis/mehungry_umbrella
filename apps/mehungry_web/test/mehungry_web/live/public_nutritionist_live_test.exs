@@ -110,6 +110,24 @@ defmodule MehungryWeb.PublicNutritionistLiveTest do
   end
 
   describe "/nutritionists/:slug profile" do
+    test "shows the self-declared register only when one is named", %{conn: conn} do
+      {_user, registered} =
+        public_profile(%{
+          display_name: "Sarah Murphy",
+          registration_body: "CORU",
+          registration_number: "DI012345"
+        })
+
+      {_user, plain} = public_profile(%{display_name: "No Register", registration_number: "999"})
+
+      html = conn |> get("/en/nutritionists/#{registered.slug}") |> html_response(200)
+      assert html =~ "Registered with CORU · DI012345"
+      assert html =~ "as stated by the nutritionist"
+
+      html = conn |> get("/en/nutritionists/#{plain.slug}") |> html_response(200)
+      refute html =~ "profile-registration"
+    end
+
     test "synchronous dead render carries bio/city + LocalBusiness & Person JSON-LD",
          %{conn: conn} do
       {_user, profile} =

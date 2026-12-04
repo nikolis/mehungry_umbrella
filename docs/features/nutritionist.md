@@ -65,8 +65,12 @@ Booking/ICS flow: [`professionals/appointments_booking.md`](professionals/appoin
 
 - **Dashboard** — `/nutritionist` (`NutritionistLive.Dashboard`): stat tiles
   (active clients, pending invitations, upcoming appointments, blueprints) plus
-  an **activation checklist** (create profile → publish → first client → first
-  blueprint) that self-ticks until the practice is set up.
+  an **activation checklist** (create profile → publish → first client → draft a
+  client's week with AI) that self-ticks until the practice is set up. The last
+  step is the advertised feature: it opens the first client's Planning tab (the
+  client list when there is none) and ticks once any client draft exists
+  (`PlanDrafts.any_for_professional?/1`). The "Net Earnings" tile shows only
+  while consultation payments are on.
 - **Clients / records** — `/nutritionist/clients` (`NutritionistLive.Clients`):
   the unified roster, record list, and record editor. A client is a
   nutritionist-owned "patient file" (`ProfessionalClient` + `ClientIntake` +

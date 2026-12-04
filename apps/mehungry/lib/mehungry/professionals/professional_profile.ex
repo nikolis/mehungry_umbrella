@@ -17,6 +17,10 @@ defmodule Mehungry.Professionals.ProfessionalProfile do
     field :is_public, :boolean, default: false
 
     # Details
+    # The professional register the nutritionist says they are on, and their
+    # number on it. Self-declared — shown as such, never presented as verified.
+    field :registration_body, :string
+    field :registration_number, :string
     field :education, :string
     field :scientific_contributions, :string
     field :professional_achievements, :string
@@ -71,6 +75,8 @@ defmodule Mehungry.Professionals.ProfessionalProfile do
     :handle,
     :photo_url,
     :is_public,
+    :registration_body,
+    :registration_number,
     :education,
     :scientific_contributions,
     :professional_achievements,
@@ -96,6 +102,8 @@ defmodule Mehungry.Professionals.ProfessionalProfile do
     |> cast(attrs, [:consultation_fee_eur | @editable_fields])
     |> validate_required([:user_id, :specialization])
     |> validate_length(:specialization, max: 100)
+    |> validate_length(:registration_body, max: 80)
+    |> validate_length(:registration_number, max: 40)
     |> validate_number(:appointment_slot_minutes, greater_than: 0, less_than_or_equal_to: 480)
     |> validate_number(:consultation_fee_eur, greater_than_or_equal_to: 0)
     |> validate_format(:contact_email, ~r/^[^\s]+@[^\s]+$/, message: "must be a valid email")

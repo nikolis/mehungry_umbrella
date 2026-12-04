@@ -16,7 +16,11 @@ defmodule MehungryWeb.NutritionistLive.Dashboard do
     pending_sent =
       length(Enum.filter(Professionals.list_sent_invitations(user.id), &(&1.status == "pending")))
 
-    setup_steps = setup_steps(profile, client_count, pending_sent, blueprint_count)
+    setup_steps =
+      setup_steps(profile, client_count, pending_sent, %{
+        drafted?: Professionals.PlanDrafts.any_for_professional?(user.id),
+        first_client_id: first_client_id(user.id, client_count)
+      })
 
     socket =
       socket
@@ -39,7 +43,7 @@ defmodule MehungryWeb.NutritionistLive.Dashboard do
   # the old single "set up profile" banner so scattered manual setup becomes one
   # guided, self-ticking sequence. The client step honors its "or invite" promise
   # by ticking on either an accepted client or a still-pending sent invitation.
-  defp setup_steps(profile, client_count, pending_invitations_sent, blueprint_count) do
+  defp setup_steps(profile, client_count, pending_invitations_sent, draft) do
     [
       %{
         label: gettext("Create your professional profile"),
@@ -59,13 +63,28 @@ defmodule MehungryWeb.NutritionistLive.Dashboard do
         href: "/nutritionist/clients",
         cta: gettext("Add client")
       },
+      # The advertised feature: an AI draft of a client's week, which waits for
+      # approval. It lives on the client's Planning tab, so the step opens the
+      # first client's file there — or the client list when there is none yet.
       %{
-        label: gettext("Draft your first meal-plan blueprint"),
-        done: blueprint_count > 0,
-        href: "/nutritionist/blueprints",
-        cta: gettext("Create")
+        label: gettext("Draft a client's week with AI"),
+        done: draft.drafted?,
+        href: draft_step_href(draft.first_client_id),
+        cta: gettext("Draft")
       }
     ]
+  end
+
+  defp draft_step_href(nil), do: "/nutritionist/clients"
+  defp draft_step_href(client_id), do: "/nutritionist/clients/#{client_id}?tab=planning"
+
+  defp first_client_id(_professional_id, 0), do: nil
+
+  defp first_client_id(professional_id, _client_count) do
+    case Professionals.list_clients(professional_id) do
+      [%{client: %{id: id}} | _] -> id
+      _ -> nil
+    end
   end
 
   defp euros(nil), do: "€0.00"

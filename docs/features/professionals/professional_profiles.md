@@ -12,6 +12,11 @@ One row per user (`unique_index(:user_id)`). Beyond the original `specialization
 - **Identity:** `display_name`, `slug` (unique, URL key), `handle` (optional unique vanity
   handle for the personal short link — see below), `photo_url`, `is_public`.
 - **Details:** `education`, `scientific_contributions`, `professional_achievements`.
+- **Professional register (self-declared):** `registration_body` (e.g. HCPC, CORU, BDA, AfN;
+  max 80) and `registration_number` (max 40), both optional. Shown under the specialization on
+  the public profile as "Registered with CORU · DI012345 · as stated by the nutritionist" — only
+  when a body is named. **Nothing is verified**, and the wording must never imply it is. Not
+  exposed on `/api/v1` yet.
 - **Contact/location:** `city`, `region`, `office_address`, `phone`, `contact_email`,
   `website_url`, `timezone` (an IANA name such as `Europe/London`, picked in the
   **Weekly availability** section of the profile editor — a select of every canonical
