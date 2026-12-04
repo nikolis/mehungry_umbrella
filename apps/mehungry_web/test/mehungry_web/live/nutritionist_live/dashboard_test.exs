@@ -23,6 +23,11 @@ defmodule MehungryWeb.NutritionistLive.DashboardTest do
     assert html =~ "Add or invite your first client"
     # The incomplete, unbuilt payouts step must not appear.
     refute html =~ "Connect payouts"
+    # Online payment is off, so there is no earnings tile, and the directory is
+    # too thin to promise discovery.
+    refute html =~ "Net Earnings"
+    refute html =~ "get discovered"
+    refute html =~ "clients can find you"
   end
 
   test "creating a public profile ticks the first two steps", %{

@@ -21,6 +21,27 @@ defmodule MehungryWeb.NutritionistLive.PaymentsTest do
     assert Enum.any?(Professionals.list_services(n.id), &(&1.kind == "intro"))
   end
 
+  test "while online payment is off, the page says so and offers no payout setup", %{conn: conn} do
+    {:ok, view, html} = live(conn, "/nutritionist/payments")
+
+    assert html =~ "Online payment is coming soon"
+    refute html =~ "Get paid through M3Hungry"
+    refute html =~ "Connect payouts with Stripe"
+
+    # A hand-sent event must not start Stripe onboarding either.
+    assert render_click(view, "connect_stripe", %{}) =~ "Online payment is coming soon"
+  end
+
+  test "with online payment on, payout setup is offered", %{conn: conn} do
+    Application.put_env(:mehungry, :consultation_payments_enabled, true)
+    on_exit(fn -> Application.put_env(:mehungry, :consultation_payments_enabled, false) end)
+
+    {:ok, _view, html} = live(conn, "/nutritionist/payments")
+
+    assert html =~ "Get paid through M3Hungry"
+    refute html =~ "Online payment is coming soon"
+  end
+
   test "adds a paid session", %{conn: conn, nutritionist: n} do
     {:ok, view, _html} = live(conn, "/nutritionist/payments")
 

@@ -5,6 +5,13 @@
 clients." Companion to `nutritionist_payments_build_plan.md` (the build + obligations) and
 `nutritionist_payments_stripe_connect.md`.
 
+**What a nutritionist sees while the flag is off (2026-12-03):** `/nutritionist/payments` replaces
+the "Get paid through M3Hungry" / "Connect payouts with Stripe" section with an "Online payment is
+coming soon" notice (bookings are requests, nothing is charged through the platform, listed prices
+still show on the public profile), the `connect_stripe` event is a no-op, and the dashboard hides
+its "Net Earnings" tile. Before this, a nutritionist could finish Stripe's identity checks for
+payouts that could not happen. Flipping the flag brings all three back with no other change.
+
 The four tracks below are **independent and parallelisable**; only §4 (the flag flip) is gated on
 all of them.
 

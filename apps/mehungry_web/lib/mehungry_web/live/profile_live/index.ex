@@ -223,6 +223,19 @@ defmodule MehungryWeb.ProfileLive.Index do
     end
   end
 
+  # The page title is public (it is also the og:/twitter: title and gets indexed),
+  # so it carries only what the person chose to show: their alias, else their
+  # name. Never the email address, nor any part of it.
+  defp profile_page_title(user, user_profile) do
+    alias_name = is_map(user_profile) && Map.get(user_profile, :alias)
+    name = is_map(user) && Map.get(user, :name)
+
+    case Enum.find([alias_name, name], &(is_binary(&1) and String.trim(&1) != "")) do
+      nil -> "Profile"
+      shown -> "Profile " <> String.trim(shown)
+    end
+  end
+
   defp show_regular_profile(socket, user, params) do
     categories = Food.list_categories()
     category_ids = Enum.map(categories, fn x -> x.id end)
@@ -260,9 +273,8 @@ defmodule MehungryWeb.ProfileLive.Index do
     user_recipes = Enum.map(user_saved_recipes, fn x -> x.recipe_id end)
 
     socket
-    |> assign(:page_title, "Profile")
     |> assign(:user, user)
-    |> assign(:page_title, "Profile " <> user.email)
+    |> assign(:page_title, profile_page_title(user, user_profile))
     |> assign(:user_created_recipes, user_created_recipes)
     |> assign(:user_saved_recipes, user_saved_recipes)
     |> assign(:user_profile, user_profile)
