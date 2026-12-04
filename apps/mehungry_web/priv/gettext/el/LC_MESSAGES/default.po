@@ -12069,3 +12069,31 @@ msgstr "Ετοιμάστε με AI την εβδομάδα ενός πελάτη
 #, elixir-autogen, elixir-format
 msgid "Draft"
 msgstr "Προσχέδιο"
+
+#, elixir-autogen, elixir-format
+msgid "No login yet — created by you"
+msgstr "Χωρίς σύνδεση ακόμη — δημιουργήθηκε από εσάς"
+
+#, elixir-autogen, elixir-format
+msgid "What you'll actually work in."
+msgstr "Εδώ θα δουλεύετε πραγματικά."
+
+#, elixir-autogen, elixir-format
+msgid "A client's file in M3Hungry: next appointment, goal, weight, energy needs, next steps and a progress chart over six visits."
+msgstr "Ο φάκελος ενός πελάτη στο M3Hungry: επόμενο ραντεβού, στόχος, βάρος, ενεργειακές ανάγκες, επόμενα βήματα και διάγραμμα προόδου σε έξι επισκέψεις."
+
+#, elixir-autogen, elixir-format
+msgid "The client file: today's visit, the numbers, and progress over time."
+msgstr "Ο φάκελος πελάτη: η σημερινή επίσκεψη, οι μετρήσεις και η πρόοδος στον χρόνο."
+
+#, elixir-autogen, elixir-format
+msgid "The appointments calendar in M3Hungry: a booking request waiting for an answer, the month, and the day's accepted appointments."
+msgstr "Το ημερολόγιο ραντεβού στο M3Hungry: ένα αίτημα κράτησης που περιμένει απάντηση, ο μήνας και τα αποδεκτά ραντεβού της ημέρας."
+
+#, elixir-autogen, elixir-format
+msgid "Appointments: requests to answer, and the day at a glance."
+msgstr "Ραντεβού: αιτήματα προς απάντηση και η ημέρα με μια ματιά."
+
+#, elixir-autogen, elixir-format
+msgid "Screens from the product. The clients shown are fictional."
+msgstr "Οθόνες από το προϊόν. Οι πελάτες που εμφανίζονται είναι φανταστικοί."
