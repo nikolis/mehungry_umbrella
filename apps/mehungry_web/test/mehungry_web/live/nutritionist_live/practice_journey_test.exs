@@ -89,6 +89,8 @@ defmodule MehungryWeb.NutritionistLive.PracticeJourneyTest do
         specialization: "Clinical dietitian",
         bio: "Twenty years helping people with digestive conditions eat well.",
         city: "Athens",
+        # UTC keeps the slot arithmetic below identical to stored times.
+        timezone: "Etc/UTC",
         is_public: "true"
       }
     )
