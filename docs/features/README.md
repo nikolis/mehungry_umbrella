@@ -21,3 +21,4 @@ status) are in [`../implementation/professionals/`](../implementation/profession
 - [`appointments_booking.md`](professionals/appointments_booking.md)
 - [`articles.md`](professionals/articles.md)
 - [`client_records.md`](professionals/client_records.md)
+- [`workspace_usability_worklist.md`](professionals/workspace_usability_worklist.md) — **to-do list** from the 2026-12-04 usability test (must-fix before charging → clinical-paper re-skin → later)

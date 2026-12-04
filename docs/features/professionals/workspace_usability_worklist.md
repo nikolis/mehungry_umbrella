@@ -1,0 +1,343 @@
+# Nutritionist workspace — usability worklist
+
+> **What this is.** The to-do list that came out of the 2026-12-04 usability test of
+> the whole nutritionist experience. Three reviewers took part: a practising clinical
+> dietitian persona who used the local app in a browser, a product developer who read
+> the code and docs, and a front-end developer who read the code and screenshots. In a
+> second round they reconciled their findings into one agreed list.
+>
+> **Verdict at test time:** the nutritionist would **not** pay €29.90/mo yet. They would
+> pay once **Phase 1** ships and research returns real results for type 2 diabetes,
+> PCOS and IBS. They would switch from Athlisis once Phases 2–3 follow, together with
+> Greek PDF plan export and appointment reminders.
+>
+> **How to use this list**
+> - Tick `[x]` an item only when it is merged, and add the commit hash after it:
+>   `- [x] **P1-01** … (abc1234)`.
+> - Make each item, or a tightly related group, on its own branch from `origin/master`.
+> - Follow the doc-sync rule in `CLAUDE.md`: when an item changes behaviour, update the
+>   matching feature or implementation doc in the same change. When it changes
+>   `/api/v1`, also update `docs/implementation/new_dec_specs/mobile_api_spec.md`.
+> - The `file:line` references below are as of 2026-12-04. Re-check them before editing.
+> - Effort: **S** ≈ under a day · **M** ≈ 1–3 days · **L** ≈ a week or more.
+> - Items marked *(verify on prod)* were seen against the thin local database
+>   (13 recipes, little research data). Confirm them against production before
+>   building anything.
+
+---
+
+## Practitioner decisions (inputs, already settled)
+
+The reviewer nutritionist answered these product questions. Build to these answers unless
+the owner overrides them.
+
+| Question | Decision |
+|---|---|
+| Client disconnects: what happens to the nutritionist's notes? | Keep them read-only in a **"Past clients"** archive (Greek record-keeping duty). The client can download a copy and request deletion; the client cannot delete clinical notes. |
+| Booking model | Requests need approval (the default). Instant booking for returning clients is a nice-to-have. **Unanswered requests expire after 48h**, and the client is told. |
+| Free 15-minute intro | **Optional, off by default** (today it is mandatory: payments.ex:370-373). |
+| What the nutritionist needs first each morning | Today's appointments (with Log visit), then new requests, then unread messages and questionnaire answers. One screen, on a phone. |
+| How a week is planned | Mostly by adapting last week or a template. One **Plan** panel: *copy last week / apply template / AI draft → edit*. |
+| More than one nutritionist per client? | No — one per client is fine. |
+| When the questionnaire is filled | **Before the first session**, sent automatically when a booking is accepted. |
+| Credentials on the profile | ΠΣΔΔ membership, degree, Ministry of Health licence number. A "verified" badge only once credentials are actually checked. Drop "as stated by the nutritionist". |
+| Prices while online payment is off | **Show them**, labelled **"pay at the practice"**. |
+| Availability | **Split shifts** (e.g. 09–14 and 17–21) plus **holidays / blocked dates**. |
+| Research findings | For the nutritionist's own preparation; **never shown to clients automatically**. The nutritionist chooses what to share. |
+
+---
+
+## Phase 1 — Must fix before charging
+
+In the agreed order. These are correctness, trust and workflow fixes, not looks.
+
+### P1-01 · Local times everywhere — S
+- [ ] Add one shared `local_dt(at, tz)` helper and assign the nutritionist's timezone once in the `NutritionistAuthLive` on_mount.
+- [ ] Public booking widget: convert slots to local time before grouping by day and displaying them. Show the zone abbreviation; keep the submitted ISO value in UTC (`appointment_booking_component.ex:177-187, :272, :410, :448`).
+- [ ] Dashboard upcoming list uses local times (`dashboard.ex:220-223`).
+- [ ] Client-file session ribbon: `session_when/1` compares against `Date.utc_today()` (`client_detail_components.ex:193-201`).
+- [ ] Message timestamps (`core_components.ex:1989-1993`).
+- [ ] New profiles get a timezone from the browser (the `TimezoneDefault` hook), falling back to `Europe/Athens` for `el`. Make it a setup-checklist step (`profile_edit.ex`).
+- **Done when:** an Athens nutritionist with 09:00 availability appears as 09:00 to a client, in the confirmation email, on the dashboard and on the client file.
+
+### P1-02 · The client summary tells the truth — S
+- [ ] BMI, BMR and TDEE are computed from the **latest measurement**, not the intake (`client_detail.ex:1001`).
+- [ ] `newest_visit` ignores visits dated after today (`client_detail.ex:1014-1015`); `ConsultationNote` rejects future `visit_date`.
+- [ ] Hide "Log measurement" on future appointments (`appointment_calendar.ex:160`).
+- [ ] "Next steps" is never wiped by a measurement-only visit: it falls back to the last visit that has next steps.
+- [ ] "Appointment history" lists past appointments only; upcoming ones go in their own block.
+- **Done when:** the weight, BMI and trend cards agree, and logging a measurement from tomorrow's appointment changes neither "Last visit" nor "Next steps".
+
+### P1-03 · Connection-lost indicator — S
+- [ ] Render the `client-error` / `server-error` disconnect flashes in the nutritionist layout (`nutritionist_live.heex`; see `core_components.flash_group` :675-696), styled with tokens and translated.
+- [ ] Add `phx-auto-recover` / a draft-preservation check on the visit and intake forms, so unsaved notes survive a reconnect.
+
+### P1-04 · Clinical printout — S–M
+- [ ] Print CSS: `#printable *` black on white, transparent backgrounds, light borders (`client_record.ex:61-68`). Move the inline `<style>` into `app.css`.
+- [ ] Letterhead: practitioner name, ΠΣΔΔ / licence number, client date of birth, "printed on" date, page numbers (`@page`).
+- [ ] Never show the placeholder `managed-…@clients.m3hungry.invalid` email; drop the "m3hungry client" pill (`client_record.ex:95-99`, `professionals.ex:2356`).
+- [ ] Show the weight and the visit number on every visit; notes as compact rows.
+
+### P1-05 · An accepted booking becomes a client — M
+- [ ] On a request, offer **"Accept + invite as client"**: one click; the client confirms on their hub (`appointment_calendar.ex:274`).
+- [ ] Create the `ProfessionalClient` file when the invitation is accepted, so the questionnaire can be reached (`client_onboarding_live.ex:19-24`).
+- [ ] **Send the questionnaire automatically** when the booking is accepted. Show a "Fill in ‹name›'s questionnaire" card on `/my-nutritionist` until it is answered. Add a "Send questionnaire" action on the client file.
+- [ ] Hide "Log measurement" and "View client" until the client assignment exists. Stop `ensure_client_record/2` from creating files that can't be opened (`appointment_calendar.ex:160-166`, `dashboard.ex:226-230`).
+- [ ] Hide clinician-only questions (Observations, Reason justification, Expectations assessment) from the client form; make "Age" a number field.
+- [ ] Redirect the legacy `/notifications/invitations` page ("Tutor Invitations", `user_invitations.ex`) to `/my-nutritionist`.
+
+### P1-06 · Invitation privacy and tracking — M
+- [ ] Remove the search over all users by name (`professionals.ex:352-375`, `invitations.ex:229`). Invite by **exact email or share link / QR** only.
+- [ ] Replace the "No m3hungry account found for X" message (`invitations.ex:72`) with neutral wording that doesn't reveal whether an account exists.
+- [ ] Every invite, including email-only invites that go through `onboard_client_by_email` (`invitations.ex:88-104`), creates a tracked **pending** row, shown under "Sent invitations" and counted on the dashboard.
+- [ ] Merge the four add-client paths (Create, Invite, CSV, the Invitations page) into one "Add client" entry with three options.
+- [ ] Use `Integer.parse` + 404 instead of `String.to_integer` on ids taken from the URL (`client_detail.ex:27`, `invitations.ex:40`).
+
+### P1-07 · A "Today" dashboard — M
+- [ ] Top of `/nutritionist`, phone-first:
+  - today's and tomorrow's appointments, at local times, each with a **Log visit** button;
+  - booking requests with Accept / Decline;
+  - AI drafts awaiting approval;
+  - unread messages grouped by client;
+  - new questionnaire answers;
+  - clients with no visit in more than 30 days.
+- [ ] The upcoming list shows `accepted` appointments only, with status labels, and the count comes from a real count query rather than the length of a list capped at 5 (`professionals.ex:923-933`, `dashboard.ex:12, :181`).
+- [ ] Remove vanity tiles (Pending invitations 0, Blueprints) and the sales tagline (`dashboard.ex:101-103, :188-197`).
+- [ ] Setup checklist:
+  - add photo and bio, timezone, availability, services and questionnaire review; add Google Calendar and payouts when payments are on (`dashboard.ex:46-76`);
+  - show completed steps as "done" rows, not struck-through text.
+- [ ] Sidebar badges: requests on Appointments, unread messages on Clients. Assign them on mount and keep them live via PubSub (`layout_view.ex:461`).
+
+### P1-08 · A lapsed subscription is not bookable — S–M
+- [ ] Gate the directory listing, profile lookup by slug, slots and `/api/v1/nutritionists*` on `Subscriptions.nutritionist?/1` (`professionals.ex:124-165`), or unpublish on `customer.subscription.deleted`.
+- [ ] A lapsed nutritionist sees a read-only "Reactivate" page instead of being redirected to `/home` (`nutritionist_auth_live.ex:27-34`).
+- [ ] Update `mobile_api_spec.md`.
+
+### P1-09 · AI draft review a nutritionist can judge — M *(verify on prod)*
+- [ ] For each day: kcal, macros and portion sizes, with each meal linking to its recipe (`plan_draft_review.ex`).
+- [ ] Swap a meal (re-search that slot), and undo a removal; the ✕ buttons get text labels.
+- [ ] Make **"Approve and add to calendar"** the primary button (`client_detail.ex:1264` passes `:secondary` today).
+- [ ] The calendar below the draft opens on the draft's week.
+- [ ] A failed run shows a short, readable reason and next step instead of `no_plan_submitted`. Collapse the repeated progress log.
+- [ ] Hide the empty "Meal plan history" and "Ratings" cards.
+
+### P1-10 · Research that shows results — M *(verify on prod)*
+- [ ] Tune the biomed-fact-miner prompt so each fact states the study's **result**, not its methods. This is upstream; see `docs/implementation/fact_mining.md`.
+- [ ] Apply the relevance filter (`FactRelevanceWorker`) to the nutritionist view, so off-topic papers (other conditions, drug-only trials) are excluded.
+- [ ] Study-type badges and evidence ordering on **free claims** too (today only on licence-cleared publications, `fact_mining.ex:671-687`), to match the "meta-analyses first" promise.
+- [ ] Move the verified / contradicted / unverified counts out of the lead position.
+- [ ] Mine and verify coverage for type 2 diabetes, PCOS and IBS on prod.
+
+### P1-11 · Notify the client — M
+- [ ] Emit through `Notifications.emit/3` (in-app, push and inbox): `plan_published` (on draft approval), `nutritionist_message`, `questionnaire_requested`, `appointment_reminder` (24h before). Invitations already emit (`professionals.ex:304-314`).
+- [ ] Booking requests auto-expire after **48h**, and the client is notified.
+- [ ] Daily email digest to the nutritionist of unread client messages.
+- [ ] Warn the nutritionist when messaging a client who has no login.
+- [ ] Update `docs/implementation/notifications_system.md` and the mobile spec.
+
+### P1-12 · Public booking a visitor can use — S–M
+- [ ] Visitors who aren't logged in can **see free slots**. Log in or sign up only when they pick one, then return them to the profile with that slot still selected (`appointment_booking_component.ex:296-305`).
+- [ ] Holidays and blocked dates; no slots on 25 Dec, 1 Jan or Greek public holidays by default.
+- [ ] Hide "Cancel & refund" on unpaid appointments; label a request with the booker's name, not their email.
+
+---
+
+## Phase 2 — High-value next
+
+### P2-01 · Greek everywhere — M
+- [ ] Add a `MehungryWeb.DateFmt` helper (short / long / day) with Greek month names. Replace the 25 `Calendar.strftime` calls that use `%b`/`%a`/`%B` (e.g. `client_detail_components.ex:177, 426, 788, 809, 1238, 1428, 1805, 1941`, `appointment_calendar.ex:829, :911`, `measurement_chart.ex:407`).
+- [ ] Greek number and currency format (77,3 kg · 1,66 m · 60,00 €); translate "pt"; readable week labels in analytics instead of ISO dates.
+- [ ] Measurement inputs use `inputmode="decimal"` and accept a comma.
+- [ ] The language switch keeps you in the workspace: pass `return_to` and don't rewrite paths without a language prefix (`UserLanguageController.target_path` :32-38, `Locale.swap_path`).
+- [ ] Greek placeholders: ΠΣΔΔ / licence instead of HCPC / CORU / Dublin.
+- [ ] Check that `<html lang>` is `el` on `/nutritionist` when the session language is Greek (`root.html.heex:2`).
+
+### P2-02 · Navigation — S
+- [ ] Group the sidebar: **Today** (Dashboard, Appointments) · **Clients** (Clients, Invitations, Questionnaire) · **Knowledge** (Research, My notes, Blueprints) · **Get found** (Public profile, Articles) · **Business** (Analytics, Payments).
+- [ ] `<.link navigate>` plus `aria-current` and an active-item style (`layout_view.ex` `nutritionist_link/1`). Rename "Onboarding Qs" to "Questionnaire".
+- [ ] Remove the duplicate "Back to dashboard" (`nutritionist_live.heex:51-57`) and use breadcrumbs (Clients › Name).
+- [ ] Remove or merge the orphan `/nutritionist/conditions` into Research.
+- [ ] Phone: top app bar with the page title and a menu button (`aria-label`, `aria-expanded`, closes on Esc), replacing the orange floating button that covers "+ New".
+
+### P2-03 · Client roster as a table — M
+- [ ] From the `md` width up, a table with columns: name (avatar + status) · conditions · last visit · next appointment · weight trend sparkline · unread · a ⋯ menu. Cards below `md` (`clients.ex:446`).
+- [ ] Search by name; sort by next appointment, last seen, or name.
+- [ ] The main action is **Open file**; "View plan", "Get claim link" and "Remove" go in the menu. Remove goes through the confirm dialog, not the bare ✕ (`clients.ex:517-565`).
+
+### P2-04 · Past clients archive — M *(decision made: read-only archive)*
+- [ ] A disconnect keeps the `ProfessionalClient` and the nutritionist's notes, read-only, under **Past clients**. Messaging, plans and calendar access stop (`professionals.ex:552-565`).
+- [ ] The client can download a copy and request deletion.
+- [ ] Bring the landing-page copy in line with this ("Who owns my clients and their records?", `for_nutritionists_live.ex:800-803`).
+
+### P2-05 · One Plan panel — M–L
+- [ ] On the client's Planning tab: **Copy last week · Apply template · Draft with AI**, then edit. Fold in Blueprints, "Assign a saved plan" and direct calendar editing.
+- [ ] The AI draft respects dietary phases and clinical rules (e.g. low-residue: no raw salads or nuts), no same meal at lunch and dinner on the same day, and includes snacks *(verify on prod)*.
+
+### P2-06 · Conditions and measurements that look clinical — M
+- [ ] Clean the condition registry:
+  - merge duplicates (IBS / Irritable Bowel Syndrome, Kidney Stones / Renal Calculi);
+  - keep diets out of the client-condition picker (filter `category: "dietary_pattern"`, `client_detail.ex:89`);
+  - fix capitalisation, remove junk and test rows, add ICD-10 codes.
+- [ ] Standard measurement sites: mid-upper arm, hip, thigh / calf instead of Hands / Glutes / Feet. Add waist-to-hip ratio.
+- [ ] Show conditions on the client Overview, not only on the Record tab.
+- [ ] Group the visit form into Session · Anthropometrics (unit suffix inside the input, live change since the last visit) · Notes / Plan. Email and phone fields get `type="email"` and `type="tel"` (`client_detail_components.ex:1312-1399, :1492-1495`).
+
+### P2-07 · Fuller public profile — M
+- [ ] Structured specialties (reuse the waitlist topics), languages, online / in-person, and services with prices labelled "pay at the practice" (`professional_profile.ex:15-45`).
+- [ ] Credentials: ΠΣΔΔ membership, degree, licence number, linked to the register lookup where one exists. Drop "as stated by the nutritionist".
+- [ ] Filter the directory by condition, language and modality; match waitlist entries to profiles automatically.
+- [ ] Fix the JSON-LD `url`: use the canonical `https://www.m3hungry.com/<locale>/nutritionists/<slug>`, not the endpoint host.
+- [ ] Normalise city names on save (title case, remove duplicates). Exclude empty or test bios from the directory.
+
+### P2-08 · Availability that matches a Greek clinic — M
+- [ ] Several windows per day (split shifts) (`profile_edit.ex:177`).
+- [ ] Holidays and blocked dates; the service duration sets the slot length.
+- [ ] The free 15-minute intro is **optional, off by default** (`payments.ex:370-373`).
+- [ ] Time picker: a native `<select>` 06:00–22:00 in 15-minute steps, or `input type="time" step="900"`, instead of the 96-entry grid that opens at 00:00. Unchecked days are dimmed and disabled.
+- [ ] "View public profile" button after saving.
+
+### P2-09 · Appointments calendar — M–L
+- [ ] Week and agenda views (today there are only month and day views).
+- [ ] Status tokens plus an icon (clock for requested, check for confirmed) instead of amber/basil colour alone (`appointment_calendar.ex:747-763, 807, 1063, 1231`).
+- [ ] Online / in-person field on the appointment.
+- [ ] Phone: the day schedule comes above the fold, before the month grid.
+- [ ] "Connect Google Calendar" becomes a secondary button.
+
+### P2-10 · Research notes connected to clients — M
+- [ ] On the client file: "Your saved findings for ‹condition›" plus an "Open research for ‹condition›" link.
+- [ ] Insert a note into a message or plan **only when the nutritionist chooses to**, rewritten in the nutritionist's own words.
+
+---
+
+## Phase 3 — Professional look ("clinical paper")
+
+Agreed by all three reviewers. Ship the **cheap wins (3-A)** at any time. Do the **full
+re-skin (3-B onward)** after Phase 1, together with the single form layer, so forms
+are rebuilt only once.
+
+> **Update 2026-12-04:** a light mode landed on `master` the same day (commit `7a83a87f5`):
+> theme tokens are CSS variables in `assets/css/theme.css`, redefined under
+> `[data-theme="light"]`, with a `<.theme_toggle />` in the nutritionist sidebar. **Dark is
+> still the default.** So 3-B no longer has to build the token layer. What remains is:
+> deciding whether the workspace defaults to light, adding status tokens and a compact
+> density, and checking the light palette against the spec below. See
+> `docs/features/appearance_light_dark.md` and `design_system.md` → Themes before starting.
+
+**Visual spec**
+
+| Token | Hex | Use |
+|---|---|---|
+| `bg` | `#F7F5F0` | page |
+| `surface` | `#FFFFFF` | cards, tables |
+| `surface-2` | `#F1EEE6` | table header, inputs |
+| `rule` | `#E2DDD1` | borders |
+| `text` | `#1C1A16` | body |
+| `muted` | `#5E5849` | secondary text |
+| `action` | `#B8461A` (hover `#9C3B15`) | buttons and links, passes AA contrast on white |
+| `brand` | `#E8622C` | logo and active-nav marker only |
+| `data` | `#17695D` | numbers, chart line |
+| `ok` / `warn` / `crit` / `info` | `#2E7A4B` / `#9A6410` / `#B42318` / `#2B5F9E` | status only, always with an icon or text |
+| `focus` | `#2B5F9E` | 2px ring, offset 2 |
+| `nav` | `#17140F`, text `#F4EEDD` | sidebar (the one brand-dark element) |
+
+- **Type:**
+  - Literata (already self-hosted, has Greek) for H1 and the client name only; Inter (self-hosted, Latin and Greek subsets) for everything else.
+  - Numbers use equal-width digits (tabular).
+  - Sizes 12/13/14/16/20/24: body 14px, table rows 13px, nothing under 12px.
+- **Density:** 8px grid, 16px card padding, 40px table rows, content `max-w-7xl` aligned left.
+- **Settings:** light is the default; **dark mode** and **compact density** are user settings, using the same CSS variables.
+- **Component rules:**
+  1. One primary button per screen, and it is the next clinical step (Log visit, Accept, Approve draft).
+  2. Brand orange never carries meaning; status uses status tokens plus an icon or text.
+  3. People, appointments, visits, questions and notes are **tables** from `md` up; cards only below.
+  4. Numbers: data colour, tabular digits, unit in muted text, signed change coloured by whether it moves toward the goal.
+  5. Destructive actions go through `<.confirm_dialog>` with a red button naming the verb; no native `confirm()`.
+  6. Modals size to their content (sm/md/lg), have a required title, and become full-screen sheets on phones.
+  7. No scrolling box inside a scrolling page, and no horizontal page scroll.
+  8. No emoji; icon-only controls need an `aria-label`; dates and numbers always go through the locale formatter.
+
+**Risks:**
+- `docs/implementation/infrastructure/design_system.md` treats ink/paprika as the brand. Add the workspace theme as a **scoped token layer**, not a fork, and update that doc.
+- Re-theming shared components (e.g. `SelectComponent`) also reaches consumer pages.
+- The two workspace screenshots on `/for-nutritionists` (`priv/static/images/landing/pro-*.webp`) must be recaptured afterwards (`scripts/landing/seed_demo_practice.exs`).
+
+### 3-A · Cheap wins (any time) — S each
+- [ ] Put Literata first in `fontFamily.display` and remove the `.landing-page` scoping. Card headings use sans 600 (headings currently fall back to Times on Linux and Android).
+- [ ] One primary button per screen. "Visit N" chips, condition pills and the "Pending claim" badge stop using paprika (`client_detail_components.ex:1233`, `client_record.ex`). "Publish" in the article editor stops using basil.
+- [ ] Focus ring from the `focus` token, replacing the default blue from `@tailwindcss/forms` and the `.input` `focus:outline-none` (`core_components.ex:1299`).
+- [ ] Form errors show only after the field has been used, with `used_input?/1` (`core_components.ex:1240, 1288-1311, 1333`; see `waitlist_form.ex:196`).
+- [ ] Flash messages: bottom right, a labelled close button, info auto-hides after 5s, errors stay (`nutritionist_live.heex:11-45`).
+- [ ] Message bubble timestamp readable (≥12px, AA contrast) (`core_components.ex:1989-1993`).
+- [ ] Every workspace page sets its own title (onboarding questions shows "Discover & Analyze Recipes"; the article editor shows "My Articles"). Icon buttons get `aria-label`s.
+- [ ] Article editor: the 713-entry Compound `<select>` becomes a searchable combobox; fix the overflow and the clipped "Ad"; one Save button; a visible cover-image control (N18).
+- [ ] Remove the 14 `text-[10px]` uses (minimum 11–12px).
+
+### 3-B · Token layer and form foundation — L
+- [ ] Workspace CSS variables plus a Tailwind mapping; a dark variant through the same variables; a compact-density class.
+- [ ] One `<.field label hint errors>` plus a token-styled `<.input>`. Migrate the 62 hand-written inputs, remove the nested labels and the three copies of `labeled/1` (`client_detail_components.ex:1910`, `payments.ex:577`, `profile_edit.ex:586`). Remove the workspace's dependence on `.profile-form` and the floating-label CSS (`essentials.css:490`).
+- [ ] `<.confirm_dialog>` replacing the 16 `data-confirm` uses; make `:danger` red by default (`core_components.ex:850`).
+- [ ] `.modal` sizes plus a required title slot that sets `aria-labelledby`; remove `min-h-64` (`core_components.ex:586-592`).
+- [ ] Shared `<.avatar>` (show the email initial instead of "?"), `<.stat_card>`, `<.status_badge>`, `<.data_table>`, and one copy-to-clipboard pattern through the `Copy` hook.
+
+### 3-C · Apply screen by screen (one PR each, in this order)
+- [ ] 1. Layout chrome: sidebar, top bar, flash messages, connection-lost bar.
+- [ ] 2. Client file (Overview, Record) and the visit modal:
+  - weight shown once;
+  - BMI with its WHO class ("Obesity I");
+  - chart y-axis clamped to the data, with the healthy band shown as an annotation (`measurement_chart.ex`);
+  - horizontal, thinned date labels;
+  - point tooltips and a "Show as table" toggle;
+  - no nested scroll boxes (`:753, :1214, :1800, :1833`);
+  - fix the tab-bar scrollbar (`:116`).
+- [ ] 3. Dashboard ("Today" view from P1-07).
+- [ ] 4. Appointments (P2-09).
+- [ ] 5. Client roster (P2-03).
+- [ ] 6. Printed record (P1-04 letterhead).
+- [ ] 7. AI draft review (P1-09).
+- [ ] 8. Public profile and directory in their **own minimal layout** (logo, "Find a nutritionist", log in, language):
+  - no consumer sidebar;
+  - no "Are you a nutritionist?" banner on the practitioner's own page (`public_nutritionist_live/show.ex:334`);
+  - `hero-map-pin` instead of 📍 (`show.ex:211`);
+  - the phone number as plain text with a `tel:` link.
+- [ ] 9. Research.
+- [ ] 10. Profile editor: sticky save bar showing unsaved changes, Draft/Public toggle in the header, handle prefix from the canonical host (not `localhost/@`), optional fields collapsed into "Add…" rows.
+- [ ] 11. The rest: articles, onboarding questions (one dense table instead of 25 cards), invitations, payments, analytics.
+
+---
+
+## Phase 4 — Later
+
+- [ ] Structured lab results (HbA1c, glucose, lipids) and medications, with trends.
+- [ ] Greek PDF export of a meal plan; exchange lists.
+- [ ] Invoices and receipts for Greek myDATA; packages; cancellation policy; no-show tracking.
+- [ ] Credential verification badge (admin checks `registration_number`); reviews from clients who completed an appointment.
+- [ ] A messages inbox across all clients (`/nutritionist/messages`), with attachments (lab PDFs).
+- [ ] Client reminders by SMS or Viber.
+- [ ] Drag-to-reschedule in the calendar; instant booking for returning clients.
+- [ ] Practice analytics: profile views, booking-widget opens, requests, acceptance rate, response time. Hide revenue panels while payments are off (`analytics_live.html.heex`).
+- [ ] Body-composition (InBody) import; consent records, GDPR export, an audit trail of who viewed or edited a file.
+- [ ] Encrypt the Google OAuth tokens (`appointments_booking.md` → Token storage).
+
+## Front-end debt (pick up alongside Phase 3)
+
+- [ ] Remove Alpine from the workspace (`research_condition.ex:428, 556`, `appointment_calendar.ex:821`, `profile_edit.ex:554`) in favour of `<details>` / `JS.toggle`.
+- [ ] Rewrite the analytics charts from VegaLite to server-rendered SVG. `MeasurementChart` takes colours from tokens / `currentColor` and gets a translated `aria-label` (`measurement_chart.ex:27-32, :301, :512, :547-560`).
+- [ ] Sidebar unread count assigned on mount and kept live via PubSub, not queried in the layout on every render.
+- [ ] Nested `<main>` (`client_detail.ex:1187`); scope `snap-y snap-mandatory` to the landing page only (`root.html.heex:2`).
+- [ ] Deprecate the legacy `.button/1` (`absolute right-5`, `core_components.ex:748-777`); `.action` defaults to `type="button"`.
+
+---
+
+## Test-run notes
+
+- Login used: `demo.practice@example.com` / `demo-practice-2026!` (fictional practice, seeded by `scripts/landing/seed_demo_practice.exs`).
+- Data the test left in the **local dev** database:
+  - client account `usability.client@example.com` (user 79), with a booking request that was accepted;
+  - an invite to `maria.k.test@example.com`;
+  - visit 7 for Aoife;
+  - a measurement logged from an appointment;
+  - a draft article;
+  - a new onboarding question;
+  - a saved research finding and a note.
+- The one AI draft run (Oban job 32118, for Liam) failed with `no_plan_submitted` against the 13-recipe local catalogue.
+- The end-to-end journey is covered by `apps/mehungry_web/test/mehungry_web/live/nutritionist_live/practice_journey_test.exs`. Extend it as Phase 1 items land (accept + invite, questionnaire sent automatically, notifications).
