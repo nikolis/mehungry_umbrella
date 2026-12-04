@@ -65,8 +65,18 @@
       </div>
     <% end %>
     <%= if @stripe_status == :cancel do %>
-      <div class="mb-6 rounded-xl bg-ink-panel border border-ink-panel2 p-4">
-        <p class="text-parchment-dim text-sm">Checkout cancelled — no charge was made.</p>
+      <div
+        id="checkout-cancelled"
+        class="mb-6 rounded-xl bg-ink-panel border border-ink-panel2 p-4"
+      >
+        <p class="text-parchment-dim text-sm">
+          {gettext("Checkout cancelled — no charge was made.")}
+        </p>
+        <p class="text-parchment-dim text-sm mt-2">
+          {gettext(
+            "Did your bank reject the card? Some banks block online or recurring payments by default. Try Apple Pay or Google Pay, allow online payments for the card in your bank's app, or use another card such as Revolut."
+          )}
+        </p>
       </div>
     <% end %>
 

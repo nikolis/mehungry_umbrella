@@ -26,6 +26,8 @@
 
 **Decision:** gather evidence first. After real nutritionist sign-ups, count trial SetupIntents whose latest attempt ends in 3DS `rejected` (by card country). If Greek cards fail often, the better fix is a **card-less trial** (`payment_method_collection: if_required` in Checkout + `trial_settings[end_behavior][missing_payment_method]`), accepting a lower trial→paid conversion — not a micro-charge. Meanwhile, users who hit it: approve in the bank app if prompted, enable e-commerce / foreign-merchant / saved-card payments for the card, or use another card.
 
+**Mitigations shipped (2026-12-04):** the subscription Checkout session sends `billing_address_collection: required` (more data for the issuer's frictionless 3DS check), and the `/upgrade` cancel banner (`#checkout-cancelled`, EN + EL via gettext) tells the person what to try when their bank rejects the card (Apple/Google Pay, enable online payments in the bank app, another card such as Revolut). Live smoke test passed with a Revolut card (Pro yearly trial → active → cancelled, all webhooks delivered). **Dashboard to-do:** Google Pay, Revolut Pay and PayPal are off in the live payment-method configuration — wallets authenticate on the device and usually skip the issuer challenge.
+
 ## Currencies (EUR + GBP)
 
 Subscription prices live in one table, `Mehungry.Subscriptions.Pricing` (tier × interval × currency, in minor units). Everything that shows or reports a price reads it: `/upgrade`, `/for-nutritionists`, `/eat-well`, the mobile plans endpoint, and the GA4 `begin_checkout` / `purchase` events.

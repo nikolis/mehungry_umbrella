@@ -12112,3 +12112,13 @@ msgstr "Η Stripe το ορίζει μία φορά και δεν μπορεί �
 #, elixir-autogen, elixir-format
 msgid "Finish setting up payouts with Stripe"
 msgstr "Ολοκληρώστε τη ρύθμιση πληρωμών με Stripe"
+
+#: lib/mehungry_web/live/upgrade_live/index.html.heex:0
+#, elixir-autogen, elixir-format
+msgid "Checkout cancelled — no charge was made."
+msgstr "Η πληρωμή ακυρώθηκε — δεν έγινε καμία χρέωση."
+
+#: lib/mehungry_web/live/upgrade_live/index.html.heex:0
+#, elixir-autogen, elixir-format
+msgid "Did your bank reject the card? Some banks block online or recurring payments by default. Try Apple Pay or Google Pay, allow online payments for the card in your bank's app, or use another card such as Revolut."
+msgstr "Απέρριψε η τράπεζά σας την κάρτα; Ορισμένες τράπεζες μπλοκάρουν από προεπιλογή τις ηλεκτρονικές ή επαναλαμβανόμενες πληρωμές. Δοκιμάστε Apple Pay ή Google Pay, ενεργοποιήστε τις ηλεκτρονικές πληρωμές για την κάρτα στην εφαρμογή της τράπεζάς σας ή χρησιμοποιήστε άλλη κάρτα, π.χ. Revolut."

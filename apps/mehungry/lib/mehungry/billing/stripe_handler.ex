@@ -66,6 +66,10 @@ defmodule Mehungry.Billing.StripeHandler do
     base = %{
       "mode" => "subscription",
       "customer_email" => user_email,
+      # A full billing address gives the card issuer more data for its 3-D
+      # Secure risk check, so more cards pass without a challenge (Greek issuers
+      # rejected €0 trial card-saves outright — see subscriptions_billing.md).
+      "billing_address_collection" => "required",
       "line_items[0][price]" => price_id,
       "line_items[0][quantity]" => "1",
       "success_url" => success_url,

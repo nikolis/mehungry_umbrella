@@ -8,6 +8,15 @@ defmodule MehungryWeb.UpgradeLiveTest do
 
   setup [:register_and_log_in_user]
 
+  test "a cancelled checkout explains what to do when the bank rejects the card", %{conn: conn} do
+    {:ok, _live, html} = live(conn, "/upgrade?stripe_status=cancel")
+    assert html =~ "Checkout cancelled"
+    assert html =~ "Did your bank reject the card?"
+
+    {:ok, _live, html} = live(conn, "/el/upgrade?stripe_status=cancel")
+    assert html =~ "Απέρριψε η τράπεζά σας την κάρτα;"
+  end
+
   test "pro (nutritionist) users do not see M3Hungry Plus subscribe buttons", %{
     conn: conn,
     user: user

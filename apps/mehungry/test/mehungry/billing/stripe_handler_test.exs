@@ -272,6 +272,13 @@ defmodule Mehungry.Billing.StripeHandlerTest do
       assert Subscriptions.nutritionist_trial_days(user.id) == 0
     end
 
+    test "subscription checkout always asks for the billing address" do
+      args = [1, "a@b.c", "price_x", "https://s", "https://c", "pro"]
+
+      assert apply(StripeHandler, :checkout_params, args)["billing_address_collection"] ==
+               "required"
+    end
+
     test "checkout params carry trial_period_days only when asked" do
       args = [1, "a@b.c", "price_x", "https://s", "https://c", "pro"]
 
