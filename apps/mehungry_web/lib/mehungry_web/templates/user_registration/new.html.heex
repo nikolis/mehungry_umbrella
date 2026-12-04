@@ -75,18 +75,18 @@
         </div>
 
         <a
-          href="/auth/facebook"
-          class="flex items-center justify-center gap-2 w-full py-2.5 rounded-lg border border-ink-panel2 text-parchment hover:border-parchment-dim transition"
-        >
-          <img style="width: 20px;" src="/images/facebook.svg" />
-          <span class="text-sm font-medium">Sign in with Facebook</span>
-        </a>
-        <a
           href={Routes.auth_path(@conn, :request, "google")}
           class="flex items-center justify-center gap-2 w-full py-2.5 rounded-lg border border-ink-panel2 text-parchment hover:border-parchment-dim transition"
         >
           <img style="width: 20px" src="/images/google_login.svg" />
           <span class="text-sm font-medium">Sign in with Google</span>
+        </a>
+        <a
+          href="/auth/facebook"
+          class="flex items-center justify-center gap-2 w-full py-2.5 rounded-lg border border-ink-panel2 text-parchment hover:border-parchment-dim transition"
+        >
+          <img style="width: 20px;" src="/images/facebook.svg" />
+          <span class="text-sm font-medium">Sign in with Facebook</span>
         </a>
         <a
           href="/users/log_in"
