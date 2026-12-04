@@ -26,10 +26,15 @@ defmodule Mehungry.Social do
   @platform_atoms %{
     "facebook" => :facebook,
     "instagram" => :instagram,
-    "pinterest" => :pinterest
+    "pinterest" => :pinterest,
+    "tiktok" => :tiktok
   }
 
-  @doc "All known social platforms, enabled or not."
+  @doc """
+  The networks a recipe can be posted to as an image (and, where
+  `video_platforms/0` says so, as a video too), enabled or not. TikTok is not
+  one of them: it takes the video only (`video_only_platforms/0`).
+  """
   def all_platforms, do: @platforms
 
   @doc "The subset of `all_platforms/0` currently enabled by config."
@@ -77,7 +82,29 @@ defmodule Mehungry.Social do
   @doc """
   The networks a recipe's insight video can be posted to.
   """
-  def video_platforms, do: ["instagram", "facebook", "pinterest"]
+  def video_platforms, do: ["instagram", "facebook", "pinterest", "tiktok"]
+
+  @doc """
+  The video networks that take nothing else: there is no image post to them,
+  and `share_recipe/4` does not know them.
+  """
+  def video_only_platforms, do: ["tiktok"]
+
+  @doc """
+  The networks that get the video **without the m3hungry mark**
+  (`recipe_insight_videos.plain_video_url`): TikTok does not allow an app to
+  put its own brand name, logo or link on what it posts.
+  """
+  def plain_video_platforms, do: ["tiktok"]
+
+  @doc """
+  The file of `video` that goes to `platform`, or nil when there is none — a
+  video made before the unmarked version existed has nothing for TikTok.
+  """
+  def video_url(%{} = video, platform) do
+    url = if platform in plain_video_platforms(), do: video.plain_video_url, else: video.video_url
+    if is_binary(url) and url != "", do: url
+  end
 
   @doc """
   Whether `user` may post a recipe's insight video. `config :mehungry,

@@ -1,7 +1,11 @@
 defmodule MehungryWeb.SocialMediaPostComponent do
   @moduledoc """
   The dialog a recipe's author uses to post it to one of their own accounts —
-  a Facebook Page, an Instagram account or a Pinterest board.
+  a Facebook Page, an Instagram account, a Pinterest board or a TikTok account.
+
+  TikTok differs in two ways: it takes the recipe's video only (there is no
+  image to choose), and it requires the person to choose the post's settings
+  each time (`Share.tiktok_settings/1`, fed by `ShareDialog.post_settings/2`).
 
   One layout for every network: pick the image, pick where it goes, and see the
   post as it will be sent before pressing Post. The markup lives in
@@ -35,6 +39,7 @@ defmodule MehungryWeb.SocialMediaPostComponent do
       |> assign_network()
       |> maybe_load_image_options()
       |> maybe_load_targets()
+      |> maybe_load_tiktok()
       |> maybe_load_preview()
 
     {:ok, socket}
@@ -61,10 +66,15 @@ defmodule MehungryWeb.SocialMediaPostComponent do
     # The insight video is a third choice where the network takes one and the
     # person may post it; never the default. `video_status` is what became of
     # the last video post, when that is worth saying.
+    video = ShareDialog.video_option(user, recipe, network)
+
+    # TikTok takes the video only, so there it is the choice from the start.
+    choice = if network == "tiktok" and video, do: :video, else: options.default
+
     socket
     |> assign(:image_options, options)
-    |> assign(:image_choice, options.default)
-    |> assign(:video, ShareDialog.video_option(user, recipe, network))
+    |> assign(:image_choice, choice)
+    |> assign(:video, video)
     |> assign(:video_status, ShareDialog.video_status(user, recipe, network))
   end
 
@@ -93,6 +103,43 @@ defmodule MehungryWeb.SocialMediaPostComponent do
     |> assign(:create_board_error, nil)
   end
 
+  # TikTok is asked once what the account allows; the person's choices start
+  # empty (TikTok's rule: nothing is chosen for them). `tiktok_error` is why
+  # the account cannot post right now, in words.
+  @tiktok_form %{
+    privacy_level: "",
+    allow_comment: false,
+    allow_duet: false,
+    allow_stitch: false,
+    disclose: false,
+    your_brand: false,
+    branded_content: false
+  }
+
+  defp maybe_load_tiktok(%{assigns: %{tiktok: _}} = socket), do: socket
+
+  defp maybe_load_tiktok(%{assigns: %{network: "tiktok", connection: :ok, user: user}} = socket) do
+    socket = assign(socket, :tiktok_form, @tiktok_form)
+
+    case ShareDialog.post_settings(user, "tiktok") do
+      {:ok, settings} ->
+        socket |> assign(:tiktok, settings) |> assign(:tiktok_error, nil)
+
+      {:error, :expired} ->
+        socket
+        |> assign(:tiktok, nil)
+        |> assign(:tiktok_error, nil)
+        |> assign(:connection, :expired)
+
+      {:error, message} ->
+        socket |> assign(:tiktok, nil) |> assign(:tiktok_error, message)
+    end
+  end
+
+  defp maybe_load_tiktok(socket) do
+    socket |> assign(:tiktok, nil) |> assign(:tiktok_error, nil) |> assign(:tiktok_form, nil)
+  end
+
   # The generated post is built once. `draft` is the text in the editor: it
   # starts as the generated text and is the author's from then on.
   defp maybe_load_preview(%{assigns: %{preview: _}} = socket), do: socket
@@ -115,7 +162,9 @@ defmodule MehungryWeb.SocialMediaPostComponent do
   @impl true
   def handle_event("select_share_image", %{"choice" => choice}, socket)
       when choice in ["cover", "graphic"] do
-    {:noreply, assign(socket, :image_choice, String.to_existing_atom(choice))}
+    if socket.assigns.network == "tiktok",
+      do: {:noreply, socket},
+      else: {:noreply, assign(socket, :image_choice, String.to_existing_atom(choice))}
   end
 
   def handle_event("select_share_image", %{"choice" => "video"}, socket) do
@@ -154,6 +203,39 @@ defmodule MehungryWeb.SocialMediaPostComponent do
         {:noreply, select_single(socket, network, id)}
     end
   end
+
+  # A box that is not ticked is not sent. Two of TikTok's rules are applied as
+  # the person chooses: the kinds of commercial content only count while the
+  # disclosure is on, and branded content cannot be "Only me" (that choice is
+  # cleared, to be made again).
+  @impl true
+  def handle_event("tiktok_settings", params, %{assigns: %{tiktok: %{}}} = socket) do
+    sent = params["tiktok"] || %{}
+    on? = &(sent[&1] == "true")
+    disclose? = on?.("disclose")
+    branded? = disclose? and on?.("branded_content")
+    allowed = Enum.map(socket.assigns.tiktok.privacy_options, & &1.value)
+
+    level =
+      case sent["privacy_level"] || socket.assigns.tiktok_form.privacy_level do
+        "SELF_ONLY" when branded? -> ""
+        level -> if level in allowed, do: level, else: ""
+      end
+
+    form = %{
+      privacy_level: level,
+      allow_comment: on?.("allow_comment"),
+      allow_duet: on?.("allow_duet"),
+      allow_stitch: on?.("allow_stitch"),
+      disclose: disclose?,
+      your_brand: disclose? and on?.("your_brand"),
+      branded_content: branded?
+    }
+
+    {:noreply, assign(socket, :tiktok_form, form)}
+  end
+
+  def handle_event("tiktok_settings", _params, socket), do: {:noreply, socket}
 
   @impl true
   def handle_event("toggle_create_board", _params, socket) do
@@ -221,8 +303,30 @@ defmodule MehungryWeb.SocialMediaPostComponent do
   # and some text.
   defp postable?(assigns) do
     MapSet.size(assigns.selected) > 0 and preview_image(assigns) not in [nil, ""] and
-      String.trim(assigns.draft) != ""
+      String.trim(assigns.draft) != "" and tiktok_ready?(assigns)
   end
+
+  # TikTok also needs the video, and the person's choices complete.
+  defp tiktok_ready?(%{network: "tiktok"} = assigns),
+    do: assigns.video != nil and assigns.tiktok != nil and tiktok_missing(assigns) == nil
+
+  defp tiktok_ready?(_assigns), do: true
+
+  # What is still to be chosen on TikTok's settings, in words; nil when nothing.
+  defp tiktok_missing(%{tiktok_form: %{} = form}) do
+    cond do
+      form.disclose and not (form.your_brand or form.branded_content) ->
+        "You need to indicate if your content promotes yourself, a third party, or both."
+
+      form.privacy_level == "" ->
+        "Choose who can see the post."
+
+      true ->
+        nil
+    end
+  end
+
+  defp tiktok_missing(_assigns), do: nil
 
   # The image the preview shows — the same rule `share/3` posts with.
   defp preview_image(%{image_options: nil, recipe: recipe}), do: recipe.image_url
@@ -241,7 +345,8 @@ defmodule MehungryWeb.SocialMediaPostComponent do
       target_ids: Enum.map(chosen, & &1.id),
       target_name: chosen |> List.first() |> then(&(&1 && &1.name)),
       image: socket.assigns.image_choice,
-      text: socket.assigns.draft
+      text: socket.assigns.draft,
+      tiktok: socket.assigns.tiktok_form
     ]
 
     Task.start(fn ->
@@ -281,6 +386,10 @@ defmodule MehungryWeb.SocialMediaPostComponent do
   defp refusal(:already_posting),
     do: "This video is already being posted. Give it a few minutes before posting it again."
 
+  # Anything else (TikTok's own refusals, its settings rules) is already worded
+  # for a person.
+  defp refusal(reason), do: ShareDialog.error_message(reason)
+
   defp refusal_subject(:platform_disabled, _recipe, network), do: network
   defp refusal_subject(_reason, recipe, _network), do: recipe.title
 
@@ -310,6 +419,14 @@ defmodule MehungryWeb.SocialMediaPostComponent do
     }
   end
 
+  defp copy("tiktok") do
+    %{
+      title: "Post to TikTok",
+      targets: "Account",
+      pick: "Choose an account."
+    }
+  end
+
   # Names the destination, so the button says what pressing it does.
   defp post_label(network, []), do: copy(network).title
   defp post_label("pinterest", [board | _]), do: "Pin to #{board.name}"
@@ -319,10 +436,12 @@ defmodule MehungryWeb.SocialMediaPostComponent do
   defp hint(assigns, chosen) do
     cond do
       preview_image(assigns) in [nil, ""] -> "This recipe has no photo. Add one before posting."
-      assigns.targets == [] -> "Create a board to pin to."
+      assigns.network == "tiktok" and assigns.video == nil -> "This recipe has no video to post."
+      assigns.network == "tiktok" and assigns.tiktok == nil -> nil
+      assigns.network == "pinterest" and assigns.targets == [] -> "Create a board to pin to."
       String.trim(assigns.draft) == "" -> "The post has no text. Write some, or reset it."
       chosen == [] -> copy(assigns.network).pick
-      true -> nil
+      true -> tiktok_missing(assigns)
     end
   end
 
@@ -440,11 +559,17 @@ defmodule MehungryWeb.SocialMediaPostComponent do
       <div :if={@connection == :ok} class="grid gap-6 md:grid-cols-2">
         <div class="space-y-5 min-w-0">
           <Share.share_image
+            :if={@network != "tiktok"}
             options={@image_options}
             video={@video}
             choice={@image_choice}
             target={@myself}
           />
+
+          <Share.notice :if={@network == "tiktok" and @video == nil} id="share-no-video">
+            TikTok takes a video without the m3hungry mark, and this recipe has none made
+            from its current photo. Make the video (again), then post it here.
+          </Share.notice>
 
           <Share.notice
             :if={@video_status}
@@ -457,7 +582,7 @@ defmodule MehungryWeb.SocialMediaPostComponent do
           <div class="space-y-2">
             <Share.eyebrow id="share-targets-label">{@copy.targets}</Share.eyebrow>
 
-            <Share.notice :if={@targets == []} id="share-no-boards">
+            <Share.notice :if={@network == "pinterest" and @targets == []} id="share-no-boards">
               No Pinterest boards found. Create your first board below.
             </Share.notice>
 
@@ -499,6 +624,17 @@ defmodule MehungryWeb.SocialMediaPostComponent do
               />
             </div>
           </div>
+
+          <Share.notice :if={@tiktok_error} id="share-tiktok-unavailable" tone={:warning}>
+            {@tiktok_error}
+          </Share.notice>
+
+          <Share.tiktok_settings
+            :if={@tiktok}
+            settings={@tiktok}
+            form={@tiktok_form}
+            target={@myself}
+          />
         </div>
 
         <div class="min-w-0">
@@ -521,6 +657,7 @@ defmodule MehungryWeb.SocialMediaPostComponent do
         :if={@connection == :ok}
         class="sticky bottom-0 -mx-6 -mb-6 px-6 pt-4 pb-6 rounded-b-2xl bg-ink-panel border-t border-ink-panel2 flex flex-wrap items-center justify-end gap-x-4 gap-y-2"
       >
+        <Share.tiktok_consent :if={@tiktok} branded={@tiktok_form.branded_content} />
         <p :if={@hint} id="share-hint" class="text-sm text-parchment-dim">{@hint}</p>
         <button
           id="share-post"
@@ -582,6 +719,15 @@ defmodule MehungryWeb.SocialMediaPostComponent do
     """
   end
 
+  defp not_connected(%{network: "tiktok"} = assigns) do
+    ~H"""
+    <Share.notice id="share-not-connected">
+      No TikTok account connected.
+      <.connections_link>Connect it in your profile settings.</.connections_link>
+    </Share.notice>
+    """
+  end
+
   defp not_connected(%{network: "instagram"} = assigns) do
     ~H"""
     <Share.notice id="share-not-connected">
@@ -611,6 +757,9 @@ defmodule MehungryWeb.SocialMediaPostComponent do
 
   defp expired_text("pinterest"),
     do: "Could not load your Pinterest boards. The connection has probably expired."
+
+  defp expired_text("tiktok"),
+    do: "TikTok no longer accepts the connection to your account. It has expired or was removed."
 
   defp expired_text("facebook"),
     do: "Facebook no longer accepts the connection to your Pages. It has expired or was removed."

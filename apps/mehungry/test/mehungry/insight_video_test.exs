@@ -123,8 +123,22 @@ defmodule Mehungry.InsightVideoTest do
       assert video.video_url =~ "stub://recipe_insight_videos/#{recipe.id}-"
       assert video.video_url =~ "video/mp4"
       assert video.source_image_url == recipe.image_url
-      assert ClientStub.last_card().recipe_id == recipe.id
       assert InsightVideo.latest_video(recipe.id).id == video.id
+    end
+
+    test "renders it a second time without the m3hungry mark", %{recipe: recipe} do
+      recipe = with_nutrition(recipe)
+
+      assert {:ok, branded} = InsightVideo.card(recipe)
+      assert branded.brand == true
+      assert {:ok, %{brand: false}} = InsightVideo.card(recipe, brand: false)
+
+      assert {:ok, %Video{} = video} = InsightVideo.generate(recipe.id)
+      # The unmarked render is the second one the service is asked for.
+      assert %{recipe_id: id, brand: false} = ClientStub.last_card()
+      assert id == recipe.id
+      assert video.plain_video_url =~ "-plain.mp4"
+      assert video.plain_video_url != video.video_url
     end
 
     test "a failed render records nothing", %{recipe: recipe} do

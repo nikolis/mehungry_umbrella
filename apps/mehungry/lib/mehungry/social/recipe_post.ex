@@ -6,7 +6,7 @@ defmodule Mehungry.Social.RecipePost do
   use Ecto.Schema
   import Ecto.Changeset
 
-  @platforms ~w(facebook instagram pinterest)
+  @platforms ~w(facebook instagram pinterest tiktok)
   @stat_keys ~w(likes comments shares saves reach views clicks)
 
   schema "recipe_social_posts" do

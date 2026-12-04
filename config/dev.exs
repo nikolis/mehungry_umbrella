@@ -103,6 +103,10 @@ config :ueberauth, Ueberauth.Strategy.Pinterest.OAuth,
   client_id: System.get_env("PINTEREST_CLIENT_ID"),
   client_secret: System.get_env("PINTEREST_CLIENT_SECRET")
 
+config :ueberauth, Ueberauth.Strategy.TikTok.OAuth,
+  client_key: System.get_env("TIKTOK_CLIENT_KEY"),
+  client_secret: System.get_env("TIKTOK_CLIENT_SECRET")
+
 # Do not include metadata nor timestamps in development logs
 config :logger, :console, level: :debug, format: "[$level] $message\n"
 
@@ -131,7 +135,8 @@ config :mehungry, :consultation_payments_enabled, true
 config :mehungry, :social_platforms,
   facebook: true,
   instagram: true,
-  pinterest: true
+  pinterest: true,
+  tiktok: true
 
 # The post-tracking Created tab is on for everyone in dev.
 config :mehungry, :social_post_tracking, true

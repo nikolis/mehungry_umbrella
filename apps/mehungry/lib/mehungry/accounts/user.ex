@@ -15,6 +15,7 @@ defmodule Mehungry.Accounts.User do
     field :instagram_token, :map, default: %{}
     field :facebook_token, :map, default: %{}
     field :pinterest_token, :map, default: %{}
+    field :tiktok_token, :map, default: %{}
 
     # The plan picked at sign-up ("pro" from /register?plan=pro). Read once, on
     # the first sign-in, to send the new nutritionist to the Pro plan; then nil.
@@ -113,7 +114,7 @@ defmodule Mehungry.Accounts.User do
 
   def tokens_changeset(user, attrs, _opts \\ []) do
     user
-    |> cast(attrs, [:instagram_token, :facebook_token, :pinterest_token])
+    |> cast(attrs, [:instagram_token, :facebook_token, :pinterest_token, :tiktok_token])
   end
 
   defp validate_email(changeset) do

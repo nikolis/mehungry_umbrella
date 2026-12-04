@@ -88,7 +88,8 @@ defmodule MehungryWeb.Api.V1.ProfileController do
       for {provider, token} <- %{
             "facebook" => user.facebook_token,
             "instagram" => user.instagram_token,
-            "pinterest" => user.pinterest_token
+            "pinterest" => user.pinterest_token,
+            "tiktok" => user.tiktok_token
           } do
         %{provider: provider, connected: is_map(token) and map_size(token) > 0}
       end
@@ -97,6 +98,13 @@ defmodule MehungryWeb.Api.V1.ProfileController do
   end
 
   @doc "DELETE /api/v1/me/connected_accounts/:provider — unlink a provider."
+  def disconnect(conn, %{"provider" => "tiktok"}) do
+    # TikTok is also told to revoke the token.
+    with {:ok, _user} <- Mehungry.Social.TikTok.disconnect(conn.assigns.current_user) do
+      send_resp(conn, :no_content, "")
+    end
+  end
+
   def disconnect(conn, %{"provider" => provider}) when provider in ["facebook", "instagram", "pinterest"] do
     user = conn.assigns.current_user
 

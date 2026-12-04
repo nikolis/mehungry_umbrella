@@ -17,7 +17,8 @@ defmodule MehungryWeb.ProfileLive.CreatedStudio do
   @networks [
     {"facebook", "Facebook"},
     {"instagram", "Instagram"},
-    {"pinterest", "Pinterest"}
+    {"pinterest", "Pinterest"},
+    {"tiktok", "TikTok"}
   ]
 
   attr :recipes, :list, required: true
@@ -448,6 +449,7 @@ defmodule MehungryWeb.ProfileLive.CreatedStudio do
   defp slot_state(_post, _network), do: "posted"
 
   defp video_label("pinterest"), do: gettext("Video pin")
+  defp video_label("tiktok"), do: gettext("Video")
   defp video_label(_reels), do: gettext("Reel")
 
   defp video_attempt_text(%{state: :posting} = attempt),
@@ -506,6 +508,9 @@ defmodule MehungryWeb.ProfileLive.CreatedStudio do
   defp stat_label("pinterest", "saves"), do: gettext("saves")
   defp stat_label("pinterest", "clicks"), do: gettext("clicks")
   defp stat_label("pinterest", _key), do: nil
+
+  # No numbers are read for TikTok.
+  defp stat_label("tiktok", _key), do: nil
 
   defp stat_label(_instagram, "reach"), do: gettext("reached")
   defp stat_label(_instagram, "views"), do: gettext("views")

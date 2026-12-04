@@ -33,7 +33,7 @@ defmodule Mehungry.Social.PostPreview do
   chosen image (`Mehungry.Food.recipe_with_share_image/2`).
   """
 
-  alias Mehungry.Social.{Facebook, Instagram, Pinterest, RecipeCredit}
+  alias Mehungry.Social.{Facebook, Instagram, Pinterest, RecipeCredit, TikTok}
 
   defstruct [:platform, :image_url, :title, :text, :link, :length, :limit]
 
@@ -47,7 +47,7 @@ defmodule Mehungry.Social.PostPreview do
           limit: pos_integer() | nil
         }
 
-  @doc "Builds the preview of `recipe` on `platform` (`\"facebook\"`, `\"instagram\"`, `\"pinterest\"`)."
+  @doc "Builds the preview of `recipe` on `platform` (`\"facebook\"`, `\"instagram\"`, `\"pinterest\"`, `\"tiktok\"`)."
   @spec build(struct(), String.t() | atom()) :: t()
   def build(recipe, platform) when is_atom(platform), do: build(recipe, Atom.to_string(platform))
 
@@ -73,9 +73,15 @@ defmodule Mehungry.Social.PostPreview do
     )
   end
 
+  # TikTok takes the video only; `image_url` is the cover, shown until it plays.
+  def build(recipe, "tiktok") do
+    new(recipe, "tiktok", text: TikTok.caption(recipe), limit: limit("tiktok"))
+  end
+
   @doc "The network's limit on the post text in characters, or nil when it has none."
   def limit("instagram"), do: Instagram.Caption.max_length()
   def limit("pinterest"), do: Pinterest.description_max()
+  def limit("tiktok"), do: TikTok.caption_max()
   def limit(_platform), do: nil
 
   @doc """

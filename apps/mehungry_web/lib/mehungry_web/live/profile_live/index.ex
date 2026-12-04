@@ -879,7 +879,7 @@ defmodule MehungryWeb.ProfileLive.Index do
   # Opens the share dialog over the Created tab (no page change). People post
   # only their own recipes — also enforced in Mehungry.Social.share_recipe/4.
   def handle_event("open_share", %{"id" => id, "network" => network}, socket)
-      when network in ["facebook", "instagram", "pinterest"] do
+      when network in ["facebook", "instagram", "pinterest", "tiktok"] do
     user = socket.assigns.current_user
     recipe = Enum.find(socket.assigns.user_created_recipes, &(to_string(&1.id) == id))
 
@@ -989,6 +989,18 @@ defmodule MehungryWeb.ProfileLive.Index do
       {:error, _} ->
         {:noreply, put_flash(socket, :error, "Could not remove nutritionist.")}
     end
+  end
+
+  # TikTok is also told to revoke the token, so the app disappears from the
+  # person's TikTok settings.
+  def handle_event("disconnect_social", %{"provider" => "tiktok"}, socket) do
+    user = socket.assigns.current_user
+    Mehungry.Social.TikTok.disconnect(user)
+
+    {:noreply,
+     socket
+     |> assign(:current_user, Accounts.get_user!(user.id))
+     |> put_flash(:info, "TikTok account disconnected.")}
   end
 
   def handle_event("disconnect_social", %{"provider" => provider}, socket)
@@ -1886,6 +1898,8 @@ defmodule MehungryWeb.ProfileLive.Index do
       not is_nil(assigns.current_user) and
         map_size(Map.get(assigns.current_user, :pinterest_token, %{})) > 0
 
+    tiktok_token = (assigns.current_user && Map.get(assigns.current_user, :tiktok_token)) || %{}
+
     instagram_token =
       (assigns.current_user && Map.get(assigns.current_user, :instagram_token)) || %{}
 
@@ -1905,6 +1919,19 @@ defmodule MehungryWeb.ProfileLive.Index do
       )
       |> assign(:facebook_connected, facebook_connected)
       |> assign(:pinterest_connected, pinterest_connected)
+      |> assign(
+        :tiktok_enabled,
+        Mehungry.Social.platform_enabled?("tiktok", assigns.current_user)
+      )
+      |> assign(:tiktok_name, Mehungry.Social.TikTok.Token.display_name(tiktok_token))
+      |> assign(
+        :tiktok_state,
+        cond do
+          Mehungry.Social.TikTok.Token.connected?(tiktok_token) -> :connected
+          is_binary(tiktok_token["access_token"]) -> :expired
+          true -> :not_connected
+        end
+      )
 
     ~H"""
     <div class="max-w-2xl mx-auto px-4 py-6 flex flex-col gap-4 mb-10">
@@ -2028,6 +2055,63 @@ defmodule MehungryWeb.ProfileLive.Index do
             class="flex-shrink-0 px-4 py-2 rounded-lg bg-red-600 hover:bg-red-500 text-white text-sm font-medium transition"
           >
             Connect
+          </a>
+        <% end %>
+      </div>
+
+      <%!-- TikTok takes the recipe's video only. --%>
+      <div
+        :if={@tiktok_enabled}
+        id="tiktok-connection"
+        class="bg-ink-panel border border-ink-panel2 rounded-xl p-5 flex items-center justify-between gap-4"
+      >
+        <div class="flex items-center gap-4">
+          <div class="w-12 h-12 rounded-xl bg-black border border-ink-panel2 flex items-center justify-center flex-shrink-0">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="white" class="w-6 h-6">
+              <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z" />
+            </svg>
+          </div>
+          <div>
+            <p class="text-parchment font-semibold">TikTok</p>
+            <p class="text-parchment-dim text-sm">
+              <%= case @tiktok_state do %>
+                <% :connected -> %>
+                  Connected as {@tiktok_name} — you can post a recipe's video to your account
+                <% :expired -> %>
+                  The connection has expired. Connect again to post videos
+                <% :not_connected -> %>
+                  Connect your account to post a recipe's video to TikTok
+              <% end %>
+            </p>
+          </div>
+        </div>
+        <%= if @tiktok_state == :connected do %>
+          <div class="flex flex-col items-end gap-1.5 flex-shrink-0">
+            <span class="flex items-center gap-1.5 text-green-400 text-sm font-medium">
+              <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                <path
+                  fill-rule="evenodd"
+                  d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"
+                  clip-rule="evenodd"
+                />
+              </svg>
+              Connected
+            </span>
+            <button
+              phx-click="disconnect_social"
+              phx-value-provider="tiktok"
+              data-confirm="Disconnect your TikTok account?"
+              class="px-3 py-1.5 rounded-lg bg-ink-panel2 hover:bg-ink-panel text-parchment-dim text-xs font-medium transition"
+            >
+              Disconnect
+            </button>
+          </div>
+        <% else %>
+          <a
+            href="/auth/connect/tiktok"
+            class="flex-shrink-0 px-4 py-2 rounded-lg bg-parchment hover:bg-white text-ink text-sm font-medium transition"
+          >
+            {if @tiktok_state == :expired, do: "Reconnect", else: "Connect"}
           </a>
         <% end %>
       </div>

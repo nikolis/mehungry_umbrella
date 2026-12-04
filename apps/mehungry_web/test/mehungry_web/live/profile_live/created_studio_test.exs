@@ -777,6 +777,200 @@ defmodule MehungryWeb.ProfileLive.CreatedStudioTest do
     end
   end
 
+  describe "posting the video to TikTok" do
+    setup %{user: user} do
+      previous = Application.get_env(:mehungry, :social_platforms)
+      previous_video = Application.get_env(:mehungry, :social_video_posting)
+
+      on_exit(fn ->
+        Application.put_env(:mehungry, :social_platforms, previous)
+        Application.put_env(:mehungry, :social_video_posting, previous_video)
+        Application.delete_env(:mehungry, :tiktok_http_stub)
+      end)
+
+      Application.put_env(:mehungry, :social_platforms, facebook: true, tiktok: true)
+      Application.put_env(:mehungry, :social_video_posting, true)
+
+      token =
+        Mehungry.Social.TikTok.Token.build(%{
+          "access_token" => "tt-tok",
+          "refresh_token" => "tt-refresh",
+          "expires_in" => 7200,
+          "refresh_expires_in" => 15_552_000,
+          "open_id" => "open-1",
+          "scope" => "user.info.basic,video.publish",
+          "username" => "m3hungry"
+        })
+
+      {:ok, _user} = Accounts.update_user_tokens(user, %{"tiktok_token" => token})
+
+      # What TikTok says the account allows: no public posts, duets off.
+      Application.put_env(:mehungry, :tiktok_http_stub,
+        post: fn _url, _body, _headers ->
+          body = %{
+            "data" => %{
+              "creator_nickname" => "M3hungry",
+              "creator_username" => "m3hungry",
+              "privacy_level_options" => ["FOLLOWER_OF_CREATOR", "SELF_ONLY"],
+              "comment_disabled" => false,
+              "duet_disabled" => true,
+              "stitch_disabled" => false,
+              "max_video_post_duration_sec" => 600
+            },
+            "error" => %{"code" => "ok"}
+          }
+
+          {:ok, %HTTPoison.Response{status_code: 200, body: Jason.encode!(body)}}
+        end
+      )
+
+      :ok
+    end
+
+    defp make_video(recipe) do
+      Mehungry.Repo.insert!(%Mehungry.InsightVideo.Video{
+        recipe_id: recipe.id,
+        video_url: "https://x.test/reel.mp4",
+        plain_video_url: "https://x.test/reel-plain.mp4",
+        source_image_url: recipe.image_url,
+        headline: "A headline"
+      })
+    end
+
+    defp open_tiktok(conn, recipe) do
+      track(true)
+      {:ok, view, _html} = live(conn, ~p"/profile")
+      view |> element("#post-#{recipe.id}-tiktok") |> render_click()
+      view
+    end
+
+    # The test helper keeps the boxes ticked on the page unless told otherwise
+    # (a browser simply leaves an unticked box out), so every box is stated.
+    defp choose(view, choices) do
+      boxes =
+        ~w(allow_comment allow_duet allow_stitch disclose your_brand branded_content)
+        |> Map.new(&{&1, "false"})
+
+      choices = Map.new(choices, fn {key, value} -> {to_string(key), value} end)
+
+      view
+      |> element("#share-tiktok-settings")
+      |> render_change(%{"tiktok" => Map.merge(boxes, choices)})
+    end
+
+    test "a recipe without a video has nothing to post", %{conn: conn, recipe: recipe} do
+      view = open_tiktok(conn, recipe)
+
+      assert has_element?(view, "#share-no-video")
+      assert has_element?(view, "#share-post[disabled]")
+      refute has_element?(view, "#share-image-cover")
+    end
+
+    test "the person chooses every setting; nothing is chosen for them", %{
+      conn: conn,
+      user: user,
+      recipe: recipe
+    } do
+      make_video(recipe)
+      view = open_tiktok(conn, recipe)
+
+      # The video is what goes out: there is no image to choose.
+      assert has_element?(view, ~s|#share-preview-video[src="https://x.test/reel-plain.mp4"]|)
+      refute has_element?(view, "#share-image-video")
+
+      assert has_element?(view, "#share-tiktok-creator", "M3hungry")
+      assert has_element?(view, "#share-tiktok-consent", "Music Usage Confirmation")
+      assert has_element?(view, "#share-tiktok-unaudited")
+
+      # No privacy level, no interaction, no disclosure to begin with.
+      assert has_element?(view, ~s|#share-tiktok-privacy option[value=""][selected]|)
+      refute has_element?(view, "#share-tiktok-comment[checked]")
+      refute has_element?(view, "#share-tiktok-stitch[checked]")
+      assert has_element?(view, "#share-tiktok-duet[disabled]")
+      refute has_element?(view, "#share-tiktok-disclose[checked]")
+      assert has_element?(view, "#share-post[disabled]")
+      assert has_element?(view, "#share-hint", "Choose who can see the post.")
+
+      choose(view, %{privacy_level: "SELF_ONLY", allow_comment: "true"})
+      refute has_element?(view, "#share-post[disabled]")
+
+      # Commercial content has to say which kind before it can be posted.
+      choose(view, %{privacy_level: "SELF_ONLY", allow_comment: "true", disclose: "true"})
+      assert has_element?(view, "#share-post[disabled]")
+      assert has_element?(view, "#share-hint", "promotes yourself, a third party, or both")
+
+      # Branded content cannot be "Only me": that choice is cleared.
+      choose(view, %{
+        privacy_level: "SELF_ONLY",
+        allow_comment: "true",
+        disclose: "true",
+        branded_content: "true"
+      })
+
+      assert has_element?(view, ~s|#share-tiktok-privacy option[value="SELF_ONLY"][disabled]|)
+      assert has_element?(view, "#share-tiktok-label", "Paid partnership")
+      assert has_element?(view, "#share-tiktok-consent", "Branded Content Policy")
+      assert has_element?(view, "#share-post[disabled]")
+
+      choose(view, %{
+        privacy_level: "SELF_ONLY",
+        allow_comment: "true",
+        disclose: "true",
+        your_brand: "true"
+      })
+
+      assert has_element?(view, "#share-tiktok-label", "Promotional content")
+      refute has_element?(view, "#share-post[disabled]")
+
+      view |> element("#share-post") |> render_click()
+
+      assert eventually(fn -> has_element?(view, "#share-dialog > #share-results") end)
+      assert has_element?(view, "#share-results", "Posting in the background")
+
+      assert %{status: "pending", target_name: "@m3hungry", options: options} =
+               Mehungry.Social.VideoPosts.latest(user.id, recipe.id, "tiktok")
+
+      assert options == %{
+               "privacy_level" => "SELF_ONLY",
+               "allow_comment" => true,
+               "allow_duet" => false,
+               "allow_stitch" => false,
+               "your_brand" => true,
+               "branded_content" => false
+             }
+    end
+
+    test "an account that cannot post today says why", %{conn: conn, recipe: recipe} do
+      make_video(recipe)
+
+      Application.put_env(:mehungry, :tiktok_http_stub,
+        post: fn _url, _body, _headers ->
+          body = %{"data" => %{}, "error" => %{"code" => "spam_risk_too_many_posts"}}
+          {:ok, %HTTPoison.Response{status_code: 200, body: Jason.encode!(body)}}
+        end
+      )
+
+      view = open_tiktok(conn, recipe)
+
+      assert has_element?(view, "#share-tiktok-unavailable", "daily limit")
+      refute has_element?(view, "#share-tiktok-settings")
+      assert has_element?(view, "#share-post[disabled]")
+    end
+
+    test "the connections page offers to connect and to disconnect", %{conn: conn, user: user} do
+      {:ok, view, _html} = live(conn, ~p"/profile?#{[tab: "connected_accounts"]}")
+
+      assert has_element?(view, "#tiktok-connection", "Connected as @m3hungry")
+
+      view
+      |> element(~s|#tiktok-connection button[phx-value-provider="tiktok"]|)
+      |> render_click()
+
+      assert Accounts.get_user!(user.id).tiktok_token == %{}
+      assert has_element?(view, ~s|#tiktok-connection a[href="/auth/connect/tiktok"]|, "Connect")
+    end
+  end
+
   describe "sharing" do
     test "the share dialog opens for the person's own recipe", %{conn: conn, recipe: recipe} do
       {:ok, view, _html} = live(conn, ~p"/share_social_media/#{recipe.id}/facebook")

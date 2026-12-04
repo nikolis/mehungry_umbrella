@@ -55,6 +55,16 @@ defmodule MehungryWeb.SocialShareComponents do
     """
   end
 
+  defp network_mark(%{network: "tiktok"} = assigns) do
+    ~H"""
+    <div class="w-10 h-10 rounded-xl bg-black border border-ink-panel2 flex items-center justify-center flex-shrink-0">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="white" class="w-5 h-5">
+        <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z" />
+      </svg>
+    </div>
+    """
+  end
+
   defp network_mark(%{network: "instagram"} = assigns) do
     ~H"""
     <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-purple-500 via-pink-500 to-orange-400 flex items-center justify-center flex-shrink-0">
@@ -104,6 +114,207 @@ defmodule MehungryWeb.SocialShareComponents do
 
     ~H"""
     <p id={@id} class={@class}>{render_slot(@inner_block)}</p>
+    """
+  end
+
+  # ── TikTok's settings for one post ───────────────────────────────────────
+
+  attr :settings, :map,
+    required: true,
+    doc: "`ShareDialog.post_settings/2`: the account and what it allows"
+
+  attr :form, :map,
+    required: true,
+    doc:
+      "the person's choices: `privacy_level` (\"\" until chosen) and the booleans " <>
+        "`allow_comment`, `allow_duet`, `allow_stitch`, `disclose`, `your_brand`, `branded_content`"
+
+  attr :target, :any, required: true
+
+  @doc """
+  What TikTok requires a person to choose for each post, with nothing chosen
+  for them: who can see it (no default), comments / duet / stitch (off until
+  turned on, greyed where the account has them off), and whether the post is
+  commercial. Emits `"tiktok_settings"` with `%{"tiktok" => %{…}}` on every
+  change; a box that is not ticked is absent from it.
+  """
+  def tiktok_settings(assigns) do
+    assigns = assign(assigns, :eyebrow, @eyebrow)
+
+    ~H"""
+    <form
+      id="share-tiktok-settings"
+      phx-change="tiktok_settings"
+      phx-submit="tiktok_settings"
+      phx-target={@target}
+      class="space-y-4"
+    >
+      <div class="flex items-center gap-2.5 min-w-0">
+        <img
+          :if={@settings.avatar}
+          src={@settings.avatar}
+          alt=""
+          class="w-8 h-8 rounded-full bg-ink-panel2 flex-shrink-0 object-cover"
+        />
+        <p class="text-sm text-parchment-dim min-w-0 truncate">
+          Posting as
+          <span id="share-tiktok-creator" class="font-semibold text-parchment">
+            {@settings.nickname}
+          </span>
+        </p>
+      </div>
+
+      <div class="space-y-1.5">
+        <label for="share-tiktok-privacy" class={@eyebrow}>Who can see this post</label>
+        <select
+          id="share-tiktok-privacy"
+          name="tiktok[privacy_level]"
+          class="block w-full rounded-lg border border-ink-panel2 bg-ink-panel2/40 px-2.5 py-2 text-sm text-parchment focus:border-paprika focus:outline-none focus:ring-0"
+        >
+          <option value="" disabled selected={@form.privacy_level == ""}>Choose…</option>
+          <option
+            :for={option <- @settings.privacy_options}
+            value={option.value}
+            selected={@form.privacy_level == option.value}
+            disabled={@form.branded_content and option.value == "SELF_ONLY"}
+            title={
+              if(@form.branded_content and option.value == "SELF_ONLY",
+                do: "Branded content visibility cannot be set to private."
+              )
+            }
+          >
+            {option.label}
+          </option>
+        </select>
+        <p :if={not @settings.audited} id="share-tiktok-unaudited" class="text-xs text-parchment-dim">
+          TikTok has not yet approved this app for public posts. Until it does, your TikTok
+          account must be set to private and the post goes out as "Only me".
+        </p>
+      </div>
+
+      <fieldset class="space-y-1.5">
+        <legend class={@eyebrow}>Allow people to</legend>
+        <.tiktok_check
+          id="share-tiktok-comment"
+          name="tiktok[allow_comment]"
+          label="Comment"
+          checked={@form.allow_comment}
+          disabled={@settings.comment_disabled}
+        />
+        <.tiktok_check
+          id="share-tiktok-duet"
+          name="tiktok[allow_duet]"
+          label="Duet"
+          checked={@form.allow_duet}
+          disabled={@settings.duet_disabled}
+        />
+        <.tiktok_check
+          id="share-tiktok-stitch"
+          name="tiktok[allow_stitch]"
+          label="Stitch"
+          checked={@form.allow_stitch}
+          disabled={@settings.stitch_disabled}
+        />
+      </fieldset>
+
+      <fieldset class="space-y-1.5">
+        <legend class={@eyebrow}>Commercial content</legend>
+        <.tiktok_check
+          id="share-tiktok-disclose"
+          name="tiktok[disclose]"
+          label="This post promotes a brand, product or service"
+          checked={@form.disclose}
+        />
+        <div :if={@form.disclose} class="pl-6 space-y-1.5">
+          <.tiktok_check
+            id="share-tiktok-your-brand"
+            name="tiktok[your_brand]"
+            label="Your brand"
+            note="You are promoting yourself or your own business."
+            checked={@form.your_brand}
+          />
+          <.tiktok_check
+            id="share-tiktok-branded"
+            name="tiktok[branded_content]"
+            label="Branded content"
+            note="You are promoting another brand or a third party."
+            checked={@form.branded_content}
+          />
+          <p id="share-tiktok-label" class="text-xs text-parchment-dim">
+            {tiktok_label_text(@form)}
+          </p>
+        </div>
+      </fieldset>
+    </form>
+    """
+  end
+
+  attr :id, :string, required: true
+  attr :name, :string, required: true
+  attr :label, :string, required: true
+  attr :note, :string, default: nil
+  attr :checked, :boolean, required: true
+  attr :disabled, :boolean, default: false
+
+  defp tiktok_check(assigns) do
+    ~H"""
+    <label
+      for={@id}
+      class={[
+        "flex items-start gap-2 text-sm",
+        if(@disabled, do: "text-parchment-dim/60 cursor-not-allowed", else: "text-parchment")
+      ]}
+      title={if @disabled, do: "Turned off for this TikTok account."}
+    >
+      <input
+        id={@id}
+        type="checkbox"
+        name={@name}
+        value="true"
+        checked={@checked and not @disabled}
+        disabled={@disabled}
+        class="mt-0.5 h-4 w-4 rounded border-ink-panel2 bg-ink-panel2 text-paprika focus:ring-paprika"
+      />
+      <span class="min-w-0">
+        {@label}
+        <span :if={@note} class="block text-xs text-parchment-dim">{@note}</span>
+      </span>
+    </label>
+    """
+  end
+
+  # TikTok's wording for what the post will be labeled as.
+  defp tiktok_label_text(%{branded_content: true}),
+    do: "Your video will be labeled as \"Paid partnership\"."
+
+  defp tiktok_label_text(%{your_brand: true}),
+    do: "Your video will be labeled as \"Promotional content\"."
+
+  defp tiktok_label_text(_form),
+    do: "You need to indicate if your content promotes yourself, a third party, or both."
+
+  attr :branded, :boolean, default: false
+
+  @doc "The agreement TikTok requires next to the button that posts."
+  def tiktok_consent(assigns) do
+    ~H"""
+    <p id="share-tiktok-consent" class="w-full text-xs text-parchment-dim">
+      By posting, you agree to TikTok's
+      <a
+        :if={@branded}
+        href="https://www.tiktok.com/legal/page/global/bc-policy/en"
+        target="_blank"
+        rel="noopener"
+        class="underline hover:text-parchment"
+      >Branded Content Policy</a>
+      <span :if={@branded}>and</span>
+      <a
+        href="https://www.tiktok.com/legal/page/global/music-usage-confirmation/en"
+        target="_blank"
+        rel="noopener"
+        class="underline hover:text-parchment"
+      >Music Usage Confirmation</a>.
+    </p>
     """
   end
 
@@ -405,6 +616,17 @@ defmodule MehungryWeb.SocialShareComponents do
     """
   end
 
+  # A TikTok post: the account, the video, the text under it.
+  defp preview_card(%{preview: %PostPreview{platform: "tiktok"}} = assigns) do
+    ~H"""
+    <.preview_identity identity={@identity} more={@more} placeholder="Your TikTok account" />
+    <.preview_image url={@image} video={@video} class="h-56" />
+    <div class="p-3">
+      <.preview_text draft={@draft} limit={@preview.limit} rows={4} target={@target} />
+    </div>
+    """
+  end
+
   # A Facebook Page post: Page, text, then the photo.
   defp preview_card(assigns) do
     ~H"""
@@ -540,5 +762,6 @@ defmodule MehungryWeb.SocialShareComponents do
 
   defp network_name("pinterest"), do: "Pinterest"
   defp network_name("instagram"), do: "Instagram"
+  defp network_name("tiktok"), do: "TikTok"
   defp network_name(_platform), do: "Facebook"
 end

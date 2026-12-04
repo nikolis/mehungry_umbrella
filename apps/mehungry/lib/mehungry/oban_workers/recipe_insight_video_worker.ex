@@ -1,8 +1,8 @@
 defmodule Mehungry.ObanWorkers.RecipeInsightVideoWorker do
   @moduledoc """
   Makes one recipe's animated insight video (`Mehungry.InsightVideo.generate/1`):
-  the external render service does the work, this job waits for it (a couple of
-  minutes), stores the result and broadcasts it on `InsightVideo.topic/1` as
+  the external render service does the work — two renders, with and without the
+  m3hungry mark — and this job waits for it (a few minutes), stores the result and broadcasts it on `InsightVideo.topic/1` as
   `{:recipe_insight_video, recipe_id, {:ok, video} | {:error, reason}}`.
 
   The service renders one video at a time and answers 429 when busy; the job then
@@ -49,9 +49,10 @@ defmodule Mehungry.ObanWorkers.RecipeInsightVideoWorker do
     end
   end
 
-  # Longer than the client's own 10-minute wait for the service.
+  # Longer than the client's own 10-minute wait for the service, twice (the
+  # video is rendered with and without the mark); under Lifeline's 30 minutes.
   @impl Oban.Worker
-  def timeout(_job), do: :timer.minutes(12)
+  def timeout(_job), do: :timer.minutes(22)
 
   defp broadcast(recipe_id, result) do
     Phoenix.PubSub.broadcast(

@@ -71,7 +71,7 @@ Accounts modules directly.**
 4. **Facade stability.** Public functions never break when internals move — the same
    convention as `Mehungry.Food`. Add a `defdelegate` when adding a sub-module public fn.
 5. **Bot users are normal users.** AI-bot authors are `Accounts` users carrying
-   `instagram_token`/`facebook_token`/`pinterest_token` maps — see [`../ai/ai_bot.md`](../ai/ai_bot.md).
+   `instagram_token`/`facebook_token`/`pinterest_token`/`tiktok_token` maps — see [`../ai/ai_bot.md`](../ai/ai_bot.md).
 6. **Follow graph invariants.** The social follow graph is the `user_follows`
    table (`UserFollow`: `user_id` = follower, `follow_id` = followee), managed
    through `UserContent.{save_user_follow/2, remove_user_follow/2, following?/2}`

@@ -560,7 +560,10 @@ in-app account-deletion path (Apple Guideline 5.1.1(v)). No body. → `204`; the
 presented token is thereafter invalid. The mobile client clears its local
 session + query cache on success (`useDeleteAccount`).
 ### `GET /api/v1/me/connected_accounts` 🔒 / `DELETE /api/v1/me/connected_accounts/:provider`
-   — the "connected accounts" profile sub-tab (OAuth link/unlink).
+   — the "connected accounts" profile sub-tab (OAuth link/unlink). The list has one
+   `{ "provider", "connected" }` entry each for `facebook`, `instagram`, `pinterest`
+   and `tiktok`; `:provider` is one of those four (unlinking TikTok also revokes
+   the token at TikTok). TikTok is connected and posted to from the web only.
 ### `PUT /api/v1/me/language` 🔒 `{ "lang": "el" }` — mirrors `/users/language/:lang`.
 ### `GET /api/v1/me/ingredients` 🔒 / `POST` / `PUT /:id` / `DELETE /:id`
    — "my ingredients" (custom user ingredients from `/my_ingredients/*`). Accepts
@@ -1977,7 +1980,9 @@ states, copy and screenshots are in
 this section is the contract. Backed by `Mehungry.Social.ShareDialog`, the same
 module the web dialog calls. All six routes are 🔒.
 
-`:platform` is `facebook`, `instagram` or `pinterest`. Only the caller's **own,
+`:platform` is `facebook`, `instagram` or `pinterest` (TikTok takes the video
+only and is posted to from the web: these routes answer 404 for it, and
+`platforms` below never lists it). Only the caller's **own,
 public** recipe can be posted, on a network that is on for them — the recipe's
 `share_platforms` (§4) says which, so the app does not offer what would be
 refused.
@@ -2191,7 +2196,7 @@ recipes; a recipe that was never posted is simply absent from `recipes`.
 | `connect_url` | Where to send the person for a network with `connected: false` |
 | `enabled` | `false` while post tracking is not switched on for this caller (it is being rolled out; owner-only for now). Then `recipes` is `[]` — show a plain "Post" action and nothing about earlier posts |
 | `posts[]` | One entry per network the recipe was posted to: the **latest** post there. Networks in name order |
-| `media_type` | `"image"`, or `"video"` when the latest post there was the recipe's insight video (a Reel on Facebook / Instagram, a video pin on Pinterest). Videos are posted from the web only; the app can label them |
+| `media_type` | `"image"`, or `"video"` when the latest post there was the recipe's insight video (a Reel on Facebook / Instagram, a video pin on Pinterest, a video on TikTok — a `platform` of `"tiktok"` can therefore appear in `posts` although it is never in `platforms`). Videos are posted from the web only; the app can label them |
 | `target_name` | The Page, account or board it went to |
 | `permalink` | The post on the network, to open in the browser; `null` until the network has given one |
 | `count` | How many times the recipe was posted to that network in all |

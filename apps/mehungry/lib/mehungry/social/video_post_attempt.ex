@@ -22,6 +22,9 @@ defmodule Mehungry.Social.VideoPostAttempt do
     field :target_name, :string
     # The author's edited text; nil posts the generated caption.
     field :text, :string
+    # What the person chose for this post, where the network asks (TikTok:
+    # `Mehungry.Social.TikTok.PostSettings`).
+    field :options, :map, default: %{}
     field :status, :string, default: "pending"
     field :error, :string
 
@@ -39,6 +42,7 @@ defmodule Mehungry.Social.VideoPostAttempt do
       :target_id,
       :target_name,
       :text,
+      :options,
       :status,
       :error
     ])

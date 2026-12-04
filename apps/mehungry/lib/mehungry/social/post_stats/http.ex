@@ -94,6 +94,11 @@ defmodule Mehungry.Social.PostStats.Http do
     end
   end
 
+  # No numbers are read for TikTok: that needs a further permission
+  # (`video.list`) the app does not ask for.
+  def fetch(%{platform: "tiktok"} = post, _user),
+    do: {:ok, %{stats: %{}, permalink: post.permalink}}
+
   def fetch(_post, _user), do: {:error, :unknown_platform}
 
   # The Page token the post was made with; any stored Page as a fallback.

@@ -23,6 +23,36 @@ defmodule MehungryWeb.AuthController do
     |> redirect(to: "/")
   end
 
+  # TikTok: connect only. The token is stored with the account's name read from
+  # TikTok; a connection made without the permission to post is not kept.
+  def callback(%{assigns: %{ueberauth_auth: %{provider: :tiktok} = auth}} = conn, _params) do
+    case resolve_token_target(conn) do
+      {:ok, target_user, redirect_path} ->
+        conn = delete_session(conn, "oauth_intent")
+
+        conn =
+          case Mehungry.Social.TikTok.connect_account(target_user, auth.extra.raw_info.token) do
+            {:ok, _user} ->
+              put_flash(conn, :info, "TikTok account connected successfully.")
+
+            {:error, :missing_scope} ->
+              put_flash(
+                conn,
+                :error,
+                "TikTok was connected without the permission to post videos. Connect again and allow it."
+              )
+
+            {:error, _reason} ->
+              put_flash(conn, :error, "The TikTok account could not be saved. Try again.")
+          end
+
+        redirect(conn, to: redirect_path)
+
+      error ->
+        handle_connect_error(conn, error)
+    end
+  end
+
   def callback(%{assigns: %{ueberauth_auth: %{provider: :pinterest} = auth}} = conn, _params) do
     case resolve_token_target(conn) do
       {:ok, target_user, redirect_path} ->
@@ -388,7 +418,7 @@ defmodule MehungryWeb.AuthController do
   defp admin?(_), do: false
 
   # A connect callback that couldn't resolve a valid target. `:no_connect_intent`
-  # on a connect-only provider (Instagram/Pinterest) means the request arrived
+  # on a connect-only provider (Instagram/Pinterest/TikTok) means the request arrived
   # without going through SocialOAuthController, so treat it as a login prompt.
   defp handle_connect_error(conn, :forbidden) do
     conn
