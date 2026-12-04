@@ -264,6 +264,7 @@ request-only (no charge), prices become display-only. In-flight authorized holds
 ### Stripe catalog cleanup (2026-12-04, live)
 - "Mehungry Pro Yearly" default price was `price_1UGxV2…` — €290 / £249 **billed monthly**. Replaced by `price_1UiwEZJLUlPgZOH4jb7qzvfh` (€290 / £249, **yearly**), made the product default, old one archived. **`STRIPE_NUTRITIONIST_YEARLY_PRICE_ID` must point at the new id** (until set, yearly Pro checkout hits an archived price).
 - Archived the legacy €59/mo and €599/yr Pro prices, and the unused "over 15 users" products (€99 monthly, €999 "yearly" that billed monthly).
+- **Live subscription smoke test PASSED (2026-12-04, v161):** Pro yearly trial checkout (Revolut card) → `checkout.session.completed` + `customer.subscription.created` delivered (0 pending), app showed Pro; cancelled via API → `customer.subscription.deleted` delivered (0 pending). First end-to-end live subscription ever. Greek-issued cards (2 tried) were rejected at 3DS by the issuer — see `docs/features/subscriptions_billing.md`. Live checkout has **Google Pay, Revolut Pay and PayPal off** — turn them on (wallets avoid the issuer challenge).
 - Prod still missing in the dashboard: Connect branding (logo/colour, display name is the owner's personal name not M3Hungry), support email.
 - [x] Second webhook secret, per-account country (EU only), env-var switch, Terms §6 gated on the flag (2026-12-04)
 - [x] **§3a** Refund copy wired into Terms + booking step (2026-11-03) — ⏳ owner reviews final wording
