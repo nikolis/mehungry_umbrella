@@ -20,6 +20,102 @@ Hooks.VisitEngagement = {
   }
 }
 
+// Keeps what a nutritionist types into a clinical form (visit notes, intake, a
+// measurement) in this tab's sessionStorage. These forms only exist while a
+// modal or edit mode is open; when the connection drops the LiveView remounts
+// with them closed, so LiveView's own form recovery can't restore the typing.
+// The next time the same form opens, the draft is put back and the notice
+// element is shown. The server clears it on a successful save
+// (MehungryWeb.DraftKeeper.clear/2 → window "phx:draft:clear").
+//   data-draft-key     one form for one record, e.g. "visit:12:new"
+//   data-draft-notice  id of a hidden element (phx-update="ignore") to reveal
+const DRAFT_PREFIX = "mh-draft:"
+const DRAFT_MAX_AGE_MS = 24 * 60 * 60 * 1000
+
+const draftStore = {
+  read(key) {
+    try { return JSON.parse(window.sessionStorage.getItem(DRAFT_PREFIX + key)) } catch (_e) { return null }
+  },
+  write(key, values) {
+    try { window.sessionStorage.setItem(DRAFT_PREFIX + key, JSON.stringify({ at: Date.now(), values })) } catch (_e) {}
+  },
+  remove(key) {
+    try { window.sessionStorage.removeItem(DRAFT_PREFIX + key) } catch (_e) {}
+  }
+}
+
+window.addEventListener("phx:draft:clear", (e) => {
+  if (e.detail && e.detail.key) draftStore.remove(e.detail.key)
+})
+
+Hooks.DraftKeeper = {
+  mounted() {
+    this.key = this.el.dataset.draftKey
+    if (!this.key) return
+    this.initial = this.snapshot()
+    this.restore()
+    this.onInput = () => this.save()
+    this.el.addEventListener("input", this.onInput)
+    this.el.addEventListener("change", this.onInput)
+  },
+  destroyed() {
+    if (!this.onInput) return
+    this.el.removeEventListener("input", this.onInput)
+    this.el.removeEventListener("change", this.onInput)
+  },
+  fields() {
+    const skip = ["hidden", "submit", "button", "file", "reset"]
+    return Array.from(this.el.elements).filter(
+      (f) => f.name && !f.disabled && !skip.includes(f.type) && !f.name.startsWith("_")
+    )
+  },
+  // Checkboxes and radios are keyed by name + value (several share a name).
+  fieldKey(f) {
+    return f.type === "checkbox" || f.type === "radio" ? `${f.name}\u0000${f.value}` : f.name
+  },
+  read(f) {
+    if (f.type === "checkbox" || f.type === "radio") return f.checked
+    if (f.multiple) return Array.from(f.selectedOptions).map((o) => o.value)
+    return f.value
+  },
+  write(f, value) {
+    if (f.type === "checkbox" || f.type === "radio") f.checked = !!value
+    else if (f.multiple) Array.from(f.options).forEach((o) => { o.selected = value.includes(o.value) })
+    else f.value = value
+  },
+  snapshot() {
+    const values = {}
+    this.fields().forEach((f) => { values[this.fieldKey(f)] = this.read(f) })
+    return values
+  },
+  save() {
+    const values = this.snapshot()
+    // Nothing changed from what the form opened with: no draft to keep.
+    if (JSON.stringify(values) === JSON.stringify(this.initial)) draftStore.remove(this.key)
+    else draftStore.write(this.key, values)
+  },
+  restore() {
+    const draft = draftStore.read(this.key)
+    if (!draft || !draft.values) return
+    if (Date.now() - (draft.at || 0) > DRAFT_MAX_AGE_MS) return draftStore.remove(this.key)
+
+    let changed = null
+    this.fields().forEach((f) => {
+      const k = this.fieldKey(f)
+      if (!(k in draft.values)) return
+      if (JSON.stringify(this.read(f)) === JSON.stringify(draft.values[k])) return
+      this.write(f, draft.values[k])
+      changed = changed || f
+    })
+    if (!changed) return
+
+    // Let LiveView see the restored values (phx-change), then tell the person.
+    changed.dispatchEvent(new Event("input", { bubbles: true }))
+    const notice = this.el.dataset.draftNotice && document.getElementById(this.el.dataset.draftNotice)
+    if (notice) notice.classList.remove("hidden")
+  }
+}
+
 // Timezone <select> on the nutritionist profile editor: while nothing is chosen
 // yet, pre-select the browser's IANA zone and tell LiveView, so a new profile is
 // saved with the right zone instead of silently falling back to UTC. When the

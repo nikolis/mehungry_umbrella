@@ -15,6 +15,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
   alias Mehungry.Plans, as: PlansCtx
   alias Mehungry.MealBlueprints
   alias Mehungry.Professionals.Anthropometrics
+  alias MehungryWeb.DraftKeeper
   alias Mehungry.Progress
   alias Mehungry.AI.Agents.MealPlanCore
   alias Mehungry.ObanWorkers.NutritionistAgentWorker
@@ -554,6 +555,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
           {:ok, _intake} ->
             {:noreply,
              socket
+             |> DraftKeeper.clear(intake_draft_key(socket.assigns))
              |> assign(:intake_editing?, false)
              |> load_intake()
              |> load_weight_history()
@@ -700,8 +702,10 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
     end
   end
 
+  # Only reached after a successful save, so the visit's kept draft goes too.
   defp close_visit_form(socket) do
     socket
+    |> DraftKeeper.clear(visit_draft_key(socket.assigns))
     |> assign(:show_visit_form, false)
     |> assign(:editing_visit, nil)
     |> load_visits()
@@ -1035,6 +1039,13 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
   defp newest_visit(visits),
     do: Enum.max_by(visits, &(&1.visit_date || ~D[0001-01-01]), Date, fn -> nil end)
 
+  # One kept draft per client per visit (or "new") / per intake row (or "new").
+  defp visit_draft_key(%{client_id: client_id, editing_visit: visit}),
+    do: DraftKeeper.key("visit", client_id, visit && visit.id)
+
+  defp intake_draft_key(%{client_id: client_id, intake: intake}),
+    do: DraftKeeper.key("intake", client_id, intake && intake.id)
+
   defp future?(%Date{} = date, today), do: Date.compare(date, today) == :gt
   defp future?(_date, _today), do: false
 
@@ -1261,6 +1272,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
         <.intake_panel
           record={@record}
           intake={@intake}
+          draft_key={intake_draft_key(%{client_id: @client_id, intake: @intake})}
           intakes={@intakes}
           selected_intake_id={@selected_intake_id}
           intake_editing?={@intake_editing?}
@@ -1324,6 +1336,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
         visit_form={@visit_form}
         appointments={@appointments}
         tz={@tz}
+        draft_key={visit_draft_key(%{client_id: @client_id, editing_visit: @editing_visit})}
         editing={@editing_visit != nil}
         reference_visit={@reference_visit}
       />

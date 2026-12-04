@@ -59,7 +59,7 @@ In the agreed order. These are correctness, trust and workflow fixes, not looks.
 - [x] "Set your timezone" dashboard setup step; new profiles fall back to `Europe/Athens` for Greek when the browser's zone can't be read.
 - [ ] Follow-up: existing prod profiles with `timezone IS NULL` still read their availability as UTC. Find them and have those nutritionists set it.
 
-### P1-02 · The client summary tells the truth — S
+### P1-02 · The client summary tells the truth — S · ✅ `307fafcb7`
 - [x] BMI, BMR and TDEE come from the **latest measurement**, not the intake: one core rule, `Professionals.get_current_intake/1` / `Anthropometrics.current/3`.
 - [x] *(widened while fixing)* The AI planner's calorie band and calorie target (`ClientMealContext`) use the same current figures, so the Energy card and a draft's calorie range can't disagree.
 - [x] Visits dated after today (in the nutritionist's timezone) are never the "Last visit", don't feed the cards, and stay out of the progress trend. `ConsultationNote` rejects a `visit_date` more than a day past today's UTC date; the visit form's date picker stops at today.
@@ -69,8 +69,9 @@ In the agreed order. These are correctness, trust and workflow fixes, not looks.
 - **Done when:** the weight, BMI and trend cards agree, and logging a measurement from tomorrow's appointment changes neither "Last visit" nor "Next steps". Guarded by `anthropometrics_test.exs` (`current/3`), `consultation_note_test.exs`, and the P1-02 tests in `client_detail_test.exs` and `appointment_calendar_test.exs`.
 
 ### P1-03 · Connection-lost indicator — S
-- [ ] Render the `client-error` / `server-error` disconnect flashes in the nutritionist layout (`nutritionist_live.heex`; see `core_components.flash_group` :675-696), styled with tokens and translated.
-- [ ] Add `phx-auto-recover` / a draft-preservation check on the visit and intake forms, so unsaved notes survive a reconnect.
+- [x] A connection-lost bar in the nutritionist layout ("Connection lost — reconnecting. Keep this page open; anything you were typing is kept."). It is shown only after a live connection drops, never on first load, and is translated.
+- [x] Unsaved text survives a reconnect. `phx-auto-recover` alone couldn't do it: the remount closes the modal or edit mode, so LiveView's form recovery has no form to restore into. The visit form, the intake form and the appointment measurement form now keep a draft in the tab's `sessionStorage` (`Hooks.DraftKeeper` + `MehungryWeb.DraftKeeper`). It is restored, with a notice, when the form opens again, and cleared on a successful save. Pattern: `docs/reference_architecture/form_draft_keeper.md`.
+- **Checked in a browser** (DevTools offline): the bar shows while offline and hides on reconnect, and the note typed before the drop comes back. Server half guarded by `connection_lost_test.exs`.
 
 ### P1-04 · Clinical printout — S–M
 - [ ] Print CSS: `#printable *` black on white, transparent backgrounds, light borders (`client_record.ex:61-68`). Move the inline `<style>` into `app.css`.

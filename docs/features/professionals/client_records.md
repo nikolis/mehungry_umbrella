@@ -264,6 +264,13 @@ and stays out of the progress trend until its day comes (judged in the nutrition
 form's date picker stops at today. The appointment list on the Overview is split into
 **Upcoming** (soonest first, with times) and **Past**.
 
+**Nothing typed is lost to a dropped connection.** The workspace shows a "Connection lost —
+reconnecting" bar while the LiveView is disconnected. The visit form, the intake form and the
+appointment "Log measurement" form keep a draft of what was typed in the browser tab
+(`Hooks.DraftKeeper`). A reconnect remounts the page and closes the form, so when the form is
+opened again the text is put back with a "We restored what you typed before" notice. A
+successful save clears the draft. See `docs/reference_architecture/form_draft_keeper.md`.
+
 This is the **one**
 metrics overview on the page — the Dietary History card (on the **Record** tab) deliberately repeats
 none of it and holds only the qualitative record (assessed date, conditions, goal, questionnaire,

@@ -6,6 +6,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
   alias Mehungry.Professionals.Appointment
   alias Mehungry.Professionals.ConsultationNote
   alias Mehungry.ObanWorkers.AppointmentMailerWorker
+  alias MehungryWeb.DraftKeeper
 
   # Vertical day-agenda bounds (wall-clock hours) and pixel height per hour.
   @agenda_start_hour 6
@@ -230,6 +231,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
       {:ok, _note} ->
         {:noreply,
          socket
+         |> DraftKeeper.clear(measurement_draft_key(socket.assigns))
          |> assign(
            show_measurement_modal: false,
            measurement_form: nil,
@@ -502,6 +504,10 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
     do: Date.compare(local_date(at, tz), Mehungry.Time.local_today(tz)) != :gt
 
   defp measurable?(_appt, _tz), do: false
+
+  # One kept draft per appointment (see MehungryWeb.DraftKeeper).
+  defp measurement_draft_key(%{current_user: user, measurement_appointment_id: appt_id}),
+    do: DraftKeeper.key("measurement", user.id, appt_id)
 
   defp local_date(utc, tz), do: MehungryWeb.LocalTime.local_date(utc, tz)
 
@@ -1513,8 +1519,22 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
           for={@measurement_form}
           id="measurement-form"
           phx-submit="save_measurement"
+          phx-hook="DraftKeeper"
+          data-draft-key={measurement_draft_key(%{
+            current_user: @current_user,
+            measurement_appointment_id: @measurement_appointment_id
+          })}
+          data-draft-notice="measurement-draft-notice"
           class="space-y-4"
         >
+          <p
+            id="measurement-draft-notice"
+            phx-update="ignore"
+            class="hidden text-xs rounded-lg border border-paprika/40 bg-paprika/10 text-parchment px-3 py-2"
+            role="status"
+          >
+            {gettext("We restored what you typed before. Check it and save.")}
+          </p>
           <p class="text-parchment-dim text-xs">
             {gettext("BMI and BMR are computed automatically from the client's latest intake.")}
           </p>

@@ -627,6 +627,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
   attr(:all_conditions, :list, default: [])
   attr(:onboarding_answers, :list, default: [])
   attr(:onboarding_locale, :string, default: "en")
+  attr(:draft_key, :string, default: nil)
 
   def intake_panel(assigns) do
     latest_id =
@@ -719,7 +720,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
                form (copy into a field instead of re-typing their words). -->
           <div class="grid grid-cols-1 lg:grid-cols-[1fr_18rem] gap-6">
             <div class="min-w-0">
-              <.intake_form intake={@intake} intake_form={@intake_form} />
+              <.intake_form intake={@intake} intake_form={@intake_form} draft_key={@draft_key} />
             </div>
             <.onboarding_copy_aside
               onboarding_answers={@onboarding_answers}
@@ -727,7 +728,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
             />
           </div>
         <% @intake_editing? -> %>
-          <.intake_form intake={@intake} intake_form={@intake_form} />
+          <.intake_form intake={@intake} intake_form={@intake_form} draft_key={@draft_key} />
         <% @intake -> %>
           <.intake_display
             intake={@intake}
@@ -972,6 +973,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
 
   attr(:intake, :any, default: nil)
   attr(:intake_form, :any, required: true)
+  attr(:draft_key, :string, default: nil)
 
   defp intake_form(assigns) do
     ~H"""
@@ -982,7 +984,18 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
       id="intake-form"
       phx-change="validate_intake"
       phx-submit="save_intake"
+      phx-hook={@draft_key && "DraftKeeper"}
+      data-draft-key={@draft_key}
+      data-draft-notice="intake-draft-notice"
     >
+      <p
+        id="intake-draft-notice"
+        phx-update="ignore"
+        class="hidden mb-4 text-xs rounded-lg border border-paprika/40 bg-paprika/10 text-parchment px-3 py-2"
+        role="status"
+      >
+        {gettext("We restored what you typed before. Check it and save.")}
+      </p>
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
         <.labeled label={gettext("Assessed on")}>
           <.input field={f[:assessed_on]} type="date" />
@@ -1307,6 +1320,11 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
 
   attr(:visit_form, :any, required: true)
   attr(:appointments, :list, default: [])
+  attr(:draft_key, :string,
+    default: nil,
+    doc: "MehungryWeb.DraftKeeper key; nil = no draft keeping"
+  )
+
   attr(:tz, :string, default: nil)
   attr(:editing, :boolean, default: false)
   attr(:reference_visit, :any, default: nil)
@@ -1326,8 +1344,19 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
           id="new-visit-form"
           phx-change="validate_visit"
           phx-submit="save_visit"
+          phx-hook={@draft_key && "DraftKeeper"}
+          data-draft-key={@draft_key}
+          data-draft-notice="visit-draft-notice"
           class="space-y-4 min-w-0"
         >
+          <p
+            id="visit-draft-notice"
+            phx-update="ignore"
+            class="hidden text-xs rounded-lg border border-paprika/40 bg-paprika/10 text-parchment px-3 py-2"
+            role="status"
+          >
+            {gettext("We restored what you typed before. Check it and save.")}
+          </p>
           <div class="grid grid-cols-2 gap-4">
             <.labeled label={gettext("Visit date")}>
               <.input

@@ -8,6 +8,29 @@
 
   <!-- Main content -->
   <div class="flex-1 flex flex-col min-w-0 ml-0 md:ml-64 transition-all duration-300">
+    <!-- Connection lost: shown only after a live connection drops (the
+         .phx-client-error / .phx-server-error classes LiveView sets), never on
+         first load. Unsaved form text is kept by the DraftKeeper hook. -->
+    <div
+      id="connection-lost"
+      hidden
+      role="status"
+      aria-live="assertive"
+      phx-disconnected={
+        Phoenix.LiveView.JS.show(to: ".phx-client-error #connection-lost", display: "flex")
+        |> Phoenix.LiveView.JS.show(to: ".phx-server-error #connection-lost", display: "flex")
+      }
+      phx-connected={Phoenix.LiveView.JS.hide(to: "#connection-lost")}
+      class="sticky top-0 z-[60] items-center gap-2 px-4 py-2.5 bg-warning-500 text-ink text-sm font-medium shadow-lg"
+    >
+      <.icon name="hero-arrow-path" class="w-4 h-4 animate-spin flex-none" />
+      <span>
+        {gettext(
+          "Connection lost — reconnecting. Keep this page open; anything you were typing is kept."
+        )}
+      </span>
+    </div>
+
     <!-- Flash messages -->
     <%= if Phoenix.Flash.get(@flash, :info) do %>
       <div
