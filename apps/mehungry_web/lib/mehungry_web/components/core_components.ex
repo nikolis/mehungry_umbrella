@@ -355,13 +355,13 @@ defmodule MehungryWeb.CoreComponents do
           <div class="flex items-center gap-2">
             <a
               href={"/profile/#{@user.id}"}
-              class="text-white font-semibold hover:text-primary-500 transition"
+              class="text-parchment font-semibold hover:text-primary-500 transition"
             >
               {@user.name}
             </a>
-            <span class="text-slate-500 text-xs">• {get_post_age(@post)}</span>
+            <span class="text-parchment-dim text-xs">• {get_post_age(@post)}</span>
           </div>
-          <p class="text-slate-400 text-xs">{count_user_created_recipes(@user.id)} recipes</p>
+          <p class="text-parchment-dim text-xs">{count_user_created_recipes(@user.id)} recipes</p>
         </div>
         <%= if is_nil(@current_user) or @current_user.id != @user.id do %>
           <%= if @user.id in @user_follows do %>
@@ -370,7 +370,7 @@ defmodule MehungryWeb.CoreComponents do
               phx-value-follow_id={@user.id}
               class={[
                 "px-2 py-1.5 rounded-full text-sm font-medium transition",
-                "bg-slate-700 text-slate-300 hover:bg-slate-600"
+                "bg-ink-panel2 text-parchment hover:bg-hover"
               ]}
             >
               Following
@@ -455,7 +455,7 @@ defmodule MehungryWeb.CoreComponents do
     <div class="footer_user_overview w-fit absolute top-10 right-0 left-0 m-auto rounded-full z-10">
       <div class=" flex gap-2 w-fit m-auto sm:w-full m-0 ">
         <div class="flex flex-col justify-center w-full">
-          <div class="text-sm font-semibold leading-4 text-white">
+          <div class="text-sm font-semibold leading-4 text-parchment">
             <div class="text-center text-2xl px-6 max-h-16 overflow-hidden">
               {@post.reference.title}
             </div>
@@ -999,7 +999,7 @@ defmodule MehungryWeb.CoreComponents do
 
     ~H"""
     <div phx-feedback-for={@name}>
-      <label class="flex items-center gap-4 text-md font-medium leading-6 text-slate-300">
+      <label class="flex items-center gap-4 text-md font-medium leading-6 text-parchment">
         <input type="hidden" name={@name} value="false" />
         <input
           type="checkbox"
@@ -1067,7 +1067,7 @@ defmodule MehungryWeb.CoreComponents do
         class={
           [Map.get(assigns.rest, :class, "")] ++
             [
-              "w-full px-3 py-2 bg-ink border border-slate-600 rounded-lg text-white text-sm focus:outline-none focus:border-primary-500"
+              "w-full px-3 py-2 bg-ink border border-line rounded-lg text-parchment text-sm focus:outline-none focus:border-primary-500"
             ]
         }
         {@rest}
@@ -1182,7 +1182,7 @@ defmodule MehungryWeb.CoreComponents do
         class={
           [Map.get(assigns.rest, :class, "")] ++
             [
-              "w-full px-4 py-2 bg-ink border border-slate-600 rounded-lg text-white focus:outline-none  ",
+              "w-full px-4 py-2 bg-ink border border-line rounded-lg text-parchment focus:outline-none  ",
               "phx-no-feedback:transparent phx-no-feedback:focus:border-complementarym text-sm sm:text-base p-1 sm:p-4",
               @errors == [] && "",
               @errors != [] && " ring-rose-400  focus:ring-rose-400 bg-rose-300"
@@ -1244,7 +1244,7 @@ defmodule MehungryWeb.CoreComponents do
       <select
         id={@id}
         name={@name}
-        class="w-full px-3 py-2 bg-ink border border-slate-600 rounded-lg text-white text-sm focus:outline-none focus:border-primary-500"
+        class="w-full px-3 py-2 bg-ink border border-line rounded-lg text-parchment text-sm focus:outline-none focus:border-primary-500"
         ,
         multiple={@multiple}
         {@rest}
@@ -1296,7 +1296,7 @@ defmodule MehungryWeb.CoreComponents do
         class={
           [Map.get(assigns.rest, :class, "")] ++
             [
-              "w-full px-4 py-2 bg-ink border border-slate-600 rounded-lg text-white focus:outline-none ",
+              "w-full px-4 py-2 bg-ink border border-line rounded-lg text-parchment focus:outline-none ",
               "phx-no-feedback:transparent phx-no-feedback:focus:border-primary-500",
               @errors == [] && "",
               @errors != [] && " ring-rose-400  focus:ring-rose-400"
@@ -1652,6 +1652,100 @@ defmodule MehungryWeb.CoreComponents do
     """
   end
 
+  @doc """
+  Light / dark theme toggle. A plain button handled by document-level JS
+  (`assets/js/theme.js`, `[data-theme-toggle]`), so it works in dead views and
+  LiveViews alike. Shows a sun in dark mode and a moon in light mode
+  (`assets/css/theme.css`).
+  """
+  attr :class, :string, default: nil
+
+  def theme_toggle(assigns) do
+    ~H"""
+    <button
+      type="button"
+      data-theme-toggle
+      aria-pressed="false"
+      aria-label={gettext("Switch between light and dark theme")}
+      title={gettext("Light / dark theme")}
+      class={[
+        "theme-toggle inline-flex h-9 w-9 min-h-[36px] flex-shrink-0 items-center justify-center rounded-full text-parchment-dim transition-colors hover:bg-ink-panel2 hover:text-paprika-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-paprika",
+        @class
+      ]}
+    >
+      <svg
+        class="theme-icon-sun h-5 w-5"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+      >
+        <circle cx="12" cy="12" r="4" />
+        <path
+          stroke-linecap="round"
+          d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"
+        />
+      </svg>
+      <svg
+        class="theme-icon-moon h-5 w-5"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+      >
+        <path
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"
+        />
+      </svg>
+    </button>
+    """
+  end
+
+  @doc """
+  Appearance picker (Dark / Light / System) for settings pages, where there is
+  no sidebar toggle (phones). Radios carry `data-theme-select`; `assets/js/theme.js`
+  applies and remembers the choice and paints the checked state, so the group is
+  `phx-update="ignore"` to keep LiveView from resetting it.
+  """
+  attr :id, :string, default: "theme-select"
+
+  def theme_select(assigns) do
+    ~H"""
+    <fieldset
+      id={@id}
+      phx-update="ignore"
+      class="inline-flex items-center gap-1 rounded-full bg-ink-panel2 p-1"
+    >
+      <legend class="sr-only">{gettext("Appearance")}</legend>
+      <label
+        :for={
+          {value, label} <- [
+            {"dark", gettext("Dark")},
+            {"light", gettext("Light")},
+            {"system", gettext("System")}
+          ]
+        }
+        class="cursor-pointer"
+      >
+        <input
+          type="radio"
+          name={"#{@id}-choice"}
+          value={value}
+          data-theme-select
+          class="peer sr-only"
+        />
+        <span class="block px-4 py-1.5 rounded-full text-sm text-parchment-dim transition-colors hover:text-parchment peer-checked:bg-ink/60 peer-checked:font-semibold peer-checked:text-parchment peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-paprika motion-reduce:transition-none">
+          {label}
+        </span>
+      </label>
+    </fieldset>
+    """
+  end
+
   ## JS Commands
 
   def show(js \\ %JS{}, selector) do
@@ -1745,10 +1839,10 @@ defmodule MehungryWeb.CoreComponents do
         <p class={["text-sm font-semibold leading-snug", badge_label_color(@interaction.badge)]}>
           {@interaction.label}
         </p>
-        <p class="text-xs text-slate-300 mt-1 leading-relaxed">
+        <p class="text-xs text-parchment mt-1 leading-relaxed">
           {@interaction.detail}
         </p>
-        <p class="text-xs text-slate-500 mt-1.5 italic">
+        <p class="text-xs text-parchment-dim mt-1.5 italic">
           Source: {@interaction.source}
         </p>
       </div>

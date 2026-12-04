@@ -31,7 +31,7 @@ defmodule MehungryWeb.Professional.NutrientComponent do
       </div>
       <div class="space-y-3">
         <.inputs_for :let={nutrients_form} field={@form[:ingredient_nutrients]}>
-          <div class="bg-black/20 border border-ink-panel2 rounded-xl p-3 flex flex-col sm:flex-row sm:items-end gap-3">
+          <div class="bg-shade/20 border border-ink-panel2 rounded-xl p-3 flex flex-col sm:flex-row sm:items-end gap-3">
             <input
               type="hidden"
               name="ingredient[ingredient_nutrients_sort][]"

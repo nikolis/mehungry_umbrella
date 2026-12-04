@@ -2,32 +2,32 @@
    but only ever rendered from RecipeComponents.recipe_details, i.e. the
    recipe detail view, so it's safe to edit these rules directly. */
 .nav_button {
-	color: #A9A08C; /* parchment-dim */
+	color: rgb(var(--c-parchment-dim)); /* parchment-dim */
 }
 
 .nav_button:hover {
-	color: #F4EEDD; /* parchment */
+	color: rgb(var(--c-parchment)); /* parchment */
 }
 
 .nav_button svg {
-	stroke: #A9A08C; /* parchment-dim */
-	fill: #A9A08C;
+	stroke: rgb(var(--c-parchment-dim)); /* parchment-dim */
+	fill: rgb(var(--c-parchment-dim));
 }
 
 .nav_button.active svg {
-	stroke:#E8622C; /* paprika */
-	fill:  #E8622C;
+	stroke:rgb(var(--c-paprika)); /* paprika */
+	fill:  rgb(var(--c-paprika));
 }
 
 .nav_button.active {
-	color: #E8622C; /* paprika */
-	border-bottom: 3px solid #E8622C;
+	color: rgb(var(--c-paprika)); /* paprika */
+	border-bottom: 3px solid rgb(var(--c-paprika));
 
 }
 .nav_button.selected {
-  background-color: #2B2619; /* ink-panel2 */
-  color: #E8622C; /* paprika */
-  border-bottom: 3px solid #E8622C;
+  background-color: rgb(var(--c-ink-panel2)); /* ink-panel2 */
+  color: rgb(var(--c-paprika)); /* paprika */
+  border-bottom: 3px solid rgb(var(--c-paprika));
 }
 .text {
   font-size: 1rem;
@@ -50,47 +50,47 @@
 .profile-form input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]),
 .profile-form textarea,
 .profile-form select {
-  background-color: #2B2619;
-  border-color: #3A3323;
-  color: #F4EEDD;
+  background-color: rgb(var(--c-ink-panel2));
+  border-color: rgb(var(--c-line));
+  color: rgb(var(--c-parchment));
 }
 
 .profile-form input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"])::placeholder,
 .profile-form textarea::placeholder {
-  color: #A9A08C;
+  color: rgb(var(--c-parchment-dim));
 }
 
 .profile-form input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):focus,
 .profile-form textarea:focus,
 .profile-form select:focus {
-  border-color: #E8622C;
+  border-color: rgb(var(--c-paprika));
 }
 
 /* Tint the checked fill (currentColor) paprika so the check is visible on the dark panel. */
 .profile-form input[type="checkbox"],
 .profile-form input[type="radio"] {
-  color: #E8622C;
+  color: rgb(var(--c-paprika));
 }
 
 .profile-form input + .placeholder,
 .profile-form textarea + .placeholder {
-  color: #A9A08C;
+  color: rgb(var(--c-parchment-dim));
 }
 
 .profile-form input:focus + .placeholder,
 .profile-form textarea:focus + .placeholder {
-  color: #F0906B;
+  color: rgb(var(--c-paprika-soft));
 }
 
 /* Retheme the shared SelectComponent's chip/dropdown colors only inside the
    profile form, via the CSS variables it reads (falls back to its normal
    slate palette everywhere else it's used — recipe creation, ingredients, etc). */
 .profile-form {
-  --sc-bg: #2B2619;
-  --sc-border: #3A3323;
-  --sc-dropdown-bg: #2B2619;
-  --sc-option-bg: #2B2619;
-  --sc-option-selected: #3A3323;
-  --sc-option-hover: #45392A;
+  --sc-bg: rgb(var(--c-ink-panel2));
+  --sc-border: rgb(var(--c-line));
+  --sc-dropdown-bg: rgb(var(--c-ink-panel2));
+  --sc-option-bg: rgb(var(--c-ink-panel2));
+  --sc-option-selected: rgb(var(--c-line));
+  --sc-option-hover: rgb(var(--c-hover));
 }
 

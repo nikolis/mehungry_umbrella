@@ -86,39 +86,39 @@
 /* Calendar page identity — scoped so it never leaks into shared components used elsewhere */
 .calendar-page input:not([type="hidden"]),
 .calendar-page textarea {
-  background-color: #2B2619;
-  border-color: #3A3323;
-  color: #F4EEDD;
+  background-color: rgb(var(--c-ink-panel2));
+  border-color: rgb(var(--c-line));
+  color: rgb(var(--c-parchment));
 }
 
 .calendar-page input:not([type="hidden"])::placeholder,
 .calendar-page textarea::placeholder {
-  color: #A9A08C;
+  color: rgb(var(--c-parchment-dim));
 }
 
 .calendar-page input:not([type="hidden"]):focus,
 .calendar-page textarea:focus {
-  border-color: #E8622C;
+  border-color: rgb(var(--c-paprika));
 }
 
 .calendar-page input + .placeholder,
 .calendar-page textarea + .placeholder {
-  color: #A9A08C;
+  color: rgb(var(--c-parchment-dim));
 }
 
 .calendar-page input:focus + .placeholder,
 .calendar-page textarea:focus + .placeholder {
-  color: #F0906B;
+  color: rgb(var(--c-paprika-soft));
 }
 
 /* Retheme the shared SelectComponent's chip/dropdown colors only inside the
    calendar page, via the CSS variables it reads (falls back to its normal
    slate palette everywhere else it's used — recipe creation, ingredients, etc). */
 .calendar-page {
-  --sc-bg: #2B2619;
-  --sc-border: #3A3323;
-  --sc-dropdown-bg: #2B2619;
-  --sc-option-bg: #2B2619;
-  --sc-option-selected: #3A3323;
-  --sc-option-hover: #45392A;
+  --sc-bg: rgb(var(--c-ink-panel2));
+  --sc-border: rgb(var(--c-line));
+  --sc-dropdown-bg: rgb(var(--c-ink-panel2));
+  --sc-option-bg: rgb(var(--c-ink-panel2));
+  --sc-option-selected: rgb(var(--c-line));
+  --sc-option-hover: rgb(var(--c-hover));
 }

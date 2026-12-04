@@ -27,7 +27,7 @@ defmodule MehungryWeb.ShoppingBasketLive.BasicFormComponent do
           value={@form[:title].value}
           placeholder={gettext("List name…")}
           autofocus
-          class="h-fit flex-1 px-3 py-2 bg-black/20 border border-ink-panel2 rounded-lg text-parchment text-sm placeholder:text-parchment-dim focus:outline-none focus:border-paprika"
+          class="h-fit flex-1 px-3 py-2 bg-shade/20 border border-ink-panel2 rounded-lg text-parchment text-sm placeholder:text-parchment-dim focus:outline-none focus:border-paprika"
         />
         <div class="flex items-center gap-2">
           <button

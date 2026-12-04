@@ -363,25 +363,25 @@ defmodule MehungryWeb.RecipeDetailsComponent do
             <div class="flex flex-wrap gap-2 mt-4 mb-5">
               <span
                 :if={total_time(@recipe) > 0}
-                class="font-mono text-xs px-2.5 py-1 rounded-md bg-black/20 border border-ink-panel2 text-parchment"
+                class="font-mono text-xs px-2.5 py-1 rounded-md bg-shade/20 border border-ink-panel2 text-parchment"
               >
                 {total_time(@recipe)} {gettext("min total")}
               </span>
               <span
                 :if={@recipe.preperation_time_lower_limit}
-                class="font-mono text-xs px-2.5 py-1 rounded-md bg-black/20 border border-ink-panel2 text-parchment-dim"
+                class="font-mono text-xs px-2.5 py-1 rounded-md bg-shade/20 border border-ink-panel2 text-parchment-dim"
               >
                 {gettext("Prep")} {@recipe.preperation_time_lower_limit}
               </span>
               <span
                 :if={@recipe.cooking_time_lower_limit}
-                class="font-mono text-xs px-2.5 py-1 rounded-md bg-black/20 border border-ink-panel2 text-parchment-dim"
+                class="font-mono text-xs px-2.5 py-1 rounded-md bg-shade/20 border border-ink-panel2 text-parchment-dim"
               >
                 {gettext("Cook")} {@recipe.cooking_time_lower_limit}
               </span>
               <span
                 :if={@recipe.servings}
-                class="font-mono text-xs px-2.5 py-1 rounded-md bg-black/20 border border-ink-panel2 text-parchment-dim"
+                class="font-mono text-xs px-2.5 py-1 rounded-md bg-shade/20 border border-ink-panel2 text-parchment-dim"
               >
                 {@recipe.servings} {gettext("servings")}
               </span>
@@ -402,7 +402,7 @@ defmodule MehungryWeb.RecipeDetailsComponent do
               image={@recipe.image_url}
             />
             <!-- Author -->
-            <div class="flex items-center justify-between gap-3 p-4 border border-ink-panel2 bg-black/20 rounded-xl">
+            <div class="flex items-center justify-between gap-3 p-4 border border-ink-panel2 bg-shade/20 rounded-xl">
               <a
                 href={MehungryWeb.UserDisplay.profile_path(@recipe.user)}
                 class="flex items-center gap-3 min-w-0 group"

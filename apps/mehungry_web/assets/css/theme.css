@@ -1,0 +1,184 @@
+/* ── Theme layer ────────────────────────────────────────────────────────────
+   The design tokens (ink / paprika / basil / parchment + line / hover / sunken)
+   are RGB channel triplets so Tailwind's opacity modifiers keep working:
+   tailwind.config.js maps `ink` → rgb(var(--c-ink) / <alpha-value>).
+
+   Token names are ROLES, not fixed colours:
+     ink*       = surfaces (page, panel, panel2)
+     parchment* = foreground text
+     paprika    = action        basil = data / numbers
+     *-soft     = the hover / emphasis shade of an accent
+   In light mode the roles keep their names but swap values: the page becomes
+   the old parchment, text becomes the old ink, and the accents deepen so they
+   still read as text on a light surface (all text pairs ≥ 4.5:1 WCAG).
+
+   The theme is chosen by `data-theme` on <html>, set before first paint by the
+   inline script in head.html.heex (localStorage "mh-theme": light|dark|system).
+   Dark is the default. See docs/implementation/infrastructure/design_system.md. */
+
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+  --c-ink: 23 20 15;            /* #17140F */
+  --c-ink-panel: 33 29 22;      /* #211D16 */
+  --c-ink-panel2: 43 38 25;     /* #2B2619 */
+  --c-line: 58 51 35;           /* #3A3323 */
+  --c-hover: 69 57 42;          /* #45392A */
+  --c-sunken: 51 44 30;         /* #332C1E */
+  --c-paprika: 232 98 44;       /* #E8622C */
+  --c-paprika-soft: 240 144 107;/* #F0906B */
+  --c-basil: 69 196 174;        /* #45C4AE */
+  --c-basil-soft: 143 221 206;  /* #8FDDCE */
+  --c-parchment: 244 238 221;   /* #F4EEDD */
+  --c-parchment-dim: 169 160 140; /* #A9A08C */
+  --c-shade: 0 0 0;             /* tint for bg-shade/20 wells on panels */
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --c-ink: 244 238 221;         /* #F4EEDD — the old parchment is the page */
+  --c-ink-panel: 251 248 239;   /* #FBF8EF — cards sit lighter than the page */
+  --c-ink-panel2: 236 228 207;  /* #ECE4CF — inputs / chips sit recessed */
+  --c-line: 220 210 184;        /* #DCD2B8 */
+  --c-hover: 227 217 193;       /* #E3D9C1 */
+  --c-sunken: 232 224 202;      /* #E8E0CA */
+  --c-paprika: 176 67 24;       /* #B04318 */
+  --c-paprika-soft: 136 49 15;  /* #88310F — chips, hover */
+  --c-basil: 20 110 97;         /* #146E61 */
+  --c-basil-soft: 14 90 77;     /* #0E5A4D */
+  --c-parchment: 23 20 15;      /* #17140F — the old ink is the text */
+  --c-parchment-dim: 102 93 75; /* #665D4B */
+  --c-shade: 191 168 114;       /* warm tan: /20 over a panel ≈ #EFE8D6 */
+}
+
+/* SelectComponent (--sc-*) fallbacks are slate (#334155) for unwrapped pages;
+   in light mode give every page the token values. Page wrappers still win. */
+[data-theme="light"] {
+  --sc-bg: rgb(var(--c-ink-panel2));
+  --sc-border: rgb(var(--c-line));
+  --sc-dropdown-bg: rgb(var(--c-ink-panel));
+  --sc-option-bg: rgb(var(--c-ink-panel));
+  --sc-option-selected: rgb(var(--c-line));
+  --sc-option-hover: rgb(var(--c-hover));
+}
+
+/* Light-mode compatibility for pale status text. Templates written for the dark
+   theme use pale hues (text-red-400, text-amber-300…, incl. /opacity variants)
+   for errors / warnings / success; on a light page those fail contrast, so in
+   light mode each reads as its hue's 700 shade (800 for the yellow/green family,
+   which needs it to pass on its own tint). Generated from the classes the
+   templates use (scratch generator; regenerate when adding new ones). New code
+   should prefer tokens. */
+[data-theme="light"] .hover\:text-amber-300:hover,
+[data-theme="light"] .text-amber-100,
+[data-theme="light"] .text-amber-200,
+[data-theme="light"] .text-amber-300,
+[data-theme="light"] .text-amber-300\/80,
+[data-theme="light"] .text-amber-400,
+[data-theme="light"] .text-amber-500\/70,
+[data-theme="light"] .text-amber-600 { color: #92400E; }
+[data-theme="light"] .hover\:text-emerald-300:hover,
+[data-theme="light"] .hover\:text-emerald-400:hover,
+[data-theme="light"] .text-emerald-300,
+[data-theme="light"] .text-emerald-400 { color: #065F46; }
+[data-theme="light"] .hover\:text-red-200:hover,
+[data-theme="light"] .hover\:text-red-300:hover,
+[data-theme="light"] .hover\:text-red-400:hover,
+[data-theme="light"] .hover\:text-red-600:hover,
+[data-theme="light"] .text-red-200,
+[data-theme="light"] .text-red-300,
+[data-theme="light"] .text-red-400,
+[data-theme="light"] .text-red-400\/80,
+[data-theme="light"] .text-red-500,
+[data-theme="light"] .text-red-500\/70,
+[data-theme="light"] .text-red-500\/80,
+[data-theme="light"] .text-red-600 { color: #B91C1C; }
+[data-theme="light"] .hover\:text-violet-300:hover,
+[data-theme="light"] .text-violet-400 { color: #6D28D9; }
+[data-theme="light"] .text-blue-300,
+[data-theme="light"] .text-blue-400,
+[data-theme="light"] .text-blue-500,
+[data-theme="light"] .text-blue-600 { color: #1D4ED8; }
+[data-theme="light"] .text-green-300,
+[data-theme="light"] .text-green-400,
+[data-theme="light"] .text-green-600 { color: #166534; }
+[data-theme="light"] .text-indigo-300,
+[data-theme="light"] .text-indigo-400,
+[data-theme="light"] .text-indigo-600 { color: #4338CA; }
+[data-theme="light"] .text-orange-300,
+[data-theme="light"] .text-orange-400 { color: #C2410C; }
+[data-theme="light"] .text-rose-400,
+[data-theme="light"] .text-rose-600 { color: #BE123C; }
+[data-theme="light"] .text-sky-300,
+[data-theme="light"] .text-sky-400 { color: #0369A1; }
+[data-theme="light"] .text-teal-400 { color: #115E59; }
+[data-theme="light"] .text-yellow-300,
+[data-theme="light"] .text-yellow-400 { color: #854D0E; }
+
+/* Faded accent / muted text (text-parchment-dim/60, text-basil/80…) drops below
+   4.5:1 on a light page; light mode shows these at full token strength. */
+[data-theme="light"] .text-basil\/80 { color: rgb(var(--c-basil)); }
+[data-theme="light"] .text-parchment-dim\/30 { color: rgb(var(--c-parchment-dim)); }
+[data-theme="light"] .text-parchment-dim\/40 { color: rgb(var(--c-parchment-dim)); }
+[data-theme="light"] .text-parchment-dim\/50 { color: rgb(var(--c-parchment-dim)); }
+[data-theme="light"] .text-parchment-dim\/60 { color: rgb(var(--c-parchment-dim)); }
+[data-theme="light"] .text-parchment-dim\/70 { color: rgb(var(--c-parchment-dim)); }
+[data-theme="light"] .text-parchment-dim\/80 { color: rgb(var(--c-parchment-dim)); }
+[data-theme="light"] .text-parchment-dim\/90 { color: rgb(var(--c-parchment-dim)); }
+
+/* Accent chips: text-{accent} on its own bg-{accent}/N tint. Light mode uses the
+   deeper -soft shade so the label passes on the tint (≥ 4.5:1). */
+[data-theme="light"] [class*="bg-paprika/"].text-paprika { color: rgb(var(--c-paprika-soft)); }
+[data-theme="light"] [class*="bg-basil/"].text-basil { color: rgb(var(--c-basil-soft)); }
+
+/* Server-rendered SVG charts (class "mh-chart": MeasurementChart,
+   ProgressOverlayChartIndexed, calendar PieChart) draw with token hex values in
+   presentation attributes, which can't take var(). CSS beats presentation
+   attributes, so in light mode these selectors repaint them with the tokens. */
+[data-theme="light"] .mh-chart [fill="#45C4AE" i] { fill: rgb(var(--c-basil)); }
+[data-theme="light"] .mh-chart [stroke="#45C4AE" i] { stroke: rgb(var(--c-basil)); }
+[data-theme="light"] .mh-chart [stop-color="#45C4AE" i] { stop-color: rgb(var(--c-basil)); }
+[data-theme="light"] .mh-chart [fill="#8FDDCE" i] { fill: rgb(var(--c-basil-soft)); }
+[data-theme="light"] .mh-chart [stroke="#8FDDCE" i] { stroke: rgb(var(--c-basil-soft)); }
+[data-theme="light"] .mh-chart [stop-color="#8FDDCE" i] { stop-color: rgb(var(--c-basil-soft)); }
+[data-theme="light"] .mh-chart [fill="#E8622C" i] { fill: rgb(var(--c-paprika)); }
+[data-theme="light"] .mh-chart [stroke="#E8622C" i] { stroke: rgb(var(--c-paprika)); }
+[data-theme="light"] .mh-chart [stop-color="#E8622C" i] { stop-color: rgb(var(--c-paprika)); }
+[data-theme="light"] .mh-chart [fill="#F0906B" i] { fill: rgb(var(--c-paprika-soft)); }
+[data-theme="light"] .mh-chart [stroke="#F0906B" i] { stroke: rgb(var(--c-paprika-soft)); }
+[data-theme="light"] .mh-chart [stop-color="#F0906B" i] { stop-color: rgb(var(--c-paprika-soft)); }
+[data-theme="light"] .mh-chart [fill="#A9A08C" i] { fill: rgb(var(--c-parchment-dim)); }
+[data-theme="light"] .mh-chart [stroke="#A9A08C" i] { stroke: rgb(var(--c-parchment-dim)); }
+[data-theme="light"] .mh-chart [stop-color="#A9A08C" i] { stop-color: rgb(var(--c-parchment-dim)); }
+[data-theme="light"] .mh-chart [fill="#F4EEDD" i] { fill: rgb(var(--c-parchment)); }
+[data-theme="light"] .mh-chart [stroke="#F4EEDD" i] { stroke: rgb(var(--c-parchment)); }
+[data-theme="light"] .mh-chart [stop-color="#F4EEDD" i] { stop-color: rgb(var(--c-parchment)); }
+[data-theme="light"] .mh-chart [fill="#211D16" i] { fill: rgb(var(--c-ink-panel)); }
+[data-theme="light"] .mh-chart [stroke="#211D16" i] { stroke: rgb(var(--c-ink-panel)); }
+[data-theme="light"] .mh-chart [stop-color="#211D16" i] { stop-color: rgb(var(--c-ink-panel)); }
+[data-theme="light"] .mh-chart [fill="#2B2619" i] { fill: rgb(var(--c-ink-panel2)); }
+[data-theme="light"] .mh-chart [stroke="#2B2619" i] { stroke: rgb(var(--c-ink-panel2)); }
+[data-theme="light"] .mh-chart [stop-color="#2B2619" i] { stop-color: rgb(var(--c-ink-panel2)); }
+[data-theme="light"] .mh-chart [fill="#332e20" i] { fill: rgb(var(--c-line)); }
+[data-theme="light"] .mh-chart [stroke="#332e20" i] { stroke: rgb(var(--c-line)); }
+[data-theme="light"] .mh-chart [stop-color="#332e20" i] { stop-color: rgb(var(--c-line)); }
+[data-theme="light"] .mh-chart [fill="#17140F" i] { fill: rgb(var(--c-ink)); }
+[data-theme="light"] .mh-chart [stroke="#17140F" i] { stroke: rgb(var(--c-ink)); }
+[data-theme="light"] .mh-chart [stop-color="#17140F" i] { stop-color: rgb(var(--c-ink)); }
+
+/* Theme toggle icon: sun shows in dark mode (switch to light), moon in light. */
+.theme-toggle .theme-icon-moon { display: none; }
+[data-theme="light"] .theme-toggle .theme-icon-sun { display: none; }
+[data-theme="light"] .theme-toggle .theme-icon-moon { display: inline-block; }
+.theme-toggle svg { transition: transform 150ms ease-out; }
+.theme-toggle:hover svg { transform: rotate(-15deg) scale(1.1); }
+.theme-toggle:active svg { transform: scale(0.9); transition-duration: 50ms; }
+.theme-toggle.is-switching svg { animation: theme-flip 350ms cubic-bezier(0.68, -0.55, 0.27, 1.55); }
+@keyframes theme-flip {
+  0% { transform: rotate(-90deg) scale(0.6); opacity: 0; }
+  100% { transform: rotate(0) scale(1); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .theme-toggle svg,
+  .theme-toggle.is-switching svg { transition: none; animation: none; }
+}

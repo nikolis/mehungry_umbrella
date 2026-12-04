@@ -91,7 +91,7 @@ defmodule MehungryWeb.SocialShareComponents do
 
   def notice(assigns) do
     ~H"""
-    <div id={@id} class="flex items-start gap-3 p-4 rounded-lg border border-ink-panel2 bg-black/20">
+    <div id={@id} class="flex items-start gap-3 p-4 rounded-lg border border-ink-panel2 bg-shade/20">
       <.icon
         name="hero-exclamation-circle"
         class={
@@ -474,7 +474,7 @@ defmodule MehungryWeb.SocialShareComponents do
         "focus:outline-none focus-visible:ring-2 focus-visible:ring-paprika",
         if(@selected,
           do: "border-paprika bg-paprika/10",
-          else: "border-ink-panel2 bg-black/20 hover:border-parchment-dim"
+          else: "border-ink-panel2 bg-shade/20 hover:border-parchment-dim"
         )
       ]}
     >
@@ -532,7 +532,7 @@ defmodule MehungryWeb.SocialShareComponents do
     ~H"""
     <section id="share-preview" class="space-y-2" aria-label="Preview">
       <.eyebrow>Preview</.eyebrow>
-      <div class="rounded-xl border border-ink-panel2 bg-black/20 overflow-hidden">
+      <div class="rounded-xl border border-ink-panel2 bg-shade/20 overflow-hidden">
         <.preview_card
           preview={@preview}
           draft={@draft}

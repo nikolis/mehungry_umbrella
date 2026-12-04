@@ -298,7 +298,7 @@ defmodule MehungryWeb.MeasurementChart do
         else: metric_label(metric)
 
     svg =
-      ~s(<svg viewBox="0 0 #{@w} #{@h}" class="w-full h-auto block" font-family="ui-sans-serif, system-ui, sans-serif" role="img" aria-label="#{title} over time">) <>
+      ~s(<svg viewBox="0 0 #{@w} #{@h}" class="mh-chart w-full h-auto block" font-family="ui-sans-serif, system-ui, sans-serif" role="img" aria-label="#{title} over time">) <>
         area_gradient_def() <>
         band_svg(band, y_of, plot_w) <>
         gridlines_svg(lo, hi, y_of, plot_w) <>
@@ -441,7 +441,7 @@ defmodule MehungryWeb.MeasurementChart do
     {lx, ly} = List.last(coords)
 
     raw(
-      ~s(<svg viewBox="0 0 #{w} #{h}" preserveAspectRatio="none" class="block w-full mt-1.5" style="height:22px" aria-hidden="true">) <>
+      ~s(<svg viewBox="0 0 #{w} #{h}" preserveAspectRatio="none" class="mh-chart block w-full mt-1.5" style="height:22px" aria-hidden="true">) <>
         ~s(<polyline points="#{points}" fill="none" stroke="#{color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>) <>
         ~s(<circle cx="#{f(lx)}" cy="#{f(ly)}" r="2.4" fill="#{color}"/>) <>
         "</svg>"
@@ -509,7 +509,7 @@ defmodule MehungryWeb.MeasurementChart do
         class={[
           "text-left rounded-xl p-3 border transition flex flex-col gap-0.5 focus:outline-none focus:ring-2 focus:ring-paprika",
           if(c.key == @selected,
-            do: "bg-[#2e2112] border-paprika",
+            do: "bg-paprika/[0.07] border-paprika",
             else: "bg-ink-panel2 border-ink-panel2 hover:border-paprika-soft"
           )
         ]}
@@ -544,20 +544,25 @@ defmodule MehungryWeb.MeasurementChart do
 
     <div class="flex gap-4 flex-wrap mt-2 text-xs text-parchment-dim">
       <span :if={:intake in @legend} class="inline-flex items-center gap-1.5">
-        <span class="w-2.5 h-2.5 rounded-full" style="background:#45C4AE"></span>{gettext("intake")}
-      </span>
-      <span :if={:visit in @legend} class="inline-flex items-center gap-1.5">
-        <span class="w-2.5 h-2.5 rounded-full" style="background:#211D16;border:1.5px solid #45C4AE"></span>{gettext(
-          "visit"
+        <span class="w-2.5 h-2.5 rounded-full" style="background:rgb(var(--c-basil))"></span>{gettext(
+          "intake"
         )}
       </span>
+      <span :if={:visit in @legend} class="inline-flex items-center gap-1.5">
+        <span
+          class="w-2.5 h-2.5 rounded-full"
+          style="background:rgb(var(--c-ink-panel));border:1.5px solid rgb(var(--c-basil))"
+        ></span>{gettext("visit")}
+      </span>
       <span :if={:self in @legend} class="inline-flex items-center gap-1.5">
-        <span class="w-2.5 h-2.5 rounded-full" style="background:#E8622C;opacity:0.85"></span>{gettext(
+        <span class="w-2.5 h-2.5 rounded-full" style="background:rgb(var(--c-paprika));opacity:0.85"></span>{gettext(
           "logged by you"
         )}
       </span>
       <span :if={:goal in @legend} class="inline-flex items-center gap-1.5">
-        <span class="inline-block w-4" style="border-top:2px dashed #E8622C"></span>{gettext("goal")}
+        <span class="inline-block w-4" style="border-top:2px dashed rgb(var(--c-paprika))"></span>{gettext(
+          "goal"
+        )}
       </span>
       <span :if={:band in @legend} class="inline-flex items-center gap-1.5">
         <span class="inline-block w-3.5 h-2.5 rounded-sm" style="background:rgba(69,196,174,0.18)"></span>{gettext(
@@ -598,7 +603,7 @@ defmodule MehungryWeb.MeasurementChart do
         style={"left: #{marker_left_pct(m.date, @min_date, @max_date)}%"}
         title={Calendar.strftime(m.date, "%b %d")}
       >
-        <span class="block w-px h-2" style="background:#A9A08C"></span>
+        <span class="block w-px h-2" style="background:rgb(var(--c-parchment-dim))"></span>
         <img
           src={m.url}
           alt={gettext("progress photo, %{date}", date: Calendar.strftime(m.date, "%b %d"))}

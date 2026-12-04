@@ -31,7 +31,7 @@ defmodule MehungryWeb.PinterestComponents do
       "flex items-center gap-3 w-full p-2.5 rounded-xl border transition",
       if(@selected,
         do: "bg-paprika/20 border-paprika ring-1 ring-paprika",
-        else: "border-ink-panel2 bg-black/20 hover:border-parchment-dim"
+        else: "border-ink-panel2 bg-shade/20 hover:border-parchment-dim"
       )
     ]}>
       <div class="w-12 h-12 rounded-lg overflow-hidden bg-ink-panel2 flex-shrink-0 flex items-center justify-center">
@@ -72,7 +72,7 @@ defmodule MehungryWeb.PinterestComponents do
     <form
       phx-submit="create_pinterest_board"
       phx-target={@target}
-      class="space-y-3 p-4 rounded-xl bg-black/20 border border-ink-panel2"
+      class="space-y-3 p-4 rounded-xl bg-shade/20 border border-ink-panel2"
     >
       <p class="text-sm font-semibold text-parchment flex items-center gap-1.5">
         <.icon name="hero-plus-circle" class="h-4 w-4 text-paprika-soft" /> Create a new board

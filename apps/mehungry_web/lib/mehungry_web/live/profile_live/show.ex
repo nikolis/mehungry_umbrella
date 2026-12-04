@@ -217,6 +217,8 @@ defmodule MehungryWeb.ProfileLive.Show do
           </a>
         </div>
 
+        <.theme_select />
+
         <div class="flex items-center justify-center gap-5 text-xs">
           <.link patch={~p"/users/log_out"} phx-click={JS.push_focus()} class="inline-flex items-center gap-1.5 text-parchment-dim hover:text-parchment transition-colors motion-reduce:transition-none">
             <.icon name="hero-arrow-right-on-rectangle" class="w-4 h-4 flex-none" /> Log out

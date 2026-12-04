@@ -1068,7 +1068,7 @@ defmodule MehungryWeb.ProfileLive.Index do
       <div
         role="radiogroup"
         aria-label={gettext("Profile type")}
-        class="inline-flex rounded-full border border-ink-panel2 bg-black/20 p-0.5"
+        class="inline-flex rounded-full border border-ink-panel2 bg-shade/20 p-0.5"
       >
         <button
           :for={
@@ -1782,7 +1782,7 @@ defmodule MehungryWeb.ProfileLive.Index do
               class={[
                 "w-full flex items-center justify-between gap-3 rounded-lg px-3 py-2.5 border text-left transition",
                 if(@viewing_period && period.id == @viewing_period.id,
-                  do: "border-paprika bg-[#2e2112]",
+                  do: "border-paprika bg-paprika/[0.07]",
                   else: "border-ink-panel2 hover:border-paprika-soft"
                 )
               ]}

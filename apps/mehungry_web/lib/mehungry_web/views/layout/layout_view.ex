@@ -184,7 +184,7 @@ defmodule MehungryWeb.LayoutView do
       href={"/#{@current_language || MehungryWeb.Locale.default()}/feedback"}
       aria-label={gettext("Feedback")}
       title={gettext("Feedback")}
-      class="md:hidden fixed bottom-20 right-3 z-50 flex items-center justify-center w-11 h-11 rounded-full bg-slate-700 text-slate-200 shadow-lg hover:bg-slate-600 transition-colors"
+      class="md:hidden fixed bottom-20 right-3 z-50 flex items-center justify-center w-11 h-11 rounded-full bg-ink-panel2 text-parchment shadow-lg hover:bg-ink-panel2 transition-colors"
     >
       <.icon name="hero-chat-bubble-left-ellipsis" class="h-5 w-5" />
     </a>
@@ -243,7 +243,7 @@ defmodule MehungryWeb.LayoutView do
           </a>
           <button
             type="button"
-            class="md:hidden p-1.5 rounded-lg text-parchment-dim hover:text-white hover:bg-ink-panel transition"
+            class="md:hidden p-1.5 rounded-lg text-parchment-dim hover:text-parchment hover:bg-ink-panel transition"
             @click="open = false"
             aria-label="Close admin menu"
           >
@@ -353,7 +353,7 @@ defmodule MehungryWeb.LayoutView do
         <div class="px-5 py-4 border-t border-ink-panel2/60">
           <a
             href="/"
-            class="flex items-center gap-2 text-parchment-dim hover:text-white text-sm transition"
+            class="flex items-center gap-2 text-parchment-dim hover:text-parchment text-sm transition"
           >
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path
@@ -414,7 +414,7 @@ defmodule MehungryWeb.LayoutView do
         <a
           href="/nutritionist"
           class="block w-32"
-          style="--logo-text-color: #F4EEDD; --logo-tagline-color: transparent;"
+          style="--logo-text-color: rgb(var(--c-parchment)); --logo-tagline-color: transparent;"
         >
           {SvgComponents.get_logo(%{id: "nutritionist-sidebar"})}
         </a>
@@ -506,19 +506,22 @@ defmodule MehungryWeb.LayoutView do
       </div>
 
       <div class="px-5 py-4 border-t border-ink-panel2 space-y-3">
-        <div class="flex items-center justify-center gap-1 bg-ink-panel2 rounded-full p-0.5">
-          <a
-            href="/users/language/en"
-            class={"flex-1 text-center px-2 py-2 rounded-full text-xs font-semibold transition-colors #{if @current_language == "en", do: "bg-paprika text-ink", else: "text-parchment-dim hover:text-parchment"}"}
-          >
-            EN
-          </a>
-          <a
-            href="/users/language/el"
-            class={"flex-1 text-center px-2 py-2 rounded-full text-xs font-semibold transition-colors #{if @current_language == "el", do: "bg-paprika text-ink", else: "text-parchment-dim hover:text-parchment"}"}
-          >
-            ΕΛ
-          </a>
+        <div class="flex items-center gap-2">
+          <.theme_toggle />
+          <div class="flex-1 flex items-center justify-center gap-1 bg-ink-panel2 rounded-full p-0.5">
+            <a
+              href="/users/language/en"
+              class={"flex-1 text-center px-2 py-2 rounded-full text-xs font-semibold transition-colors #{if @current_language == "en", do: "bg-paprika text-ink", else: "text-parchment-dim hover:text-parchment"}"}
+            >
+              EN
+            </a>
+            <a
+              href="/users/language/el"
+              class={"flex-1 text-center px-2 py-2 rounded-full text-xs font-semibold transition-colors #{if @current_language == "el", do: "bg-paprika text-ink", else: "text-parchment-dim hover:text-parchment"}"}
+            >
+              ΕΛ
+            </a>
+          </div>
         </div>
         <a
           href="/home"
@@ -570,7 +573,7 @@ defmodule MehungryWeb.LayoutView do
     ~H"""
     <a
       href={@href}
-      class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-parchment hover:text-white hover:bg-ink-panel transition text-sm font-medium group"
+      class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-parchment hover:text-parchment hover:bg-ink-panel transition text-sm font-medium group"
     >
       <.icon
         name={@icon}

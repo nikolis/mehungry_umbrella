@@ -468,7 +468,7 @@ defmodule MehungryWeb.SocialMediaPostComponent do
           </div>
           <div class="space-y-3">
             <%= for {name, code, result} <- @results do %>
-              <div class="flex items-start gap-3 p-3 rounded-lg border border-ink-panel2 bg-black/20">
+              <div class="flex items-start gap-3 p-3 rounded-lg border border-ink-panel2 bg-shade/20">
                 <%= if code == 202 do %>
                   <div class="w-7 h-7 rounded-full bg-amber-500/20 flex items-center justify-center flex-shrink-0 mt-0.5">
                     <.icon name="hero-clock" class="h-4 w-4 text-amber-300" />

@@ -11,10 +11,12 @@ window.$ = window.jQuery = jQuery
 import { fix_navigation_active } from './navigation.js';
 import { Hooks } from './hooks.js'
 import { Uploaders } from './uploaders.js'
+import { initTheme } from './theme.js'
 import Alpine from 'alpinejs'
 
 window.Alpine = Alpine
 Alpine.start()
+initTheme()
 
 window.addEventListener("phx:js-exec", ({detail}) => {
   document.querySelectorAll(detail.to).forEach(el => {

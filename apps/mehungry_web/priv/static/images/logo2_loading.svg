@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <title>M3hungry loading animation — orbiting atomic mark</title>
+
+  <!-- Orbit +18°: visible ring + one node + the leaf, phase-opposed -->
+  <g transform="rotate(18 512 430)">
+    <ellipse cx="512" cy="430" rx="275" ry="108"
+             fill="none" stroke="#8FDDCE" stroke-width="26" stroke-linecap="round"/>
+
+    <!-- Orbit node -->
+    <circle r="31" fill="#8FDDCE">
+      <animateMotion dur="3s" repeatCount="indefinite"
+        path="M 237,430 a 275,108 0 1,1 550,0 a 275,108 0 1,1 -550,0"/>
+    </circle>
+
+    <!-- Leaf node (re-centered around 0,0 and scaled down so it reads as an orbiter) -->
+    <g>
+      <animateMotion dur="3s" begin="-1.5s" repeatCount="indefinite"
+        path="M 237,430 a 275,108 0 1,1 550,0 a 275,108 0 1,1 -550,0"/>
+      <g transform="scale(0.72)">
+        <path d="M-54 -23 C-19 -64 27 -72 64 -66 C68 -24 56 19 23 47 C-7 72 -41 67 -64 56 C-60 28 -52 1 -54 -23Z" fill="#8FDDCE"/>
+        <path d="M-46 50 C-23 16 0 -14 36 -46" fill="none" stroke="#17140F" stroke-width="12" stroke-linecap="round" opacity="0.35"/>
+      </g>
+    </g>
+  </g>
+
+  <!-- Orbit -18°: visible ring + one node -->
+  <g transform="rotate(-18 512 430)">
+    <ellipse cx="512" cy="430" rx="275" ry="108"
+             fill="none" stroke="#8FDDCE" stroke-width="26" stroke-linecap="round"/>
+
+    <circle r="31" fill="#8FDDCE">
+      <animateMotion dur="3s" begin="-0.75s" repeatCount="indefinite"
+        path="M 237,430 a 275,108 0 1,1 550,0 a 275,108 0 1,1 -550,0"/>
+    </circle>
+  </g>
+
+  <!-- Bowl (static) -->
+  <path d="M244 584 C315 616 709 616 780 584 L760 752 C746 850 646 922 512 922 C378 922 278 850 264 752 Z" fill="#E8622C"/>
+  <path d="M244 584 C299 551 725 551 780 584 C724 623 300 623 244 584Z" fill="#E8622C"/>
+  <path d="M275 584 C344 605 680 605 749 584 C678 566 346 566 275 584Z" fill="#F0906B"/>
+  <path d="M467 913 C481 931 543 931 557 913 C552 902 472 902 467 913Z" fill="#E8622C"/>
+</svg>

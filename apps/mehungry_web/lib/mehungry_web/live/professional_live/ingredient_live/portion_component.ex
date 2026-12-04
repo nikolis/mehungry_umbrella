@@ -22,7 +22,7 @@ defmodule MehungryWeb.Professional.PortionsComponent do
       </p>
       <div class="space-y-3">
         <.inputs_for :let={portion_form} field={@form[:ingredient_portions]}>
-          <div class="bg-black/20 border border-ink-panel2 rounded-xl p-3 flex flex-col sm:flex-row sm:items-end gap-3">
+          <div class="bg-shade/20 border border-ink-panel2 rounded-xl p-3 flex flex-col sm:flex-row sm:items-end gap-3">
             <input
               type="hidden"
               name="ingredient[ingredient_portions_sort][]"

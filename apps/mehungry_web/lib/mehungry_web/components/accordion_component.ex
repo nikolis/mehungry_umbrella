@@ -140,7 +140,7 @@ defmodule MehungryWeb.AccordionComponent do
             "flex justify-between items-center w-full py-3 cursor-pointer transition-colors",
             @indent_class,
             @bg_class,
-            "hover:bg-black/20"
+            "hover:bg-shade/20"
           ]}
         >
           <div class="flex-1 text-left min-w-0">

@@ -2,10 +2,10 @@
    used elsewhere (SelectComponent is also used on /create_recipe, ingredient
    search, etc). Same technique as .profile-form in profile.css. */
 .recipe-details-page {
-  --sc-bg: #2B2619;
-  --sc-border: #3A3323;
-  --sc-dropdown-bg: #2B2619;
-  --sc-option-bg: #2B2619;
-  --sc-option-selected: #3A3323;
-  --sc-option-hover: #45392A;
+  --sc-bg: rgb(var(--c-ink-panel2));
+  --sc-border: rgb(var(--c-line));
+  --sc-dropdown-bg: rgb(var(--c-ink-panel2));
+  --sc-option-bg: rgb(var(--c-ink-panel2));
+  --sc-option-selected: rgb(var(--c-line));
+  --sc-option-hover: rgb(var(--c-hover));
 }

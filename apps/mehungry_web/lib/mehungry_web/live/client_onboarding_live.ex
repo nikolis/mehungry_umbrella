@@ -42,7 +42,7 @@ defmodule MehungryWeb.ClientOnboardingLive do
     ~H"""
     <div class="max-w-2xl mx-auto px-4 py-8">
       <h1 class="text-2xl font-semibold mb-1">{gettext("Your onboarding questionnaire")}</h1>
-      <p class="text-sm text-slate-400 mb-6">
+      <p class="text-sm text-parchment-dim mb-6">
         {gettext("Your nutritionist uses these answers to prepare for your first session.")}
       </p>
 
@@ -53,13 +53,13 @@ defmodule MehungryWeb.ClientOnboardingLive do
         {gettext("Thanks — your answers have been saved. You can update them any time.")}
       </div>
 
-      <div :if={@questions == []} class="text-slate-400 text-sm py-8 text-center">
+      <div :if={@questions == []} class="text-parchment-dim text-sm py-8 text-center">
         {gettext("Your nutritionist hasn't set up any questions yet.")}
       </div>
 
       <form :if={@questions != []} phx-submit="save" class="space-y-6">
         <div :for={q <- @questions} class="space-y-2">
-          <label class="block text-sm font-semibold text-slate-200">
+          <label class="block text-sm font-semibold text-parchment">
             {Question.prompt(q, @locale)}<span :if={q.required} class="text-paprika"> *</span>
           </label>
           <.question_input q={q} answer={Map.get(@answers, q.id)} locale={@locale} />
@@ -83,7 +83,7 @@ defmodule MehungryWeb.ClientOnboardingLive do
       type="number"
       name={"answers[#{@q.id}][value_text]"}
       value={@answer && @answer.value_text}
-      class="w-full rounded-lg border-2 border-slate-600 bg-transparent text-white px-4 py-2 focus:border-primary-500 focus:outline-none"
+      class="w-full rounded-lg border-2 border-line bg-transparent text-parchment px-4 py-2 focus:border-primary-500 focus:outline-none"
     />
     """
   end
@@ -93,7 +93,7 @@ defmodule MehungryWeb.ClientOnboardingLive do
     <textarea
       name={"answers[#{@q.id}][value_text]"}
       rows="2"
-      class="w-full rounded-lg border-2 border-slate-600 bg-transparent text-white px-4 py-2 focus:border-primary-500 focus:outline-none"
+      class="w-full rounded-lg border-2 border-line bg-transparent text-parchment px-4 py-2 focus:border-primary-500 focus:outline-none"
     >{@answer && @answer.value_text}</textarea>
     """
   end
@@ -103,7 +103,7 @@ defmodule MehungryWeb.ClientOnboardingLive do
 
     ~H"""
     <div class="space-y-1">
-      <label :for={opt <- @q.options} class="flex items-center gap-2 text-sm text-slate-300">
+      <label :for={opt <- @q.options} class="flex items-center gap-2 text-sm text-parchment">
         <input
           type="radio"
           name={"answers[#{@q.id}][selected_options][]"}
@@ -122,7 +122,7 @@ defmodule MehungryWeb.ClientOnboardingLive do
 
     ~H"""
     <div class="space-y-1">
-      <label :for={opt <- @q.options} class="flex items-center gap-2 text-sm text-slate-300">
+      <label :for={opt <- @q.options} class="flex items-center gap-2 text-sm text-parchment">
         <input
           type="checkbox"
           name={"answers[#{@q.id}][selected_options][]"}

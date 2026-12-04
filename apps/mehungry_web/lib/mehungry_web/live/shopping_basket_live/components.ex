@@ -22,9 +22,9 @@ defmodule MehungryWeb.ShoppingBasketLive.Components do
       <%= for basket <- @shopping_baskets do %>
         <div
           class={[
-            "p-4 hover:bg-black/20 transition cursor-pointer",
+            "p-4 hover:bg-shade/20 transition cursor-pointer",
             @shopping_basket && @shopping_basket.id == basket.id &&
-              "bg-black/20 border-l-4 border-l-paprika"
+              "bg-shade/20 border-l-4 border-l-paprika"
           ]}
           phx-click="select_shopping_basket"
           phx-value-id={basket.id}
@@ -321,7 +321,7 @@ defmodule MehungryWeb.ShoppingBasketLive.Components do
   defp item_row(assigns) do
     ~H"""
     <%= if @editing do %>
-      <form phx-submit="update_item" class="flex items-center gap-3 p-4 bg-black/20">
+      <form phx-submit="update_item" class="flex items-center gap-3 p-4 bg-shade/20">
         <input type="hidden" name="item_id" value={@item.id} />
         <input type="hidden" name="item_type" value={entry_type(@item)} />
         <%= if match?(%BasketItem{}, @item) do %>
@@ -329,7 +329,7 @@ defmodule MehungryWeb.ShoppingBasketLive.Components do
             type="text"
             name="name"
             value={@item.name}
-            class="flex-1 px-3 py-1.5 bg-black/20 border border-ink-panel2 rounded-lg text-parchment text-sm"
+            class="flex-1 px-3 py-1.5 bg-shade/20 border border-ink-panel2 rounded-lg text-parchment text-sm"
           />
         <% else %>
           <span class="flex-1 text-parchment text-sm">{ingredient_name(@item, @current_language)}</span>
@@ -340,7 +340,7 @@ defmodule MehungryWeb.ShoppingBasketLive.Components do
           value={@item.quantity}
           step="0.25"
           min="0"
-          class="w-20 px-2 py-1.5 bg-black/20 border border-ink-panel2 rounded-lg text-parchment text-sm [font-variant-numeric:tabular-nums]"
+          class="w-20 px-2 py-1.5 bg-shade/20 border border-ink-panel2 rounded-lg text-parchment text-sm [font-variant-numeric:tabular-nums]"
         />
         <button
           type="submit"
@@ -364,7 +364,7 @@ defmodule MehungryWeb.ShoppingBasketLive.Components do
         data-tick-row={"#{entry_type(@item)}:#{@item.id}"}
         data-acquired={to_string(@item.in_storage == true)}
         data-server-acquired={to_string(@item.in_storage == true)}
-        class="flex items-center gap-4 p-4 hover:bg-black/20 transition group"
+        class="flex items-center gap-4 p-4 hover:bg-shade/20 transition group"
       >
         <button
           data-tick
@@ -548,7 +548,7 @@ defmodule MehungryWeb.ShoppingBasketLive.Components do
             name="email"
             placeholder={gettext("Email (optional)")}
             autocomplete="off"
-            class="flex-1 px-3 py-2 bg-black/20 border border-ink-panel2 rounded-lg text-parchment focus:outline-none focus:border-paprika"
+            class="flex-1 px-3 py-2 bg-shade/20 border border-ink-panel2 rounded-lg text-parchment focus:outline-none focus:border-paprika"
           />
           <button
             type="submit"
@@ -574,14 +574,14 @@ defmodule MehungryWeb.ShoppingBasketLive.Components do
                 id="invite-link"
                 readonly
                 value={@share.link}
-                class="flex-1 px-3 py-2 bg-black/20 border border-ink-panel2 rounded-lg text-parchment text-sm"
+                class="flex-1 px-3 py-2 bg-shade/20 border border-ink-panel2 rounded-lg text-parchment text-sm"
               />
               <button
                 type="button"
                 id="copy-invite-link"
                 phx-hook="Copy"
                 data-to="#invite-link"
-                class="px-3 py-2 rounded-lg border border-ink-panel2 text-parchment hover:bg-black/20 text-sm transition"
+                class="px-3 py-2 rounded-lg border border-ink-panel2 text-parchment hover:bg-shade/20 text-sm transition"
               >
                 <span>{gettext("Copy")}</span>
               </button>

@@ -315,7 +315,7 @@ defmodule MehungryWeb.RecipeFormComponent do
         {gettext("Not found in the database — add them manually using the ingredients section.")}
       </p>
       <div class="space-y-1.5 md:max-h-96 overflow-y-auto noscrollbar">
-        <div :for={item <- @unmatched} class="rounded-lg bg-black/20 px-3 py-2 text-sm">
+        <div :for={item <- @unmatched} class="rounded-lg bg-shade/20 px-3 py-2 text-sm">
           <div class="flex items-center justify-between gap-2 mb-0.5">
             <span class="text-parchment font-medium truncate">{item.name}</span>
             <span class={[

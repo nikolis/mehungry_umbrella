@@ -69,22 +69,30 @@ module.exports = {
         warning: { 500: '#F59E0B' },
         error: { 500: '#EF4444' },
         info: { 500: '#3B82F6' },
+        // Design tokens are CSS variables (css/theme.css) so the light theme can
+        // redefine them under [data-theme="light"]. Names are roles: ink* =
+        // surfaces, parchment* = text. See design_system.md.
         ink: {
-          DEFAULT: '#17140F',
-          panel: '#211D16',
-          panel2: '#2B2619',
+          DEFAULT: 'rgb(var(--c-ink) / <alpha-value>)',
+          panel: 'rgb(var(--c-ink-panel) / <alpha-value>)',
+          panel2: 'rgb(var(--c-ink-panel2) / <alpha-value>)',
         },
+        line: 'rgb(var(--c-line) / <alpha-value>)',
+        hover: 'rgb(var(--c-hover) / <alpha-value>)',
+        sunken: 'rgb(var(--c-sunken) / <alpha-value>)',
+        // Tint for recessed wells on a panel (was bg-black/20).
+        shade: 'rgb(var(--c-shade) / <alpha-value>)',
         paprika: {
-          DEFAULT: '#E8622C',
-          soft: '#F0906B',
+          DEFAULT: 'rgb(var(--c-paprika) / <alpha-value>)',
+          soft: 'rgb(var(--c-paprika-soft) / <alpha-value>)',
         },
         basil: {
-          DEFAULT: '#45C4AE',
-          soft: '#8FDDCE',
+          DEFAULT: 'rgb(var(--c-basil) / <alpha-value>)',
+          soft: 'rgb(var(--c-basil-soft) / <alpha-value>)',
         },
         parchment: {
-          DEFAULT: '#F4EEDD',
-          dim: '#A9A08C',
+          DEFAULT: 'rgb(var(--c-parchment) / <alpha-value>)',
+          dim: 'rgb(var(--c-parchment-dim) / <alpha-value>)',
         },
       },
       fontFamily: {

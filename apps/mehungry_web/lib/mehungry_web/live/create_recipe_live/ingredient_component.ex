@@ -54,7 +54,7 @@ defmodule MehungryWeb.IngredientComponent do
   @impl true
   def render(assigns) do
     ~H"""
-    <div class="group rounded-xl border border-ink-panel2 bg-black/20 p-3 transition-colors hover:border-paprika/30">
+    <div class="group rounded-xl border border-ink-panel2 bg-shade/20 p-3 transition-colors hover:border-paprika/30">
       <%!--
         Optional "Part" label grouping this ingredient under a named component
         (e.g. "Salad", "Dressing"). Hidden until the author opts into "Split into

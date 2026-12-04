@@ -21,7 +21,7 @@ defmodule MehungryWeb.SelectComponentDeep do
       <!-- Trigger Button / Selected Item Display -->
       <div phx-click="open_modal" phx-target={@myself} class="w-full cursor-pointer h-full">
         <%= if @selected_item do %>
-          <div class="bg-ink-panel2 border border-[#3A3323] rounded-lg text-parchment px-4 py-2 min-h-10 flex justify-between items-center h-full transition-colors hover:border-paprika">
+          <div class="bg-ink-panel2 border border-line rounded-lg text-parchment px-4 py-2 min-h-10 flex justify-between items-center h-full transition-colors hover:border-paprika">
             <span class="font-semibold text-sm truncate pr-2 flex items-center gap-1">
               <span :if={@selected_item[:icon]} aria-hidden="true">{@selected_item[:icon]}</span>
               <.display_label label={@selected_item.label} />
@@ -36,7 +36,7 @@ defmodule MehungryWeb.SelectComponentDeep do
             </button>
           </div>
         <% else %>
-          <div class="h-full min-h-10 bg-ink-panel2 border border-[#3A3323] rounded-lg px-4 py-2 text-parchment-dim text-sm flex items-center transition-colors hover:border-paprika">
+          <div class="h-full min-h-10 bg-ink-panel2 border border-line rounded-lg px-4 py-2 text-parchment-dim text-sm flex items-center transition-colors hover:border-paprika">
             {@placeholder || "Select an option..."}
           </div>
         <% end %>

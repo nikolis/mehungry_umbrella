@@ -283,7 +283,7 @@ defmodule MehungryWeb.ProgressOverlayChart do
         class={[
           "text-left rounded-xl p-3 border transition flex flex-col gap-0.5 focus:outline-none focus:ring-2 focus:ring-paprika",
           if(MapSet.member?(@selected, c.key),
-            do: "bg-[#2e2112] border-paprika",
+            do: "bg-paprika/[0.07] border-paprika",
             else: "bg-ink-panel2 border-ink-panel2 hover:border-paprika-soft"
           )
         ]}
@@ -321,7 +321,7 @@ defmodule MehungryWeb.ProgressOverlayChart do
           class={[
             "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs border transition focus:outline-none focus:ring-2 focus:ring-paprika",
             if(MapSet.member?(@selected, s.key),
-              do: "bg-[#2e2112] border-paprika text-paprika font-semibold",
+              do: "bg-paprika/[0.07] border-paprika text-paprika font-semibold",
               else: "bg-ink-panel2 border-ink-panel2 text-parchment-dim hover:border-paprika-soft"
             )
           ]}

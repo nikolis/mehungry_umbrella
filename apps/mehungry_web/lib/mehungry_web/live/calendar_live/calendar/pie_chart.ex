@@ -84,7 +84,7 @@ defmodule MehungryWeb.CalendarLive.Calendar.PieChart do
     aria = gettext("No data")
 
     raw(
-      ~s(<svg viewBox="0 0 #{@size} #{@size}" class="w-full h-auto block" role="img" aria-label="#{aria}">) <>
+      ~s(<svg viewBox="0 0 #{@size} #{@size}" class="mh-chart w-full h-auto block" role="img" aria-label="#{aria}">) <>
         ~s(<circle cx="#{@cx}" cy="#{@cy}" r="#{(@r_out + @r_in) / 2}" fill="none" stroke="#2B2619" stroke-width="#{@r_out - @r_in}"/>) <>
         "</svg>"
     )
@@ -109,7 +109,7 @@ defmodule MehungryWeb.CalendarLive.Calendar.PieChart do
     label = slices |> Enum.map_join(", ", & &1.category)
     aria = gettext("Nutrient breakdown: %{items}", items: esc(label))
 
-    ~s(<svg viewBox="0 0 #{@size} #{@size}" class="w-full h-auto block" role="img" aria-label="#{aria}">) <>
+    ~s(<svg viewBox="0 0 #{@size} #{@size}" class="mh-chart w-full h-auto block" role="img" aria-label="#{aria}">) <>
       body <>
       "</svg>"
   end

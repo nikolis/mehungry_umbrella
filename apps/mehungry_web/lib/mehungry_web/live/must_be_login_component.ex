@@ -17,8 +17,8 @@ defmodule MehungryWeb.MustBeLoginComponent do
       </div>
 
       <div>
-        <h2 class="text-xl font-semibold text-white">Sign in required</h2>
-        <p class="mt-1 text-slate-400 text-sm">You need to be logged in to perform this action.</p>
+        <h2 class="text-xl font-semibold text-parchment">Sign in required</h2>
+        <p class="mt-1 text-parchment-dim text-sm">You need to be logged in to perform this action.</p>
       </div>
 
       <div class="flex flex-col sm:flex-row gap-3 w-full">
@@ -37,7 +37,7 @@ defmodule MehungryWeb.MustBeLoginComponent do
           Log in
         </a>
         <button
-          class="flex-1 px-5 py-2.5 rounded-lg border border-slate-600 text-slate-300 hover:bg-slate-700 hover:text-white font-medium transition"
+          class="flex-1 px-5 py-2.5 rounded-lg border border-line text-parchment hover:bg-hover hover:text-parchment font-medium transition"
           phx-click="keep_browsing"
         >
           Keep browsing

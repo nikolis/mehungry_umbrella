@@ -42,7 +42,9 @@ defmodule MehungryWeb.MealBlueprintLive.PlanMealFormComponent do
       >
         <div class="space-y-3">
           <div class="rounded-xl border border-ink-panel2 p-3 space-y-3">
-            <h3 class="text-sm font-semibold text-parchment">Recipe <span class="text-parchment-dim font-normal">(optional)</span></h3>
+            <h3 class="text-sm font-semibold text-parchment">
+              Recipe <span class="text-parchment-dim font-normal">(optional)</span>
+            </h3>
             <div>
               <div style={sc_theme()}>
                 <.live_component
@@ -120,7 +122,9 @@ defmodule MehungryWeb.MealBlueprintLive.PlanMealFormComponent do
               <.live_component
                 module={MehungryWeb.SelectComponentDeep}
                 form={@add_form}
-                item_function={fn term -> Food.IngredientSearch.search(term, [], @current_user.id) end}
+                item_function={
+                  fn term -> Food.IngredientSearch.search(term, [], @current_user.id) end
+                }
                 get_by_id_func={&Food.get_ingredient!/1}
                 icon_function={fn items -> Food.ingredient_icons(Enum.map(items, & &1.id)) end}
                 input_variable="ingredient_id"
@@ -305,8 +309,8 @@ defmodule MehungryWeb.MealBlueprintLive.PlanMealFormComponent do
   # this call site so other usages are untouched. Values mirror the `ink` tokens
   # in tailwind.config.js (ink #17140F, panel #211D16, panel2 #2B2619).
   defp sc_theme do
-    "--sc-bg:#17140F;--sc-border:#2B2619;--sc-dropdown-bg:#211D16;" <>
-      "--sc-option-bg:#211D16;--sc-option-selected:#2B2619;--sc-option-hover:#2B2619;"
+    "--sc-bg:rgb(var(--c-ink));--sc-border:rgb(var(--c-ink-panel2));--sc-dropdown-bg:rgb(var(--c-ink-panel));" <>
+      "--sc-option-bg:rgb(var(--c-ink-panel));--sc-option-selected:rgb(var(--c-ink-panel2));--sc-option-hover:rgb(var(--c-ink-panel2));"
   end
 
   # Unit dropdown options for an ingredient: each portion (encoded as

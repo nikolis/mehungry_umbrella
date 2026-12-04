@@ -196,7 +196,7 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
         <!-- Focus day: meal-type sections stacked -->
         <div class="mt-3 space-y-2">
           <div :for={type <- @rows} class="rounded-xl border border-ink-panel2 bg-ink-panel overflow-hidden">
-            <div class="flex items-center justify-between gap-2 px-3 py-2 bg-black/20">
+            <div class="flex items-center justify-between gap-2 px-3 py-2 bg-shade/20">
               <span class="text-[0.66rem] uppercase tracking-wide text-parchment-dim">
                 {meal_type_label(type, @current_language)}
               </span>
@@ -272,7 +272,7 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
 
   defp cell(assigns) do
     ~H"""
-    <div class={["bg-ink p-1 min-h-[3.2rem] flex flex-col gap-1", @past && "bg-black/30"]}>
+    <div class={["bg-ink p-1 min-h-[3.2rem] flex flex-col gap-1", @past && "bg-shade/30"]}>
       <%= for item <- @items do %>
         <%= if @past do %>
           <span class="block truncate rounded px-1.5 py-1 text-[0.72rem] bg-ink-panel2/60 text-parchment-dim/70">

@@ -143,6 +143,27 @@ ga_enabled =
   <meta charset="utf-8" />
   <meta http-equiv="X-UA-Compatible" content="IE=edge" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <%!-- Theme (light/dark) is applied before first paint so there is no flash of
+        the wrong theme. Choice lives in localStorage "mh-theme"
+        (light | dark | system, default dark); a layout that sets
+        data-theme-locked on <html> (admin, dev) always stays dark.
+        Runtime switching: assets/js/theme.js. Tokens: assets/css/theme.css. --%>
+  <meta name="theme-color" content="#17140F" id="mh-theme-color" />
+  <script>
+    (function () {
+      var d = document.documentElement, p = "dark";
+      if (d.hasAttribute("data-theme-locked")) return;
+      try { p = localStorage.getItem("mh-theme") || "dark"; } catch (e) {}
+      var t = p === "system"
+        ? (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark")
+        : p;
+      if (t !== "light") t = "dark";
+      d.setAttribute("data-theme", t);
+      d.setAttribute("data-theme-pref", p);
+      var m = document.getElementById("mh-theme-color");
+      if (m) m.setAttribute("content", t === "light" ? "#F4EEDD" : "#17140F");
+    })();
+  </script>
 
   <!-- ─── Primary SEO ──────────────────────────────────────────────────────── -->
   <title>{resolved_title}</title>

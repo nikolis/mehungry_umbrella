@@ -2,7 +2,7 @@
   <!-- Header + time range -->
   <div class="flex flex-wrap items-start justify-between gap-4">
     <div>
-      <h1 class="text-2xl font-bold text-white font-display">{gettext("Earnings & pipeline")}</h1>
+      <h1 class="text-2xl font-bold text-parchment font-display">{gettext("Earnings & pipeline")}</h1>
       <p class="text-parchment-dim text-sm mt-0.5">
         {gettext(
           "What you've earned, what's in flight, and where money leaks — read straight from your payments."
@@ -69,7 +69,7 @@
   <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
     <!-- Revenue over time -->
     <div class="bg-ink-panel border border-ink-panel2 rounded-2xl p-5">
-      <h2 class="text-sm font-semibold text-white">{gettext("Revenue over time")}</h2>
+      <h2 class="text-sm font-semibold text-parchment">{gettext("Revenue over time")}</h2>
       <p class="text-xs text-parchment-dim mt-0.5">{gettext("Net €,")} {range_label(@range)}</p>
       <%= if @has_revenue? do %>
         <div class="w-full overflow-hidden mt-3">
@@ -125,7 +125,7 @@
     <!-- Breakdown -->
     <div class="bg-ink-panel border border-ink-panel2 rounded-2xl p-5">
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <h2 class="text-sm font-semibold text-white">{gettext("Where it came from")}</h2>
+        <h2 class="text-sm font-semibold text-parchment">{gettext("Where it came from")}</h2>
         <div class="inline-flex rounded-lg border border-ink-panel2 p-0.5">
           <%= for d <- dimensions() do %>
             <button
@@ -167,7 +167,7 @@
   <!-- Leakage strip (only when non-zero) -->
   <%= if @leakage? do %>
     <div class="bg-ink-panel border border-ink-panel2 rounded-2xl p-5">
-      <h2 class="text-sm font-semibold text-white mb-3">
+      <h2 class="text-sm font-semibold text-parchment mb-3">
         {gettext("Outcome")} ({range_label(@range)})
       </h2>
       <div class="grid grid-cols-2 md:grid-cols-4 gap-4">

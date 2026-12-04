@@ -4,7 +4,7 @@
     <a href="/" class="flex items-center gap-3 px-2 rounded-lg">
       <span
         class="contents"
-        style="--logo-text-color: #F4EEDD; --logo-tagline-color: transparent;"
+        style="--logo-text-color: rgb(var(--c-parchment)); --logo-tagline-color: transparent;"
       >
         {MehungryWeb.SvgComponents.get_logo(%{id: "landing-nav", class: "h-10 w-[190px]"})}
       </span>
@@ -15,12 +15,12 @@
   <nav class="flex-1 flex flex-col gap-1 p-3 overflow-y-auto">
     <!-- Your practice (pro/nutritionist): workspace surfaces hoisted to the top -->
     <%= if @current_user && Mehungry.Subscriptions.nutritionist?(@current_user.id) do %>
-      <p class="hidden md:block text-[10px] font-semibold uppercase tracking-wider text-teal-400/70 px-3 mb-1">
+      <p class="hidden md:block text-[10px] font-semibold uppercase tracking-wider text-basil/80 px-3 mb-1">
         {gettext("Your practice")}
       </p>
       <a
         href="/nutritionist"
-        class="nav_link_basic flex items-center gap-3 px-3 py-2.5 rounded-lg text-teal-400 hover:text-white hover:bg-teal-500/20 transition-colors"
+        class="nav_link_basic flex items-center gap-3 px-3 py-2.5 rounded-lg text-basil hover:text-parchment hover:bg-basil/15 transition-colors"
       >
         <.icon name="hero-squares-2x2" class="h-5 w-5 flex-shrink-0" />
         <span class="hidden md:block text-sm font-medium">{gettext("Dashboard")}</span>
@@ -145,7 +145,7 @@
     <%= if @current_user && @current_user.email == "nikolisgal@gmail.com" do %>
       <a
         href="/professional/users"
-        class="nav_link_basic flex items-center gap-3 px-3 py-2.5 rounded-lg text-amber-400 hover:text-white hover:bg-amber-500/20 border border-amber-500/30 hover:border-amber-500/60 transition-colors mt-2"
+        class="nav_link_basic flex items-center gap-3 px-3 py-2.5 rounded-lg text-amber-400 hover:text-parchment hover:bg-amber-500/20 border border-amber-500/30 hover:border-amber-500/60 transition-colors mt-2"
       >
         <.icon name="hero-cog-6-tooth" class="h-5 w-5 flex-shrink-0" />
         <span class="hidden md:block text-sm font-medium">{gettext("Admin Panel")}</span>
@@ -183,19 +183,22 @@
 
   <!-- Bottom: language toggle + profile / login -->
   <div class="p-3 border-t border-ink-panel2 flex-shrink-0">
-    <div class="flex items-center justify-center gap-1 bg-ink-panel2 rounded-full p-0.5 mb-2">
-      <a
-        href="/users/language/en"
-        class={"flex-1 text-center px-2 py-1 rounded-full text-xs font-semibold transition-colors #{if @current_language == "en", do: "bg-paprika text-ink", else: "text-parchment-dim hover:text-parchment"}"}
-      >
-        EN
-      </a>
-      <a
-        href="/users/language/el"
-        class={"flex-1 text-center px-2 py-1 rounded-full text-xs font-semibold transition-colors #{if @current_language == "el", do: "bg-paprika text-ink", else: "text-parchment-dim hover:text-parchment"}"}
-      >
-        ΕΛ
-      </a>
+    <div class="flex items-center gap-2 mb-2">
+      <.theme_toggle />
+      <div class="flex-1 flex items-center justify-center gap-1 bg-ink-panel2 rounded-full p-0.5">
+        <a
+          href="/users/language/en"
+          class={"flex-1 text-center px-2 py-1 rounded-full text-xs font-semibold transition-colors #{if @current_language == "en", do: "bg-paprika text-ink", else: "text-parchment-dim hover:text-parchment"}"}
+        >
+          EN
+        </a>
+        <a
+          href="/users/language/el"
+          class={"flex-1 text-center px-2 py-1 rounded-full text-xs font-semibold transition-colors #{if @current_language == "el", do: "bg-paprika text-ink", else: "text-parchment-dim hover:text-parchment"}"}
+        >
+          ΕΛ
+        </a>
+      </div>
     </div>
     <%= if @current_user do %>
       <a

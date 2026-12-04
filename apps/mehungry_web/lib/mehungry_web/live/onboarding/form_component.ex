@@ -47,7 +47,7 @@ defmodule MehungryWeb.Onboarding.FormComponent do
           type="button"
           phx-click="prev_step"
           phx-target={@myself}
-          class="px-5 py-2 rounded-full text-sm font-semibold border-2 border-slate-600 text-slate-300 hover:border-slate-400 hover:text-white transition-colors"
+          class="px-5 py-2 rounded-full text-sm font-semibold border-2 border-line text-parchment hover:border-parchment-dim hover:text-parchment transition-colors"
         >
           {gettext("Back")}
         </button>
@@ -82,7 +82,7 @@ defmodule MehungryWeb.Onboarding.FormComponent do
     <div class="flex justify-center gap-2 mb-2">
       <span
         :for={n <- 1..@total}
-        class={"h-1.5 w-8 rounded-full transition-colors #{if n <= @step, do: "bg-primary-500", else: "bg-slate-600"}"}
+        class={"h-1.5 w-8 rounded-full transition-colors #{if n <= @step, do: "bg-primary-500", else: "bg-ink-panel2"}"}
       ></span>
     </div>
     """
@@ -92,7 +92,7 @@ defmodule MehungryWeb.Onboarding.FormComponent do
   defp diet_step(assigns) do
     ~H"""
     <div>
-      <p class="text-sm font-semibold text-slate-300 mb-3">{gettext("Choose your language")}</p>
+      <p class="text-sm font-semibold text-parchment mb-3">{gettext("Choose your language")}</p>
       <div class="flex justify-center gap-2 mb-6">
         <button
           :for={{code, label} <- [{"en", "EN — English"}, {"el", "ΕΛ — Ελληνικά"}]}
@@ -106,7 +106,7 @@ defmodule MehungryWeb.Onboarding.FormComponent do
         </button>
       </div>
 
-      <p class="text-sm font-semibold text-slate-300 mb-3">
+      <p class="text-sm font-semibold text-parchment mb-3">
         {gettext("What best describes your diet?")}
       </p>
       <div class="flex flex-wrap justify-center gap-2 mb-6">
@@ -122,7 +122,7 @@ defmodule MehungryWeb.Onboarding.FormComponent do
         </button>
       </div>
 
-      <p class="text-sm font-semibold text-slate-300 mb-3">{gettext("Anything else?")}</p>
+      <p class="text-sm font-semibold text-parchment mb-3">{gettext("Anything else?")}</p>
       <button
         type="button"
         phx-click="toggle_flag"
@@ -140,8 +140,8 @@ defmodule MehungryWeb.Onboarding.FormComponent do
   defp calories_step(assigns) do
     ~H"""
     <div>
-      <p class="text-sm font-semibold text-slate-300 mb-1">{gettext("Daily calorie target")}</p>
-      <p class="text-xs text-slate-400 mb-4">
+      <p class="text-sm font-semibold text-parchment mb-1">{gettext("Daily calorie target")}</p>
+      <p class="text-xs text-parchment-dim mb-4">
         {gettext(
           "Optional — set a kcal/day goal to track against your meal plans. You can change or clear this later."
         )}
@@ -154,16 +154,16 @@ defmodule MehungryWeb.Onboarding.FormComponent do
           min="1"
           max="19999"
           placeholder={gettext("e.g. 2000")}
-          class="w-40 text-center rounded-lg border-2 border-slate-600 bg-transparent text-white px-4 py-2 focus:border-primary-500 focus:outline-none"
+          class="w-40 text-center rounded-lg border-2 border-line bg-transparent text-parchment px-4 py-2 focus:border-primary-500 focus:outline-none"
         />
       </form>
 
-      <p class="text-sm font-semibold text-slate-300 mt-8 mb-1">{gettext("Where do you live?")}</p>
-      <p class="text-xs text-slate-400 mb-4">{MehungryWeb.CountryOptions.explanation()}</p>
+      <p class="text-sm font-semibold text-parchment mt-8 mb-1">{gettext("Where do you live?")}</p>
+      <p class="text-xs text-parchment-dim mb-4">{MehungryWeb.CountryOptions.explanation()}</p>
       <form phx-change="set_country" phx-target={@myself} class="flex justify-center">
         <select
           name="country"
-          class="w-48 rounded-lg border-2 border-slate-600 bg-slate-800 text-white px-4 py-2 focus:border-primary-500 focus:outline-none"
+          class="w-48 rounded-lg border-2 border-line bg-ink-panel2 text-parchment px-4 py-2 focus:border-primary-500 focus:outline-none"
         >
           <option
             :for={{label, code} <- MehungryWeb.CountryOptions.options()}
@@ -183,7 +183,7 @@ defmodule MehungryWeb.Onboarding.FormComponent do
     ~H"""
     <form phx-change="set_extra" phx-target={@myself} class="space-y-5 text-left">
       <div :for={q <- @extra_questions} class="space-y-2">
-        <p class="text-sm font-semibold text-slate-300">
+        <p class="text-sm font-semibold text-parchment">
           {Question.prompt(q, @selected_language)}<span :if={q.required} class="text-primary-500">
             *</span>
         </p>
@@ -202,7 +202,7 @@ defmodule MehungryWeb.Onboarding.FormComponent do
       name={"answers[#{@q.id}][value_text]"}
       value={@value}
       phx-debounce="blur"
-      class="w-full rounded-lg border-2 border-slate-600 bg-transparent text-white px-4 py-2 focus:border-primary-500 focus:outline-none"
+      class="w-full rounded-lg border-2 border-line bg-transparent text-parchment px-4 py-2 focus:border-primary-500 focus:outline-none"
     />
     """
   end
@@ -213,7 +213,7 @@ defmodule MehungryWeb.Onboarding.FormComponent do
       name={"answers[#{@q.id}][value_text]"}
       rows="2"
       phx-debounce="blur"
-      class="w-full rounded-lg border-2 border-slate-600 bg-transparent text-white px-4 py-2 focus:border-primary-500 focus:outline-none"
+      class="w-full rounded-lg border-2 border-line bg-transparent text-parchment px-4 py-2 focus:border-primary-500 focus:outline-none"
     >{@value}</textarea>
     """
   end
@@ -221,7 +221,7 @@ defmodule MehungryWeb.Onboarding.FormComponent do
   defp extra_question_input(%{q: %Question{question_type: "single_choice"}} = assigns) do
     ~H"""
     <div class="space-y-1">
-      <label :for={opt <- @q.options} class="flex items-center gap-2 text-sm text-slate-300">
+      <label :for={opt <- @q.options} class="flex items-center gap-2 text-sm text-parchment">
         <input
           type="radio"
           name={"answers[#{@q.id}][selected_options][]"}
@@ -238,7 +238,7 @@ defmodule MehungryWeb.Onboarding.FormComponent do
   defp extra_question_input(%{q: %Question{question_type: "multi_choice"}} = assigns) do
     ~H"""
     <div class="space-y-1">
-      <label :for={opt <- @q.options} class="flex items-center gap-2 text-sm text-slate-300">
+      <label :for={opt <- @q.options} class="flex items-center gap-2 text-sm text-parchment">
         <input
           type="checkbox"
           name={"answers[#{@q.id}][selected_options][]"}
@@ -264,7 +264,7 @@ defmodule MehungryWeb.Onboarding.FormComponent do
     if selected? do
       "#{base} bg-primary-500 border-primary-500 text-white"
     else
-      "#{base} border-slate-600 text-slate-400 hover:border-slate-400 hover:text-white"
+      "#{base} border-line text-parchment-dim hover:border-parchment-dim hover:text-parchment"
     end
   end
 

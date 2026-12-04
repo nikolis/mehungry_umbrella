@@ -428,7 +428,7 @@ defmodule MehungryWeb.SelectComponent do
 
   def list_selected(assigns) do
     ~H"""
-    <div class="text-white">
+    <div class="text-parchment">
       <!-- Tags (Selected) -->
       <%= for x <- @selected_items do %>
         <.selected_item
@@ -463,7 +463,7 @@ defmodule MehungryWeb.SelectComponent do
       phx-value-id={@id}
       phx-target={@myself}
       tabindex="0"
-      class="relative h-full w-fit my-2 mx-auto px-2 py-1.5 border  border-slate-800 rounded-md cursor-pointer  after:content-['x'] after:ml-1.5 after:text-red-300 outline-none focus:outline-none ring-0 focus:ring-2  ring-inset transition-all text-white"
+      class="relative h-full w-fit my-2 mx-auto px-2 py-1.5 border  border-line rounded-md cursor-pointer  after:content-['x'] after:ml-1.5 after:text-red-300 outline-none focus:outline-none ring-0 focus:ring-2  ring-inset transition-all text-parchment"
     >
       {@name}
     </div>
@@ -478,12 +478,12 @@ defmodule MehungryWeb.SelectComponent do
         phx-value-id={@id}
         phx-target={@myself}
         tabindex="0"
-        class="rounded-lg px-2 py-2 h-full text-left cursor-pointer flex items-center gap-2 pr-7 text-white"
+        class="rounded-lg px-2 py-2 h-full text-left cursor-pointer flex items-center gap-2 pr-7 text-parchment"
       >
         <.item_content name={@name} meta={@meta} />
         <.icon
           name="hero-x-mark"
-          class="absolute right-2 top-1/2 -translate-y-1/2 z-20 text-slate-400 hover:text-red-400 h-3.5 w-3.5"
+          class="absolute right-2 top-1/2 -translate-y-1/2 z-20 text-parchment-dim hover:text-red-400 h-3.5 w-3.5"
         />
       </div>
     </div>
@@ -543,7 +543,7 @@ defmodule MehungryWeb.SelectComponent do
 
     ~H"""
     <div class="max-h-50 overflow-y-auto pr-2 w-fit">
-      <ul class="text-white absolute left-0 right-0 bg-[var(--sc-dropdown-bg,#334155)] rounded-lg shadow-lg max-h-60 overflow-y-auto min-w-52 z-50">
+      <ul class="text-parchment absolute left-0 right-0 bg-[var(--sc-dropdown-bg,#334155)] rounded-lg shadow-lg max-h-60 overflow-y-auto min-w-52 z-50">
         <%= if @listing_open do %>
           <%= for x <- @items do %>
             <.option_item
@@ -600,16 +600,16 @@ defmodule MehungryWeb.SelectComponent do
         src={@meta.image_url}
         alt=""
         loading="lazy"
-        class="h-9 w-9 rounded-md object-cover flex-shrink-0 bg-black/20"
+        class="h-9 w-9 rounded-md object-cover flex-shrink-0 bg-shade/20"
       />
     <% else %>
-      <div class="h-9 w-9 rounded-md bg-black/20 flex-shrink-0 flex items-center justify-center text-sm">
+      <div class="h-9 w-9 rounded-md bg-shade/20 flex-shrink-0 flex items-center justify-center text-sm">
         🍽
       </div>
     <% end %>
     <div class="min-w-0 flex-1 text-left">
       <div class="truncate text-sm">{@name}</div>
-      <div :if={@meta[:subtitle] not in [nil, ""]} class="truncate text-xs text-slate-400">
+      <div :if={@meta[:subtitle] not in [nil, ""]} class="truncate text-xs text-parchment-dim">
         {@meta.subtitle}
       </div>
     </div>

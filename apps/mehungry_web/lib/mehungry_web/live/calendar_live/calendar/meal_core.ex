@@ -196,7 +196,7 @@ defmodule MehungryWeb.CalendarLive.Calendar.MealCore do
         aria-expanded="false"
         aria-controls={"summary-body-" <> @id_key}
         class={[
-          "w-full text-left flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 bg-black/20 border-b border-ink-panel2",
+          "w-full text-left flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 bg-shade/20 border-b border-ink-panel2",
           @foldable && "cursor-pointer select-none"
         ]}
         phx-click={
@@ -477,7 +477,7 @@ defmodule MehungryWeb.CalendarLive.Calendar.MealCore do
 
     ~H"""
     <div class={[
-      "bg-black/20 border rounded-xl p-3 sm:p-4 hover:bg-black/30 transition-colors",
+      "bg-shade/20 border rounded-xl p-3 sm:p-4 hover:bg-shade/30 transition-colors",
       if(@avoided == [], do: "border-ink-panel2", else: "border-amber-500/50")
     ]}>
       <div class="flex gap-4 items-center">

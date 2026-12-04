@@ -215,7 +215,7 @@ defmodule MehungryWeb.CalendarLive.Calendar.Reader do
               type="button"
               aria-expanded="false"
               aria-controls={"rowbody-" <> Date.to_string(day)}
-              class="w-full flex items-center gap-2 px-3 py-2.5 bg-black/20 text-left cursor-pointer select-none"
+              class="w-full flex items-center gap-2 px-3 py-2.5 bg-shade/20 text-left cursor-pointer select-none"
               phx-click={
                 Phoenix.LiveView.JS.toggle(to: "#rowbody-" <> Date.to_string(day))
                 |> Phoenix.LiveView.JS.toggle_class("rotate-180",

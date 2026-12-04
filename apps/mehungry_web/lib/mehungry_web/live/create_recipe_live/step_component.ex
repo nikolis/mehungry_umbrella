@@ -6,7 +6,7 @@ defmodule MehungryWeb.StepComponent do
     <div class="space-y-3">
       <.inputs_for :let={steps_form} field={@f[:steps]}>
         <input type="hidden" name="recipe[steps_sort][]" value={steps_form.index} />
-        <div class="group rounded-xl border border-ink-panel2 bg-black/20 p-3 transition-colors hover:border-paprika/30">
+        <div class="group rounded-xl border border-ink-panel2 bg-shade/20 p-3 transition-colors hover:border-paprika/30">
           <%!--
             Optional "Part" label for this step, stored in the embedded Step.title.
             Shares the same `.js-part-field` reveal as ingredient parts so a step's

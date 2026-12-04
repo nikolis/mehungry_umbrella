@@ -118,7 +118,7 @@ defmodule MehungryWeb.OnboardingQuestionLive.FormComponent do
             </div>
 
             <.inputs_for :let={opt} field={@form[:options]}>
-              <div class="flex flex-col sm:flex-row sm:items-center gap-3 bg-black/20 border border-ink-panel2 rounded-xl p-3">
+              <div class="flex flex-col sm:flex-row sm:items-center gap-3 bg-shade/20 border border-ink-panel2 rounded-xl p-3">
                 <input type="hidden" name="question[options_sort][]" value={opt.index} />
                 <input type="hidden" name={opt[:key].name} value={opt[:key].value} />
                 <div class="flex-1">

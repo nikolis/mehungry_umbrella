@@ -225,8 +225,8 @@ class="... bg-[var(--sc-bg,#334155)] border-[var(--sc-border,#475569)] ..."
 ```css
 /* profile.css */
 .profile-form {
-  --sc-bg: #2B2619;
-  --sc-border: #3A3323;
+  --sc-bg: rgb(var(--c-ink-panel2));   /* theme-aware: see Themes below */
+  --sc-border: rgb(var(--c-line));
   /* ... */
 }
 ```
@@ -251,10 +251,67 @@ only used on one page (like `FormCategoryComponent`, `ProfileLive.Show`,
 - The admin (`admin_root.heex`/`admin_live.heex`) and nutritionist
   (`nutritionist_live.heex`) layout templates — separate from the customer
   nav shell, out of scope until the admin/nutritionist rollout below happens.
-- Single dark theme only — the app has no light theme today, so this system
-  doesn't define one either. If a light theme is ever added, tokens should
-  move to CSS custom properties redefined under `prefers-color-scheme` /
-  `data-theme`, not kept as flat Tailwind color entries.
+- Admin (`/professional/**`) and dev layouts are **locked dark** — see
+  *Themes (light / dark)* below.
+
+## Themes (light / dark)
+
+Added 2026-12-04. Dark stays the default; light is opt-in.
+
+**Tokens are CSS variables.** `assets/css/theme.css` defines every design token
+as an RGB triplet (`--c-ink: 23 20 15`) on `:root` / `[data-theme="dark"]` and
+again under `[data-theme="light"]`; `tailwind.config.js` maps each Tailwind color
+to `rgb(var(--c-…) / <alpha-value>)`, so opacity modifiers (`bg-paprika/10`)
+keep working. Extra role tokens: `line` (borders), `hover`, `sunken`, and
+`shade` (the tint for recessed wells — use `bg-shade/20`, not `bg-black/20`,
+which turns grey on a light page).
+
+**Token names are roles, not colours.** `ink*` = surfaces, `parchment*` = text,
+`paprika` = action, `basil` = data, `*-soft` = the hover / emphasis shade. In
+light mode the same names hold swapped values — the page is the old parchment,
+text is the old ink, and the accents deepen so text passes WCAG:
+
+| Token | Dark | Light |
+|---|---|---|
+| ink / ink-panel / ink-panel2 | #17140F / #211D16 / #2B2619 | #F4EEDD / #FBF8EF / #ECE4CF |
+| line / hover / sunken | #3A3323 / #45392A / #332C1E | #DCD2B8 / #E3D9C1 / #E8E0CA |
+| parchment / parchment-dim | #F4EEDD / #A9A08C | #17140F / #665D4B |
+| paprika / paprika-soft | #E8622C / #F0906B | #B04318 / #9E3A14 |
+| basil / basil-soft | #45C4AE / #8FDDCE | #146E61 / #0E5A4D |
+
+Every light text pair is ≥ 4.5:1 (body text ~16:1, dim ~5:1, paprika/basil
+~5:1 on the page and on panels; the surface colour on a paprika button ~5:1).
+So `bg-paprika text-ink` buttons keep working in both themes, and an inverted
+`bg-parchment text-ink` block becomes a dark block on the light page — by design.
+
+**Switching.** An inline script in `head.html.heex` sets `data-theme` on
+`<html>` before first paint from `localStorage["mh-theme"]` (`light` | `dark` |
+`system`, default `dark`), so there is no flash. `assets/js/theme.js` handles
+changes with document-level delegation (works in dead views and LiveViews):
+`<.theme_toggle />` (sun/moon button, `[data-theme-toggle]`) in the desktop
+sidebar, the nutritionist sidebar and the landing nav; `<.theme_select />`
+(Dark / Light / System radios, `[data-theme-select]`) on `/profile` for phones.
+`<meta name="theme-color">` follows. The choice is per browser (localStorage);
+a server-side `user_profiles.theme` column is a possible later step.
+
+**Locked dark:** `admin_root.heex` and `dev_root.html.heex` set
+`data-theme="dark" data-theme-locked`, so `/professional/**` stays dark (its
+~1,000 hardcoded slate/gray classes were not migrated).
+
+**Compatibility layers in `theme.css`** (for templates written before themes):
+- Pale status text (`text-red-400`, `text-amber-300`, `text-teal-400`…, shades
+  100–400 of every hue) reads as the hue's 700 shade in light mode.
+- Server-rendered SVG charts carry class `mh-chart` (`MeasurementChart`,
+  `ProgressOverlayChartIndexed`, calendar `PieChart`); their token-hex
+  `fill`/`stroke` attributes are repainted with the tokens in light mode
+  (presentation attributes can't take `var()`, but CSS beats them).
+- `--sc-*` (SelectComponent) get token values in light mode on every page.
+
+**Writing new UI:** use the tokens only — `text-parchment` (not `text-white`)
+on surfaces, `border-line` (not `border-slate-600`), `bg-shade/20` for wells,
+and `rgb(var(--c-…))` in inline styles. Keep `text-white` only on a solid
+colour fill. The brand logo mark and the social graphic PNG
+(`InsightGraphic`) intentionally keep fixed brand hex values.
 
 ## Rollout order (suggested) — done
 

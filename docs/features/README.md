@@ -11,6 +11,7 @@ how it's surfaced lives in [`../growth/`](../growth/).
 - [`meal_blueprints.md`](meal_blueprints.md) · [`meal_blueprints_diet_pattern_accuracy.md`](meal_blueprints_diet_pattern_accuracy.md) — meal-plan drafting feature.
 - [`shared_basket.md`](shared_basket.md) — sharing a shopping list with other people (invitations, roles, live updates).
 - [`subscriptions_billing.md`](subscriptions_billing.md) — tiers and pricing (customer-facing; Stripe mechanics are detailed in `../implementation/professionals/payments/`).
+- [`appearance_light_dark.md`](appearance_light_dark.md) — light / dark theme switch (sidebar toggle, Appearance on /profile); dark default, admin locked dark.
 
 ## professionals/
 Feature intent for the nutritionist workspace. Mechanics (payments, integrations,

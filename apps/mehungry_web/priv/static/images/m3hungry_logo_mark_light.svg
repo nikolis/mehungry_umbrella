@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <title>M3hungry logo mark — light (cream tile)</title>
+  <rect width="1024" height="1024" rx="180" fill="#F4EEDD"/>
+
+  <!-- Atomic orbit system -->
+  <g fill="none" stroke="#45C4AE" stroke-width="26" stroke-linecap="round">
+    <ellipse cx="512" cy="430" rx="275" ry="108" transform="rotate(18 512 430)"/>
+    <ellipse cx="512" cy="430" rx="275" ry="108" transform="rotate(-18 512 430)"/>
+  </g>
+
+  <!-- Orbit nodes -->
+  <circle cx="307" cy="366" r="31" fill="#45C4AE"/>
+  <circle cx="674" cy="532" r="31" fill="#45C4AE"/>
+
+  <!-- Leaf node -->
+  <path d="M706 267 C741 226 787 218 824 224 C828 266 816 309 783 337 C753 362 719 357 696 346 C700 318 708 291 706 267Z" fill="#45C4AE"/>
+  <path d="M714 340 C737 306 760 276 796 244" fill="none" stroke="#F4EEDD" stroke-width="12" stroke-linecap="round"/>
+
+  <!-- Bowl -->
+  <path d="M244 584 C315 616 709 616 780 584 L760 752 C746 850 646 922 512 922 C378 922 278 850 264 752 Z" fill="#E8622C"/>
+  <path d="M244 584 C299 551 725 551 780 584 C724 623 300 623 244 584Z" fill="#E8622C"/>
+  <path d="M275 584 C344 605 680 605 749 584 C678 566 346 566 275 584Z" fill="#F4EEDD"/>
+  <path d="M467 913 C481 931 543 931 557 913 C552 902 472 902 467 913Z" fill="#E8622C"/>
+</svg>

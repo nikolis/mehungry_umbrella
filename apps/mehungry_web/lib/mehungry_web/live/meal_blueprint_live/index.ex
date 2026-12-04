@@ -160,7 +160,7 @@ defmodule MehungryWeb.MealBlueprintLive.Index do
                       plan.imported_at &&
                         "This plan is already on your calendar. Import it again onto another week?"
                     }
-                    class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-paprika/90 hover:bg-paprika text-ink transition"
+                    class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-paprika hover:bg-paprika-soft text-ink transition"
                   >
                     Import
                   </button>

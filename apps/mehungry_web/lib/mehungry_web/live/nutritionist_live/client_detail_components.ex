@@ -842,7 +842,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
   defp intake_section(assigns) do
     ~H"""
     <details :if={@items != []} class="group border border-ink-panel2 rounded-lg overflow-hidden">
-      <summary class="flex items-center gap-2 px-3 py-2.5 cursor-pointer select-none hover:bg-black/20 list-none">
+      <summary class="flex items-center gap-2 px-3 py-2.5 cursor-pointer select-none hover:bg-shade/20 list-none">
         <h3 class="text-sm font-semibold text-parchment">{@title}</h3>
         <span class="text-parchment-dim text-xs tabular-nums">({length(@items)})</span>
         <.icon
@@ -872,7 +872,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
   defp form_section(assigns) do
     ~H"""
     <details class="group border border-ink-panel2 rounded-lg overflow-hidden">
-      <summary class="flex items-center gap-2 px-3 py-2.5 cursor-pointer select-none hover:bg-black/20 list-none">
+      <summary class="flex items-center gap-2 px-3 py-2.5 cursor-pointer select-none hover:bg-shade/20 list-none">
         <h3 class="text-sm font-semibold text-parchment">{@title}</h3>
         <span class="text-parchment-dim text-xs tabular-nums">{@filled}/{@total}</span>
         <.icon
@@ -1227,7 +1227,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
   defp visit_row(assigns) do
     ~H"""
     <details class="group border border-ink-panel2 rounded-lg overflow-hidden" open={@open}>
-      <summary class="flex flex-wrap items-center gap-3 px-3 py-2.5 cursor-pointer select-none hover:bg-black/20 list-none">
+      <summary class="flex flex-wrap items-center gap-3 px-3 py-2.5 cursor-pointer select-none hover:bg-shade/20 list-none">
         <span
           :if={@visit.visit_number}
           class="px-2 py-0.5 rounded-full bg-paprika/20 text-paprika text-xs shrink-0"

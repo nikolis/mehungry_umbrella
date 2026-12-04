@@ -15,7 +15,7 @@ defmodule MehungryWeb.LandingComponents do
   use Gettext, backend: MehungryWeb.Gettext
 
   import MehungryWeb.SvgComponents, only: [get_logo: 1]
-  import MehungryWeb.CoreComponents, only: [google_play_trademark: 1]
+  import MehungryWeb.CoreComponents, only: [google_play_trademark: 1, theme_toggle: 1]
 
   @plate_r 176
 
@@ -62,7 +62,7 @@ defmodule MehungryWeb.LandingComponents do
         <a
           href={"/#{@current_language}#{@home_path}"}
           class="contents"
-          style="--logo-text-color: #F4EEDD; --logo-tagline-color: #A9A08C;"
+          style="--logo-text-color: rgb(var(--c-parchment)); --logo-tagline-color: rgb(var(--c-parchment-dim));"
           aria-label="M3Hungry"
         >
           <%!-- The tagline is only legible at the larger size, so it shows from xl. --%>
@@ -81,6 +81,7 @@ defmodule MehungryWeb.LandingComponents do
         </div>
 
         <div class="flex items-center gap-3">
+          <.theme_toggle />
           <.language_switch
             current_language={@current_language}
             return_path={@return_path}
@@ -539,7 +540,7 @@ defmodule MehungryWeb.LandingComponents do
             <span
               id="footer-logo-wrap"
               class="contents"
-              style="--logo-text-color: #F4EEDD; --logo-tagline-color: #A9A08C;"
+              style="--logo-text-color: rgb(var(--c-parchment)); --logo-tagline-color: rgb(var(--c-parchment-dim));"
             >
               <.get_logo id="footer-logo" class="mb-1 h-8 w-[152px]" />
             </span>
