@@ -82,7 +82,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
          |> assign(:ai_pending, nil)
          |> PlanDraftReview.assign_draft()
          |> assign(:record, record)
-         |> assign(:onboarding_answers, Mehungry.Onboarding.answers_for_user(client_id_int))
+         |> assign(:onboarding_answers, onboarding_answers(client_id_int, record))
          |> assign(:onboarding_locale, Gettext.get_locale(MehungryWeb.Gettext))
          |> assign(:conditions, client_conditions(record))
          |> assign(:all_conditions, Health.list_conditions())
@@ -1347,6 +1347,14 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
   defp handle_ai_event(socket, {:error, reason}),
     do: socket |> assign(:ai_running, false) |> assign(:ai_error, reason)
 
+  # What the client told us before the first session: their answers to the
+  # platform's sign-up questions, then their answers to this nutritionist's own
+  # questionnaire (kept against the client file, so only once a file exists).
+  defp onboarding_answers(client_user_id, record) do
+    own = if record, do: Mehungry.Onboarding.answers_for_client(record.id), else: []
+    Mehungry.Onboarding.answers_for_user(client_user_id) ++ own
+  end
+
   # "next" → next week's Monday; anything else → this week's Monday.
   defp ai_week_start("next"), do: Date.add(Date.beginning_of_week(Date.utc_today()), 7)
   defp ai_week_start(_), do: Date.beginning_of_week(Date.utc_today())
@@ -1364,9 +1372,11 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
            mode: mode
          }) do
       {:ok, _job} ->
+        # Something to read straight away — the job may wait in the queue
+        # before its first step arrives.
         socket
         |> assign(:ai_running, true)
-        |> assign(:ai_steps, [])
+        |> assign(:ai_steps, [gettext("Drafting in progress…")])
         |> assign(:ai_result, nil)
         |> assign(:ai_error, nil)
 

@@ -31,6 +31,8 @@ defmodule Mehungry.Professionals do
   alias Mehungry.Health.Condition
   alias Mehungry.Billing.StripeHandler
   alias Mehungry.ObanWorkers.AppointmentCalendarSyncWorker
+  alias Mehungry.ObanWorkers.AppointmentMailerWorker
+  alias Mehungry.ObanWorkers.ClientConnectionMailerWorker
   alias Mehungry.Progress
 
   # ── Professional Profile ───────────────────────────────────────────────────────
@@ -266,9 +268,11 @@ defmodule Mehungry.Professionals do
     email |> String.split("@") |> List.first() |> to_string()
   end
 
-  # The name to sign the onboarding email with: the professional's public display
-  # name, falling back to their account name.
-  defp professional_display_name(professional_id) do
+  @doc """
+  The name a professional signs emails and notifications with: their public
+  display name, falling back to their account name.
+  """
+  def professional_display_name(professional_id) do
     case get_professional_profile(professional_id) do
       %ProfessionalProfile{display_name: name} when is_binary(name) and name != "" ->
         name
@@ -291,6 +295,30 @@ defmodule Mehungry.Professionals do
   """
   def invite_client_by_id(professional_id, client_id, message \\ nil)
       when is_integer(client_id) do
+    with {:ok, invitation} <- insert_invitation(professional_id, client_id, message) do
+      notify_invited(invitation)
+      {:ok, invitation}
+    end
+  end
+
+  # An invitation nobody hears about is never accepted: put it in the client's
+  # notification inbox (and phone) and email them a link to answer it.
+  defp notify_invited(%TutorInvitation{} = invitation) do
+    Mehungry.Notifications.emit(invitation.client_id, "invitation",
+      actor_id: invitation.professional_id,
+      subject_type: "tutor_invitation",
+      subject_id: invitation.id,
+      data: %{
+        "invitation_id" => invitation.id,
+        "professional_name" => professional_display_name(invitation.professional_id)
+      }
+    )
+
+    ClientConnectionMailerWorker.enqueue_invitation(invitation)
+    :ok
+  end
+
+  defp insert_invitation(professional_id, client_id, message) do
     cond do
       client_id == professional_id ->
         {:error, :self_invite}
@@ -668,8 +696,14 @@ defmodule Mehungry.Professionals do
       body: body
     }
 
+    recipient_id = if sender_user_id == professional_id, do: client_id, else: professional_id
+    # Read before inserting: was the recipient already sitting on unread messages?
+    first_unread? = count_unread_in_thread(professional_id, client_id, recipient_id) == 0
+
     case %AssignmentMessage{} |> AssignmentMessage.changeset(attrs) |> Repo.insert() do
       {:ok, message} ->
+        notify_message(message, recipient_id, first_unread?)
+
         Phoenix.PubSub.broadcast(
           Mehungry.PubSub,
           message_topic(professional_id),
@@ -687,6 +721,25 @@ defmodule Mehungry.Professionals do
       {:error, changeset} ->
         {:error, changeset}
     end
+  end
+
+  # Someone who is not looking at the thread must still hear about a message:
+  # a notification (inbox + phone; one unread entry per sender) every time, and
+  # an email for the first unread message only — sent a little later, and only
+  # if it is still unread then (see ClientConnectionMailerWorker).
+  defp notify_message(%AssignmentMessage{} = message, recipient_id, first_unread?) do
+    Mehungry.Notifications.emit(recipient_id, "message",
+      actor_id: message.sender_user_id,
+      subject_type: "assignment_thread",
+      subject_id: message.client_id,
+      data: %{
+        "professional_id" => message.professional_id,
+        "client_id" => message.client_id
+      }
+    )
+
+    if first_unread?, do: ClientConnectionMailerWorker.enqueue_message(message)
+    :ok
   end
 
   @doc "Mark every message in the thread that the reader received (did not send) as read. Returns the count updated."
@@ -970,11 +1023,38 @@ defmodule Mehungry.Professionals do
       {:ok, updated} ->
         # Re-push an already-synced event so a reschedule/edit reaches Google.
         if updated.google_event_id, do: AppointmentCalendarSyncWorker.enqueue(:upsert, updated.id)
+        if rescheduled?(appointment, updated), do: notify_rescheduled(updated)
         {:ok, updated}
 
       error ->
         error
     end
+  end
+
+  # A confirmed appointment with a platform client that now starts at another
+  # time. (A request that is still pending is not on the client's calendar yet,
+  # and an external client has no account to notify.)
+  defp rescheduled?(%Appointment{} = before, %Appointment{} = updated) do
+    updated.status == "accepted" and not is_nil(updated.client_id) and
+      NaiveDateTime.compare(before.scheduled_at, updated.scheduled_at) != :eq
+  end
+
+  defp notify_rescheduled(%Appointment{} = appointment) do
+    Mehungry.Notifications.emit(appointment.client_id, "appointment_rescheduled",
+      actor_id: appointment.professional_id,
+      subject_type: "appointment",
+      subject_id: appointment.id,
+      data: %{
+        "scheduled_at" => NaiveDateTime.to_iso8601(appointment.scheduled_at) <> "Z",
+        "professional_name" => professional_display_name(appointment.professional_id)
+      }
+    )
+
+    AppointmentMailerWorker.enqueue("rescheduled", appointment.id, %{
+      cta_url: Mehungry.AppLinks.site_url("/my-nutritionist")
+    })
+
+    :ok
   end
 
   def delete_appointment(%Appointment{} = appointment) do

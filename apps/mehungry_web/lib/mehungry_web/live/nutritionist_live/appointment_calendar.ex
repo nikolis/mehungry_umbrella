@@ -338,6 +338,9 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
         {:noreply, appointment_not_found(socket)}
 
       appt ->
+        # Read before cancelling — the cancellation changes the payment's status.
+        flash = professional_cancel_flash(Professionals.get_payment_for_appointment(appt.id))
+
         case Professionals.cancel_appointment_by_professional(appt) do
           {:ok, _cancelled} ->
             AppointmentMailerWorker.enqueue("cancelled_by_professional", appt.id, %{
@@ -350,7 +353,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
              |> assign(:show_modal, false)
              |> assign(:editing_appointment, nil)
              |> refresh()
-             |> put_flash(:info, gettext("Appointment cancelled — the client has been fully refunded."))}
+             |> put_flash(:info, flash)}
 
           {:error, _changeset} ->
             {:noreply, put_flash(socket, :error, gettext("Could not cancel the appointment."))}
@@ -369,6 +372,13 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
     new_month = first_of_next_month(socket.assigns.current_month)
     {:noreply, socket |> assign(:current_month, new_month) |> load_month_appointments(new_month)}
   end
+
+  # Only promise a refund when money was actually taken or held.
+  defp professional_cancel_flash(%{status: status}) when status in ["paid", "authorized"],
+    do: gettext("Appointment cancelled — the client has been fully refunded.")
+
+  defp professional_cancel_flash(_payment),
+    do: gettext("Appointment cancelled — the client has been notified.")
 
   # Month stepping pinned to the first of the target month. Date.add/2 by a fixed
   # 28/32 days drifts: -28 from a late-month date can land back in the same month

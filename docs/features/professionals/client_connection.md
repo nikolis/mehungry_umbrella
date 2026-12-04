@@ -1,0 +1,50 @@
+# Nutritionist ↔ client connection
+
+How a nutritionist and a client become connected, talk to each other, and are
+told when the other side does something. The rule behind this page: **what one
+side does must reach the other side even when their app is closed.**
+
+## Connecting
+
+- A nutritionist invites a registered user from `/nutritionist/invitations`
+  (search by name, or by email) — `Professionals.invite_client_by_id/3`. Someone
+  with no account is sent an onboarding email instead
+  (`onboard_client_by_email/4`, a managed account they claim).
+- The client answers on their hub, `/my-nutritionist` (accept / decline). A
+  client has at most one nutritionist; accepting replaces an earlier one.
+- Either side can end the link (the nutritionist from the roster, the client
+  from the hub). The nutritionist keeps the client record they wrote.
+
+## Messages
+
+One thread per nutritionist–client pair (`assignment_messages`,
+`Professionals.send_message/4`). The client reads and writes on the hub; the
+nutritionist on the client file's **Messages** tab. An open thread receives
+new messages live and counts them as read.
+
+## Telling the other side
+
+All of these are triggered in the `Professionals` context, so the web app, the
+REST API and the mobile app all fire them.
+
+| Event | Notification (inbox + phone) | Email |
+|---|---|---|
+| Nutritionist invites a registered user | `invitation` to the client | At once, with a link to the hub and the nutritionist's note. Skipped if the invitation is no longer pending. |
+| New message | `message` to the recipient — one unread entry per sender | Only for the **first unread** message in the thread, sent about 2 minutes later and only if still unread. The message text is never in the email (it may hold health details). |
+| Nutritionist moves an accepted appointment | `appointment_rescheduled` to the client | At once, with the new time and a fresh calendar invite. |
+
+Emails are written in the recipient's language. Addresses that cannot receive
+mail (a Facebook login's placeholder address, an unclaimed managed client) get
+the notification only. The phone push is skipped when the recipient's app is
+connected (they already got the live event).
+
+Code: `Mehungry.Professionals` (`notify_invited/1`, `notify_message/3`,
+`notify_rescheduled/1`), `Mehungry.ObanWorkers.ClientConnectionMailerWorker`,
+`AppointmentMailerWorker` (`"rescheduled"`), `UserNotifier.deliver_client_invitation/5`,
+`deliver_new_message/4`, `deliver_appointment_rescheduled/4`. Notification
+contract: `docs/implementation/notifications_system.md`. Appointments:
+`appointments_booking.md`.
+
+The whole journey — profile, booking, invitation, file, messages, plan,
+follow-up — is exercised end to end by
+`apps/mehungry_web/test/mehungry_web/live/nutritionist_live/practice_journey_test.exs`.

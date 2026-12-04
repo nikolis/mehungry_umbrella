@@ -140,7 +140,17 @@ the first worker to use that provisioned queue). The **web caller** supplies dis
 so the core app never needs web routing. Emails reuse `UserNotifier`'s branded `html_layout/7`.
 Kinds: `requested`/`accepted`/`declined`, plus **`cancelled_by_client`** (notifies the
 nutritionist the slot is free) and **`cancelled_by_professional`** (notifies the client, with a
-full-refund note). Both cancel handlers enqueue the matching email.
+full-refund note). Both cancel handlers enqueue the matching email. The nutritionist's own
+confirmation after cancelling promises a refund only when a payment was held or taken; otherwise
+it says the client has been notified.
+
+**Moved appointments** — when a nutritionist changes the start time of an **accepted**
+appointment with a platform client, `Professionals.update_appointment/2` itself queues a
+**`rescheduled`** email (new time + a fresh `.ics`) and emits an `appointment_rescheduled`
+notification. Because the trigger is in the context, every client (LiveView, REST) fires it.
+Edits that leave the time alone, pending requests and external clients stay quiet. Jobs queued
+from the core context carry no display strings — the worker then looks the nutritionist's name up
+(`Professionals.professional_display_name/1`) and builds the link with `Mehungry.AppLinks.site_url/1`.
 
 **Localization** — each email is sent in the **recipient's** language (their
 `language_preference`): the nutritionist for `requested`/`cancelled_by_client`, the client for

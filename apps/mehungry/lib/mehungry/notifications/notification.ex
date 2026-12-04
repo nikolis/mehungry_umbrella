@@ -32,7 +32,8 @@ defmodule Mehungry.Notifications.Notification do
   # subject `recipe`/<recipe id>; `data` carries `recipe_title` and `reasons`
   # (reason codes).
   @types ~w(follow comment comment_answer ai_ready invitation content_removed
-            basket_invitation basket_joined recipe_filter_failed)
+            basket_invitation basket_joined recipe_filter_failed message
+            appointment_rescheduled appointment_reminder)
 
   schema "notifications" do
     field :type, :string

@@ -18,7 +18,8 @@ defmodule Mehungry.ObanWorkers.AppointmentMailerWorker do
   @doc """
   Enqueue an appointment email. `kind` is `"requested"` | `"accepted"` |
   `"declined"` | `"cancelled_by_client"` (→ notifies the nutritionist) |
-  `"cancelled_by_professional"` (→ notifies the client, full-refund note).
+  `"cancelled_by_professional"` (→ notifies the client, full-refund note) |
+  `"rescheduled"` (→ notifies the client of the new time, with a fresh `.ics`).
   """
   def enqueue(kind, appointment_id, opts \\ %{}) do
     %{
@@ -39,9 +40,14 @@ defmodule Mehungry.ObanWorkers.AppointmentMailerWorker do
       |> Professionals.get_appointment!()
       |> Repo.preload([:professional, :client])
 
-    professional_name = args["professional_name"] || "Your nutritionist"
+    # Callers in the web layer pass the names; jobs queued from the core
+    # context (a reschedule) leave them out and they are looked up here.
+    professional_name =
+      args["professional_name"] ||
+        Professionals.professional_display_name(appointment.professional_id)
+
     client_name = args["client_name"] || client_email(appointment)
-    cta_url = args["cta_url"] || "https://www.m3hungry.com/home"
+    cta_url = args["cta_url"] || Mehungry.AppLinks.site_url("/home")
 
     # Each email is localized to the language of its *recipient* — the
     # nutritionist for requests/client-cancellations, the client otherwise.
@@ -53,18 +59,47 @@ defmodule Mehungry.ObanWorkers.AppointmentMailerWorker do
 
         "accepted" ->
           locale = user_locale(appointment.client)
-          UserNotifier.deliver_appointment_accepted(appointment, professional_name, cta_url, locale)
+
+          UserNotifier.deliver_appointment_accepted(
+            appointment,
+            professional_name,
+            cta_url,
+            locale
+          )
 
         "declined" ->
           locale = user_locale(appointment.client)
-          UserNotifier.deliver_appointment_declined(appointment, professional_name, cta_url, locale)
+
+          UserNotifier.deliver_appointment_declined(
+            appointment,
+            professional_name,
+            cta_url,
+            locale
+          )
 
         "cancelled_by_client" ->
           locale = user_locale(appointment.professional)
-          UserNotifier.deliver_appointment_cancelled_by_client(appointment, client_name, cta_url, locale)
+
+          UserNotifier.deliver_appointment_cancelled_by_client(
+            appointment,
+            client_name,
+            cta_url,
+            locale
+          )
+
+        "rescheduled" ->
+          locale = user_locale(appointment.client)
+
+          UserNotifier.deliver_appointment_rescheduled(
+            appointment,
+            professional_name,
+            cta_url,
+            locale
+          )
 
         "cancelled_by_professional" ->
           locale = user_locale(appointment.client)
+
           UserNotifier.deliver_appointment_cancelled_by_professional(
             appointment,
             professional_name,

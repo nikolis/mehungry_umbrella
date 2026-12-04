@@ -10,6 +10,15 @@ defmodule Mehungry.AppLinks do
   `docs/growth/android_app_links.md`.
   """
 
+  @doc """
+  An absolute link into the web app for emails sent from the core app, which
+  has no router. `path` starts with `/`. The host is `config :mehungry,
+  :site_url` (the canonical host by default).
+  """
+  def site_url(path \\ "") when is_binary(path) do
+    Application.get_env(:mehungry, :site_url, "https://www.m3hungry.com") <> path
+  end
+
   @doc "The bare Google Play listing URL."
   def android_base_url, do: Application.fetch_env!(:mehungry, :android_app_url)
 

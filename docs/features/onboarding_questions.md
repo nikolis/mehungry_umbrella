@@ -37,6 +37,9 @@ question. One generic engine (`Mehungry.Onboarding`) serves two surfaces.
   nutritionist's linked clients — a link appears on the client's
   `/notifications/invitations` page). Answers are stored against the
   `ProfessionalClient` (`subject_type: "professional_client"`).
+- **The nutritionist reads these answers** on the client's file, in the same
+  "Onboarding answers" panel, listed after the client's sign-up answers
+  (`Onboarding.answers_for_client/1`).
 - This is **additive** to the nutritionist's clinical `ClientIntake`
   (anthropometrics / energy); it does not change energy calc or the CSV importer.
 

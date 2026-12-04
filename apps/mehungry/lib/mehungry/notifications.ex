@@ -10,8 +10,9 @@ defmodule Mehungry.Notifications do
   Two guards live in `create/3`:
 
     * self-notification suppression — you never get told about your own action;
-    * follow de-dupe — an unread "X followed you" isn't stacked on unfollow/
-      refollow.
+    * one unread per sender for follows and messages — an unread "X followed
+      you" isn't stacked on unfollow/refollow, and a run of messages from the
+      same person is one "new message" entry until it is read.
   """
   import Ecto.Query, warn: false
 
@@ -21,13 +22,16 @@ defmodule Mehungry.Notifications do
 
   @default_limit 20
 
+  # Types where a second unread notification from the same actor adds nothing.
+  @one_unread_per_actor ~w(follow message)
+
   @doc """
   Insert a notification for `recipient_id`.
 
   Options: `:actor_id`, `:subject_type`, `:subject_id`, `:data`.
 
   Returns `{:ok, notification}` on insert, `:ignored` when the event is a
-  self-notification or a duplicate unread follow, or `{:error, changeset}`.
+  self-notification or a duplicate unread follow/message, or `{:error, changeset}`.
   """
   def create(recipient_id, type, opts \\ []) do
     actor_id = opts[:actor_id]
@@ -36,7 +40,7 @@ defmodule Mehungry.Notifications do
       actor_id != nil and actor_id == recipient_id ->
         :ignored
 
-      type == "follow" and duplicate_unread_follow?(recipient_id, actor_id) ->
+      type in @one_unread_per_actor and duplicate_unread?(recipient_id, actor_id, type) ->
         :ignored
 
       true ->
@@ -74,7 +78,11 @@ defmodule Mehungry.Notifications do
   end
 
   defp dispatcher do
-    Application.get_env(:mehungry, :notification_dispatcher, Mehungry.Notifications.NoopDispatcher)
+    Application.get_env(
+      :mehungry,
+      :notification_dispatcher,
+      Mehungry.Notifications.NoopDispatcher
+    )
   end
 
   @doc """
@@ -124,14 +132,14 @@ defmodule Mehungry.Notifications do
     :ok
   end
 
-  defp duplicate_unread_follow?(_recipient_id, nil), do: false
+  defp duplicate_unread?(_recipient_id, nil, _type), do: false
 
-  defp duplicate_unread_follow?(recipient_id, actor_id) do
+  defp duplicate_unread?(recipient_id, actor_id, type) do
     Notification
     |> where(
       [n],
       n.recipient_id == ^recipient_id and n.actor_id == ^actor_id and
-        n.type == "follow" and is_nil(n.read_at)
+        n.type == ^type and is_nil(n.read_at)
     )
     |> Repo.exists?()
   end
@@ -164,7 +172,9 @@ defmodule Mehungry.Notifications do
       last_seen_at: now
     })
     |> Repo.insert(
-      on_conflict: [set: [user_id: user_id, platform: platform, last_seen_at: now, updated_at: now]],
+      on_conflict: [
+        set: [user_id: user_id, platform: platform, last_seen_at: now, updated_at: now]
+      ],
       conflict_target: :expo_token
     )
   end

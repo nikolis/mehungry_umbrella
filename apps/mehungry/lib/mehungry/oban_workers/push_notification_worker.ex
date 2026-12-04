@@ -85,7 +85,16 @@ defmodule Mehungry.ObanWorkers.PushNotificationWorker do
         {"Your plan is ready", "Your AI meal plan is ready to view"}
 
       "invitation" ->
-        {"New invitation", "#{actor} sent you an invitation"}
+        {"New invitation", "#{actor} invited you to connect as their client"}
+
+      "message" ->
+        {"New message", "#{actor} sent you a message"}
+
+      "appointment_rescheduled" ->
+        {"Appointment moved", "#{actor} changed the time of your appointment"}
+
+      "appointment_reminder" ->
+        {"Appointment tomorrow", "You have an appointment in the next 24 hours"}
 
       "basket_invitation" ->
         {"Shopping list invitation", basket_body(actor, "invited you to share", notification)}

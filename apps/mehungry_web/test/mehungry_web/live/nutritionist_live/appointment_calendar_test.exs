@@ -165,6 +165,31 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendarTest do
     assert Repo.get(Professionals.Appointment, pending.id).status == "accepted"
   end
 
+  test "cancelling with no payment tells the client, without promising a refund", %{
+    conn: conn,
+    attacker: attacker
+  } do
+    client = Mehungry.AccountsFixtures.user_fixture()
+
+    {:ok, appt} =
+      Professionals.create_appointment(%{
+        professional_id: attacker.id,
+        client_id: client.id,
+        scheduled_at: ~N[2099-04-02 10:00:00],
+        ends_at: ~N[2099-04-02 11:00:00],
+        title: "Free intro",
+        status: "accepted"
+      })
+
+    {:ok, view, _html} = live(conn, "/nutritionist/appointments")
+
+    html = render_click(view, "cancel_appointment_professional", %{"id" => to_string(appt.id)})
+
+    assert html =~ "the client has been notified"
+    refute html =~ "refunded"
+    assert Repo.get(Professionals.Appointment, appt.id).status == "cancelled"
+  end
+
   describe "log measurement" do
     setup %{attacker: attacker} do
       client = Mehungry.AccountsFixtures.user_fixture()

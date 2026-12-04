@@ -32,7 +32,7 @@ Table `notifications` (migration `20261021090000_create_notifications.exs`):
 |---|---|---|
 | `recipient_id` | FK users (delete_all) | who sees it |
 | `actor_id` | FK users (nilify), null | who caused it (null = system/ai) |
-| `type` | string | `follow` \| `comment` \| `comment_answer` \| `ai_ready` \| `invitation` \| `content_removed` \| `basket_invitation` \| `basket_joined` \| `recipe_filter_failed` |
+| `type` | string | `follow` \| `comment` \| `comment_answer` \| `ai_ready` \| `invitation` \| `content_removed` \| `basket_invitation` \| `basket_joined` \| `recipe_filter_failed` \| `message` \| `appointment_rescheduled` \| `appointment_reminder` |
 | `subject_type` / `subject_id` | string / bigint, null | deep-link target |
 | `data` | map (jsonb) | denormalized render bits (`recipe_title`, `preview`) |
 | `read_at` | utc, null | nil until inbox opened |
@@ -76,6 +76,21 @@ Trigger sites (context):
   "comment_answer", actor_id: answer.user_id, subject: the recipe, data: %{preview})`.
 - **New follower** — `Accounts.UserContent.save_user_follow/2` → `emit(target, "follow",
   actor_id: follower, subject: follower's user)`.
+- **Nutritionist invited you** — `Professionals.invite_client_by_id/3` (and `invite_client/3`,
+  which delegates) → `emit(client, "invitation", actor_id: professional, subject:
+  tutor_invitation/<id>, data: %{invitation_id, professional_name})`, plus an email
+  (`ClientConnectionMailerWorker`).
+- **New message in the nutritionist–client thread** — `Professionals.send_message/4` →
+  `emit(recipient, "message", actor_id: sender, subject: assignment_thread/<client user id>,
+  data: %{professional_id, client_id})`. One unread `message` entry per sender (like follows),
+  so a run of messages is a single inbox row until read. The first unread message also queues
+  an email, sent ~2 minutes later and only if still unread.
+- **Appointment moved** — `Professionals.update_appointment/2`, when an accepted appointment's
+  start time changes → `emit(client, "appointment_rescheduled", actor_id: professional,
+  subject: appointment/<id>, data: %{scheduled_at, professional_name})`, plus a `rescheduled`
+  email with a new `.ics`.
+
+See `docs/features/professionals/client_connection.md`.
 
 The `/api/v1` controllers and the LiveView components no longer emit — they just call the
 context functions above.

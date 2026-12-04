@@ -642,6 +642,150 @@ defmodule Mehungry.Accounts.UserNotifier do
     deliver(recipient, "#{inviter_name} invited you to share a shopping list", text, html)
   end
 
+  # ── Nutritionist ↔ client connection ─────────────────────────────────────────
+
+  @doc """
+  Tell a registered user that a nutritionist invited them to connect. `url`
+  opens their "My nutritionist" page, where they accept or decline.
+  `personal_message` is the optional note the nutritionist typed.
+  """
+  def deliver_client_invitation(recipient, professional_name, url, personal_message, locale) do
+    note = personal_message |> to_string() |> String.trim()
+    name = html_escape(professional_name)
+
+    note_fragment =
+      if note != "" do
+        "<p style=\"margin:0 0 18px;color:#F4EEDD;font-size:15px;line-height:1.65;" <>
+          "border-left:3px solid #E8622C;padding-left:14px;font-style:italic;\">" <>
+          html_escape(note) <> "</p>"
+      else
+        ""
+      end
+
+    text =
+      tr(
+        locale,
+        """
+        Hi,
+
+        #{if note != "", do: note <> "\n\n", else: ""}#{professional_name} invited you to connect on Mehungry as their client.
+
+        Accept or decline here: #{url}
+        """,
+        """
+        Γεια σας,
+
+        #{if note != "", do: note <> "\n\n", else: ""}Ο/Η #{professional_name} σας προσκάλεσε να συνδεθείτε στο Mehungry ως πελάτης.
+
+        Αποδεχτείτε ή απορρίψτε εδώ: #{url}
+        """
+      )
+
+    html =
+      html_layout(
+        tr(locale, "A nutritionist invited you", "Πρόσκληση από διατροφολόγο"),
+        tr(
+          locale,
+          "#{name} would like to connect with you",
+          "Ο/Η #{name} θέλει να συνδεθεί μαζί σας"
+        ),
+        tr(locale, "Hi,", "Γεια σας,"),
+        note_fragment <>
+          tr(
+            locale,
+            "<strong style=\"color:#F4EEDD;\">#{name}</strong> invited you to connect on " <>
+              "Mehungry as their client. Once you accept, you can message them, book " <>
+              "appointments and follow the meal plans they prepare for you.",
+            "Ο/Η <strong style=\"color:#F4EEDD;\">#{name}</strong> σας προσκάλεσε να " <>
+              "συνδεθείτε στο Mehungry ως πελάτης. Μόλις αποδεχτείτε, μπορείτε να " <>
+              "ανταλλάσσετε μηνύματα, να κλείνετε ραντεβού και να ακολουθείτε τα πλάνα " <>
+              "διατροφής που ετοιμάζει για εσάς."
+          ),
+        tr(locale, "View invitation", "Προβολή πρόσκλησης"),
+        url,
+        tr(
+          locale,
+          "You're receiving this because #{name} invited your Mehungry account. " <>
+            "If you don't know them, you can decline or ignore this email.",
+          "Λαμβάνετε αυτό το μήνυμα επειδή ο/η #{name} προσκάλεσε τον λογαριασμό σας " <>
+            "στο Mehungry. Αν δεν τον/την γνωρίζετε, απορρίψτε την πρόσκληση ή αγνοήστε το μήνυμα."
+        ),
+        locale
+      )
+
+    deliver(
+      recipient,
+      tr(
+        locale,
+        "#{professional_name} invited you to connect on Mehungry",
+        "Ο/Η #{professional_name} σας προσκάλεσε στο Mehungry"
+      ),
+      text,
+      html
+    )
+  end
+
+  @doc """
+  Tell someone they have an unread message from the other side of a
+  nutritionist–client thread. The message text is deliberately **not** included
+  (it may hold health details); `url` opens the thread.
+  """
+  def deliver_new_message(recipient, sender_name, url, locale) do
+    name = html_escape(sender_name)
+
+    text =
+      tr(
+        locale,
+        """
+        Hi,
+
+        #{sender_name} sent you a message on Mehungry.
+
+        Read and reply here: #{url}
+        """,
+        """
+        Γεια σας,
+
+        Ο/Η #{sender_name} σας έστειλε μήνυμα στο Mehungry.
+
+        Διαβάστε το και απαντήστε εδώ: #{url}
+        """
+      )
+
+    html =
+      html_layout(
+        tr(locale, "New message", "Νέο μήνυμα"),
+        tr(locale, "#{name} sent you a message", "Ο/Η #{name} σας έστειλε μήνυμα"),
+        tr(locale, "Hi,", "Γεια σας,"),
+        tr(
+          locale,
+          "You have an unread message from <strong style=\"color:#F4EEDD;\">#{name}</strong>. " <>
+            "For your privacy the message itself is not shown in this email.",
+          "Έχετε ένα αδιάβαστο μήνυμα από τον/την <strong style=\"color:#F4EEDD;\">#{name}</strong>. " <>
+            "Για την προστασία των δεδομένων σας, το ίδιο το μήνυμα δεν εμφανίζεται σε αυτό το email."
+        ),
+        tr(locale, "Read message", "Ανάγνωση μηνύματος"),
+        url,
+        tr(
+          locale,
+          "We email you once per conversation until you read it — not for every message.",
+          "Σας στέλνουμε ένα email ανά συνομιλία μέχρι να τη διαβάσετε — όχι για κάθε μήνυμα."
+        ),
+        locale
+      )
+
+    deliver(
+      recipient,
+      tr(
+        locale,
+        "New message from #{sender_name} on Mehungry",
+        "Νέο μήνυμα από τον/την #{sender_name} στο Mehungry"
+      ),
+      text,
+      html
+    )
+  end
+
   # ── Appointment notifications ────────────────────────────────────────────────
 
   @doc """
@@ -811,6 +955,93 @@ defmodule Mehungry.Accounts.UserNotifier do
         "Your Mehungry appointment is confirmed",
         "Το ραντεβού σας στο Mehungry επιβεβαιώθηκε"
       ),
+      text,
+      html,
+      ics
+    )
+  end
+
+  @doc """
+  Notify the client that the nutritionist moved an accepted appointment —
+  attaches a fresh calendar invite (.ics) for the new time. `appointment` must
+  have `:professional` and `:client` preloaded.
+  """
+  def deliver_appointment_rescheduled(appointment, professional_name, cta_url, locale \\ "en") do
+    client = appointment.client
+    when_str = format_dt(appointment.scheduled_at, appt_tz(appointment), locale)
+    meeting = appointment.meeting_url
+    meeting? = is_binary(meeting) and meeting != ""
+
+    ics =
+      Mehungry.Professionals.ICS.build(appointment,
+        attendee_email: client.email,
+        summary:
+          tr(locale, "Consultation with #{professional_name}", "Συνεδρία με #{professional_name}")
+      )
+
+    {cta_label, cta_target} =
+      if meeting?,
+        do: {tr(locale, "Join the video call", "Συμμετοχή στην κλήση βίντεο"), meeting},
+        else: {tr(locale, "Open Mehungry", "Άνοιγμα Mehungry"), cta_url}
+
+    text =
+      tr(
+        locale,
+        """
+        Hi #{client.email},
+
+        #{professional_name} moved your appointment.
+
+        New time: #{when_str}
+        #{if meeting?, do: "Video call: #{meeting}", else: ""}
+
+        An updated calendar invite is attached. If the new time doesn't suit you,
+        you can cancel it here: #{cta_url}
+        """,
+        """
+        Γεια σας #{client.email},
+
+        Ο/Η #{professional_name} άλλαξε την ώρα του ραντεβού σας.
+
+        Νέα ώρα: #{when_str}
+        #{if meeting?, do: "Κλήση βίντεο: #{meeting}", else: ""}
+
+        Επισυνάπτεται ενημερωμένη πρόσκληση ημερολογίου. Αν η νέα ώρα δεν σας
+        βολεύει, μπορείτε να το ακυρώσετε εδώ: #{cta_url}
+        """
+      )
+
+    html =
+      html_layout(
+        tr(locale, "Your appointment was moved", "Το ραντεβού σας άλλαξε ώρα"),
+        tr(
+          locale,
+          "#{professional_name} changed the time",
+          "Ο/Η #{professional_name} άλλαξε την ώρα"
+        ),
+        tr(locale, "Hi #{client.email},", "Γεια σας #{client.email},"),
+        tr(
+          locale,
+          "Your appointment with <strong>#{professional_name}</strong> is now on " <>
+            "<strong>#{when_str}</strong>. An updated calendar invite is attached. " <>
+            "If the new time doesn't suit you, you can cancel it from your Mehungry account.",
+          "Το ραντεβού σας με τον/την <strong>#{professional_name}</strong> είναι πλέον " <>
+            "<strong>#{when_str}</strong>. Επισυνάπτεται ενημερωμένη πρόσκληση ημερολογίου. " <>
+            "Αν η νέα ώρα δεν σας βολεύει, μπορείτε να το ακυρώσετε από τον λογαριασμό σας στο Mehungry."
+        ),
+        cta_label,
+        cta_target,
+        tr(
+          locale,
+          "Replace the earlier invite in your calendar with the attached one.",
+          "Αντικαταστήστε την προηγούμενη πρόσκληση στο ημερολόγιό σας με την επισυναπτόμενη."
+        ),
+        locale
+      )
+
+    deliver_with_ics(
+      client.email,
+      tr(locale, "Your Mehungry appointment was moved", "Το ραντεβού σας στο Mehungry άλλαξε ώρα"),
       text,
       html,
       ics
