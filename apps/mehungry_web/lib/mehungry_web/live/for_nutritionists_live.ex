@@ -8,7 +8,8 @@ defmodule MehungryWeb.ForNutritionistsLive do
   self-guided page is `/eat-well` (`MehungryWeb.SelfGuidedLive`).
 
   Sections: hero → the practice (a slider of four benefits, pinned on desktop:
-  literature, client records, AI drafts, the public page) → statement → pricing
+  literature, client records, AI drafts, the public page) → two real screens
+  of the workspace (fictional clients) → statement → pricing
   (Pro, and Free for clients) → your clients' data (how health data is handled,
   and who runs the product) → questions → closing. Shared building blocks are
   in `MehungryWeb.LandingComponents`.
@@ -120,6 +121,7 @@ defmodule MehungryWeb.ForNutritionistsLive do
         research_paper_count={@research_paper_count}
         pro_limits={@pro_limits}
       />
+      <.screens />
       <.statement sentence={
         gettext(
           "Nutrition is a relationship between two people. Good software makes it easier, then gets out of the way."
@@ -359,6 +361,70 @@ defmodule MehungryWeb.ForNutritionistsLive do
         </div>
       </div>
       <div class="pb-24 sm:pb-32"></div>
+    </section>
+    """
+  end
+
+  # ── Real screens ────────────────────────────────────────────────────────────
+  #
+  # Two captures of the nutritionist workspace itself, so a visitor sees the
+  # product before paying. Taken from a local demo practice whose clients are
+  # invented (`priv/static/images/landing/pro-*.webp`); the caption says so.
+  # Re-capture them when those screens change — see docs/growth/seo.md.
+
+  defp screens(assigns) do
+    ~H"""
+    <section id="screens" class="bg-ink-panel pb-24 sm:pb-32" aria-labelledby="screens-heading">
+      <div class="mx-auto max-w-6xl px-4 sm:px-6">
+        <h2
+          id="screens-heading"
+          class="max-w-3xl font-display text-3xl font-medium tracking-tight text-parchment sm:text-4xl"
+          data-reveal
+        >
+          {gettext("What you'll actually work in.")}
+        </h2>
+        <div class="mt-10 grid gap-8 lg:grid-cols-2" data-reveal>
+          <figure>
+            <img
+              src={~p"/images/landing/pro-client-file.webp"}
+              width="1400"
+              height="1639"
+              loading="lazy"
+              decoding="async"
+              alt={
+                gettext(
+                  "A client's file in M3Hungry: next appointment, goal, weight, energy needs, next steps and a progress chart over six visits."
+                )
+              }
+              class="h-auto w-full rounded-2xl border border-ink-panel2 shadow-2xl shadow-black/40"
+            />
+            <figcaption class="mt-3 text-sm text-parchment-dim">
+              {gettext("The client file: today's visit, the numbers, and progress over time.")}
+            </figcaption>
+          </figure>
+          <figure>
+            <img
+              src={~p"/images/landing/pro-appointments.webp"}
+              width="1400"
+              height="922"
+              loading="lazy"
+              decoding="async"
+              alt={
+                gettext(
+                  "The appointments calendar in M3Hungry: a booking request waiting for an answer, the month, and the day's accepted appointments."
+                )
+              }
+              class="h-auto w-full rounded-2xl border border-ink-panel2 shadow-2xl shadow-black/40"
+            />
+            <figcaption class="mt-3 text-sm text-parchment-dim">
+              {gettext("Appointments: requests to answer, and the day at a glance.")}
+            </figcaption>
+          </figure>
+        </div>
+        <p class="mt-6 text-xs text-parchment-dim/70" data-reveal>
+          {gettext("Screens from the product. The clients shown are fictional.")}
+        </p>
+      </div>
     </section>
     """
   end

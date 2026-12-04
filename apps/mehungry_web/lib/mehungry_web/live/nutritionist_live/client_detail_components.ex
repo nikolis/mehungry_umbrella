@@ -53,7 +53,15 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
         <h1 class="text-2xl font-display font-bold text-parchment truncate">
           {@client.name || @client.email}
         </h1>
-        <p class="text-parchment-dim text-sm truncate">{@client.email}</p>
+        <%!-- A client created by the nutritionist has no login yet, only an
+             internal placeholder address — never show that as their email. --%>
+        <p class="text-parchment-dim text-sm truncate">
+          <%= if Mehungry.Accounts.managed_unclaimed?(@client) do %>
+            {gettext("No login yet — created by you")}
+          <% else %>
+            {@client.email}
+          <% end %>
+        </p>
       </div>
 
       <div class="ml-auto flex flex-wrap items-center gap-2">

@@ -443,22 +443,10 @@ defmodule MehungryWeb.LayoutView do
       </div>
 
       <div class="flex-1 px-3 space-y-1 overflow-y-auto">
+        <%!-- Daily work first (clients, calendar, research), then the practice's
+             own pages, then the money pages. On a laptop-height screen only the
+             first eight or so are visible without scrolling this list. --%>
         <.nutritionist_link href="/nutritionist" icon="hero-squares-2x2" label={gettext("Dashboard")} />
-        <.nutritionist_link
-          href="/nutritionist/analytics"
-          icon="hero-chart-bar"
-          label={gettext("Analytics")}
-        />
-        <.nutritionist_link
-          href="/nutritionist/payments"
-          icon="hero-banknotes"
-          label={gettext("Payments")}
-        />
-        <.nutritionist_link
-          href="/nutritionist/profile"
-          icon="hero-identification"
-          label={gettext("My Profile")}
-        />
         <.nutritionist_link
           href="/nutritionist/clients"
           icon="hero-user-group"
@@ -471,9 +459,29 @@ defmodule MehungryWeb.LayoutView do
           }
         />
         <.nutritionist_link
+          href="/nutritionist/appointments"
+          icon="hero-calendar-days"
+          label={gettext("Appointments")}
+        />
+        <.nutritionist_link
+          href="/nutritionist/research"
+          icon="hero-academic-cap"
+          label={gettext("Research")}
+        />
+        <.nutritionist_link
           href="/nutritionist/blueprints"
           icon="hero-clipboard-document-list"
           label={gettext("Blueprints")}
+        />
+        <.nutritionist_link
+          href="/nutritionist/profile"
+          icon="hero-identification"
+          label={gettext("My Profile")}
+        />
+        <.nutritionist_link
+          href="/nutritionist/articles"
+          icon="hero-document-text"
+          label={gettext("Articles")}
         />
         <.nutritionist_link
           href="/nutritionist/invitations"
@@ -486,19 +494,14 @@ defmodule MehungryWeb.LayoutView do
           label={gettext("Onboarding Qs")}
         />
         <.nutritionist_link
-          href="/nutritionist/appointments"
-          icon="hero-calendar-days"
-          label={gettext("Appointments")}
+          href="/nutritionist/analytics"
+          icon="hero-chart-bar"
+          label={gettext("Analytics")}
         />
         <.nutritionist_link
-          href="/nutritionist/articles"
-          icon="hero-document-text"
-          label={gettext("Articles")}
-        />
-        <.nutritionist_link
-          href="/nutritionist/research"
-          icon="hero-academic-cap"
-          label={gettext("Research")}
+          href="/nutritionist/payments"
+          icon="hero-banknotes"
+          label={gettext("Payments")}
         />
       </div>
 

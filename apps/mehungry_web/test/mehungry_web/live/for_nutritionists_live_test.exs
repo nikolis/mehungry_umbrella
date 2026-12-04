@@ -53,6 +53,14 @@ defmodule MehungryWeb.ForNutritionistsLiveTest do
       refute has_element?(lv, "#client-data", "gmail.com")
     end
 
+    test "shows real screens of the workspace, labelled as fictional clients", %{conn: conn} do
+      {:ok, lv, _html} = live(conn, "/en/for-nutritionists")
+
+      assert has_element?(lv, ~s(#screens img[src*="/images/landing/pro-client-file"][alt]))
+      assert has_element?(lv, ~s(#screens img[src*="/images/landing/pro-appointments"][alt]))
+      assert has_element?(lv, "#screens", "The clients shown are fictional.")
+    end
+
     test "the AI draft is described as a filter, not an allergen check", %{conn: conn} do
       {:ok, _lv, html} = live(conn, "/en/for-nutritionists")
 

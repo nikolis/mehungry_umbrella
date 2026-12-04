@@ -70,7 +70,13 @@ Booking/ICS flow: [`professionals/appointments_booking.md`](professionals/appoin
   step is the advertised feature: it opens the first client's Planning tab (the
   client list when there is none) and ticks once any client draft exists
   (`PlanDrafts.any_for_professional?/1`). The "Net Earnings" tile shows only
-  while consultation payments are on.
+  while consultation payments are on. The workspace **sidebar** lists daily
+  work first (Dashboard, My Clients, Appointments, Research), then the
+  practice's own pages, then Analytics and Payments — on a laptop-height
+  screen only about eight of the eleven items fit without scrolling, and
+  Appointments and Research used to be the hidden ones. A client the
+  nutritionist created (no login yet) shows "No login yet — created by you"
+  in the client-file header, never the internal placeholder address.
 - **Clients / records** — `/nutritionist/clients` (`NutritionistLive.Clients`):
   the unified roster, record list, and record editor. A client is a
   nutritionist-owned "patient file" (`ProfessionalClient` + `ClientIntake` +
