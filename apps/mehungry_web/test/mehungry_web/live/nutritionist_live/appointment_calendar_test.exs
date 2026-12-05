@@ -205,6 +205,40 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendarTest do
     assert Repo.get(Professionals.Appointment, pending.id).status == "requested"
   end
 
+  test "a client's cancellation shows under 'Needs you', live, until acknowledged", %{
+    conn: conn,
+    attacker: attacker
+  } do
+    client = Mehungry.AccountsFixtures.user_fixture()
+    client = Repo.update!(Ecto.Changeset.change(client, name: "Cancelling Client"))
+
+    {:ok, appt} =
+      Professionals.create_appointment(%{
+        professional_id: attacker.id,
+        client_id: client.id,
+        scheduled_at: ~N[2099-04-04 10:00:00],
+        ends_at: ~N[2099-04-04 11:00:00],
+        title: "Check-in",
+        status: "accepted"
+      })
+
+    {:ok, view, html} = live(conn, "/nutritionist/appointments")
+    refute html =~ "Cancelled by client"
+
+    {:ok, _} = Professionals.cancel_appointment(appt)
+
+    html = render(view)
+    assert html =~ "Cancelled by client"
+    assert html =~ "Cancelling Client"
+    assert html =~ "A client cancelled an appointment"
+
+    view |> element("#client-cancellations button") |> render_click()
+    refute render(view) =~ "Cancelled by client"
+
+    {:ok, _view, html} = live(conn, "/nutritionist/appointments")
+    refute html =~ "Cancelled by client"
+  end
+
   test "cancelling with no payment tells the client, without promising a refund", %{
     conn: conn,
     attacker: attacker

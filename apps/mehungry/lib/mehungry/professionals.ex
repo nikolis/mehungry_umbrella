@@ -1227,6 +1227,29 @@ defmodule Mehungry.Professionals do
     )
   end
 
+  @doc """
+  Client cancellations the nutritionist hasn't acknowledged yet — their unread
+  `appointment_cancelled` notifications, each with its appointment (client
+  preloaded), newest first. Acknowledge one with
+  `Mehungry.Notifications.mark_read/2` on its `notification_id`.
+  """
+  def list_unseen_client_cancellations(professional_id) do
+    notifications = Mehungry.Notifications.list_unread(professional_id, "appointment_cancelled")
+    ids = Enum.map(notifications, & &1.subject_id)
+
+    appointments =
+      from(a in Appointment,
+        where: a.id in ^ids and a.professional_id == ^professional_id,
+        preload: [client: :user_profile]
+      )
+      |> Repo.all()
+      |> Map.new(&{&1.id, &1})
+
+    for n <- notifications, appt = appointments[n.subject_id], appt != nil do
+      %{notification_id: n.id, appointment: appt}
+    end
+  end
+
   def get_appointment!(id), do: Repo.get!(Appointment, id)
 
   def get_appointment(id), do: Repo.get(Appointment, id)
@@ -1844,7 +1867,28 @@ defmodule Mehungry.Professionals do
     |> Appointment.status_changeset(%{status: "cancelled"})
     |> Repo.update()
     |> tap_calendar_delete()
+    |> tap_notify_client_cancelled()
   end
+
+  # Tell the nutritionist (inbox + phone push; the web calendar lists unread
+  # ones under "Needs you") — otherwise a client cancellation only shows up
+  # when they happen to open that day on the calendar.
+  defp tap_notify_client_cancelled({:ok, %Appointment{client_id: client_id} = appt} = result)
+       when is_integer(client_id) do
+    Mehungry.Notifications.emit(appt.professional_id, "appointment_cancelled",
+      actor_id: client_id,
+      subject_type: "appointment",
+      subject_id: appt.id,
+      data: %{
+        "scheduled_at" => NaiveDateTime.to_iso8601(appt.scheduled_at) <> "Z",
+        "role" => "professional"
+      }
+    )
+
+    result
+  end
+
+  defp tap_notify_client_cancelled(result), do: result
 
   @doc """
   Nutritionist marks an **accepted** appointment as a no-show. The payment was

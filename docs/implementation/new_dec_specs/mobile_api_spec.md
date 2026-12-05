@@ -2272,7 +2272,7 @@ def id(socket), do: "user_socket:#{socket.assigns.user_id}"
   ```jsonc
   {
     "id": 12345,
-    "type": "follow",            // follow | comment | comment_answer | ai_ready | invitation | content_removed | basket_invitation | basket_joined | recipe_filter_failed | message | appointment_rescheduled | appointment_reminder
+    "type": "follow",            // follow | comment | comment_answer | ai_ready | invitation | content_removed | basket_invitation | basket_joined | recipe_filter_failed | message | appointment_rescheduled | appointment_reminder | plan_published | questionnaire_requested | appointment_request_expired | appointment_cancelled
     "actor": { "id": 42, "alias": "Maria", "avatar_url": "https://…" }, // null for system
     "subject": { "type": "user", "id": 42 },  // deep-link target (recipe|user|meal|comment); null if none
     "data": { "recipe_title": "Fasolada", "preview": "Looks delicious!" },
@@ -2304,7 +2304,10 @@ def id(socket), do: "user_socket:#{socket.assigns.user_id}"
   `data.professional_name` → that nutritionist's questionnaire) and
   `appointment_request_expired` (the nutritionist didn't answer a booking request within 48 h,
   or its time passed; subject = `appointment`, `data.scheduled_at`, `data.professional_name` →
-  the booking screen to pick another time). Clients must ignore types they do not know.
+  the booking screen to pick another time), and `appointment_cancelled` (sent to the
+  **nutritionist** when their client cancels; actor = the client, subject = `appointment`,
+  `data.scheduled_at` UTC ISO-8601, `data.role` = `"professional"` → the nutritionist's
+  appointment detail). Clients must ignore types they do not know.
   Self-notifications and duplicate unread follows/messages
   are suppressed server-side. Backed by `MehungryWeb.Api.Broadcaster.dispatch/5`
   → `Mehungry.Notifications`.

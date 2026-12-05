@@ -143,4 +143,44 @@ defmodule Mehungry.Professionals.ClientUpdatesTest do
       assert Repo.get!(Appointment, accepted.id).status == "accepted"
     end
   end
+
+  describe "a client cancels" do
+    setup ctx do
+      appt =
+        Repo.insert!(%Appointment{
+          professional_id: ctx.pro.id,
+          client_id: ctx.client.id,
+          title: "Follow-up",
+          status: "accepted",
+          scheduled_at: ~N[2099-07-01 10:00:00],
+          ends_at: ~N[2099-07-01 11:00:00]
+        })
+
+      %{appt: appt}
+    end
+
+    test "the nutritionist is notified, and it is listed until acknowledged", ctx do
+      assert {:ok, _} = Professionals.cancel_appointment(ctx.appt)
+
+      assert [n] = Notifications.list(ctx.pro.id)
+      assert n.type == "appointment_cancelled"
+      assert n.actor_id == ctx.client.id
+      assert n.subject_type == "appointment" and n.subject_id == ctx.appt.id
+      assert n.data["scheduled_at"] == "2099-07-01T10:00:00Z"
+      assert types(ctx.client) == []
+
+      assert [%{notification_id: nid, appointment: %Appointment{id: id, status: "cancelled"}}] =
+               Professionals.list_unseen_client_cancellations(ctx.pro.id)
+
+      assert nid == n.id and id == ctx.appt.id
+
+      Notifications.mark_read(ctx.pro.id, n.id)
+      assert Professionals.list_unseen_client_cancellations(ctx.pro.id) == []
+    end
+
+    test "a nutritionist's own cancellation doesn't notify them", ctx do
+      assert {:ok, _} = Professionals.cancel_appointment_by_professional(ctx.appt)
+      assert types(ctx.pro) == []
+    end
+  end
 end

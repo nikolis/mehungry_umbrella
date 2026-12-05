@@ -32,7 +32,7 @@ Table `notifications` (migration `20261021090000_create_notifications.exs`):
 |---|---|---|
 | `recipient_id` | FK users (delete_all) | who sees it |
 | `actor_id` | FK users (nilify), null | who caused it (null = system/ai) |
-| `type` | string | `follow` \| `comment` \| `comment_answer` \| `ai_ready` \| `invitation` \| `content_removed` \| `basket_invitation` \| `basket_joined` \| `recipe_filter_failed` \| `message` \| `appointment_rescheduled` \| `appointment_reminder` \| `plan_published` \| `questionnaire_requested` \| `appointment_request_expired` |
+| `type` | string | `follow` \| `comment` \| `comment_answer` \| `ai_ready` \| `invitation` \| `content_removed` \| `basket_invitation` \| `basket_joined` \| `recipe_filter_failed` \| `message` \| `appointment_rescheduled` \| `appointment_reminder` \| `plan_published` \| `questionnaire_requested` \| `appointment_request_expired` \| `appointment_cancelled` |
 | `subject_type` / `subject_id` | string / bigint, null | deep-link target |
 | `data` | map (jsonb) | denormalized render bits (`recipe_title`, `preview`) |
 | `read_at` | utc, null | nil until inbox opened |
@@ -107,6 +107,15 @@ Trigger sites (context):
   `emit(client, "appointment_request_expired", actor_id: professional, subject:
   appointment/<id>, data: %{scheduled_at, professional_name})`, plus an `expired` email ("didn't
   answer in time", link to the public profile or the hub).
+- **Client cancelled** — `Professionals.cancel_appointment/1` (the client's cancel, web hub +
+  `POST /api/v1/appointments/:id/cancel`) → `emit(professional, "appointment_cancelled",
+  actor_id: client, subject: appointment/<id>, data: %{scheduled_at, role: "professional"})`,
+  alongside the existing `cancelled_by_client` email. A nutritionist's own cancellation
+  (`cancel_appointment_by_professional/1`) emits nothing to them. The web calendar
+  (`/nutritionist/appointments`) lists the unread ones in its "Needs you" rail
+  (`Professionals.list_unseen_client_cancellations/1`; "Got it" → `mark_read/2`) and, being
+  subscribed to the `user:<id>` topic, shows a new one live. Subscribing a LiveView to that
+  topic does not suppress push — presence is tracked only by the mobile `UserChannel`.
 
 See `docs/features/professionals/client_connection.md`.
 

@@ -29,6 +29,11 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
 
     clients = Professionals.list_clients(professional_id)
     pending = localize_appts(Professionals.list_pending_requests(professional_id), tz)
+
+    # Client cancellations arrive as notifications on the user's topic, so the
+    # calendar can show them the moment they happen.
+    if connected?(socket), do: MehungryWeb.Endpoint.subscribe("user:#{professional_id}")
+
     availabilities = Professionals.list_availabilities(professional_id)
     google_connected = Professionals.google_calendar_connected?(professional_id)
 
@@ -44,6 +49,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
       |> assign(:clients, clients)
       |> assign(:invited_ids, invited_ids(professional_id))
       |> assign(:pending_requests, pending)
+      |> assign(:cancellations, unseen_cancellations(professional_id, tz))
       |> assign(:availabilities, availabilities)
       |> assign(:google_connected, google_connected)
       |> assign(:professional_name, professional_name(profile, user))
@@ -435,6 +441,37 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
     end
   end
 
+  # "Got it" on a client cancellation in the "Needs you" rail.
+  @impl true
+  def handle_event("dismiss_cancellation", %{"id" => id}, socket) do
+    with {int, ""} <- Integer.parse(to_string(id)) do
+      Mehungry.Notifications.mark_read(socket.assigns.current_user.id, int)
+    end
+
+    professional_id = socket.assigns.current_user.id
+
+    {:noreply,
+     assign(socket, :cancellations, unseen_cancellations(professional_id, socket.assigns.tz))}
+  end
+
+  @impl true
+  def handle_info(
+        %Phoenix.Socket.Broadcast{
+          event: "notification",
+          payload: %{type: "appointment_cancelled"}
+        },
+        socket
+      ) do
+    {:noreply,
+     socket
+     |> refresh()
+     |> put_flash(:info, gettext("A client cancelled an appointment — see “Needs you”."))}
+  end
+
+  # Other notifications on the user's topic (messages, follows…) aren't for
+  # this page.
+  def handle_info(%Phoenix.Socket.Broadcast{}, socket), do: {:noreply, socket}
+
   @impl true
   def handle_event("prev_month", _params, socket) do
     new_month = first_of_prev_month(socket.assigns.current_month)
@@ -515,6 +552,13 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
       :pending_requests,
       localize_appts(Professionals.list_pending_requests(professional_id), socket.assigns.tz)
     )
+    |> assign(:cancellations, unseen_cancellations(professional_id, socket.assigns.tz))
+  end
+
+  defp unseen_cancellations(professional_id, tz) do
+    professional_id
+    |> Professionals.list_unseen_client_cancellations()
+    |> Enum.map(&%{&1 | appointment: localize_appt(&1.appointment, tz)})
   end
 
   # Fetch an appointment by a client-supplied id, scoped to the current
@@ -987,15 +1031,46 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
               {gettext("Needs you")}
               <span class={[
                 "min-w-5 h-5 px-1.5 inline-flex items-center justify-center rounded-full text-[10px] font-bold",
-                @pending_requests != [] && "bg-amber-500 text-ink",
-                @pending_requests == [] && "bg-ink-panel2 text-parchment-dim"
+                (@pending_requests != [] or @cancellations != []) && "bg-amber-500 text-ink",
+                (@pending_requests == [] and @cancellations == []) &&
+                  "bg-ink-panel2 text-parchment-dim"
               ]}>
-                {length(@pending_requests)}
+                {length(@pending_requests) + length(@cancellations)}
               </span>
             </h2>
 
+            <div :if={@cancellations != []} class="space-y-2 mb-3" id="client-cancellations">
+              <div
+                :for={c <- @cancellations}
+                id={"cancellation-#{c.notification_id}"}
+                class="bg-red-500/10 border border-red-500/30 rounded-lg p-3"
+              >
+                <p class="text-red-200 text-[11px] uppercase tracking-wide">
+                  {gettext("Cancelled by client")}
+                </p>
+                <p class="text-parchment text-sm font-medium truncate">
+                  {client_display(c.appointment.client)} · {c.appointment.title}
+                </p>
+                <div class="flex items-center gap-2">
+                  <p class="text-parchment-dim text-xs line-through flex-1">
+                    {Calendar.strftime(c.appointment.scheduled_at, "%a %b %-d, %H:%M")}
+                  </p>
+                  <button
+                    type="button"
+                    phx-click="dismiss_cancellation"
+                    phx-value-id={c.notification_id}
+                    class="text-parchment-dim hover:text-parchment text-xs underline"
+                  >
+                    {gettext("Got it")}
+                  </button>
+                </div>
+              </div>
+            </div>
+
             <%= if @pending_requests == [] do %>
-              <p class="text-parchment-dim text-xs">{gettext("You're all caught up.")}</p>
+              <p :if={@cancellations == []} class="text-parchment-dim text-xs">
+                {gettext("You're all caught up.")}
+              </p>
             <% else %>
               <div class="space-y-3">
                 <%= for req <- @pending_requests do %>

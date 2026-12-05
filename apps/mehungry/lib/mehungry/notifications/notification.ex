@@ -38,10 +38,13 @@ defmodule Mehungry.Notifications.Notification do
   # nutritionist asked the client to fill in their questionnaire (subject
   # `questionnaire`/<professional user id>). `appointment_request_expired` — the
   # client's booking request lapsed unanswered (subject `appointment`/<id>).
+  # `appointment_cancelled` — sent to the nutritionist when the client cancels
+  # (subject `appointment`/<id>, actor = the client).
   @types ~w(follow comment comment_answer ai_ready invitation content_removed
             basket_invitation basket_joined recipe_filter_failed message
             appointment_rescheduled appointment_reminder plan_published
-            questionnaire_requested appointment_request_expired)
+            questionnaire_requested appointment_request_expired
+            appointment_cancelled)
 
   schema "notifications" do
     field :type, :string

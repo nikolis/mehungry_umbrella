@@ -12584,3 +12584,18 @@ msgstr "Ο πελάτης δεν έχει ολοκληρώσει ακόμη τη
 #, elixir-autogen, elixir-format
 msgid "The client's payment could not be taken, so the appointment was not accepted. Please try again in a moment."
 msgstr "Δεν ήταν δυνατή η χρέωση της πληρωμής του πελάτη, οπότε το ραντεβού δεν έγινε αποδεκτό. Δοκιμάστε ξανά σε λίγο."
+
+#: lib/mehungry_web/live/nutritionist_live/appointment_calendar.ex
+#, elixir-autogen, elixir-format
+msgid "A client cancelled an appointment — see “Needs you”."
+msgstr "Ένας πελάτης ακύρωσε ένα ραντεβού — δείτε το «Σας περιμένουν»."
+
+#: lib/mehungry_web/live/nutritionist_live/appointment_calendar.ex
+#, elixir-autogen, elixir-format
+msgid "Cancelled by client"
+msgstr "Ακυρώθηκε από τον πελάτη"
+
+#: lib/mehungry_web/live/nutritionist_live/appointment_calendar.ex
+#, elixir-autogen, elixir-format
+msgid "Got it"
+msgstr "Εντάξει"

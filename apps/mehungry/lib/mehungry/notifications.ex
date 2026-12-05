@@ -121,6 +121,15 @@ defmodule Mehungry.Notifications do
     :ok
   end
 
+  @doc "A recipient's unread notifications of one `type`, newest first."
+  def list_unread(recipient_id, type) do
+    Notification
+    |> where([n], n.recipient_id == ^recipient_id and n.type == ^type and is_nil(n.read_at))
+    |> order_by([n], desc: n.inserted_at, desc: n.id)
+    |> preload(:actor)
+    |> Repo.all()
+  end
+
   @doc "Mark all of a recipient's unread notifications read. Returns `:ok`."
   def mark_all_read(recipient_id) do
     now = DateTime.utc_now() |> DateTime.truncate(:second)

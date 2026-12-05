@@ -138,6 +138,14 @@ defmodule Mehungry.ObanWorkers.PushNotificationWorker do
            "#{actor} δεν απάντησε εγκαίρως στο αίτημα ραντεβού σας — επιλέξτε άλλη ώρα"
          )}
 
+      "appointment_cancelled" ->
+        {tr(locale, "Appointment cancelled", "Το ραντεβού ακυρώθηκε"),
+         tr(
+           locale,
+           "#{actor} cancelled an appointment with you",
+           "#{actor} ακύρωσε το ραντεβού μαζί σας"
+         )}
+
       "appointment_reminder" ->
         {tr(locale, "Upcoming appointment", "Επερχόμενο ραντεβού"), reminder_body(data, locale)}
 

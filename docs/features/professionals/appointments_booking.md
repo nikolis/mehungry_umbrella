@@ -100,6 +100,9 @@ client-file **Progress trend** chart and the client's own **My progress** profil
      `MyNutritionistLive.Index` — see below), in its secondary appointments section —
      `cancel_appointment/1` applies the **tiered** refund (≥24h → 100%, 4–24h → 50%, <4h → 0%);
      the confirm dialog previews the amount via `client_cancellation_refund_cents/1`.
+     The nutritionist is told: an email, an `appointment_cancelled` notification (app inbox +
+     phone push), and a **"Cancelled by client"** card in the calendar's "Needs you" rail —
+     shown live if the calendar is open — that stays until they click **"Got it"**.
    - **Nutritionist** cancels an **accepted** appointment from the calendar edit modal
      ("Cancel & refund") — `cancel_appointment_by_professional/1` **always fully refunds** the
      client (an uncaptured hold is released; a captured payment is fully reversed), since the
