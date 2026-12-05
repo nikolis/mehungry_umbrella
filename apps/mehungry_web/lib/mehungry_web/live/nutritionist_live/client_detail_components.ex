@@ -163,7 +163,10 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
     >
       <div class="min-w-0">
         <p class="text-[11px] uppercase tracking-wide font-semibold text-paprika-soft inline-flex items-center gap-1.5">
-          <.icon name="hero-clock" class="w-3.5 h-3.5" /> {session_when(@next_session.scheduled_at, @tz)}
+          <.icon name="hero-clock" class="w-3.5 h-3.5" /> {session_when(
+            @next_session.scheduled_at,
+            @tz
+          )}
         </p>
         <p class="text-parchment font-medium truncate">
           {@next_session.title}
@@ -1320,6 +1323,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
 
   attr(:visit_form, :any, required: true)
   attr(:appointments, :list, default: [])
+
   attr(:draft_key, :string,
     default: nil,
     doc: "MehungryWeb.DraftKeeper key; nil = no draft keeping"
@@ -1860,13 +1864,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
             {gettext("Upcoming")}
           </h3>
           <div class="space-y-3">
-            <.appointment_line
-              :for={appt <- @upcoming}
-              appt={appt}
-              tz={@tz}
-              noted?={false}
-              with_time?={true}
-            />
+            <.appointment_line :for={appt <- @upcoming} appt={appt} tz={@tz} noted?={false} />
           </div>
         </div>
         <div :if={@past != []}>
@@ -1879,7 +1877,6 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
               appt={appt}
               tz={@tz}
               noted?={MapSet.member?(@noted_appointment_ids, appt.id)}
-              with_time?={false}
             />
           </div>
         </div>
@@ -1891,7 +1888,6 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
   attr(:appt, :any, required: true)
   attr(:tz, :string, default: nil)
   attr(:noted?, :boolean, default: false)
-  attr(:with_time?, :boolean, default: false)
 
   defp appointment_line(assigns) do
     ~H"""
@@ -1899,11 +1895,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
       <div class="flex items-start justify-between">
         <p class="text-parchment text-sm font-medium">{@appt.title}</p>
         <span class="text-parchment-dim text-xs shrink-0 ml-2 tabular-nums">
-          {MehungryWeb.LocalTime.strftime(
-            @appt.scheduled_at,
-            @tz,
-            if(@with_time?, do: "%b %d, %Y · %H:%M", else: "%b %d, %Y")
-          )}
+          {MehungryWeb.LocalTime.strftime(@appt.scheduled_at, @tz, "%b %d, %Y · %H:%M")}
         </span>
       </div>
       <p :if={@appt.notes} class="text-parchment-dim text-xs mt-1">{@appt.notes}</p>

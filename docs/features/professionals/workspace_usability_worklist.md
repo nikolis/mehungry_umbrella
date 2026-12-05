@@ -59,7 +59,7 @@ In the agreed order. These are correctness, trust and workflow fixes, not looks.
 - [x] "Set your timezone" dashboard setup step; new profiles fall back to `Europe/Athens` for Greek when the browser's zone can't be read.
 - [ ] Follow-up: existing prod profiles with `timezone IS NULL` still read their availability as UTC. Find them and have those nutritionists set it.
 
-### P1-02 · The client summary tells the truth — S · ✅ `307fafcb7`
+### P1-02 · The client summary tells the truth — S · ✅ `494271b76`
 - [x] BMI, BMR and TDEE come from the **latest measurement**, not the intake: one core rule, `Professionals.get_current_intake/1` / `Anthropometrics.current/3`.
 - [x] *(widened while fixing)* The AI planner's calorie band and calorie target (`ClientMealContext`) use the same current figures, so the Energy card and a draft's calorie range can't disagree.
 - [x] Visits dated after today (in the nutritionist's timezone) are never the "Last visit", don't feed the cards, and stay out of the progress trend. `ConsultationNote` rejects a `visit_date` more than a day past today's UTC date; the visit form's date picker stops at today.
@@ -68,7 +68,7 @@ In the agreed order. These are correctness, trust and workflow fixes, not looks.
 - [x] The Overview's appointment list is split into **Upcoming** (soonest first, with times) and **Past**.
 - **Done when:** the weight, BMI and trend cards agree, and logging a measurement from tomorrow's appointment changes neither "Last visit" nor "Next steps". Guarded by `anthropometrics_test.exs` (`current/3`), `consultation_note_test.exs`, and the P1-02 tests in `client_detail_test.exs` and `appointment_calendar_test.exs`.
 
-### P1-03 · Connection-lost indicator — S
+### P1-03 · Connection-lost indicator — S · ✅ `8fc55b49d`
 - [x] A connection-lost bar in the nutritionist layout ("Connection lost — reconnecting. Keep this page open; anything you were typing is kept."). It is shown only after a live connection drops, never on first load, and is translated.
 - [x] Unsaved text survives a reconnect. `phx-auto-recover` alone couldn't do it: the remount closes the modal or edit mode, so LiveView's form recovery has no form to restore into. The visit form, the intake form and the appointment measurement form now keep a draft in the tab's `sessionStorage` (`Hooks.DraftKeeper` + `MehungryWeb.DraftKeeper`). It is restored, with a notice, when the form opens again, and cleared on a successful save. Pattern: `docs/reference_architecture/form_draft_keeper.md`.
 - **Checked in a browser** (DevTools offline): the bar shows while offline and hides on reconnect, and the note typed before the drop comes back. Server half guarded by `connection_lost_test.exs`.
@@ -79,11 +79,12 @@ In the agreed order. These are correctness, trust and workflow fixes, not looks.
 - [ ] Never show the placeholder `managed-…@clients.m3hungry.invalid` email; drop the "m3hungry client" pill (`client_record.ex:95-99`, `professionals.ex:2356`).
 - [ ] Show the weight and the visit number on every visit; notes as compact rows.
 
-### P1-05 · An accepted booking becomes a client — M
-- [ ] On a request, offer **"Accept + invite as client"**: one click; the client confirms on their hub (`appointment_calendar.ex:274`).
-- [ ] Create the `ProfessionalClient` file when the invitation is accepted, so the questionnaire can be reached (`client_onboarding_live.ex:19-24`).
-- [ ] **Send the questionnaire automatically** when the booking is accepted. Show a "Fill in ‹name›'s questionnaire" card on `/my-nutritionist` until it is answered. Add a "Send questionnaire" action on the client file.
-- [ ] Hide "Log measurement" and "View client" until the client assignment exists. Stop `ensure_client_record/2` from creating files that can't be opened (`appointment_calendar.ex:160-166`, `dashboard.ex:226-230`).
+### P1-05 · An accepted booking becomes a client — M · ◐ partly shipped (v165)
+- [x] A non-client booker's appointment offers **"Invite as client"** (`80dc47b1c`). Still open: offering it **in one click with Accept** on the request itself.
+- [x] The questionnaire opens before a client file exists (`Professionals.questionnaire_access/2`), and `/my-nutritionist` shows a questionnaire card (`b1c286505`).
+- [ ] **Send the questionnaire automatically** when the booking is accepted, and add a "Send questionnaire" action on the client file.
+- [x] "Log measurement" is hidden (and refused) for a non-client booker (`80dc47b1c`).
+- [ ] The dashboard's "View client" link still shows for any appointment with a `client_id`, so a non-client booker → "Client not found" (`dashboard.ex`, the `appt.client_id` check).
 - [ ] Hide clinician-only questions (Observations, Reason justification, Expectations assessment) from the client form; make "Age" a number field.
 - [ ] Redirect the legacy `/notifications/invitations` page ("Tutor Invitations", `user_invitations.ex`) to `/my-nutritionist`.
 
@@ -129,8 +130,9 @@ In the agreed order. These are correctness, trust and workflow fixes, not looks.
 - [ ] Move the verified / contradicted / unverified counts out of the lead position.
 - [ ] Mine and verify coverage for type 2 diabetes, PCOS and IBS on prod.
 
-### P1-11 · Notify the client — M
-- [ ] Emit through `Notifications.emit/3` (in-app, push and inbox): `plan_published` (on draft approval), `nutritionist_message`, `questionnaire_requested`, `appointment_reminder` (24h before). Invitations already emit (`professionals.ex:304-314`).
+### P1-11 · Notify the client — M · ◐ partly shipped (v165)
+- [x] Invitation, message and moved-appointment notifications plus emails (`300c14833`); 24h `appointment_reminder` to both sides, sent once (`0275e6f78`).
+- [ ] Still to emit: `plan_published` (on draft approval) and `questionnaire_requested`.
 - [ ] Booking requests auto-expire after **48h**, and the client is notified.
 - [ ] Daily email digest to the nutritionist of unread client messages.
 - [ ] Warn the nutritionist when messaging a client who has no login.

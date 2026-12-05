@@ -273,6 +273,16 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendarTest do
         client_id: booker.id
       })
 
+      # Measurements are offered once the meeting's day has come, so this one
+      # took place already.
+      appt =
+        Repo.update!(
+          Ecto.Changeset.change(appt,
+            scheduled_at: ~N[2026-02-01 10:00:00],
+            ends_at: ~N[2026-02-01 11:00:00]
+          )
+        )
+
       {:ok, view, _html} = live(conn, "/nutritionist/appointments")
       html = render_click(view, "edit_appointment", %{"id" => to_string(appt.id)})
 
