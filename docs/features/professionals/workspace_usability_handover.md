@@ -72,10 +72,9 @@ Done items keep their open sub-points ticked `[ ]` in the worklist; the importan
   `questionnaire_requested`, `appointment_request_expired`); until then it ignores them.
 - **Next up:** Phase 1 is done except P1-10 (research shows results, not methods — mostly the
   external biomed-fact-miner's prompt; needs prod) and the open sub-points above. Then Phase 2
-  (`workspace_usability_worklist.md`). P2-01 (Greek dates/numbers), P2-02 (navigation), P2-03
-  (client roster table) and P2-04 (past clients) are done on branch `nutritionist-p2-01` (not yet
-  merged or deployed; **P2-04 adds migration `20261205150000`**, additive columns); next is
-  P2-05 (one Plan panel).
+  (`workspace_usability_worklist.md`). P2-01 to P2-04 are deployed (v171) and P2-05 (one Plan panel + clinical rules for AI
+  drafts, migration `20261206090000`) is deployed as v172 (2026-12-05). Next is P2-06
+  (conditions and measurements). The catalogue limits phase drafts — see P2-05 in the worklist.
 
 ## Things built that later work should reuse
 
