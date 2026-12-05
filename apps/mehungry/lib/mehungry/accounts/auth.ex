@@ -104,10 +104,22 @@ defmodule Mehungry.Accounts.Auth do
     end
   end
 
+  @placeholder_domain "@clients.m3hungry.invalid"
+
   defp placeholder_email do
     random = :crypto.strong_rand_bytes(16) |> Base.url_encode64(padding: false)
-    "managed-#{random}@clients.m3hungry.invalid"
+    "managed-#{random}#{@placeholder_domain}"
   end
+
+  @doc """
+  Whether `email` is the internal stand-in given to a login-less managed
+  account. It must never be shown to anyone (on screen, in a printout, in an
+  email): it isn't the person's address.
+  """
+  def placeholder_email?(email) when is_binary(email),
+    do: String.ends_with?(email, @placeholder_domain)
+
+  def placeholder_email?(_), do: false
 
   @doc """
   Returns whether `user` is a managed account that has not yet been claimed

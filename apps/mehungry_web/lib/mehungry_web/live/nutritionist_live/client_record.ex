@@ -3,6 +3,12 @@ defmodule MehungryWeb.NutritionistLive.ClientRecord do
   Shows a single `ProfessionalClient` record: the latest intake assessment
   (typed anthropometrics + free-text questionnaire + 24h recall) and the
   chronological consultation-note timeline.
+
+  It is also the **printable clinical record** ("Print / Save as PDF"): a
+  letterhead with the practitioner's name and registration, the client's name
+  and date of birth, each visit's measurements, and page numbers. Print styles
+  live in `assets/css/app.css` (`#printable`): black on white whatever the
+  screen theme, only the record printed.
   """
   use MehungryWeb, :live_view
 
@@ -32,6 +38,8 @@ defmodule MehungryWeb.NutritionistLive.ClientRecord do
          |> assign(:conditions, Professionals.list_client_conditions(client_id))
          |> assign(:intake, Professionals.get_latest_intake(client_id))
          |> assign(:notes, Professionals.list_consultation_notes(client_id))
+         |> assign(:profile, Professionals.get_professional_profile(professional_id))
+         |> assign(:today, MehungryWeb.LocalTime.today(socket.assigns[:tz]))
          |> assign(:page_title, gettext("Record: %{name}", name: record.full_name))}
     end
   end
@@ -52,23 +60,8 @@ defmodule MehungryWeb.NutritionistLive.ClientRecord do
       |> assign(:recall_labels, Fields.recall_labels())
 
     ~H"""
-    <%!-- Print only the record itself, regardless of the surrounding app chrome.
-          The chrome is collapsed with display:none (so it reserves no space) and
-          the record subtree is kept in NORMAL FLOW — no position:absolute, which
-          clips long multi-page records in some print engines. `break-inside` keeps
-          each section/visit from splitting across a page. --%>
-    <style>
-      @media print {
-        @page { margin: 1.5cm; }
-        .mobile_header, nav, [role="alert"], #printable .no-print { display: none !important; }
-        body * { visibility: hidden; }
-        #printable, #printable * { visibility: visible; }
-        #printable { color: #000; }
-        #printable section, #printable li { break-inside: avoid; }
-      }
-    </style>
     <div id="printable" class="max-w-4xl mx-auto">
-      <div class="flex items-center justify-between no-print">
+      <div class="flex items-center justify-between no-print mb-4">
         <.link
           navigate={~p"/nutritionist/clients"}
           class="text-parchment-dim hover:text-parchment text-sm"
@@ -89,32 +82,49 @@ defmodule MehungryWeb.NutritionistLive.ClientRecord do
         </div>
       </div>
 
-      <div class="flex items-center gap-2 mt-2 mb-1">
-        <h1 class="text-2xl font-display font-bold text-parchment">{@record.full_name}</h1>
-        <span class="px-2 py-0.5 rounded-full bg-basil/20 text-basil text-xs">{gettext(
-          "m3hungry client"
-        )}</span>
-      </div>
-      <p class="text-parchment-dim text-sm mb-6">
-        {[@record.email, @record.phone, @record.address]
-        |> Enum.reject(&(&1 in [nil, ""]))
-        |> Enum.join(" · ")}
-      </p>
+      <%!-- Letterhead: who keeps this record, for whom, and when it was printed. --%>
+      <header class="record-letterhead flex flex-wrap items-start justify-between gap-4 pb-4 mb-6 border-b border-ink-panel2">
+        <div :if={@profile} class="text-sm">
+          <p class="text-parchment font-semibold">
+            {@profile.display_name || @current_user.name}
+          </p>
+          <p :if={present?(@profile.specialization)} class="text-parchment-dim">
+            {@profile.specialization}
+          </p>
+          <p :if={present?(@profile.registration_number)} class="text-parchment-dim">
+            {registration_line(@profile)}
+          </p>
+          <p
+            :for={line <- practice_contact(@profile)}
+            class="text-parchment-dim"
+          >
+            {line}
+          </p>
+        </div>
+        <div class="text-sm sm:text-right">
+          <p class="text-parchment-dim text-xs uppercase tracking-wide">
+            {gettext("Client record")}
+          </p>
+          <h1 class="text-2xl font-display font-bold text-parchment">{@record.full_name}</h1>
+          <p :if={@record.date_of_birth} class="text-parchment-dim">
+            {gettext("Born %{date} (age %{age})",
+              date: Calendar.strftime(@record.date_of_birth, "%d/%m/%Y"),
+              age: age_on(@record.date_of_birth, @today)
+            )}
+          </p>
+          <p :if={client_contact(@record) != ""} class="text-parchment-dim">
+            {client_contact(@record)}
+          </p>
+          <p class="text-parchment-dim text-xs mt-1">
+            {gettext("Printed on %{date}", date: Calendar.strftime(@today, "%d/%m/%Y"))}
+          </p>
+        </div>
+      </header>
 
-      <%= unless Enum.empty?(@conditions) do %>
-        <section class="bg-ink-panel border border-ink-panel2 rounded-xl p-5 mb-6">
-          <h2 class="text-lg font-display font-bold text-parchment mb-3">
-            {gettext("Health conditions")}
-          </h2>
-          <div class="flex flex-wrap gap-2">
-            <%= for condition <- @conditions do %>
-              <span class="px-3 py-1 rounded-full bg-paprika/20 text-paprika text-sm">
-                {condition.name}
-              </span>
-            <% end %>
-          </div>
-        </section>
-      <% end %>
+      <p :if={@conditions != []} class="text-sm text-parchment mb-6">
+        <span class="text-parchment-dim">{gettext("Health conditions")}:</span>
+        {Enum.map_join(@conditions, ", ", & &1.name)}
+      </p>
 
       <%= if @intake do %>
         <section class="bg-ink-panel border border-ink-panel2 rounded-xl p-5 mb-6">
@@ -199,33 +209,31 @@ defmodule MehungryWeb.NutritionistLive.ClientRecord do
         <%= if Enum.empty?(@notes) do %>
           <p class="text-parchment-dim text-sm">{gettext("No consultation notes.")}</p>
         <% else %>
-          <ol class="space-y-4">
+          <ol class="divide-y divide-ink-panel2 border-y border-ink-panel2">
             <%= for note <- @notes do %>
-              <li class="bg-ink-panel border border-ink-panel2 rounded-xl p-4">
-                <div class="flex items-center gap-2 mb-2 text-sm">
-                  <%= if note.visit_number do %>
-                    <span class="px-2 py-0.5 rounded-full bg-paprika/20 text-paprika text-xs">
-                      {gettext("Visit %{number}", number: note.visit_number)}
-                    </span>
-                  <% end %>
-                  <span class="text-parchment-dim">
+              <li class="py-3 text-sm">
+                <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                  <span class="text-parchment font-semibold">
+                    {if note.visit_number,
+                      do: gettext("Visit %{number}", number: note.visit_number),
+                      else: gettext("Visit")}
+                  </span>
+                  <span class="text-parchment-dim tabular-nums">
                     {if note.visit_date,
-                      do: Calendar.strftime(note.visit_date, "%b %d, %Y"),
+                      do: Calendar.strftime(note.visit_date, "%d/%m/%Y"),
                       else: "—"}
                   </span>
-                  <span class="px-2 py-0.5 rounded-full bg-ink-panel2 text-parchment-dim text-xs">
-                    {modality_label(note.modality)}
-                  </span>
+                  <span class="text-parchment-dim">· {modality_label(note.modality)}</span>
                 </div>
-                <%= if note.body do %>
-                  <p class="text-parchment text-sm whitespace-pre-line">{note.body}</p>
-                <% end %>
-                <%= if note.todo do %>
-                  <div class="mt-3 pt-3 border-t border-ink-panel2">
-                    <p class="text-xs text-parchment-dim mb-1">{gettext("To do")}</p>
-                    <p class="text-parchment text-sm whitespace-pre-line">{note.todo}</p>
-                  </div>
-                <% end %>
+                <p :if={measurements(note) != []} class="text-parchment tabular-nums mt-1">
+                  {Enum.join(measurements(note), " · ")}
+                </p>
+                <p :if={present?(note.body)} class="text-parchment whitespace-pre-line mt-1">
+                  {note.body}
+                </p>
+                <p :if={present?(note.todo)} class="text-parchment whitespace-pre-line mt-1">
+                  <span class="text-parchment-dim">{gettext("To do")}:</span> {note.todo}
+                </p>
               </li>
             <% end %>
           </ol>
@@ -251,6 +259,54 @@ defmodule MehungryWeb.NutritionistLive.ClientRecord do
   end
 
   defp present?(val), do: is_binary(val) and String.trim(val) != ""
+
+  # "Registered with ΠΣΔΔ · 1234" — as the practitioner entered it.
+  defp registration_line(profile) do
+    case profile.registration_body do
+      body when is_binary(body) and body != "" ->
+        gettext("Registered with %{body} · %{number}",
+          body: body,
+          number: profile.registration_number
+        )
+
+      _ ->
+        gettext("Registration no. %{number}", number: profile.registration_number)
+    end
+  end
+
+  defp practice_contact(profile) do
+    [profile.office_address, profile.phone, profile.contact_email]
+    |> Enum.filter(&present?/1)
+  end
+
+  # The client's own contact details — never the internal stand-in address a
+  # login-less managed account carries.
+  defp client_contact(record) do
+    email = if Mehungry.Accounts.placeholder_email?(record.email), do: nil, else: record.email
+
+    [email, record.phone, record.address]
+    |> Enum.filter(&present?/1)
+    |> Enum.join(" · ")
+  end
+
+  defp age_on(dob, today) do
+    years = today.year - dob.year
+    if {today.month, today.day} < {dob.month, dob.day}, do: years - 1, else: years
+  end
+
+  # One line of what was measured at a visit: "Weight 80 kg · BMI 27.7 · …".
+  defp measurements(note) do
+    [
+      {gettext("Weight"), note.weight_kg, "kg"},
+      {gettext("BMI"), note.bmi, ""},
+      {gettext("Body fat"), note.body_fat_percentage, "%"},
+      {gettext("Waist"), note.waist_cm, "cm"},
+      {gettext("Muscle mass"), note.muscle_mass_kg, "kg"},
+      {gettext("BMR"), note.bmr_kcal, "kcal"}
+    ]
+    |> Enum.reject(fn {_label, value, _unit} -> is_nil(value) end)
+    |> Enum.map(fn {label, value, unit} -> String.trim("#{label} #{value} #{unit}") end)
+  end
 
   defp filled_items(fields, details) when is_map(details) do
     for {key, label} <- fields, val = details[key], present?(val), do: {label, val}

@@ -1452,7 +1452,56 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailTest do
 
     assert html =~ "Print / Save as PDF"
     assert html =~ "window.print()"
-    assert html =~ "@media print"
+    # The print styles (assets/css/app.css) key off this id.
+    assert html =~ ~s(id="printable")
+  end
+
+  test "the printed record has a letterhead, visit measurements and no internal address", %{
+    conn: conn,
+    nutritionist: nutritionist,
+    client_user: client_user
+  } do
+    {:ok, _profile} =
+      Professionals.create_professional_profile(%{
+        user_id: nutritionist.id,
+        specialization: "Clinical Dietitian",
+        display_name: "Maria Papadaki",
+        registration_body: "ΠΣΔΔ",
+        registration_number: "1234"
+      })
+
+    {:ok, record} =
+      Professionals.create_client_record(%{
+        professional_id: nutritionist.id,
+        user_id: client_user.id,
+        full_name: "Platform Client",
+        date_of_birth: ~D[1990-05-20],
+        email: "managed-abc@clients.m3hungry.invalid",
+        phone: "6900000000"
+      })
+
+    {:ok, _} =
+      Professionals.create_consultation_note(%{
+        professional_client_id: record.id,
+        visit_number: 2,
+        visit_date: ~D[2026-03-01],
+        weight_kg: 80.0,
+        waist_cm: 92.0,
+        body: "Fewer sugary drinks"
+      })
+
+    {:ok, _view, html} = live(conn, "/nutritionist/records/#{record.id}")
+
+    assert html =~ "Maria Papadaki"
+    assert html =~ "Registered with ΠΣΔΔ · 1234"
+    assert html =~ "Born 20/05/1990"
+    assert html =~ "Printed on"
+    assert html =~ "Visit 2"
+    assert html =~ "Weight 80.0 kg"
+    assert html =~ "Waist 92.0 cm"
+    assert html =~ "6900000000"
+    refute html =~ "m3hungry.invalid"
+    refute html =~ "m3hungry client"
   end
 
   # ── Summary strip agrees with the trend (worklist P1-02) ──────────────────────

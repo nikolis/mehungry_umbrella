@@ -12285,3 +12285,28 @@ msgstr "Η σύνδεση χάθηκε — γίνεται επανασύνδεσ
 #, elixir-autogen, elixir-format
 msgid "We restored what you typed before. Check it and save."
 msgstr "Επαναφέραμε ό,τι είχατε πληκτρολογήσει. Ελέγξτε το και αποθηκεύστε."
+
+#: lib/mehungry_web/live/nutritionist_live/client_record.ex
+#, elixir-autogen, elixir-format
+msgid "Client record"
+msgstr "Φάκελος πελάτη"
+
+#: lib/mehungry_web/live/nutritionist_live/client_record.ex
+#, elixir-autogen, elixir-format
+msgid "Born %{date} (age %{age})"
+msgstr "Γέννηση %{date} (ηλικία %{age})"
+
+#: lib/mehungry_web/live/nutritionist_live/client_record.ex
+#, elixir-autogen, elixir-format
+msgid "Printed on %{date}"
+msgstr "Εκτυπώθηκε στις %{date}"
+
+#: lib/mehungry_web/live/nutritionist_live/client_record.ex
+#, elixir-autogen, elixir-format
+msgid "Registration no. %{number}"
+msgstr "Αρ. μητρώου %{number}"
+
+#: lib/mehungry_web/live/nutritionist_live/client_record.ex
+#, elixir-autogen, elixir-format
+msgid "Visit"
+msgstr "Επίσκεψη"

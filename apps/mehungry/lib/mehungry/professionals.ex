@@ -2473,11 +2473,15 @@ defmodule Mehungry.Professionals do
   def ensure_client_record(professional_id, %Mehungry.Accounts.User{} = user) do
     case get_client_record_by_user(professional_id, user.id) do
       nil ->
+        # A login-less managed account carries an internal stand-in address;
+        # it is not the client's, so it never goes into their file.
+        email = if Mehungry.Accounts.placeholder_email?(user.email), do: nil, else: user.email
+
         create_client_record(%{
           professional_id: professional_id,
           user_id: user.id,
-          full_name: user.name || user.email,
-          email: user.email
+          full_name: user.name || email || "Client",
+          email: email
         })
 
       record ->

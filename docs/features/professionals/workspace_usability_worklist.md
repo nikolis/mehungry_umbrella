@@ -73,11 +73,12 @@ In the agreed order. These are correctness, trust and workflow fixes, not looks.
 - [x] Unsaved text survives a reconnect. `phx-auto-recover` alone couldn't do it: the remount closes the modal or edit mode, so LiveView's form recovery has no form to restore into. The visit form, the intake form and the appointment measurement form now keep a draft in the tab's `sessionStorage` (`Hooks.DraftKeeper` + `MehungryWeb.DraftKeeper`). It is restored, with a notice, when the form opens again, and cleared on a successful save. Pattern: `docs/reference_architecture/form_draft_keeper.md`.
 - **Checked in a browser** (DevTools offline): the bar shows while offline and hides on reconnect, and the note typed before the drop comes back. Server half guarded by `connection_lost_test.exs`.
 
-### P1-04 · Clinical printout — S–M
-- [ ] Print CSS: `#printable *` black on white, transparent backgrounds, light borders (`client_record.ex:61-68`). Move the inline `<style>` into `app.css`.
-- [ ] Letterhead: practitioner name, ΠΣΔΔ / licence number, client date of birth, "printed on" date, page numbers (`@page`).
-- [ ] Never show the placeholder `managed-…@clients.m3hungry.invalid` email; drop the "m3hungry client" pill (`client_record.ex:95-99`, `professionals.ex:2356`).
-- [ ] Show the weight and the visit number on every visit; notes as compact rows.
+### P1-04 · Clinical printout — S–M · ✅
+- [x] Print CSS moved to `app.css`, scoped with `:has(#printable)`: black on white whatever the theme, only the record printed, the sidebar offset removed, no blank first page.
+- [x] Letterhead: practitioner name, specialization, registration line, practice contact; client name, date of birth with age, "Printed on"; "page / pages" numbers from a named `@page record`.
+- [x] The placeholder `managed-…@clients.m3hungry.invalid` address is never shown (`Accounts.placeholder_email?/1`), and `ensure_client_record/2` no longer copies it into new files. The "m3hungry client" pill is gone.
+- [x] Every visit is a compact row: number, date, modality, a measurement line (weight, BMI, body fat, waist, muscle mass, BMR), notes, to-do. Conditions are a plain line, not paprika pills.
+- **Checked** by printing the demo client's record to PDF with headless Chrome (3 pages, all text on white). Still open: existing rows already holding the placeholder email in `professional_clients.email` are hidden, not cleaned; a one-off `UPDATE … SET email = NULL WHERE email LIKE '%@clients.m3hungry.invalid'` would tidy them.
 
 ### P1-05 · An accepted booking becomes a client — M · ◐ partly shipped (v165)
 - [x] A non-client booker's appointment offers **"Invite as client"** (`80dc47b1c`). Still open: offering it **in one click with Accept** on the request itself.

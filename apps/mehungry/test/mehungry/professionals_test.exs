@@ -1522,4 +1522,33 @@ defmodule Mehungry.ProfessionalsTest do
       assert {:error, :not_found} = Professionals.unassign_nutritionist(client.id)
     end
   end
+
+  describe "ensure_client_record/2 for a login-less managed client" do
+    test "never copies the internal placeholder address into the client file" do
+      pro = user_fixture()
+
+      {:ok, managed} =
+        Mehungry.Accounts.create_managed_client(%{
+          name: "Eleni",
+          managed_by_professional_id: pro.id
+        })
+
+      assert Mehungry.Accounts.placeholder_email?(managed.email)
+
+      {:ok, record} = Professionals.ensure_client_record(pro.id, managed)
+
+      assert record.full_name == "Eleni"
+      assert record.email == nil
+    end
+
+    test "a real address is kept" do
+      pro = user_fixture()
+      client = user_fixture()
+
+      {:ok, record} = Professionals.ensure_client_record(pro.id, client)
+
+      assert record.email == client.email
+      refute Mehungry.Accounts.placeholder_email?(client.email)
+    end
+  end
 end

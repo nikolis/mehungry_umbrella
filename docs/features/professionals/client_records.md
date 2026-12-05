@@ -183,10 +183,17 @@ the first write (intake, visit, condition, or PII edit). The three editable piec
   link) and a confirm-gated **Delete**.
 
 The record page (`NutritionistLive.ClientRecord`, `/nutritionist/records/:id`) is the **printable
-clinical document** — the chronological timeline with an `m3hungry client` badge, a **Print / Save
-as PDF** action (`window.print()`) and a **Edit on client overview** button. A `@media print`
-rule hides the surrounding app chrome and prints only the `#printable` subtree, so it hands cleanly
-to a client or a file. Client-file links to it are labelled **"Printable record →"**. Ownership is
+clinical document**, with a **Print / Save as PDF** action (`window.print()`) and an **Edit on
+client overview** button. It opens with a **letterhead**: the practitioner (name, specialization,
+"Registered with ΠΣΔΔ · 1234" from the profile's registration fields, practice address / phone /
+email) and the client (name, date of birth with age, their own contact details, "Printed on"
+date). Conditions follow as one plain line, then the intake, then every visit as a compact row:
+"Visit N · date · modality", a measurement line (weight, BMI, body fat, waist, muscle mass, BMR),
+notes and to-do. **The internal placeholder address of a login-less managed account is never
+shown** (`Accounts.placeholder_email?/1`), and `ensure_client_record/2` no longer copies it into
+a new file. The print styles live in `assets/css/app.css` (`#printable`, all scoped with
+`:has(#printable)` so no other page's printing changes): only the record prints, black on white
+whatever the screen theme, margins and "page / pages" numbers from the named `@page record`. Client-file links to it are labelled **"Printable record →"**. Ownership is
 enforced on its mount via `get_client_record!(current_user.id, id)` in a rescue (redirect to
 `/nutritionist/clients` on miss); the Overview enforces it via the assignment check.
 

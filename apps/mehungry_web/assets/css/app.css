@@ -277,3 +277,57 @@ input:-webkit-autofill:focus,
 input:-webkit-autofill:active{
     -webkit-box-shadow: 0 0 0 30px white inset !important;
 }
+
+/* ── Printable clinical record (/nutritionist/records/:id, NutritionistLive.ClientRecord) ──
+   Scoped with :has(#printable) so no other page's printing changes. Only the
+   record prints, in normal flow (absolute positioning clips multi-page records
+   in some engines), black on white whatever the screen theme: the screen
+   tokens (text-parchment etc.) are light-on-dark and would print cream on
+   paper. Margins and page numbers come from the named page `record`, which
+   only this page uses. */
+@media print {
+  body:has(#printable) .mobile_header,
+  body:has(#printable) nav,
+  body:has(#printable) [role="alert"],
+  body:has(#printable) #connection-lost,
+  #printable .no-print {
+    display: none !important;
+  }
+  /* The page canvas takes the body's (dark theme) background even when the
+     chrome is hidden, so paper stays white explicitly. */
+  html:has(#printable),
+  body:has(#printable),
+  body:has(#printable) * {
+    background: #fff !important;
+  }
+  /* A dark color-scheme also paints the page margins dark. */
+  html:has(#printable) { color-scheme: light !important; }
+  body:has(#printable) * { visibility: hidden; }
+  /* The layout's containers keep their sidebar offset and padding in print,
+     which pushes the record off the right edge of the paper. */
+  body:has(#printable) :has(#printable) {
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  /* Repeats body:has(#printable) so these outrank the rules above (the id
+     inside :has() counts towards their specificity). */
+  body:has(#printable) #printable,
+  body:has(#printable) #printable * { visibility: visible; }
+  body:has(#printable) #printable,
+  body:has(#printable) #printable * {
+    color: #000 !important;
+    background: transparent !important;
+    border-color: #bbb !important;
+    box-shadow: none !important;
+  }
+  /* Named on the root, not on #printable: a named page on an inner box forces
+     a page break before it (a blank first page). */
+  html:has(#printable),
+  body:has(#printable) { page: record; }
+  #printable { max-width: none; font-size: 10.5pt; }
+  #printable section, #printable li, #printable .record-letterhead { break-inside: avoid; }
+}
+@page record {
+  margin: 1.5cm 1.5cm 2cm;
+  @bottom-right { content: counter(page) " / " counter(pages); font-size: 9pt; color: #555; }
+}
