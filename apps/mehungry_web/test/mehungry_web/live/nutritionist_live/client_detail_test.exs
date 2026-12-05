@@ -1636,4 +1636,9 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailTest do
                }
              )
   end
+
+  test "a malformed client id is 'not found', not a crash", %{conn: conn} do
+    assert {:error, {:redirect, %{to: "/nutritionist/clients"}}} =
+             live(conn, "/nutritionist/clients/not-a-number")
+  end
 end

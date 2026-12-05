@@ -12350,3 +12350,48 @@ msgstr "Αποστολή ερωτηματολογίου"
 #, elixir-autogen, elixir-format
 msgid "Questionnaire sent — they'll get an email with the link."
 msgstr "Το ερωτηματολόγιο στάλθηκε — θα λάβουν email με τον σύνδεσμο."
+
+#: lib/mehungry_web/live/nutritionist_live/invitations.ex
+#, elixir-autogen, elixir-format
+msgid "People who booked with you"
+msgstr "Άτομα που έκλεισαν ραντεβού μαζί σας"
+
+#: lib/mehungry_web/live/nutritionist_live/invitations.ex
+#, elixir-autogen, elixir-format
+msgid "Search by name…"
+msgstr "Αναζήτηση με όνομα…"
+
+#: lib/mehungry_web/live/nutritionist_live/invitations.ex
+#, elixir-autogen, elixir-format
+msgid "Someone who booked an appointment with you but whose email you don't know — for example, they signed in with Facebook or Google."
+msgstr "Κάποιος που έκλεισε ραντεβού μαζί σας αλλά δεν γνωρίζετε το email του — για παράδειγμα, συνδέθηκε με Facebook ή Google."
+
+#: lib/mehungry_web/live/nutritionist_live/invitations.ex
+#, elixir-autogen, elixir-format
+msgid "Nobody who booked with you matches that name."
+msgstr "Κανείς από όσους έκλεισαν ραντεβού μαζί σας δεν ταιριάζει με αυτό το όνομα."
+
+#: lib/mehungry_web/live/nutritionist_live/invitations.ex
+#, elixir-autogen, elixir-format
+msgid "If they already use m3hungry they get your invitation; if not, an invitation to join that connects them to you when they sign up."
+msgstr "Αν χρησιμοποιούν ήδη το m3hungry λαμβάνουν την πρόσκλησή σας· αν όχι, μια πρόσκληση εγγραφής που τους συνδέει μαζί σας μόλις εγγραφούν."
+
+#: lib/mehungry_web/live/nutritionist_live/invitations.ex
+#, elixir-autogen, elixir-format
+msgid "Waiting for them to join"
+msgstr "Αναμονή εγγραφής"
+
+#: lib/mehungry_web/live/nutritionist_live/invitations.ex
+#, elixir-autogen, elixir-format
+msgid "Joined"
+msgstr "Εγγράφηκε"
+
+#: lib/mehungry_web/live/nutritionist_live/invitations.ex
+#, elixir-autogen, elixir-format
+msgid "Enter a valid email address."
+msgstr "Εισαγάγετε έγκυρη διεύθυνση email."
+
+#: lib/mehungry_web/live/nutritionist_live/invitations.ex
+#, elixir-autogen, elixir-format
+msgid "We couldn't send the email. You can share a claim link from your Clients page instead."
+msgstr "Δεν μπορέσαμε να στείλουμε το email. Μπορείτε να μοιραστείτε σύνδεσμο διεκδίκησης από τη σελίδα Πελάτες."

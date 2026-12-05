@@ -301,8 +301,15 @@ defmodule Mehungry.ProfessionalsTest do
 
       slots = Professionals.available_slots(professional.id, today, Date.add(today, 7))
 
-      refute Enum.any?(slots, &(NaiveDateTime.compare(&1, NaiveDateTime.new!(date, ~T[09:00:00])) == :eq))
-      refute Enum.any?(slots, &(NaiveDateTime.compare(&1, NaiveDateTime.new!(date, ~T[10:00:00])) == :eq))
+      refute Enum.any?(
+               slots,
+               &(NaiveDateTime.compare(&1, NaiveDateTime.new!(date, ~T[09:00:00])) == :eq)
+             )
+
+      refute Enum.any?(
+               slots,
+               &(NaiveDateTime.compare(&1, NaiveDateTime.new!(date, ~T[10:00:00])) == :eq)
+             )
 
       assert {:error, :slot_unavailable} =
                Professionals.request_appointment(
@@ -728,7 +735,11 @@ defmodule Mehungry.ProfessionalsTest do
       %{record: record, ibs: ibs, gout: gout}
     end
 
-    test "links several existing conditions, ordered by name", %{record: record, ibs: ibs, gout: gout} do
+    test "links several existing conditions, ordered by name", %{
+      record: record,
+      ibs: ibs,
+      gout: gout
+    } do
       {:ok, _} = Professionals.add_client_condition(record.id, gout.id)
       {:ok, _} = Professionals.add_client_condition(record.id, ibs.id)
 
@@ -744,7 +755,11 @@ defmodule Mehungry.ProfessionalsTest do
       assert id == ibs.id
     end
 
-    test "removes a linked condition without touching the others", %{record: record, ibs: ibs, gout: gout} do
+    test "removes a linked condition without touching the others", %{
+      record: record,
+      ibs: ibs,
+      gout: gout
+    } do
       {:ok, _} = Professionals.add_client_condition(record.id, ibs.id)
       {:ok, _} = Professionals.add_client_condition(record.id, gout.id)
 
@@ -1336,7 +1351,10 @@ defmodule Mehungry.ProfessionalsTest do
       assert Professionals.list_messages(p.id, c.id) |> Enum.map(& &1.body) == ["first", "second"]
     end
 
-    test "mark_thread_read marks only the reader's received messages", %{professional: p, client: c} do
+    test "mark_thread_read marks only the reader's received messages", %{
+      professional: p,
+      client: c
+    } do
       {:ok, from_client} = Professionals.send_message(p.id, c.id, c.id, "client msg")
       {:ok, from_pro} = Professionals.send_message(p.id, c.id, p.id, "pro msg")
 
@@ -1386,6 +1404,23 @@ defmodule Mehungry.ProfessionalsTest do
     defp named_user(name) do
       user = user_fixture()
       {:ok, user} = user |> Ecto.Changeset.change(name: name) |> Repo.update()
+      user
+    end
+
+    # The search only reaches people who booked with the nutritionist.
+    defp booked(pro, user) do
+      at = NaiveDateTime.add(~N[2099-01-01 09:00:00], user.id * 3600, :second)
+
+      {:ok, _} =
+        Professionals.create_appointment(%{
+          professional_id: pro.id,
+          client_id: user.id,
+          scheduled_at: at,
+          ends_at: NaiveDateTime.add(at, 3600, :second),
+          title: "Booked",
+          status: "requested"
+        })
+
       user
     end
 
@@ -1441,8 +1476,8 @@ defmodule Mehungry.ProfessionalsTest do
 
     test "search_invitable_users matches by display name" do
       pro = user_fixture()
-      alice = named_user("Alice Anderson")
-      _bob = named_user("Bob Brown")
+      alice = booked(pro, named_user("Alice Anderson"))
+      _bob = booked(pro, named_user("Bob Brown"))
 
       assert [%{user: found, status: :invitable}] =
                Professionals.search_invitable_users(pro.id, "alice")
@@ -1452,7 +1487,7 @@ defmodule Mehungry.ProfessionalsTest do
 
     test "search_invitable_users matches by profile alias" do
       pro = user_fixture()
-      user = named_user("Ignore My Name")
+      user = booked(pro, named_user("Ignore My Name"))
       {:ok, _} = Accounts.create_user_profile(%{user_id: user.id, alias: "chefzoe", intro: "x"})
 
       assert [%{user: found}] = Professionals.search_invitable_users(pro.id, "chefzoe")
@@ -1463,7 +1498,7 @@ defmodule Mehungry.ProfessionalsTest do
       pro = user_fixture()
       # A Facebook login with no real email gets a synthetic `*@facebook.user`
       # address — unreachable by email, but it must still be findable by name.
-      fb = named_user("Giorgos Fb")
+      fb = booked(pro, named_user("Giorgos Fb"))
       {:ok, fb} = fb |> Ecto.Changeset.change(email: "123@facebook.user") |> Repo.update()
 
       assert [%{user: found, status: :invitable}] =
@@ -1484,8 +1519,8 @@ defmodule Mehungry.ProfessionalsTest do
 
     test "search_invitable_users annotates invited and client status" do
       pro = user_fixture()
-      invited = named_user("Invited One")
-      client = named_user("Client One")
+      invited = booked(pro, named_user("Invited One"))
+      client = booked(pro, named_user("Client One"))
 
       {:ok, _} = Professionals.invite_client_by_id(pro.id, invited.id)
       {:ok, inv} = Professionals.invite_client_by_id(pro.id, client.id)
@@ -1493,6 +1528,17 @@ defmodule Mehungry.ProfessionalsTest do
 
       assert [%{status: :invited}] = Professionals.search_invitable_users(pro.id, "invited one")
       assert [%{status: :client}] = Professionals.search_invitable_users(pro.id, "client one")
+    end
+
+    test "search_invitable_users never reaches someone who hasn't booked with them" do
+      pro = user_fixture()
+      stranger = named_user("Stranger Danger")
+      # Booked with someone else: still invisible to this nutritionist.
+      booked(user_fixture(), stranger)
+
+      assert Professionals.search_invitable_users(pro.id, "stranger") == []
+      # No email lookup either: that told anyone who has an account.
+      assert Professionals.search_invitable_users(pro.id, stranger.email) == []
     end
 
     test "search_invitable_users needs at least two characters" do

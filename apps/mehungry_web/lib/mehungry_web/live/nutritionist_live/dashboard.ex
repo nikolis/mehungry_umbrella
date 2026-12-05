@@ -13,8 +13,8 @@ defmodule MehungryWeb.NutritionistLive.Dashboard do
     blueprint_count = length(MealBlueprints.list_blueprints_for_user(user.id))
     net_earnings_cents = Professionals.net_earnings_cents(user.id)
 
-    pending_sent =
-      length(Enum.filter(Professionals.list_sent_invitations(user.id), &(&1.status == "pending")))
+    # Both kinds: invitations to existing accounts and invitations to join.
+    pending_sent = Professionals.count_pending_invitations(user.id)
 
     setup_steps =
       setup_steps(profile, client_count, pending_sent, %{

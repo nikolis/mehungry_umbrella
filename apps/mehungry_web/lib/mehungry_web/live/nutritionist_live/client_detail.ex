@@ -26,7 +26,8 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
   @impl true
   def mount(%{"id" => client_id}, _session, socket) do
     professional_id = socket.assigns.current_user.id
-    client_id_int = String.to_integer(client_id)
+    # A malformed id is just "not found", not a crash.
+    client_id_int = parse_id(client_id) || -1
 
     case Professionals.get_assignment(professional_id, client_id_int) do
       nil ->
@@ -540,7 +541,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
   # View a past assessment read-only (only the latest is editable).
   @impl true
   def handle_event("select_assessment", %{"id" => id}, socket) do
-    id = String.to_integer(to_string(id))
+    id = parse_id(id)
 
     case Enum.find(socket.assigns.intakes, &(&1.id == id)) do
       nil ->
@@ -738,7 +739,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
   end
 
   defp find_visit(socket, id) do
-    id = String.to_integer(to_string(id))
+    id = parse_id(id)
     Enum.find(socket.assigns.visits, &(&1.id == id))
   end
 
@@ -1069,6 +1070,13 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
 
   defp intake_draft_key(%{client_id: client_id, intake: intake}),
     do: DraftKeeper.key("intake", client_id, intake && intake.id)
+
+  defp parse_id(id) do
+    case Integer.parse(to_string(id)) do
+      {int, ""} -> int
+      _ -> nil
+    end
+  end
 
   defp future?(%Date{} = date, today), do: Date.compare(date, today) == :gt
   defp future?(_date, _today), do: false

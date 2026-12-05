@@ -6,15 +6,26 @@ side does must reach the other side even when their app is closed.**
 
 ## Connecting
 
-- A nutritionist invites a registered user from `/nutritionist/invitations`
-  (search by name, or by email) — `Professionals.invite_client_by_id/3`. Someone
-  with no account is sent an onboarding email instead
-  (`onboard_client_by_email/4`, a managed account they claim).
+- A nutritionist invites someone from `/nutritionist/invitations` **by email**
+  (`Professionals.invite_by_email/4`). The page answers the same way whether or
+  not the address has an account ("Invitation sent to …"), so it can't be used
+  to find out who is on the platform: an existing account gets a client
+  invitation (`invite_client_by_id/3`); an unknown address gets an invitation to
+  join (`onboard_client_by_email/4`, a managed account they claim), recorded in
+  `client_join_invitations` and listed under **Sent invitations** as "Waiting
+  for them to join" until claimed. `count_pending_invitations/1` (dashboard)
+  counts both kinds.
+- **The name search reaches only people who booked with that nutritionist**
+  (`search_invitable_users/3`, no email lookup) — for a booker whose email they
+  don't know, e.g. a Facebook login. It no longer searches the whole user base.
+  *(The mobile `POST /api/v1/nutritionist/invitations` still answers
+  `client_not_found` for an unknown address — a follow-up, since changing it
+  changes the mobile contract.)*
 - **Someone who booked through the public profile is not a client yet.** A
   booking is only an appointment. On `/nutritionist/appointments` the request
-  is tagged "Not yet your client", and the appointment itself offers **Invite as
-  client** (the same invitation, one click), then shows "waiting for them to
-  accept". Until they accept there is no client file: "Log measurement" is not
+  is tagged "Not yet your client" and offers **Accept & invite as client** (one
+  click), and the appointment itself offers **Invite as client**, then shows
+  "waiting for them to accept". Until they accept there is no client file: "Log measurement" is not
   offered and is refused server-side, so no clinical record is created for a
   non-client. Editing such an appointment keeps the person who booked it.
 - The client answers on their hub, `/my-nutritionist` (accept / decline). A

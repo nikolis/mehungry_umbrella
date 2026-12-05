@@ -89,12 +89,13 @@ In the agreed order. These are correctness, trust and workflow fixes, not looks.
 - [ ] Hide clinician-only questions (Observations, Reason justification, Expectations assessment) from the client form; make "Age" a number field.
 - [ ] Redirect the legacy `/notifications/invitations` page ("Tutor Invitations", `user_invitations.ex`) to `/my-nutritionist`.
 
-### P1-06 · Invitation privacy and tracking — M
-- [ ] Remove the search over all users by name (`professionals.ex:352-375`, `invitations.ex:229`). Invite by **exact email or share link / QR** only.
-- [ ] Replace the "No m3hungry account found for X" message (`invitations.ex:72`) with neutral wording that doesn't reveal whether an account exists.
-- [ ] Every invite, including email-only invites that go through `onboard_client_by_email` (`invitations.ex:88-104`), creates a tracked **pending** row, shown under "Sent invitations" and counted on the dashboard.
+### P1-06 · Invitation privacy and tracking — M · ◐ web done
+- [x] The name search reaches **only people who booked with this nutritionist**, with no email lookup (`search_invitable_users/3`). It is kept for bookers whose email isn't known (Facebook/Google logins). A share link / QR is not built yet.
+- [x] One invite path, `Professionals.invite_by_email/4`, gives the same "Invitation sent to …" whether or not the address has an account; the "No m3hungry account found" step is gone.
+- [x] An invitation to join (no account yet) is recorded in the new `client_join_invitations` table, listed under "Sent invitations" ("Waiting for them to join" / "Joined"), and counted on the dashboard (`count_pending_invitations/1`).
 - [ ] Merge the four add-client paths (Create, Invite, CSV, the Invitations page) into one "Add client" entry with three options.
-- [ ] Use `Integer.parse` + 404 instead of `String.to_integer` on ids taken from the URL (`client_detail.ex:27`, `invitations.ex:40`).
+- [x] `Integer.parse` instead of `String.to_integer` on ids from the URL and from events (client file, invitations page); a malformed client id is "Client not found".
+- [ ] **Mobile API still leaks:** `POST /api/v1/nutritionist/invitations` answers `client_not_found` (422) for an unknown address. Moving it to `invite_by_email/4` changes the mobile contract (and needs a claim-URL builder on the API side), so it waits for a coordinated mobile change; update `mobile_api_spec.md` with it.
 
 ### P1-07 · A "Today" dashboard — M
 - [ ] Top of `/nutritionist`, phone-first:

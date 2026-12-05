@@ -9,6 +9,7 @@ defmodule Mehungry.Professionals do
     ProfessionalAvailability,
     ProfessionalService,
     TutorInvitation,
+    ClientJoinInvitation,
     TutorClientAssignment,
     Appointment,
     MealPlanRating,
@@ -246,6 +247,7 @@ defmodule Mehungry.Professionals do
       true ->
         with {:ok, %{user: user, claim_token: token}} <-
                create_managed_client(professional_id, client_name_from_email(trimmed)),
+             {:ok, _join} <- record_join_invitation(professional_id, user, trimmed),
              {:ok, _email} <-
                Accounts.deliver_client_onboarding_invite(
                  trimmed,
@@ -260,6 +262,79 @@ defmodule Mehungry.Professionals do
           {:error, _reason} -> {:error, :email_failed}
         end
     end
+  end
+
+  defp record_join_invitation(professional_id, user, email) do
+    %ClientJoinInvitation{}
+    |> ClientJoinInvitation.changeset(%{
+      professional_id: professional_id,
+      client_id: user.id,
+      email: email
+    })
+    |> Repo.insert()
+  end
+
+  @doc """
+  Invite someone by email, **the same way whether or not they have an account**
+  — so the nutritionist can't use the invite box to find out who is on the
+  platform (worklist P1-06). An existing account gets a client invitation
+  (`invite_client/3`); an unknown address gets an invitation to join
+  (`onboard_client_by_email/4`). Either way `{:ok, :sent}`.
+
+  Errors the nutritionist can act on stay distinct: `:invalid_email`,
+  `:self_invite`, `:already_invited`, `:already_client` (they only concern people
+  already connected to this nutritionist), `:email_failed`.
+  """
+  def invite_by_email(professional_id, email, message, claim_url_fun) do
+    trimmed = String.trim(to_string(email))
+
+    case invite_client(professional_id, trimmed, message) do
+      {:ok, _invitation} ->
+        {:ok, :sent}
+
+      {:error, :client_not_found} ->
+        case onboard_client_by_email(professional_id, trimmed, message, claim_url_fun) do
+          {:ok, _user} -> {:ok, :sent}
+          # Registered between the two lookups: invite them normally.
+          {:error, :already_registered} -> invite_by_email(professional_id, trimmed, message, claim_url_fun)
+          {:error, %Ecto.Changeset{}} -> {:error, :invalid_email}
+          {:error, reason} -> {:error, reason}
+        end
+
+      {:error, reason} ->
+        {:error, reason}
+    end
+  end
+
+  @doc """
+  Invitations to join sent by `professional_id` (people who had no account),
+  newest first, each with its managed `client` user. Pending while
+  `Accounts.managed_unclaimed?(client)`.
+  """
+  def list_join_invitations(professional_id) do
+    Repo.all(
+      from j in ClientJoinInvitation,
+        where: j.professional_id == ^professional_id,
+        order_by: [desc: j.inserted_at],
+        preload: [:client]
+    )
+  end
+
+  @doc "How many invitations of either kind from `professional_id` are still waiting."
+  def count_pending_invitations(professional_id) do
+    sent =
+      Repo.one(
+        from i in TutorInvitation,
+          where: i.professional_id == ^professional_id and i.status == "pending",
+          select: count(i.id)
+      )
+
+    joining =
+      professional_id
+      |> list_join_invitations()
+      |> Enum.count(&Accounts.managed_unclaimed?(&1.client))
+
+    sent + joining
   end
 
   # Human-ish display name for a managed client created from only an email — the
@@ -362,15 +437,16 @@ defmodule Mehungry.Professionals do
   end
 
   @doc """
-  Searches registered users a professional can invite, matching on display name,
-  profile alias, or exact email. This is the way to find users the email box
-  can't reach (OAuth logins without a usable email, since there is no username).
+  Searches the people a professional can invite **among those who booked an
+  appointment with them**, matching on display name or profile alias. This is
+  the way to reach someone the email box can't (an OAuth login without a usable
+  email) — after they booked through the public profile.
 
-  Deliberately includes users whose only email is a synthetic provider
-  placeholder (e.g. `*@facebook.user`) — they are real, invitable logins and the
-  whole reason this path exists, since they can't be reached by email. Excludes
-  only the professional themselves and managed, unclaimed placeholder accounts
-  (`managed_by_professional_id` set — login-less stand-ins that can't accept).
+  Deliberately limited to bookers, and with no email lookup: searching every
+  user on the platform let any subscriber list the user base and find out who
+  has an account (worklist P1-06). Excludes the professional themselves and
+  managed, unclaimed placeholder accounts (login-less stand-ins that can't
+  accept).
   Each result is a `%{user: user, status: :invitable | :invited | :client}` map
   so the UI can label people already invited or already a client. Requires at
   least 2 chars; returns `[]` otherwise.
@@ -389,10 +465,16 @@ defmodule Mehungry.Professionals do
       users =
         Repo.all(
           from u in User,
+            as: :user,
             left_join: p in assoc(u, :user_profile),
             where: u.id != ^professional_id,
             where: is_nil(u.managed_by_professional_id),
-            where: ilike(u.name, ^like) or ilike(p.alias, ^like) or u.email == ^trimmed,
+            where:
+              exists(
+                from a in Appointment,
+                  where: a.professional_id == ^professional_id and a.client_id == parent_as(:user).id
+              ),
+            where: ilike(u.name, ^like) or ilike(p.alias, ^like),
             order_by: [asc: u.name],
             limit: ^limit,
             preload: [user_profile: p]
