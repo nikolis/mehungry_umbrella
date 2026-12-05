@@ -22,3 +22,4 @@ status) are in [`../implementation/professionals/`](../implementation/profession
 - [`articles.md`](professionals/articles.md)
 - [`client_records.md`](professionals/client_records.md)
 - [`workspace_usability_worklist.md`](professionals/workspace_usability_worklist.md) — **to-do list** from the 2026-12-04 usability test (must-fix before charging → clinical-paper re-skin → later)
+- [`workspace_usability_handover.md`](professionals/workspace_usability_handover.md) — where that work stands (branch, commits, what's open, how to ship and test it)

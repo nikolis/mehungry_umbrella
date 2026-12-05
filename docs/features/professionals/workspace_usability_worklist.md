@@ -11,6 +11,9 @@
 > PCOS and IBS. They would switch from Athlisis once Phases 2–3 follow, together with
 > Greek PDF plan export and appointment reminders.
 >
+> **Picking this up?** Read [`workspace_usability_handover.md`](workspace_usability_handover.md)
+> first: where the branch is, what's merged, how to ship and test it.
+>
 > **How to use this list**
 > - Tick `[x]` an item only when it is merged, and add the commit hash after it:
 >   `- [x] **P1-01** … (abc1234)`.
