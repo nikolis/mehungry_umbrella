@@ -76,6 +76,7 @@ drives the client. A later cursor upgrade (`?before=<id>`) is noted per-endpoint
 | My nutritionist — directory/profile/slots/articles (§18) | `Api.V1.NutritionistDirectoryController` | `Professionals` |
 | My nutritionist — client appointments (§18) | `Api.V1.AppointmentController` | `Professionals` |
 | My nutritionist — onboarding questionnaire (§18) | `Api.V1.ClientOnboardingController` | `Onboarding`, `Professionals` |
+| Onboarding extra questions + sensitive consents (§7, **to build**) | `Api.V1.UserOnboardingController`, `Api.V1.SensitiveConsentController` | `Onboarding`, `Accounts` |
 | Self-tracking progress journal (§19) | `Api.V1.ProgressController` | `Mehungry.Progress` |
 | Moderation — report content, block users (§20) | `Api.V1.ModerationController` | `Mehungry.Moderation` |
 | Post a recipe to a social network (§21) | `Api.V1.SocialShareController` | `Mehungry.Social.ShareDialog` (the web share dialog's module) |
@@ -676,6 +677,108 @@ Every key is optional; only the ones sent change.
 
 > **Health-condition endpoints were removed from the consumer API.** The
 > condition→food dietary-guidance surfaces (`/conditions*`, `related_conditions`
+#### Additions for the mobile onboarding (requested 2026-12-05, **to build**)
+
+The mobile app builds the wizard of `docs/features/food_preferences.md` with the
+changes below. They follow a legal read (2026-12-05, to be confirmed by counsel):
+a user's own allergen, intolerance and fasting answers are **special-category data
+(GDPR Art. 9)** — health, and for fasting religious belief — whatever the screen
+calls them, so they need **explicit consent** (Art. 9(2)(a)); a notice is not a
+lawful basis (`docs/implementation/legal/legal_review_2026-10.md` §1). Clients fall
+back safely while any of this is missing.
+
+**1. One "foods to leave out" list, no reason stored (data minimisation).**
+The consumer app asks one question: *"Foods to leave out of your plans — for an
+allergy, an intolerance or any other reason."* It does not ask, and the server must
+not store, *why* a food is left out.
+- `GET /preferences/options` adds `excluded_foods`: the 14 Annex II items as plain
+  **food names** (no "allergy" wording), e.g. `{"key":"gluten","label":"Gluten (wheat, barley, rye…)"}`,
+  `{"key":"milk","label":"Milk & dairy"}`, `{"key":"peanuts","label":"Peanuts"}`.
+  Same keys as `allergens`.
+- `PUT /me/preferences` accepts `excluded_foods: [key]` (full list, replaces).
+  `GET` returns it. It is the same hard rule as `allergens` today. `allergens` stays
+  as a deprecated alias for older builds. `milk` keeps the lactose / diet-category
+  rules in step exactly as the `lactose` intolerance does now, and `gluten` covers
+  what `gluten_coeliac` did.
+- The mobile app **no longer sends** `food_intolerances`, `intolerance_note` or the
+  fructose / histamine / other choices. They belong in the nutritionist intake, which
+  already has clinical consent (§18). The web wizard should match.
+- The AI planner receives only **food words** from this list, never a diagnosis
+  ("coeliac", "allergy").
+
+**2. Explicit consent per scope.**
+Two scopes, each with its own unticked checkbox in the app: `food_exclusions`
+(the list above) and `fasting` (Orthodox fasting). The consent text is the client's.
+The current version is `"2026-12"` (server constant, mirrored client-side as
+`SENSITIVE_CONSENT_VERSION`). Store it like clinical consent: an append-only row with
+`user_id`, `scope`, `version`, `granted_at` and `withdrawn_at`.
+- `GET /preferences/options` adds
+  `"sensitive_consents": {"food_exclusions": "2026-12", "fasting": "2026-12"}`, the
+  current version per scope. **Clients show the step only when this key is present**,
+  so a build never collects the data from a server that can't record consent.
+- `GET /me/preferences` adds
+  `"consents": {"food_exclusions": {"granted": true, "version": "2026-12", "granted_at": "…"} | null, "fasting": … | null}`.
+  The value is `null` when consent was never given, was withdrawn, or is at an older version.
+- `POST /api/v1/me/sensitive-consents` 🔒 `{ "scope": "food_exclusions", "version": "2026-12" }`
+  → `201` with the consent object. An unknown scope or version → `422`.
+- `DELETE /api/v1/me/sensitive-consents/:scope` 🔒 → `204`. It withdraws consent and
+  **deletes the data in that scope** in the same transaction (`excluded_foods` +
+  `allergens` + lactose/gluten intolerances, or `fasting` back to `none`). The
+  diet-category rules are rebuilt afterwards.
+- `PUT /me/preferences` with `excluded_foods` / `allergens` / `food_intolerances`
+  (or `fasting` other than `"none"`) and no active consent for that scope →
+  `403 { "errors": { "detail": "consent_required", "scope": "food_exclusions" } }`.
+  Nothing in that request is saved.
+- A nutritionist sees and uses these answers only with **both** this consent and
+  the clinical consent (§Clinical-data consent). On the client file they read
+  "Leaves out", not "Allergies".
+- Account deletion must erase these rows and the data (see legal review open item R4,
+  erasure cascade).
+
+**3. Skipping.** Both steps can be skipped ("Skip for now"). Skipping sends nothing:
+no consent, no data. `food_preferences_complete` keeps its meaning (≥ 1 food marked).
+
+**4. Extra onboarding questions (wizard step 5) — new endpoints.**
+The web wizard appends the admin-authored `"user"`-scope questions
+(`Onboarding.list_active_questions("user")`) and saves them with
+`Onboarding.upsert_answers("user", user_id, …)`. The mobile API has no way to read
+or answer them.
+
+`GET /api/v1/me/onboarding` 🔒 returns the active `"user"` questions merged with
+`Onboarding.get_answers("user", user_id)`. The question shape is the same as the
+nutritionist questionnaire (§18 "Onboarding questionnaire"), localized via
+`Accept-Language`. An empty `questions` list means "skip step 5". Admins must not
+author health questions here, because this endpoint needs no consent.
+```json
+{ "data": { "questions": [
+  { "id": 21, "prompt": "How did you hear about us?", "type": "single_choice",
+    "required": false, "position": 0,
+    "options": [ {"key":"friend","label":"A friend"}, {"key":"social","label":"Social media"} ],
+    "answer": null }
+] } }
+```
+`PUT /api/v1/me/onboarding` 🔒 takes the body
+`{ "answers": { "<question id>": { "value_text": … } | { "selected_options": [ … ] } } }`.
+Unknown ids are ignored. A missing `required` answer → `422` with `fields` keyed by
+question id. A successful `200` returns the same shape as `GET`.
+
+**5. `onboarding_level`: what counts as "done".**
+The web wizard writes `1` on finish, and older app builds wrote `3`. For every
+client, **`onboarding_level >= 1` means the wizard was finished**, and `0` means show
+it after sign-in. New app builds send `1`. No server change is needed.
+
+**6. Required warning (client obligation, no server change).**
+The planner matches ingredient **names** only. On the "leave out" step, and on every
+generated plan while the list is non-empty, the app shows: *"We leave out recipes by
+ingredient name. We can miss hidden ingredients, traces and cross-contamination, so
+this is not a safe way to manage an allergy on its own. Always check ingredients and
+labels."* Never say "safe" or "allergen-free" (in Greek: never «ασφαλές» or «χωρίς
+αλλεργιογόνα»).
+
+**7. Skipping "Foods you enjoy" (decided, no server change).**
+`food_preferences_complete` stays `false` after a skip, on purpose: the nudge is the
+way back. "Not now" on the nudge is remembered **on the device** for 14 days.
+
 > on species, `condition_flags` on recipes, and the end-user condition opt-in)
 > no longer exist — that functionality is gated to the nutritionist and admin
 > web surfaces only. See `docs/legal/legal_review_2026-10.md`.
