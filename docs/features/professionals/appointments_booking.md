@@ -81,7 +81,10 @@ client-file **Progress trend** chart and the client's own **My progress** profil
    (hold) their card; the hold is only captured on acceptance. See the payments docs below.
 2. **Accept / decline** — nutritionist sees pending requests on `/nutritionist/appointments`
    (amber panel + amber calendar chips). Accept optionally attaches a `meeting_url`
-   (`Professionals.accept_appointment/2`) and, for paid bookings, **captures** the card hold first;
+   (`Professionals.accept_appointment/2`) and, for paid bookings, **captures** the card hold first —
+   a paid booking whose payment is still `pending` (client hasn't finished Checkout, or locally the
+   `checkout.session.completed` webhook was never forwarded) can't be accepted yet, and the
+   nutritionist is told so; a failed capture gets its own message;
    decline (`decline_appointment/1`) **releases** the hold. **Unanswered requests lapse:** a
    request still waiting 48 h after it was made, or whose time has already passed, is declined by
    the hourly `AppointmentRequestExpiryWorker` (`expire_unanswered_requests/1`) and the client is

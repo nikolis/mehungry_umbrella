@@ -356,11 +356,27 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
              |> assign(:editing_appointment, nil)
              |> put_flash(:info, accepted_message(invited?))}
 
-          {:error, _changeset} ->
-            {:noreply, put_flash(socket, :error, gettext("Could not accept the appointment."))}
+          {:error, reason} ->
+            {:noreply, put_flash(socket, :error, accept_error_message(reason))}
         end
     end
   end
+
+  # A paid booking can only be accepted once the client's card hold exists
+  # (the payment is `authorized`), because accepting captures it.
+  defp accept_error_message(:payment_not_authorized),
+    do:
+      gettext(
+        "The client hasn't completed payment for this booking yet. You can accept it once the payment goes through."
+      )
+
+  defp accept_error_message({:capture_failed, _reason}),
+    do:
+      gettext(
+        "The client's payment could not be taken, so the appointment was not accepted. Please try again in a moment."
+      )
+
+  defp accept_error_message(_reason), do: gettext("Could not accept the appointment.")
 
   @impl true
   def handle_event("decline_appointment", %{"id" => id}, socket) do

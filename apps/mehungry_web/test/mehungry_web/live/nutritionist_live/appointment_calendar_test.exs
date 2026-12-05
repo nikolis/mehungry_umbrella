@@ -170,6 +170,41 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendarTest do
     assert Repo.get(Professionals.Appointment, pending.id).status == "accepted"
   end
 
+  test "accepting a paid booking whose payment isn't completed says why", %{
+    conn: conn,
+    attacker: attacker
+  } do
+    client = Mehungry.AccountsFixtures.user_fixture()
+
+    {:ok, pending} =
+      Professionals.create_appointment(%{
+        professional_id: attacker.id,
+        client_id: client.id,
+        scheduled_at: ~N[2099-04-03 10:00:00],
+        ends_at: ~N[2099-04-03 11:00:00],
+        title: "Paid consult",
+        status: "requested"
+      })
+
+    Repo.insert!(%Professionals.AppointmentPayment{
+      appointment_id: pending.id,
+      professional_id: attacker.id,
+      client_id: client.id,
+      stripe_checkout_session_id: "cs_test_unfinished",
+      amount_cents: 5000,
+      currency: "eur",
+      platform_fee_cents: 250,
+      status: "pending"
+    })
+
+    {:ok, view, _html} = live(conn, "/nutritionist/appointments")
+
+    html = render_click(view, "accept_appointment", %{"appointment_id" => to_string(pending.id)})
+
+    assert html =~ "completed payment for this booking yet"
+    assert Repo.get(Professionals.Appointment, pending.id).status == "requested"
+  end
+
   test "cancelling with no payment tells the client, without promising a refund", %{
     conn: conn,
     attacker: attacker
@@ -604,4 +639,3 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendarTest do
     end
   end
 end
-
