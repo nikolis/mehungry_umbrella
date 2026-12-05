@@ -382,6 +382,14 @@ defmodule Mehungry.Professionals do
   The name a professional signs emails and notifications with: their public
   display name, falling back to their account name.
   """
+  @doc "The professional's IANA timezone (profile setting), or nil when unset."
+  def professional_timezone(professional_id) do
+    case get_professional_profile(professional_id) do
+      %ProfessionalProfile{timezone: tz} when is_binary(tz) and tz != "" -> tz
+      _ -> nil
+    end
+  end
+
   def professional_display_name(professional_id) do
     case get_professional_profile(professional_id) do
       %ProfessionalProfile{display_name: name} when is_binary(name) and name != "" ->
@@ -870,7 +878,11 @@ defmodule Mehungry.Professionals do
     :ok
   end
 
-  @doc "Mark every message in the thread that the reader received (did not send) as read. Returns the count updated."
+  @doc """
+  Mark every message in the thread that the reader received (did not send) as
+  read, and the reader's unread `message` notification for the thread with it.
+  Returns the count of messages updated.
+  """
   def mark_thread_read(professional_id, client_id, reader_user_id) do
     now = DateTime.utc_now() |> DateTime.truncate(:second)
 
@@ -882,6 +894,16 @@ defmodule Mehungry.Professionals do
         ),
         set: [read_at: now]
       )
+
+    other_side = if reader_user_id == client_id, do: professional_id, else: client_id
+
+    Mehungry.Notifications.mark_read_for_subject(
+      reader_user_id,
+      "message",
+      other_side,
+      "assignment_thread",
+      client_id
+    )
 
     count
   end
@@ -1337,15 +1359,37 @@ defmodule Mehungry.Professionals do
       NaiveDateTime.compare(before.scheduled_at, updated.scheduled_at) != :eq
   end
 
+  @doc """
+  The `data` of an appointment notification: `scheduled_at` (UTC ISO-8601),
+  `role` — which side of the appointment the recipient is (`"client"` |
+  `"professional"`) — and `timezone`, the nutritionist's IANA zone the time is
+  shown in (left out when they have not set one), merged with `extra`.
+  """
+  def appointment_notification_data(%Appointment{} = appointment, role, extra \\ %{})
+      when role in ["client", "professional"] do
+    base = %{
+      "scheduled_at" => NaiveDateTime.to_iso8601(appointment.scheduled_at) <> "Z",
+      "role" => role
+    }
+
+    base =
+      case professional_timezone(appointment.professional_id) do
+        nil -> base
+        tz -> Map.put(base, "timezone", tz)
+      end
+
+    Map.merge(base, extra)
+  end
+
   defp notify_rescheduled(%Appointment{} = appointment) do
     Mehungry.Notifications.emit(appointment.client_id, "appointment_rescheduled",
       actor_id: appointment.professional_id,
       subject_type: "appointment",
       subject_id: appointment.id,
-      data: %{
-        "scheduled_at" => NaiveDateTime.to_iso8601(appointment.scheduled_at) <> "Z",
-        "professional_name" => professional_display_name(appointment.professional_id)
-      }
+      data:
+        appointment_notification_data(appointment, "client", %{
+          "professional_name" => professional_display_name(appointment.professional_id)
+        })
     )
 
     AppointmentMailerWorker.enqueue("rescheduled", appointment.id, %{
@@ -1879,10 +1923,7 @@ defmodule Mehungry.Professionals do
       actor_id: client_id,
       subject_type: "appointment",
       subject_id: appt.id,
-      data: %{
-        "scheduled_at" => NaiveDateTime.to_iso8601(appt.scheduled_at) <> "Z",
-        "role" => "professional"
-      }
+      data: appointment_notification_data(appt, "professional")
     )
 
     result
@@ -2432,10 +2473,10 @@ defmodule Mehungry.Professionals do
       actor_id: appointment.professional_id,
       subject_type: "appointment",
       subject_id: appointment.id,
-      data: %{
-        "scheduled_at" => NaiveDateTime.to_iso8601(appointment.scheduled_at) <> "Z",
-        "professional_name" => professional_display_name(appointment.professional_id)
-      }
+      data:
+        appointment_notification_data(appointment, "client", %{
+          "professional_name" => professional_display_name(appointment.professional_id)
+        })
     )
 
     AppointmentMailerWorker.enqueue("expired", appointment.id, %{

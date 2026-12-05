@@ -37,8 +37,21 @@ defmodule Mehungry.ObanWorkers.AppointmentReminderWorker do
     professional_name = Professionals.professional_display_name(appointment.professional_id)
     client_name = display_name(appointment.client)
 
-    notify(appointment.client_id, appointment.professional_id, appointment, professional_name)
-    notify(appointment.professional_id, appointment.client_id, appointment, client_name)
+    notify(
+      appointment.client_id,
+      appointment.professional_id,
+      appointment,
+      "client",
+      professional_name
+    )
+
+    notify(
+      appointment.professional_id,
+      appointment.client_id,
+      appointment,
+      "professional",
+      client_name
+    )
 
     email(appointment, :client, professional_name, appointment.client, fn locale ->
       AppLinks.site_url("/#{locale}/my-nutritionist")
@@ -51,15 +64,15 @@ defmodule Mehungry.ObanWorkers.AppointmentReminderWorker do
     appointment
   end
 
-  defp notify(recipient_id, actor_id, appointment, other_name) do
+  defp notify(recipient_id, actor_id, appointment, role, other_name) do
     Notifications.emit(recipient_id, "appointment_reminder",
       actor_id: actor_id,
       subject_type: "appointment",
       subject_id: appointment.id,
-      data: %{
-        "scheduled_at" => NaiveDateTime.to_iso8601(appointment.scheduled_at) <> "Z",
-        "other_name" => other_name
-      }
+      data:
+        Professionals.appointment_notification_data(appointment, role, %{
+          "other_name" => other_name
+        })
     )
   end
 

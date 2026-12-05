@@ -115,6 +115,8 @@ defmodule Mehungry.Professionals.ClientUpdatesTest do
       assert [n] = Notifications.list(ctx.client.id)
       assert n.type == "appointment_request_expired"
       assert n.subject_id == old.id
+      assert n.data["role"] == "client"
+      refute Map.has_key?(n.data, "timezone")
 
       assert %{failure: 0} = Oban.drain_queue(queue: :mailers)
 
@@ -167,6 +169,7 @@ defmodule Mehungry.Professionals.ClientUpdatesTest do
       assert n.actor_id == ctx.client.id
       assert n.subject_type == "appointment" and n.subject_id == ctx.appt.id
       assert n.data["scheduled_at"] == "2099-07-01T10:00:00Z"
+      assert n.data["role"] == "professional"
       assert types(ctx.client) == []
 
       assert [%{notification_id: nid, appointment: %Appointment{id: id, status: "cancelled"}}] =

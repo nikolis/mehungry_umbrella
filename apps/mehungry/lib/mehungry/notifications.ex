@@ -130,6 +130,25 @@ defmodule Mehungry.Notifications do
     |> Repo.all()
   end
 
+  @doc """
+  Mark read the recipient's unread notifications of `type` from `actor_id` about
+  one subject — e.g. the `message` row for a thread the recipient just read, so
+  the badge clears without opening the inbox. Returns `:ok`.
+  """
+  def mark_read_for_subject(recipient_id, type, actor_id, subject_type, subject_id) do
+    now = DateTime.utc_now() |> DateTime.truncate(:second)
+
+    Notification
+    |> where(
+      [n],
+      n.recipient_id == ^recipient_id and n.type == ^type and n.actor_id == ^actor_id and
+        n.subject_type == ^subject_type and n.subject_id == ^subject_id and is_nil(n.read_at)
+    )
+    |> Repo.update_all(set: [read_at: now])
+
+    :ok
+  end
+
   @doc "Mark all of a recipient's unread notifications read. Returns `:ok`."
   def mark_all_read(recipient_id) do
     now = DateTime.utc_now() |> DateTime.truncate(:second)

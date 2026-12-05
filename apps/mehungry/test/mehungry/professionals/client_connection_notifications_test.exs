@@ -165,6 +165,39 @@ defmodule Mehungry.Professionals.ClientConnectionNotificationsTest do
       refute_email_sent()
     end
 
+    test "reading the thread marks its message notification read, for either side", ctx do
+      %{professional: pro, client: client} = ctx
+
+      {:ok, _} = Professionals.send_message(pro.id, client.id, pro.id, "Welcome")
+      {:ok, _} = Professionals.send_message(pro.id, client.id, client.id, "Hi!")
+      {:ok, _} = Notifications.create(client.id, "follow", actor_id: pro.id)
+
+      assert Notifications.unread_count(client.id) == 2
+      assert Notifications.unread_count(pro.id) == 1
+
+      Professionals.mark_thread_read(pro.id, client.id, client.id)
+
+      # Only the thread's message row — the follow stays unread.
+      assert [%{type: "follow"}] =
+               client.id |> Notifications.list() |> Enum.filter(&is_nil(&1.read_at))
+
+      # The other side's notification is untouched until they read.
+      assert Notifications.unread_count(pro.id) == 1
+      Professionals.mark_thread_read(pro.id, client.id, pro.id)
+      assert Notifications.unread_count(pro.id) == 0
+    end
+
+    test "after reading the thread (inbox unopened), the next message notifies again", ctx do
+      %{professional: pro, client: client} = ctx
+
+      {:ok, _} = Professionals.send_message(pro.id, client.id, pro.id, "Welcome")
+      Professionals.mark_thread_read(pro.id, client.id, client.id)
+      {:ok, _} = Professionals.send_message(pro.id, client.id, pro.id, "Next week?")
+
+      assert types(client) == ["message", "message"]
+      assert Notifications.unread_count(client.id) == 1
+    end
+
     test "after the thread is read, the next message notifies and emails again", ctx do
       %{professional: pro, client: client} = ctx
 
@@ -211,6 +244,8 @@ defmodule Mehungry.Professionals.ClientConnectionNotificationsTest do
       assert n.type == "appointment_rescheduled"
       assert n.subject_id == moved.id
       assert n.data["scheduled_at"] == "2099-04-02T12:00:00Z"
+      assert n.data["role"] == "client"
+      refute Map.has_key?(n.data, "timezone")
 
       assert_enqueued(
         worker: AppointmentMailerWorker,

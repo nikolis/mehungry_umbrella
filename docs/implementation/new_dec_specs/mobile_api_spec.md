@@ -1547,6 +1547,9 @@ when unconnected.
 `from_me` = `sender_user_id == current_user.id`.
 #### `POST /api/v1/me/nutritionist/messages` 🔒 `{ "body": "Thanks!" }` — `send_message/4` → `201` with the created message.
 #### `POST /api/v1/me/nutritionist/messages/read` 🔒 — `mark_thread_read/3` → `204`.
+Also marks the caller's unread `message` notification for this thread (§13) as read, so
+the inbox badge clears without opening the inbox. Re-fetch `GET /me/notifications/unread_count`
+afterwards; no channel event is sent for it.
 
 ### Onboarding questionnaire
 
@@ -2274,7 +2277,7 @@ def id(socket), do: "user_socket:#{socket.assigns.user_id}"
     "id": 12345,
     "type": "follow",            // follow | comment | comment_answer | ai_ready | invitation | content_removed | basket_invitation | basket_joined | recipe_filter_failed | message | appointment_rescheduled | appointment_reminder | plan_published | questionnaire_requested | appointment_request_expired | appointment_cancelled
     "actor": { "id": 42, "alias": "Maria", "avatar_url": "https://…" }, // null for system
-    "subject": { "type": "user", "id": 42 },  // deep-link target (recipe|user|meal|comment); null if none
+    "subject": { "type": "user", "id": 42 },  // deep-link target (recipe|user|meal|comment|basket|basket_invitation|tutor_invitation|assignment_thread|appointment|meal_plan_week|questionnaire); null if none
     "data": { "recipe_title": "Fasolada", "preview": "Looks delicious!" },
     "read": false,
     "inserted_at": "2026-10-20T10:12:00Z"
@@ -2293,21 +2296,28 @@ def id(socket), do: "user_socket:#{socket.assigns.user_id}"
   `assignment_thread` with the **client's user id**, `data.professional_id`,
   `data.client_id` → the message thread; at most one unread `message` per sender, so
   treat it as "new messages from X", not one row per message) and
-  `appointment_rescheduled` (subject = `appointment`, `data.scheduled_at` UTC ISO-8601,
+  `appointment_rescheduled` (sent to the client only; subject = `appointment`,
   `data.professional_name` → the appointment) and `appointment_reminder` (sent to
   **both** sides about 24 h before a confirmed appointment; subject = `appointment`,
-  `data.scheduled_at` UTC ISO-8601, `data.other_name` = the person being met → the
-  appointment), `plan_published` (the nutritionist approved a meal plan into the client's
-  calendar; subject = `meal_plan_week` with no id, `data.start_date` ISO date,
-  `data.meals_created`, `data.professional_name` → the calendar on that week),
-  `questionnaire_requested` (subject = `questionnaire`, id = the **professional's** user id,
-  `data.professional_name` → that nutritionist's questionnaire) and
-  `appointment_request_expired` (the nutritionist didn't answer a booking request within 48 h,
-  or its time passed; subject = `appointment`, `data.scheduled_at`, `data.professional_name` →
-  the booking screen to pick another time), and `appointment_cancelled` (sent to the
-  **nutritionist** when their client cancels; actor = the client, subject = `appointment`,
-  `data.scheduled_at` UTC ISO-8601, `data.role` = `"professional"` → the nutritionist's
-  appointment detail). Clients must ignore types they do not know.
+  `data.other_name` = the person being met → the appointment), `plan_published` (the
+  nutritionist approved a meal plan into the client's calendar; subject = `meal_plan_week`
+  with no id, `data.start_date` ISO date, `data.meals_created`, `data.professional_name` →
+  the calendar on that week), `questionnaire_requested` (subject = `questionnaire`, id = the
+  **professional's** user id, `data.professional_name` → that nutritionist's questionnaire),
+  `appointment_request_expired` (sent to the client; the nutritionist didn't answer a
+  booking request within 48 h, or its time passed; subject = `appointment`,
+  `data.professional_name` → the booking screen to pick another time) and
+  `appointment_cancelled` (sent to the **nutritionist** when their client cancels; actor =
+  the client, subject = `appointment` → the nutritionist's appointment detail).
+  The appointment types (`appointment_rescheduled`, `appointment_reminder`,
+  `appointment_request_expired`, `appointment_cancelled`) all carry `data.scheduled_at`
+  (UTC ISO-8601); `data.role` — which side of the appointment the recipient is, `"client"`
+  or `"professional"` (a professional has no client-side `GET /me/appointments/:id` and
+  should be routed to the inbox, not the appointment); and `data.timezone` — the
+  nutritionist's IANA zone (e.g. `"Europe/Athens"`) to show the time in. `timezone` is
+  **omitted** when the nutritionist has not set one: fall back to the device zone.
+  Notifications created before these fields shipped have neither. Clients must ignore
+  types they do not know.
   Self-notifications and duplicate unread follows/messages
   are suppressed server-side. Backed by `MehungryWeb.Api.Broadcaster.dispatch/5`
   → `Mehungry.Notifications`.

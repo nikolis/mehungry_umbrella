@@ -74,6 +74,13 @@ defmodule Mehungry.ObanWorkers.AppointmentReminderWorkerTest do
     [client_n] = Notifications.list(ctx.client.id)
     assert client_n.subject_id == appt.id
     assert client_n.data["other_name"] == "Dr. Remind"
+    assert client_n.data["role"] == "client"
+    # No timezone on the profile → the key is left out (the app uses the device zone).
+    refute Map.has_key?(client_n.data, "timezone")
+
+    [pro_n] = Notifications.list(ctx.professional.id)
+    assert pro_n.data["other_name"] == "Rena Client"
+    assert pro_n.data["role"] == "professional"
 
     emails = sent_to()
     assert length(emails) == 2
@@ -94,6 +101,22 @@ defmodule Mehungry.ObanWorkers.AppointmentReminderWorkerTest do
     assert :ok = perform_job(AppointmentReminderWorker, %{})
     assert sent_to() == []
     assert types(ctx.client) == ["appointment_reminder"]
+  end
+
+  test "both sides' reminders carry the nutritionist's timezone", ctx do
+    {:ok, _} =
+      ctx.professional.id
+      |> Professionals.get_professional_profile()
+      |> Professionals.update_professional_profile(%{timezone: "Europe/Athens"})
+
+    appointment(ctx, 20)
+    assert :ok = perform_job(AppointmentReminderWorker, %{})
+    _ = sent_to()
+
+    for user <- [ctx.client, ctx.professional] do
+      assert [n] = Notifications.list(user.id)
+      assert n.data["timezone"] == "Europe/Athens"
+    end
   end
 
   test "skips appointments further out, past, requested, cancelled or with an external client",
