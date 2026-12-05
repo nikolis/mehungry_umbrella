@@ -1,0 +1,304 @@
+{
+ "summary": {
+  "health_score": 66,
+  "business_type": "SaaS for nutritionists + marketplace directory + consumer food/recipe content (EN/EL)",
+  "top_findings": [
+   "User emails exposed in public profile page titles (/en/profile/:id)",
+   "Wrong data on health pages: Apples sugars 26.6 g vs 15.7 g carbohydrate; vegetarian Fasolada lists anchovies and pepper steak",
+   "Nutritionist directory is empty while every consumer path leads to it; 0 profiles in sitemap",
+   "63 of 164 Greek food pages carry the English name in title and H1",
+   "Thin food pages: ~143 words unique text; 126 of 163 have no research findings"
+  ],
+  "quick_wins": [
+   "Display name in profile titles; noindex consumer profiles",
+   "Word-boundary cut for recipe descriptions",
+   "Eager-load first recipe cards on /browse",
+   "Lazy-load Turnstile on /nutritionists (about 1.3 MB)",
+   "Put 'software for dietitians and nutritionists' in /for-nutritionists title and H1",
+   "Add /trial to sitemap; noindex /login, /register, /en/search",
+   "Hide empty sections and mixed-unit totals on food pages"
+  ]
+ },
+ "categories": [
+  {
+   "name": "Technical SEO",
+   "score": 82,
+   "what_works": [
+    "Real 404s",
+    "Self canonicals",
+    "Reciprocal hreflang on all 452 sitemap URLs",
+    "All 452 sitemap URLs return 200",
+    "Content in raw HTML",
+    "HTTP/2 + brotli, HSTS"
+   ],
+   "findings": [
+    {
+     "title": "Public HTML uncacheable with session cookie; slow responses",
+     "severity": "High",
+     "description": "cache-control private on every page; search 10.3s, /en/browse 1.7-2.9s TTFB",
+     "recommendation": "Cacheable public pipeline without session cookie; profile browse/recipe mounts"
+    },
+    {
+     "title": "Duplicate URL variants return 200",
+     "severity": "Medium",
+     "description": "Unprefixed, trailing-slash, wrong-case and /home/:id serve 200 (canonicalised)",
+     "recommendation": "301 in set_locale and canonical_food_slug plugs"
+    },
+    {
+     "title": "Bare 404 pages",
+     "severity": "Medium",
+     "description": "Plain text 'Not Found', no navigation",
+     "recommendation": "Branded 404"
+    },
+    {
+     "title": "/browse has no crawlable pagination",
+     "severity": "Medium",
+     "description": "35 of 45 recipes reachable only via sitemap",
+     "recommendation": "Pagination links"
+    },
+    {
+     "title": "Utility pages indexable; /trial not in sitemap",
+     "severity": "Low",
+     "description": "/login, /register, /en/search index,follow",
+     "recommendation": "noindex; add /trial"
+    }
+   ]
+  },
+  {
+   "name": "Content Quality",
+   "score": 48,
+   "what_works": [
+    "Transparent About, Methodology and Legal pages",
+    "PMID-linked findings where present"
+   ],
+   "findings": [
+    {
+     "title": "Emails in profile titles",
+     "severity": "Critical",
+     "description": "/en/profile/:id title is 'Profile <email>'; profile_live/index.ex:264",
+     "recommendation": "Use display name; noindex"
+    },
+    {
+     "title": "Wrong nutrient and ingredient data",
+     "severity": "High",
+     "description": "Apples sugars double carbohydrate; mixed mg/ug totals; Fasolada vegetarian with meat and fish",
+     "recommendation": "Sanity assertions and sweep; hide claims on unchecked recipes"
+    },
+    {
+     "title": "Empty nutritionist directory",
+     "severity": "High",
+     "description": "'No profiles are public yet'; linked from all food pages",
+     "recommendation": "Publish founding profiles; present as waitlist until then"
+    },
+    {
+     "title": "Thin food pages",
+     "severity": "High",
+     "description": "Median ~143 unique words; 126/163 without findings",
+     "recommendation": "Hide empty sections; answer block; add staples; noindex novelty species"
+    },
+    {
+     "title": "No credentialed reviewer",
+     "severity": "High",
+     "description": "Recipes attributed to a username",
+     "recommendation": "Reviewed-by line once a nutritionist is on board"
+    },
+    {
+     "title": "Greek pages partly English",
+     "severity": "High",
+     "description": "63/164 EL food names English; /el/meal-plans English",
+     "recommendation": "Translate; noindex untranslated"
+    }
+   ]
+  },
+  {
+   "name": "On-Page SEO",
+   "score": 62,
+   "what_works": [
+    "One H1 per page",
+    "Well translated hub pages"
+   ],
+   "findings": [
+    {
+     "title": "Recipes have no internal links to foods or recipes",
+     "severity": "High",
+     "description": "0 of 48 sampled",
+     "recommendation": "Ingredient links; related recipes"
+    },
+    {
+     "title": "Ads landing page lacks keywords and trust content",
+     "severity": "High",
+     "description": "No 'software' or 'dietitian' in headings; no screenshots",
+     "recommendation": "Rewrite title/H1; screenshots; data section"
+    },
+    {
+     "title": "Duplicate and over-long titles/descriptions",
+     "severity": "Medium",
+     "description": "Shared 'Browse Recipes'; descriptions cut mid-word",
+     "recommendation": "Unique titles; word-boundary cut"
+    }
+   ]
+  },
+  {
+   "name": "Schema / Structured Data",
+   "score": 68,
+   "what_works": [
+    "Valid Recipe markup on all 45 recipes",
+    "No deprecated types",
+    "Complete OG/Twitter tags"
+   ],
+   "findings": [
+    {
+     "title": "Weak nutritionist profile markup (source only)",
+     "severity": "High",
+     "description": "Unlinked LocalBusiness + Person",
+     "recommendation": "ProfilePage + Person with @id"
+    },
+    {
+     "title": "No markup for paid tier",
+     "severity": "High",
+     "description": "/for-nutritionists has sitewide block only",
+     "recommendation": "SoftwareApplication + Offer"
+    },
+    {
+     "title": "Recipe property gaps",
+     "severity": "Medium",
+     "description": "recipeCuisine missing 35/45; recipeCategory 45/45",
+     "recommendation": "Derive from cuisine and meal roles"
+    }
+   ]
+  },
+  {
+   "name": "Performance (CWV)",
+   "score": 76,
+   "what_works": [
+    "CLS passes everywhere",
+    "Immutable hashed static assets"
+   ],
+   "findings": [
+    {
+     "title": "Slow browse and recipe pages",
+     "severity": "High",
+     "description": "Lab mobile LCP 6.03s and 7.93s; TTFB 1.0-2.9s",
+     "recommendation": "Profile mounts; eager LCP image; cache images"
+    },
+    {
+     "title": "Large JS bundle",
+     "severity": "High",
+     "description": "481 KB brotli, 81% unused on /welcome",
+     "recommendation": "Code splitting"
+    },
+    {
+     "title": "Eager Turnstile on /nutritionists",
+     "severity": "High",
+     "description": "About 1.3 MB",
+     "recommendation": "Lazy-load"
+    },
+    {
+     "title": "gtag before consent",
+     "severity": "Medium",
+     "description": "180 KB",
+     "recommendation": "Load after consent"
+    }
+   ]
+  },
+  {
+   "name": "AI Search Readiness",
+   "score": 58,
+   "what_works": [
+    "All 14 crawler user-agents get identical 200s",
+    "Sourced lead sentence on food pages"
+   ],
+   "findings": [
+    {
+     "title": "Data contradictions undermine citability",
+     "severity": "High",
+     "description": "Apples and Broccoli totals",
+     "recommendation": "Fix and add checks"
+    },
+    {
+     "title": "Nutrient grid not a table; no visible date or USDA link",
+     "severity": "Medium",
+     "description": "Extractors keep ~125 of 590 words",
+     "recommendation": "<table>, FDC link, <time>"
+    },
+    {
+     "title": "Minimal off-site footprint",
+     "severity": "Medium",
+     "description": "Play listing and Facebook only",
+     "recommendation": "Unify identity; sameAs; first profiles"
+    }
+   ]
+  },
+  {
+   "name": "Images",
+   "score": 80,
+   "what_works": [
+    "100% alt coverage",
+    "Licence credits"
+   ],
+   "findings": [
+    {
+     "title": "No product screenshots on marketing pages",
+     "severity": "Medium",
+     "description": "0 images on /for-nutritionists",
+     "recommendation": "Add screenshots"
+    },
+    {
+     "title": "Some food pages lack an image",
+     "severity": "Low",
+     "description": "8 of 42 sampled",
+     "recommendation": "Enrichment sweep"
+    }
+   ]
+  }
+ ],
+ "action_plan": {
+  "phases": [
+   {
+    "name": "Phase 1: Critical Fixes",
+    "timeframe": "Week 1",
+    "items": [
+     "Remove emails from profile titles",
+     "Fix nutrient double-counting and mixed-unit totals",
+     "Flag diet-tag/ingredient conflicts in recipes"
+    ]
+   },
+   {
+    "name": "Phase 2: High-Impact Improvements",
+    "timeframe": "Weeks 2-3",
+    "items": [
+     "Translate 63 Greek food names",
+     "Reword links to the empty directory; recruit founding profiles",
+     "Hide empty food sections; add answer block",
+     "Rework /for-nutritionists",
+     "Speed up browse and recipe pages"
+    ]
+   },
+   {
+    "name": "Phase 3: Content & Authority",
+    "timeframe": "Month 2",
+    "items": [
+     "Recipe-to-food internal links and pagination",
+     "Cacheable public pages",
+     "JS splitting",
+     "Greek seasonality and Athlisis comparison pages",
+     "Metadata and recipe markup clean-up",
+     "URL hygiene"
+    ]
+   },
+   {
+    "name": "Phase 4: Monitoring & Iteration",
+    "timeframe": "Ongoing",
+    "items": [
+     "Connect Search Console and GA4 to the audit tool",
+     "Capture a drift baseline",
+     "Backlink baseline from Search Console Links"
+    ]
+   }
+  ]
+ },
+ "artifacts": {
+  "findings_dir": "findings/",
+  "screenshots_dir": "screenshots/"
+ }
+}
