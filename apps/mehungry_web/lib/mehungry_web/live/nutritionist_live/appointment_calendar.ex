@@ -61,6 +61,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
       |> assign(:measurement_appointment_id, nil)
       |> assign(:measurement_context, nil)
       |> assign(:editing_appointment, nil)
+      |> assign(:editing_paid?, false)
       |> assign(:modal_client_id, preselected_client_id)
       |> assign(
         :appointment_changeset,
@@ -144,6 +145,8 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
          socket
          |> assign(:show_modal, true)
          |> assign(:editing_appointment, Mehungry.Repo.preload(appt, :client))
+         # A refund only means something when money was held or taken.
+         |> assign(:editing_paid?, paid?(appt))
          |> assign(:appointment_changeset, changeset)
          |> assign(:form_date, form_date)
          |> assign(:form_start_hour, start_h)
@@ -611,8 +614,31 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
     |> MapSet.new(& &1.client_id)
   end
 
+  defp paid?(%Appointment{id: id}) do
+    match?(
+      %{status: status} when status in ["authorized", "paid"],
+      Professionals.get_payment_for_appointment(id)
+    )
+  end
+
   defp client_display(%{name: name}) when is_binary(name) and name != "", do: name
-  defp client_display(%{email: email}), do: email
+
+  # A request names the person, not their address — and never a managed
+  # client's internal stand-in address.
+  defp client_display(%{email: email} = user) when is_binary(email) do
+    alias_name =
+      case Map.get(user, :user_profile) do
+        %{alias: a} when is_binary(a) and a != "" -> a
+        _ -> nil
+      end
+
+    cond do
+      alias_name -> alias_name
+      Mehungry.Accounts.placeholder_email?(email) -> gettext("Client")
+      true -> email |> String.split("@") |> hd()
+    end
+  end
+
   defp client_display(_), do: gettext("Client")
 
   # Party label for an appointment: a linked client, else the external name.
@@ -1498,9 +1524,15 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
                 variant={:danger}
                 phx-click="cancel_appointment_professional"
                 phx-value-id={@editing_appointment.id}
-                data-confirm={gettext("Cancel this appointment and fully refund the client?")}
+                data-confirm={
+                  if @editing_paid?,
+                    do: gettext("Cancel this appointment and fully refund the client?"),
+                    else: gettext("Cancel this appointment? The client is told by email.")
+                }
               >
-                {gettext("Cancel & refund")}
+                {if @editing_paid?,
+                  do: gettext("Cancel & refund"),
+                  else: gettext("Cancel appointment")}
               </.action>
             <% else %>
               <%= if @editing_appointment do %>
@@ -1565,10 +1597,12 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
           id="measurement-form"
           phx-submit="save_measurement"
           phx-hook="DraftKeeper"
-          data-draft-key={measurement_draft_key(%{
-            current_user: @current_user,
-            measurement_appointment_id: @measurement_appointment_id
-          })}
+          data-draft-key={
+            measurement_draft_key(%{
+              current_user: @current_user,
+              measurement_appointment_id: @measurement_appointment_id
+            })
+          }
           data-draft-notice="measurement-draft-notice"
           class="space-y-4"
         >

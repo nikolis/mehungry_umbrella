@@ -12554,3 +12554,23 @@ msgstr "Λ %{g} g"
 #, elixir-autogen, elixir-format
 msgid "This client has no login yet, so they can't read messages here until they claim their account (Clients → Get claim link)."
 msgstr "Ο πελάτης δεν έχει ακόμη λογαριασμό, οπότε δεν μπορεί να διαβάσει μηνύματα εδώ μέχρι να διεκδικήσει τον λογαριασμό του (Πελάτες → Σύνδεσμος διεκδίκησης)."
+
+#: lib/mehungry_web/live/components/appointment_booking_component.ex
+#, elixir-autogen, elixir-format
+msgid "Log in to request this time"
+msgstr "Συνδεθείτε για να ζητήσετε αυτή την ώρα"
+
+#: lib/mehungry_web/live/components/appointment_booking_component.ex
+#, elixir-autogen, elixir-format
+msgid "Create an account"
+msgstr "Δημιουργία λογαριασμού"
+
+#: lib/mehungry_web/live/nutritionist_live/appointment_calendar.ex
+#, elixir-autogen, elixir-format
+msgid "Cancel this appointment? The client is told by email."
+msgstr "Ακύρωση αυτού του ραντεβού; Ο πελάτης ενημερώνεται με email."
+
+#: lib/mehungry_web/live/nutritionist_live/appointment_calendar.ex
+#, elixir-autogen, elixir-format
+msgid "Cancel appointment"
+msgstr "Ακύρωση ραντεβού"

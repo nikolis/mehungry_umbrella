@@ -5,8 +5,10 @@ defmodule MehungryWeb.UserSessionController do
   alias MehungryWeb.UserAuth
   alias MehungryWeb.Router.Helpers, as: Routes
 
-  def new(conn, _params) do
-    render(conn, "new.html", error_message: nil)
+  def new(conn, params) do
+    conn
+    |> UserAuth.remember_return_to(params["return_to"])
+    |> render("new.html", error_message: nil)
   end
 
   def create(conn, %{"user" => user_params}) do

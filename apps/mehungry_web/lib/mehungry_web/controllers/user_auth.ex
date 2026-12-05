@@ -196,6 +196,23 @@ defmodule MehungryWeb.UserAuth do
     end
   end
 
+  @doc """
+  Remembers `path` as where to land after signing in — only a local path
+  (`/…`, not `//host` or a full URL), so a crafted link can't redirect off-site.
+  Used by the login and registration pages' `?return_to=` (e.g. a visitor who
+  picked a time on a nutritionist's page and must sign in to request it).
+  """
+  def remember_return_to(conn, path) when is_binary(path) do
+    if local_path?(path), do: put_session(conn, :user_return_to, path), else: conn
+  end
+
+  def remember_return_to(conn, _path), do: conn
+
+  defp local_path?(path) do
+    String.starts_with?(path, "/") and not String.starts_with?(path, "//") and
+      not String.contains?(path, ["\\", "\n", "\r"]) and is_nil(URI.parse(path).host)
+  end
+
   defp maybe_store_return_to(%{method: "GET"} = conn) do
     put_session(conn, :user_return_to, current_path(conn))
   end

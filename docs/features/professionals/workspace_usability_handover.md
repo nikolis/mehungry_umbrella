@@ -29,6 +29,7 @@ Commits on `nutritionist-worklist`, oldest first:
 | `850ab14e3` | — | This handover |
 | "AI draft review: …" (the commit after the handover) | P1-09 | AI draft review: daily kcal/macros vs the calorie range, recipe links, undo, Approve primary, collapsed progress log |
 | "Client updates: …" (after P1-09) | P1-11 | `plan_published` + `questionnaire_requested` notifications and emails; booking requests lapse after 48h; no-login warning on Messages |
+| "Public booking: …" (after P1-11) | P1-12 | Visitors pick a time before signing in and come back to it; no slots on holidays; cancel/request wording |
 
 P1-01 (local times) landed on master from another session (`6c07fd0c5`, deployed v165), as did
 parts of P1-05 and P1-11. The worklist marks which.
@@ -69,8 +70,10 @@ Done items keep their open sub-points ticked `[ ]` in the worklist; the importan
   history/ratings cards, and the clinical-quality check on prod.
 - **P1-11:** the mobile app should show the three new notification types (`plan_published`,
   `questionnaire_requested`, `appointment_request_expired`); until then it ignores them.
-- **Next up:** P1-12 (visitors see slots before logging in; holidays), then P1-10 (research
-  shows results, not methods — mostly the external biomed-fact-miner's prompt; needs prod).
+- **Next up:** Phase 1 is done except P1-10 (research shows results, not methods — mostly the
+  external biomed-fact-miner's prompt; needs prod) and the open sub-points above. Then Phase 2
+  (`workspace_usability_worklist.md`), starting with P2-01 (Greek dates/numbers) and P2-02
+  (navigation).
 
 ## Things built that later work should reuse
 

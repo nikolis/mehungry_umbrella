@@ -19,7 +19,9 @@ calendar invite. Profile/discovery is in `professional_profiles.md`.
 
 ## Slot engine — `Professionals.available_slots/3`
 
-For a professional + date range: slices each weekly window into
+For a professional + date range: skips **public holidays** (`Professionals.Holidays`: 25 Dec and
+1 Jan everywhere; on `Europe/Athens` also the Greek holidays, including the ones that move with
+Orthodox Easter), slices each weekly window into
 `profile.appointment_slot_minutes` slots, drops slots in the past, slots that **overlap** a
 `requested`/`accepted` appointment's `[scheduled_at, ends_at)` interval, **and slots overlapping a
 cached Google Calendar busy interval** (`professional_calendar_busy`, see Google Calendar sync
@@ -66,8 +68,12 @@ client-file **Progress trend** chart and the client's own **My progress** profil
    `variant: :button`) — so the slot engine, Stripe-authorise redirect, and "requested" mailer live
    in exactly one place. The component owns its own slot/service loading and all booking events
    (`phx-target`'d to itself), surfaces slot-contention errors inside the modal, and notifies its
-   parent with `{:appointment_booked, appt}` so the client's appointment list refreshes. Logged-out
-   visitors are redirected to log in. On success: an `AppointmentMailerWorker` "requested" email
+   parent with `{:appointment_booked, appt}` so the client's appointment list refreshes.
+   **Logged-out visitors see the whole wizard** (service, day, time) and sign in only to confirm:
+   the confirm step offers "Log in to request this time" / "Create an account", which carry
+   `?return_to=<profile path>?slot=…&service=…` (`UserAuth.remember_return_to/2`, local paths
+   only). Back on the profile, `?slot=` reopens the booking on that time if it is still free
+   (`resume_choice/1`), so they only confirm. On success: an `AppointmentMailerWorker` "requested" email
    notifies the nutritionist.
    The visitor sees "awaiting confirmation" — **nothing is confirmed yet**. For a **paid** service
    (when the consultation-payments flag is on and the nutritionist is Stripe-Connect-onboarded) the

@@ -139,10 +139,10 @@ In the agreed order. These are correctness, trust and workflow fixes, not looks.
 - [x] The Messages tab warns when the client has no login and can't read messages yet.
 - [x] `notifications_system.md` and the mobile spec list the three new types. **The mobile app must handle them** (or at least ignore them, which the spec already requires).
 
-### P1-12 · Public booking a visitor can use — S–M
-- [ ] Visitors who aren't logged in can **see free slots**. Log in or sign up only when they pick one, then return them to the profile with that slot still selected (`appointment_booking_component.ex:296-305`).
-- [ ] Holidays and blocked dates; no slots on 25 Dec, 1 Jan or Greek public holidays by default.
-- [ ] Hide "Cancel & refund" on unpaid appointments; label a request with the booker's name, not their email.
+### P1-12 · Public booking a visitor can use — S–M · ✅
+- [x] Visitors who aren't logged in see the whole booking wizard and free times; they sign in (or create an account) only to confirm, and come back to the profile with that time still selected (`?return_to=` on the login and registration pages, local paths only; `?slot=` reopens the booking).
+- [x] No slots on public holidays: 25 Dec and 1 Jan everywhere, plus the Greek holidays (fixed and Orthodox-Easter based) for practices on Athens time (`Professionals.Holidays`). A nutritionist's own days off (blocked dates) are P2-08.
+- [x] "Cancel & refund" only on appointments with a held or taken payment; otherwise "Cancel appointment". Requests are labelled with the person's name (or profile alias), never their email or a placeholder address.
 
 ---
 

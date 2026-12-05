@@ -164,16 +164,52 @@ defmodule MehungryWeb.PublicNutritionistLiveTest do
       %{profile: profile}
     end
 
-    test "a logged-out visitor is prompted to log in", %{conn: conn, profile: profile} do
-      {:ok, _view, html} = live(conn, ~p"/nutritionists/#{profile.slug}")
+    test "a logged-out visitor sees free times and signs in only to confirm one", %{
+      conn: conn,
+      profile: profile
+    } do
+      {:ok, view, html} = live(conn, ~p"/nutritionists/#{profile.slug}")
 
       assert html =~ "Request an appointment"
-      # ("You'll be asked to log in to confirm." — apostrophe is HTML-escaped)
-      assert html =~ "asked to log in to confirm"
+      # The wizard itself is open to visitors: days to pick from, no log-in wall.
+      refute html =~ "Log in to continue"
 
-      # The booking wizard offers a log-in CTA rather than a confirm form.
-      assert html =~ "Log in to continue"
-      assert html =~ ~r/href="[^"]*\/users\/log_in"/
+      today = Date.utc_today()
+      [slot | _] = Professionals.available_slots(profile.user_id, today, Date.add(today, 30))
+
+      select_date(view, slot)
+      html = select_slot(view, slot)
+
+      # Confirming needs an account: log in or sign up, then come straight back
+      # to this time (the slot rides along as ?slot=…).
+      assert html =~ "Log in to request this time"
+      assert html =~ "Create an account"
+      # The return path is itself a query value, so the slot is encoded twice.
+      encoded =
+        "slot%3D" <> URI.encode_www_form(URI.encode_www_form(NaiveDateTime.to_iso8601(slot)))
+
+      assert html =~ "return_to="
+      assert html =~ encoded
+    end
+
+    test "coming back after signing in reopens the booking on the chosen time", %{
+      conn: conn,
+      profile: profile
+    } do
+      client = Mehungry.AccountsFixtures.user_fixture()
+      today = Date.utc_today()
+      [slot | _] = Professionals.available_slots(profile.user_id, today, Date.add(today, 30))
+
+      {:ok, view, _html} =
+        live(
+          log_in_user(conn, client),
+          ~p"/nutritionists/#{profile.slug}?#{[slot: NaiveDateTime.to_iso8601(slot)]}"
+        )
+
+      # The chosen time is selected and the confirm step is there.
+      assert has_element?(view, ~s|form[phx-submit="confirm_booking"]|)
+      html = confirm_booking(view, "")
+      assert html =~ "Request sent!"
     end
 
     test "a logged-in visitor can request an open slot", %{conn: conn, profile: profile} do

@@ -556,4 +556,52 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendarTest do
                Mehungry.Time.to_utc(NaiveDateTime.new!(local_date, ~T[15:00:00]), tz)
     end
   end
+
+  describe "P1-12 wording" do
+    test "an unpaid appointment offers 'Cancel appointment', not a refund", %{
+      conn: conn,
+      attacker: nutritionist
+    } do
+      client = Mehungry.AccountsFixtures.user_fixture()
+
+      {:ok, appt} =
+        Professionals.create_appointment(%{
+          professional_id: nutritionist.id,
+          client_id: client.id,
+          scheduled_at: ~N[2099-07-01 10:00:00],
+          ends_at: ~N[2099-07-01 11:00:00],
+          title: "Unpaid consult",
+          status: "accepted"
+        })
+
+      {:ok, view, _html} = live(conn, "/nutritionist/appointments")
+      html = render_click(view, "edit_appointment", %{"id" => to_string(appt.id)})
+
+      assert html =~ "Cancel appointment"
+      refute html =~ "Cancel &amp; refund"
+    end
+
+    test "a request is labelled with the person's name, not their email", %{
+      conn: conn,
+      attacker: nutritionist
+    } do
+      booker = Mehungry.AccountsFixtures.user_fixture()
+      booker = Repo.update!(Ecto.Changeset.change(booker, name: "Nadia Named"))
+
+      {:ok, _} =
+        Professionals.create_appointment(%{
+          professional_id: nutritionist.id,
+          client_id: booker.id,
+          scheduled_at: ~N[2099-07-02 10:00:00],
+          ends_at: ~N[2099-07-02 11:00:00],
+          title: "Intro",
+          status: "requested"
+        })
+
+      {:ok, _view, html} = live(conn, "/nutritionist/appointments")
+      assert html =~ "Nadia Named"
+      refute html =~ booker.email
+    end
+  end
 end
+

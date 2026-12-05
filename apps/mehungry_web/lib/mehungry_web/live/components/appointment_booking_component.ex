@@ -45,6 +45,7 @@ defmodule MehungryWeb.AppointmentBookingComponent do
         |> reset_booking_state()
         |> load_slots()
         |> load_services()
+        |> resume_choice()
         |> assign(:loaded, true)
       end
 
@@ -92,6 +93,10 @@ defmodule MehungryWeb.AppointmentBookingComponent do
     slot = socket.assigns.booking_slot
 
     cond do
+      is_nil(user) and not is_nil(slot) ->
+        back = resume_path(socket.assigns.return_path, slot, socket.assigns[:booking_service_id])
+        {:noreply, redirect(socket, to: ~p"/users/log_in?#{[return_to: back]}")}
+
       is_nil(user) ->
         {:noreply, redirect(socket, to: ~p"/users/log_in")}
 
@@ -149,6 +154,50 @@ defmodule MehungryWeb.AppointmentBookingComponent do
   end
 
   # ── State / loaders ────────────────────────────────────────────────────────────
+
+  # A visitor who picked a time and then signed in comes back to the profile
+  # with `?slot=…&service=…` (`:resume`): reopen the wizard on that choice, if
+  # the time is still free, so they only have to confirm.
+  defp resume_choice(socket) do
+    with %{slot: iso} = resume <- socket.assigns[:resume],
+         {:ok, slot} <- NaiveDateTime.from_iso8601(to_string(iso)),
+         date = slot |> Mehungry.Time.to_local(socket.assigns.tz) |> NaiveDateTime.to_date(),
+         true <- slot in slots_for(socket.assigns.slots_by_date, date) do
+      socket
+      |> assign(:booking_date, date)
+      |> assign(:booking_slot, slot)
+      |> assign(:auto_open, true)
+      |> maybe_resume_service(resume[:service])
+    else
+      _ -> assign(socket, :auto_open, false)
+    end
+  end
+
+  defp maybe_resume_service(socket, id) do
+    case Integer.parse(to_string(id)) do
+      {service_id, ""} ->
+        if Enum.any?(socket.assigns.services, &(&1.id == service_id)),
+          do: assign(socket, :booking_service_id, service_id),
+          else: socket
+
+      _ ->
+        socket
+    end
+  end
+
+  # Where to send a signed-out visitor to sign in, coming back to this page
+  # with their chosen time (`resume_choice/1`).
+  defp resume_path(return_path, slot, service_id) do
+    query =
+      URI.encode_query(
+        Enum.reject(
+          [slot: NaiveDateTime.to_iso8601(slot), service: service_id],
+          fn {_k, v} -> is_nil(v) end
+        )
+      )
+
+    return_path <> "?" <> query
+  end
 
   defp reset_booking_state(socket) do
     socket
@@ -275,7 +324,11 @@ defmodule MehungryWeb.AppointmentBookingComponent do
           </div>
       <% end %>
 
-      <.modal id={@modal_id} show={false} on_cancel={JS.push("reset_booking", target: @myself)}>
+      <.modal
+        id={@modal_id}
+        show={@auto_open}
+        on_cancel={JS.push("reset_booking", target: @myself)}
+      >
         <div class="sm:min-w-[26rem]">
           <%= cond do %>
             <% @booking_status == :done -> %>
@@ -311,19 +364,6 @@ defmodule MehungryWeb.AppointmentBookingComponent do
                   </button>
                 </div>
               </div>
-            <% is_nil(@current_user) -> %>
-              <h3 class="text-lg font-display font-semibold text-parchment mb-2">
-                {gettext("Request an appointment")}
-              </h3>
-              <p class="text-sm text-parchment-dim mb-5">
-                {gettext("Log in to request a time with %{name}.", name: display_name(@profile))}
-              </p>
-              <.link
-                navigate={~p"/users/log_in"}
-                class="inline-flex px-4 py-2 rounded-lg bg-paprika hover:bg-paprika-soft text-ink font-medium text-sm transition"
-              >
-                {gettext("Log in to continue")}
-              </.link>
             <% true -> %>
               <h3 class="text-lg font-display font-semibold text-parchment mb-1">
                 {gettext("Request an appointment")}
@@ -366,7 +406,10 @@ defmodule MehungryWeb.AppointmentBookingComponent do
                       <span class="block text-sm text-parchment font-medium truncate">
                         {service.name}
                       </span>
-                      <span :if={service.description} class="block text-xs text-parchment-dim truncate">
+                      <span
+                        :if={service.description}
+                        class="block text-xs text-parchment-dim truncate"
+                      >
                         {service.description}
                       </span>
                     </span>
@@ -473,12 +516,35 @@ defmodule MehungryWeb.AppointmentBookingComponent do
                     <.icon name="hero-calendar-days" class="w-4 h-4 text-paprika flex-none" />
                     {local_when(@booking_slot, @tz, "%A %b %-d, %H:%M")}
                   </p>
-                  <button
-                    type="submit"
-                    class="px-5 py-2 rounded-lg bg-paprika hover:bg-paprika-soft text-ink font-medium text-sm transition"
-                  >
-                    {gettext("Confirm request")}
-                  </button>
+                  <%= if @current_user do %>
+                    <button
+                      type="submit"
+                      class="px-5 py-2 rounded-lg bg-paprika hover:bg-paprika-soft text-ink font-medium text-sm transition"
+                    >
+                      {gettext("Confirm request")}
+                    </button>
+                  <% else %>
+                    <%!-- Signed out: sign in (or sign up) and come straight back
+                          to this time, ready to confirm. --%>
+                    <div class="flex flex-wrap items-center gap-2">
+                      <.link
+                        href={
+                          ~p"/users/log_in?#{[return_to: resume_path(@return_path, @booking_slot, @booking_service_id)]}"
+                        }
+                        class="px-4 py-2 rounded-lg bg-paprika hover:bg-paprika-soft text-ink font-medium text-sm transition"
+                      >
+                        {gettext("Log in to request this time")}
+                      </.link>
+                      <.link
+                        href={
+                          ~p"/register?#{[return_to: resume_path(@return_path, @booking_slot, @booking_service_id)]}"
+                        }
+                        class="px-4 py-2 rounded-lg border border-ink-panel2 text-parchment hover:bg-ink-panel2 text-sm transition"
+                      >
+                        {gettext("Create an account")}
+                      </.link>
+                    </div>
+                  <% end %>
                 </div>
               </form>
           <% end %>

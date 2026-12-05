@@ -1406,6 +1406,8 @@ defmodule Mehungry.Professionals do
     busy = busy_intervals(professional_id, from_date, to_date)
 
     Date.range(from_date, to_date)
+    # No slots on public holidays (25 Dec, 1 Jan; Greek ones on Athens time).
+    |> Enum.reject(&Mehungry.Professionals.Holidays.closed?(&1, tz))
     |> Enum.flat_map(fn date ->
       dow = Date.day_of_week(date, :sunday) - 1
 

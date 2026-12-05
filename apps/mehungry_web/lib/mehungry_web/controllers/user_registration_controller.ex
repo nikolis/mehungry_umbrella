@@ -10,6 +10,7 @@ defmodule MehungryWeb.UserRegistrationController do
     changeset = Accounts.change_user_registration(%User{})
 
     conn
+    |> MehungryWeb.UserAuth.remember_return_to(params["return_to"])
     |> remember_plan(params)
     |> render_new(changeset)
   end

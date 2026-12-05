@@ -47,6 +47,7 @@ defmodule MehungryWeb.PublicNutritionistLive.Show do
          )
          |> assign_viewer_recipe_state()
          |> assign(:payments_enabled, Professionals.consultation_payments_enabled?())
+         |> assign(:resume, nil)
          |> assign_seo(profile)}
     end
   end
@@ -65,6 +66,11 @@ defmodule MehungryWeb.PublicNutritionistLive.Show do
   def handle_params(%{"booking" => "cancelled"}, _uri, socket) do
     {:noreply, put_flash(socket, :error, "Payment was not completed, so no time was requested.")}
   end
+
+  # Back from signing in with the time they picked (see the booking component's
+  # `resume_choice/1`): reopen the booking on it.
+  def handle_params(%{"slot" => slot} = params, _uri, socket),
+    do: {:noreply, assign(socket, :resume, %{slot: slot, service: params["service"]})}
 
   def handle_params(_params, _uri, socket), do: {:noreply, socket}
 
@@ -203,7 +209,11 @@ defmodule MehungryWeb.PublicNutritionistLive.Show do
         <div class="flex-1">
           <h1 class="text-3xl font-display font-bold text-parchment">{display_name(@profile)}</h1>
           <p class="text-lg text-parchment-dim">{@profile.specialization}</p>
-          <p :if={registration_line(@profile)} id="profile-registration" class="text-sm text-parchment-dim mt-1">
+          <p
+            :if={registration_line(@profile)}
+            id="profile-registration"
+            class="text-sm text-parchment-dim mt-1"
+          >
             {registration_line(@profile)}
             <span class="text-parchment-dim/70">· {gettext("as stated by the nutritionist")}</span>
           </p>
@@ -271,6 +281,7 @@ defmodule MehungryWeb.PublicNutritionistLive.Show do
             profile={@profile}
             current_user={@current_user}
             payments_enabled={@payments_enabled}
+            resume={@resume}
             return_path={~p"/nutritionists/#{@profile.slug}"}
           />
         </div>
@@ -328,7 +339,11 @@ defmodule MehungryWeb.PublicNutritionistLive.Show do
         show
         on_cancel={JS.push("keep_browsing")}
       >
-        <.live_component module={MehungryWeb.MustBeLoginComponent} id={:new} patch={~p"/#{@locale}/browse"} />
+        <.live_component
+          module={MehungryWeb.MustBeLoginComponent}
+          id={:new}
+          patch={~p"/#{@locale}/browse"}
+        />
       </.modal>
 
       <.nutritionist_recruit_cta current_user={@current_user} variant={:banner} />
