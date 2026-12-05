@@ -44,11 +44,13 @@ defmodule MehungryWeb.PublicNutritionistLive.Article do
     |> assign(:canonical_path, "/nutritionists/#{profile.slug}/articles/#{article.slug}")
     # The cover is the link-preview image when the article is shared.
     |> assign(:og_image, article.cover_image_url)
-    |> assign(:structured_data, structured_data(article, profile))
+    |> assign(:structured_data, structured_data(article, profile, socket.assigns[:locale]))
   end
 
-  defp structured_data(article, profile) do
-    canonical = url(~p"/nutritionists/#{profile.slug}/articles/#{article.slug}")
+  # Canonical public URLs (www host + locale), not the request's endpoint host.
+  defp structured_data(article, profile, locale) do
+    canonical =
+      MehungryWeb.SeoUrls.url(locale, "/nutritionists/#{profile.slug}/articles/#{article.slug}")
 
     node =
       %{
@@ -62,7 +64,7 @@ defmodule MehungryWeb.PublicNutritionistLive.Article do
         "author" => %{
           "@type" => "Person",
           "name" => display_name(profile),
-          "url" => url(~p"/nutritionists/#{profile.slug}")
+          "url" => MehungryWeb.SeoUrls.url(locale, "/nutritionists/#{profile.slug}")
         },
         "publisher" => MehungryWeb.SeoUrls.organization_ref(),
         "citation" =>

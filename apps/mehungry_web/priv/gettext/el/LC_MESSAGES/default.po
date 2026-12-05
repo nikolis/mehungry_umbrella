@@ -13256,3 +13256,108 @@ msgstr "Μηρός"
 #, elixir-autogen, elixir-format
 msgid "Calf"
 msgstr "Γάμπα"
+
+msgid "%{amount} for %{count} sessions"
+msgstr "%{amount} για %{count} συνεδρίες"
+
+msgid "Any language"
+msgstr "Οποιαδήποτε γλώσσα"
+
+msgid "Any topic"
+msgstr "Οποιοδήποτε θέμα"
+
+msgid "Check the register"
+msgstr "Έλεγχος στο μητρώο"
+
+msgid "Clients check these before they book. Shown on your profile as you enter them; where the register has a public lookup we link to it."
+msgstr "Οι πελάτες τα ελέγχουν πριν κλείσουν ραντεβού. Εμφανίζονται στο προφίλ σας όπως τα γράφετε· όπου το μητρώο έχει δημόσια αναζήτηση, βάζουμε σύνδεσμο."
+
+msgid "Credentials"
+msgstr "Πιστοποιήσεις"
+
+msgid "Degree"
+msgstr "Πτυχίο"
+
+msgid "e.g. BSc Nutrition and Dietetics, Harokopio University"
+msgstr "π.χ. Πτυχίο Επιστήμης Διαιτολογίας-Διατροφής, Χαροκόπειο Πανεπιστήμιο"
+
+msgid "e.g. ΠΣΔΔ, HCPC, CORU"
+msgstr "π.χ. ΠΣΔΔ"
+
+msgid "Helps with"
+msgstr "Βοηθά σε"
+
+msgid "How you see clients"
+msgstr "Πώς βλέπετε πελάτες"
+
+msgid "In person and online"
+msgstr "Με φυσική παρουσία και διαδικτυακά"
+
+msgid "In person, at your office"
+msgstr "Με φυσική παρουσία, στο γραφείο σας"
+
+msgid "In person or online"
+msgstr "Με φυσική παρουσία ή διαδικτυακά"
+
+msgid "Languages you consult in"
+msgstr "Γλώσσες συνεδριών"
+
+msgid "Licence to practise"
+msgstr "Άδεια άσκησης επαγγέλματος"
+
+msgid "Licence to practise (number)"
+msgstr "Αριθμός άδειας άσκησης επαγγέλματος"
+
+msgid "Member of"
+msgstr "Μέλος"
+
+msgid "Membership or registration number"
+msgstr "Αριθμός μέλους ή μητρώου"
+
+msgid "%{minutes} min"
+msgstr "%{minutes} λεπτά"
+
+msgid "Online (video call)"
+msgstr "Διαδικτυακά (βιντεοκλήση)"
+
+msgid "page and listed on your profile."
+msgstr "και εμφανίζονται στο προφίλ σας."
+
+msgid "%{price} · pay at the practice"
+msgstr "%{price} · πληρωμή στο γραφείο"
+
+msgid "Professional association or register"
+msgstr "Επαγγελματικός σύλλογος ή μητρώο"
+
+msgid "Services and prices"
+msgstr "Υπηρεσίες και τιμές"
+
+msgid "Shown on your profile and used by the directory filters. People who ask us to find them a nutritionist are matched to you by these topics."
+msgstr "Εμφανίζονται στο προφίλ σας και στα φίλτρα του καταλόγου. Όσοι μας ζητούν να τους βρούμε διαιτολόγο ταιριάζουν μαζί σας με βάση αυτά τα θέματα."
+
+msgid "What you help with"
+msgstr "Σε τι βοηθάτε"
+
+msgid "Your services and prices are set on the"
+msgstr "Οι υπηρεσίες και οι τιμές σας ορίζονται στη σελίδα"
+
+msgid "Nutritionists in %{city}"
+msgstr "Διαιτολόγοι στην πόλη %{city}"
+
+msgid "Find a Nutritionist"
+msgstr "Βρείτε διαιτολόγο"
+
+msgid "Browse qualified nutritionists and dietitians and book a consultation."
+msgstr "Δείτε πιστοποιημένους διαιτολόγους-διατροφολόγους και κλείστε συνεδρία."
+
+msgid "All cities"
+msgstr "Όλες οι πόλεις"
+
+msgid "Find qualified nutritionists and dietitians in %{city}. Browse profiles, specializations and book a consultation on M3Hungry."
+msgstr "Βρείτε πιστοποιημένους διαιτολόγους-διατροφολόγους στην πόλη %{city}. Δείτε προφίλ και ειδικότητες και κλείστε συνεδρία στο M3Hungry."
+
+msgid "Browse qualified nutritionists and dietitians by city and specialization, and book a consultation on M3Hungry."
+msgstr "Βρείτε πιστοποιημένους διαιτολόγους-διατροφολόγους ανά πόλη και ειδικότητα και κλείστε συνεδρία στο M3Hungry."
+
+msgid "Say what you help with and which languages you speak"
+msgstr "Πείτε σε τι βοηθάτε και ποιες γλώσσες μιλάτε"

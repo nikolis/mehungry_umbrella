@@ -24,6 +24,19 @@ defmodule Mehungry.Professionals.ProfessionalProfile do
     field :education, :string
     field :scientific_contributions, :string
     field :professional_achievements, :string
+    # Credentials a client looks for (P2-07): the degree and the state licence
+    # to practise ("άδεια άσκησης επαγγέλματος" in Greece). Self-declared, like
+    # the register fields.
+    field :degree, :string
+    field :licence_number, :string
+
+    # Practice (P2-07). `specialties` uses the waitlist's topic vocabulary
+    # (`specialties/0`) so directory filters and waitlist matching share one
+    # list; `languages` are ISO 639-1 codes from `languages/0`.
+    field :specialties, {:array, :string}, default: []
+    field :languages, {:array, :string}, default: []
+    field :consults_in_person, :boolean, default: true
+    field :consults_online, :boolean, default: false
 
     # Contact / location
     field :city, :string
@@ -67,6 +80,20 @@ defmodule Mehungry.Professionals.ProfessionalProfile do
 
   @handle_format ~r/^[a-z0-9_]{3,30}$/
 
+  # Languages a practice can list, ISO 639-1, in display order (Greek market
+  # first). Labels live in the web layer.
+  @languages ~w(el en de fr it es ru bg ro sq uk ar tr nl pl pt)
+
+  @doc """
+  What a nutritionist can say they help with: the waitlist's topic vocabulary
+  (`Mehungry.NutritionistWaitlist.Entry.topics/0`) minus the catch-all "other",
+  so a waitlist request and a profile speak the same words.
+  """
+  def specialties, do: Mehungry.NutritionistWaitlist.Entry.topics() -- ["other"]
+
+  @doc "The selectable consultation languages (ISO 639-1 codes)."
+  def languages, do: @languages
+
   @editable_fields [
     :user_id,
     :specialization,
@@ -80,6 +107,12 @@ defmodule Mehungry.Professionals.ProfessionalProfile do
     :education,
     :scientific_contributions,
     :professional_achievements,
+    :degree,
+    :licence_number,
+    :specialties,
+    :languages,
+    :consults_in_person,
+    :consults_online,
     :city,
     :region,
     :office_address,
@@ -104,6 +137,13 @@ defmodule Mehungry.Professionals.ProfessionalProfile do
     |> validate_length(:specialization, max: 100)
     |> validate_length(:registration_body, max: 80)
     |> validate_length(:registration_number, max: 40)
+    |> validate_length(:degree, max: 200)
+    |> validate_length(:licence_number, max: 40)
+    |> clean_list(:specialties)
+    |> clean_list(:languages)
+    |> validate_subset(:specialties, specialties())
+    |> validate_subset(:languages, @languages)
+    |> normalize_city()
     |> validate_number(:appointment_slot_minutes, greater_than: 0, less_than_or_equal_to: 480)
     |> validate_number(:consultation_fee_eur, greater_than_or_equal_to: 0)
     |> validate_format(:contact_email, ~r/^[^\s]+@[^\s]+$/, message: "must be a valid email")
@@ -140,6 +180,45 @@ defmodule Mehungry.Professionals.ProfessionalProfile do
         changeset
     end
   end
+
+  # Checkbox groups submit a hidden "" so an all-unchecked group still clears
+  # the list; drop blanks and duplicates, keep the vocabulary's order.
+  defp clean_list(changeset, field) do
+    case fetch_change(changeset, field) do
+      {:ok, values} when is_list(values) ->
+        put_change(changeset, field, values |> Enum.reject(&(&1 in [nil, ""])) |> Enum.uniq())
+
+      _ ->
+        changeset
+    end
+  end
+
+  # "  athens ", "ATHENS" and "Athens" are one city: trim, collapse spaces and
+  # title-case each word on save, so the directory's city filter lists it once.
+  # The migration that added this applied the same rule to existing rows.
+  defp normalize_city(changeset) do
+    case fetch_change(changeset, :city) do
+      {:ok, city} when is_binary(city) -> put_change(changeset, :city, normalize_city_name(city))
+      _ -> changeset
+    end
+  end
+
+  @doc "Trim, collapse whitespace and title-case a city name; blank → nil."
+  def normalize_city_name(city) when is_binary(city) do
+    city
+    |> String.split(~r/\s+/u, trim: true)
+    |> Enum.map_join(" ", &capitalize_word/1)
+    |> case do
+      "" -> nil
+      name -> name
+    end
+  end
+
+  def normalize_city_name(nil), do: nil
+
+  # Capitalise each hyphen-separated part ("aghios-nikolaos" → "Aghios-Nikolaos").
+  defp capitalize_word(word),
+    do: word |> String.split("-") |> Enum.map_join("-", &String.capitalize/1)
 
   # Normalize the vanity handle before validating: trim + downcase, and treat a
   # blank handle as "cleared" (nil) so a user can remove their short link.

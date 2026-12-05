@@ -4,7 +4,10 @@ defmodule MehungryWeb.ProfessionalLive.NutritionistWaitlistLive do
   where demand is (place × topic, waiting only) and every request, filterable
   by status / topic / city. Introductions are manual: email the person
   (`mailto:`), then "Mark contacted"; "Matched" once they're with a
-  nutritionist. Entries hold health data — delete is permanent.
+  nutritionist. Entries hold health data — delete is permanent. Each open
+  request lists the public nutritionists who fit it (shared topic + same city,
+  or online when the person is fine with that — `NutritionistWaitlist.matches/1`),
+  so the introduction is one click away.
   """
   use MehungryWeb, :live_view
 
@@ -43,8 +46,16 @@ defmodule MehungryWeb.ProfessionalLive.NutritionistWaitlistLive do
   end
 
   defp load(socket) do
+    entries = NutritionistWaitlist.list_entries(socket.assigns.filters)
+
+    matches =
+      for e <- entries, e.status != "matched", into: %{} do
+        {e.id, NutritionistWaitlist.matches(e)}
+      end
+
     socket
-    |> assign(:entries, NutritionistWaitlist.list_entries(socket.assigns.filters))
+    |> assign(:entries, entries)
+    |> assign(:matches, matches)
     |> assign(:demand, NutritionistWaitlist.demand_summary())
   end
 
@@ -141,6 +152,25 @@ defmodule MehungryWeb.ProfessionalLive.NutritionistWaitlistLive do
                     {Enum.map_join(e.topics, ", ", &WaitlistForm.topic_label/1)}
                   </p>
                   <p :if={e.note} class="text-sm text-parchment-dim italic">“{e.note}”</p>
+                  <p
+                    :if={e.status != "matched"}
+                    id={"entry-#{e.id}-matches"}
+                    class="text-sm text-parchment"
+                  >
+                    <%= case Map.get(@matches, e.id, []) do %>
+                      <% [] -> %>
+                        <span class="text-parchment-dim">No matching nutritionist yet.</span>
+                      <% found -> %>
+                        Fits:
+                        <%= for {p, i} <- Enum.with_index(found) do %>
+                          <a
+                            href={~p"/nutritionists/#{p.slug}"}
+                            target="_blank"
+                            class="text-basil hover:underline"
+                          >{p.display_name}</a><span :if={i < length(found) - 1}>, </span>
+                        <% end %>
+                    <% end %>
+                  </p>
                   <p class="text-xs text-parchment-dim">
                     Joined {Calendar.strftime(e.inserted_at, "%Y-%m-%d")} · status
                     <strong>{e.status}</strong>

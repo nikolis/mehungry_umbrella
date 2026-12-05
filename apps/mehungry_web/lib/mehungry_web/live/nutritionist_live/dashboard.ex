@@ -56,6 +56,14 @@ defmodule MehungryWeb.NutritionistLive.Dashboard do
         href: "/nutritionist/profile",
         cta: gettext("Publish")
       },
+      # The directory filters and waitlist matching read these; a profile without
+      # them is found by name and city only.
+      %{
+        label: gettext("Say what you help with and which languages you speak"),
+        done: (profile && profile.specialties != [] && profile.languages != []) || false,
+        href: "/nutritionist/profile#practice-details",
+        cta: gettext("Add")
+      },
       # Every appointment time is shown in this zone; without one they are UTC.
       %{
         label: gettext("Set your timezone"),

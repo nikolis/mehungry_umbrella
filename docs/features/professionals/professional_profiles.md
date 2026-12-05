@@ -12,12 +12,30 @@ One row per user (`unique_index(:user_id)`). Beyond the original `specialization
 - **Identity:** `display_name`, `slug` (unique, URL key), `handle` (optional unique vanity
   handle for the personal short link — see below), `photo_url`, `is_public`.
 - **Details:** `education`, `scientific_contributions`, `professional_achievements`.
-- **Professional register (self-declared):** `registration_body` (e.g. HCPC, CORU, BDA, AfN;
-  max 80) and `registration_number` (max 40), both optional. Shown under the specialization on
-  the public profile as "Registered with CORU · DI012345 · as stated by the nutritionist" — only
-  when a body is named. **Nothing is verified**, and the wording must never imply it is. Not
-  exposed on `/api/v1` yet.
-- **Contact/location:** `city`, `region`, `office_address`, `phone`, `contact_email`,
+- **Credentials (self-declared, P2-07):** `degree` (max 200), `licence_number` (the state licence
+  to practise — "άδεια άσκησης επαγγέλματος" in Greece; max 40), and the professional
+  association or register `registration_body` (e.g. ΠΣΔΔ, HCPC, CORU; max 80) +
+  `registration_number` (membership or registration number; max 40). All optional. Shown in a
+  **Credentials** block on the public profile (Degree · Licence to practise · Member of
+  ‹body · number›) as entered — the old "as stated by the nutritionist" suffix is gone. A register
+  whose public lookup we know gets a **Check the register** link
+  (`MehungryWeb.PracticeLabels.register_lookup_url/1`; HCPC only so far — add others there).
+  **Nothing is verified**, and the wording must never imply it is. The degree is also the
+  `Person.hasCredential` in JSON-LD. On `/api/v1` since P2-07.
+- **Practice (P2-07):** `specialties` — what they help with, from the **waitlist topic
+  vocabulary** (`ProfessionalProfile.specialties/0` = `NutritionistWaitlist.Entry.topics/0` minus
+  "other"), so the directory filter and waitlist matching use one list; `languages` — ISO 639-1
+  codes from `ProfessionalProfile.languages/0`, shown in their own language ("Ελληνικά");
+  `consults_in_person` (default true) / `consults_online` (default false). Edited in the
+  **Your practice** section of the editor; shown as chips + "In person and online · Ελληνικά,
+  English" in the profile header and on directory cards. Labels: `MehungryWeb.PracticeLabels`.
+- **Services and prices** on the public profile come from the active `ProfessionalService` rows
+  (set on `/nutritionist/payments`): name, length, description and price. Without online payments
+  (`consultation_payments_enabled?` and the profile `payable?`) the price reads
+  **"€50.00 · pay at the practice"**; the free intro reads "Free".
+- **Contact/location:** `city` (tidied on save — trimmed, spaces collapsed, each word
+  title-cased, `ProfessionalProfile.normalize_city_name/1`, so "athens " and "ATHENS" are one
+  directory city; migration `20261206140000` applied the same rule to existing rows), `region`, `office_address`, `phone`, `contact_email`,
   `website_url`, `timezone` (an IANA name such as `Europe/London`, picked in the
   **Weekly availability** section of the profile editor — a select of every canonical
   zone, pre-filled from the browser while nothing is saved; validated against the tz
@@ -83,15 +101,22 @@ initial.
 Both live in the public, localized `:maybe` live_session:
 
 - `/nutritionists` → `PublicNutritionistLive.Index` — lists published profiles; filters by
-  **city** and free text. Filtered titles ("Nutritionists in Rethymno") target local intent.
-  Emits `ItemList` JSON-LD.
+  **city**, free text, **topic** (`?topic=`, a specialty), **language** (`?language=el`) and
+  **in person / online** (`?mode=in_person|online`). Filtered titles ("Nutritionists in
+  Rethymno") target local intent. Emits `ItemList` JSON-LD. A profile whose bio is blank or a
+  placeholder ("test", "asdf", "lorem ipsum", "...") is **left out of the directory and the
+  sitemap** (`Professionals.listable_profiles_query/0`) but its page still opens by link. A search
+  that finds nobody starts the waitlist form from the city, topic and "online" searched.
 - **Empty results → waitlist.** When the directory (or a city/search filter) has nobody to show, the page renders the nutritionist waitlist form (`#find-help`) instead of "No nutritionists found" — see `docs/features/nutritionist_waitlist.md`.
 - `/nutritionists/:slug` → `PublicNutritionistLive.Show` — full profile + booking sidebar.
   The header has a `share_links/1` control (Web Share / copy link, Facebook, Pinterest when
   there is a photo) that shares the canonical locale-prefixed URL; the photo is assigned as
   `og_image` for the link preview. Only public recipes are listed on the page.
   Emits **`LocalBusiness` + `Person` JSON-LD** (address/`areaServed` = city, telephone,
-  specialty) for local ranking ("nutritionist Rethymno").
+  `knowsAbout` = specialties, `knowsLanguage`, `hasCredential` = degree) for local ranking
+  ("nutritionist Rethymno"). Every JSON-LD `url` (profile and article pages) is the canonical
+  `https://www.m3hungry.com/<locale>/nutritionists/<slug>` from `MehungryWeb.SeoUrls.url/2`,
+  never the endpoint host of the request.
 
 **Crawler correctness (`docs/seo.md`):** the profile body is rendered **synchronously** in
 `mount` (no `assign_async` for profile data), so the disconnected dead render Googlebot indexes

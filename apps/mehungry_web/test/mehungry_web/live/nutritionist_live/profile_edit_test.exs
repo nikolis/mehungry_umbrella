@@ -43,7 +43,9 @@ defmodule MehungryWeb.NutritionistLive.ProfileEditTest do
   end
 
   test "an existing photo is shown and offers removal", %{conn: conn, nutritionist: nutritionist} do
-    create_profile(nutritionist.id, %{photo_url: "https://example.com/storage/profile_photos/a.jpg"})
+    create_profile(nutritionist.id, %{
+      photo_url: "https://example.com/storage/profile_photos/a.jpg"
+    })
 
     {:ok, _view, html} = live(conn, "/nutritionist/profile")
 
@@ -58,7 +60,9 @@ defmodule MehungryWeb.NutritionistLive.ProfileEditTest do
   end
 
   test "Remove photo then save clears photo_url", %{conn: conn, nutritionist: nutritionist} do
-    create_profile(nutritionist.id, %{photo_url: "https://example.com/storage/profile_photos/a.jpg"})
+    create_profile(nutritionist.id, %{
+      photo_url: "https://example.com/storage/profile_photos/a.jpg"
+    })
 
     {:ok, view, _html} = live(conn, "/nutritionist/profile")
 
@@ -76,7 +80,9 @@ defmodule MehungryWeb.NutritionistLive.ProfileEditTest do
   end
 
   test "Remove photo can be undone before saving", %{conn: conn, nutritionist: nutritionist} do
-    create_profile(nutritionist.id, %{photo_url: "https://example.com/storage/profile_photos/a.jpg"})
+    create_profile(nutritionist.id, %{
+      photo_url: "https://example.com/storage/profile_photos/a.jpg"
+    })
 
     {:ok, view, _html} = live(conn, "/nutritionist/profile")
 
@@ -114,6 +120,61 @@ defmodule MehungryWeb.NutritionistLive.ProfileEditTest do
 
       assert Professionals.get_professional_profile(nutritionist.id).timezone == "Europe/London"
       refute html =~ "treated as UTC"
+    end
+  end
+
+  describe "practice details and credentials (P2-07)" do
+    test "saving stores specialties, languages, modality and credentials", %{
+      conn: conn,
+      nutritionist: nutritionist
+    } do
+      create_profile(nutritionist.id)
+
+      {:ok, view, html} = live(conn, "/nutritionist/profile")
+      assert html =~ "Your practice"
+      assert html =~ "Credentials"
+
+      view
+      |> form("form.profile-form",
+        professional_profile: %{
+          "display_name" => "Dr. Test",
+          "specialization" => "Clinical",
+          "city" => "  thessaloniki  ",
+          "specialties" => ["", "blood_sugar", "kidney"],
+          "languages" => ["", "el", "en"],
+          "consults_in_person" => "true",
+          "consults_online" => "true",
+          "degree" => "BSc Dietetics",
+          "licence_number" => "A-77",
+          "registration_body" => "ΠΣΔΔ",
+          "registration_number" => "1234"
+        }
+      )
+      |> render_submit()
+
+      profile = Professionals.get_professional_profile(nutritionist.id)
+      assert profile.specialties == ["blood_sugar", "kidney"]
+      assert profile.languages == ["el", "en"]
+      assert profile.consults_online
+      assert profile.degree == "BSc Dietetics"
+      assert profile.licence_number == "A-77"
+      assert profile.registration_body == "ΠΣΔΔ"
+      # Cities are tidied on save so the directory lists each once.
+      assert profile.city == "Thessaloniki"
+    end
+
+    test "unchecking every specialty clears the list", %{conn: conn, nutritionist: nutritionist} do
+      create_profile(nutritionist.id, %{specialties: ["sports"]})
+
+      {:ok, view, _html} = live(conn, "/nutritionist/profile")
+
+      view
+      |> form("form.profile-form",
+        professional_profile: %{"display_name" => "Dr. Test", "specialties" => [""]}
+      )
+      |> render_submit()
+
+      assert Professionals.get_professional_profile(nutritionist.id).specialties == []
     end
   end
 end

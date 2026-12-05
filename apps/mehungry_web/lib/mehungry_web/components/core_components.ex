@@ -1988,7 +1988,22 @@ defmodule MehungryWeb.CoreComponents do
       ]}
     >
       <.nutritionist_identity profile={@profile} />
-      <p :if={@profile.city} class="text-sm text-parchment-dim mt-3">📍 {@profile.city}</p>
+      <p :if={@profile.city} class="text-sm text-parchment-dim mt-3">
+        📍 {@profile.city}<span :if={MehungryWeb.PracticeLabels.modality_label(@profile)}> · {MehungryWeb.PracticeLabels.modality_label(
+          @profile
+        )}</span>
+      </p>
+      <ul :if={(@profile.specialties || []) != []} class="flex flex-wrap gap-1.5 mt-2">
+        <li
+          :for={topic <- Enum.take(@profile.specialties, 3)}
+          class="rounded-full border border-ink-panel2 px-2 py-0.5 text-xs text-parchment-dim"
+        >
+          {MehungryWeb.PracticeLabels.specialty_label(topic)}
+        </li>
+        <li :if={length(@profile.specialties) > 3} class="px-1 py-0.5 text-xs text-parchment-dim">
+          +{length(@profile.specialties) - 3}
+        </li>
+      </ul>
       <p :if={@profile.bio} class="text-sm text-parchment-dim mt-2 line-clamp-3">{@profile.bio}</p>
     </.link>
     """

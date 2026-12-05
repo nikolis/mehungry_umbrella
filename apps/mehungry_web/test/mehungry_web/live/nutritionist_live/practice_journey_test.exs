@@ -89,6 +89,8 @@ defmodule MehungryWeb.NutritionistLive.PracticeJourneyTest do
         specialization: "Clinical dietitian",
         bio: "Twenty years helping people with digestive conditions eat well.",
         city: "Athens",
+        specialties: ["digestion"],
+        languages: ["el", "en"],
         # UTC keeps the slot arithmetic below identical to stored times.
         timezone: "Etc/UTC",
         is_public: "true"
@@ -106,6 +108,7 @@ defmodule MehungryWeb.NutritionistLive.PracticeJourneyTest do
     profile = Professionals.get_professional_profile(nutritionist.id)
     assert profile.is_public
     assert profile.slug
+    assert profile.specialties == ["digestion"]
     assert length(Professionals.list_availabilities(nutritionist.id)) == 7
 
     # ── 2. A member of the public finds the profile and requests a slot ────────

@@ -16,6 +16,7 @@ defmodule MehungryWeb.PublicNutritionistLive.Show do
   alias Mehungry.MealBlueprints
   alias Mehungry.Professionals
   alias Mehungry.Users
+  alias MehungryWeb.PracticeLabels
   alias MehungryWeb.RecipeComponents
 
   import MehungryWeb.BlueprintComponents, only: [blueprint_card: 1]
@@ -47,6 +48,7 @@ defmodule MehungryWeb.PublicNutritionistLive.Show do
          )
          |> assign_viewer_recipe_state()
          |> assign(:payments_enabled, Professionals.consultation_payments_enabled?())
+         |> assign(:services, Professionals.list_active_services(profile.user_id))
          |> assign(:resume, nil)
          |> assign_seo(profile)}
     end
@@ -103,17 +105,60 @@ defmodule MehungryWeb.PublicNutritionistLive.Show do
   @impl true
   def handle_info({:appointment_booked, _appt}, socket), do: {:noreply, socket}
 
-  # "Registered with HCPC · DT012345" from the self-declared register fields;
-  # nil when no register is named (a bare number says nothing).
-  defp registration_line(%{registration_body: body} = profile) when is_binary(body) do
-    case {String.trim(body), String.trim(profile.registration_number || "")} do
-      {"", _} -> nil
-      {body, ""} -> gettext("Registered with %{body}", body: body)
-      {body, number} -> gettext("Registered with %{body} · %{number}", body: body, number: number)
+  # The credential lines a client checks (P2-07), as `{label, value, link}`.
+  # Self-declared; a register we know the public lookup for gets a link to it.
+  defp credentials(profile) do
+    [
+      {gettext("Degree"), present(profile.degree), nil},
+      {gettext("Licence to practise"), present(profile.licence_number), nil},
+      registration_credential(profile)
+    ]
+    |> Enum.reject(fn {_label, value, _link} -> is_nil(value) end)
+  end
+
+  defp registration_credential(profile) do
+    case {present(profile.registration_body), present(profile.registration_number)} do
+      {nil, _} ->
+        {nil, nil, nil}
+
+      {body, nil} ->
+        {gettext("Member of"), body, PracticeLabels.register_lookup_url(body)}
+
+      {body, number} ->
+        {gettext("Member of"), "#{body} · #{number}", PracticeLabels.register_lookup_url(body)}
     end
   end
 
-  defp registration_line(_profile), do: nil
+  defp present(nil), do: nil
+
+  defp present(value) when is_binary(value) do
+    case String.trim(value) do
+      "" -> nil
+      trimmed -> trimmed
+    end
+  end
+
+  # A service's price as the client will pay it. Without online payments the
+  # client pays at the session, so the price says so ("pay at the practice").
+  defp service_price(%{kind: "intro"}, _paid_online), do: gettext("Free")
+
+  defp service_price(%{price_cents: cents} = service, paid_online)
+       when is_integer(cents) and cents > 0 do
+    amount = MehungryWeb.NumFmt.euros(cents)
+
+    price =
+      if service.kind == "package",
+        do:
+          gettext("%{amount} for %{count} sessions", amount: amount, count: service.session_count),
+        else: amount
+
+    if paid_online, do: price, else: gettext("%{price} · pay at the practice", price: price)
+  end
+
+  defp service_price(_service, _paid_online), do: gettext("Free")
+
+  defp paid_online?(profile, payments_enabled),
+    do: payments_enabled and Mehungry.Professionals.ProfessionalProfile.payable?(profile)
 
   defp display_name(profile), do: profile.display_name || profile.specialization || "Nutritionist"
 
@@ -135,11 +180,16 @@ defmodule MehungryWeb.PublicNutritionistLive.Show do
     |> assign(:canonical_path, "/nutritionists/#{profile.slug}")
     # The photo is the link-preview image when the profile is shared.
     |> assign(:og_image, profile.photo_url)
-    |> assign(:structured_data, structured_data(profile))
+    |> assign(:structured_data, structured_data(profile, socket.assigns[:locale]))
   end
 
-  defp structured_data(profile) do
-    canonical = url(~p"/nutritionists/#{profile.slug}")
+  # The JSON-LD `url` is the canonical public address
+  # (`https://www.m3hungry.com/<locale>/nutritionists/<slug>`), never the
+  # endpoint host this request happened to arrive on.
+  defp structured_data(profile, locale) do
+    canonical = MehungryWeb.SeoUrls.url(locale, "/nutritionists/#{profile.slug}")
+    knows_about = Enum.map(profile.specialties || [], &PracticeLabels.specialty_label/1)
+    languages = Enum.map(profile.languages || [], &PracticeLabels.language_label/1)
 
     business =
       %{
@@ -151,7 +201,8 @@ defmodule MehungryWeb.PublicNutritionistLive.Show do
         "telephone" => profile.phone,
         "email" => profile.contact_email,
         "areaServed" => profile.city,
-        "knowsAbout" => profile.specialization,
+        "knowsAbout" => if(knows_about == [], do: profile.specialization, else: knows_about),
+        "knowsLanguage" => if(languages == [], do: nil, else: languages),
         "address" => postal_address(profile)
       }
       |> compact()
@@ -162,12 +213,27 @@ defmodule MehungryWeb.PublicNutritionistLive.Show do
         "name" => display_name(profile),
         "jobTitle" => profile.specialization,
         "url" => canonical,
+        "hasCredential" => credential_jsonld(profile),
         "image" => profile.photo_url,
         "worksFor" => MehungryWeb.SeoUrls.organization_ref()
       }
       |> compact()
 
     [business, person]
+  end
+
+  defp credential_jsonld(profile) do
+    case present(profile.degree) do
+      nil ->
+        nil
+
+      degree ->
+        %{
+          "@type" => "EducationalOccupationalCredential",
+          "credentialCategory" => "degree",
+          "name" => degree
+        }
+    end
   end
 
   defp postal_address(profile) do
@@ -182,7 +248,7 @@ defmodule MehungryWeb.PublicNutritionistLive.Show do
 
   defp compact(map) do
     map
-    |> Enum.reject(fn {_k, v} -> v in [nil, ""] end)
+    |> Enum.reject(fn {_k, v} -> v in [nil, "", []] end)
     |> Map.new()
   end
 
@@ -209,17 +275,34 @@ defmodule MehungryWeb.PublicNutritionistLive.Show do
         <div class="flex-1">
           <h1 class="text-3xl font-display font-bold text-parchment">{display_name(@profile)}</h1>
           <p class="text-lg text-parchment-dim">{@profile.specialization}</p>
-          <p
-            :if={registration_line(@profile)}
-            id="profile-registration"
-            class="text-sm text-parchment-dim mt-1"
-          >
-            {registration_line(@profile)}
-            <span class="text-parchment-dim/70">· {gettext("as stated by the nutritionist")}</span>
-          </p>
           <p :if={@profile.city} class="text-parchment-dim mt-1">
             📍 {[@profile.city, @profile.region] |> Enum.reject(&is_nil/1) |> Enum.join(", ")}
           </p>
+          <p
+            :if={PracticeLabels.modality_label(@profile) || @profile.languages != []}
+            id="profile-practice"
+            class="text-sm text-parchment-dim mt-1"
+          >
+            {[
+              PracticeLabels.modality_label(@profile),
+              @profile.languages |> Enum.map(&PracticeLabels.language_label/1) |> Enum.join(", ")
+            ]
+            |> Enum.reject(&(&1 in [nil, ""]))
+            |> Enum.join(" · ")}
+          </p>
+          <ul
+            :if={@profile.specialties != []}
+            id="profile-specialties"
+            class="flex flex-wrap gap-2 mt-3"
+            aria-label={gettext("Helps with")}
+          >
+            <li
+              :for={topic <- @profile.specialties}
+              class="rounded-full border border-ink-panel2 bg-ink-panel px-3 py-1 text-xs text-parchment"
+            >
+              {PracticeLabels.specialty_label(topic)}
+            </li>
+          </ul>
           <div class="flex flex-wrap gap-4 mt-3 text-sm">
             <a
               :if={@profile.phone}
@@ -257,14 +340,66 @@ defmodule MehungryWeb.PublicNutritionistLive.Show do
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
         <!-- Details -->
         <div class="lg:col-span-2 space-y-6">
-          <.detail_section :if={@profile.bio} title="About">{@profile.bio}</.detail_section>
-          <.detail_section :if={@profile.education} title="Education">
+          <.detail_section :if={@profile.bio} title={gettext("About")}>
+            {@profile.bio}
+          </.detail_section>
+
+          <section :if={credentials(@profile) != []} id="profile-credentials">
+            <h2 class="font-display font-semibold text-parchment mb-2">{gettext("Credentials")}</h2>
+            <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+              <%= for {label, value, link} <- credentials(@profile) do %>
+                <dt class="text-parchment-dim">{label}</dt>
+                <dd class="text-parchment">
+                  {value}
+                  <a
+                    :if={link}
+                    href={link}
+                    target="_blank"
+                    rel="noopener"
+                    class="ml-2 text-paprika hover:underline"
+                  >{gettext("Check the register")}</a>
+                </dd>
+              <% end %>
+            </dl>
+          </section>
+
+          <section :if={@services != []} id="profile-services">
+            <h2 class="font-display font-semibold text-parchment mb-2">
+              {gettext("Services and prices")}
+            </h2>
+            <ul class="divide-y divide-ink-panel2 border border-ink-panel2 rounded-xl">
+              <li
+                :for={service <- @services}
+                class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-4 py-3"
+              >
+                <span class="min-w-0">
+                  <span class="block text-parchment font-medium">{service.name}</span>
+                  <span :if={service.duration_minutes} class="text-xs text-parchment-dim">
+                    {gettext("%{minutes} min", minutes: service.duration_minutes)}
+                  </span>
+                  <span :if={service.description} class="block text-sm text-parchment-dim">
+                    {service.description}
+                  </span>
+                </span>
+                <span class="text-sm text-parchment tabular-nums">
+                  {service_price(service, paid_online?(@profile, @payments_enabled))}
+                </span>
+              </li>
+            </ul>
+          </section>
+          <.detail_section :if={@profile.education} title={gettext("Education")}>
             {@profile.education}
           </.detail_section>
-          <.detail_section :if={@profile.professional_achievements} title="Professional achievements">
+          <.detail_section
+            :if={@profile.professional_achievements}
+            title={gettext("Professional achievements")}
+          >
             {@profile.professional_achievements}
           </.detail_section>
-          <.detail_section :if={@profile.scientific_contributions} title="Scientific contributions">
+          <.detail_section
+            :if={@profile.scientific_contributions}
+            title={gettext("Scientific contributions")}
+          >
             {@profile.scientific_contributions}
           </.detail_section>
           <p :if={@profile.office_address} class="text-sm text-parchment-dim">

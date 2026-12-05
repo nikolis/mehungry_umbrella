@@ -39,6 +39,34 @@ defmodule MehungryWeb.Api.V1.MyNutritionistTest do
       assert "Rethymno" in cities
     end
 
+    test "filters by topic, language and mode, with the practice fields", %{conn: conn} do
+      {_user, online} =
+        public_nutritionist(%{
+          display_name: "Online",
+          specialties: ["kidney"],
+          languages: ["el"],
+          consults_online: true,
+          degree: "BSc Dietetics"
+        })
+
+      {_user, _office} = public_nutritionist(%{display_name: "Office", specialties: ["sports"]})
+
+      body =
+        conn
+        |> get(~p"/api/v1/nutritionists?topic=kidney&language=el&mode=online")
+        |> json_response(200)
+
+      assert [entry] = body["data"]
+      assert entry["slug"] == online.slug
+      assert entry["specialties"] == ["kidney"]
+      assert entry["languages"] == ["el"]
+      assert entry["consults_online"] == true
+
+      profile = conn |> get(~p"/api/v1/nutritionists/#{online.slug}") |> json_response(200)
+      assert profile["data"]["degree"] == "BSc Dietetics"
+      assert profile["data"]["consults_in_person"] == true
+    end
+
     test "public profile by slug, 404 for unknown", %{conn: conn} do
       {_user, profile} = public_nutritionist()
 
@@ -81,7 +109,10 @@ defmodule MehungryWeb.Api.V1.MyNutritionistTest do
       assert n["slug"] == profile.slug
     end
 
-    test "connected even when the nutritionist has no public profile row", %{conn: conn, user: user} do
+    test "connected even when the nutritionist has no public profile row", %{
+      conn: conn,
+      user: user
+    } do
       # A nutritionist with an assignment but no ProfessionalProfile (mirrors the
       # web hub's "connected, no public profile" state — not the empty state).
       nutritionist = AccountsFixtures.user_fixture()
@@ -177,7 +208,10 @@ defmodule MehungryWeb.Api.V1.MyNutritionistTest do
   describe "onboarding questionnaire" do
     test "404 when the user is neither this nutritionist's client nor on file", %{conn: conn} do
       {nutritionist, _profile} = public_nutritionist()
-      assert conn |> get(~p"/api/v1/nutritionists/#{nutritionist.id}/onboarding") |> json_response(404)
+
+      assert conn
+             |> get(~p"/api/v1/nutritionists/#{nutritionist.id}/onboarding")
+             |> json_response(404)
     end
 
     test "a connected client with no file yet can read and answer; the first PUT starts the file",
@@ -230,7 +264,8 @@ defmodule MehungryWeb.Api.V1.MyNutritionistTest do
       conn: conn,
       user: user
     } do
-      {:ok, _} = Professionals.grant_clinical_consent(user.id, Professionals.clinical_consent_version())
+      {:ok, _} =
+        Professionals.grant_clinical_consent(user.id, Professionals.clinical_consent_version())
 
       body = conn |> get(~p"/api/v1/me/progress") |> json_response(200)
       assert %{"data" => %{"metrics" => metrics, "history" => [], "context" => %{}}} = body
@@ -278,7 +313,9 @@ defmodule MehungryWeb.Api.V1.MyNutritionistTest do
     end
 
     test "withdrawing re-gates the clinical surface", %{conn: conn, user: user} do
-      {:ok, _} = Professionals.grant_clinical_consent(user.id, Professionals.clinical_consent_version())
+      {:ok, _} =
+        Professionals.grant_clinical_consent(user.id, Professionals.clinical_consent_version())
+
       assert conn |> get(~p"/api/v1/me/progress") |> json_response(200)
 
       assert conn |> delete(~p"/api/v1/me/nutritionist/consent") |> response(204)

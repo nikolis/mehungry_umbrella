@@ -29,7 +29,11 @@ defmodule MehungryWeb.Api.V1.NutritionistJSON do
       photo_url: p.photo_url,
       city: p.city,
       region: p.region,
-      handle: p.handle
+      handle: p.handle,
+      specialties: p.specialties || [],
+      languages: p.languages || [],
+      consults_in_person: p.consults_in_person,
+      consults_online: p.consults_online
     }
   end
 
@@ -46,6 +50,14 @@ defmodule MehungryWeb.Api.V1.NutritionistJSON do
       education: p.education,
       scientific_contributions: p.scientific_contributions,
       professional_achievements: p.professional_achievements,
+      degree: p.degree,
+      licence_number: p.licence_number,
+      registration_body: p.registration_body,
+      registration_number: p.registration_number,
+      specialties: p.specialties || [],
+      languages: p.languages || [],
+      consults_in_person: p.consults_in_person,
+      consults_online: p.consults_online,
       city: p.city,
       region: p.region,
       office_address: p.office_address,
@@ -233,7 +245,12 @@ defmodule MehungryWeb.Api.V1.NutritionistJSON do
   def preview(nil), do: nil
 
   def preview(%ProfessionalProfile{} = p) do
-    %{professional_id: p.user_id, slug: p.slug, display_name: p.display_name, photo_url: p.photo_url}
+    %{
+      professional_id: p.user_id,
+      slug: p.slug,
+      display_name: p.display_name,
+      photo_url: p.photo_url
+    }
   end
 
   def preview(%User{} = u) do
@@ -298,7 +315,8 @@ defmodule MehungryWeb.Api.V1.NutritionistJSON do
     if q.question_type == "value", do: Map.put(base, :value_kind, q.value_kind), else: base
   end
 
-  defp option(%QuestionOption{} = o, locale), do: %{key: o.key, label: QuestionOption.label(o, locale)}
+  defp option(%QuestionOption{} = o, locale),
+    do: %{key: o.key, label: QuestionOption.label(o, locale)}
 
   defp answer_json(nil), do: nil
 
@@ -346,7 +364,11 @@ defmodule MehungryWeb.Api.V1.NutritionistJSON do
   defp progress_context(context) when map_size(context) == 0, do: %{}
 
   defp progress_context(context) do
-    %{height_m: context[:height_m], sex: context[:sex], ideal_weight_kg: context[:ideal_weight_kg]}
+    %{
+      height_m: context[:height_m],
+      sex: context[:sex],
+      ideal_weight_kg: context[:ideal_weight_kg]
+    }
   end
 
   defp progress_point(point) do

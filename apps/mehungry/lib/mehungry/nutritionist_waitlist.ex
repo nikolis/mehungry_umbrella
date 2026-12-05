@@ -24,6 +24,13 @@ defmodule Mehungry.NutritionistWaitlist do
   @consent_version "2026-12"
   @retention_months 12
 
+  @doc """
+  Public nutritionists who fit this request: a shared topic, and the request's
+  city (in person) or online when the person is fine with online. Same-city
+  first. See `Mehungry.Professionals.match_waitlist_entry/1`.
+  """
+  def matches(%Entry{} = entry), do: Mehungry.Professionals.match_waitlist_entry(entry)
+
   @doc "The consent wording version stamped on new entries."
   def consent_version, do: @consent_version
 

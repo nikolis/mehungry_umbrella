@@ -52,8 +52,13 @@ badge = waiting count):
 - **Waiting demand**: place × topic counts (`demand_summary/0`; no city + online → "Online").
 - **Requests**: filter by status / topic / city; `mailto:` the person, then **Mark contacted**
   → **Matched**; **Delete** is permanent.
+- **Fits** (P2-07): each open request lists the public nutritionists who fit it —
+  `NutritionistWaitlist.matches/1` → `Professionals.match_waitlist_entry/1`: at least one shared
+  topic (profiles list theirs as `specialties`, the same vocabulary; "other" never matches), and
+  the request's city with in-person consultations, or online when the person ticked "online is
+  fine". Same city first, then most shared topics.
 
-Introductions are manual for now. Don't show demand counts publicly unless each count is at
+Introductions are still sent by hand (the match only says who to introduce). Don't show demand counts publicly unless each count is at
 least 5, so nobody can be re-identified.
 
 ## Privacy (GDPR Art. 9)

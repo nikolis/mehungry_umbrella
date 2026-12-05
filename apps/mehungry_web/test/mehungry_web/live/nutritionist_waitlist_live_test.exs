@@ -138,5 +138,26 @@ defmodule MehungryWeb.NutritionistWaitlistLiveTest do
 
       assert Repo.get!(Entry, entry.id).status == "contacted"
     end
+
+    test "each open request lists the nutritionists who fit it", %{conn: conn} do
+      {:ok, entry} = NutritionistWaitlist.join(form_params())
+
+      {:ok, _} =
+        Mehungry.Professionals.create_professional_profile(%{
+          user_id: user_fixture().id,
+          specialization: "Dietitian",
+          display_name: "Fitting Nutritionist",
+          city: entry.city || "Athens",
+          bio: "Clinical dietitian for diabetes.",
+          specialties: entry.topics -- ["other"],
+          consults_online: true,
+          is_public: true
+        })
+
+      conn = log_in_user(conn, user_fixture(%{email: @admin_email}))
+      {:ok, view, _html} = live(conn, "/professional/nutritionist-waitlist")
+
+      assert view |> element("#entry-#{entry.id}-matches") |> render() =~ "Fitting Nutritionist"
+    end
   end
 end

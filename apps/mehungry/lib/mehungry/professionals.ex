@@ -141,20 +141,40 @@ defmodule Mehungry.Professionals do
           )
   end
 
-  @doc "The public, listable profiles as a query — for callers that build on it (the sitemap)."
-  def listable_profiles_query, do: listable(ProfessionalProfile)
+  # A bio that says nothing — blank, or a whole-bio placeholder like "test",
+  # "asdf", "lorem ipsum", "..." — keeps a profile out of the directory and the
+  # sitemap (P2-07). The page itself stays reachable by its link.
+  @junk_bio_pattern "^[[:space:][:punct:]]*(test(ing)?|asdf+|qwert[yz]?|lorem ipsum.*|x+|a+|\\.+|-+|tbd|todo)?[[:space:][:punct:]]*$"
+
+  defp directory_ready(query) do
+    from p in query,
+      where: not is_nil(p.bio),
+      where: fragment("? !~* ?", p.bio, ^@junk_bio_pattern)
+  end
+
+  @doc """
+  The profiles the directory lists, as a query — public, not lapsed, with a real
+  bio. The sitemap builds on it.
+  """
+  def listable_profiles_query, do: ProfessionalProfile |> listable() |> directory_ready()
 
   @doc """
   List published (`is_public`) professional profiles for the public directory.
   Optional filters: `:city` (exact, case-insensitive), `:specialization`
-  (substring), `:q` (free-text over display name / specialization / city).
+  (substring), `:q` (free-text over display name / specialization / city),
+  `:topic` (one of `ProfessionalProfile.specialties/0`), `:language` (ISO
+  639-1) and `:mode` (`"online"` / `"in_person"`). String keys work too.
   """
   def list_public_professionals(filters \\ %{}) do
-    ProfessionalProfile
-    |> listable()
-    |> filter_by_city(filters[:city] || filters["city"])
-    |> filter_by_specialization(filters[:specialization] || filters["specialization"])
-    |> filter_by_query(filters[:q] || filters["q"])
+    f = fn key -> filters[key] || filters[Atom.to_string(key)] end
+
+    listable_profiles_query()
+    |> filter_by_city(f.(:city))
+    |> filter_by_specialization(f.(:specialization))
+    |> filter_by_query(f.(:q))
+    |> filter_by_topic(f.(:topic))
+    |> filter_by_language(f.(:language))
+    |> filter_by_mode(f.(:mode))
     |> order_by([p], asc: p.display_name)
     |> Repo.all()
   end
@@ -184,6 +204,56 @@ defmodule Mehungry.Professionals do
     )
   end
 
+  defp filter_by_topic(query, topic) when topic in [nil, ""], do: query
+  defp filter_by_topic(query, topic), do: where(query, [p], ^topic in p.specialties)
+
+  defp filter_by_language(query, lang) when lang in [nil, ""], do: query
+  defp filter_by_language(query, lang), do: where(query, [p], ^lang in p.languages)
+
+  defp filter_by_mode(query, "online"), do: where(query, [p], p.consults_online == true)
+  defp filter_by_mode(query, "in_person"), do: where(query, [p], p.consults_in_person == true)
+  defp filter_by_mode(query, _), do: query
+
+  @doc """
+  Directory profiles that fit a waitlist request (P2-07): they list at least one
+  of the request's topics, and either practise in its city or consult online
+  when the person is happy to meet online. Nearest first: same-city profiles,
+  then online-only ones; most shared topics first within each.
+  """
+  def match_waitlist_entry(%{topics: topics} = entry) do
+    topics = Enum.reject(topics || [], &(&1 == "other"))
+    city = entry.city && String.downcase(String.trim(entry.city))
+    online_ok = entry.online_ok == true
+
+    if topics == [] or (is_nil(city) and not online_ok) do
+      []
+    else
+      listable_profiles_query()
+      |> where([p], fragment("? && ?", p.specialties, ^topics))
+      |> where_place(city, online_ok)
+      |> Repo.all()
+      |> Enum.sort_by(fn p ->
+        same_city = city != nil and p.city != nil and String.downcase(p.city) == city
+        shared = Enum.count(p.specialties, &(&1 in topics))
+        {if(same_city, do: 0, else: 1), -shared, p.display_name || ""}
+      end)
+    end
+  end
+
+  defp where_place(query, nil, true), do: where(query, [p], p.consults_online == true)
+
+  defp where_place(query, city, false),
+    do: where(query, [p], fragment("lower(?)", p.city) == ^city and p.consults_in_person == true)
+
+  defp where_place(query, city, true) do
+    where(
+      query,
+      [p],
+      (fragment("lower(?)", p.city) == ^city and p.consults_in_person == true) or
+        p.consults_online == true
+    )
+  end
+
   @doc "Fetch a published profile by slug (with its user preloaded), or nil."
   def get_public_professional_by_slug(slug) do
     ProfessionalProfile
@@ -210,8 +280,7 @@ defmodule Mehungry.Professionals do
 
   @doc "Distinct cities of published professionals, for directory filters."
   def list_professional_cities do
-    ProfessionalProfile
-    |> listable()
+    listable_profiles_query()
     |> where([p], not is_nil(p.city) and p.city != "")
     |> select([p], p.city)
     |> distinct(true)

@@ -18,7 +18,7 @@ defmodule MehungryWeb.Api.V1.NutritionistDirectoryController do
   action_fallback MehungryWeb.Api.V1.FallbackController
 
   def index(conn, params) do
-    filters = Map.take(params, ["city", "q"])
+    filters = Map.take(params, ["city", "q", "topic", "language", "mode"])
     all = Professionals.list_public_professionals(filters)
     {page, meta} = Pagination.paginate_list(all, Pagination.params(params))
 
@@ -31,7 +31,12 @@ defmodule MehungryWeb.Api.V1.NutritionistDirectoryController do
 
   def show(conn, %{"slug" => slug}) do
     with {:ok, profile} <- fetch_profile(slug) do
-      json(conn, data(JSON.profile(profile, services(profile), articles(profile), payments_enabled?(profile))))
+      json(
+        conn,
+        data(
+          JSON.profile(profile, services(profile), articles(profile), payments_enabled?(profile))
+        )
+      )
     end
   end
 

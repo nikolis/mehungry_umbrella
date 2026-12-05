@@ -18,6 +18,8 @@ defmodule MehungryWeb.PublicNutritionistLive.Index do
   use MehungryWeb, :live_view
 
   alias Mehungry.{Accounts, NutritionistWaitlist, Professionals}
+  alias Mehungry.Professionals.ProfessionalProfile
+  alias MehungryWeb.PracticeLabels
   alias MehungryWeb.PublicNutritionistLive.WaitlistForm
   alias MehungryWeb.Turnstile
 
@@ -38,20 +40,31 @@ defmodule MehungryWeb.PublicNutritionistLive.Index do
 
   @impl true
   def handle_params(params, _uri, socket) do
-    city = blank_to_nil(params["city"])
-    q = blank_to_nil(params["q"])
-    profiles = Professionals.list_public_professionals(%{city: city, q: q})
+    filters = %{
+      city: blank_to_nil(params["city"]),
+      q: blank_to_nil(params["q"]),
+      topic: allowed(params["topic"], ProfessionalProfile.specialties()),
+      language: allowed(params["language"], ProfessionalProfile.languages()),
+      mode: allowed(params["mode"], ~w(in_person online))
+    }
+
+    city = filters.city
+    q = filters.q
+    profiles = Professionals.list_public_professionals(filters)
+    filtered? = Enum.any?(filters, fn {_k, v} -> not is_nil(v) end)
     # No public profile at all (as opposed to a search that matched nobody).
-    directory_empty? = profiles == [] and is_nil(city) and is_nil(q)
+    directory_empty? = profiles == [] and not filtered?
 
     {:noreply,
      socket
      |> assign(:city, city)
      |> assign(:q, q)
+     |> assign(:filters, filters)
+     |> assign(:filtered?, filtered?)
      |> assign(:profiles, profiles)
      |> assign(:directory_empty?, directory_empty?)
      |> assign(:waitlist_source, if(params["from"] == "food", do: "food_page", else: "directory"))
-     |> maybe_init_waitlist(profiles, city)
+     |> maybe_init_waitlist(profiles, filters)
      |> assign_seo(city, q, profiles)}
   end
 
@@ -62,7 +75,7 @@ defmodule MehungryWeb.PublicNutritionistLive.Index do
     # string double-encodes the "=" (→ "?city%3DAthens"), a malformed query that
     # silently drops the filter on reload.
     query =
-      %{"city" => params["city"], "q" => params["q"]}
+      Map.take(params, ~w(city q topic language mode))
       |> Enum.reject(fn {_k, v} -> v in [nil, ""] end)
 
     to = if query == [], do: ~p"/nutritionists", else: ~p"/nutritionists?#{query}"
@@ -124,10 +137,20 @@ defmodule MehungryWeb.PublicNutritionistLive.Index do
 
   # Only build the form when it will show, and don't clobber what the visitor
   # has typed when a filter patch re-runs handle_params.
-  defp maybe_init_waitlist(socket, [], city) do
+  # A search that found nobody starts the waitlist form from what was searched:
+  # the city, the topic, and "online is fine" when online was asked for.
+  defp maybe_init_waitlist(socket, [], filters) do
     case socket.assigns.waitlist_form do
       nil ->
-        form = NutritionistWaitlist.change_entry(%{"city" => city}) |> to_form(as: :entry)
+        form =
+          %{
+            "city" => filters.city,
+            "topics" => if(filters.topic, do: [filters.topic], else: []),
+            "online_ok" => filters.mode == "online"
+          }
+          |> NutritionistWaitlist.change_entry()
+          |> to_form(as: :entry)
+
         assign(socket, :waitlist_form, form)
 
       _ ->
@@ -135,7 +158,7 @@ defmodule MehungryWeb.PublicNutritionistLive.Index do
     end
   end
 
-  defp maybe_init_waitlist(socket, _profiles, _city), do: socket
+  defp maybe_init_waitlist(socket, _profiles, _filters), do: socket
 
   # Behind Fly's proxy the socket peer is the proxy, so prefer the first hop of
   # x-forwarded-for (same rule as MehungryWeb.Presence). connect_info is only
@@ -159,6 +182,8 @@ defmodule MehungryWeb.PublicNutritionistLive.Index do
 
   defp peer_ip(_), do: nil
 
+  defp allowed(value, vocabulary), do: if(value in vocabulary, do: value)
+
   defp blank_to_nil(nil), do: nil
   defp blank_to_nil(""), do: nil
   defp blank_to_nil(s), do: s
@@ -167,8 +192,11 @@ defmodule MehungryWeb.PublicNutritionistLive.Index do
     {title, description} =
       cond do
         city ->
-          {"Nutritionists in #{city}",
-           "Find qualified nutritionists and dietitians in #{city}. Browse profiles, specializations and book a consultation on M3Hungry."}
+          {gettext("Nutritionists in %{city}", city: city),
+           gettext(
+             "Find qualified nutritionists and dietitians in %{city}. Browse profiles, specializations and book a consultation on M3Hungry.",
+             city: city
+           )}
 
         profiles == [] and is_nil(q) ->
           {gettext("Nutritionists on M3Hungry"),
@@ -177,8 +205,10 @@ defmodule MehungryWeb.PublicNutritionistLive.Index do
            )}
 
         true ->
-          {"Find a Nutritionist",
-           "Browse qualified nutritionists and dietitians by city and specialization, and book a consultation on M3Hungry."}
+          {gettext("Find a Nutritionist"),
+           gettext(
+             "Browse qualified nutritionists and dietitians by city and specialization, and book a consultation on M3Hungry."
+           )}
       end
 
     socket
@@ -223,10 +253,11 @@ defmodule MehungryWeb.PublicNutritionistLive.Index do
         </p>
       <% else %>
         <h1 class="text-3xl font-display font-bold text-parchment mb-2">
-          {(@city && "Nutritionists in #{@city}") || "Find a Nutritionist"}
+          {(@city && gettext("Nutritionists in %{city}", city: @city)) ||
+            gettext("Find a Nutritionist")}
         </h1>
         <p class="text-parchment-dim mb-6">
-          Browse qualified nutritionists and dietitians and book a consultation.
+          {gettext("Browse qualified nutritionists and dietitians and book a consultation.")}
         </p>
 
         <.nutritionist_recruit_cta current_user={assigns[:current_user]} variant={:banner} />
@@ -244,15 +275,57 @@ defmodule MehungryWeb.PublicNutritionistLive.Index do
           aria-label={gettext("City")}
           class="border border-ink-panel2 rounded-lg px-3 py-2 text-sm bg-ink-panel text-parchment focus:outline-none focus:border-paprika"
         >
-          <option value="">All cities</option>
+          <option value="">{gettext("All cities")}</option>
           <option :for={c <- @cities} value={c} selected={c == @city}>{c}</option>
+        </select>
+        <select
+          name="topic"
+          aria-label={gettext("Helps with")}
+          class="border border-ink-panel2 rounded-lg px-3 py-2 text-sm bg-ink-panel text-parchment focus:outline-none focus:border-paprika"
+        >
+          <option value="">{gettext("Any topic")}</option>
+          <option
+            :for={t <- ProfessionalProfile.specialties()}
+            value={t}
+            selected={t == @filters.topic}
+          >
+            {PracticeLabels.specialty_label(t)}
+          </option>
+        </select>
+        <select
+          name="language"
+          aria-label={gettext("Language")}
+          class="border border-ink-panel2 rounded-lg px-3 py-2 text-sm bg-ink-panel text-parchment focus:outline-none focus:border-paprika"
+        >
+          <option value="">{gettext("Any language")}</option>
+          <option
+            :for={l <- ProfessionalProfile.languages()}
+            value={l}
+            selected={l == @filters.language}
+          >
+            {PracticeLabels.language_label(l)}
+          </option>
+        </select>
+        <select
+          name="mode"
+          aria-label={gettext("In person or online")}
+          class="border border-ink-panel2 rounded-lg px-3 py-2 text-sm bg-ink-panel text-parchment focus:outline-none focus:border-paprika"
+        >
+          <option value="">{gettext("In person or online")}</option>
+          <option
+            :for={{label, value} <- PracticeLabels.mode_options()}
+            value={value}
+            selected={value == @filters.mode}
+          >
+            {label}
+          </option>
         </select>
         <input
           type="text"
           name="q"
           value={@q}
           aria-label={gettext("Search name or specialization")}
-          placeholder="Search name or specialization"
+          placeholder={gettext("Search name or specialization")}
           class="flex-1 min-w-[12rem] border border-ink-panel2 rounded-lg px-3 py-2 text-sm bg-ink-panel text-parchment placeholder-parchment-dim focus:outline-none focus:border-paprika"
         />
       </form>
@@ -262,7 +335,7 @@ defmodule MehungryWeb.PublicNutritionistLive.Index do
           form={@waitlist_form}
           submitted={@waitlist_submitted}
           city={@city}
-          filtered={not is_nil(@city) or not is_nil(@q)}
+          filtered={@filtered?}
           locale={@locale}
           turnstile_site_key={@turnstile_site_key}
         />

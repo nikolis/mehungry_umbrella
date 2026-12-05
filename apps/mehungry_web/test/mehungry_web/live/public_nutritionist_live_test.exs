@@ -56,6 +56,50 @@ defmodule MehungryWeb.PublicNutritionistLiveTest do
       refute html =~ "Hidden Nikos"
     end
 
+    test "filters by topic, language and online", %{conn: conn} do
+      public_profile(%{
+        display_name: "Diabetes Online",
+        specialties: ["blood_sugar"],
+        languages: ["el"],
+        consults_online: true
+      })
+
+      public_profile(%{display_name: "Sports Office", specialties: ["sports"], languages: ["en"]})
+
+      {:ok, _view, html} = live(conn, ~p"/nutritionists?topic=blood_sugar")
+      assert html =~ "Diabetes Online"
+      refute html =~ "Sports Office"
+
+      {:ok, _view, html} = live(conn, ~p"/nutritionists?language=en")
+      assert html =~ "Sports Office"
+      refute html =~ "Diabetes Online"
+
+      {:ok, _view, html} = live(conn, ~p"/nutritionists?mode=online")
+      assert html =~ "Diabetes Online"
+      refute html =~ "Sports Office"
+    end
+
+    test "a profile with a placeholder bio is left out of the directory", %{conn: conn} do
+      public_profile(%{display_name: "Real Person"})
+      {_user, junk} = public_profile(%{display_name: "Junk Person", bio: "test"})
+
+      {:ok, _view, html} = live(conn, ~p"/nutritionists")
+      assert html =~ "Real Person"
+      refute html =~ "Junk Person"
+
+      # The page itself still opens by its link.
+      assert conn |> get("/en/nutritionists/#{junk.slug}") |> html_response(200) =~ "Junk Person"
+    end
+
+    test "a search that finds nobody starts the waitlist from the topic searched",
+         %{conn: conn} do
+      public_profile(%{display_name: "Someone", specialties: ["sports"]})
+
+      {:ok, _view, html} = live(conn, ~p"/nutritionists?topic=kidney")
+      assert html =~ "find-help"
+      assert html =~ ~r/value="kidney"[^>]*checked/
+    end
+
     test "filters by city (local-intent query)", %{conn: conn} do
       public_profile(%{display_name: "Rethymno Person", city: "Rethymno"})
       public_profile(%{display_name: "Athens Person", city: "Athens"})
@@ -110,22 +154,68 @@ defmodule MehungryWeb.PublicNutritionistLiveTest do
   end
 
   describe "/nutritionists/:slug profile" do
-    test "shows the self-declared register only when one is named", %{conn: conn} do
+    test "shows credentials, and the register only when one is named", %{conn: conn} do
       {_user, registered} =
         public_profile(%{
           display_name: "Sarah Murphy",
-          registration_body: "CORU",
-          registration_number: "DI012345"
+          registration_body: "HCPC",
+          registration_number: "DT012345",
+          degree: "BSc Nutrition and Dietetics",
+          licence_number: "A-1234"
         })
 
       {_user, plain} = public_profile(%{display_name: "No Register", registration_number: "999"})
 
       html = conn |> get("/en/nutritionists/#{registered.slug}") |> html_response(200)
-      assert html =~ "Registered with CORU · DI012345"
-      assert html =~ "as stated by the nutritionist"
+      assert html =~ "profile-credentials"
+      assert html =~ "BSc Nutrition and Dietetics"
+      assert html =~ "A-1234"
+      assert html =~ "HCPC · DT012345"
+      # A register with a known public lookup links to it.
+      assert html =~ "https://www.hcpc-uk.org/check-the-register/"
+      refute html =~ "as stated by the nutritionist"
 
       html = conn |> get("/en/nutritionists/#{plain.slug}") |> html_response(200)
-      refute html =~ "profile-registration"
+      refute html =~ "profile-credentials"
+    end
+
+    test "shows what they help with, languages, modality and services with prices",
+         %{conn: conn} do
+      {user, profile} =
+        public_profile(%{
+          specialties: ["blood_sugar", "digestion"],
+          languages: ["el", "en"],
+          consults_in_person: true,
+          consults_online: true
+        })
+
+      {:ok, _} =
+        Professionals.create_service(%{
+          professional_id: user.id,
+          kind: "session",
+          name: "First consultation",
+          price_eur: "50",
+          duration_minutes: 60
+        })
+
+      body = conn |> get("/en/nutritionists/#{profile.slug}") |> html_response(200)
+
+      assert body =~ "Blood sugar / diabetes"
+      assert body =~ "Digestion / IBS"
+      assert body =~ "Ελληνικά, English"
+      assert body =~ "In person and online"
+      assert body =~ "First consultation"
+      # No online payments → the client pays at the session.
+      assert body =~ "€50.00 · pay at the practice"
+      assert body =~ ~s("knowsLanguage":["Ελληνικά","English"])
+    end
+
+    test "the JSON-LD url is the canonical www + locale address", %{conn: conn} do
+      {_user, profile} = public_profile(%{})
+
+      body = conn |> get("/el/nutritionists/#{profile.slug}") |> html_response(200)
+      assert body =~ ~s("url":"https://www.m3hungry.com/el/nutritionists/#{profile.slug}")
+      refute body =~ ~s("url":"http://localhost)
     end
 
     test "synchronous dead render carries bio/city + LocalBusiness & Person JSON-LD",

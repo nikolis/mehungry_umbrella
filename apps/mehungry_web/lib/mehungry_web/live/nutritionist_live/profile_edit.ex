@@ -10,6 +10,7 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
   alias Mehungry.Professionals
   alias Mehungry.Professionals.ProfessionalProfile
   alias Mehungry.Storage
+  alias MehungryWeb.PracticeLabels
 
   # Rendered order (Mon → Sun) mapped to stored day_of_week (0 = Sunday).
   @weekdays [
@@ -228,7 +229,9 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
     ~H"""
     <div class="max-w-3xl mx-auto pb-16">
       <div class="flex items-center justify-between mb-6">
-        <h1 class="text-2xl font-display font-bold text-parchment">{gettext("My Professional Profile")}</h1>
+        <h1 class="text-2xl font-display font-bold text-parchment">
+          {gettext("My Professional Profile")}
+        </h1>
         <a
           :if={@profile.slug && @profile.is_public}
           href={~p"/nutritionists/#{@profile.slug}"}
@@ -249,7 +252,9 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
       >
         <!-- Public details -->
         <section class="bg-ink-panel border border-ink-panel2 rounded-xl p-6 space-y-4">
-          <h2 class="text-lg font-display font-semibold text-parchment">{gettext("Public details")}</h2>
+          <h2 class="text-lg font-display font-semibold text-parchment">
+            {gettext("Public details")}
+          </h2>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <.labeled label={gettext("Display name")}>
@@ -270,25 +275,6 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
             </.labeled>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <.labeled label={gettext("Professional register (optional)")}>
-              <.input
-                field={f[:registration_body]}
-                type="text"
-                placeholder={gettext("e.g. HCPC, CORU, BDA, AfN")}
-                class="w-full"
-              />
-            </.labeled>
-            <.labeled label={gettext("Registration number (optional)")}>
-              <.input field={f[:registration_number]} type="text" class="w-full" />
-            </.labeled>
-          </div>
-          <p class="text-parchment-dim text-xs -mt-2">
-            {gettext(
-              "Shown on your public profile as you enter it, so clients can look you up on the register. We do not verify it."
-            )}
-          </p>
-
           <.labeled label={gettext("Short bio")}>
             <.input field={f[:bio]} type="textarea" rows="3" class="w-full" />
           </.labeled>
@@ -305,7 +291,9 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
           <div>
             <label class="block text-sm text-parchment-dim mb-1">{gettext("Profile photo")}</label>
             <p class="text-parchment-dim text-xs mb-3">
-              {gettext("A clear, friendly headshot — shown on your public profile and in the nutritionist directory. JPG, PNG or WebP, up to 5 MB.")}
+              {gettext(
+                "A clear, friendly headshot — shown on your public profile and in the nutritionist directory. JPG, PNG or WebP, up to 5 MB."
+              )}
             </p>
 
             <div class="flex items-center gap-4" phx-drop-target={@uploads.photo.ref}>
@@ -317,7 +305,10 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
                   class="w-24 h-24 rounded-full object-cover border border-ink-panel2"
                 />
                 <img
-                  :if={@uploads.photo.entries == [] and not is_nil(@profile.photo_url) and not @remove_photo}
+                  :if={
+                    @uploads.photo.entries == [] and not is_nil(@profile.photo_url) and
+                      not @remove_photo
+                  }
                   src={@profile.photo_url}
                   class="w-24 h-24 rounded-full object-cover border border-ink-panel2"
                 />
@@ -354,7 +345,10 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
                 </div>
 
                 <button
-                  :if={@uploads.photo.entries == [] and not is_nil(@profile.photo_url) and not @remove_photo}
+                  :if={
+                    @uploads.photo.entries == [] and not is_nil(@profile.photo_url) and
+                      not @remove_photo
+                  }
                   type="button"
                   phx-click="remove-photo"
                   class="text-xs text-parchment-dim hover:text-paprika"
@@ -385,9 +379,112 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
           </div>
         </section>
 
+        <!-- Practice: what you help with, languages, how you meet clients -->
+        <section
+          id="practice-details"
+          class="bg-ink-panel border border-ink-panel2 rounded-xl p-6 space-y-5"
+        >
+          <div>
+            <h2 class="text-lg font-display font-semibold text-parchment">
+              {gettext("Your practice")}
+            </h2>
+            <p class="text-parchment-dim text-sm mt-1">
+              {gettext(
+                "Shown on your profile and used by the directory filters. People who ask us to find them a nutritionist are matched to you by these topics."
+              )}
+            </p>
+          </div>
+
+          <.check_group
+            legend={gettext("What you help with")}
+            name="professional_profile[specialties][]"
+            options={
+              Enum.map(ProfessionalProfile.specialties(), &{PracticeLabels.specialty_label(&1), &1})
+            }
+            selected={list_value(f[:specialties].value)}
+          />
+
+          <.check_group
+            legend={gettext("Languages you consult in")}
+            name="professional_profile[languages][]"
+            options={
+              Enum.map(ProfessionalProfile.languages(), &{PracticeLabels.language_label(&1), &1})
+            }
+            selected={list_value(f[:languages].value)}
+          />
+
+          <fieldset>
+            <legend class="block text-sm text-parchment-dim mb-2">
+              {gettext("How you see clients")}
+            </legend>
+            <div class="flex flex-wrap gap-4">
+              <label class="flex min-h-[44px] items-center gap-2 text-sm text-parchment">
+                <.input field={f[:consults_in_person]} type="checkbox" />
+                {gettext("In person, at your office")}
+              </label>
+              <label class="flex min-h-[44px] items-center gap-2 text-sm text-parchment">
+                <.input field={f[:consults_online]} type="checkbox" />
+                {gettext("Online (video call)")}
+              </label>
+            </div>
+          </fieldset>
+
+          <p class="text-parchment-dim text-sm">
+            {gettext("Your services and prices are set on the")}
+            <a href="/nutritionist/payments" class="text-paprika hover:text-paprika-soft">{gettext(
+              "Payments"
+            )}</a>
+            {gettext("page and listed on your profile.")}
+          </p>
+        </section>
+
+        <!-- Credentials -->
+        <section
+          id="credentials"
+          class="bg-ink-panel border border-ink-panel2 rounded-xl p-6 space-y-4"
+        >
+          <div>
+            <h2 class="text-lg font-display font-semibold text-parchment">
+              {gettext("Credentials")}
+            </h2>
+            <p class="text-parchment-dim text-sm mt-1">
+              {gettext(
+                "Clients check these before they book. Shown on your profile as you enter them; where the register has a public lookup we link to it."
+              )}
+            </p>
+          </div>
+          <.labeled label={gettext("Degree")}>
+            <.input
+              field={f[:degree]}
+              type="text"
+              placeholder={gettext("e.g. BSc Nutrition and Dietetics, Harokopio University")}
+              class="w-full"
+            />
+          </.labeled>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <.labeled label={gettext("Licence to practise (number)")}>
+              <.input field={f[:licence_number]} type="text" class="w-full" />
+            </.labeled>
+            <div></div>
+            <.labeled label={gettext("Professional association or register")}>
+              <.input
+                field={f[:registration_body]}
+                type="text"
+                placeholder={gettext("e.g. ΠΣΔΔ, HCPC, CORU")}
+                class="w-full"
+              />
+            </.labeled>
+            <.labeled label={gettext("Membership or registration number")}>
+              <.input field={f[:registration_number]} type="text" class="w-full" />
+            </.labeled>
+          </div>
+        </section>
+
         <!-- Personal short link -->
         <section class="bg-ink-panel border border-ink-panel2 rounded-xl p-6 space-y-4">
-          <h2 class="text-lg font-display font-semibold text-parchment">{gettext("Personal short link")}</h2>
+          <h2 class="text-lg font-display font-semibold text-parchment">
+            {gettext("Personal short link")}
+          </h2>
           <p class="text-parchment-dim text-sm">
             {gettext(
               "A short, memorable link to print on cards or drop in your social bios. It redirects visitors to your public profile."
@@ -413,23 +510,40 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
               {gettext("Copy link")}
             </button>
           </div>
-          <p :if={(f[:handle].value || "") != "" and not @profile.is_public} class="text-parchment-dim text-xs">
+          <p
+            :if={(f[:handle].value || "") != "" and not @profile.is_public}
+            class="text-parchment-dim text-xs"
+          >
             {gettext("Publish your profile below for this link to go live.")}
           </p>
         </section>
 
         <!-- Contact & location -->
         <section class="bg-ink-panel border border-ink-panel2 rounded-xl p-6 space-y-4">
-          <h2 class="text-lg font-display font-semibold text-parchment">{gettext("Contact & location")}</h2>
+          <h2 class="text-lg font-display font-semibold text-parchment">
+            {gettext("Contact & location")}
+          </h2>
           <p class="text-parchment-dim text-sm">
-            {gettext("The city is used to rank your profile for local searches (e.g. “dietitian Dublin”).")}
+            {gettext(
+              "The city is used to rank your profile for local searches (e.g. “dietitian Dublin”)."
+            )}
           </p>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <.labeled label={gettext("City")}>
-              <.input field={f[:city]} type="text" placeholder={gettext("e.g. Dublin")} class="w-full" />
+              <.input
+                field={f[:city]}
+                type="text"
+                placeholder={gettext("e.g. Dublin")}
+                class="w-full"
+              />
             </.labeled>
             <.labeled label={gettext("Region")}>
-              <.input field={f[:region]} type="text" placeholder={gettext("e.g. Leinster")} class="w-full" />
+              <.input
+                field={f[:region]}
+                type="text"
+                placeholder={gettext("e.g. Leinster")}
+                class="w-full"
+              />
             </.labeled>
             <.labeled label={gettext("Office address")}>
               <.input field={f[:office_address]} type="text" class="w-full" />
@@ -448,9 +562,13 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
 
         <!-- Availability -->
         <section class="bg-ink-panel border border-ink-panel2 rounded-xl p-6 space-y-4">
-          <h2 class="text-lg font-display font-semibold text-parchment">{gettext("Weekly availability")}</h2>
+          <h2 class="text-lg font-display font-semibold text-parchment">
+            {gettext("Weekly availability")}
+          </h2>
           <p class="text-parchment-dim text-sm">
-            {gettext("Set the hours you take appointments each week. Visitors can request open slots inside these windows.")}
+            {gettext(
+              "Set the hours you take appointments each week. Visitors can request open slots inside these windows."
+            )}
           </p>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <.labeled label={gettext("Timezone")}>
@@ -468,7 +586,9 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
                 {gettext("Your weekly hours and every appointment time are in this timezone.")}
               </p>
               <p :if={is_nil(@profile.timezone)} class="text-paprika text-xs mt-1">
-                {gettext("No timezone saved yet, so your times are treated as UTC. Pick yours and save.")}
+                {gettext(
+                  "No timezone saved yet, so your times are treated as UTC. Pick yours and save."
+                )}
               </p>
             </.labeled>
             <.labeled label={gettext("Appointment length (minutes)")}>
@@ -508,16 +628,6 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
               />
             </div>
           </div>
-        </section>
-
-        <!-- Payments (moved to its own workspace) -->
-        <section class="bg-ink-panel border border-ink-panel2 rounded-xl p-6 space-y-2">
-          <h2 class="text-lg font-display font-semibold text-parchment">{gettext("Payments & pricing")}</h2>
-          <p class="text-parchment-dim text-sm">
-            {gettext("Connect payouts and set your session/package prices on the")}
-            <a href="/nutritionist/payments" class="text-paprika hover:text-paprika-soft">{gettext("Payments")}</a>
-            {gettext("page.")}
-          </p>
         </section>
 
         <!-- Publish -->
@@ -585,6 +695,40 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
     </div>
     """
   end
+
+  # A wrapping row of checkbox chips for a list field. The leading hidden ""
+  # lets an all-unchecked group clear the list (the changeset drops blanks).
+  attr :legend, :string, required: true
+  attr :name, :string, required: true
+  attr :options, :list, required: true
+  attr :selected, :list, default: []
+
+  defp check_group(assigns) do
+    ~H"""
+    <fieldset>
+      <legend class="block text-sm text-parchment-dim mb-2">{@legend}</legend>
+      <input type="hidden" name={@name} value="" />
+      <div class="flex flex-wrap gap-2">
+        <label
+          :for={{label, value} <- @options}
+          class="flex min-h-[40px] items-center gap-2 cursor-pointer select-none rounded-lg border border-ink-panel2 bg-ink px-3 py-1.5 hover:border-paprika/60 transition"
+        >
+          <input
+            type="checkbox"
+            name={@name}
+            value={value}
+            checked={value in @selected}
+            class="rounded border-ink-panel2 bg-ink text-paprika focus:ring-paprika"
+          />
+          <span class="text-sm text-parchment">{label}</span>
+        </label>
+      </div>
+    </fieldset>
+    """
+  end
+
+  defp list_value(values) when is_list(values), do: values
+  defp list_value(_), do: []
 
   attr :label, :string, required: true
   slot :inner_block, required: true

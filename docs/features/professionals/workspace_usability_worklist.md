@@ -193,12 +193,13 @@ In the agreed order. These are correctness, trust and workflow fixes, not looks.
 - [x] *(Added after the food-preferences work landed:)* a food the client loves that their **dietary phase** excludes is flagged on the food-preferences card, like a condition conflict.
 - [ ] Open: the registry still has allergy and intolerance conditions (Peanut Allergy, Lactose Intolerance…) that the client's food preferences now also record as allergens; decide which one is the record of truth.
 
-### P2-07 · Fuller public profile — M
-- [ ] Structured specialties (reuse the waitlist topics), languages, online / in-person, and services with prices labelled "pay at the practice" (`professional_profile.ex:15-45`).
-- [ ] Credentials: ΠΣΔΔ membership, degree, licence number, linked to the register lookup where one exists. Drop "as stated by the nutritionist".
-- [ ] Filter the directory by condition, language and modality; match waitlist entries to profiles automatically.
-- [ ] Fix the JSON-LD `url`: use the canonical `https://www.m3hungry.com/<locale>/nutritionists/<slug>`, not the endpoint host.
-- [ ] Normalise city names on save (title case, remove duplicates). Exclude empty or test bios from the directory.
+### P2-07 · Fuller public profile — M *(built on branch `nutritionist-p2-07`, on top of P2-06)*
+- [x] Structured specialties (reuse the waitlist topics), languages, online / in-person, and services with prices labelled "pay at the practice" (`professional_profile.ex:15-45`). *(`specialties` / `languages` / `consults_in_person` / `consults_online`, migration `20261206140000`; "Your practice" section in the editor; chips + modality on the profile header and directory cards; a "Services and prices" list on the profile.)*
+- [x] Credentials: ΠΣΔΔ membership, degree, licence number, linked to the register lookup where one exists. Drop "as stated by the nutritionist". *(`degree`, `licence_number` + the existing register fields, in a Credentials block. Only HCPC has a known lookup link so far; ΠΣΔΔ has none we could confirm — add it in `PracticeLabels` when there is one.)*
+- [x] Filter the directory by condition, language and modality; match waitlist entries to profiles automatically. *("Condition" is the waitlist topic. Matches show on each waitlist request in the admin page; the introduction email is still sent by hand. Web + `/api/v1/nutritionists` filters.)*
+- [x] Fix the JSON-LD `url`: use the canonical `https://www.m3hungry.com/<locale>/nutritionists/<slug>`, not the endpoint host. *(Profile and article pages.)*
+- [x] Normalise city names on save (title case, remove duplicates). Exclude empty or test bios from the directory. *(Same rule applied to existing rows by the migration; placeholder bios also leave the sitemap.)*
+- [x] Nutritionists need to fill the new fields (existing profiles start with no specialties or languages, so the filters find nobody until they do): a setup-checklist step on the Today dashboard, "Say what you help with and which languages you speak".
 
 ### P2-08 · Availability that matches a Greek clinic — M
 - [ ] Several windows per day (split shifts) (`profile_edit.ex:177`).
