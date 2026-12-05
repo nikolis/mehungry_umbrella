@@ -39,7 +39,13 @@ defmodule MehungryWeb.Api.V1.RecipeController do
 
       conn
       |> put_status(:created)
-      |> json(RecipeJSON.detail(recipe, Posts.get_recipe_engagement(id, user.id), viewer_ctx(user, conn, params)))
+      |> json(
+        RecipeJSON.detail(
+          recipe,
+          Posts.get_recipe_engagement(id, user.id),
+          viewer_ctx(user, conn, params)
+        )
+      )
     end
   end
 
@@ -47,9 +53,16 @@ defmodule MehungryWeb.Api.V1.RecipeController do
     user = conn.assigns.current_user
 
     with {:ok, recipe} <- fetch_recipe(id),
-         :ok <- authorize_owner(recipe, user),
+         :ok <- authorize_editor(recipe, user),
          {:ok, recipe} <- Food.update_recipe(recipe, update_attrs(params)) do
-      json(conn, RecipeJSON.detail(Food.get_recipe!(recipe.id), Posts.get_recipe_engagement(recipe.id, user.id), viewer_ctx(user, conn, params)))
+      json(
+        conn,
+        RecipeJSON.detail(
+          Food.get_recipe!(recipe.id),
+          Posts.get_recipe_engagement(recipe.id, user.id),
+          viewer_ctx(user, conn, params)
+        )
+      )
     end
   end
 
@@ -94,6 +107,14 @@ defmodule MehungryWeb.Api.V1.RecipeController do
     if user && user.id == recipe.user_id, do: :ok, else: {:error, :forbidden}
   end
 
+  # Editing is also open to the author's recipe partners (Accounts.RecipePartners),
+  # as on the web editor; deleting stays author-only (`authorize_owner/2`).
+  defp authorize_editor(recipe, user) do
+    if Mehungry.Accounts.RecipePartners.partner?(recipe.user_id, user),
+      do: :ok,
+      else: {:error, :forbidden}
+  end
+
   defp create_attrs(params, user) do
     params
     |> Map.take(~w(title description servings difficulty cousine private original_url
@@ -119,7 +140,8 @@ defmodule MehungryWeb.Api.V1.RecipeController do
   # clients can render it directly — storing the bare key makes the <img> fail to
   # load (the "image uploaded but never shows up" bug). Resolve the key to its
   # public URL. A client that already passes a full URL is honored as-is.
-  defp put_image_from_upload(attrs, %{"image_upload_id" => key}) when is_binary(key) and key != "" do
+  defp put_image_from_upload(attrs, %{"image_upload_id" => key})
+       when is_binary(key) and key != "" do
     Map.put_new(attrs, "image_url", upload_key_to_url(key))
   end
 

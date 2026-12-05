@@ -100,6 +100,9 @@ defmodule MehungryWeb.Api.V1.RecipeJSON do
   def card(recipe, blueprint_match \\ nil) do
     %{
       id: recipe.id,
+      # The author — on the caller's own Created list it tells their recipes
+      # from their recipe partners' (only the author deletes or posts one).
+      user_id: Map.get(recipe, :user_id),
       title: recipe.title,
       image_url: recipe.image_url,
       list_image_url: recipe.list_image_url || recipe.image_url,

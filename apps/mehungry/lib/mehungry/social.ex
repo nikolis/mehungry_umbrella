@@ -11,7 +11,8 @@ defmodule Mehungry.Social do
         pinterest: false
 
   A platform may also be `:owner_only` — enabled for the owner account
-  (`:admin_email`) alone; see `platform_enabled?/2`. `:social_platforms_disabled`
+  (`:admin_email`) and its recipe partners (`Mehungry.Accounts.RecipePartners`)
+  alone; see `platform_enabled?/2`. `:social_platforms_disabled`
   (a list of platform atoms, set at runtime from `SOCIAL_PLATFORMS_DISABLED`)
   forces platforms off on top of these settings.
 
@@ -53,7 +54,8 @@ defmodule Mehungry.Social do
 
   @doc """
   Whether `platform` is enabled for `user`: on for everyone, or `:owner_only`
-  and `user` is the owner (`config :mehungry, :admin_email`). `:owner_only` is
+  and `user` is the owner (`config :mehungry, :admin_email`) or one of the
+  owner's recipe partners. `:owner_only` is
   how a platform is tried in production before it is opened up (e.g. Instagram
   ahead of Meta's App Review).
   """
@@ -69,7 +71,7 @@ defmodule Mehungry.Social do
   Whether `user` gets the post-tracking surface (the redesigned Created tab with
   where each recipe was posted and its statistics). `config :mehungry,
   :social_post_tracking` — `true`, `false` or `:owner_only` (the default while
-  Meta's App Review is pending).
+  Meta's App Review is pending; the owner and their recipe partners).
   """
   def post_tracking_enabled?(user) do
     case Application.get_env(:mehungry, :social_post_tracking, false) do
@@ -125,16 +127,20 @@ defmodule Mehungry.Social do
   posted by a background job): `:ok`, or `{:error, :not_owner | :private_recipe
   | :platform_disabled}`.
   """
-  def check_share(%{id: user_id} = user, %{user_id: owner_id} = recipe, platform)
-      when not is_nil(user_id) and user_id == owner_id do
+  def check_share(user, recipe, platform) do
     cond do
+      not may_post?(user, recipe) -> {:error, :not_owner}
       recipe.private == true -> {:error, :private_recipe}
       not platform_enabled?(platform, user) -> {:error, :platform_disabled}
       true -> :ok
     end
   end
 
-  def check_share(_user, _recipe, _platform), do: {:error, :not_owner}
+  # The author, or one of the author's recipe partners.
+  defp may_post?(%{id: user_id} = user, %{user_id: author_id}) when not is_nil(user_id),
+    do: Mehungry.Accounts.RecipePartners.partner?(author_id, user)
+
+  defp may_post?(_user, _recipe), do: false
 
   @doc """
   What posting `recipe` to `platform` would send — a
@@ -148,7 +154,8 @@ defmodule Mehungry.Social do
   Posts `recipe` to `platform` for `user` and records each post
   (`Mehungry.Social.RecipePosts`). This is the one entry point for a person
   sharing a recipe, and it holds the rule that **people only post their own
-  recipes**.
+  recipes** — or their recipe partners' (`Mehungry.Accounts.RecipePartners`),
+  each partner posting from their own connected accounts.
 
   Options: `:pages` — the Facebook Page maps (from `user.facebook_token`) to
   post to; `:board_id` / `:board_name` — the Pinterest board; `:text` — the
@@ -163,15 +170,10 @@ defmodule Mehungry.Social do
   """
   def share_recipe(user, recipe, platform, opts \\ [])
 
-  def share_recipe(%{id: user_id}, %{user_id: owner_id, private: true}, _platform, _opts)
-      when not is_nil(user_id) and user_id == owner_id,
-      do: {:error, :private_recipe}
-
-  def share_recipe(%{id: user_id} = user, %{user_id: owner_id} = recipe, platform, opts)
-      when not is_nil(user_id) and user_id == owner_id do
+  def share_recipe(user, recipe, platform, opts) do
     platform = to_string(platform)
 
-    if platform_enabled?(platform, user) do
+    with :ok <- check_share(user, recipe, platform) do
       text = Mehungry.Social.PostPreview.final_text(recipe, platform, opts[:text])
       results = post_to(platform, user, recipe, Keyword.put(opts, :text, text))
 
@@ -181,12 +183,8 @@ defmodule Mehungry.Social do
       end
 
       results
-    else
-      {:error, :platform_disabled}
     end
   end
-
-  def share_recipe(_user, _recipe, _platform, _opts), do: {:error, :not_owner}
 
   # Longer than the Facebook client's own connect + receive timeouts, so a Page
   # that hangs is reported by the client, not cut off here.
@@ -280,10 +278,13 @@ defmodule Mehungry.Social do
     end
   end
 
-  defp owner?(%{email: email}) when is_binary(email) do
-    admin_email = Application.get_env(:mehungry, :admin_email)
-    is_binary(admin_email) and email == admin_email
+  # The owner account (`:admin_email`) and its recipe partners
+  # (`Mehungry.Accounts.RecipePartners`, configured by email): every `:owner_only`
+  # switch is on for exactly this group.
+  defp owner?(user) do
+    Mehungry.Accounts.RecipePartners.grouped_with?(
+      user,
+      Application.get_env(:mehungry, :admin_email)
+    )
   end
-
-  defp owner?(_user), do: false
 end

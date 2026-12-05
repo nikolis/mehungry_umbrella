@@ -58,13 +58,18 @@ defmodule Mehungry.Social.RecipePosts do
     end
   end
 
-  @doc "All of a person's posts, newest first."
-  def list_for_user(user_id) do
+  @doc """
+  All of a person's posts, newest first. Takes one user id or a list of them
+  (a person and their recipe partners, whose Created tab is shared).
+  """
+  def list_for_user(user_ids) when is_list(user_ids) do
     RecipePost
-    |> where([p], p.user_id == ^user_id)
+    |> where([p], p.user_id in ^user_ids)
     |> order_by([p], desc: p.posted_at, desc: p.id)
     |> Repo.all()
   end
+
+  def list_for_user(user_id), do: list_for_user([user_id])
 
   @doc "A person's posts grouped by recipe: `%{recipe_id => [post]}`, newest first."
   def by_recipe(user_id), do: user_id |> list_for_user() |> Enum.group_by(& &1.recipe_id)

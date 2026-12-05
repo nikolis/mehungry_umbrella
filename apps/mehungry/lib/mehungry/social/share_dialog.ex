@@ -495,6 +495,11 @@ defmodule Mehungry.Social.ShareDialog do
       read later (`video_status/3`, and the post ledger once it is out).
     * `:text` — the author's text. Leave it out, or pass the generated text
       back unchanged, and the generated post is sent.
+    * `:with_video` — `true` to also queue the insight video as a Reel with the
+      photo post (`:image` `:cover` / `:graphic`), on Facebook and Instagram
+      (`photo_and_video_platforms/0`): one result list holding both, and a
+      refusal of one half is a failed row (`"Photo post"` / `"Reel"`) beside
+      the other's results.
 
   Errors, before anything is sent: `:no_target` (nothing chosen, or a Page that
   is not the person's), `:no_image` (the recipe has no photo — every network
@@ -514,9 +519,41 @@ defmodule Mehungry.Social.ShareDialog do
     cond do
       opts[:image] == :video -> post_video(user, recipe, platform, opts)
       platform in Social.video_only_platforms() -> {:error, :video_only}
+      opts[:with_video] == true -> post_photo_and_video(user, recipe, platform, opts)
       true -> post_image(user, recipe, platform, opts)
     end
   end
+
+  @doc """
+  The networks where one action can post both the photo (cover or graphic) and
+  the insight video as a Reel (`post/4`'s `with_video: true`).
+  """
+  def photo_and_video_platforms, do: ["facebook", "instagram"]
+
+  # Photo post + Reel in one go, to the same destinations with the same text.
+  # Each half reports on its own: one failing does not hide the other. Only
+  # when both are refused up front is the whole post refused.
+  defp post_photo_and_video(user, recipe, platform, opts) do
+    if platform in photo_and_video_platforms() do
+      photo = post_image(user, recipe, platform, opts)
+      video = post_video(user, recipe, platform, opts)
+
+      case {photo, video} do
+        {{:error, reason}, {:error, _}} ->
+          {:error, reason}
+
+        _ ->
+          {:ok, half_rows(photo, "Photo post") ++ half_rows(video, "Reel")}
+      end
+    else
+      post_image(user, recipe, platform, opts)
+    end
+  end
+
+  defp half_rows({:ok, results}, _label), do: results
+
+  defp half_rows({:error, reason}, label),
+    do: [%{name: label, ok: false, pending: false, message: message(reason)}]
 
   defp post_video(user, recipe, platform, opts) do
     with %{id: video_id} <- video_option(user, recipe, platform) || {:error, :no_video},
@@ -651,6 +688,15 @@ defmodule Mehungry.Social.ShareDialog do
   defp message({:transport_error, _reason}),
     do:
       "The network did not answer, so the post may or may not have been made. Check there before posting again."
+
+  defp message(:no_video),
+    do: "This recipe has no video made from its current photo. Make the video first."
+
+  defp message(:already_posting),
+    do: "This video is already being posted. Give it a few minutes before posting it again."
+
+  defp message(:video_posting_disabled), do: "Posting videos is currently unavailable."
+  defp message(:no_image), do: "This recipe has no photo. Add one before posting."
 
   defp message(reason) when is_binary(reason), do: reason
   defp message(reason), do: inspect(reason)

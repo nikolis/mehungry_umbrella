@@ -5,6 +5,7 @@ defmodule MehungryWeb.ProfileLive.CreatedStudioTest do
   """
   # Flips global app config (the tracking switch), so not async.
   use MehungryWeb.ConnCase, async: false
+  use Oban.Testing, repo: Mehungry.Repo
 
   import Mehungry.FoodFixtures
   import Phoenix.LiveViewTest
@@ -84,6 +85,23 @@ defmodule MehungryWeb.ProfileLive.CreatedStudioTest do
 
   defp track(value), do: Application.put_env(:mehungry, :social_post_tracking, value)
 
+  defp video_posting(value) do
+    previous = Application.get_env(:mehungry, :social_video_posting)
+    on_exit(fn -> Application.put_env(:mehungry, :social_video_posting, previous) end)
+    Application.put_env(:mehungry, :social_video_posting, value)
+  end
+
+  # A video is made from the cover photo: give the recipe one.
+  defp with_cover(recipe) do
+    import Ecto.Query
+
+    Mehungry.Repo.update_all(from(r in Mehungry.Food.Recipe, where: r.id == ^recipe.id),
+      set: [image_url: "https://example.com/cover-#{recipe.id}.jpg"]
+    )
+
+    Mehungry.Food.get_recipe_no_caching!(recipe.id)
+  end
+
   defp post_fixture(user, recipe, stats, platform \\ "facebook") do
     {:ok, post} =
       RecipePosts.record(%{
@@ -159,6 +177,226 @@ defmodule MehungryWeb.ProfileLive.CreatedStudioTest do
     assert has_element?(view, "#created-studio")
   end
 
+  describe "recipe partners" do
+    setup %{user: user} do
+      previous = Application.get_env(:mehungry, :recipe_partner_groups)
+      previous_admin = Application.get_env(:mehungry, :admin_email)
+
+      on_exit(fn ->
+        Application.put_env(:mehungry, :recipe_partner_groups, previous || [])
+        Application.put_env(:mehungry, :admin_email, previous_admin)
+      end)
+
+      partner = Mehungry.AccountsFixtures.user_fixture()
+      Application.put_env(:mehungry, :recipe_partner_groups, [[user.email, partner.email]])
+      %{partner: partner}
+    end
+
+    test "the owner-only ledger is also on for the owner's partner, with the partner's posts",
+         %{conn: conn, user: user, partner: partner, recipe: recipe} do
+      # The partner is the owner here; the logged-in user is their partner.
+      Application.put_env(:mehungry, :admin_email, partner.email)
+      track(:owner_only)
+
+      theirs = recipe_fixture(partner)
+      their_post = post_fixture(partner, theirs, %{"reach" => 640})
+      my_post = post_fixture(user, recipe, %{"reach" => 60})
+
+      {:ok, view, _html} = live(conn, ~p"/profile")
+
+      assert has_element?(view, "#created-studio")
+      assert has_element?(view, "#social-post-#{their_post.id}")
+      assert has_element?(view, "#social-post-#{my_post.id}")
+      assert view |> element("#created-summary") |> render() =~ "700"
+
+      # The partner's recipe can be edited and posted here; only its author
+      # deletes it.
+      assert has_element?(view, "#edit-recipe-#{theirs.id}")
+      refute has_element?(view, "#delete-recipe-#{theirs.id}")
+      assert has_element?(view, "#delete-recipe-#{recipe.id}")
+
+      # The partner's numbers update live too.
+      {:ok, _} = RecipePosts.put_stats(their_post, %{"reach" => 999})
+      RecipePosts.broadcast_updated(partner.id)
+      assert view |> element("#social-post-#{their_post.id}") |> render() =~ "999"
+    end
+
+    test "a partner posts the author's recipe from their own account", %{
+      conn: conn,
+      user: user,
+      partner: partner
+    } do
+      track(true)
+
+      {:ok, _user} =
+        Accounts.update_user_tokens(user, %{
+          "facebook_token" => %{
+            "Mine" => %{"id" => "1", "name" => "Mine", "access_token" => "t"}
+          }
+        })
+
+      theirs = recipe_fixture(partner)
+      {:ok, view, _html} = live(conn, ~p"/profile")
+
+      view |> element("#post-#{theirs.id}-facebook") |> render_click()
+      assert has_element?(view, "#share_recipe_modal")
+    end
+
+    test "Make video: queued, shown as being made, then ready", %{
+      conn: conn,
+      partner: partner
+    } do
+      track(true)
+      on_exit(fn -> Application.delete_env(:mehungry, :insight_video_stub_reachable) end)
+      Application.put_env(:mehungry, :admin_email, partner.email)
+      video_posting(:owner_only)
+
+      theirs = with_cover(recipe_fixture(partner))
+      {:ok, view, _html} = live(conn, ~p"/profile")
+
+      assert has_element?(view, "#video-#{theirs.id}[data-state=none]")
+      view |> element("#make-video-#{theirs.id}") |> render_click()
+
+      assert_enqueued(
+        worker: Mehungry.ObanWorkers.RecipeInsightVideoWorker,
+        args: %{recipe_id: theirs.id}
+      )
+
+      assert has_element?(view, "#video-#{theirs.id}[data-state=making]")
+
+      # A reload while it is being made still says so.
+      {:ok, view, _html} = live(conn, ~p"/profile")
+      assert has_element?(view, "#video-#{theirs.id}[data-state=making]")
+
+      Phoenix.PubSub.broadcast(
+        Mehungry.PubSub,
+        Mehungry.InsightVideo.topic(theirs.id),
+        {:recipe_insight_video, theirs.id, {:ok, %{}}}
+      )
+
+      assert has_element?(view, "#video-#{theirs.id}[data-state=ready]")
+    end
+
+    test "Make graphic: queued without charging the quota, then ready", %{
+      conn: conn,
+      partner: partner
+    } do
+      track(true)
+      Application.put_env(:mehungry, :admin_email, partner.email)
+      video_posting(:owner_only)
+
+      theirs = with_cover(recipe_fixture(partner))
+      {:ok, view, _html} = live(conn, ~p"/profile")
+
+      assert has_element?(view, "#graphic-#{theirs.id}[data-state=none]")
+      view |> element("#make-graphic-#{theirs.id}") |> render_click()
+
+      # No user_id: the admin/bot path, not counted against graphic_generation.
+      assert_enqueued(
+        worker: MehungryWeb.RecipeSocialGraphicWorker,
+        args: %{recipe_id: theirs.id}
+      )
+
+      [job] = all_enqueued(worker: MehungryWeb.RecipeSocialGraphicWorker)
+      refute Map.has_key?(job.args, "user_id")
+
+      assert has_element?(view, "#graphic-#{theirs.id}[data-state=making]")
+
+      Phoenix.PubSub.broadcast(
+        Mehungry.PubSub,
+        MehungryWeb.RecipeSocialGraphicWorker.topic(theirs.id),
+        {:recipe_social_graphic, theirs.id, {:ok, %{}}}
+      )
+
+      assert has_element?(view, "#graphic-#{theirs.id}[data-state=ready]")
+    end
+
+    test "image and video posts on Instagram and Facebook both carry their numbers", %{
+      conn: conn,
+      user: user,
+      partner: partner,
+      recipe: recipe
+    } do
+      track(true)
+      # Instagram is owner-only: the owner's group sees it.
+      Application.put_env(:mehungry, :admin_email, partner.email)
+
+      previous_platforms = Application.get_env(:mehungry, :social_platforms)
+      on_exit(fn -> Application.put_env(:mehungry, :social_platforms, previous_platforms) end)
+      Application.put_env(:mehungry, :social_platforms, facebook: true, instagram: :owner_only)
+
+      posts =
+        for {owner, platform, media, reach} <- [
+              {user, "instagram", "image", 101},
+              {user, "instagram", "video", 102},
+              {partner, "facebook", "image", 103},
+              {partner, "facebook", "video", 104}
+            ] do
+          {:ok, post} =
+            RecipePosts.record(%{
+              user_id: owner.id,
+              recipe_id: recipe.id,
+              platform: platform,
+              media_type: media,
+              remote_id: "m-#{System.unique_integer([:positive])}",
+              target_name: "M3hungry"
+            })
+
+          {:ok, post} = RecipePosts.put_stats(post, %{"reach" => reach})
+          {post, reach}
+        end
+
+      {:ok, view, _html} = live(conn, ~p"/profile")
+
+      # The latest post per network is on the slot; the earlier one is folded
+      # away under it — both show their numbers.
+      for {post, reach} <- posts do
+        assert view |> element("#social-post-#{post.id}") |> render() =~
+                 Integer.to_string(reach)
+      end
+    end
+
+    test "Make video says so when the video maker does not answer", %{conn: conn, user: user} do
+      track(true)
+      on_exit(fn -> Application.delete_env(:mehungry, :insight_video_stub_reachable) end)
+      Application.put_env(:mehungry, :admin_email, user.email)
+      video_posting(:owner_only)
+
+      Application.put_env(
+        :mehungry,
+        :insight_video_stub_reachable,
+        {:error, {:network, :econnrefused}}
+      )
+
+      mine = with_cover(recipe_fixture(user))
+      {:ok, view, _html} = live(conn, ~p"/profile")
+
+      html = view |> element("#make-video-#{mine.id}") |> render_click()
+      assert html =~ "video maker isn"
+      refute_enqueued(worker: Mehungry.ObanWorkers.RecipeInsightVideoWorker)
+    end
+
+    test "no Make video while video posting is off for the person", %{conn: conn, user: user} do
+      track(true)
+      Application.put_env(:mehungry, :admin_email, "someone-else@example.com")
+      video_posting(:owner_only)
+
+      mine = with_cover(recipe_fixture(user))
+      {:ok, view, _html} = live(conn, ~p"/profile")
+
+      assert has_element?(view, "#created-recipe-#{mine.id}")
+      refute has_element?(view, "#video-#{mine.id}")
+    end
+
+    test "someone outside the owner's group stays outside the owner-only rollout", %{conn: conn} do
+      Application.put_env(:mehungry, :admin_email, "someone-else@example.com")
+      track(:owner_only)
+
+      {:ok, view, _html} = live(conn, ~p"/profile")
+      refute has_element?(view, "#created-studio")
+    end
+  end
+
   test "updates when new numbers arrive", %{conn: conn, user: user, recipe: recipe} do
     track(true)
     post = post_fixture(user, recipe, %{"likes" => 1})
@@ -225,6 +463,11 @@ defmodule MehungryWeb.ProfileLive.CreatedStudioTest do
       assert has_element?(view, "#social-post-#{reel.id}-video", "Reel")
       assert has_element?(view, "#social-post-#{pin.id}-video", "Video pin")
       refute has_element?(view, "#social-post-#{image.id}-video")
+      # A photo post on Instagram / Facebook says it is a photo.
+      photo = record.("facebook", "image")
+      {:ok, view, _html} = live(conn, ~p"/profile")
+      assert has_element?(view, "#social-post-#{photo.id}-photo", "Photo")
+      refute has_element?(view, "#social-post-#{reel.id}-photo")
     end
 
     test "a video on its way is shown, and replaced by the post when it lands", %{
@@ -486,13 +729,13 @@ defmodule MehungryWeb.ProfileLive.CreatedStudioTest do
       view |> element("#share-target-2") |> render_click()
 
       assert has_element?(view, "#share-target-2[aria-checked=true]")
-      assert has_element?(view, "#share-post:not([disabled])", "Post to M3hungry")
+      assert has_element?(view, "#share-post:not([disabled])", "Post photo to M3hungry")
       assert has_element?(view, "#share-preview-identity", "M3hungry")
       refute has_element?(view, "#share-hint")
 
       # Facebook posts the same thing to every chosen Page.
       view |> element("#share-target-1") |> render_click()
-      assert has_element?(view, "#share-post", "Post to 2 Pages")
+      assert has_element?(view, "#share-post", "Post photo to 2 Pages")
       assert has_element?(view, "#share-preview-more", "and 1 more")
 
       view |> element("#share-target-1") |> render_click()
@@ -504,7 +747,7 @@ defmodule MehungryWeb.ProfileLive.CreatedStudioTest do
       view = open_share(conn, recipe)
 
       assert has_element?(view, "#share-target-1[aria-checked=true]")
-      assert has_element?(view, "#share-post:not([disabled])", "Post to M3hungry")
+      assert has_element?(view, "#share-post:not([disabled])", "Post photo to M3hungry")
     end
 
     test "the preview shows the text and image that will be sent", %{
@@ -736,8 +979,13 @@ defmodule MehungryWeb.ProfileLive.CreatedStudioTest do
       # Offered, never preselected.
       assert has_element?(view, "#share-image-video[aria-pressed=false]")
       refute has_element?(view, "#share-preview-video")
+      assert has_element?(view, "#share-what[data-media=photo]", "A photo post")
 
       view |> element("#share-image-video") |> render_click()
+
+      # The dialog says, in words and on the button, that a Reel goes out.
+      assert has_element?(view, "#share-what[data-media=video]", "A Reel")
+      assert has_element?(view, "#share-post", "Post Reel to")
 
       assert has_element?(view, "#share-image-video[aria-pressed=true]")
       assert has_element?(view, ~s|#share-preview-video[src="https://x.test/reel.mp4"]|)
@@ -754,6 +1002,41 @@ defmodule MehungryWeb.ProfileLive.CreatedStudioTest do
       # Opened again while it is on its way, the dialog says so.
       view = open_instagram(conn, recipe)
       assert has_element?(view, "#share-video-status", "being posted right now")
+    end
+
+    test "photo and Reel in one go: the photo is posted and the video queued", %{
+      conn: conn,
+      user: user,
+      recipe: recipe
+    } do
+      Application.put_env(:mehungry, :social_video_posting, true)
+      view = open_instagram(conn, recipe)
+
+      # Offered beside a photo choice, never ticked by default.
+      assert has_element?(view, "#share-with-video input:not([checked])")
+      view |> element("#share-with-video input") |> render_click()
+      assert has_element?(view, "#share-with-video input[checked]")
+      assert has_element?(view, "#share-what[data-media=both]", "Two posts")
+      assert has_element?(view, "#share-post", "Post photo + Reel to")
+
+      # Choosing the video itself leaves nothing to add.
+      view |> element("#share-image-video") |> render_click()
+      refute has_element?(view, "#share-with-video")
+      view |> element("#share-image-cover") |> render_click()
+      assert has_element?(view, "#share-with-video input[checked]")
+
+      view |> element("#share-post") |> render_click()
+      assert eventually(fn -> has_element?(view, "#share-dialog > #share-results") end)
+
+      assert %{status: "pending"} =
+               Mehungry.Social.VideoPosts.latest(user.id, recipe.id, "instagram")
+
+      assert eventually(fn ->
+               Enum.any?(
+                 RecipePosts.list_for_user(user.id),
+                 &(&1.platform == "instagram" and &1.media_type == "image")
+               )
+             end)
     end
 
     test "on Facebook it is offered too, and queued for the chosen Page", %{

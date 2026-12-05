@@ -9,8 +9,21 @@ numbers are always the recipe's own per-serving nutrition.
 Format: **vertical 9:16, 1080×1920, 30 fps, H.264, 9 seconds, with a silent AAC
 stereo track** (Facebook Reels asks for an audio track; silence satisfies it).
 
-**Admin-only for now.** The one trigger is **Make video** on `/professional/recipes`.
-The result is a file to download, and the owner account can post it from the
+**Private for now.** Two triggers:
+
+- **Make video** on `/professional/recipes` (admin);
+- **Make video** on the owner's **Created** tab posting ledger
+  (`ProfileLive.CreatedStudio`, `make_video` event in `ProfileLive.Index`), for
+  the people video posting is on for (`Social.video_posting_enabled?/1` — while
+  `:owner_only`, the owner account and its recipe partners). It appears on each
+  public recipe with a cover photo, on the person's own recipes and their
+  partners'. The row says "Making the video…" while the job runs (it subscribes to
+  `InsightVideo.topic/1`; after a reload `InsightVideo.making_ids/1` finds the
+  running job), then "Video ready" + "Make again" (`InsightVideo.current_video_ids/1`
+  — a video from the current cover), or the reason it failed. An unreachable
+  render service is refused up front with a flash.
+
+The result is a file to download, and these people can post it from the
 recipe's share dialog: as a Reel to **Instagram** and to **Facebook Pages**, as
 a video pin to **Pinterest**, and to **TikTok** (see
 [`social_publishing.md`](social_publishing.md) → *Posting the insight video* and

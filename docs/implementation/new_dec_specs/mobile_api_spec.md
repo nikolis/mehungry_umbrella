@@ -404,7 +404,7 @@ single create call server-side; images uploaded separately (§11).
   "steps": [ {"index": 1, "title": "Roast", "description": "…"} ],
   "image_upload_id": "s3-key-or-upload-token" }
 ```
-`201` → full recipe. `PUT /api/v1/recipes/:id` (owner only), `DELETE …` (`204`).
+`201` → full recipe. `PUT /api/v1/recipes/:id` (the author or their recipe partners — the recipe keeps its author), `DELETE …` (author only, `204`).
 
 **Recipe filter.** A saved entry that is not really a recipe is kept **private**,
 whatever `private` the request sent, and gets no cover image
@@ -550,12 +550,18 @@ user (always `false` for anonymous requests or when viewing yourself-unfollowed)
 ### `GET /api/v1/users/:id/recipes` 🔓 `?type=created|saved` — grid for a profile.
 Returns `[]` for a viewer who has blocked this user (§20). The `created` grid
 holds only **public** recipes unless the caller is that user (or the admin);
-`GET /me/recipes?tab=created` always includes the caller's private ones.
+`GET /me/recipes?tab=created` always includes the caller's private ones — and,
+for a caller with **recipe partners** (a small configured group of accounts, e.g.
+a household, `RECIPE_PARTNER_GROUPS`), every partner's recipes too, private ones
+included, exactly like the web profile's Created tab. Each card's `user_id` (its
+author) tells them apart: a partner may open, edit and post them (to their own
+accounts, §21); only the author deletes one.
 ### `GET /api/v1/me/recipes` 🔒 `?tab=saved|created`
 
 Every card on the recipe grids (`/users/:id/recipes`, `/me/recipes`) carries
 `"private": true|false`. In the caller's own Created grid it marks the recipes
-that cannot be posted to a social network (§21).
+that cannot be posted to a social network (§21). Each card also carries
+`"user_id"` — the recipe's author (a recipe partner's id on their shared recipes).
    — powers the Profile tab's sub-tabs seen in the web app.
 ### `PUT /api/v1/me/profile` 🔒 — edit profile
 ```json
@@ -671,12 +677,6 @@ Every key is optional; only the ones sent change.
   nutritionist sees these on the client file only after clinical-data consent
   (§Clinical-data consent), and only then do their AI drafts use them.
 
----
-
-## 8. Foods (species)
-
-> **Health-condition endpoints were removed from the consumer API.** The
-> condition→food dietary-guidance surfaces (`/conditions*`, `related_conditions`
 #### Additions for the mobile onboarding (requested 2026-12-05, **to build**)
 
 The mobile app builds the wizard of `docs/features/food_preferences.md` with the
@@ -779,6 +779,12 @@ labels."* Never say "safe" or "allergen-free" (in Greek: never «ασφαλές�
 `food_preferences_complete` stays `false` after a skip, on purpose: the nudge is the
 way back. "Not now" on the nudge is remembered **on the device** for 14 days.
 
+---
+
+## 8. Foods (species)
+
+> **Health-condition endpoints were removed from the consumer API.** The
+> condition→food dietary-guidance surfaces (`/conditions*`, `related_conditions`
 > on species, `condition_flags` on recipes, and the end-user condition opt-in)
 > no longer exist — that functionality is gated to the nutritionist and admin
 > web surfaces only. See `docs/legal/legal_review_2026-10.md`.
@@ -2372,7 +2378,8 @@ recipes; a recipe that was never posted is simply absent from `recipes`.
 |---|---|
 | `platforms[]` | The networks that are on for this caller (the same rule as `share_platforms`, §4), each with whether an account is connected. Always present, whatever `enabled` says. `connected` reads what is saved and does not ask the network, so an account whose connection has expired still reads `true`; the dialog call reports `expired` |
 | `connect_url` | Where to send the person for a network with `connected: false` |
-| `enabled` | `false` while post tracking is not switched on for this caller (it is being rolled out; owner-only for now). Then `recipes` is `[]` — show a plain "Post" action and nothing about earlier posts |
+| `enabled` | `false` while post tracking is not switched on for this caller (it is being rolled out; owner-only for now — plus the owner's recipe partners). Then `recipes` is `[]` — show a plain "Post" action and nothing about earlier posts |
+| `recipes[]` | For a caller with recipe partners (accounts sharing one Created list, see `GET /me/recipes?tab=created`) this also holds the partners' recipes and the posts they made. A partner may post them too (the share endpoints accept the author or a recipe partner; anyone else gets `403`) |
 | `posts[]` | One entry per network the recipe was posted to: the **latest** post there. Networks in name order |
 | `media_type` | `"image"`, or `"video"` when the latest post there was the recipe's insight video (a Reel on Facebook / Instagram, a video pin on Pinterest, a video on TikTok — a `platform` of `"tiktok"` can therefore appear in `posts` although it is never in `platforms`). Videos are posted from the web only; the app can label them |
 | `target_name` | The Page, account or board it went to |

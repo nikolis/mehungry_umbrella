@@ -244,6 +244,21 @@ if config_env() != :test do
     private_bucket: System.get_env("SUPABASE_PRIVATE_BUCKET", "mehungry-private")
 end
 
+# Recipe partners: accounts that share their created recipes (Created tab, edit
+# access) — see Mehungry.Accounts.RecipePartners. Format:
+# "a@x.com,b@y.com;c@z.com,d@w.com". Unset = no partners.
+config :mehungry,
+  recipe_partner_groups:
+    System.get_env("RECIPE_PARTNER_GROUPS", "")
+    |> String.split(";", trim: true)
+    |> Enum.map(fn group ->
+      group
+      |> String.split(",", trim: true)
+      |> Enum.map(&String.trim/1)
+      |> Enum.reject(&(&1 == ""))
+    end)
+    |> Enum.filter(&(length(&1) >= 2))
+
 # Android closed-testing opt-in invite (admin panel). Falls back to the
 # config.exs defaults when the env vars are unset.
 config :mehungry, :android_beta,

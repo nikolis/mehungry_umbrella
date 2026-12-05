@@ -16,8 +16,10 @@ defmodule Mehungry.InsightVideo do
   (`INSIGHT_VIDEO_BASE_URL` / `INSIGHT_VIDEO_AUTH_TOKEN` env), else
   `http://127.0.0.1:8822`.
 
-  Admin-only for now: the single trigger is the "Make video" action on
-  `/professional/recipes`. See `docs/growth/insight_video.md`.
+  Two triggers: the admin's "Make video" action on `/professional/recipes`, and
+  "Make video" on the Created tab's posting ledger for the people video posting
+  is on for (`Mehungry.Social.video_posting_enabled?/1` — while `:owner_only`,
+  the owner and their recipe partners). See `docs/growth/insight_video.md`.
   """
 
   import Ecto.Query, warn: false
@@ -222,6 +224,53 @@ defmodule Mehungry.InsightVideo do
   end
 
   def current_video(_recipe), do: nil
+
+  @doc """
+  The ids of the `recipes` that have a current video (`current_video/1`'s rule:
+  the newest video, made from the recipe's present cover) — in one query.
+  """
+  def current_video_ids(recipes) do
+    covers =
+      for %{id: id, image_url: url} <- recipes,
+          is_binary(url) and url != "",
+          into: %{},
+          do: {id, url}
+
+    if covers == %{} do
+      MapSet.new()
+    else
+      ids = Map.keys(covers)
+
+      from(v in Video,
+        where: v.recipe_id in ^ids,
+        distinct: v.recipe_id,
+        order_by: [asc: v.recipe_id, desc: v.id],
+        select: {v.recipe_id, v.source_image_url}
+      )
+      |> Repo.all()
+      |> Enum.filter(fn {id, source} -> covers[id] == source end)
+      |> MapSet.new(fn {id, _source} -> id end)
+    end
+  end
+
+  @doc """
+  The ids among `recipe_ids` whose video is being made right now (a queued,
+  waiting or running `RecipeInsightVideoWorker` job).
+  """
+  def making_ids([]), do: MapSet.new()
+
+  def making_ids(recipe_ids) do
+    worker = inspect(RecipeInsightVideoWorker)
+
+    from(j in Oban.Job,
+      where: j.worker == ^worker,
+      where: j.state in ["available", "scheduled", "executing", "retryable"],
+      where: fragment("(?->>'recipe_id')::bigint", j.args) in ^recipe_ids,
+      select: fragment("(?->>'recipe_id')::bigint", j.args)
+    )
+    |> Repo.all()
+    |> MapSet.new()
+  end
 
   @doc "PubSub topic the result of a recipe's video job is broadcast on."
   def topic(recipe_id), do: "recipe_insight_video:#{recipe_id}"

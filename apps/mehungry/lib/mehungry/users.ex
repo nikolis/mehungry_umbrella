@@ -32,6 +32,7 @@ defmodule Mehungry.Users do
   defdelegate list_user_saved_posts(user), to: UserContent
   defdelegate list_user_created_recipes(user), to: UserContent
   defdelegate list_user_created_recipes(user, viewer), to: UserContent
+  defdelegate list_shared_created_recipes(user), to: UserContent
   defdelegate remove_recipe_from_users_list(user, recipe), to: UserContent
   defdelegate create_user_restriction_type(attrs), to: UserContent
 

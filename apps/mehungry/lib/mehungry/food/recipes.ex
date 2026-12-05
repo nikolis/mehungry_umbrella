@@ -66,7 +66,7 @@ defmodule Mehungry.Food.Recipes do
   Whether `user` (nil for a visitor) may see `recipe`.
 
   A public recipe is visible to everyone. A private one only to its owner, to
-  the admin, and to a person who has it on their own calendar — a nutritionist
+  the admin, to the owner's recipe partners (`Accounts.RecipePartners`), and to a person who has it on their own calendar — a nutritionist
   can plan one of their private recipes into a client's week, and the client
   must be able to open it.
 
@@ -79,6 +79,7 @@ defmodule Mehungry.Food.Recipes do
   def can_view_recipe?(%{private: true} = recipe, %{id: user_id} = user)
       when not is_nil(user_id) do
     recipe.user_id == user_id or Mehungry.Accounts.admin?(user) or
+      Mehungry.Accounts.RecipePartners.partner?(recipe.user_id, user_id) or
       on_calendar?(recipe.id, user_id)
   end
 
@@ -537,6 +538,19 @@ defmodule Mehungry.Food.Recipes do
       where: rec.user_id == ^user_id,
       select: count(rec.id)
     )
+    |> Repo.one()
+  end
+
+  @doc """
+  Counts the owner's "Created" tab: their recipes plus their recipe partners'
+  (`Mehungry.Accounts.RecipePartners`).
+  """
+  def count_shared_created_recipes(nil), do: nil
+
+  def count_shared_created_recipes(user_id) do
+    ids = Mehungry.Accounts.RecipePartners.shared_user_ids(user_id)
+
+    from(rec in Recipe, where: rec.user_id in ^ids, select: count(rec.id))
     |> Repo.one()
   end
 
@@ -1427,6 +1441,34 @@ defmodule Mehungry.Food.Recipes do
         limit: 1
       )
     )
+  end
+
+  @doc """
+  The ids of the `recipes` whose newest insight graphic was made from their
+  current cover (`share_image_options/1`'s `graphic_current?`) — in one query.
+  """
+  def current_social_graphic_ids(recipes) do
+    covers =
+      for %{id: id, image_url: url} <- recipes,
+          is_binary(url) and url != "",
+          into: %{},
+          do: {id, url}
+
+    if covers == %{} do
+      MapSet.new()
+    else
+      ids = Map.keys(covers)
+
+      from(g in RecipeSocialGraphic,
+        where: g.recipe_id in ^ids,
+        distinct: g.recipe_id,
+        order_by: [asc: g.recipe_id, desc: g.id],
+        select: {g.recipe_id, g.source_image_url}
+      )
+      |> Repo.all()
+      |> Enum.filter(fn {id, source} -> covers[id] == source end)
+      |> MapSet.new(fn {id, _source} -> id end)
+    end
   end
 
   @doc """

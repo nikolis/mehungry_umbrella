@@ -357,9 +357,12 @@ defmodule MehungryWeb.CreateRecipeLive.Index do
     recipe = Food.get_recipe!(id)
     user = socket.assigns.user
 
-    # Only the recipe's owner (or the admin) may open the editor: a save from
-    # here updates the recipe. Anyone else gets a 404, as for a missing recipe.
-    if is_nil(recipe) or not (recipe.user_id == user.id or Mehungry.Accounts.admin?(user)) do
+    # Only the recipe's owner, their recipe partners (Accounts.RecipePartners)
+    # or the admin may open the editor: a save from here updates the recipe.
+    # Anyone else gets a 404, as for a missing recipe.
+    if is_nil(recipe) or
+         not (Mehungry.Accounts.RecipePartners.partner?(recipe.user_id, user) or
+                Mehungry.Accounts.admin?(user)) do
       raise Ecto.NoResultsError, queryable: Recipe
     end
 
@@ -687,7 +690,15 @@ defmodule MehungryWeb.CreateRecipeLive.Index do
     # The language is not re-stamped from the UI locale on edit: the recipe keeps
     # its stored language unless the edited text itself is in another language
     # (decided in Food.update_recipe/2 — see Mehungry.Languages.Detection).
-    recipe_params = Map.put(recipe_params, "user_id", socket.assigns.current_user.id)
+    # An edit keeps the recipe's author — a recipe partner or the admin editing
+    # it must not take it over.
+    recipe_params =
+      Map.put(
+        recipe_params,
+        "user_id",
+        socket.assigns.recipe.user_id || socket.assigns.current_user.id
+      )
+
     recipe_params = recipe_params |> filter_empty_steps() |> drop_sort_drop_params()
 
     case Food.update_recipe(socket.assigns.recipe, recipe_params) do

@@ -78,7 +78,11 @@ defmodule MehungryWeb.Api.V1.ProfileController do
     end
   end
 
-  def language(conn, _params), do: conn |> put_status(:unprocessable_entity) |> json(%{errors: %{detail: "Unsupported language"}})
+  def language(conn, _params),
+    do:
+      conn
+      |> put_status(:unprocessable_entity)
+      |> json(%{errors: %{detail: "Unsupported language"}})
 
   @doc "GET /api/v1/me/connected_accounts — linked social/login providers."
   def connected_accounts(conn, _params) do
@@ -105,7 +109,8 @@ defmodule MehungryWeb.Api.V1.ProfileController do
     end
   end
 
-  def disconnect(conn, %{"provider" => provider}) when provider in ["facebook", "instagram", "pinterest"] do
+  def disconnect(conn, %{"provider" => provider})
+      when provider in ["facebook", "instagram", "pinterest"] do
     user = conn.assigns.current_user
 
     with {:ok, _user} <- Accounts.update_user_tokens(user, %{"#{provider}_token" => %{}}) do
@@ -114,7 +119,8 @@ defmodule MehungryWeb.Api.V1.ProfileController do
   end
 
   def disconnect(conn, _params),
-    do: conn |> put_status(:unprocessable_entity) |> json(%{errors: %{detail: "Unknown provider"}})
+    do:
+      conn |> put_status(:unprocessable_entity) |> json(%{errors: %{detail: "Unknown provider"}})
 
   @doc "GET /api/v1/users/:id/recipes?type=created|saved — public grid."
   def user_recipes(conn, %{"id" => id} = params) do
@@ -141,6 +147,14 @@ defmodule MehungryWeb.Api.V1.ProfileController do
     |> UserContent.list_user_saved_recipes()
     |> Enum.map(& &1.recipe)
     |> Enum.reject(&is_nil/1)
+    |> Enum.map(&MehungryWeb.Api.V1.RecipeJSON.card/1)
+  end
+
+  # Your own Created list also holds your recipe partners' recipes (same list
+  # as the web profile's Created tab); someone else's profile shows only theirs.
+  defp recipe_cards(%{id: id} = user, _created, %{id: id}) do
+    user
+    |> UserContent.list_shared_created_recipes()
     |> Enum.map(&MehungryWeb.Api.V1.RecipeJSON.card/1)
   end
 
@@ -181,7 +195,6 @@ defmodule MehungryWeb.Api.V1.ProfileController do
       following: Accounts.count_user_following(user.id) || 0
     }
   end
-
 
   defp profile_attrs(params) do
     Map.take(params, ["alias", "intro", "daily_calorie_target", "country"])

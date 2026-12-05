@@ -70,7 +70,58 @@ defmodule Mehungry.Social.VideoPostsTest do
     attempt
   end
 
+  describe "photo post and Reel in one go" do
+    test "posts the photo now and queues the video, same destination and text", ctx do
+      assert {:ok, [photo, reel]} =
+               ShareDialog.post(ctx.user, ctx.recipe, "instagram",
+                 image: :cover,
+                 with_video: true
+               )
+
+      assert photo.ok and not Map.get(photo, :pending, false)
+      assert reel.ok and reel.pending
+
+      assert [%{media_type: "image"}] = RecipePosts.list_for_user(ctx.user.id)
+
+      assert [%VideoPostAttempt{platform: "instagram", video_id: video_id}] =
+               Repo.all(VideoPostAttempt)
+
+      assert video_id == ctx.video.id
+    end
+
+    test "without a video the photo still goes out and the Reel says why", ctx do
+      Repo.delete!(ctx.video)
+
+      assert {:ok, [photo, reel]} =
+               ShareDialog.post(ctx.user, ctx.recipe, "instagram",
+                 image: :cover,
+                 with_video: true
+               )
+
+      assert photo.ok
+      assert %{name: "Reel", ok: false, message: message} = reel
+      assert message =~ "Make the video first"
+    end
+  end
+
   describe "queue/5" do
+    test "a recipe partner posts the author's video from their own account", ctx do
+      previous = Application.get_env(:mehungry, :recipe_partner_groups)
+      on_exit(fn -> Application.put_env(:mehungry, :recipe_partner_groups, previous || []) end)
+
+      partner = connect_instagram(user_fixture())
+      Application.put_env(:mehungry, :recipe_partner_groups, [[ctx.user.email, partner.email]])
+
+      attempt = queue!(partner, ctx.recipe, ctx.video)
+      assert attempt.user_id == partner.id
+      assert attempt.recipe_id == ctx.recipe.id
+
+      stranger = connect_instagram(user_fixture())
+
+      assert VideoPosts.queue(stranger, ctx.recipe, "instagram", ctx.video.id) ==
+               {:error, :not_owner}
+    end
+
     test "writes a pending attempt and a job for it", ctx do
       attempt = queue!(ctx.user, ctx.recipe, ctx.video)
 

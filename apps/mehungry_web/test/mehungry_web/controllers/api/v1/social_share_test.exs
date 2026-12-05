@@ -594,6 +594,57 @@ defmodule MehungryWeb.Api.V1.SocialShareTest do
              ] = entry["posts"]
     end
 
+    test "includes the caller's recipe partners' posts, as the shared Created list does", %{
+      conn: conn,
+      user: user,
+      recipe: recipe
+    } do
+      previous = Application.get_env(:mehungry, :recipe_partner_groups)
+
+      on_exit(fn ->
+        Application.put_env(:mehungry, :recipe_partner_groups, previous || [])
+      end)
+
+      partner = AccountsFixtures.user_fixture()
+      Application.put_env(:mehungry, :recipe_partner_groups, [[user.email, partner.email]])
+
+      theirs = FoodFixtures.recipe_fixture(partner)
+      record_post(partner, theirs, %{target_name: "Their Page"})
+      record_post(user, recipe, %{target_name: "M3hungry"})
+
+      assert %{"data" => %{"recipes" => entries}} =
+               conn |> get(~p"/api/v1/me/social/posts") |> json_response(200)
+
+      assert entries |> Enum.map(& &1["recipe_id"]) |> Enum.sort() ==
+               Enum.sort([recipe.id, theirs.id])
+    end
+
+    test "a recipe partner may open the author's recipe for posting; a stranger may not", %{
+      conn: conn,
+      user: user
+    } do
+      previous = Application.get_env(:mehungry, :recipe_partner_groups)
+
+      on_exit(fn ->
+        Application.put_env(:mehungry, :recipe_partner_groups, previous || [])
+      end)
+
+      partner = AccountsFixtures.user_fixture()
+      stranger = AccountsFixtures.user_fixture()
+      Application.put_env(:mehungry, :recipe_partner_groups, [[user.email, partner.email]])
+
+      connect_page(user, "M3hungry")
+      theirs = FoodFixtures.recipe_fixture(partner)
+      not_theirs = FoodFixtures.recipe_fixture(stranger)
+
+      assert %{"data" => %{"platform" => "facebook"}} =
+               conn |> get(~p"/api/v1/recipes/#{theirs.id}/share/facebook") |> json_response(200)
+
+      assert conn
+             |> get(~p"/api/v1/recipes/#{not_theirs.id}/share/facebook")
+             |> json_response(403)
+    end
+
     test "is empty and says so while tracking is off for the caller", %{
       conn: conn,
       user: user,

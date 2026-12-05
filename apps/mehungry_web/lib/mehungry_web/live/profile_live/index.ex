@@ -11,6 +11,7 @@ defmodule MehungryWeb.ProfileLive.Index do
   alias Mehungry.PublishedPlans
   alias MehungryWeb.ProfileLive.Show
   alias Mehungry.Food
+  alias Mehungry.InsightVideo
   alias Mehungry.Posts
   alias Mehungry.Professionals
   alias Mehungry.Professionals.ProfessionalProfile
@@ -52,6 +53,10 @@ defmodule MehungryWeb.ProfileLive.Index do
      |> assign(:posts_subscribed, false)
      |> assign(:recipe_posts, %{})
      |> assign(:video_attempts, %{})
+     # Insight videos made from the ledger (nil while video posting is off).
+     |> assign(:recipe_videos, nil)
+     |> assign(:recipe_graphics, nil)
+     |> assign(:video_topics, MapSet.new())
      |> assign(:post_totals, RecipePosts.totals([]))
      |> assign(:created_filter, "all")
      # %{recipe:, network:} while the share dialog is open on the Created tab.
@@ -379,7 +384,7 @@ defmodule MehungryWeb.ProfileLive.Index do
     |> assign(:user_ingredients, user_ingredients)
     |> assign(:user_meal_plans, user_meal_plans)
     |> assign(:nutritionist_assignment, nutritionist_assignment)
-    |> assign(:created_count, Food.count_user_created_recipes(current_user.id) || 0)
+    |> assign(:created_count, Food.count_shared_created_recipes(current_user.id) || 0)
     |> assign(:saved_count, Accounts.count_user_saved_recipes(current_user.id) || 0)
     |> assign(:meal_plans_count, PublishedPlans.count_plans_for_user(current_user.id))
     |> maybe_load_post_tracking(content_state)
@@ -401,6 +406,7 @@ defmodule MehungryWeb.ProfileLive.Index do
       |> watch_recipe_posts(user)
       |> assign(:tracking_enabled, true)
       |> load_recipe_posts()
+      |> load_recipe_videos()
     else
       assign(socket, :tracking_enabled, false)
     end
@@ -408,17 +414,21 @@ defmodule MehungryWeb.ProfileLive.Index do
 
   defp maybe_load_post_tracking(socket, _content_state), do: socket
 
-  # Subscribed once per LiveView, however often the switch is flipped.
+  # Subscribed once per LiveView, however often the switch is flipped. The
+  # Created tab is shared with recipe partners, so their posts (made from their
+  # own accounts) are watched and refreshed too — each with its poster's tokens.
   defp watch_recipe_posts(socket, user) do
     if connected?(socket) do
+      ids = posts_user_ids(user)
+
       # Stale numbers are re-read in the background; the tab updates on the
       # `:social_posts_updated` broadcast.
-      Mehungry.ObanWorkers.SocialPostStatsWorker.enqueue(user.id)
+      Enum.each(ids, &Mehungry.ObanWorkers.SocialPostStatsWorker.enqueue/1)
 
       if socket.assigns.posts_subscribed do
         socket
       else
-        RecipePosts.subscribe(user.id)
+        Enum.each(ids, &RecipePosts.subscribe/1)
         assign(socket, :posts_subscribed, true)
       end
     else
@@ -427,16 +437,74 @@ defmodule MehungryWeb.ProfileLive.Index do
   end
 
   defp load_recipe_posts(socket) do
-    posts = RecipePosts.list_for_user(socket.assigns.current_user.id)
+    ids = posts_user_ids(socket.assigns.current_user)
+    posts = RecipePosts.list_for_user(ids)
 
     socket
     |> assign(:recipe_posts, Enum.group_by(posts, & &1.recipe_id))
-    |> assign(
-      :video_attempts,
-      Mehungry.Social.VideoPosts.open_by_recipe(socket.assigns.current_user.id)
-    )
+    |> assign(:video_attempts, Mehungry.Social.VideoPosts.open_by_recipe(ids))
     |> assign(:post_totals, RecipePosts.totals(posts))
   end
+
+  # The ledger's "Make video" state per recipe: ready (a video from the current
+  # cover), being made (a job queued or running — watched so the row updates),
+  # or nothing yet. Only for people video posting is on for.
+  defp load_recipe_videos(socket) do
+    user = socket.assigns.current_user
+
+    if Mehungry.Social.video_posting_enabled?(user) do
+      recipes = socket.assigns.user_created_recipes
+      ready = InsightVideo.current_video_ids(recipes)
+      making = recipes |> Enum.map(& &1.id) |> InsightVideo.making_ids()
+
+      videos =
+        Map.new(Enum.map(ready, &{&1, :ready}) ++ Enum.map(making, &{&1, :making}))
+
+      # The insight graphic (an image post "with graphics") is offered to the
+      # same private group; a graphic made here is not counted against the
+      # graphic_generation quota (the admin/bot path).
+      graphics =
+        recipes
+        |> Food.current_social_graphic_ids()
+        |> Map.new(&{&1, :ready})
+
+      socket
+      |> assign(:recipe_videos, videos)
+      |> assign(:recipe_graphics, graphics)
+      |> then(&Enum.reduce(making, &1, fn id, acc -> watch_video(acc, id) end))
+    else
+      socket
+      |> assign(:recipe_videos, nil)
+      |> assign(:recipe_graphics, nil)
+    end
+  end
+
+  defp put_graphic_state(socket, recipe_id, state) do
+    graphics = Map.get(socket.assigns, :recipe_graphics) || %{}
+    assign(socket, :recipe_graphics, Map.put(graphics, recipe_id, state))
+  end
+
+  defp video_error(:no_image), do: gettext("Add a cover photo first.")
+  defp video_error(_reason), do: gettext("The video could not be made.")
+
+  defp watch_video(socket, recipe_id) do
+    topics = Map.get(socket.assigns, :video_topics, MapSet.new())
+
+    if connected?(socket) and not MapSet.member?(topics, recipe_id) do
+      Phoenix.PubSub.subscribe(Mehungry.PubSub, InsightVideo.topic(recipe_id))
+      assign(socket, :video_topics, MapSet.put(topics, recipe_id))
+    else
+      socket
+    end
+  end
+
+  defp put_video_state(socket, recipe_id, state) do
+    videos = Map.get(socket.assigns, :recipe_videos) || %{}
+    assign(socket, :recipe_videos, Map.put(videos, recipe_id, state))
+  end
+
+  # Whose posts the ledger shows: the person and their recipe partners.
+  defp posts_user_ids(user), do: Mehungry.Accounts.RecipePartners.shared_user_ids(user.id)
 
   # ── Progress journal (owner-only tab) ────────────────────────────────────────
   #
@@ -534,8 +602,10 @@ defmodule MehungryWeb.ProfileLive.Index do
     end
   end
 
+  # The owner's Created tab also lists their recipe partners' recipes
+  # (Mehungry.Accounts.RecipePartners).
   defp load_created_recipes(user) do
-    Users.list_user_created_recipes(user)
+    Users.list_shared_created_recipes(user)
   end
 
   defp load_saved_recipes(user) do
@@ -545,6 +615,25 @@ defmodule MehungryWeb.ProfileLive.Index do
   @impl true
   def handle_info({:social_posts_updated, _user_id}, socket) do
     {:noreply, load_recipe_posts(socket)}
+  end
+
+  # A video started from the ledger ("Make video") is done.
+  def handle_info({:recipe_insight_video, recipe_id, {:ok, _video}}, socket) do
+    {:noreply, put_video_state(socket, recipe_id, :ready)}
+  end
+
+  # A graphic started from the ledger ("Make graphic") is done.
+  def handle_info({:recipe_social_graphic, recipe_id, {:ok, _graphic}}, socket) do
+    {:noreply, put_graphic_state(socket, recipe_id, :ready)}
+  end
+
+  def handle_info({:recipe_social_graphic, recipe_id, {:error, _reason}}, socket) do
+    {:noreply,
+     put_graphic_state(socket, recipe_id, {:failed, gettext("The graphic could not be made.")})}
+  end
+
+  def handle_info({:recipe_insight_video, recipe_id, {:error, reason}}, socket) do
+    {:noreply, put_video_state(socket, recipe_id, {:failed, video_error(reason)})}
   end
 
   # The share dialog opened from the Created tab reports here.
@@ -903,7 +992,9 @@ defmodule MehungryWeb.ProfileLive.Index do
     user = socket.assigns.current_user
     recipe = Enum.find(socket.assigns.user_created_recipes, &(to_string(&1.id) == id))
 
-    if user && recipe && recipe.user_id == user.id &&
+    # The author, or a recipe partner (the shared Created list) posting it
+    # from their own accounts.
+    if user && recipe && Mehungry.Accounts.RecipePartners.partner?(recipe.user_id, user) &&
          Mehungry.Social.platform_enabled?(network, user) do
       {:noreply, assign(socket, :share, %{recipe: Food.get_recipe!(recipe.id), network: network})}
     else
@@ -929,11 +1020,61 @@ defmodule MehungryWeb.ProfileLive.Index do
     {:noreply, assign(socket, :share, nil)}
   end
 
+  # Make a recipe's insight video with our render service (Mehungry.InsightVideo)
+  # — for the people video posting is on for, on their own or a recipe
+  # partner's recipe. The share dialog then offers it as a Reel / TikTok.
+  # Make a recipe's insight graphic — the image post "with graphics" — for the
+  # same private group as the video, on their own or a partner's recipe. Runs as
+  # the admin/bot job (RecipeSocialGraphicWorker, no user_id → no quota charge).
+  def handle_event("make_graphic", %{"id" => id}, socket) do
+    user = socket.assigns.current_user
+    recipe = Enum.find(socket.assigns.user_created_recipes, &(to_string(&1.id) == id))
+
+    if recipe && Mehungry.Social.video_posting_enabled?(user) &&
+         Mehungry.Accounts.RecipePartners.partner?(recipe.user_id, user) do
+      worker = MehungryWeb.RecipeSocialGraphicWorker
+
+      if connected?(socket),
+        do: Phoenix.PubSub.subscribe(Mehungry.PubSub, worker.topic(recipe.id))
+
+      {:ok, _job} = %{recipe_id: recipe.id} |> worker.new() |> Oban.insert()
+      {:noreply, put_graphic_state(socket, recipe.id, :making)}
+    else
+      {:noreply, socket}
+    end
+  end
+
+  def handle_event("make_video", %{"id" => id}, socket) do
+    user = socket.assigns.current_user
+    recipe = Enum.find(socket.assigns.user_created_recipes, &(to_string(&1.id) == id))
+
+    cond do
+      is_nil(recipe) or not Mehungry.Social.video_posting_enabled?(user) or
+          not Mehungry.Accounts.RecipePartners.partner?(recipe.user_id, user) ->
+        {:noreply, socket}
+
+      InsightVideo.reachable?() != :ok ->
+        {:noreply,
+         put_flash(
+           socket,
+           :error,
+           gettext("The video maker isn't answering right now. Try again in a while.")
+         )}
+
+      true ->
+        socket = watch_video(socket, recipe.id)
+        {:ok, _job} = InsightVideo.enqueue(recipe.id)
+        {:noreply, put_video_state(socket, recipe.id, :making)}
+    end
+  end
+
   def handle_event("refresh_post_stats", _params, socket) do
     user = socket.assigns.current_user
 
     if user && socket.assigns.tracking_enabled do
-      Mehungry.ObanWorkers.SocialPostStatsWorker.enqueue(user.id, force: true)
+      user
+      |> posts_user_ids()
+      |> Enum.each(&Mehungry.ObanWorkers.SocialPostStatsWorker.enqueue(&1, force: true))
     end
 
     {:noreply, socket}
@@ -981,17 +1122,23 @@ defmodule MehungryWeb.ProfileLive.Index do
   def handle_event("delete_recipe", %{"id" => id}, socket) do
     user = socket.assigns.current_user
 
-    # Owner-scoped delete so a forged id can't remove someone else's recipe.
+    # Owner-scoped delete so a forged id can't remove someone else's recipe —
+    # a recipe partner's recipe shows on the Created tab but stays theirs to delete.
     case Food.delete_user_recipe(user, id) do
       {:ok, _recipe} ->
         {:noreply,
          socket
-         |> assign(:user_created_recipes, Users.list_user_created_recipes(user))
-         |> assign(:created_count, Food.count_user_created_recipes(user.id) || 0)
+         |> assign(:user_created_recipes, load_created_recipes(user))
+         |> assign(:created_count, Food.count_shared_created_recipes(user.id) || 0)
          |> put_flash(:info, "Recipe deleted")}
 
       {:error, :not_found} ->
-        {:noreply, put_flash(socket, :error, "Recipe not found")}
+        message =
+          if Enum.any?(socket.assigns.user_created_recipes, &(to_string(&1.id) == to_string(id))),
+            do: gettext("Only the recipe's author can delete it."),
+            else: "Recipe not found"
+
+        {:noreply, put_flash(socket, :error, message)}
     end
   end
 
@@ -1139,6 +1286,8 @@ defmodule MehungryWeb.ProfileLive.Index do
       filter={@created_filter}
       current_user={@current_user}
       allow_image_regen={@current_user.email == "nikolisgal@gmail.com"}
+      videos={assigns[:recipe_videos]}
+      graphics={assigns[:recipe_graphics]}
     />
     """
   end

@@ -119,9 +119,14 @@ defmodule MehungryWeb.Api.V1.SocialShareController do
         %{platform: platform, connected: ShareDialog.account_connected?(user, platform)}
       end
 
+    # Includes the caller's recipe partners' posts — the same shared Created
+    # list as the web ledger (Mehungry.Accounts.RecipePartners).
     by_recipe =
       if Social.post_tracking_enabled?(user),
-        do: RecipePosts.latest_by_recipe(user.id)
+        do:
+          user.id
+          |> Mehungry.Accounts.RecipePartners.shared_user_ids()
+          |> RecipePosts.latest_by_recipe()
 
     json(conn, SocialShareJSON.posts(platforms, by_recipe))
   end
@@ -165,8 +170,13 @@ defmodule MehungryWeb.Api.V1.SocialShareController do
   defp visible(recipe, user),
     do: if(Food.can_view_recipe?(recipe, user), do: :ok, else: {:error, :not_found})
 
+  # The author or one of their recipe partners (Accounts.RecipePartners).
   defp own(recipe, user),
-    do: if(recipe.user_id == user.id, do: :ok, else: {:error, :forbidden})
+    do:
+      if(Mehungry.Accounts.RecipePartners.partner?(recipe.user_id, user),
+        do: :ok,
+        else: {:error, :forbidden}
+      )
 
   defp public(%{private: true}), do: {:error, :private_recipe}
   defp public(_recipe), do: :ok

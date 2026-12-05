@@ -284,10 +284,28 @@ Where a recipe has an insight video ([`insight_video.md`](insight_video.md)), th
 dialog offers it as a third choice beside the cover and the graphic ("Video"),
 and the preview becomes a player. It is never preselected.
 
+**Photo and Reel in one go** (Facebook, Instagram — `ShareDialog.photo_and_video_platforms/0`).
+With a photo chosen (cover or graphic) and a video available, the dialog shows
+"Also post the video as a Reel" (off by default). Ticked, Post sends
+`ShareDialog.post/4` with `with_video: true`: the photo post is made at once and
+the video is queued as a Reel, to the same destinations with the same text. The
+results list both; if one half is refused up front (no video from the current
+cover, a Reel still on its way…) it shows as a failed "Photo post" / "Reel" row
+beside the other half's results. Both land in the ledger with their own numbers.
+Web only; the mobile share endpoints post one or the other.
+
+**What will be posted is always spelled out.** Above the Post button the dialog
+says it in words (`#share-what`: "A photo post with the cover photo. No video." /
+"A Reel — the recipe's video." / "Two posts: a photo post with …, and a Reel
+with the video."), and the button names it ("Post photo to …", "Post Reel to …",
+"Post photo + Reel to …"; "Pin video to …" on Pinterest). In the ledger every
+Facebook / Instagram post carries a tag — **Photo** or **Reel** — so the two kinds
+of the same recipe on the same network are never confused.
+
 | | |
 |---|---|
 | Networks | **Instagram Reels**, **Facebook Reels**, **Pinterest video pins** and **TikTok** (`Social.video_platforms/0`). |
-| Who | Behind `config :mehungry, :social_video_posting` (`true` / `false` / `:owner_only`; now `:owner_only`). The usual rules still apply: own recipes only, not private, the network enabled. |
+| Who | Behind `config :mehungry, :social_video_posting` (`true` / `false` / `:owner_only`; now `:owner_only` = the owner account and its recipe partners). The usual rules still apply: own (or a recipe partner's) recipes only, not private, the network enabled. |
 | Which video | The newest one made from the recipe's **current** cover (`InsightVideo.current_video/1`). A video made from an earlier cover is not offered. |
 
 **A video post is queued, not made while the dialog waits.** The network fetches
@@ -597,6 +615,32 @@ posted recipes, people reached and likes; filters: All / Posted / Not posted.
 Everyone else — a normal profile, anyone outside the rollout, and every visitor
 on `/profile/:id` — sees the plain card grid.
 
+**Recipe partners.** Accounts grouped as recipe partners
+(`Mehungry.Accounts.RecipePartners`, `RECIPE_PARTNER_GROUPS`) share one Created
+list, and the ledger follows it: it shows every partner's recipes and the posts
+each partner made from their own accounts (`RecipePosts.list_for_user/1` and
+`VideoPosts.open_by_recipe/1` take the list of partner ids), opening the tab or
+"Refresh numbers" enqueues a `SocialPostStatsWorker` job per partner (each
+re-reads its own posts with its own tokens), and the tab subscribes to every
+partner's `social_posts:<id>` topic. Partners may **post each other's recipes**
+(`Social.check_share/3` / `share_recipe/4` accept the author or a recipe partner,
+via `RecipePartners.partner?/2`; video posts go through the same check), each
+from their own connected accounts, so the post is recorded under the poster.
+They may also make a partner recipe's insight video ("Make video",
+[`insight_video.md`](insight_video.md)) and its insight graphic ("Make graphic":
+`RecipeSocialGraphicWorker` with no `user_id`, so the admin/bot path that does
+not charge the `graphic_generation` quota; `Food.current_social_graphic_ids/1`
+marks the rows that already have a graphic from the current cover). Both
+controls are on each public recipe with a cover photo, for the people video
+posting is on for. So on Instagram and Facebook each of them can post the plain
+photo, the photo with the insight graphic, or the video (Reel), and the ledger
+reads the numbers of all of them — image posts and Reels alike
+(`PostStats.Http`: Facebook counts + reach/views, a Reel's views being its
+plays; Instagram likes/comments + reach/saves/shares/views). Only the author deletes a recipe: a
+partner's row has no Delete. `/api/v1/me/social/posts` returns the same shared
+set, and the API share endpoints accept a partner's recipe too. The feed's
+"Post to my …" menu stays author-only.
+
 ## Rollout switches
 
 | Setting | Values | Now |
@@ -607,7 +651,10 @@ on `/profile/:id` — sees the plain card grid.
 | `config :mehungry, :social_video_posting` | `true` / `false` / `:owner_only` | `:owner_only` |
 | `SOCIAL_PLATFORMS_DISABLED` (runtime) | comma list, only turns networks off | unset |
 
-`:owner_only` means the account in `config :mehungry, :admin_email`. Both are
+`:owner_only` means the account in `config :mehungry, :admin_email` **and its
+recipe partners** (`RecipePartners.grouped_with?/2`, the group set by
+`RECIPE_PARTNER_GROUPS`) — for every switch above: Instagram, TikTok, post
+tracking and video posting. Both are
 `true` in dev. Flip them to `true` once Meta's App Review approves
 `instagram_basic`, `instagram_content_publish`, `instagram_manage_insights`,
 `pages_show_list`, `pages_read_engagement`, `read_insights` and

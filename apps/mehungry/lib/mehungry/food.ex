@@ -85,6 +85,7 @@ defmodule Mehungry.Food do
   defdelegate create_post_from_recipe(recipe), to: Recipes
   defdelegate create_recipe_social_graphic(attrs), to: Recipes
   defdelegate latest_recipe_social_graphic(recipe_id), to: Recipes
+  defdelegate current_social_graphic_ids(recipes), to: Recipes
   defdelegate create_weekly_plan_graphic(attrs), to: Recipes
   defdelegate latest_weekly_plan_graphic(user_id, week_start), to: Recipes
   defdelegate recipe_with_share_image(recipe), to: Recipes
@@ -94,6 +95,7 @@ defmodule Mehungry.Food do
   defdelegate put_nutrient_info(changeset, attrs), to: Recipes
   defdelegate recipe_counts_by_user_id(), to: Recipes
   defdelegate count_user_created_recipes(user_id), to: Recipes
+  defdelegate count_shared_created_recipes(user_id), to: Recipes
   defdelegate count_recipes_created_by_user_ids(user_ids), to: Recipes
   defdelegate count_recipes(), to: Recipes
   defdelegate count_recipes_by_source(source), to: Recipes

@@ -137,6 +137,19 @@ defmodule Mehungry.Accounts.UserContent do
   end
 
   @doc """
+  The owner's own "Created" list: the recipes `user` created plus those of their
+  recipe partners (`Mehungry.Accounts.RecipePartners`), private ones included.
+  Without partners this is exactly `list_user_created_recipes/1`.
+  """
+  def list_shared_created_recipes(%User{} = user) do
+    ids = Mehungry.Accounts.RecipePartners.shared_user_ids(user.id)
+
+    from(recipe in Recipe, where: recipe.user_id in ^ids)
+    |> Repo.all()
+    |> Repo.preload(:recipe_ingredients)
+  end
+
+  @doc """
   The recipes `user` created, as `viewer` (nil for a visitor) may see them: the
   owner and the admin get all of them, everyone else only the public ones.
   """

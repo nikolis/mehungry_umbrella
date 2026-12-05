@@ -3,7 +3,14 @@ defmodule MehungryWeb.ProfileLive.CreatedStudio do
   The owner's "Created" tab when post tracking is on
   (`Mehungry.Social.post_tracking_enabled?/1`): a ledger of the person's recipes,
   one wide row each, with a fixed slot per social network showing where the
-  recipe was posted, how the post is doing, and a way to post it.
+  recipe was posted, how the post is doing, and a way to post it. With recipe
+  partners (`Mehungry.Accounts.RecipePartners`) the ledger also lists the
+  partners' recipes and their posts; partners may edit, post and make the video
+  of each other's recipes, but only the author may delete one. With video
+  posting on (`Social.video_posting_enabled?/1`) each public recipe with a cover
+  photo has "Make graphic" and "Make video" controls (`make_graphic` /
+  `make_video` events), so it can be posted as the plain photo, the insight
+  graphic or the video.
 
   Function components only — the state (recipes, posts, filter) lives in
   `MehungryWeb.ProfileLive.Index`, which also handles the events used here
@@ -32,6 +39,16 @@ defmodule MehungryWeb.ProfileLive.CreatedStudio do
   attr :filter, :string, default: "all"
   attr :current_user, :map, required: true
   attr :allow_image_regen, :boolean, default: false
+
+  attr :videos, :map,
+    default: nil,
+    doc:
+      "nil while video posting is off for the person; else `%{recipe_id => :ready | :making | " <>
+        "{:failed, message}}` (a recipe without a current video is absent)"
+
+  attr :graphics, :map,
+    default: nil,
+    doc: "as `videos`, for the insight graphic (an image post with graphics)"
 
   def studio(assigns) do
     recipes = Enum.sort_by(assigns.recipes, & &1.id, :desc)
@@ -126,6 +143,9 @@ defmodule MehungryWeb.ProfileLive.CreatedStudio do
           video_attempts={Map.get(@video_attempts, recipe.id, [])}
           networks={@networks}
           allow_image_regen={@allow_image_regen}
+          own?={recipe.user_id == @current_user.id}
+          graphic={if @graphics, do: Map.get(@graphics, recipe.id, :none)}
+          video={if @videos, do: Map.get(@videos, recipe.id, :none)}
         />
       </div>
     </section>
@@ -137,6 +157,18 @@ defmodule MehungryWeb.ProfileLive.CreatedStudio do
   attr :video_attempts, :list, default: []
   attr :networks, :list, required: true
   attr :allow_image_regen, :boolean, default: false
+
+  attr :own?, :boolean,
+    default: true,
+    doc:
+      "false for a recipe partner's recipe (Accounts.RecipePartners): it can be edited, " <>
+        "posted and given a video, but only its author deletes it"
+
+  attr :video, :any,
+    default: nil,
+    doc: "nil (no video control), `:none`, `:making`, `:ready` or `{:failed, message}`"
+
+  attr :graphic, :any, default: nil, doc: "as `video`, for the insight graphic"
 
   defp recipe_row(assigns) do
     {diff_label, diff_dot} =
@@ -221,7 +253,20 @@ defmodule MehungryWeb.ProfileLive.CreatedStudio do
           >
             New image
           </button>
+          <.media_control
+            :if={@graphic && makeable?(@recipe)}
+            kind={:graphic}
+            recipe={@recipe}
+            state={@graphic}
+          />
+          <.media_control
+            :if={@video && makeable?(@recipe)}
+            kind={:video}
+            recipe={@recipe}
+            state={@video}
+          />
           <button
+            :if={@own?}
             id={"delete-recipe-#{@recipe.id}"}
             type="button"
             phx-click="delete_recipe"
@@ -251,6 +296,83 @@ defmodule MehungryWeb.ProfileLive.CreatedStudio do
     </article>
     """
   end
+
+  # Both are made from the recipe's cover photo and only a public recipe can be
+  # posted, so the controls are offered for those alone.
+  defp makeable?(recipe),
+    do: recipe.private != true and is_binary(recipe.image_url) and recipe.image_url != ""
+
+  attr :kind, :atom, required: true, values: [:graphic, :video]
+  attr :recipe, :map, required: true
+  attr :state, :any, required: true
+
+  # Make the recipe's insight graphic (an image post "with graphics") or its
+  # insight video (a Reel / TikTok) — the share dialog then offers it next to
+  # the plain cover photo.
+  defp media_control(assigns) do
+    assigns = assign(assigns, :labels, media_labels(assigns.kind))
+
+    ~H"""
+    <span
+      id={"#{@kind}-#{@recipe.id}"}
+      data-state={media_state(@state)}
+      class="inline-flex items-center gap-1"
+    >
+      <%= case @state do %>
+        <% :making -> %>
+          <span role="status" class="min-h-[44px] inline-flex items-center px-2 text-parchment-dim">
+            {@labels.making}
+          </span>
+        <% :ready -> %>
+          <span class="min-h-[44px] inline-flex items-center pl-2 text-basil">
+            {@labels.ready}
+          </span>
+          <button
+            id={"make-#{@kind}-#{@recipe.id}"}
+            type="button"
+            phx-click={"make_#{@kind}"}
+            phx-value-id={@recipe.id}
+            class="min-h-[44px] px-2 text-parchment-dim hover:text-parchment underline underline-offset-4 transition-colors motion-reduce:transition-none"
+          >
+            {gettext("Make again")}
+          </button>
+        <% other -> %>
+          <span
+            :if={match?({:failed, _}, other)}
+            class="min-h-[44px] inline-flex items-center pl-2 text-paprika-soft"
+          >
+            {elem(other, 1)}
+          </span>
+          <button
+            id={"make-#{@kind}-#{@recipe.id}"}
+            type="button"
+            phx-click={"make_#{@kind}"}
+            phx-value-id={@recipe.id}
+            class="min-h-[44px] px-2 text-parchment-dim hover:text-parchment transition-colors motion-reduce:transition-none"
+          >
+            {@labels.make}
+          </button>
+      <% end %>
+    </span>
+    """
+  end
+
+  defp media_labels(:graphic),
+    do: %{
+      make: gettext("Make graphic"),
+      making: gettext("Making the graphic…"),
+      ready: gettext("Graphic ready")
+    }
+
+  defp media_labels(:video),
+    do: %{
+      make: gettext("Make video"),
+      making: gettext("Making the video…"),
+      ready: gettext("Video ready")
+    }
+
+  defp media_state({:failed, _}), do: "failed"
+  defp media_state(state), do: to_string(state)
 
   attr :recipe, :map, required: true
   attr :network, :map, required: true
@@ -377,6 +499,15 @@ defmodule MehungryWeb.ProfileLive.CreatedStudio do
           class="ml-1 font-mono text-[0.65rem] tracking-[0.12em] uppercase text-parchment-dim border border-parchment-dim/40 rounded px-1 py-0.5"
         >
           {video_label(@post.platform)}
+        </span>
+        <%!-- Photo posts are tagged too, so a photo and a Reel of the same
+              recipe on the same network are never confused. --%>
+        <span
+          :if={@post.media_type != "video" and @post.platform in ["facebook", "instagram"]}
+          id={"social-post-#{@post.id}-photo"}
+          class="ml-1 font-mono text-[0.65rem] tracking-[0.12em] uppercase text-parchment-dim border border-parchment-dim/40 rounded px-1 py-0.5"
+        >
+          {gettext("Photo")}
         </span>
       </p>
       <p

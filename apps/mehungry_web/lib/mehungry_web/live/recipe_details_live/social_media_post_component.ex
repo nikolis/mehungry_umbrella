@@ -36,6 +36,7 @@ defmodule MehungryWeb.SocialMediaPostComponent do
       socket
       |> assign(assigns)
       |> assign_new(:state, fn -> :normal end)
+      |> assign_new(:with_video, fn -> false end)
       |> assign_network()
       |> maybe_load_image_options()
       |> maybe_load_targets()
@@ -165,6 +166,14 @@ defmodule MehungryWeb.SocialMediaPostComponent do
     if socket.assigns.network == "tiktok",
       do: {:noreply, socket},
       else: {:noreply, assign(socket, :image_choice, String.to_existing_atom(choice))}
+  end
+
+  # Photo post and Reel in one go (Facebook, Instagram): the chosen photo — cover
+  # or graphic — plus the insight video, same destinations and text.
+  def handle_event("toggle_with_video", _params, socket) do
+    if both_offered?(socket.assigns),
+      do: {:noreply, update(socket, :with_video, &(not &1))},
+      else: {:noreply, socket}
   end
 
   def handle_event("select_share_image", %{"choice" => "video"}, socket) do
@@ -328,6 +337,15 @@ defmodule MehungryWeb.SocialMediaPostComponent do
 
   defp tiktok_missing(_assigns), do: nil
 
+  # The "photo and Reel" toggle: a network that takes both, a video to post,
+  # and a photo (not the video itself) chosen.
+  defp both_offered?(assigns) do
+    assigns.network in ShareDialog.photo_and_video_platforms() and assigns.video != nil and
+      assigns.image_choice in [:cover, :graphic]
+  end
+
+  defp with_video?(assigns), do: assigns.with_video and both_offered?(assigns)
+
   # The image the preview shows — the same rule `share/3` posts with.
   defp preview_image(%{image_options: nil, recipe: recipe}), do: recipe.image_url
 
@@ -345,6 +363,7 @@ defmodule MehungryWeb.SocialMediaPostComponent do
       target_ids: Enum.map(chosen, & &1.id),
       target_name: chosen |> List.first() |> then(&(&1 && &1.name)),
       image: socket.assigns.image_choice,
+      with_video: with_video?(socket.assigns),
       text: socket.assigns.draft,
       tiktok: socket.assigns.tiktok_form
     ]
@@ -427,11 +446,49 @@ defmodule MehungryWeb.SocialMediaPostComponent do
     }
   end
 
-  # Names the destination, so the button says what pressing it does.
-  defp post_label(network, []), do: copy(network).title
-  defp post_label("pinterest", [board | _]), do: "Pin to #{board.name}"
-  defp post_label(_network, [target]), do: "Post to #{target.name}"
-  defp post_label(_network, targets), do: "Post to #{length(targets)} Pages"
+  # What pressing Post sends: :photo, :video or :both (a photo post and a Reel).
+  defp media(%{network: "tiktok"}), do: :video
+  defp media(%{image_choice: :video}), do: :video
+
+  defp media(assigns) do
+    if Map.get(assigns, :with_video, false) and both_offered?(assigns), do: :both, else: :photo
+  end
+
+  # Names what goes out and where, so the button says what pressing it does:
+  # "Post photo to M3hungry", "Post Reel to M3hungry", "Post photo + Reel to …".
+  defp post_label(network, [], _media), do: copy(network).title
+  defp post_label("pinterest", [board | _], :video), do: "Pin video to #{board.name}"
+  defp post_label("pinterest", [board | _], _media), do: "Pin to #{board.name}"
+  defp post_label("tiktok", [target | _], _media), do: "Post video to #{target.name}"
+
+  defp post_label(_network, targets, media) do
+    where =
+      case targets do
+        [target] -> target.name
+        targets -> "#{length(targets)} Pages"
+      end
+
+    "Post #{media_word(media)} to #{where}"
+  end
+
+  defp media_word(:photo), do: "photo"
+  defp media_word(:video), do: "Reel"
+  defp media_word(:both), do: "photo + Reel"
+
+  # The line above the button, in full words.
+  defp what_is_posted("tiktok", _media, _choice), do: "A video, without the m3hungry mark."
+  defp what_is_posted("pinterest", :video, _choice), do: "A video pin."
+  defp what_is_posted("pinterest", _media, choice), do: "A pin with #{photo_words(choice)}."
+  defp what_is_posted(_network, :video, _choice), do: "A Reel — the recipe's video."
+
+  defp what_is_posted(_network, :photo, choice),
+    do: "A photo post with #{photo_words(choice)}. No video."
+
+  defp what_is_posted(_network, :both, choice),
+    do: "Two posts: a photo post with #{photo_words(choice)}, and a Reel with the video."
+
+  defp photo_words(:graphic), do: "the insight graphic"
+  defp photo_words(_cover), do: "the cover photo"
 
   defp hint(assigns, chosen) do
     cond do
@@ -543,7 +600,8 @@ defmodule MehungryWeb.SocialMediaPostComponent do
       |> assign(:image, preview_image(assigns))
       |> assign(:postable, postable?(assigns))
       |> assign(:hint, hint(assigns, chosen))
-      |> assign(:post_label, post_label(assigns.network, chosen))
+      |> assign(:post_label, post_label(assigns.network, chosen, media(assigns)))
+      |> assign(:what, what_is_posted(assigns.network, media(assigns), assigns.image_choice))
 
     ~H"""
     <div id="share-form" class="space-y-5">
@@ -565,6 +623,26 @@ defmodule MehungryWeb.SocialMediaPostComponent do
             choice={@image_choice}
             target={@myself}
           />
+
+          <label
+            :if={both_offered?(assigns)}
+            id="share-with-video"
+            class="flex items-center gap-3 min-h-[44px] cursor-pointer text-sm text-parchment"
+          >
+            <input
+              type="checkbox"
+              checked={@with_video}
+              phx-click="toggle_with_video"
+              phx-target={@myself}
+              class="w-5 h-5 rounded accent-paprika"
+            />
+            <span>
+              Also post the video as a Reel
+              <span class="block text-xs text-parchment-dim">
+                The photo post goes out now; the Reel is posted in the background, with the same text.
+              </span>
+            </span>
+          </label>
 
           <Share.notice :if={@network == "tiktok" and @video == nil} id="share-no-video">
             TikTok takes a video without the m3hungry mark, and this recipe has none made
@@ -658,6 +736,9 @@ defmodule MehungryWeb.SocialMediaPostComponent do
         class="sticky bottom-0 -mx-6 -mb-6 px-6 pt-4 pb-6 rounded-b-2xl bg-ink-panel border-t border-ink-panel2 flex flex-wrap items-center justify-end gap-x-4 gap-y-2"
       >
         <Share.tiktok_consent :if={@tiktok} branded={@tiktok_form.branded_content} />
+        <p id="share-what" data-media={media(assigns)} class="text-sm text-parchment mr-auto">
+          <span class="text-parchment-dim">What will be posted:</span> {@what}
+        </p>
         <p :if={@hint} id="share-hint" class="text-sm text-parchment-dim">{@hint}</p>
         <button
           id="share-post"
