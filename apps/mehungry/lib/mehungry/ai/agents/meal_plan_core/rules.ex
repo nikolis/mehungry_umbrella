@@ -32,6 +32,9 @@ defmodule Mehungry.AI.Agents.MealPlanCore.Rules do
       of the plan, unless its pool is too small to share the load (1 nut for 7
       afternoon snacks): then the cap is `ceil(slots that need that kind / pool)`.
       Counted per snack cell, so fruit + nuts in one snack is one use of each.
+    * `:no_repeat_in_day` — plan-wide: a recipe appears in at most one of a day's
+      Breakfast, Lunch and Dinner, so no leftover dinners either (the
+      nutritionist's drafts, worklist P2-05).
 
   Errors are written for the model: what is wrong, and which tool call fixes it.
   """
@@ -59,11 +62,41 @@ defmodule Mehungry.AI.Agents.MealPlanCore.Rules do
     * `:ingredient_names` — `%{ingredient_id => name}`, for readable variety errors
   """
   def errors(entries, ctx) do
-    cell_errors = Enum.flat_map(entries, &entry_errors(&1, ctx))
+    on? = &MapSet.member?(Map.get(ctx, :rules, MapSet.new()), &1)
 
-    if MapSet.member?(Map.get(ctx, :rules, MapSet.new()), :snack_variety),
-      do: cell_errors ++ snack_variety_errors(entries, ctx),
-      else: cell_errors
+    Enum.flat_map(entries, &entry_errors(&1, ctx)) ++
+      if(on?.(:snack_variety), do: snack_variety_errors(entries, ctx), else: []) ++
+      if(on?.(:no_repeat_in_day), do: repeat_in_day_errors(entries, ctx), else: [])
+  end
+
+  @main_slots ["Breakfast", "Lunch", "Dinner"]
+
+  # One error per dish that a day serves in more than one main slot.
+  defp repeat_in_day_errors(entries, ctx) do
+    entries
+    |> Enum.filter(&(&1["slot"] in @main_slots and is_list(&1["items"])))
+    |> Enum.group_by(& &1["date"])
+    |> Enum.sort()
+    |> Enum.flat_map(fn {date, cells} ->
+      cells
+      |> Enum.flat_map(fn cell ->
+        for item <- cell["items"],
+            is_integer(item["recipe_id"]),
+            do: {item["recipe_id"], cell["slot"]}
+      end)
+      |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
+      |> Enum.filter(fn {_id, slots} -> length(Enum.uniq(slots)) > 1 end)
+      |> Enum.map(fn {id, slots} ->
+        slots =
+          slots |> Enum.uniq() |> Enum.sort_by(&Enum.find_index(@main_slots, fn s -> s == &1 end))
+
+        title = (meta(ctx, %{"recipe_id" => id}) || %{})[:title] || "recipe #{id}"
+
+        "#{date}: #{title} is planned at #{Enum.join(slots, " and ")} — a client plan never " <>
+          "serves the same dish twice in a day (no leftovers). Pick a different dish for " <>
+          "#{List.last(slots)}."
+      end)
+    end)
   end
 
   defp entry_errors(%{"slot" => slot, "items" => items} = entry, ctx) when is_list(items) do

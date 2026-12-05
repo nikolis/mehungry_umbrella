@@ -92,6 +92,7 @@ Done items keep their open sub-points ticked `[ ]` in the worklist; the importan
 | Invite someone by email without revealing if they have an account | `Professionals.invite_by_email/4` |
 | What needs the nutritionist today | `Professionals.today_overview/2` |
 | Is this a past client? Their files; the client's copy | `Professionals.past_client?/1`, `list_past_clients/1`, `past_files_for_client/1`, `client_record_export/2` (P2-04) |
+| What a dietary phase excludes from AI drafts | `Professionals.DietaryPhase` (`ingredient_ids/1`, `title_terms/1`, `guidance/1`), `Professionals.set_dietary_phase/2` (P2-05) |
 | Copy a week of meals; a light summary of a week | `History.copy_week/4`, `History.week_summary/2` (P2-05) |
 | Per-client roster columns (conditions, last visit, next appointment, weights) | `Professionals.roster_overview/1` (P2-03) |
 | "Is this profile public?" | `Professionals.listable_profiles_query/0`, `Subscriptions.lapsed_nutritionist?/1` |

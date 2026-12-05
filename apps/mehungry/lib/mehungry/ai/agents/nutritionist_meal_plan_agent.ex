@@ -130,7 +130,7 @@ defmodule Mehungry.AI.Agents.NutritionistMealPlanAgent do
     Meal slots each day: #{Enum.join(slots, ", ")}
     (up to #{max_entries} entries).
     Client preferences / notes: #{preferences}
-    #{MealPlanCore.guard_blocks(guards)}#{MealPlanCore.calorie_block(acc.calorie_band)}#{MealPlanCore.composition_block(acc.rules)}
+    #{MealPlanCore.guard_blocks(guards)}#{MealPlanCore.calorie_block(acc.calorie_band)}#{Mehungry.Professionals.DietaryPhase.guidance(acc.context[:dietary_phase])}#{MealPlanCore.composition_block(acc.rules)}
     WORKFLOW:
     1. Call get_client_record FIRST — the nutritionist's file for this client:
        diet, foods to avoid (allergies/intolerances + condition-implicated foods),
@@ -171,9 +171,10 @@ defmodule Mehungry.AI.Agents.NutritionistMealPlanAgent do
       `servings` — lunch may take 2 servings while dinner stays at 1 — rather than
       leaving a day short. In fill-gaps mode get_assigned_plan's
       existing_kcal_by_day already counts toward that day's total.
-    - SNACKS: the two snack slots (Morning Snack, Afternoon Snack) are whole-food
-      ingredients, never a recipe — e.g. 1 peach, 20 g of almonds. A person should
-      be able to grab them with no cooking.
+    - SNACKS: plan BOTH snack slots (Morning Snack, Afternoon Snack) on every day —
+      submit_plan rejects a day without them. They are whole-food ingredients,
+      never a recipe — e.g. 1 peach, 20 g of almonds. A person should be able to
+      grab them with no cooking.
     - For ingredients, pick a unit_selection from the options #{snack_tool_name(acc)}
       returned and a sensible quantity (e.g. 1 peach, 20 g of almonds)
     - BREAKFAST: quick to prepare — search with slot "Breakfast" (it only returns
@@ -189,9 +190,8 @@ defmodule Mehungry.AI.Agents.NutritionistMealPlanAgent do
     - DINNER IS LIGHTER: dinner must be lighter than lunch — a soup or a light
       main (e.g. a hearty salad bowl that has role "main"). Never make dinner heavier than lunch, and never put two heavy
       main meals on the same day. If lunch is a light legume/vegetable dish (e.g.
-      beans), dinner may be similar. LEFTOVERS: dinner may instead be leftovers of
-      that day's lunch ({"leftover_of": "Lunch"}) — cook once, eat twice; keep the
-      leftover serving no larger than lunch's.
+      beans), dinner may be similar. Never the same dish at two meals of one day:
+      no leftovers of lunch at dinner — the client gets a different dinner.
     - Vary recipes to minimise repetition, especially for recipes seen in recent history
     - Slot values must be exactly one of: #{Enum.join(slots, ", ")}
     - Write the rationale as a professional note the nutritionist can show the client
@@ -313,6 +313,17 @@ defmodule Mehungry.AI.Agents.NutritionistMealPlanAgent do
       submitted: nil
     }
     |> with_snack_options(start_date, context)
+    |> with_client_plan_rules()
+  end
+
+  # A client plan never serves a dish twice in a day (so no leftover dinners)
+  # and always includes both snacks (worklist P2-05). Configurable only so the
+  # scripted worker tests can run minimal plans (`config/test.exs`).
+  @client_plan_rules [:no_repeat_in_day, :snacks_required]
+
+  defp with_client_plan_rules(acc) do
+    rules = Application.get_env(:mehungry, :client_plan_rules, @client_plan_rules)
+    Map.update(acc, :rules, MapSet.new(rules), &MapSet.union(&1, MapSet.new(rules)))
   end
 
   # Snack foods for the draft: curated nuts + curated fruit in season in the
@@ -361,7 +372,9 @@ defmodule Mehungry.AI.Agents.NutritionistMealPlanAgent do
       # Curated terms (avoid chips, condition foods) match as substrings; the
       # intake's free text is cleaned and matched at word starts only.
       avoid_terms: context.avoid -- context.avoid_free_text,
-      avoid_word_terms: context.avoid_free_text,
+      # A dietary phase's title words match at word starts too ("raw" must not
+      # drop "strawberry").
+      avoid_word_terms: context.avoid_free_text ++ Map.get(context, :phase_title_terms, []),
       avoid_ingredient_ids: context.avoid_ingredient_ids,
       diet_mode: MealPlanCore.diet_mode_for_diet(context.diet)
     )
@@ -421,7 +434,7 @@ defmodule Mehungry.AI.Agents.NutritionistMealPlanAgent do
 
   def handle_tool("get_client_record", _input, %{context: context} = acc) do
     # The ingredient ids and the free-text split are for the guards, not the model.
-    {Map.drop(context, [:avoid_ingredient_ids, :avoid_free_text]), acc}
+    {Map.drop(context, [:avoid_ingredient_ids, :avoid_free_text, :phase_title_terms]), acc}
   end
 
   def handle_tool(

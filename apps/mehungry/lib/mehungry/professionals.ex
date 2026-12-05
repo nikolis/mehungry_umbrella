@@ -777,6 +777,18 @@ defmodule Mehungry.Professionals do
     |> Repo.all()
   end
 
+  @doc """
+  Sets (or clears, with nil) the client's dietary phase, which AI drafts for the
+  client enforce (`Professionals.DietaryPhase`, worklist P2-05).
+  """
+  def set_dietary_phase(%ProfessionalClient{} = record, phase) do
+    if is_nil(phase) or Mehungry.Professionals.DietaryPhase.valid?(phase) do
+      record |> Ecto.Changeset.change(dietary_phase: phase) |> Repo.update()
+    else
+      {:error, :unknown_phase}
+    end
+  end
+
   @doc "Whether a file belongs to someone who is no longer the nutritionist's client."
   def past_client?(%ProfessionalClient{professional_id: pid, user_id: uid}),
     do: is_nil(get_assignment(pid, uid))

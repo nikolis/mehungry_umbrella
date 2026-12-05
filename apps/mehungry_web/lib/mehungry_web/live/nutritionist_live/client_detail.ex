@@ -361,6 +361,21 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
     end
   end
 
+  # The client's dietary phase (P2-05): AI drafts leave out what it excludes.
+  def handle_event("set_dietary_phase", %{"phase" => phase}, socket) do
+    phase = if phase == "", do: nil, else: phase
+
+    with {:ok, socket, record} <- ensure_record(socket),
+         {:ok, record} <- Professionals.set_dietary_phase(record, phase) do
+      {:noreply,
+       socket
+       |> assign(:record, record)
+       |> put_flash(:info, gettext("Dietary phase saved. New AI drafts follow it."))}
+    else
+      _ -> {:noreply, put_flash(socket, :error, gettext("Could not save the dietary phase."))}
+    end
+  end
+
   def handle_event("remove_condition", %{"id" => condition_id}, socket) do
     case socket.assigns.record do
       nil ->
@@ -1483,6 +1498,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
               ai_pending={@ai_pending}
               client_id={@client_id}
               week={@plan_week}
+              dietary_phase={@record && @record.dietary_phase}
             />
           </:ai>
         </.plan_panel>

@@ -269,6 +269,28 @@ model retry when:
     The error names the food and its dates so the model swaps the extras. *(Added
     2026-11-24 after a production draft put "Almonds, unsalted" in 12 of 12
     snacks: no fruit was curated yet, and nothing checked snack repetition.)*
+  - **Client-plan rules** (`NutritionistMealPlanAgent` only, added on top of the
+    groups above — worklist P2-05, from the nutritionists' usability test):
+    - `:no_repeat_in_day` (`Rules`, plan-wide): a recipe may appear in only one of a
+      day's Breakfast, Lunch and Dinner. That rules out **leftover dinners** for
+      client plans (the prompt and `composition_block/1` no longer offer
+      `leftover_of`; a leftover the model sends anyway resolves to Lunch's recipe and
+      fails this rule). The consumer's own plans keep leftovers.
+    - `:snacks_required` (`submit_plan`): every day the plan covers (has any entry
+      on) has a Morning and an Afternoon Snack, planned or already on the calendar
+      (`occupied_cells`). A replace-week plan covers all seven days.
+  - **Dietary phase** (P2-05): the client file's `dietary_phase`
+    (`"low_residue"` | `"low_fodmap"`, set on the Record tab) is enforced through the
+    existing guards by `Professionals.DietaryPhase`: `ingredient_ids/1` (ingredient
+    names matched by a word-boundary regex, e.g. almonds, lentils, chickpeas, bran,
+    raisins for low-residue; onion, garlic, legumes, apple, honey, milk for
+    low-FODMAP) join `avoid_ingredient_ids`, so recipes containing them and snack
+    options made of them are never offered; `title_terms/1` (salad, raw, σαλάτα,
+    φασόλ…) join `avoid_word_terms` (word-start matching, so "raw" doesn't drop
+    strawberries and the Greek stem for raw doesn't drop ζωμός/broth); `guidance/1`
+    adds a prompt block with what to prefer. `get_client_record` returns
+    `dietary_phase` and `dietary_phase_excludes`. A low-residue phase removes the
+    nuts, so a run falls back to the open snack search when no curated nut is left.
 
   `MealPlanCore.composition_block/1` renders the same rules into both agents'
   prompts, so the prompt and the check can't drift.
@@ -492,7 +514,8 @@ phases (all shipped):
    seasonal fruit and nuts…". The eval catalog curates its nuts + fruit (in season
    via the `EvalSeasons` stub) and the scorer gained a `:composition` check (same
    `Rules`), so live evals exercise snack mode.
-4. **Leftovers — shipped.** A Dinner item `{"leftover_of": "Lunch", "servings": n}`
+4. **Leftovers — shipped** (consumer plans only since P2-05: the nutritionist's
+   client plans forbid the same dish twice in a day). A Dinner item `{"leftover_of": "Lunch", "servings": n}`
    (no recipe_id). `MealPlanCore.resolve_leftovers/1` (in `submit_plan`, after
    occupied cells are dropped) turns it into that day's **Lunch main in this plan**
    (`"leftover" => true`); no such Lunch — or a non-Dinner slot — is an error to the

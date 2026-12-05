@@ -101,6 +101,11 @@ config :mehungry, :recipe_time_estimator, Mehungry.AI.RecipeTimeEstimatorStub
 config :mehungry, :recipe_quality_judge, Mehungry.AI.RecipeQualityJudgeStub
 config :mehungry, :recipe_quality_on_save, false
 
+# The client-plan rules of a nutritionist's AI draft (no dish twice in a day,
+# both snacks every planned day — P2-05) are off here: the worker and flow tests
+# script deliberately minimal plans. Their own tests switch them on.
+config :mehungry, :client_plan_rules, []
+
 # Mined-fact relevance classifier is stubbed in tests — no AI/API calls
 config :mehungry, :fact_relevance_classifier, Mehungry.AI.FactRelevanceClassifierStub
 

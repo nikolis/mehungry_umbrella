@@ -740,11 +740,16 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
           <.intake_display
             intake={@intake}
             conditions={@conditions}
+            dietary_phase={@record && @record.dietary_phase}
             all_conditions={@all_conditions}
           />
         <% true -> %>
           <p class="text-parchment-dim text-sm mb-2">{gettext("No dietary history recorded yet.")}</p>
-          <.conditions_panel conditions={@conditions} all_conditions={@all_conditions} />
+          <.conditions_panel
+            conditions={@conditions}
+            all_conditions={@all_conditions}
+            dietary_phase={@record && @record.dietary_phase}
+          />
       <% end %>
     </.panel_card>
     """
@@ -794,6 +799,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
   attr(:intake, :any, required: true)
   attr(:conditions, :list, default: [])
   attr(:all_conditions, :list, default: [])
+  attr(:dietary_phase, :string, default: nil)
 
   # Chip label for an assessment — its assessed date, falling back to when it was
   # recorded.
@@ -827,7 +833,11 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
         )}
       </p>
 
-      <.conditions_panel conditions={@conditions} all_conditions={@all_conditions} />
+      <.conditions_panel
+        conditions={@conditions}
+        all_conditions={@all_conditions}
+        dietary_phase={@dietary_phase}
+      />
 
       <div :if={@flag_items != []} class="flex flex-wrap gap-2 mb-4">
         <span
@@ -1141,6 +1151,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
   # small label, the linked conditions as pills, and a minimal picker.
   attr(:conditions, :list, default: [])
   attr(:all_conditions, :list, default: [])
+  attr(:dietary_phase, :string, default: nil)
 
   defp conditions_panel(assigns) do
     linked_ids = Enum.map(assigns.conditions, & &1.id)
@@ -1202,9 +1213,61 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
           <.action variant={:secondary} size={:sm} type="submit">{gettext("Add")}</.action>
         </form>
       </div>
+
+      <%!-- A clinical phase AI drafts must respect (P2-05). --%>
+      <form
+        id="dietary-phase-form"
+        phx-change="set_dietary_phase"
+        class="mt-3 flex flex-wrap items-center gap-2"
+      >
+        <label
+          for="dietary-phase-select"
+          class="text-xs font-semibold uppercase tracking-wide text-parchment-dim"
+        >
+          {gettext("Dietary phase")}
+        </label>
+        <select
+          id="dietary-phase-select"
+          name="phase"
+          class="bg-ink border border-ink-panel2 rounded-lg px-2.5 py-1.5 text-parchment text-xs"
+        >
+          <option value="" selected={is_nil(@dietary_phase)}>{gettext("None")}</option>
+          <option
+            :for={phase <- Mehungry.Professionals.DietaryPhase.all()}
+            value={phase}
+            selected={@dietary_phase == phase}
+          >
+            {dietary_phase_label(phase)}
+          </option>
+        </select>
+        <span :if={@dietary_phase} class="text-xs text-parchment-dim">
+          {gettext("AI drafts leave out: %{foods}",
+            foods: dietary_phase_excludes(@dietary_phase)
+          )}
+        </span>
+      </form>
     </div>
     """
   end
+
+  @doc "The name of a dietary phase, in the reader's language."
+  def dietary_phase_label("low_residue"), do: gettext("Low-residue")
+  def dietary_phase_label("low_fodmap"), do: gettext("Low-FODMAP")
+  def dietary_phase_label(_), do: nil
+
+  defp dietary_phase_excludes("low_residue"),
+    do:
+      gettext(
+        "raw vegetables and salads, nuts, seeds, legumes, whole grains and bran, dried fruit, berries with seeds"
+      )
+
+  defp dietary_phase_excludes("low_fodmap"),
+    do:
+      gettext(
+        "onion, garlic, leek, legumes, high-FODMAP fruit, honey, cauliflower, mushrooms, asparagus, milk and soft dairy, cashews, pistachios"
+      )
+
+  defp dietary_phase_excludes(_), do: ""
 
   # ── Zone 3 (left): visits ───────────────────────────────────────────────────────────
 
@@ -1891,6 +1954,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
   attr(:ai_pending, :any, default: nil)
   attr(:client_id, :any, required: true)
   attr(:week, Date, required: true)
+  attr(:dietary_phase, :string, default: nil)
 
   # Draft with AI, one of the Plan panel's three ways to fill a week (P2-05).
   # It drafts the panel's week; the draft is reviewed before reaching the client.
@@ -1905,6 +1969,14 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
             "Drafts this week from the client's file. You review the draft before anything reaches their calendar."
           )}
         </p>
+        <.link
+          :if={@state == :idle}
+          patch={~p"/nutritionist/clients/#{@client_id}?tab=record"}
+          id="ai-dietary-phase"
+          class="shrink-0 text-xs px-2 py-1 rounded-full bg-ink-panel2 text-parchment-dim hover:text-parchment"
+        >
+          {gettext("Dietary phase")}: {dietary_phase_label(@dietary_phase) || gettext("None")}
+        </.link>
         <button
           :if={@state in [:done, :error]}
           phx-click="ai_dismiss"

@@ -128,6 +128,30 @@ defmodule MehungryWeb.NutritionistLive.PlanPanelTest do
     assert to == "/nutritionist/clients/#{client.id}/calendar/#{week}"
   end
 
+  test "the nutritionist sets a dietary phase on the Record tab; the AI tab shows it", %{
+    conn: conn,
+    client: client,
+    nutritionist: nutritionist
+  } do
+    {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}?tab=record")
+
+    view |> form("#dietary-phase-form", %{phase: "low_residue"}) |> render_change()
+    assert render(view) =~ "AI drafts leave out"
+
+    record = Mehungry.Professionals.get_client_record_by_user(nutritionist.id, client.id)
+    assert record.dietary_phase == "low_residue"
+
+    {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}?tab=planning")
+    view |> element("#plan-tab-ai") |> render_click()
+    assert has_element?(view, "#ai-dietary-phase", "Low-residue")
+
+    {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}?tab=record")
+    view |> form("#dietary-phase-form", %{phase: ""}) |> render_change()
+
+    assert Mehungry.Professionals.get_client_record_by_user(nutritionist.id, client.id).dietary_phase ==
+             nil
+  end
+
   test "the AI drafts the panel's week", %{conn: conn, client: client, week: week} do
     {:ok, view, _html} = live(conn, planning_path(client, week))
 

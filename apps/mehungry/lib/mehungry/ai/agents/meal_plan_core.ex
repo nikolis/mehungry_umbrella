@@ -841,6 +841,14 @@ defmodule Mehungry.AI.Agents.MealPlanCore do
         do: missing_main_meals(entries, first_day, last_day),
         else: errors
 
+    # A nutritionist's draft includes both snacks on every day it plans, except
+    # where the calendar already has that snack (fill-gaps).
+    errors =
+      if errors == [] and entries != [] and
+           MapSet.member?(Map.get(acc, :rules) || MapSet.new(), :snacks_required),
+         do: missing_snacks(entries, acc),
+         else: errors
+
     # The model picks the dishes; the *amounts* are set here. It cannot reliably
     # add up 35 meals, so every off-band day is first rebalanced in code. Only a
     # day no amounts can fix — it needs different dishes — goes back to the model.
@@ -1373,6 +1381,23 @@ defmodule Mehungry.AI.Agents.MealPlanCore do
             "the load) — rotate the fruit and the nuts.\n",
         else: ""
 
+    leftover_line =
+      if MapSet.member?(rules, :no_repeat_in_day),
+        do:
+          "\n  Never the same dish twice in a day — no leftovers of Lunch at Dinner, a\n" <>
+            "  different recipe at each of Breakfast, Lunch and Dinner.",
+        else:
+          " OR leftovers of that day's Lunch main:\n  {\"leftover_of\": \"Lunch\", " <>
+            "\"servings\": 1} (no recipe_id; that day's Lunch must\n  be in your plan — " <>
+            "cook once, eat twice)."
+
+    snacks_required =
+      if MapSet.member?(rules, :snacks_required),
+        do:
+          "- Snacks are part of the plan: every planned day gets a Morning Snack AND an\n" <>
+            "  Afternoon Snack (unless that cell is already on the calendar).\n",
+        else: ""
+
     breakfast_extras =
       if kinds?,
         do: "seasonal fruit and/or nuts",
@@ -1387,12 +1412,10 @@ defmodule Mehungry.AI.Agents.MealPlanCore do
     - Lunch: one main or meal-soup recipe (part "main"), optionally plus ONE salad
       recipe (part "salad") and/or ONE dessert recipe (part "dessert"). Find those
       with the recipe search: slot "Lunch", part "salad" / "dessert". No ingredients.
-    - Dinner: #{dinner}. Nothing else. OR leftovers of that day's Lunch main:
-      {"leftover_of": "Lunch", "servings": 1} (no recipe_id; that day's Lunch must
-      be in your plan — cook once, eat twice).
+    - Dinner: #{dinner}. Nothing else.#{leftover_line}
     - Morning Snack: #{morning}.
     - Afternoon Snack: #{afternoon}.
-    #{variety}Example entry: {"date": "2026-12-01", "slot": "Lunch", "items": [
+    #{variety}#{snacks_required}Example entry: {"date": "2026-12-01", "slot": "Lunch", "items": [
       {"recipe_id": 12, "part": "main", "cooking_portions": 2, "servings": 1},
       {"recipe_id": 40, "part": "salad", "cooking_portions": 2, "servings": 1}]}
     """
@@ -1423,6 +1446,35 @@ defmodule Mehungry.AI.Agents.MealPlanCore do
 
   # [] when every day in first_day..last_day has Breakfast, Lunch and Dinner;
   # otherwise one error naming the missing cells (capped, so the model can act).
+  @snack_slots ["Morning Snack", "Afternoon Snack"]
+
+  # The days the plan covers (any entry on them) each need both snacks.
+  defp missing_snacks(entries, acc) do
+    planned = MapSet.new(entries, &{&1["date"], &1["slot"]})
+    occupied = Map.get(acc, :occupied_cells) || MapSet.new()
+
+    missing =
+      for date <- entries |> Enum.map(& &1["date"]) |> Enum.uniq() |> Enum.sort(),
+          slot <- @snack_slots,
+          cell = {date, slot},
+          not MapSet.member?(planned, cell) and not MapSet.member?(occupied, cell),
+          do: "#{date} #{slot}"
+
+    case missing do
+      [] ->
+        []
+
+      _ ->
+        shown = missing |> Enum.take(14) |> Enum.join(", ")
+        more = if length(missing) > 14, do: " (and #{length(missing) - 14} more)", else: ""
+
+        [
+          "Every day of a client plan needs a Morning Snack and an Afternoon Snack. " <>
+            "Missing: #{shown}#{more}. Add them (whole-food ingredients) and resubmit the full plan."
+        ]
+    end
+  end
+
   defp missing_main_meals(entries, first_day, last_day) do
     planned = MapSet.new(entries, &{&1["date"], &1["slot"]})
 

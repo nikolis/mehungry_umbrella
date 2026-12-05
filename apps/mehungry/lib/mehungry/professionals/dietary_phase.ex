@@ -1,0 +1,176 @@
+defmodule Mehungry.Professionals.DietaryPhase do
+  @moduledoc """
+  Clinical dietary phases a nutritionist can put a client in (worklist P2-05),
+  and what an AI meal-plan draft must leave out while the client is in one.
+
+  The phase lives on the client file (`ProfessionalClient.dietary_phase`). The
+  draft enforces it through the planner's existing guards, so nothing the phase
+  excludes is ever offered to the model:
+
+    * `ingredient_ids/1` — ingredients whose name names an excluded food (matched
+      at word boundaries); any recipe containing one is dropped, and they are
+      never offered as a snack;
+    * `title_terms/1` — words that drop a recipe by its title, matched at word
+      starts (e.g. "salad" in a low-residue phase, where raw vegetables are out);
+    * `guidance/1` — a short brief for the prompt: what the phase is for and what
+      to prefer.
+
+  The lists are a conservative first cut for the common Greek-clinic cases, in
+  English (USDA ingredient names) and Greek (recipe titles). They are not a
+  substitute for the nutritionist's judgement: the draft is always reviewed.
+  """
+
+  import Ecto.Query
+
+  alias Mehungry.Repo
+  alias Mehungry.Food.Ingredient
+
+  @phases ~w(low_residue low_fodmap)
+
+  # Regex alternatives matched against ingredient names at word boundaries.
+  @ingredient_words %{
+    "low_residue" => [
+      "almonds?",
+      "walnuts?",
+      "hazelnuts?",
+      "pistachios?",
+      "cashews?",
+      "peanuts?",
+      "pecans?",
+      "macadamias?",
+      "nuts?",
+      "chia",
+      "flax",
+      "flaxseeds?",
+      "sesame",
+      "tahini",
+      "sunflower seeds?",
+      "pumpkin seeds?",
+      "beans?",
+      "lentils?",
+      "chickpeas?",
+      "peas",
+      "fava",
+      "bran",
+      "wholemeal",
+      "whole[- ]wheat",
+      "whole[- ]grain",
+      "quinoa",
+      "bulgur",
+      "barley",
+      "popcorn",
+      "sweet corn",
+      "corn, sweet",
+      "raisins?",
+      "prunes?",
+      "dates",
+      "figs",
+      "raspberr(y|ies)",
+      "blackberr(y|ies)"
+    ],
+    "low_fodmap" => [
+      "onions?",
+      "garlic",
+      "leeks?",
+      "shallots?",
+      "scallions?",
+      "beans?",
+      "lentils?",
+      "chickpeas?",
+      "fava",
+      "apples?",
+      "pears?",
+      "mangos?",
+      "mangoes",
+      "watermelon",
+      "cherr(y|ies)",
+      "apricots?",
+      "plums?",
+      "peaches?",
+      "nectarines?",
+      "honey",
+      "agave",
+      "cauliflower",
+      "mushrooms?",
+      "asparagus",
+      "artichokes?",
+      "milk",
+      "yogh?urt",
+      "cream",
+      "ricotta",
+      "inulin",
+      "chicory",
+      "cashews?",
+      "pistachios?"
+    ]
+  }
+
+  @title_terms %{
+    "low_residue" =>
+      ~w(salad raw σαλάτα ωμό ωμά ωμή φασόλ φακές ρεβύθ ξηροί καρύδ αμύγδαλ σουσάμ ταχίν πλιγούρ ολικής),
+    "low_fodmap" => ~w(φασόλ φακές ρεβύθ σκόρδ κρεμμύδ)
+  }
+
+  @doc "Every phase a nutritionist can choose, in display order."
+  def all, do: @phases
+
+  @doc "Whether `phase` is a known phase."
+  def valid?(phase), do: phase in @phases
+
+  @doc """
+  Ids of ingredients a draft in `phase` must avoid, by name. `[]` for no phase.
+  Queried per draft (cheap: one regex scan of the ingredient names).
+  """
+  def ingredient_ids(phase) when phase in @phases do
+    pattern = "\\m(" <> Enum.join(@ingredient_words[phase], "|") <> ")\\M"
+
+    from(i in Ingredient, where: fragment("? ~* ?", i.name, ^pattern), select: i.id)
+    |> Repo.all()
+  end
+
+  def ingredient_ids(_phase), do: []
+
+  @doc "Words (substrings) that drop a recipe by its title in `phase`."
+  def title_terms(phase) when phase in @phases, do: @title_terms[phase]
+  def title_terms(_phase), do: []
+
+  @doc "What the excluded foods are, in plain words, for the prompt and the client record."
+  def excluded_foods("low_residue"),
+    do:
+      "raw vegetables and salads, nuts, seeds, legumes (beans, lentils, chickpeas, peas), " <>
+        "whole grains and bran, corn, dried fruit, berries with seeds"
+
+  def excluded_foods("low_fodmap"),
+    do:
+      "onion, garlic, leek, legumes, high-FODMAP fruit (apple, pear, mango, watermelon, " <>
+        "stone fruit), honey, cauliflower, mushrooms, asparagus, milk and soft dairy, cashews, pistachios"
+
+  def excluded_foods(_), do: nil
+
+  @doc "The prompt block for `phase`, or `\"\"` for none."
+  def guidance("low_residue") do
+    """
+
+    DIETARY PHASE: LOW-RESIDUE (set by the nutritionist — this overrides general
+    healthy-eating habits for now). Leave out #{excluded_foods("low_residue")}.
+    Prefer well-cooked, peeled, tender vegetables, white rice/pasta/bread, eggs,
+    tender lean meat and fish, soups and purées, and ripe peeled fruit (banana,
+    melon, cooked apple). The search tools already exclude the foods to leave out.
+    """
+  end
+
+  def guidance("low_fodmap") do
+    """
+
+    DIETARY PHASE: LOW-FODMAP (elimination phase, set by the nutritionist). Leave
+    out #{excluded_foods("low_fodmap")}, and keep wheat, rye and barley to small
+    amounts (no large bread or pasta portions). Prefer rice, potatoes, oats, eggs, meat,
+    fish, hard cheese, lactose-free yogurt, carrots, courgette, spinach, tomato,
+    and low-FODMAP fruit (orange, kiwi, strawberries, grapes, firm banana). Season
+    with herbs and garlic-infused oil instead of onion/garlic. The search tools
+    already exclude the foods to leave out.
+    """
+  end
+
+  def guidance(_), do: ""
+end

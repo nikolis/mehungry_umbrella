@@ -25,7 +25,7 @@ defmodule Mehungry.Professionals.ClientMealContext do
   """
 
   alias Mehungry.{Accounts, Health, Professionals}
-  alias Mehungry.Professionals.CalorieBand
+  alias Mehungry.Professionals.{CalorieBand, DietaryPhase}
 
   @doc """
   Resolve the merged, precedence-applied client brief for `client_id` as seen by
@@ -45,8 +45,14 @@ defmodule Mehungry.Professionals.ClientMealContext do
         avoid_free_text: [String.t()],           # the subset of `avoid` typed as intake free text
         avoid_ingredient_ids: [integer],         # exact ingredient ids implicated by the conditions
         anthropometrics: map | nil,              # intake
-        latest_note: %{body: _, todo: _} | nil   # latest ConsultationNote
+        latest_note: %{body: _, todo: _} | nil,  # latest ConsultationNote
+        dietary_phase: "low_residue" | "low_fodmap" | nil,  # the file (P2-05)
+        dietary_phase_excludes: String.t() | nil,           # what the phase leaves out
+        phase_title_terms: [String.t()]          # recipe-title words the phase drops (guards only)
       }
+
+  The phase's excluded ingredients are added to `avoid_ingredient_ids`, so the
+  planner's composition-aware filter drops them like condition foods.
   """
   def resolve(professional_id, client_id) do
     record = Professionals.get_client_record_by_user(professional_id, client_id)
@@ -62,6 +68,8 @@ defmodule Mehungry.Professionals.ClientMealContext do
     # a USDA name like "Spinach, raw" never matches a recipe title by substring.
     condition_avoid =
       Enum.flat_map(conditions, fn c -> Health.ingredients_for_condition(c.id, "avoid") end)
+
+    phase = record && record.dietary_phase
 
     %{
       has_record: not is_nil(record),
@@ -80,9 +88,14 @@ defmodule Mehungry.Professionals.ClientMealContext do
       # Free text is too loose to enforce like a curated list (a stray "no" or
       # "oil" would match half the catalog), so the planner treats it separately.
       avoid_free_text: free_text_only(profile, intake, condition_avoid),
-      avoid_ingredient_ids: condition_avoid |> Enum.map(& &1.ingredient.id) |> Enum.uniq(),
+      avoid_ingredient_ids:
+        (Enum.map(condition_avoid, & &1.ingredient.id) ++ DietaryPhase.ingredient_ids(phase))
+        |> Enum.uniq(),
       anthropometrics: anthropometrics_summary(intake),
-      latest_note: latest_note && %{body: latest_note.body, todo: latest_note.todo}
+      latest_note: latest_note && %{body: latest_note.body, todo: latest_note.todo},
+      dietary_phase: phase,
+      dietary_phase_excludes: DietaryPhase.excluded_foods(phase),
+      phase_title_terms: DietaryPhase.title_terms(phase)
     }
   end
 

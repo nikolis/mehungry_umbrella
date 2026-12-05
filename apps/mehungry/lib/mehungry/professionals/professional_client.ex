@@ -27,6 +27,10 @@ defmodule Mehungry.Professionals.ProfessionalClient do
     field :archived_at, :utc_datetime
     field :deletion_requested_at, :utc_datetime
 
+    # A clinical dietary phase AI drafts must respect (P2-05), see
+    # `Mehungry.Professionals.DietaryPhase`; nil when none applies.
+    field :dietary_phase, :string
+
     # Filled by `list_past_clients/1` and `past_files_for_client/1`.
     field :last_visit, :date, virtual: true
     field :nutritionist_name, :string, virtual: true

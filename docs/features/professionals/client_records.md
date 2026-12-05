@@ -245,6 +245,12 @@ back/forward/deep-links work):
   (the agent drafts that week; the draft waits for review above the panel). The panel opens on
   Copy when last week has meals, else Template when the nutritionist has saved plans, else AI.
   The meal-plan history and ratings cards show only when they have something in them.
+  An AI draft for a client never serves the same dish twice in a day (no leftover dinners),
+  always includes both snacks, and follows the client's **dietary phase**: a choice under
+  *Health conditions* on the Record tab (None · Low-residue · Low-FODMAP,
+  `ProfessionalClient.dietary_phase`). The phase's excluded foods are removed from everything
+  the planner is offered and the Draft with AI tab shows which phase applies; see
+  `docs/implementation/ai/meal_plan.md` → *Client-plan rules* / *Dietary phase*.
 
 When an **appointment with this client falls within the next ~48h** (`next_session/1`, derived
 in-memory from the already-loaded appointment list), the Overview opens with a paprika-edged

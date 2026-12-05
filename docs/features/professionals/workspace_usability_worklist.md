@@ -122,7 +122,7 @@ In the agreed order. These are correctness, trust and workflow fixes, not looks.
 - [x] The calendar below the draft opens on the draft's week. *(P2-05: the client calendar, and the Plan panel, open on a pending draft's week.)*
 - [x] The failure message was already readable ("The planner could not build a plan from the available recipes. Try loosening the preferences or adding more recipes."); the repeated progress log now collapses ("Searching recipe catalog… ×12").
 - [x] Hide the empty "Meal plan history" and "Ratings" cards. *(P2-05.)*
-- [ ] **On prod:** judge the drafts' clinical quality (dietary phases such as low-residue, same meal twice a day, snacks) against the real catalogue — that is the planner, not this panel.
+- [ ] **On prod:** judge the drafts' clinical quality against the real catalogue. *(The rules themselves were built in P2-05.)*
 
 ### P1-10 · Research that shows results — M *(verify on prod)*
 - [ ] Tune the biomed-fact-miner prompt so each fact states the study's **result**, not its methods. This is upstream; see `docs/implementation/fact_mining.md`.
@@ -177,9 +177,9 @@ In the agreed order. These are correctness, trust and workflow fixes, not looks.
 - [x] Bring the landing-page copy in line with this ("Who owns my clients and their records?", `for_nutritionists_live.ex:800-803`).
 - [ ] Not done: download and deletion request on the mobile app; the mobile app doesn't show `record_deletion_requested` yet.
 
-### P2-05 · One Plan panel — M–L *(panel done on branch `nutritionist-p2-05`)*
+### P2-05 · One Plan panel — M–L *(done on branch `nutritionist-p2-05`)*
 - [x] On the client's Planning tab: **Copy last week · Apply template · Draft with AI**, then edit. Fold in Blueprints, "Assign a saved plan" and direct calendar editing. *(One week-scoped panel: the week's meals, the three methods as tabs, "Edit in calendar" opens the calendar on that week. `History.copy_week/4` (fill gaps or replace) and `week_summary/2`. Blueprints stay their own page for building templates.)*
-- [ ] The AI draft respects dietary phases and clinical rules (e.g. low-residue: no raw salads or nuts), no same meal at lunch and dinner on the same day, and includes snacks *(verify on prod)*.
+- [x] The AI draft respects dietary phases and clinical rules (e.g. low-residue: no raw salads or nuts), no same meal at lunch and dinner on the same day, and includes snacks. *(Built: `dietary_phase` on the client file (Low-residue / Low-FODMAP, migration `20261206090000`) enforced through the planner's guards (`Professionals.DietaryPhase`); `:no_repeat_in_day` (no leftover dinners) and `:snacks_required` for client plans. Still to do on prod: a test draft per phase against the real catalogue.)*
 
 ### P2-06 · Conditions and measurements that look clinical — M
 - [ ] Clean the condition registry:

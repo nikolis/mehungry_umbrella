@@ -12889,3 +12889,35 @@ msgid "Copied %{count} meal onto this week."
 msgid_plural "Copied %{count} meals onto this week."
 msgstr[0] "Αντιγράφηκε %{count} γεύμα σε αυτή την εβδομάδα."
 msgstr[1] "Αντιγράφηκαν %{count} γεύματα σε αυτή την εβδομάδα."
+
+#, elixir-autogen, elixir-format
+msgid "Dietary phase"
+msgstr "Διατροφική φάση"
+
+#, elixir-autogen, elixir-format
+msgid "AI drafts leave out: %{foods}"
+msgstr "Τα προσχέδια AI εξαιρούν: %{foods}"
+
+#, elixir-autogen, elixir-format
+msgid "Low-residue"
+msgstr "Χαμηλών υπολειμμάτων"
+
+#, elixir-autogen, elixir-format
+msgid "Low-FODMAP"
+msgstr "Χαμηλή σε FODMAP"
+
+#, elixir-autogen, elixir-format
+msgid "raw vegetables and salads, nuts, seeds, legumes, whole grains and bran, dried fruit, berries with seeds"
+msgstr "ωμά λαχανικά και σαλάτες, ξηρούς καρπούς, σπόρους, όσπρια, δημητριακά ολικής άλεσης και πίτουρο, αποξηραμένα φρούτα, μούρα με σπόρια"
+
+#, elixir-autogen, elixir-format
+msgid "onion, garlic, leek, legumes, high-FODMAP fruit, honey, cauliflower, mushrooms, asparagus, milk and soft dairy, cashews, pistachios"
+msgstr "κρεμμύδι, σκόρδο, πράσο, όσπρια, φρούτα πλούσια σε FODMAP, μέλι, κουνουπίδι, μανιτάρια, σπαράγγια, γάλα και μαλακά γαλακτοκομικά, κάσιους, φιστίκια Αιγίνης"
+
+#, elixir-autogen, elixir-format
+msgid "Dietary phase saved. New AI drafts follow it."
+msgstr "Η διατροφική φάση αποθηκεύτηκε. Τα νέα προσχέδια AI την ακολουθούν."
+
+#, elixir-autogen, elixir-format
+msgid "Could not save the dietary phase."
+msgstr "Δεν ήταν δυνατή η αποθήκευση της διατροφικής φάσης."
