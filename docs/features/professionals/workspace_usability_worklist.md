@@ -148,13 +148,14 @@ In the agreed order. These are correctness, trust and workflow fixes, not looks.
 
 ## Phase 2 — High-value next
 
-### P2-01 · Greek everywhere — M
-- [ ] Add a `MehungryWeb.DateFmt` helper (short / long / day) with Greek month names. Replace the 25 `Calendar.strftime` calls that use `%b`/`%a`/`%B` (e.g. `client_detail_components.ex:177, 426, 788, 809, 1238, 1428, 1805, 1941`, `appointment_calendar.ex:829, :911`, `measurement_chart.ex:407`).
-- [ ] Greek number and currency format (77,3 kg · 1,66 m · 60,00 €); translate "pt"; readable week labels in analytics instead of ISO dates.
-- [ ] Measurement inputs use `inputmode="decimal"` and accept a comma.
-- [ ] The language switch keeps you in the workspace: pass `return_to` and don't rewrite paths without a language prefix (`UserLanguageController.target_path` :32-38, `Locale.swap_path`).
-- [ ] Greek placeholders: ΠΣΔΔ / licence instead of HCPC / CORU / Dublin.
-- [ ] Check that `<html lang>` is `el` on `/nutritionist` when the session language is Greek (`root.html.heex:2`).
+### P2-01 · Greek everywhere — M *(done on branch `nutritionist-p2-01`)*
+- [x] Add a `MehungryWeb.DateFmt` helper (short / long / day) with Greek month names. Replace the 25 `Calendar.strftime` calls that use `%b`/`%a`/`%B`. *(`DateFmt.strftime/2` takes the same formats; in Greek: Greek names, genitive month after a day, day-before-month order. Used across the workspace, the measurement charts, the public booking widget, the client's "My nutritionist" page and public articles; `LocalTime.strftime` goes through it.)*
+- [x] Greek number and currency format (77,3 kg · 1,66 m · 60,00 €); translate "pt"; readable week labels in analytics instead of ISO dates. *(`MehungryWeb.NumFmt.num/euros`; analytics axes read "5 Δεκ" / "Δεκ 2026" and keep chronological order. Whole numbers drop ".0": "80 kg".)*
+- [x] Measurement inputs use `inputmode="decimal"` and accept a comma. *(`DecimalComma.normalize/2` in the intake and visit changesets, so every caller of those changesets takes "77,3"; no `/api/v1` route writes them today.)*
+- [x] The language switch keeps you in the workspace: pass `return_to` and don't rewrite paths without a language prefix. *(`swap_path` leaves a path alone when it has no localized twin route.)*
+- [x] Greek placeholders: ΠΣΔΔ / licence instead of HCPC / CORU / Dublin. *(City/region were already Greek; the register now suggests ΠΣΔΔ and the number field says "μητρώου ή άδειας άσκησης".)*
+- [x] Check that `<html lang>` is `el` on `/nutritionist` when the session language is Greek. *(It was; now covered by a test.)*
+- [ ] Not done: the admin pages and consumer screens outside the workspace still use `Calendar.strftime`; number inputs in Payments (price) still need a dot.
 
 ### P2-02 · Navigation — S
 - [ ] Group the sidebar: **Today** (Dashboard, Appointments) · **Clients** (Clients, Invitations, Questionnaire) · **Knowledge** (Research, My notes, Blueprints) · **Get found** (Public profile, Articles) · **Business** (Analytics, Payments).

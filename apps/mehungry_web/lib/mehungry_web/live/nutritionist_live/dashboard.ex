@@ -93,10 +93,7 @@ defmodule MehungryWeb.NutritionistLive.Dashboard do
     end
   end
 
-  defp euros(nil), do: "€0.00"
-
-  defp euros(cents) when is_integer(cents),
-    do: "€" <> :erlang.float_to_binary(cents / 100, decimals: 2)
+  defp euros(cents), do: MehungryWeb.NumFmt.euros(cents)
 
   @impl true
   def render(assigns) do
@@ -106,7 +103,7 @@ defmodule MehungryWeb.NutritionistLive.Dashboard do
         <div>
           <h1 class="text-2xl font-display font-bold text-parchment">{gettext("Today")}</h1>
           <p class="text-parchment-dim text-sm">
-            {Calendar.strftime(@overview.today, "%A %-d %B %Y")}
+            {MehungryWeb.DateFmt.strftime(@overview.today, "%A %-d %B %Y")}
           </p>
         </div>
         <p :if={@profile} class="text-sm text-parchment-dim">
@@ -256,7 +253,7 @@ defmodule MehungryWeb.NutritionistLive.Dashboard do
                   class="block text-xs text-paprika hover:text-paprika-soft truncate mt-0.5"
                 >
                   {user_name(draft.client)} · {gettext("week of %{date}",
-                    date: Calendar.strftime(draft.start_date, "%-d %b")
+                    date: MehungryWeb.DateFmt.strftime(draft.start_date, "%-d %b")
                   )}
                 </a>
               </div>
@@ -285,7 +282,10 @@ defmodule MehungryWeb.NutritionistLive.Dashboard do
                   class="block text-xs text-paprika hover:text-paprika-soft truncate mt-0.5"
                 >
                   {user_name(client)} · {if last,
-                    do: gettext("last visit %{date}", date: Calendar.strftime(last, "%-d %b")),
+                    do:
+                      gettext("last visit %{date}",
+                        date: MehungryWeb.DateFmt.strftime(last, "%-d %b")
+                      ),
                     else: gettext("no visit yet")}
                 </a>
               </div>

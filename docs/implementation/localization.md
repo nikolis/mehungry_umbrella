@@ -121,7 +121,11 @@ line per locale when a new one is supported.
 ### Language switcher — `UserLanguageController` + menus
 `GET /users/language/:lang` (public — anonymous users can switch). It persists the
 preference for logged-in users, then redirects to the **same page** under the new locale
-by `swap_path`-ing the referer. The switcher UI lives in
+by `swap_path`-ing `?return_to` (else the referer). `swap_path` only adds a `/:locale` prefix
+where a prefixed twin route exists (`localized_path?/1`): workspace pages (`/nutritionist/…`)
+and other unprefixed pages (`/users/settings`) come back unchanged, so switching language never
+lands on a 404. The workspace sidebar's EN / ΕΛ links fill `return_to` with the current page at
+click time. The switcher UI lives in
 `views/layout/templates/menu/main_menu.html.heex` (shown to everyone now) and nav links
 in both `main_menu` and `mobile_menu` are locale-prefixed via `@current_language`.
 The `/welcome` landing page has no app menu, so it carries its own **EN / ΕΛ** switch
@@ -403,7 +407,18 @@ and translated to `el`. Appointment **emails + `.ics`** go out in the *recipient
 variants rather than Gettext, because the core app has no Gettext backend. The bare chart
 modules bring Gettext in with `use Gettext, backend: MehungryWeb.Gettext` (the new-style macro
 import). The `el` translations are AI-drafted and live; a native-speaker review is still worthwhile.
-Tests: `test/mehungry_web/live/nutritionist_live/localization_test.exs` (Greek chrome renders),
+**Dates, numbers and money (worklist P2-01).** Never call `Calendar.strftime/2` for a date a
+person reads: use `MehungryWeb.DateFmt.strftime/2` (same format strings; in Greek it uses Greek
+month/day names, the genitive month after a day — "5 Δεκεμβρίου" — and rewrites the English
+orders used in the app, `"%b %d, %Y"` → `"%-d %b %Y"`), or its `short/1`, `long/1`, `day/1`.
+`MehungryWeb.LocalTime.strftime/3` goes through it. Numbers a person reads go through
+`MehungryWeb.NumFmt.num/1` (decimal comma in Greek: 77,3 kg) and money through
+`NumFmt.euros/1` (60,00 € / €60.00) — display only, never into a form value or an SVG
+coordinate. Typed measurements accept either mark: intake and visit changesets run
+`Mehungry.Professionals.DecimalComma.normalize/2` before casting, and the inputs are
+`type="text" inputmode="decimal"`. `<html lang>` follows the session locale on the workspace.
+Tests: `test/mehungry_web/live/nutritionist_live/localization_test.exs` (Greek chrome renders,
+`<html lang="el">`, language switch stays on the page), `test/mehungry_web/date_num_fmt_test.exs`,
 `apps/mehungry/test/mehungry/accounts/user_notifier_appointment_test.exs` (EN/EL emails + `.ics`).
 
 ## Remaining work (follow-up)

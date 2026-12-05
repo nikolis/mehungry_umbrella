@@ -21,14 +21,14 @@ defmodule MehungryWeb.LocalTime do
 
   @doc "`Calendar.strftime/2` of `at` on the `tz` wall clock (`nil` → `nil`)."
   def strftime(nil, _tz, _format), do: nil
-  def strftime(at, tz, format), do: at |> local_dt(tz) |> Calendar.strftime(format)
+  def strftime(at, tz, format), do: at |> local_dt(tz) |> MehungryWeb.DateFmt.strftime(format)
 
   @doc "Like `strftime/3`, followed by the zone abbreviation (\"09:00 EET\")."
   def strftime_zoned(nil, _tz, _format), do: nil
 
   def strftime_zoned(at, tz, format) do
     dt = local_dt(at, tz)
-    Calendar.strftime(dt, format) <> " " <> dt.zone_abbr
+    MehungryWeb.DateFmt.strftime(dt, format) <> " " <> dt.zone_abbr
   end
 
   @doc "The local calendar date of `at` in `tz`."

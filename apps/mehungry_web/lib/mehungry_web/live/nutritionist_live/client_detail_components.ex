@@ -178,7 +178,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
         <span class="text-parchment-dim">{gettext("Last time")}:</span>
         <span class="text-parchment">
           {if @summary.last_visit.visit_date,
-            do: Calendar.strftime(@summary.last_visit.visit_date, "%b %d"),
+            do: MehungryWeb.DateFmt.strftime(@summary.last_visit.visit_date, "%b %d"),
             else: "—"}
         </span>
         <span :if={present?(@summary.next_steps)} class="text-parchment-dim">
@@ -199,12 +199,12 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
     local = MehungryWeb.LocalTime.local_dt(at, tz)
     date = DateTime.to_date(local)
     today = MehungryWeb.LocalTime.today(tz)
-    time = Calendar.strftime(local, "%H:%M")
+    time = MehungryWeb.DateFmt.strftime(local, "%H:%M")
 
     cond do
       date == today -> gettext("Today %{time}", time: time)
       date == Date.add(today, 1) -> gettext("Tomorrow %{time}", time: time)
-      true -> "#{Calendar.strftime(local, "%a, %b %d")} · #{time}"
+      true -> "#{MehungryWeb.DateFmt.strftime(local, "%a, %b %d")} · #{time}"
     end
   end
 
@@ -318,7 +318,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
           </span>
           <%= if @summary.bmi do %>
             <span class="font-display text-xl text-parchment leading-tight tabular-nums inline-flex items-center gap-1.5">
-              {@summary.bmi}
+              {MehungryWeb.NumFmt.num(@summary.bmi)}
               <span
                 :if={@bmi_dot}
                 class={[
@@ -430,7 +430,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
           <%= if @summary.last_visit do %>
             <span class="text-parchment text-sm font-medium">
               {if @summary.last_visit.visit_date,
-                do: Calendar.strftime(@summary.last_visit.visit_date, "%b %d, %Y"),
+                do: MehungryWeb.DateFmt.strftime(@summary.last_visit.visit_date, "%b %d, %Y"),
                 else: "—"}
             </span>
             <span class="text-parchment-dim text-xs">{modality_label(@summary.last_visit.modality)}</span>
@@ -528,11 +528,11 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
       {gettext("Age"), intake.age && "#{intake.age} #{gettext("yrs")}"},
       {gettext("Activity"),
        intake.activity_level && AnthropometricLabels.activity_label(intake.activity_level)},
-      {gettext("Height"), intake.height_m && "#{intake.height_m} m"},
-      {gettext("Weight at intake"), intake.weight_kg && "#{intake.weight_kg} kg"},
-      {gettext("Ideal wt"), intake.ideal_weight_kg && "#{intake.ideal_weight_kg} kg"},
-      {gettext("Usual wt"), intake.usual_weight_kg && "#{intake.usual_weight_kg} kg"},
-      {gettext("Adjusted wt"), intake.adjusted_weight_kg && "#{intake.adjusted_weight_kg} kg"}
+      {gettext("Height"), intake.height_m && "#{MehungryWeb.NumFmt.num(intake.height_m)} m"},
+      {gettext("Weight at intake"), intake.weight_kg && "#{MehungryWeb.NumFmt.num(intake.weight_kg)} kg"},
+      {gettext("Ideal wt"), intake.ideal_weight_kg && "#{MehungryWeb.NumFmt.num(intake.ideal_weight_kg)} kg"},
+      {gettext("Usual wt"), intake.usual_weight_kg && "#{MehungryWeb.NumFmt.num(intake.usual_weight_kg)} kg"},
+      {gettext("Adjusted wt"), intake.adjusted_weight_kg && "#{MehungryWeb.NumFmt.num(intake.adjusted_weight_kg)} kg"}
     ]
     |> Enum.filter(fn {_label, value} -> value end)
   end
@@ -613,10 +613,10 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
   end
 
   defp shared_period_range(%{started_on: s, ended_on: nil}),
-    do: gettext("%{start} – ongoing", start: Calendar.strftime(s, "%b %d, %Y"))
+    do: gettext("%{start} – ongoing", start: MehungryWeb.DateFmt.strftime(s, "%b %d, %Y"))
 
   defp shared_period_range(%{started_on: s, ended_on: e}),
-    do: "#{Calendar.strftime(s, "%b %d, %Y")} – #{Calendar.strftime(e, "%b %d, %Y")}"
+    do: "#{MehungryWeb.DateFmt.strftime(s, "%b %d, %Y")} – #{MehungryWeb.DateFmt.strftime(e, "%b %d, %Y")}"
 
   # ── Zone 3 (left): dietary history / intake ─────────────────────────────────────────
 
@@ -793,8 +793,8 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
 
   # Chip label for an assessment — its assessed date, falling back to when it was
   # recorded.
-  defp assessment_date_label(%{assessed_on: %Date{} = d}), do: Calendar.strftime(d, "%b %d, %Y")
-  defp assessment_date_label(%{inserted_at: %_{} = at}), do: Calendar.strftime(at, "%b %d, %Y")
+  defp assessment_date_label(%{assessed_on: %Date{} = d}), do: MehungryWeb.DateFmt.strftime(d, "%b %d, %Y")
+  defp assessment_date_label(%{inserted_at: %_{} = at}), do: MehungryWeb.DateFmt.strftime(at, "%b %d, %Y")
   defp assessment_date_label(_), do: gettext("Assessment")
 
   # Measurements and reference values live in the summary strip at the top of
@@ -814,7 +814,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
     ~H"""
     <div>
       <p :if={@intake.assessed_on} class="text-parchment-dim text-xs mb-3">
-        {gettext("Assessed %{date}", date: Calendar.strftime(@intake.assessed_on, "%b %d, %Y"))}
+        {gettext("Assessed %{date}", date: MehungryWeb.DateFmt.strftime(@intake.assessed_on, "%b %d, %Y"))}
       </p>
 
       <.conditions_panel conditions={@conditions} all_conditions={@all_conditions} />
@@ -1023,22 +1023,22 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
           />
         </.labeled>
         <.labeled label={gettext("Height (m)")}>
-          <.input field={f[:height_m]} type="number" step="0.01" />
+          <.input field={f[:height_m]} type="text" inputmode="decimal" autocomplete="off" />
         </.labeled>
         <.labeled label={gettext("Weight (kg)")}>
-          <.input field={f[:weight_kg]} type="number" step="0.1" />
+          <.input field={f[:weight_kg]} type="text" inputmode="decimal" autocomplete="off" />
         </.labeled>
         <.labeled label={gettext("BMI (auto)")}>
-          <.input field={f[:bmi]} type="number" step="0.1" />
+          <.input field={f[:bmi]} type="text" inputmode="decimal" autocomplete="off" />
         </.labeled>
         <.labeled label={gettext("Usual wt (kg)")}>
-          <.input field={f[:usual_weight_kg]} type="number" step="0.1" />
+          <.input field={f[:usual_weight_kg]} type="text" inputmode="decimal" autocomplete="off" />
         </.labeled>
         <.labeled label={gettext("Ideal wt (kg)")}>
-          <.input field={f[:ideal_weight_kg]} type="number" step="0.1" />
+          <.input field={f[:ideal_weight_kg]} type="text" inputmode="decimal" autocomplete="off" />
         </.labeled>
         <.labeled label={gettext("Adjusted wt (kg)")}>
-          <.input field={f[:adjusted_weight_kg]} type="number" step="0.1" />
+          <.input field={f[:adjusted_weight_kg]} type="text" inputmode="decimal" autocomplete="off" />
         </.labeled>
         <.labeled label={gettext("BMR (auto, kcal)")}>
           <.input field={f[:bmr_kcal]} type="number" />
@@ -1255,12 +1255,12 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
           {gettext("Visit %{number}", number: @visit.visit_number)}
         </span>
         <span class="text-parchment text-sm">
-          {if @visit.visit_date, do: Calendar.strftime(@visit.visit_date, "%b %d, %Y"), else: "—"}
+          {if @visit.visit_date, do: MehungryWeb.DateFmt.strftime(@visit.visit_date, "%b %d, %Y"), else: "—"}
         </span>
         <span class="px-2 py-0.5 rounded-full bg-ink-panel2 text-parchment-dim text-xs">
           {modality_label(@visit.modality)}
         </span>
-        <span :if={@visit.weight_kg} class="text-parchment-dim text-xs">{@visit.weight_kg} kg</span>
+        <span :if={@visit.weight_kg} class="text-parchment-dim text-xs">{MehungryWeb.NumFmt.num(@visit.weight_kg)} kg</span>
         <span
           :if={@visit.appointment_id}
           class="inline-flex items-center gap-1 text-basil text-xs"
@@ -1293,7 +1293,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
         <div :if={@visit.appointment} class="mt-3 pt-3 border-t border-ink-panel2">
           <p class="text-xs text-parchment-dim mb-1">{gettext("Linked appointment")}</p>
           <p class="text-parchment text-sm">
-            {@visit.appointment.title} — {Calendar.strftime(
+            {@visit.appointment.title} — {MehungryWeb.DateFmt.strftime(
               @visit.appointment.scheduled_at,
               "%b %d, %Y"
             )}
@@ -1384,31 +1384,31 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
               />
             </.labeled>
             <.labeled label={gettext("Weight (kg)")}>
-              <.input field={@visit_form[:weight_kg]} type="number" step="any" />
+              <.input field={@visit_form[:weight_kg]} type="text" inputmode="decimal" autocomplete="off" />
               <.ref_hint value={@reference_visit && @reference_visit.weight_kg} unit="kg" />
             </.labeled>
             <.labeled label={gettext("Body fat (%)")}>
-              <.input field={@visit_form[:body_fat_percentage]} type="number" step="any" />
+              <.input field={@visit_form[:body_fat_percentage]} type="text" inputmode="decimal" autocomplete="off" />
               <.ref_hint value={@reference_visit && @reference_visit.body_fat_percentage} unit="%" />
             </.labeled>
             <.labeled label={gettext("Waist (cm)")}>
-              <.input field={@visit_form[:waist_cm]} type="number" step="any" />
+              <.input field={@visit_form[:waist_cm]} type="text" inputmode="decimal" autocomplete="off" />
               <.ref_hint value={@reference_visit && @reference_visit.waist_cm} unit="cm" />
             </.labeled>
             <.labeled label={gettext("Muscle mass (kg)")}>
-              <.input field={@visit_form[:muscle_mass_kg]} type="number" step="any" />
+              <.input field={@visit_form[:muscle_mass_kg]} type="text" inputmode="decimal" autocomplete="off" />
               <.ref_hint value={@reference_visit && @reference_visit.muscle_mass_kg} unit="kg" />
             </.labeled>
             <.labeled label={gettext("Hands (cm)")}>
-              <.input field={@visit_form[:hands_cm]} type="number" step="any" />
+              <.input field={@visit_form[:hands_cm]} type="text" inputmode="decimal" autocomplete="off" />
               <.ref_hint value={@reference_visit && @reference_visit.hands_cm} unit="cm" />
             </.labeled>
             <.labeled label={gettext("Glutes (cm)")}>
-              <.input field={@visit_form[:glutes_cm]} type="number" step="any" />
+              <.input field={@visit_form[:glutes_cm]} type="text" inputmode="decimal" autocomplete="off" />
               <.ref_hint value={@reference_visit && @reference_visit.glutes_cm} unit="cm" />
             </.labeled>
             <.labeled label={gettext("Feet (cm)")}>
-              <.input field={@visit_form[:feet_cm]} type="number" step="any" />
+              <.input field={@visit_form[:feet_cm]} type="text" inputmode="decimal" autocomplete="off" />
               <.ref_hint value={@reference_visit && @reference_visit.feet_cm} unit="cm" />
             </.labeled>
           </div>
@@ -1450,7 +1450,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
   defp ref_hint(assigns) do
     ~H"""
     <span :if={@value} class="block text-[11px] text-parchment-dim mt-0.5 tabular-nums">
-      {gettext("last: %{value} %{unit}", value: @value, unit: @unit)}
+      {gettext("last: %{value} %{unit}", value: MehungryWeb.NumFmt.num(@value), unit: @unit)}
     </span>
     """
   end
@@ -1467,14 +1467,14 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
       <p class="text-[11px] uppercase tracking-wide font-semibold text-parchment-dim mb-2">
         {gettext("Last visit")}
         <span :if={@visit.visit_date} class="normal-case font-normal">
-          · {Calendar.strftime(@visit.visit_date, "%b %d, %Y")}
+          · {MehungryWeb.DateFmt.strftime(@visit.visit_date, "%b %d, %Y")}
         </span>
       </p>
 
       <dl :if={@measurements != []} class="space-y-1 mb-3">
         <div :for={{label, value, unit} <- @measurements} class="flex justify-between gap-2">
           <dt class="text-parchment-dim text-xs">{label}</dt>
-          <dd class="text-parchment text-xs tabular-nums">{value} {unit}</dd>
+          <dd class="text-parchment text-xs tabular-nums">{MehungryWeb.NumFmt.num(value)} {unit}</dd>
         </div>
       </dl>
 
@@ -1983,7 +1983,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
                 </span>
               </div>
               <span class="text-parchment-dim text-xs">
-                {Calendar.strftime(rating.inserted_at, "%b %d")}
+                {MehungryWeb.DateFmt.strftime(rating.inserted_at, "%b %d")}
               </span>
             </div>
             <p :if={rating.comment} class="text-parchment-dim text-xs mt-1 italic">
@@ -2032,7 +2032,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
               <p class="text-parchment-dim text-xs">{plan.description}</p>
             </div>
             <span class="text-parchment-dim text-xs">
-              {Calendar.strftime(plan.inserted_at, "%b %d, %Y")}
+              {MehungryWeb.DateFmt.strftime(plan.inserted_at, "%b %d, %Y")}
             </span>
           </div>
         </div>

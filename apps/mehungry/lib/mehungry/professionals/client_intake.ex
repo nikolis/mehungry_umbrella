@@ -51,7 +51,18 @@ defmodule Mehungry.Professionals.ClientIntake do
     timestamps()
   end
 
+  @decimal_fields [
+    :height_m,
+    :weight_kg,
+    :bmi,
+    :usual_weight_kg,
+    :ideal_weight_kg,
+    :adjusted_weight_kg
+  ]
+
   def changeset(intake, attrs) do
+    attrs = Mehungry.Professionals.DecimalComma.normalize(attrs, @decimal_fields)
+
     intake
     |> cast(attrs, [
       :professional_client_id,

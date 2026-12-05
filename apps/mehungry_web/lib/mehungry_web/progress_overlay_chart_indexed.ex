@@ -191,7 +191,7 @@ defmodule MehungryWeb.ProgressOverlayChartIndexed do
     sign = if pct >= 0, do: "+", else: ""
     delta = fmt_num(Float.round(pct, 1))
 
-    "<title>#{esc(s.label)} · #{Calendar.strftime(p.date, "%b %d, %Y")} · #{fmt_num(p.raw)}#{maybe_unit(s.unit)} (#{sign}#{delta}%)</title>"
+    "<title>#{esc(s.label)} · #{MehungryWeb.DateFmt.strftime(p.date, "%b %d, %Y")} · #{fmt_num(p.raw)}#{maybe_unit(s.unit)} (#{sign}#{delta}%)</title>"
   end
 
   # ~6 evenly spaced rotated date ticks over the union span.
@@ -207,7 +207,7 @@ defmodule MehungryWeb.ProgressOverlayChartIndexed do
     |> Enum.map_join(fn d ->
       x = x_of.(d)
 
-      ~s|<text x="#{f(x)}" y="#{y}" text-anchor="end" fill="#{@c_dim}" font-size="10.5" transform="rotate(-32 #{f(x)} #{y})">#{Calendar.strftime(d, "%b %d")}</text>|
+      ~s|<text x="#{f(x)}" y="#{y}" text-anchor="end" fill="#{@c_dim}" font-size="10.5" transform="rotate(-32 #{f(x)} #{y})">#{MehungryWeb.DateFmt.strftime(d, "%b %d")}</text>|
     end)
   end
 
@@ -237,14 +237,14 @@ defmodule MehungryWeb.ProgressOverlayChartIndexed do
   defp maybe_unit(""), do: ""
   defp maybe_unit(u), do: " " <> u
 
-  defp fmt_num(v) when is_integer(v), do: Integer.to_string(v)
+  defp fmt_num(v) when is_integer(v), do: MehungryWeb.NumFmt.num(v)
 
   defp fmt_num(v) when is_float(v) do
     r = Float.round(v, 1)
 
     if r == Float.round(r, 0),
-      do: Integer.to_string(trunc(r)),
-      else: :erlang.float_to_binary(r, decimals: 1)
+      do: MehungryWeb.NumFmt.num(trunc(r)),
+      else: MehungryWeb.NumFmt.num(:erlang.float_to_binary(r, decimals: 1))
   end
 
   defp f(n), do: :erlang.float_to_binary(n * 1.0, decimals: 1)

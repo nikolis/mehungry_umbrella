@@ -24,6 +24,13 @@ defmodule MehungryWeb.Locale do
     |> Keyword.get(:default, "en")
   end
 
+  defp locale_prefixed?(path) do
+    case String.split(path, "/", trim: true) do
+      [first | _] -> supported?(first)
+      [] -> false
+    end
+  end
+
   @doc "Whether `locale` is one of the supported locales."
   def supported?(locale), do: locale in supported()
 
@@ -72,11 +79,18 @@ defmodule MehungryWeb.Locale do
         [p] -> {p, ""}
       end
 
-    if non_localized_surface?(path) do
+    cond do
       # Admin/nutritionist panels live on unprefixed routes — return verbatim.
-      path <> query
-    else
-      do_swap_path(path, query, locale)
+      non_localized_surface?(path) ->
+        path <> query
+
+      # An unprefixed page with no `/:locale` twin (`/users/settings`) stays
+      # where it is; its language comes from the session (worklist P2-01).
+      not locale_prefixed?(path) and path not in ["", "/"] and not localized_path?(path) ->
+        path <> query
+
+      true ->
+        do_swap_path(path, query, locale)
     end
   end
 
@@ -99,7 +113,6 @@ defmodule MehungryWeb.Locale do
   end
 
   defp do_swap_path(path, query, locale) do
-
     rest =
       case String.split(path, "/", trim: true) do
         [first | tail] -> if supported?(first), do: tail, else: [first | tail]

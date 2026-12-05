@@ -83,6 +83,8 @@ Done items keep their open sub-points ticked `[ ]` in the worklist; the importan
 | The client's current weight / BMI / BMR / TDEE | `Professionals.get_current_intake/1`, `Anthropometrics.current/3` (also feeds the AI calorie band) |
 | Keep text typed into a modal form across a reconnect | `DraftKeeper` hook + `MehungryWeb.DraftKeeper` — `docs/reference_architecture/form_draft_keeper.md` |
 | Never show a managed client's internal address | `Accounts.placeholder_email?/1` |
+| A date, number or price a person reads (Greek-aware) | `MehungryWeb.DateFmt.strftime/2`, `MehungryWeb.NumFmt.num/1`, `NumFmt.euros/1` (P2-01) |
+| A typed measurement that may use a decimal comma | `Mehungry.Professionals.DecimalComma.normalize/2` before `cast` |
 | Whether / how to ask a person for the questionnaire | `Professionals.questionnaire_status/2`, `questionnaire_request/2` |
 | Invite someone by email without revealing if they have an account | `Professionals.invite_by_email/4` |
 | What needs the nutritionist today | `Professionals.today_overview/2` |

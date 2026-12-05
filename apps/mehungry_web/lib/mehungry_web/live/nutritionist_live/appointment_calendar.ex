@@ -1090,7 +1090,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
                       {gettext("Not yet your client")}
                     </p>
                     <p class="text-parchment-dim text-xs mb-2">
-                      {Calendar.strftime(req.scheduled_at, "%a %b %-d, %H:%M")}
+                      {MehungryWeb.DateFmt.strftime(req.scheduled_at, "%a %b %-d, %H:%M")}
                       <%= if req.notes && req.notes != "" do %>
                         · “{req.notes}”
                       <% end %>
@@ -1171,7 +1171,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
                 <.icon name="hero-chevron-left-solid" class="w-4 h-4" />
               </button>
               <h2 class="text-parchment font-display font-semibold text-sm">
-                {Calendar.strftime(@current_month, "%B %Y")}
+                {MehungryWeb.DateFmt.strftime(@current_month, "%B %Y")}
               </h2>
               <button
                 type="button"
@@ -1198,7 +1198,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
                     type="button"
                     phx-click="select_date"
                     phx-value-date={Date.to_iso8601(day)}
-                    aria-label={Calendar.strftime(day, "%A %-d %B %Y")}
+                    aria-label={MehungryWeb.DateFmt.strftime(day, "%A %-d %B %Y")}
                     aria-current={(day == @selected_date && "date") || nil}
                     class={[
                       "aspect-square flex flex-col items-center justify-center rounded-lg text-xs transition",
@@ -1258,7 +1258,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
             <div class="flex items-center justify-between gap-3 mb-4">
               <div class="min-w-0">
                 <h3 class="text-parchment font-display font-semibold truncate">
-                  {Calendar.strftime(@selected_date, "%A, %b %-d, %Y")}
+                  {MehungryWeb.DateFmt.strftime(@selected_date, "%A, %b %-d, %Y")}
                 </h3>
                 <p class="text-parchment-dim text-xs mt-0.5">
                   {ngettext("%{count} appointment", "%{count} appointments", length(appts),
@@ -1338,7 +1338,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
                       phx-stop-propagation
                     >
                       <p class="text-[11px] font-semibold leading-tight truncate">
-                        {Calendar.strftime(appt.scheduled_at, "%H:%M")} · {appt.title}
+                        {MehungryWeb.DateFmt.strftime(appt.scheduled_at, "%H:%M")} · {appt.title}
                       </p>
                       <p class="text-[10px] leading-tight truncate opacity-90">
                         {appt_party_label(appt)}
@@ -1675,7 +1675,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
           </h3>
           <%= if @measurement_context do %>
             <p class="text-parchment-dim text-xs mt-0.5">
-              {@measurement_context.client} · {Calendar.strftime(
+              {@measurement_context.client} · {MehungryWeb.DateFmt.strftime(
                 @measurement_context.date,
                 "%b %-d, %Y"
               )}
@@ -1719,45 +1719,45 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
               <label for="consultation_note_weight_kg" class="block text-sm text-parchment-dim mb-1">{gettext(
                 "Weight (kg)"
               )}</label>
-              <.input field={@measurement_form[:weight_kg]} type="number" step="any" />
+              <.input field={@measurement_form[:weight_kg]} type="text" inputmode="decimal" autocomplete="off" />
             </div>
             <div>
               <label
                 for="consultation_note_body_fat_percentage"
                 class="block text-sm text-parchment-dim mb-1"
               >{gettext("Body fat (%)")}</label>
-              <.input field={@measurement_form[:body_fat_percentage]} type="number" step="any" />
+              <.input field={@measurement_form[:body_fat_percentage]} type="text" inputmode="decimal" autocomplete="off" />
             </div>
             <div>
               <label for="consultation_note_waist_cm" class="block text-sm text-parchment-dim mb-1">{gettext(
                 "Waist (cm)"
               )}</label>
-              <.input field={@measurement_form[:waist_cm]} type="number" step="any" />
+              <.input field={@measurement_form[:waist_cm]} type="text" inputmode="decimal" autocomplete="off" />
             </div>
             <div>
               <label
                 for="consultation_note_muscle_mass_kg"
                 class="block text-sm text-parchment-dim mb-1"
               >{gettext("Muscle mass (kg)")}</label>
-              <.input field={@measurement_form[:muscle_mass_kg]} type="number" step="any" />
+              <.input field={@measurement_form[:muscle_mass_kg]} type="text" inputmode="decimal" autocomplete="off" />
             </div>
             <div>
               <label for="consultation_note_hands_cm" class="block text-sm text-parchment-dim mb-1">{gettext(
                 "Hands (cm)"
               )}</label>
-              <.input field={@measurement_form[:hands_cm]} type="number" step="any" />
+              <.input field={@measurement_form[:hands_cm]} type="text" inputmode="decimal" autocomplete="off" />
             </div>
             <div>
               <label for="consultation_note_glutes_cm" class="block text-sm text-parchment-dim mb-1">{gettext(
                 "Glutes (cm)"
               )}</label>
-              <.input field={@measurement_form[:glutes_cm]} type="number" step="any" />
+              <.input field={@measurement_form[:glutes_cm]} type="text" inputmode="decimal" autocomplete="off" />
             </div>
             <div>
               <label for="consultation_note_feet_cm" class="block text-sm text-parchment-dim mb-1">{gettext(
                 "Feet (cm)"
               )}</label>
-              <.input field={@measurement_form[:feet_cm]} type="number" step="any" />
+              <.input field={@measurement_form[:feet_cm]} type="text" inputmode="decimal" autocomplete="off" />
             </div>
           </div>
           <div>

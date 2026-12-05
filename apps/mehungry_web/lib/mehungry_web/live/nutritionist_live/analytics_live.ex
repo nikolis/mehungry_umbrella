@@ -76,7 +76,7 @@ defmodule MehungryWeb.NutritionistLive.AnalyticsLive do
     |> assign(:breakdown, breakdown)
     |> assign(:has_revenue?, net > 0 or in_flight > 0)
     |> assign(:leakage?, outcome.refunded_cents > 0 or outcome.released_cents > 0)
-    |> assign(:revenue_spec, build_revenue_spec(revenue_series))
+    |> assign(:revenue_spec, build_revenue_spec(revenue_series, granularity(range)))
     |> assign(:appts_spec, build_appts_spec(appts_series))
     |> assign(:breakdown_spec, build_breakdown_spec(breakdown))
   end
@@ -95,7 +95,7 @@ defmodule MehungryWeb.NutritionistLive.AnalyticsLive do
     |> assign(:breakdown, [])
     |> assign(:has_revenue?, false)
     |> assign(:leakage?, false)
-    |> assign(:revenue_spec, build_revenue_spec([]))
+    |> assign(:revenue_spec, build_revenue_spec([], :day))
     |> assign(:appts_spec, build_appts_spec([]))
     |> assign(:breakdown_spec, build_breakdown_spec([]))
   end
@@ -108,6 +108,7 @@ defmodule MehungryWeb.NutritionistLive.AnalyticsLive do
 
   defp breakdown_rows("returning", pid, dr) do
     %{new_cents: n, returning_cents: r} = Professionals.revenue_new_vs_returning(pid, dr)
+
     [
       %{label: gettext("New clients"), net_cents: n},
       %{label: gettext("Returning clients"), net_cents: r}
@@ -174,10 +175,10 @@ defmodule MehungryWeb.NutritionistLive.AnalyticsLive do
 
   # ── Chart specs (basil marks, slate axes — matches the nutritionist section) ───
 
-  defp build_revenue_spec(series) do
+  defp build_revenue_spec(series, gran) do
     data =
       Enum.map(series, fn %{period: p, net_cents: c} ->
-        %{"period" => period_label(p), "euros" => euros_value(c)}
+        %{"period" => period_label(p, gran), "euros" => euros_value(c)}
       end)
 
     Vl.new(width: :container, height: 200, autosize: [type: "fit", contains: "padding"])
@@ -185,6 +186,7 @@ defmodule MehungryWeb.NutritionistLive.AnalyticsLive do
     |> Vl.mark(:bar, color: @basil, corner_radius_end: 3, tooltip: true)
     |> Vl.encode_field(:x, "period",
       type: :ordinal,
+      sort: nil,
       axis: [
         label_angle: -35,
         title: nil,
@@ -210,7 +212,7 @@ defmodule MehungryWeb.NutritionistLive.AnalyticsLive do
   defp build_appts_spec(series) do
     data =
       Enum.map(series, fn %{period: p, count: c} ->
-        %{"week" => period_label(p), "count" => c}
+        %{"week" => period_label(p, :week), "count" => c}
       end)
 
     Vl.new(width: :container, height: 120, autosize: [type: "fit", contains: "padding"])
@@ -218,6 +220,7 @@ defmodule MehungryWeb.NutritionistLive.AnalyticsLive do
     |> Vl.mark(:bar, color: @basil, corner_radius_end: 3, tooltip: true)
     |> Vl.encode_field(:x, "week",
       type: :ordinal,
+      sort: nil,
       axis: [
         label_angle: -35,
         title: nil,
@@ -269,21 +272,21 @@ defmodule MehungryWeb.NutritionistLive.AnalyticsLive do
   end
 
   # date_trunc returns a NaiveDateTime; label its date for the axis.
-  defp period_label(%NaiveDateTime{} = ndt),
-    do: ndt |> NaiveDateTime.to_date() |> Date.to_iso8601()
+  # Readable axis labels in the reader's language ("5 Dec" / "5 Δεκ", or
+  # "Dec 2026" for monthly bars) instead of ISO dates.
+  defp period_label(%NaiveDateTime{} = ndt, gran),
+    do: ndt |> NaiveDateTime.to_date() |> period_label(gran)
 
-  defp period_label(%Date{} = d), do: Date.to_iso8601(d)
-  defp period_label(other), do: to_string(other)
+  defp period_label(%Date{} = d, :month), do: MehungryWeb.DateFmt.strftime(d, "%b %Y")
+  defp period_label(%Date{} = d, _gran), do: MehungryWeb.DateFmt.strftime(d, "%-d %b")
+  defp period_label(other, _gran), do: to_string(other)
 
   defp euros_value(cents) when is_integer(cents), do: Float.round(cents / 100, 2)
   defp euros_value(_), do: 0.0
 
   # ── View helpers (used by the template) ───────────────────────────────────────
 
-  def euros(nil), do: "€0.00"
-
-  def euros(cents) when is_integer(cents),
-    do: "€" <> :erlang.float_to_binary(cents / 100, decimals: 2)
+  def euros(cents), do: MehungryWeb.NumFmt.euros(cents)
 
   def range_label("week"), do: gettext("This week")
   def range_label("month"), do: gettext("This month")

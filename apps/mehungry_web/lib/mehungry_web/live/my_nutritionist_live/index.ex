@@ -587,7 +587,7 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
   defp scheduled_line(appt) do
     tz = professional_tz(appt)
     dt = Mehungry.Time.to_local_dt(appt.scheduled_at, tz)
-    Calendar.strftime(dt, "%A %b %-d, %Y · %H:%M") <> " " <> dt.zone_abbr
+    MehungryWeb.DateFmt.strftime(dt, "%A %b %-d, %Y · %H:%M") <> " " <> dt.zone_abbr
   end
 
   # The timezone lives on the ProfessionalProfile (not the consumer UserProfile).

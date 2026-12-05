@@ -565,11 +565,7 @@ defmodule MehungryWeb.NutritionistLive.Payments do
     "#{euros(s.price_cents)}#{duration}"
   end
 
-  defp euros(nil), do: "€0.00"
-
-  defp euros(cents) when is_integer(cents) do
-    "€" <> :erlang.float_to_binary(cents / 100, decimals: 2)
-  end
+  defp euros(cents), do: MehungryWeb.NumFmt.euros(cents)
 
   attr :label, :string, required: true
   slot :inner_block, required: true

@@ -310,7 +310,7 @@ defmodule MehungryWeb.NutritionistLive.Invitations do
                 </span>
               <% end %>
               <span class="text-parchment-dim text-xs">
-                {Calendar.strftime(join.inserted_at, "%b %d, %Y")}
+                {MehungryWeb.DateFmt.strftime(join.inserted_at, "%b %d, %Y")}
               </span>
             </div>
           </div>
@@ -330,7 +330,7 @@ defmodule MehungryWeb.NutritionistLive.Invitations do
                     {String.capitalize(inv.status)}
                   </span>
                   <span class="text-parchment-dim text-xs">
-                    {Calendar.strftime(inv.inserted_at, "%b %d, %Y")}
+                    {MehungryWeb.DateFmt.strftime(inv.inserted_at, "%b %d, %Y")}
                   </span>
                 </div>
               </div>

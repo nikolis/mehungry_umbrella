@@ -16,7 +16,10 @@ defmodule MehungryWeb.NutritionistLive.LocalizationTest do
 
   setup %{conn: conn} do
     nutritionist = user_fixture()
-    {:ok, _} = Subscriptions.upsert_subscription(nutritionist.id, %{tier: "pro", status: "active"})
+
+    {:ok, _} =
+      Subscriptions.upsert_subscription(nutritionist.id, %{tier: "pro", status: "active"})
+
     %{conn: conn, nutritionist: nutritionist}
   end
 
@@ -46,5 +49,46 @@ defmodule MehungryWeb.NutritionistLive.LocalizationTest do
     assert html =~ "Nutritionist Panel"
     assert html =~ "My Clients"
     refute html =~ "Πίνακας διατροφολόγου"
+  end
+
+  describe "worklist P2-01" do
+    test "the page is marked as Greek (<html lang>) when the session is Greek", %{
+      conn: conn,
+      nutritionist: nutritionist
+    } do
+      html =
+        conn
+        |> log_in_user(nutritionist)
+        |> Plug.Conn.put_session("locale", "el")
+        |> get(~p"/nutritionist")
+        |> html_response(200)
+
+      assert html =~ ~s(<html lang="el")
+    end
+
+    test "switching language keeps you on the workspace page", %{
+      conn: conn,
+      nutritionist: nutritionist
+    } do
+      conn =
+        conn
+        |> log_in_user(nutritionist)
+        |> get(
+          "/users/language/el?return_to=" <> URI.encode_www_form("/nutritionist/clients?tab=x")
+        )
+
+      assert redirected_to(conn) == "/nutritionist/clients?tab=x"
+    end
+
+    test "the Today date is written in Greek", %{conn: conn, nutritionist: nutritionist} do
+      {:ok, _view, html} =
+        conn
+        |> log_in_user(nutritionist)
+        |> Plug.Conn.put_session("locale", "el")
+        |> live(~p"/nutritionist")
+
+      today = MehungryWeb.LocalTime.today(nil)
+      assert html =~ MehungryWeb.DateFmt.strftime(today, "%A %-d %B %Y", "el")
+    end
   end
 end

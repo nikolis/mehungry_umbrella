@@ -244,12 +244,12 @@ defmodule MehungryWeb.AppointmentBookingComponent do
 
   # "09:00", or "Monday Dec 7, 09:00 EET" — a UTC slot on the nutritionist's clock.
   defp local_time(slot, tz) do
-    slot |> Mehungry.Time.to_local_dt(tz) |> Calendar.strftime("%H:%M")
+    slot |> Mehungry.Time.to_local_dt(tz) |> MehungryWeb.DateFmt.strftime("%H:%M")
   end
 
   defp local_when(slot, tz, format) do
     dt = Mehungry.Time.to_local_dt(slot, tz)
-    Calendar.strftime(dt, format) <> " " <> dt.zone_abbr
+    MehungryWeb.DateFmt.strftime(dt, format) <> " " <> dt.zone_abbr
   end
 
   # "Europe/Athens, EET" — the abbreviation of the chosen day (DST-aware).
@@ -441,11 +441,11 @@ defmodule MehungryWeb.AppointmentBookingComponent do
                   ]}
                 >
                   <span class="block text-[10px] uppercase tracking-wide">
-                    {Calendar.strftime(date, "%a")}
+                    {MehungryWeb.DateFmt.strftime(date, "%a")}
                   </span>
-                  <span class="block text-sm font-semibold">{Calendar.strftime(date, "%-d")}</span>
+                  <span class="block text-sm font-semibold">{MehungryWeb.DateFmt.strftime(date, "%-d")}</span>
                   <span class="block text-[10px] text-parchment-dim">
-                    {Calendar.strftime(date, "%b")}
+                    {MehungryWeb.DateFmt.strftime(date, "%b")}
                   </span>
                 </button>
               </div>

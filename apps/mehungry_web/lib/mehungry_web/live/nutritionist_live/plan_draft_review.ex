@@ -224,7 +224,9 @@ defmodule MehungryWeb.NutritionistLive.PlanDraftReview do
             <% end %>
           </h3>
           <p class="text-parchment-dim text-xs mt-1">
-            {gettext("Week of %{date}", date: Calendar.strftime(@draft.start_date, "%d/%m/%Y"))} ·
+            {gettext("Week of %{date}",
+              date: MehungryWeb.DateFmt.strftime(@draft.start_date, "%d/%m/%Y")
+            )} ·
             <%= if @draft.mode == "replace_week" do %>
               {gettext("approving replaces the client's meals from today to the end of that week")}
             <% else %>
@@ -269,7 +271,7 @@ defmodule MehungryWeb.NutritionistLive.PlanDraftReview do
             <p class="text-parchment text-sm font-medium">
               {Locale.day_name(day.date, @locale)}
               <span class="text-parchment-dim font-normal">
-                {Calendar.strftime(day.date, "%d/%m")}
+                {MehungryWeb.DateFmt.strftime(day.date, "%d/%m")}
               </span>
             </p>
             <.day_totals totals={Map.get(@nutrition, day.date)} band={@band} />

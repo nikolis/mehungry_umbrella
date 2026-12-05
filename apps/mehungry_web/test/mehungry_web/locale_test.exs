@@ -24,8 +24,11 @@ defmodule MehungryWeb.LocaleTest do
       assert Locale.swap_path("/el/foods/tomato", "en") == "/en/foods/tomato"
     end
 
-    test "prefixes a generic (localizable) first segment" do
-      assert Locale.swap_path("/something/else", "el") == "/el/something/else"
+    test "leaves an unprefixed page with no localized twin where it is" do
+      # /users/settings has no /el/users/settings route; prefixing it would 404
+      # (worklist P2-01: the language switch keeps you on the page).
+      assert Locale.swap_path("/users/settings", "el") == "/users/settings"
+      assert Locale.swap_path("/something/else?x=1", "el") == "/something/else?x=1"
     end
 
     test "leaves non-localized surfaces (admin/nutritionist panels) unprefixed" do
@@ -33,7 +36,9 @@ defmodule MehungryWeb.LocaleTest do
       # by the session/profile, so swap_path must never insert a /:locale prefix.
       assert Locale.swap_path("/professional/users", "el") == "/professional/users"
       assert Locale.swap_path("/nutritionist/clients", "el") == "/nutritionist/clients"
-      assert Locale.swap_path("/nutritionist/clients?tab=x", "el") == "/nutritionist/clients?tab=x"
+
+      assert Locale.swap_path("/nutritionist/clients?tab=x", "el") ==
+               "/nutritionist/clients?tab=x"
     end
 
     test "preserves the query string" do

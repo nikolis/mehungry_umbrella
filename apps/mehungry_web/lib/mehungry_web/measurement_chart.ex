@@ -181,7 +181,7 @@ defmodule MehungryWeb.MeasurementChart do
   defp arrow(d) when d > 0, do: "▲"
   defp arrow(_), do: "–"
 
-  defp delta_unit("body_fat_percentage"), do: "pt"
+  defp delta_unit("body_fat_percentage"), do: gettext("pt")
   defp delta_unit(key), do: metric_unit(key)
 
   # ── goal line / healthy band (grounded in the client's intake) ─────────────────
@@ -404,7 +404,7 @@ defmodule MehungryWeb.MeasurementChart do
       if rem(i, step) == 0 or i == n - 1 do
         x = x_of.(p.date)
 
-        ~s|<text x="#{f(x)}" y="#{y}" text-anchor="end" fill="#{@c_dim}" font-size="10.5" transform="rotate(-32 #{f(x)} #{y})">#{Calendar.strftime(p.date, "%b %d")}</text>|
+        ~s|<text x="#{f(x)}" y="#{y}" text-anchor="end" fill="#{@c_dim}" font-size="10.5" transform="rotate(-32 #{f(x)} #{y})">#{MehungryWeb.DateFmt.strftime(p.date, "%b %d")}</text>|
       else
         ""
       end
@@ -468,14 +468,14 @@ defmodule MehungryWeb.MeasurementChart do
   public so companion surfaces (e.g. the client-file summary strip) display
   numbers consistently with the dashboard.
   """
-  def fmt_num(v) when is_integer(v), do: Integer.to_string(v)
+  def fmt_num(v) when is_integer(v), do: MehungryWeb.NumFmt.num(v)
 
   def fmt_num(v) when is_float(v) do
     r = Float.round(v, 1)
 
     if r == Float.round(r, 0),
-      do: Integer.to_string(trunc(r)),
-      else: :erlang.float_to_binary(r, decimals: 1)
+      do: MehungryWeb.NumFmt.num(trunc(r)),
+      else: MehungryWeb.NumFmt.num(:erlang.float_to_binary(r, decimals: 1))
   end
 
   # Format a number as a 1-decimal SVG coordinate string.
@@ -601,12 +601,14 @@ defmodule MehungryWeb.MeasurementChart do
         phx-value-date={Date.to_iso8601(m.date)}
         class="absolute top-0 -translate-x-1/2 flex flex-col items-center group focus:outline-none"
         style={"left: #{marker_left_pct(m.date, @min_date, @max_date)}%"}
-        title={Calendar.strftime(m.date, "%b %d")}
+        title={MehungryWeb.DateFmt.strftime(m.date, "%b %d")}
       >
         <span class="block w-px h-2" style="background:rgb(var(--c-parchment-dim))"></span>
         <img
           src={m.url}
-          alt={gettext("progress photo, %{date}", date: Calendar.strftime(m.date, "%b %d"))}
+          alt={
+            gettext("progress photo, %{date}", date: MehungryWeb.DateFmt.strftime(m.date, "%b %d"))
+          }
           loading="lazy"
           class="w-11 h-11 object-cover rounded-lg border border-ink-panel2 group-hover:border-paprika group-focus:border-paprika transition"
         />
@@ -653,14 +655,14 @@ defmodule MehungryWeb.MeasurementChart do
           >
             <img
               src={side.url}
-              alt={"#{label} — #{Calendar.strftime(side.date, "%b %d, %Y")}"}
+              alt={"#{label} — #{MehungryWeb.DateFmt.strftime(side.date, "%b %d, %Y")}"}
               loading="lazy"
               class="w-full aspect-[3/4] object-cover rounded-xl border border-ink-panel2"
             />
           </button>
           <figcaption class="mt-1 text-xs text-parchment-dim flex items-baseline justify-between">
             <span class="font-semibold uppercase tracking-wide">{label}</span>
-            <span class="tabular-nums">{Calendar.strftime(side.date, "%b %d, %Y")}</span>
+            <span class="tabular-nums">{MehungryWeb.DateFmt.strftime(side.date, "%b %d, %Y")}</span>
           </figcaption>
         </figure>
       </div>

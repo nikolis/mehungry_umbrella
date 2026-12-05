@@ -12040,11 +12040,11 @@ msgstr "Επαγγελματικό μητρώο (προαιρετικό)"
 
 #, elixir-autogen, elixir-format
 msgid "e.g. HCPC, CORU, BDA, AfN"
-msgstr "π.χ. Ένωση Διαιτολόγων-Διατροφολόγων Ελλάδος"
+msgstr "π.χ. ΠΣΔΔ (Πανελλήνιος Σύλλογος Διαιτολόγων-Διατροφολόγων)"
 
 #, elixir-autogen, elixir-format
 msgid "Registration number (optional)"
-msgstr "Αριθμός μητρώου (προαιρετικό)"
+msgstr "Αριθμός μητρώου ή άδειας άσκησης (προαιρετικό)"
 
 #, elixir-autogen, elixir-format
 msgid "Shown on your public profile as you enter it, so clients can look you up on the register. We do not verify it."
@@ -12599,3 +12599,7 @@ msgstr "Ακυρώθηκε από τον πελάτη"
 #, elixir-autogen, elixir-format
 msgid "Got it"
 msgstr "Εντάξει"
+
+#, elixir-autogen, elixir-format
+msgid "pt"
+msgstr "μον."

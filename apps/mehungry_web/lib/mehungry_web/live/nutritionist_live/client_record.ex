@@ -108,7 +108,7 @@ defmodule MehungryWeb.NutritionistLive.ClientRecord do
           <h1 class="text-2xl font-display font-bold text-parchment">{@record.full_name}</h1>
           <p :if={@record.date_of_birth} class="text-parchment-dim">
             {gettext("Born %{date} (age %{age})",
-              date: Calendar.strftime(@record.date_of_birth, "%d/%m/%Y"),
+              date: MehungryWeb.DateFmt.strftime(@record.date_of_birth, "%d/%m/%Y"),
               age: age_on(@record.date_of_birth, @today)
             )}
           </p>
@@ -116,7 +116,7 @@ defmodule MehungryWeb.NutritionistLive.ClientRecord do
             {client_contact(@record)}
           </p>
           <p class="text-parchment-dim text-xs mt-1">
-            {gettext("Printed on %{date}", date: Calendar.strftime(@today, "%d/%m/%Y"))}
+            {gettext("Printed on %{date}", date: MehungryWeb.DateFmt.strftime(@today, "%d/%m/%Y"))}
           </p>
         </div>
       </header>
@@ -132,7 +132,7 @@ defmodule MehungryWeb.NutritionistLive.ClientRecord do
             {gettext("Intake")}
             <%= if @intake.assessed_on do %>
               <span class="text-parchment-dim text-sm font-normal">
-                · {Calendar.strftime(@intake.assessed_on, "%b %d, %Y")}
+                · {MehungryWeb.DateFmt.strftime(@intake.assessed_on, "%b %d, %Y")}
               </span>
             <% end %>
           </h2>
@@ -220,7 +220,7 @@ defmodule MehungryWeb.NutritionistLive.ClientRecord do
                   </span>
                   <span class="text-parchment-dim tabular-nums">
                     {if note.visit_date,
-                      do: Calendar.strftime(note.visit_date, "%d/%m/%Y"),
+                      do: MehungryWeb.DateFmt.strftime(note.visit_date, "%d/%m/%Y"),
                       else: "—"}
                   </span>
                   <span class="text-parchment-dim">· {modality_label(note.modality)}</span>
@@ -252,7 +252,7 @@ defmodule MehungryWeb.NutritionistLive.ClientRecord do
     <div class="bg-ink rounded-lg p-2 text-center">
       <p class="text-parchment-dim text-xs">{@label}</p>
       <p class="text-parchment font-semibold text-sm">
-        {if is_nil(@value), do: "—", else: "#{@value} #{@unit}"}
+        {if is_nil(@value), do: "—", else: "#{MehungryWeb.NumFmt.num(@value)} #{@unit}"}
       </p>
     </div>
     """
@@ -305,7 +305,9 @@ defmodule MehungryWeb.NutritionistLive.ClientRecord do
       {gettext("BMR"), note.bmr_kcal, "kcal"}
     ]
     |> Enum.reject(fn {_label, value, _unit} -> is_nil(value) end)
-    |> Enum.map(fn {label, value, unit} -> String.trim("#{label} #{value} #{unit}") end)
+    |> Enum.map(fn {label, value, unit} ->
+      String.trim("#{label} #{MehungryWeb.NumFmt.num(value)} #{unit}")
+    end)
   end
 
   defp filled_items(fields, details) when is_map(details) do

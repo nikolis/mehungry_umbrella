@@ -485,7 +485,7 @@ defmodule MehungryWeb.NutritionistLive.Clients do
                   </div>
                   <p class="text-parchment-dim text-xs">
                     {gettext("Client since %{date}",
-                      date: Calendar.strftime(assignment.inserted_at, "%b %Y")
+                      date: MehungryWeb.DateFmt.strftime(assignment.inserted_at, "%b %Y")
                     )}
                   </p>
                   <%= if record do %>
@@ -696,7 +696,7 @@ defmodule MehungryWeb.NutritionistLive.Clients do
   end
 
   defp fmt_date(nil), do: "—"
-  defp fmt_date(%Date{} = d), do: Calendar.strftime(d, "%b %d, %Y")
+  defp fmt_date(%Date{} = d), do: MehungryWeb.DateFmt.strftime(d, "%b %d, %Y")
 
   defp error_to_string(:too_large), do: gettext("File is too large (max 5MB).")
   defp error_to_string(:not_accepted), do: gettext("Only .csv files are accepted.")

@@ -175,7 +175,7 @@ defmodule MehungryWeb.PublicNutritionistLive.Article do
         <span :if={@article.published_at}>
           ·
           <time datetime={iso8601(@article.published_at)}>
-            {Calendar.strftime(@article.published_at, "%B %-d, %Y")}
+            {MehungryWeb.DateFmt.strftime(@article.published_at, "%B %-d, %Y")}
           </time>
         </span>
       </p>

@@ -516,12 +516,14 @@ defmodule MehungryWeb.LayoutView do
           <div class="flex-1 flex items-center justify-center gap-1 bg-ink-panel2 rounded-full p-0.5">
             <a
               href="/users/language/en"
+              onclick="this.href = '/users/language/en?return_to=' + encodeURIComponent(location.pathname + location.search)"
               class={"flex-1 text-center px-2 py-2 rounded-full text-xs font-semibold transition-colors #{if @current_language == "en", do: "bg-paprika text-ink", else: "text-parchment-dim hover:text-parchment"}"}
             >
               EN
             </a>
             <a
               href="/users/language/el"
+              onclick="this.href = '/users/language/el?return_to=' + encodeURIComponent(location.pathname + location.search)"
               class={"flex-1 text-center px-2 py-2 rounded-full text-xs font-semibold transition-colors #{if @current_language == "el", do: "bg-paprika text-ink", else: "text-parchment-dim hover:text-parchment"}"}
             >
               ΕΛ

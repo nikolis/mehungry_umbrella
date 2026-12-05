@@ -590,7 +590,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailTest do
     assert html =~ "Cut evening snacking"
     # …and the measurement inputs carry "last: X" hints.
     assert html =~ "last: 82.4 kg"
-    assert html =~ "last: 94.0 cm"
+    assert html =~ "last: 94 cm"
   end
 
   test "the summary strip surfaces the last visit's to-do as Next steps", %{
@@ -1498,8 +1498,8 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailTest do
     assert html =~ "Born 20/05/1990"
     assert html =~ "Printed on"
     assert html =~ "Visit 2"
-    assert html =~ "Weight 80.0 kg"
-    assert html =~ "Waist 92.0 cm"
+    assert html =~ "Weight 80 kg"
+    assert html =~ "Waist 92 cm"
     assert html =~ "6900000000"
     refute html =~ "m3hungry.invalid"
     refute html =~ "m3hungry client"

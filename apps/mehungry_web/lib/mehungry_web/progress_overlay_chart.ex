@@ -348,13 +348,13 @@ defmodule MehungryWeb.ProgressOverlayChart do
   defp maybe_unit(""), do: ""
   defp maybe_unit(u), do: " " <> u
 
-  defp fmt_num(v) when is_integer(v), do: Integer.to_string(v)
+  defp fmt_num(v) when is_integer(v), do: MehungryWeb.NumFmt.num(v)
 
   defp fmt_num(v) when is_float(v) do
     r = Float.round(v, 1)
 
     if r == Float.round(r, 0),
-      do: Integer.to_string(trunc(r)),
-      else: :erlang.float_to_binary(r, decimals: 1)
+      do: MehungryWeb.NumFmt.num(trunc(r)),
+      else: MehungryWeb.NumFmt.num(:erlang.float_to_binary(r, decimals: 1))
   end
 end

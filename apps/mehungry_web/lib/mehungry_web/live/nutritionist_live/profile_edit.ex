@@ -185,8 +185,8 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
     |> Professionals.list_availabilities()
     |> Enum.reduce(%{}, fn a, acc ->
       Map.put_new(acc, a.day_of_week, %{
-        start: Calendar.strftime(a.start_time, "%H:%M"),
-        end: Calendar.strftime(a.end_time, "%H:%M")
+        start: MehungryWeb.DateFmt.strftime(a.start_time, "%H:%M"),
+        end: MehungryWeb.DateFmt.strftime(a.end_time, "%H:%M")
       })
     end)
   end

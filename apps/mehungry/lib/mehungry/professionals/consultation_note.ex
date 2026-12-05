@@ -37,7 +37,20 @@ defmodule Mehungry.Professionals.ConsultationNote do
     timestamps()
   end
 
+  @decimal_fields [
+    :weight_kg,
+    :body_fat_percentage,
+    :waist_cm,
+    :muscle_mass_kg,
+    :hands_cm,
+    :glutes_cm,
+    :feet_cm,
+    :bmi
+  ]
+
   def changeset(note, attrs) do
+    attrs = Mehungry.Professionals.DecimalComma.normalize(attrs, @decimal_fields)
+
     note
     |> cast(attrs, [
       :professional_client_id,
