@@ -43,12 +43,13 @@ defmodule MehungryWeb.MealBlueprintLive.Editor do
       <div class="container max-w-3xl mx-auto px-4 py-8">
         <div class="flex items-center justify-between mb-6">
           <div class="min-w-0">
-            <.link
-              navigate={~p"/nutritionist/blueprints"}
-              class="text-parchment-dim text-sm hover:text-parchment"
-            >
-              ← Blueprints
-            </.link>
+            <MehungryWeb.NutritionistNav.breadcrumbs
+              class="mb-1"
+              items={[
+                {gettext("Blueprints"), ~p"/nutritionist/blueprints"},
+                {@blueprint.name, nil}
+              ]}
+            />
             <h1 class="text-2xl font-display font-medium text-parchment truncate">
               {@blueprint.name}
             </h1>
@@ -808,7 +809,8 @@ defmodule MehungryWeb.MealBlueprintLive.Editor do
         meal -> Map.take(meal, ["protein_pct", "carbs_pct", "fats_pct"])
       end
 
-    notes_by_type = Map.new(typical_meals, fn meal -> {meal["meal_type"], Map.get(meal, "note")} end)
+    notes_by_type =
+      Map.new(typical_meals, fn meal -> {meal["meal_type"], Map.get(meal, "note")} end)
 
     fanned =
       blueprint.days

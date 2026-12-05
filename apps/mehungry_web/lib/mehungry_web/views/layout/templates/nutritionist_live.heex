@@ -4,10 +4,13 @@
   <.nutritionist_sidebar
     current_user={assigns[:current_user]}
     current_language={assigns[:current_language] || "en"}
+    nav_path={assigns[:nav_path]}
   />
 
   <!-- Main content -->
   <div class="flex-1 flex flex-col min-w-0 ml-0 md:ml-64 transition-all duration-300">
+    <.nutritionist_topbar nav_path={assigns[:nav_path]} />
+
     <!-- Connection lost: shown only after a live connection drops (the
          .phx-client-error / .phx-server-error classes LiveView sets), never on
          first load. Unsaved form text is kept by the DraftKeeper hook. -->
@@ -71,13 +74,6 @@
     <% end %>
 
     <main class="flex-1 p-4 md:p-8">
-      <.link
-        :if={@socket.view != MehungryWeb.NutritionistLive.Dashboard}
-        navigate="/nutritionist"
-        class="inline-flex items-center gap-1.5 mb-4 text-sm font-medium text-parchment-dim hover:text-parchment transition-colors"
-      >
-        <.icon name="hero-arrow-left" class="w-4 h-4" /> {gettext("Back to dashboard")}
-      </.link>
       {@inner_content}
     </main>
   </div>

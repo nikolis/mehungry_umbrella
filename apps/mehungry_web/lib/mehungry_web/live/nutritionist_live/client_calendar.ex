@@ -365,28 +365,24 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
       </.modal>
       <!-- Banner -->
       <div class="bg-basil/10 border-b border-basil/30 px-4 py-2 flex items-center gap-3">
-        <a href={"/nutritionist/clients/#{@client_id}"} class="text-basil hover:text-basil-soft">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M10 19l-7-7m0 0l7-7m-7 7h18"
-            />
-          </svg>
-        </a>
         <%= if @client.profile_pic do %>
-          <img src={@client.profile_pic} class="w-6 h-6 rounded-full object-cover" />
+          <img src={@client.profile_pic} alt="" class="w-6 h-6 rounded-full object-cover" />
         <% else %>
-          <div class="w-6 h-6 rounded-full bg-basil flex items-center justify-center text-ink text-xs font-bold">
+          <div
+            aria-hidden="true"
+            class="w-6 h-6 rounded-full bg-basil flex items-center justify-center text-ink text-xs font-bold"
+          >
             {String.first(@client.name || "?")}
           </div>
         <% end %>
-        <p class="text-parchment-dim text-sm">
-          {gettext("Editing")} <span class="font-medium text-parchment">{@client.name || @client.email}</span>{gettext(
-            "'s meal plan"
-          )}
-        </p>
+        <MehungryWeb.NutritionistNav.breadcrumbs
+          class="min-w-0"
+          items={[
+            {gettext("Clients"), ~p"/nutritionist/clients"},
+            {@client.name || @client.email, ~p"/nutritionist/clients/#{@client_id}"},
+            {gettext("Meal plan"), nil}
+          ]}
+        />
       </div>
 
       <!-- Week-grid plan editor -->

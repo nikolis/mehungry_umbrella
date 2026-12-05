@@ -125,7 +125,9 @@ defmodule MehungryWeb.NutritionistLive.ResearchPaper do
   end
 
   def handle_event("save_custom", %{"title" => title}, socket) do
-    %{study: study, condition: condition, current_user: user, selection: selection} = socket.assigns
+    %{study: study, condition: condition, current_user: user, selection: selection} =
+      socket.assigns
+
     title = String.trim(title)
 
     cond do
@@ -160,12 +162,14 @@ defmodule MehungryWeb.NutritionistLive.ResearchPaper do
   def render(assigns) do
     ~H"""
     <div class="max-w-3xl mx-auto">
-      <.link
-        navigate={~p"/nutritionist/research/#{@condition.id}"}
-        class="inline-flex items-center gap-1 text-sm text-parchment-dim hover:text-parchment mb-3"
-      >
-        <.icon name="hero-arrow-left" class="w-4 h-4" /> {@condition.name}
-      </.link>
+      <MehungryWeb.NutritionistNav.breadcrumbs
+        class="mb-3"
+        items={[
+          {gettext("Research"), ~p"/nutritionist/research"},
+          {@condition.name, ~p"/nutritionist/research/#{@condition.id}"},
+          {gettext("Paper"), nil}
+        ]}
+      />
 
       <header class="mb-6 pb-4 border-b border-ink-panel2">
         <h1 class="text-2xl font-semibold text-parchment">{title(@study)}</h1>
@@ -201,7 +205,8 @@ defmodule MehungryWeb.NutritionistLive.ResearchPaper do
         data-note-mode={to_string(@note_mode)}
         class={[
           "space-y-6 transition-all",
-          @note_mode && "cursor-text [&_*]:cursor-text ring-2 ring-basil/30 rounded-lg -mx-2 px-2 py-1"
+          @note_mode &&
+            "cursor-text [&_*]:cursor-text ring-2 ring-basil/30 rounded-lg -mx-2 px-2 py-1"
         ]}
       >
         <section
@@ -247,7 +252,9 @@ defmodule MehungryWeb.NutritionistLive.ResearchPaper do
         class="mt-6 pt-4 border-t border-parchment/10 text-xs text-parchment-dim leading-relaxed"
       >
         {gettext("Full text from PubMed Central")}<span :if={@full_text.pmcid}>
-          ({@full_text.pmcid})</span>. © {gettext("the authors")} ·
+          ({@full_text.pmcid})</span>. © {gettext(
+          "the authors"
+        )} ·
         <a
           :if={License.deed_url(@full_text.license, @full_text.license_url)}
           href={License.deed_url(@full_text.license, @full_text.license_url)}
@@ -259,7 +266,9 @@ defmodule MehungryWeb.NutritionistLive.ResearchPaper do
         </a>
         <span :if={is_nil(License.deed_url(@full_text.license, @full_text.license_url))}>
           {License.display_name(@full_text.license)}
-        </span>. {gettext("Reproduced under licence; retrieved via Europe PMC.")}
+        </span>. {gettext(
+          "Reproduced under licence; retrieved via Europe PMC."
+        )}
       </footer>
 
       <%!-- Floating, independent notes widget: save the paper's suggested notes
@@ -280,7 +289,9 @@ defmodule MehungryWeb.NutritionistLive.ResearchPaper do
           class="rounded-xl bg-ink-panel border border-ink-panel2 shadow-xl overflow-hidden flex flex-col max-h-[70vh]"
         >
           <div class="flex items-center justify-between px-3 py-2 border-b border-ink-panel2">
-            <span class="text-xs font-semibold uppercase tracking-wide text-parchment-dim">{gettext("Notes")}</span>
+            <span class="text-xs font-semibold uppercase tracking-wide text-parchment-dim">{gettext(
+              "Notes"
+            )}</span>
             <div class="flex items-center gap-2.5">
               <.link
                 navigate={~p"/nutritionist/research/notes"}
@@ -518,7 +529,7 @@ defmodule MehungryWeb.NutritionistLive.ResearchPaper do
     texts = paragraph_texts(sections)
 
     notes
-    |> Enum.filter(&(&1.kind == "custom" and &1.paragraph_id && &1.quoted_text))
+    |> Enum.filter(&((&1.kind == "custom" and &1.paragraph_id) && &1.quoted_text))
     |> Enum.reduce(%{}, fn note, acc ->
       with text when is_binary(text) <- Map.get(texts, note.paragraph_id),
            {s, e} <- locate(text, note.quoted_text) do

@@ -494,22 +494,11 @@ defmodule MehungryWeb.Router do
     get("/google-calendar/connect", GoogleCalendarOAuthController, :connect)
     delete("/google-calendar/disconnect", GoogleCalendarOAuthController, :disconnect)
 
-    # Health-conditions workflow, reusing the public HealthLive / ConditionDetailLive
-    # modules but mounted inside the nutritionist panel (its layout + chrome). The
-    # injected `nav_section` session flag tells those LiveViews to keep all internal
-    # navigation under `/nutritionist/conditions` instead of the public `/:locale/conditions`.
-    live_session :nutritionist_conditions,
-      on_mount: [
-        MehungryWeb.RestoreLocale,
-        MehungryWeb.NutritionistAuthLive,
-        MehungryWeb.SessionMetrics
-      ],
-      layout: {MehungryWeb.LayoutView, :nutritionist_live},
-      session: %{"nav_section" => "nutritionist"} do
-      live("/conditions", HealthLive.Index, :index)
-      live("/conditions/:id", ConditionDetailLive.Index, :index)
-      live("/conditions/:id/food/:species_id", ConditionDetailLive.Index, :show_food)
-    end
+    # The old condition pages, unlinked since 2026-10, were folded into Research
+    # (worklist P2-02): old bookmarks land on the same condition's research.
+    get("/conditions", NutritionistRedirectController, :conditions)
+    get("/conditions/:id", NutritionistRedirectController, :conditions)
+    get("/conditions/:id/food/:species_id", NutritionistRedirectController, :conditions)
   end
 
   scope "/", MehungryWeb do

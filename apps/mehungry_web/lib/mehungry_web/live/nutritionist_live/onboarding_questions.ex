@@ -56,7 +56,8 @@ defmodule MehungryWeb.NutritionistLive.OnboardingQuestions do
 
   @impl true
   def handle_info({MehungryWeb.OnboardingQuestionLive.FormComponent, {:saved, _question}}, socket) do
-    {:noreply, socket |> assign(:editing, nil) |> load() |> put_flash(:info, gettext("Question saved."))}
+    {:noreply,
+     socket |> assign(:editing, nil) |> load() |> put_flash(:info, gettext("Question saved."))}
   end
 
   defp move(socket, id, direction) do
@@ -74,7 +75,8 @@ defmodule MehungryWeb.NutritionistLive.OnboardingQuestions do
   defp load(socket) do
     socket
     |> assign(:questions, Onboarding.list_questions("client", socket.assigns.professional_id))
-    |> assign(:heading, gettext("Client onboarding questions"))
+    |> assign(:page_title, gettext("Questionnaire"))
+    |> assign(:heading, gettext("Client questionnaire"))
     |> assign(
       :subheading,
       gettext(

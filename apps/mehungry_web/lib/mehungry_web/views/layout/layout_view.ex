@@ -371,143 +371,111 @@ defmodule MehungryWeb.LayoutView do
     """
   end
 
+  # The phone menu: the sidebar slides in over a backdrop. Opening moves focus
+  # into it; Esc, the backdrop and the close button shut it.
+  defp open_nutritionist_nav do
+    JS.add_class("open", to: "#nav_bar_nutritionist")
+    |> JS.remove_class("hidden", to: "#nutritionist_backdrop")
+    |> JS.set_attribute({"aria-expanded", "true"}, to: "#nutritionist_menu_button")
+    |> JS.focus_first(to: "#nav_bar_nutritionist")
+  end
+
+  defp close_nutritionist_nav do
+    JS.remove_class("open", to: "#nav_bar_nutritionist")
+    |> JS.add_class("hidden", to: "#nutritionist_backdrop")
+    |> JS.set_attribute({"aria-expanded", "false"}, to: "#nutritionist_menu_button")
+  end
+
+  attr :nav_path, :string, default: nil
+
+  @doc """
+  The phone's top app bar (below `md`): the menu button and the current
+  section's name. From `md` up the sidebar is always visible instead.
+  """
+  def nutritionist_topbar(assigns) do
+    ~H"""
+    <header class="md:hidden sticky top-0 z-30 flex items-center gap-3 px-3 h-14 bg-ink-panel border-b border-ink-panel2">
+      <button
+        id="nutritionist_menu_button"
+        type="button"
+        aria-label={gettext("Open menu")}
+        aria-controls="nav_bar_nutritionist"
+        aria-expanded="false"
+        class="p-2 -ml-1 rounded-lg text-parchment hover:bg-ink-panel2 transition"
+        phx-click={open_nutritionist_nav()}
+      >
+        <.icon name="hero-bars-3" class="w-6 h-6" />
+      </button>
+      <span class="flex-1 min-w-0 truncate font-display font-semibold text-parchment">
+        {MehungryWeb.NutritionistNav.active_label(@nav_path)}
+      </span>
+    </header>
+    """
+  end
+
   attr :current_user, :any, default: nil
   attr :current_language, :string, default: "en"
+  attr :nav_path, :string, default: nil
 
   def nutritionist_sidebar(assigns) do
-    ~H"""
-    <!-- Mobile toggle -->
-    <button
-      id="nutritionist_menu_button"
-      class="md:hidden fixed bottom-4 right-4 z-50 w-12 h-12 flex items-center justify-center rounded-full bg-paprika hover:bg-paprika-soft text-ink transition shadow-lg"
-      phx-click={
-        JS.toggle_class("open", to: "#nav_bar_nutritionist")
-        |> JS.toggle_class("hidden", to: "#nutritionist_backdrop")
-      }
-    >
-      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          stroke-width="2"
-          d="M4 6h16M4 12h16M4 18h16"
-        />
-      </svg>
-    </button>
+    assigns =
+      assigns
+      |> assign(:sections, MehungryWeb.NutritionistNav.sections())
+      |> assign(:active, MehungryWeb.NutritionistNav.active_href(assigns.nav_path))
+      |> assign(:badges, nutritionist_badges(assigns.current_user))
 
-    <!-- Backdrop (mobile) -->
+    ~H"""
+    <!-- Backdrop (phone) -->
     <div
       id="nutritionist_backdrop"
       class="fixed inset-0 bg-black/50 z-40 hidden md:hidden"
-      phx-click={
-        JS.toggle_class("open", to: "#nav_bar_nutritionist")
-        |> JS.toggle_class("hidden", to: "#nutritionist_backdrop")
-      }
+      phx-click={close_nutritionist_nav()}
     />
 
     <!-- Sidebar -->
     <nav
       id="nav_bar_nutritionist"
+      aria-label={gettext("Workspace")}
       class="fixed top-0 left-0 h-full w-64 bg-ink-panel border-r border-ink-panel2 z-50 flex flex-col shadow-2xl transition-transform duration-300 -translate-x-full md:translate-x-0"
+      phx-window-keydown={close_nutritionist_nav()}
+      phx-key="Escape"
     >
       <div class="flex items-center justify-between px-5 py-5 border-b border-ink-panel2">
-        <a
-          href="/nutritionist"
+        <.link
+          navigate="/nutritionist"
           class="block w-32"
           style="--logo-text-color: rgb(var(--c-parchment)); --logo-tagline-color: transparent;"
         >
           {SvgComponents.get_logo(%{id: "nutritionist-sidebar"})}
-        </a>
+        </.link>
         <button
+          type="button"
+          aria-label={gettext("Close menu")}
           class="md:hidden p-1.5 rounded-lg text-parchment-dim hover:text-parchment hover:bg-ink-panel2 transition"
-          phx-click={
-            JS.toggle_class("open", to: "#nav_bar_nutritionist")
-            |> JS.toggle_class("hidden", to: "#nutritionist_backdrop")
-          }
+          phx-click={close_nutritionist_nav() |> JS.focus(to: "#nutritionist_menu_button")}
         >
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M6 18L18 6M6 6l12 12"
-            />
-          </svg>
+          <.icon name="hero-x-mark" class="w-5 h-5" />
         </button>
       </div>
 
-      <div class="px-5 py-3">
-        <span class="text-xs font-semibold text-basil uppercase tracking-wider">{gettext(
-          "Nutritionist Panel"
-        )}</span>
-      </div>
-
-      <div class="flex-1 px-3 space-y-1 overflow-y-auto">
-        <%!-- Daily work first (clients, calendar, research), then the practice's
-             own pages, then the money pages. On a laptop-height screen only the
-             first eight or so are visible without scrolling this list. --%>
-        <.nutritionist_link href="/nutritionist" icon="hero-squares-2x2" label={gettext("Dashboard")} />
-        <.nutritionist_link
-          href="/nutritionist/clients"
-          icon="hero-user-group"
-          label={gettext("My Clients")}
-          badge={
-            if(@current_user,
-              do: Mehungry.Professionals.count_unread_messages_for(@current_user.id),
-              else: 0
-            )
-          }
-        />
-        <.nutritionist_link
-          href="/nutritionist/appointments"
-          icon="hero-calendar-days"
-          label={gettext("Appointments")}
-          badge={
-            if @current_user,
-              do: Mehungry.Professionals.count_pending_requests(@current_user.id),
-              else: 0
-          }
-        />
-        <.nutritionist_link
-          href="/nutritionist/research"
-          icon="hero-academic-cap"
-          label={gettext("Research")}
-        />
-        <.nutritionist_link
-          href="/nutritionist/blueprints"
-          icon="hero-clipboard-document-list"
-          label={gettext("Blueprints")}
-        />
-        <.nutritionist_link
-          href="/nutritionist/profile"
-          icon="hero-identification"
-          label={gettext("My Profile")}
-        />
-        <.nutritionist_link
-          href="/nutritionist/articles"
-          icon="hero-document-text"
-          label={gettext("Articles")}
-        />
-        <.nutritionist_link
-          href="/nutritionist/invitations"
-          icon="hero-envelope"
-          label={gettext("Invitations")}
-        />
-        <.nutritionist_link
-          href="/nutritionist/onboarding-questions"
-          icon="hero-queue-list"
-          label={gettext("Onboarding Qs")}
-        />
-        <.nutritionist_link
-          href="/nutritionist/analytics"
-          icon="hero-chart-bar"
-          label={gettext("Analytics")}
-        />
-        <.nutritionist_link
-          href="/nutritionist/payments"
-          icon="hero-banknotes"
-          label={gettext("Payments")}
-        />
+      <div class="flex-1 px-3 py-3 space-y-4 overflow-y-auto">
+        <%!-- Grouped by the job each page serves (worklist P2-02). --%>
+        <div :for={{heading, items} <- @sections}>
+          <h2 class="px-3 mb-1 text-[11px] font-semibold text-parchment-dim/80 uppercase tracking-wider">
+            {heading}
+          </h2>
+          <ul class="space-y-0.5">
+            <li :for={item <- items}>
+              <.nutritionist_link
+                href={item.href}
+                icon={item.icon}
+                label={item.label}
+                active={item.href == @active}
+                badge={Map.get(@badges, item.badge, 0)}
+              />
+            </li>
+          </ul>
+        </div>
       </div>
 
       <div class="px-5 py-4 border-t border-ink-panel2 space-y-3">
@@ -534,14 +502,7 @@ defmodule MehungryWeb.LayoutView do
           href="/home"
           class="flex items-center gap-2 text-parchment-dim hover:text-parchment text-sm transition"
         >
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M10 19l-7-7m0 0l7-7m-7 7h18"
-            />
-          </svg>
+          <.icon name="hero-arrow-left" class="w-4 h-4" />
           {gettext("Back to app")}
         </a>
       </div>
@@ -549,25 +510,45 @@ defmodule MehungryWeb.LayoutView do
     """
   end
 
+  # Counts shown beside sidebar entries. Queried per layout render, not live
+  # (worklist debt C5).
+  defp nutritionist_badges(nil), do: %{}
+
+  defp nutritionist_badges(user) do
+    %{
+      unread: Mehungry.Professionals.count_unread_messages_for(user.id),
+      pending: Mehungry.Professionals.count_pending_requests(user.id)
+    }
+  end
+
   attr :href, :string, required: true
   attr :icon, :string, required: true
   attr :label, :string, required: true
+  attr :active, :boolean, default: false
   attr :badge, :integer, default: 0
 
   defp nutritionist_link(assigns) do
     ~H"""
-    <a
-      href={@href}
-      class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-parchment-dim hover:text-parchment hover:bg-ink-panel2 transition-colors text-sm font-medium"
+    <.link
+      navigate={@href}
+      aria-current={@active && "page"}
+      class={[
+        "flex items-center gap-3 px-3 py-2 rounded-lg transition-colors text-sm font-medium",
+        if(@active,
+          do: "bg-ink-panel2 text-parchment shadow-[inset_3px_0_0_rgb(var(--c-paprika))]",
+          else: "text-parchment-dim hover:text-parchment hover:bg-ink-panel2"
+        )
+      ]}
     >
-      <.icon name={@icon} class="w-5 h-5 flex-shrink-0" />
+      <.icon name={@icon} class={"w-5 h-5 flex-shrink-0 #{if @active, do: "text-paprika"}"} />
       {@label}
-      <%= if @badge > 0 do %>
-        <span class="ml-auto min-w-5 h-5 px-1.5 inline-flex items-center justify-center rounded-full bg-red-500 text-white text-[10px] font-bold">
-          {@badge}
-        </span>
-      <% end %>
-    </a>
+      <span
+        :if={@badge > 0}
+        class="ml-auto min-w-5 h-5 px-1.5 inline-flex items-center justify-center rounded-full bg-red-500 text-white text-[10px] font-bold"
+      >
+        {@badge}
+      </span>
+    </.link>
     """
   end
 

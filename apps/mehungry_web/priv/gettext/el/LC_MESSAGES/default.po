@@ -12603,3 +12603,51 @@ msgstr "Εντάξει"
 #, elixir-autogen, elixir-format
 msgid "pt"
 msgstr "μον."
+
+#, elixir-autogen, elixir-format
+msgid "Knowledge"
+msgstr "Γνώση"
+
+#, elixir-autogen, elixir-format
+msgid "Get found"
+msgstr "Προβολή"
+
+#, elixir-autogen, elixir-format
+msgid "Business"
+msgstr "Επιχείρηση"
+
+#, elixir-autogen, elixir-format
+msgid "Questionnaire"
+msgstr "Ερωτηματολόγιο"
+
+#, elixir-autogen, elixir-format
+msgid "Public profile"
+msgstr "Δημόσιο προφίλ"
+
+#, elixir-autogen, elixir-format
+msgid "Open menu"
+msgstr "Άνοιγμα μενού"
+
+#, elixir-autogen, elixir-format
+msgid "Close menu"
+msgstr "Κλείσιμο μενού"
+
+#, elixir-autogen, elixir-format
+msgid "Breadcrumb"
+msgstr "Διαδρομή πλοήγησης"
+
+#, elixir-autogen, elixir-format
+msgid "Workspace"
+msgstr "Χώρος εργασίας"
+
+#, elixir-autogen, elixir-format
+msgid "Paper"
+msgstr "Δημοσίευση"
+
+#, elixir-autogen, elixir-format
+msgid "Untitled article"
+msgstr "Άρθρο χωρίς τίτλο"
+
+#, elixir-autogen, elixir-format
+msgid "Client questionnaire"
+msgstr "Ερωτηματολόγιο πελατών"

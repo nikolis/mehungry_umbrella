@@ -67,7 +67,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
       client: client
     } do
       {:ok, view, html} = live(conn, "/nutritionist/clients/#{client.id}/calendar")
-      assert html =~ "meal plan"
+      assert html =~ "Meal plan"
       # The week grid lays meal-type rows out with per-cell "add" controls.
       assert html =~ "Breakfast"
       assert has_element?(view, ~s(button[phx-click="add_cell"]))

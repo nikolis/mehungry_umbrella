@@ -237,12 +237,10 @@ defmodule MehungryWeb.NutritionistLive.ResearchCondition do
     ~H"""
     <div class="max-w-3xl mx-auto">
       <div class="flex items-center justify-between mb-3">
-        <.link
-          navigate={~p"/nutritionist/research"}
-          class="inline-flex items-center gap-1 text-sm text-parchment-dim hover:text-parchment"
-        >
-          <.icon name="hero-arrow-left" class="w-4 h-4" /> {gettext("All research")}
-        </.link>
+        <MehungryWeb.NutritionistNav.breadcrumbs
+          class=""
+          items={[{gettext("Research"), ~p"/nutritionist/research"}, {@condition.name, nil}]}
+        />
         <.link
           navigate={~p"/nutritionist/research/notes"}
           class="inline-flex items-center gap-1 text-sm text-parchment-dim hover:text-parchment"
@@ -257,7 +255,11 @@ defmodule MehungryWeb.NutritionistLive.ResearchCondition do
         @groups
         |> sorted_groups(@sort)
         |> Enum.map(fn group ->
-          %{group | publications: Enum.filter(group.publications, &(visible_facts(&1, @selected_labels) != []))}
+          %{
+            group
+            | publications:
+                Enum.filter(group.publications, &(visible_facts(&1, @selected_labels) != []))
+          }
         end)
         |> Enum.reject(&(&1.publications == [])) %>
       <% visible_free =
@@ -510,7 +512,10 @@ defmodule MehungryWeb.NutritionistLive.ResearchCondition do
         rel="noopener"
         class="text-parchment font-medium hover:text-basil hover:underline"
       >
-        <.highlighted text={@pub.title || gettext("PMID %{pmid}", pmid: @pub.pmid || "—")} query={@query} />
+        <.highlighted
+          text={@pub.title || gettext("PMID %{pmid}", pmid: @pub.pmid || "—")}
+          query={@query}
+        />
       </a>
 
       <p :if={authors_line(@pub.authors)} class="text-xs text-parchment-dim mt-1">
@@ -524,14 +529,22 @@ defmodule MehungryWeb.NutritionistLive.ResearchCondition do
         <span
           :if={@matched_in_finding}
           class="px-2 py-0.5 rounded-full bg-basil/15 text-basil font-medium"
-          title={gettext("Your search term appears in a distilled finding of this paper, not just its title or abstract.")}
+          title={
+            gettext(
+              "Your search term appears in a distilled finding of this paper, not just its title or abstract."
+            )
+          }
         >
           {gettext("Matched in a finding")}
         </span>
         <span
           :if={@pub.medline?}
           class="px-2 py-0.5 rounded-full bg-basil/15 text-basil font-medium"
-          title={gettext("Published in a MEDLINE-indexed journal — vetted and selectively indexed by the U.S. National Library of Medicine.")}
+          title={
+            gettext(
+              "Published in a MEDLINE-indexed journal — vetted and selectively indexed by the U.S. National Library of Medicine."
+            )
+          }
         >
           {gettext("MEDLINE")}
         </span>
@@ -544,7 +557,11 @@ defmodule MehungryWeb.NutritionistLive.ResearchCondition do
         <span
           :if={not @presentable}
           class="px-2 py-0.5 rounded-full bg-ink text-parchment-dim italic"
-          title={gettext("The paper's licence does not permit reproducing its text here — read it at the source.")}
+          title={
+            gettext(
+              "The paper's licence does not permit reproducing its text here — read it at the source."
+            )
+          }
         >
           {gettext("full text not shown")}
         </span>
@@ -570,100 +587,103 @@ defmodule MehungryWeb.NutritionistLive.ResearchCondition do
         </button>
 
         <div x-show="open" x-cloak>
-        <ul class="mt-3 space-y-2">
-          <li :for={fact <- @facts} class="pl-3 border-l-2 border-ink text-xs">
-            <div class="text-parchment">
-              <.highlighted text={fact.text} query={@query} />
-              <span class={["ml-1", label_class(fact.label)]}>{label_text(fact.label)}</span>
-              <span
-                :if={@presentable or fact.certainty not in [nil, "very_low"]}
-                class="text-parchment-dim"
+          <ul class="mt-3 space-y-2">
+            <li :for={fact <- @facts} class="pl-3 border-l-2 border-ink text-xs">
+              <div class="text-parchment">
+                <.highlighted text={fact.text} query={@query} />
+                <span class={["ml-1", label_class(fact.label)]}>{label_text(fact.label)}</span>
+                <span
+                  :if={@presentable or fact.certainty not in [nil, "very_low"]}
+                  class="text-parchment-dim"
+                >
+                  · {certainty_text(fact.certainty)}
+                </span>
+              </div>
+
+              <p
+                :if={@presentable and is_binary(fact.quote)}
+                class="text-parchment-dim/80 italic mt-0.5"
               >
-                · {certainty_text(fact.certainty)}
-              </span>
-            </div>
+                “{fact.quote}”
+              </p>
 
-          <p :if={@presentable and is_binary(fact.quote)} class="text-parchment-dim/80 italic mt-0.5">
-            “{fact.quote}”
-          </p>
+              <div class="flex items-center gap-3 mt-1">
+                <a
+                  href={pubmed_url(@pub)}
+                  target="_blank"
+                  rel="noopener"
+                  class="text-basil hover:underline"
+                >
+                  {gettext("source")}
+                </a>
+                <button
+                  :if={@pub.study_id}
+                  type="button"
+                  phx-click="toggle_save"
+                  phx-value-study_id={@pub.study_id}
+                  phx-value-claim_id={fact.fact_id}
+                  aria-pressed={saved?(@saved_keys, @pub.study_id, fact.fact_id)}
+                  class={[
+                    "inline-flex items-center gap-0.5 transition-colors",
+                    if(saved?(@saved_keys, @pub.study_id, fact.fact_id),
+                      do: "text-basil",
+                      else: "text-parchment-dim hover:text-parchment"
+                    )
+                  ]}
+                >
+                  <.icon
+                    name={
+                      if saved?(@saved_keys, @pub.study_id, fact.fact_id),
+                        do: "hero-bookmark-solid",
+                        else: "hero-bookmark"
+                    }
+                    class="w-3 h-3"
+                  />
+                  {if saved?(@saved_keys, @pub.study_id, fact.fact_id),
+                    do: gettext("Saved"),
+                    else: gettext("Save")}
+                </button>
+              </div>
+            </li>
+          </ul>
 
-          <div class="flex items-center gap-3 mt-1">
-            <a
-              href={pubmed_url(@pub)}
-              target="_blank"
-              rel="noopener"
-              class="text-basil hover:underline"
-            >
-              {gettext("source")}
-            </a>
-            <button
-              :if={@pub.study_id}
-              type="button"
-              phx-click="toggle_save"
-              phx-value-study_id={@pub.study_id}
-              phx-value-claim_id={fact.fact_id}
-              aria-pressed={saved?(@saved_keys, @pub.study_id, fact.fact_id)}
-              class={[
-                "inline-flex items-center gap-0.5 transition-colors",
-                if(saved?(@saved_keys, @pub.study_id, fact.fact_id),
-                  do: "text-basil",
-                  else: "text-parchment-dim hover:text-parchment"
-                )
-              ]}
-            >
-              <.icon
-                name={
-                  if saved?(@saved_keys, @pub.study_id, fact.fact_id),
-                    do: "hero-bookmark-solid",
-                    else: "hero-bookmark"
-                }
-                class="w-3 h-3"
-              />
-              {if saved?(@saved_keys, @pub.study_id, fact.fact_id),
-                do: gettext("Saved"),
-                else: gettext("Save")}
-            </button>
-          </div>
-        </li>
-      </ul>
-
-      <%!-- Write your own note against this paper (saved to "My notes"). --%>
-      <button
-        :if={@pub.study_id && @composing_study_id != @pub.study_id}
-        type="button"
-        phx-click="compose_note"
-        phx-value-study_id={@pub.study_id}
-        class="mt-3 inline-flex items-center gap-1 text-xs text-parchment-dim hover:text-parchment"
-      >
-        <.icon name="hero-plus" class="w-3 h-3" /> {gettext("Write your own note")}
-      </button>
-
-      <form :if={@composing_study_id == @pub.study_id} phx-submit="save_custom" class="mt-3">
-        <input type="hidden" name="study_id" value={@pub.study_id} />
-        <textarea
-          name="body"
-          rows="3"
-          autofocus
-          placeholder={gettext("Your note about this paper…")}
-          class="w-full rounded-md border border-ink-panel2 bg-ink text-parchment text-xs px-2.5 py-2 focus:outline-none focus:ring-1 focus:ring-basil/50"
-        ></textarea>
-        <div class="flex items-center gap-2 mt-1.5">
+          <%!-- Write your own note against this paper (saved to "My notes"). --%>
           <button
-            type="submit"
-            class="px-2.5 py-1 rounded-md bg-basil/15 text-basil text-xs hover:bg-basil/25"
-          >
-            {gettext("Save note")}
-          </button>
-          <button
+            :if={@pub.study_id && @composing_study_id != @pub.study_id}
             type="button"
-            phx-click="cancel_compose"
-            class="text-xs text-parchment-dim hover:text-parchment"
+            phx-click="compose_note"
+            phx-value-study_id={@pub.study_id}
+            class="mt-3 inline-flex items-center gap-1 text-xs text-parchment-dim hover:text-parchment"
           >
-            {gettext("Cancel")}
+            <.icon name="hero-plus" class="w-3 h-3" /> {gettext("Write your own note")}
           </button>
+
+          <form :if={@composing_study_id == @pub.study_id} phx-submit="save_custom" class="mt-3">
+            <input type="hidden" name="study_id" value={@pub.study_id} />
+            <textarea
+              name="body"
+              rows="3"
+              autofocus
+              placeholder={gettext("Your note about this paper…")}
+              class="w-full rounded-md border border-ink-panel2 bg-ink text-parchment text-xs px-2.5 py-2 focus:outline-none focus:ring-1 focus:ring-basil/50"
+            ></textarea>
+            <div class="flex items-center gap-2 mt-1.5">
+              <button
+                type="submit"
+                class="px-2.5 py-1 rounded-md bg-basil/15 text-basil text-xs hover:bg-basil/25"
+              >
+                {gettext("Save note")}
+              </button>
+              <button
+                type="button"
+                phx-click="cancel_compose"
+                class="text-xs text-parchment-dim hover:text-parchment"
+              >
+                {gettext("Cancel")}
+              </button>
+            </div>
+          </form>
         </div>
-      </form>
-      </div>
       </div>
     </article>
     """

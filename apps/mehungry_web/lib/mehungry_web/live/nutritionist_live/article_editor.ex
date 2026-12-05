@@ -284,7 +284,9 @@ defmodule MehungryWeb.NutritionistLive.ArticleEditor do
 
   # Display label + external link for a reference chip.
   defp reference_label(%{reference_type: "study", study: %{} = s}),
-    do: {s.title || gettext("PMID %{pmid}", pmid: s.pmid), "https://pubmed.ncbi.nlm.nih.gov/#{s.pmid}"}
+    do:
+      {s.title || gettext("PMID %{pmid}", pmid: s.pmid),
+       "https://pubmed.ncbi.nlm.nih.gov/#{s.pmid}"}
 
   defp reference_label(%{reference_type: "species", species: %{} = s}),
     do: {s.scientific_name || s.name, nil}
@@ -302,12 +304,13 @@ defmodule MehungryWeb.NutritionistLive.ArticleEditor do
     ~H"""
     <div class="profile-form max-w-3xl mx-auto pb-24">
       <div class="flex items-center justify-between mb-6">
-        <.link
-          navigate={~p"/nutritionist/articles"}
-          class="text-sm text-parchment-dim hover:text-parchment"
-        >
-          {gettext("← All articles")}
-        </.link>
+        <MehungryWeb.NutritionistNav.breadcrumbs
+          class="min-w-0"
+          items={[
+            {gettext("Articles"), ~p"/nutritionist/articles"},
+            {article_crumb(@article), nil}
+          ]}
+        />
         <div class="flex items-center gap-3">
           <span class={[
             "text-xs px-2 py-0.5 rounded-full",
@@ -386,7 +389,9 @@ defmodule MehungryWeb.NutritionistLive.ArticleEditor do
           class="bg-ink-panel border border-ink-panel2 rounded-xl p-5 space-y-4"
         >
           <div class="flex items-center justify-between">
-            <span class="text-xs text-parchment-dim">{gettext("Paragraph %{number}", number: index + 1)}</span>
+            <span class="text-xs text-parchment-dim">{gettext("Paragraph %{number}",
+              number: index + 1
+            )}</span>
             <div class="flex items-center gap-2">
               <button
                 phx-click="move_up"
@@ -503,7 +508,9 @@ defmodule MehungryWeb.NutritionistLive.ArticleEditor do
 
           <!-- References -->
           <div class="border-t border-ink-panel2 pt-3">
-            <span class="text-xs font-semibold text-basil uppercase tracking-wider">{gettext("References")}</span>
+            <span class="text-xs font-semibold text-basil uppercase tracking-wider">{gettext(
+              "References"
+            )}</span>
 
             <div :if={paragraph.references != []} class="flex flex-wrap gap-2 mt-2">
               <span
@@ -534,7 +541,9 @@ defmodule MehungryWeb.NutritionistLive.ArticleEditor do
                   placeholder={gettext("PubMed PMID")}
                   class="flex-1 bg-ink border border-ink-panel2 rounded-lg text-parchment px-3 py-1.5 text-sm"
                 />
-                <button type="submit" class="text-sm text-paprika hover:text-paprika-soft">{gettext("Add")}</button>
+                <button type="submit" class="text-sm text-paprika hover:text-paprika-soft">{gettext(
+                  "Add"
+                )}</button>
               </form>
 
               <!-- Compound -->
@@ -547,7 +556,9 @@ defmodule MehungryWeb.NutritionistLive.ArticleEditor do
                   <option value="">{gettext("Compound…")}</option>
                   <option :for={c <- @compounds} value={c.id}>{c.name}</option>
                 </select>
-                <button type="submit" class="text-sm text-paprika hover:text-paprika-soft">{gettext("Add")}</button>
+                <button type="submit" class="text-sm text-paprika hover:text-paprika-soft">{gettext(
+                  "Add"
+                )}</button>
               </form>
 
               <!-- Condition -->
@@ -560,7 +571,9 @@ defmodule MehungryWeb.NutritionistLive.ArticleEditor do
                   <option value="">{gettext("Disease…")}</option>
                   <option :for={c <- @conditions} value={c.id}>{c.name}</option>
                 </select>
-                <button type="submit" class="text-sm text-paprika hover:text-paprika-soft">{gettext("Add")}</button>
+                <button type="submit" class="text-sm text-paprika hover:text-paprika-soft">{gettext(
+                  "Add"
+                )}</button>
               </form>
 
               <!-- Species -->
@@ -572,7 +585,9 @@ defmodule MehungryWeb.NutritionistLive.ArticleEditor do
                   placeholder={gettext("Search species…")}
                   class="flex-1 bg-ink border border-ink-panel2 rounded-lg text-parchment px-3 py-1.5 text-sm"
                 />
-                <button type="submit" class="text-sm text-paprika hover:text-paprika-soft">{gettext("Find")}</button>
+                <button type="submit" class="text-sm text-paprika hover:text-paprika-soft">{gettext(
+                  "Find"
+                )}</button>
               </form>
             </div>
 
@@ -603,4 +618,8 @@ defmodule MehungryWeb.NutritionistLive.ArticleEditor do
     </div>
     """
   end
+
+  # The article's own title in the breadcrumb, or a stand-in while it has none.
+  defp article_crumb(%{title: title}) when is_binary(title) and title != "", do: title
+  defp article_crumb(_article), do: gettext("Untitled article")
 end

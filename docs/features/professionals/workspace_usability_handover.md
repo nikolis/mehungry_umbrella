@@ -72,8 +72,9 @@ Done items keep their open sub-points ticked `[ ]` in the worklist; the importan
   `questionnaire_requested`, `appointment_request_expired`); until then it ignores them.
 - **Next up:** Phase 1 is done except P1-10 (research shows results, not methods — mostly the
   external biomed-fact-miner's prompt; needs prod) and the open sub-points above. Then Phase 2
-  (`workspace_usability_worklist.md`), starting with P2-01 (Greek dates/numbers) and P2-02
-  (navigation).
+  (`workspace_usability_worklist.md`). P2-01 (Greek dates/numbers) and P2-02 (navigation) are
+  done on branch `nutritionist-p2-01` (not yet merged or deployed); next is P2-03 (client roster
+  as a table).
 
 ## Things built that later work should reuse
 
@@ -84,6 +85,7 @@ Done items keep their open sub-points ticked `[ ]` in the worklist; the importan
 | Keep text typed into a modal form across a reconnect | `DraftKeeper` hook + `MehungryWeb.DraftKeeper` — `docs/reference_architecture/form_draft_keeper.md` |
 | Never show a managed client's internal address | `Accounts.placeholder_email?/1` |
 | A date, number or price a person reads (Greek-aware) | `MehungryWeb.DateFmt.strftime/2`, `MehungryWeb.NumFmt.num/1`, `NumFmt.euros/1` (P2-01) |
+| A breadcrumb or a new sidebar entry in the workspace | `MehungryWeb.NutritionistNav` (`breadcrumbs/1`, `sections/0`; the current path is `@nav_path`) (P2-02) |
 | A typed measurement that may use a decimal comma | `Mehungry.Professionals.DecimalComma.normalize/2` before `cast` |
 | Whether / how to ask a person for the questionnaire | `Professionals.questionnaire_status/2`, `questionnaire_request/2` |
 | Invite someone by email without revealing if they have an account | `Professionals.invite_by_email/4` |

@@ -47,7 +47,7 @@ defmodule MehungryWeb.NutritionistLive.OnboardingQuestionsTest do
     {:ok, _view, html} =
       conn |> log_in_user(nutritionist) |> live(~p"/nutritionist/onboarding-questions")
 
-    assert html =~ "Client onboarding questions"
+    assert html =~ "Client questionnaire"
     assert html =~ "Reason for visit"
     assert [%{scope: "client"}] = Onboarding.list_questions("client", nutritionist.id)
   end

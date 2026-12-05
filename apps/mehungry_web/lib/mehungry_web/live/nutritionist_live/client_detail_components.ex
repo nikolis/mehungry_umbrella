@@ -29,15 +29,14 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
 
   def client_header(assigns) do
     ~H"""
+    <MehungryWeb.NutritionistNav.breadcrumbs
+      class="mb-3"
+      items={[
+        {gettext("Clients"), ~p"/nutritionist/clients"},
+        {@client.name || @client.email, nil}
+      ]}
+    />
     <div class="flex flex-wrap items-center gap-4 mb-6">
-      <.link
-        navigate={~p"/nutritionist/clients"}
-        aria-label={gettext("Back to clients")}
-        class="text-parchment-dim hover:text-parchment"
-      >
-        <.icon name="hero-arrow-left" class="w-5 h-5" />
-      </.link>
-
       <%= if @client.profile_pic do %>
         <img src={@client.profile_pic} alt="" class="w-12 h-12 rounded-full object-cover shrink-0" />
       <% else %>
@@ -529,10 +528,14 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
       {gettext("Activity"),
        intake.activity_level && AnthropometricLabels.activity_label(intake.activity_level)},
       {gettext("Height"), intake.height_m && "#{MehungryWeb.NumFmt.num(intake.height_m)} m"},
-      {gettext("Weight at intake"), intake.weight_kg && "#{MehungryWeb.NumFmt.num(intake.weight_kg)} kg"},
-      {gettext("Ideal wt"), intake.ideal_weight_kg && "#{MehungryWeb.NumFmt.num(intake.ideal_weight_kg)} kg"},
-      {gettext("Usual wt"), intake.usual_weight_kg && "#{MehungryWeb.NumFmt.num(intake.usual_weight_kg)} kg"},
-      {gettext("Adjusted wt"), intake.adjusted_weight_kg && "#{MehungryWeb.NumFmt.num(intake.adjusted_weight_kg)} kg"}
+      {gettext("Weight at intake"),
+       intake.weight_kg && "#{MehungryWeb.NumFmt.num(intake.weight_kg)} kg"},
+      {gettext("Ideal wt"),
+       intake.ideal_weight_kg && "#{MehungryWeb.NumFmt.num(intake.ideal_weight_kg)} kg"},
+      {gettext("Usual wt"),
+       intake.usual_weight_kg && "#{MehungryWeb.NumFmt.num(intake.usual_weight_kg)} kg"},
+      {gettext("Adjusted wt"),
+       intake.adjusted_weight_kg && "#{MehungryWeb.NumFmt.num(intake.adjusted_weight_kg)} kg"}
     ]
     |> Enum.filter(fn {_label, value} -> value end)
   end
@@ -616,7 +619,8 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
     do: gettext("%{start} – ongoing", start: MehungryWeb.DateFmt.strftime(s, "%b %d, %Y"))
 
   defp shared_period_range(%{started_on: s, ended_on: e}),
-    do: "#{MehungryWeb.DateFmt.strftime(s, "%b %d, %Y")} – #{MehungryWeb.DateFmt.strftime(e, "%b %d, %Y")}"
+    do:
+      "#{MehungryWeb.DateFmt.strftime(s, "%b %d, %Y")} – #{MehungryWeb.DateFmt.strftime(e, "%b %d, %Y")}"
 
   # ── Zone 3 (left): dietary history / intake ─────────────────────────────────────────
 
@@ -793,8 +797,12 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
 
   # Chip label for an assessment — its assessed date, falling back to when it was
   # recorded.
-  defp assessment_date_label(%{assessed_on: %Date{} = d}), do: MehungryWeb.DateFmt.strftime(d, "%b %d, %Y")
-  defp assessment_date_label(%{inserted_at: %_{} = at}), do: MehungryWeb.DateFmt.strftime(at, "%b %d, %Y")
+  defp assessment_date_label(%{assessed_on: %Date{} = d}),
+    do: MehungryWeb.DateFmt.strftime(d, "%b %d, %Y")
+
+  defp assessment_date_label(%{inserted_at: %_{} = at}),
+    do: MehungryWeb.DateFmt.strftime(at, "%b %d, %Y")
+
   defp assessment_date_label(_), do: gettext("Assessment")
 
   # Measurements and reference values live in the summary strip at the top of
@@ -814,7 +822,9 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
     ~H"""
     <div>
       <p :if={@intake.assessed_on} class="text-parchment-dim text-xs mb-3">
-        {gettext("Assessed %{date}", date: MehungryWeb.DateFmt.strftime(@intake.assessed_on, "%b %d, %Y"))}
+        {gettext("Assessed %{date}",
+          date: MehungryWeb.DateFmt.strftime(@intake.assessed_on, "%b %d, %Y")
+        )}
       </p>
 
       <.conditions_panel conditions={@conditions} all_conditions={@all_conditions} />
@@ -1255,12 +1265,16 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
           {gettext("Visit %{number}", number: @visit.visit_number)}
         </span>
         <span class="text-parchment text-sm">
-          {if @visit.visit_date, do: MehungryWeb.DateFmt.strftime(@visit.visit_date, "%b %d, %Y"), else: "—"}
+          {if @visit.visit_date,
+            do: MehungryWeb.DateFmt.strftime(@visit.visit_date, "%b %d, %Y"),
+            else: "—"}
         </span>
         <span class="px-2 py-0.5 rounded-full bg-ink-panel2 text-parchment-dim text-xs">
           {modality_label(@visit.modality)}
         </span>
-        <span :if={@visit.weight_kg} class="text-parchment-dim text-xs">{MehungryWeb.NumFmt.num(@visit.weight_kg)} kg</span>
+        <span :if={@visit.weight_kg} class="text-parchment-dim text-xs">{MehungryWeb.NumFmt.num(
+          @visit.weight_kg
+        )} kg</span>
         <span
           :if={@visit.appointment_id}
           class="inline-flex items-center gap-1 text-basil text-xs"
@@ -1384,31 +1398,66 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
               />
             </.labeled>
             <.labeled label={gettext("Weight (kg)")}>
-              <.input field={@visit_form[:weight_kg]} type="text" inputmode="decimal" autocomplete="off" />
+              <.input
+                field={@visit_form[:weight_kg]}
+                type="text"
+                inputmode="decimal"
+                autocomplete="off"
+              />
               <.ref_hint value={@reference_visit && @reference_visit.weight_kg} unit="kg" />
             </.labeled>
             <.labeled label={gettext("Body fat (%)")}>
-              <.input field={@visit_form[:body_fat_percentage]} type="text" inputmode="decimal" autocomplete="off" />
+              <.input
+                field={@visit_form[:body_fat_percentage]}
+                type="text"
+                inputmode="decimal"
+                autocomplete="off"
+              />
               <.ref_hint value={@reference_visit && @reference_visit.body_fat_percentage} unit="%" />
             </.labeled>
             <.labeled label={gettext("Waist (cm)")}>
-              <.input field={@visit_form[:waist_cm]} type="text" inputmode="decimal" autocomplete="off" />
+              <.input
+                field={@visit_form[:waist_cm]}
+                type="text"
+                inputmode="decimal"
+                autocomplete="off"
+              />
               <.ref_hint value={@reference_visit && @reference_visit.waist_cm} unit="cm" />
             </.labeled>
             <.labeled label={gettext("Muscle mass (kg)")}>
-              <.input field={@visit_form[:muscle_mass_kg]} type="text" inputmode="decimal" autocomplete="off" />
+              <.input
+                field={@visit_form[:muscle_mass_kg]}
+                type="text"
+                inputmode="decimal"
+                autocomplete="off"
+              />
               <.ref_hint value={@reference_visit && @reference_visit.muscle_mass_kg} unit="kg" />
             </.labeled>
             <.labeled label={gettext("Hands (cm)")}>
-              <.input field={@visit_form[:hands_cm]} type="text" inputmode="decimal" autocomplete="off" />
+              <.input
+                field={@visit_form[:hands_cm]}
+                type="text"
+                inputmode="decimal"
+                autocomplete="off"
+              />
               <.ref_hint value={@reference_visit && @reference_visit.hands_cm} unit="cm" />
             </.labeled>
             <.labeled label={gettext("Glutes (cm)")}>
-              <.input field={@visit_form[:glutes_cm]} type="text" inputmode="decimal" autocomplete="off" />
+              <.input
+                field={@visit_form[:glutes_cm]}
+                type="text"
+                inputmode="decimal"
+                autocomplete="off"
+              />
               <.ref_hint value={@reference_visit && @reference_visit.glutes_cm} unit="cm" />
             </.labeled>
             <.labeled label={gettext("Feet (cm)")}>
-              <.input field={@visit_form[:feet_cm]} type="text" inputmode="decimal" autocomplete="off" />
+              <.input
+                field={@visit_form[:feet_cm]}
+                type="text"
+                inputmode="decimal"
+                autocomplete="off"
+              />
               <.ref_hint value={@reference_visit && @reference_visit.feet_cm} unit="cm" />
             </.labeled>
           </div>

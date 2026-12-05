@@ -61,13 +61,15 @@ defmodule MehungryWeb.NutritionistLive.ClientRecord do
 
     ~H"""
     <div id="printable" class="max-w-4xl mx-auto">
-      <div class="flex items-center justify-between no-print mb-4">
-        <.link
-          navigate={~p"/nutritionist/clients"}
-          class="text-parchment-dim hover:text-parchment text-sm"
-        >
-          {gettext("← Back to clients")}
-        </.link>
+      <div class="flex flex-wrap items-center justify-between gap-3 no-print mb-4">
+        <MehungryWeb.NutritionistNav.breadcrumbs
+          class=""
+          items={[
+            {gettext("Clients"), ~p"/nutritionist/clients"},
+            {@record.full_name, ~p"/nutritionist/clients/#{@record.user_id}"},
+            {gettext("Record"), nil}
+          ]}
+        />
         <div class="flex items-center gap-2">
           <.action variant={:secondary} size={:sm} onclick="window.print()">
             <.icon name="hero-printer" class="w-4 h-4" /> {gettext("Print / Save as PDF")}

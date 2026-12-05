@@ -1,0 +1,108 @@
+defmodule MehungryWeb.NutritionistLive.NavigationTest do
+  @moduledoc """
+  The workspace navigation (worklist P2-02): grouped sidebar with the current
+  page marked, the phone top bar, breadcrumbs on deep pages, and the retired
+  `/nutritionist/conditions` URLs landing on Research.
+  """
+  use MehungryWeb.ConnCase
+
+  import Phoenix.LiveViewTest
+  import Mehungry.AccountsFixtures
+
+  alias Mehungry.{Professionals, Repo, Subscriptions}
+  alias Mehungry.Professionals.TutorClientAssignment
+  alias MehungryWeb.NutritionistNav
+
+  describe "active_href/1" do
+    test "the longest matching entry wins; the dashboard matches only itself" do
+      assert NutritionistNav.active_href("/nutritionist") == "/nutritionist"
+      assert NutritionistNav.active_href("/nutritionist/clients/12") == "/nutritionist/clients"
+      assert NutritionistNav.active_href("/nutritionist/records/12") == "/nutritionist/clients"
+      assert NutritionistNav.active_href("/nutritionist/research/7") == "/nutritionist/research"
+
+      assert NutritionistNav.active_href("/nutritionist/research/notes") ==
+               "/nutritionist/research/notes"
+
+      assert NutritionistNav.active_href("/nutritionist/researcher") == nil
+      assert NutritionistNav.active_href(nil) == nil
+    end
+  end
+
+  setup %{conn: conn} do
+    nutritionist = user_fixture()
+
+    {:ok, _} =
+      Subscriptions.upsert_subscription(nutritionist.id, %{tier: "pro", status: "active"})
+
+    %{conn: log_in_user(conn, nutritionist), nutritionist: nutritionist}
+  end
+
+  test "the sidebar is grouped and marks the current page", %{conn: conn} do
+    {:ok, view, html} = live(conn, ~p"/nutritionist/clients")
+
+    for heading <- ["Today", "Clients", "Knowledge", "Get found", "Business"] do
+      assert html =~ heading
+    end
+
+    assert html =~ "Questionnaire"
+    assert html =~ "Public profile"
+    refute html =~ "Onboarding Qs"
+    refute html =~ "Back to dashboard"
+
+    assert has_element?(view, ~s(#nav_bar_nutritionist a[aria-current="page"]), "My Clients")
+    refute has_element?(view, ~s(#nav_bar_nutritionist a[aria-current="page"]), "Dashboard")
+    assert has_element?(view, ~s(#nav_bar_nutritionist a[href="/nutritionist/research/notes"]))
+  end
+
+  test "the phone top bar names the section and has an accessible menu button", %{conn: conn} do
+    {:ok, view, _html} = live(conn, ~p"/nutritionist/appointments")
+
+    assert has_element?(
+             view,
+             ~s(#nutritionist_menu_button[aria-label="Open menu"][aria-expanded="false"][aria-controls="nav_bar_nutritionist"])
+           )
+
+    assert has_element?(view, "header", "Appointments")
+  end
+
+  test "the active entry follows live navigation", %{conn: conn} do
+    {:ok, view, _html} = live(conn, ~p"/nutritionist")
+    assert has_element?(view, ~s(a[aria-current="page"]), "Dashboard")
+
+    {:ok, view, _html} =
+      view
+      |> element(~s(#nav_bar_nutritionist a[href="/nutritionist/analytics"]))
+      |> render_click()
+      |> follow_redirect(conn)
+
+    assert has_element?(view, ~s(a[aria-current="page"]), "Analytics")
+  end
+
+  test "the client file shows Clients › name", %{conn: conn, nutritionist: nutritionist} do
+    client = user_fixture()
+    Repo.insert!(%TutorClientAssignment{professional_id: nutritionist.id, client_id: client.id})
+
+    {:ok, _} =
+      Professionals.create_client_record(%{
+        professional_id: nutritionist.id,
+        user_id: client.id,
+        full_name: "Maria K"
+      })
+
+    {:ok, view, _html} = live(conn, ~p"/nutritionist/clients/#{client.id}")
+
+    assert has_element?(view, ~s(nav[aria-label="Breadcrumb"] a[href="/nutritionist/clients"]))
+    assert has_element?(view, ~s(nav[aria-label="Breadcrumb"] [aria-current="page"]))
+  end
+
+  test "the old condition pages redirect to Research", %{conn: conn} do
+    assert conn |> get("/nutritionist/conditions") |> redirected_to(301) ==
+             "/nutritionist/research"
+
+    assert conn |> get("/nutritionist/conditions/42") |> redirected_to(301) ==
+             "/nutritionist/research/42"
+
+    assert conn |> get("/nutritionist/conditions/42/food/3") |> redirected_to(301) ==
+             "/nutritionist/research/42"
+  end
+end

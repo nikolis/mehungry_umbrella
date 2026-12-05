@@ -26,7 +26,10 @@ defmodule MehungryWeb.NutritionistLive.MyResearchNotes do
   @impl true
   def handle_event("delete_note", %{"id" => id}, socket) do
     {:ok, _} = ResearchNotes.delete_note(socket.assigns.current_user.id, String.to_integer(id))
-    condition_id = socket.assigns.filter_condition && to_string(socket.assigns.filter_condition.id)
+
+    condition_id =
+      socket.assigns.filter_condition && to_string(socket.assigns.filter_condition.id)
+
     {:noreply, socket |> assign_notes(condition_id) |> put_flash(:info, gettext("Note removed."))}
   end
 
@@ -74,19 +77,17 @@ defmodule MehungryWeb.NutritionistLive.MyResearchNotes do
   def render(assigns) do
     ~H"""
     <div class="max-w-3xl mx-auto">
-      <.link
-        navigate={~p"/nutritionist/research"}
-        class="inline-flex items-center gap-1 text-sm text-parchment-dim hover:text-parchment mb-3"
-      >
-        <.icon name="hero-arrow-left" class="w-4 h-4" /> {gettext("All research")}
-      </.link>
-
       <header class="mb-6">
         <h1 class="text-2xl font-semibold text-parchment">
-          {gettext("My research notes")}<span :if={@filter_condition} class="text-parchment-dim font-normal"> · {@filter_condition.name}</span>
+          {gettext("My research notes")}<span
+            :if={@filter_condition}
+            class="text-parchment-dim font-normal"
+          > · {@filter_condition.name}</span>
         </h1>
         <p class="text-sm text-parchment-dim mt-1">
-          {ngettext("%{count} saved note", "%{count} saved notes", @count)}<span :if={@filter_condition}> {gettext("for %{name}", name: @filter_condition.name)}</span>.
+          {ngettext("%{count} saved note", "%{count} saved notes", @count)}<span :if={
+            @filter_condition
+          }> {gettext("for %{name}", name: @filter_condition.name)}</span>.
         </p>
         <.link
           :if={@filter_condition}
@@ -104,11 +105,13 @@ defmodule MehungryWeb.NutritionistLive.MyResearchNotes do
             navigate={~p"/nutritionist/research/#{@filter_condition.id}"}
             class="inline-flex items-center gap-1 text-basil hover:underline mt-2"
           >
-            {gettext("Open %{name} research", name: @filter_condition.name)} <.icon name="hero-arrow-right" class="w-4 h-4" />
+            {gettext("Open %{name} research", name: @filter_condition.name)}
+            <.icon name="hero-arrow-right" class="w-4 h-4" />
           </.link>
         <% else %>
           <p>
-            {gettext("No saved notes yet. Open a condition's research and use")} <strong>{gettext("Save")}</strong>
+            {gettext("No saved notes yet. Open a condition's research and use")}
+            <strong>{gettext("Save")}</strong>
             {gettext("on a suggested note, or write your own.")}
           </p>
         <% end %>

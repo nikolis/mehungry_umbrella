@@ -81,11 +81,19 @@ Booking/ICS flow: [`professionals/appointments_booking.md`](professionals/appoin
   step is the advertised feature: it opens the first client's Planning tab (the
   client list when there is none) and ticks once any client draft exists
   (`PlanDrafts.any_for_professional?/1`). The "Net Earnings" tile shows only
-  while consultation payments are on. The workspace **sidebar** lists daily
-  work first (Dashboard, My Clients, Appointments, Research), then the
-  practice's own pages, then Analytics and Payments — on a laptop-height
-  screen only about eight of the eleven items fit without scrolling, and
-  Appointments and Research used to be the hidden ones. A client the
+  while consultation payments are on. The workspace **sidebar** is grouped by
+  job (worklist P2-02): **Today** (Dashboard, Appointments) · **Clients** (My
+  Clients, Invitations, Questionnaire) · **Knowledge** (Research, My notes,
+  Blueprints) · **Get found** (Public profile, Articles) · **Business**
+  (Analytics, Payments). The entries live in `MehungryWeb.NutritionistNav`;
+  links are live `navigate`s, and the entry for the current page is marked
+  (`aria-current="page"`, paprika bar) from the `:nav_path` that
+  `NutritionistAuthLive` assigns on every `handle_params`. On a phone the
+  sidebar is a slide-in menu opened from a top app bar that shows the
+  section's name (menu button with `aria-expanded`; Esc, the backdrop or ✕
+  close it). Pages below an entry show breadcrumbs instead of a "Back"
+  link — Clients › Maria › Meal plan, Research › condition › Paper,
+  Articles › title, Blueprints › name. A client the
   nutritionist created (no login yet) shows "No login yet — created by you"
   in the client-file header, never the internal placeholder address.
 - **Clients / records** — `/nutritionist/clients` (`NutritionistLive.Clients`):
@@ -103,14 +111,12 @@ Booking/ICS flow: [`professionals/appointments_booking.md`](professionals/appoin
 - **Payouts** — Stripe Connect onboarding from the profile editor (authorize /
   capture lifecycle, 5% platform fee, `professional_payments` ledger). See
   [`payments/nutritionist_payments_stripe_connect.md`](../implementation/professionals/payments/nutritionist_payments_stripe_connect.md).
-- **Health conditions** — `/nutritionist/conditions` (`live_session
-  :nutritionist_conditions`): condition→compound dietary-advice pages, mounted
-  **only** inside the gated panel. Deliberately **not** public (YMYL boundary —
-  see `product_foundation.md` principle 4 and `CLAUDE.md` Health context).
-  **Unlinked from the nutritionist sidebar** — the "Health" nav item was removed
-  as a half-baked feature. The routes still resolve by direct URL but are no
-  longer surfaced in navigation until the feature is finished; restore it by
-  re-adding the `nutritionist_link` in `layout_view.ex` (`nutritionist_sidebar/1`).
+- **Health conditions** — *retired 2026-12-05 (worklist P2-02).* The
+  condition→compound advice pages at `/nutritionist/conditions` were unlinked
+  and half-built; their LiveViews (`HealthLive`, `ConditionDetailLive`) were
+  deleted and the URLs now 301 to Research (`/nutritionist/research[/:id]`,
+  `NutritionistRedirectController`). The YMYL boundary still holds: condition
+  advice is never public (`product_foundation.md` principle 4).
 
 ## 3. Do the busywork (AI leverage)
 
@@ -143,7 +149,7 @@ Booking/ICS flow: [`professionals/appointments_booking.md`](professionals/appoin
 | `/nutritionist/appointments` | `NutritionistLive.AppointmentCalendar` | bookings |
 | `/nutritionist/articles[...]` | `NutritionistLive.{Articles,ArticleEditor}` | authoring |
 | `/nutritionist/blueprints[...]` | `MealBlueprintLive.{Index,Editor}` | meal-plan templates |
-| `/nutritionist/conditions[...]` | `HealthLive`, `ConditionDetailLive` | gated condition advice — **unlinked from nav** (half-baked) |
+| `/nutritionist/conditions[...]` | `NutritionistRedirectController` | retired — 301 to `/nutritionist/research[/:id]` |
 | `/nutritionists`, `/nutritionists/:slug` | `PublicNutritionistLive.{Index,Show}` | public directory + profile |
 | `/nutritionists/:slug/articles/:article_slug` | `PublicNutritionistLive.Article` | public article |
 | `/upgrade` | `UpgradeLive.Index` | become Pro |

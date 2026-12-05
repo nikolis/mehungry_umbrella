@@ -157,12 +157,13 @@ In the agreed order. These are correctness, trust and workflow fixes, not looks.
 - [x] Check that `<html lang>` is `el` on `/nutritionist` when the session language is Greek. *(It was; now covered by a test.)*
 - [ ] Not done: the admin pages and consumer screens outside the workspace still use `Calendar.strftime`; number inputs in Payments (price) still need a dot.
 
-### P2-02 · Navigation — S
-- [ ] Group the sidebar: **Today** (Dashboard, Appointments) · **Clients** (Clients, Invitations, Questionnaire) · **Knowledge** (Research, My notes, Blueprints) · **Get found** (Public profile, Articles) · **Business** (Analytics, Payments).
-- [ ] `<.link navigate>` plus `aria-current` and an active-item style (`layout_view.ex` `nutritionist_link/1`). Rename "Onboarding Qs" to "Questionnaire".
-- [ ] Remove the duplicate "Back to dashboard" (`nutritionist_live.heex:51-57`) and use breadcrumbs (Clients › Name).
-- [ ] Remove or merge the orphan `/nutritionist/conditions` into Research.
-- [ ] Phone: top app bar with the page title and a menu button (`aria-label`, `aria-expanded`, closes on Esc), replacing the orange floating button that covers "+ New".
+### P2-02 · Navigation — S *(done on branch `nutritionist-p2-01`)*
+- [x] Group the sidebar: **Today** (Dashboard, Appointments) · **Clients** (Clients, Invitations, Questionnaire) · **Knowledge** (Research, My notes, Blueprints) · **Get found** (Public profile, Articles) · **Business** (Analytics, Payments). *(Entries in `MehungryWeb.NutritionistNav.sections/0`; "My Profile" is now "Public profile".)*
+- [x] `<.link navigate>` plus `aria-current` and an active-item style (`layout_view.ex` `nutritionist_link/1`). Rename "Onboarding Qs" to "Questionnaire". *(The current path comes from a `handle_params` hook in `NutritionistAuthLive`; longest matching entry wins, so `/research/notes` is "My notes". The page heading is now "Client questionnaire".)*
+- [x] Remove the duplicate "Back to dashboard" (`nutritionist_live.heex:51-57`) and use breadcrumbs (Clients › Name). *(`NutritionistNav.breadcrumbs/1` on the client file, printable record, client meal plan, research condition and paper, article editor and blueprint editor.)*
+- [x] Remove or merge the orphan `/nutritionist/conditions` into Research. *(Removed: `HealthLive` and `ConditionDetailLive` deleted; the URLs 301 to `/nutritionist/research[/:id]`.)*
+- [x] Phone: top app bar with the page title and a menu button (`aria-label`, `aria-expanded`, closes on Esc), replacing the orange floating button that covers "+ New". *(The bar shows the section's name; opening moves focus into the menu; the menu closes on navigation, Esc, the backdrop or ✕.)*
+- [ ] Not done: the My Clients page header overflows on a phone ("Invite client" is cut off) — part of P2-03.
 
 ### P2-03 · Client roster as a table — M
 - [ ] From the `md` width up, a table with columns: name (avatar + status) · conditions · last visit · next appointment · weight trend sparkline · unread · a ⋯ menu. Cards below `md` (`clients.ex:446`).

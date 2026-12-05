@@ -28,6 +28,12 @@ defmodule MehungryWeb.NutritionistAuthLive do
             |> assign_new(:tz, fn ->
               Mehungry.Time.tz(Mehungry.Professionals.get_professional_profile(user.id))
             end)
+            # The current path, for the sidebar's active entry and the phone
+            # top bar's title (`MehungryWeb.NutritionistNav`).
+            |> assign(:nav_path, nil)
+            |> attach_hook(:nav_path, :handle_params, fn _params, url, socket ->
+              {:cont, assign(socket, :nav_path, URI.parse(url).path)}
+            end)
 
           {:cont, socket}
         else
