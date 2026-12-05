@@ -1230,7 +1230,10 @@ slots/articles), `Api.V1.AppointmentController` (client appointments), and
 #### `GET /api/v1/nutritionists` 🔓 — directory
 Mirrors `PublicNutritionistLive.Index`. Filters `?city=` and `?q=` (free text);
 paginated (§1.3). Delegates to `Professionals.list_public_professionals/1` (only
-`is_public` rows). `cities` is the distinct-city filter list
+`is_public` rows whose owner's Pro subscription hasn't ended — a lapsed nutritionist is
+left out here, `GET /nutritionists/:slug` and its sub-routes answer 404, and booking them
+via `POST /appointments` answers 404 too; see `Professionals.listable_profiles_query/0`).
+`cities` is the distinct-city filter list
 (`list_professional_cities/0`) so the client can build the city dropdown.
 ```json
 // 200

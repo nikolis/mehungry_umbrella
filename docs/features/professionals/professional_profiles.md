@@ -31,6 +31,16 @@ One row per user (`unique_index(:user_id)`). Beyond the original `specialization
 against existing rows by `Professionals` (`ensure_unique_slug/2` → `-1`, `-2`…). It is stable
 once set.
 
+**A lapsed subscription hides the profile.** A profile is public only while it is published **and**
+its owner's Pro subscription hasn't ended (`Subscriptions.lapsed_nutritionist?/1`: a subscription
+record that is no longer on the Pro tier — Stripe's `customer.subscription.deleted` sets it to free).
+Every public surface reads one filter, `Professionals.listable_profiles_query/0`: the directory and
+its city list, `/nutritionists/:slug`, `/@handle`, published articles and the sitemap; the same rule
+refuses bookings (`request_appointment/4` → `{:error, :not_found}`, including from a connected
+client's hub). A lapsed nutritionist opening the workspace is sent to `/upgrade?plan=pro` with a
+message that their profile is hidden and clients can't book them until they renew (their clients and
+records are kept). Renewing brings everything back. The owner account is never hidden.
+
 **Publishing** is gated: `is_public` requires `display_name`, `city` and `bio`
 (`validate_public_completeness/1`) so a live page always renders well and ranks locally.
 

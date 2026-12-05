@@ -105,10 +105,11 @@ In the agreed order. These are correctness, trust and workflow fixes, not looks.
 - [x] Sidebar badge on **Appointments** with the number of requests waiting. (Keeping the badges live via PubSub instead of a query per layout render is front-end debt C5.)
 - **Checked** in a browser at desktop and phone width on the demo practice.
 
-### P1-08 · A lapsed subscription is not bookable — S–M
-- [ ] Gate the directory listing, profile lookup by slug, slots and `/api/v1/nutritionists*` on `Subscriptions.nutritionist?/1` (`professionals.ex:124-165`), or unpublish on `customer.subscription.deleted`.
-- [ ] A lapsed nutritionist sees a read-only "Reactivate" page instead of being redirected to `/home` (`nutritionist_auth_live.ex:27-34`).
-- [ ] Update `mobile_api_spec.md`.
+### P1-08 · A lapsed subscription is not bookable — S–M · ✅
+- [x] One filter, `Professionals.listable_profiles_query/0`: published **and** the Pro subscription hasn't ended (`Subscriptions.lapsed_nutritionist?/1`). Used by the directory and its city list, `/nutritionists/:slug`, `/@handle`, published articles, the sitemap, and through them the `/api/v1/nutritionists*` routes; `mobile_api_spec.md` updated.
+- [x] `request_appointment/4` refuses a lapsed nutritionist (`{:error, :not_found}`), so a connected client's hub and the API can't book them either.
+- [x] A lapsed nutritionist opening the workspace goes to `/upgrade?plan=pro` with "Your Pro subscription has ended. Your public profile is hidden and clients can't book you until you renew — your clients and records are kept." (a read-only workspace is not built).
+- Note: "lapsed" means a subscription record exists and is not on Pro. A profile with no subscription record at all (only possible for seeded or hand-made data — the workspace that creates profiles requires Pro) stays listed.
 
 ### P1-09 · AI draft review a nutritionist can judge — M *(verify on prod)*
 - [ ] For each day: kcal, macros and portion sizes, with each meal linking to its recipe (`plan_draft_review.ex`).

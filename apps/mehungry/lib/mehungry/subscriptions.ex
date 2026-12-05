@@ -200,6 +200,9 @@ defmodule Mehungry.Subscriptions do
 
   @owner_email "nikolisgal@gmail.com"
 
+  @doc "The platform owner's email (always treated as Pro)."
+  def owner_email, do: @owner_email
+
   # Lifetime (not monthly) own-meal-plan generations a confirmed free user gets
   # before having to subscribe to M3Hungry Plus.
   @free_trial_meal_plans 2
@@ -303,6 +306,20 @@ defmodule Mehungry.Subscriptions do
 
   def pro?(user_id) do
     owner?(user_id) or get_subscription(user_id).tier in ["m3hungry_plus", "pro"]
+  end
+
+  @doc """
+  Whether `user_id` was a nutritionist whose Pro subscription has ended: a
+  subscription record exists and is no longer on the Pro tier (Stripe's
+  `customer.subscription.deleted` sets it to free). Never the owner. Their
+  public profile is hidden and they can't be booked (P1-08).
+  """
+  def lapsed_nutritionist?(user_id) do
+    not owner?(user_id) and
+      match?(
+        %UserSubscription{tier: tier} when tier != "pro",
+        Repo.get_by(UserSubscription, user_id: user_id)
+      )
   end
 
   def nutritionist?(user_id) do

@@ -119,6 +119,31 @@ defmodule Mehungry.Professionals do
 
   # ── Public discovery ───────────────────────────────────────────────────────────
 
+  # A profile is public while it is published AND its owner's Pro subscription
+  # hasn't ended (see `Subscriptions.lapsed_nutritionist?/1`): a lapsed one
+  # drops out of the directory, the profile page, /@handle, articles and the
+  # sitemap, so no one books a nutritionist who can no longer open the
+  # workspace to answer (P1-08). The owner account is never hidden.
+  defp listable(query) do
+    owner = Mehungry.Subscriptions.owner_email()
+
+    from p in query,
+      as: :profile,
+      where: p.is_public == true,
+      where:
+        not exists(
+          from s in Mehungry.Subscriptions.UserSubscription,
+            where: s.user_id == parent_as(:profile).user_id and s.tier != "pro"
+        ) or
+          exists(
+            from u in User,
+              where: u.id == parent_as(:profile).user_id and u.email == ^owner
+          )
+  end
+
+  @doc "The public, listable profiles as a query — for callers that build on it (the sitemap)."
+  def listable_profiles_query, do: listable(ProfessionalProfile)
+
   @doc """
   List published (`is_public`) professional profiles for the public directory.
   Optional filters: `:city` (exact, case-insensitive), `:specialization`
@@ -126,7 +151,7 @@ defmodule Mehungry.Professionals do
   """
   def list_public_professionals(filters \\ %{}) do
     ProfessionalProfile
-    |> where([p], p.is_public == true)
+    |> listable()
     |> filter_by_city(filters[:city] || filters["city"])
     |> filter_by_specialization(filters[:specialization] || filters["specialization"])
     |> filter_by_query(filters[:q] || filters["q"])
@@ -162,7 +187,8 @@ defmodule Mehungry.Professionals do
   @doc "Fetch a published profile by slug (with its user preloaded), or nil."
   def get_public_professional_by_slug(slug) do
     ProfessionalProfile
-    |> where([p], p.slug == ^slug and p.is_public == true)
+    |> listable()
+    |> where([p], p.slug == ^slug)
     |> preload(:user)
     |> Repo.one()
   end
@@ -175,7 +201,8 @@ defmodule Mehungry.Professionals do
     normalized = handle |> String.trim() |> String.downcase()
 
     ProfessionalProfile
-    |> where([p], p.handle == ^normalized and p.is_public == true)
+    |> listable()
+    |> where([p], p.handle == ^normalized)
     |> Repo.one()
   end
 
@@ -184,7 +211,8 @@ defmodule Mehungry.Professionals do
   @doc "Distinct cities of published professionals, for directory filters."
   def list_professional_cities do
     ProfessionalProfile
-    |> where([p], p.is_public == true and not is_nil(p.city) and p.city != "")
+    |> listable()
+    |> where([p], not is_nil(p.city) and p.city != "")
     |> select([p], p.city)
     |> distinct(true)
     |> order_by([p], asc: p.city)
@@ -1579,6 +1607,13 @@ defmodule Mehungry.Professionals do
   appointment. `opts` may carry `:title` and `:notes`.
   """
   def request_appointment(professional_id, client_id, %NaiveDateTime{} = scheduled_at, opts \\ []) do
+    # A lapsed subscription can't take bookings (from the hub or the API either).
+    if Mehungry.Subscriptions.lapsed_nutritionist?(professional_id),
+      do: {:error, :not_found},
+      else: do_request_appointment(professional_id, client_id, scheduled_at, opts)
+  end
+
+  defp do_request_appointment(professional_id, client_id, scheduled_at, opts) do
     scheduled_at = NaiveDateTime.truncate(scheduled_at, :second)
     profile = get_professional_profile(professional_id)
     slot_minutes = (profile && profile.appointment_slot_minutes) || 60
@@ -2429,7 +2464,11 @@ defmodule Mehungry.Professionals do
   references + entities + author profile/user), or `nil`. Drafts never resolve.
   """
   def get_published_article_by_slug(slug) do
+    # Public only while its author's profile is (published, on Pro).
     Article
+    |> join(:inner, [a], p in subquery(listable(ProfessionalProfile)),
+      on: p.id == a.professional_profile_id
+    )
     |> where([a], a.slug == ^slug and a.status == "published")
     |> preload(^([professional_profile: :user] ++ @article_full_preload))
     |> Repo.one()

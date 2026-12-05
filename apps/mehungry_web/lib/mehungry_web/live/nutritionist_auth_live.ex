@@ -31,14 +31,24 @@ defmodule MehungryWeb.NutritionistAuthLive do
 
           {:cont, socket}
         else
+          # Straight to the Pro plan rather than the consumer home: someone
+          # whose subscription lapsed is told what that means for their
+          # practice (P1-08); everyone else that the workspace is Pro.
           {:halt,
            socket
-           |> Phoenix.LiveView.put_flash(
-             :error,
-             gettext("The nutritionist workspace is part of Pro. Start Pro to open it.")
-           )
-           |> redirect(to: "/home")}
+           |> Phoenix.LiveView.put_flash(:error, not_pro_message(user.id))
+           |> redirect(to: "/upgrade?plan=pro")}
         end
+    end
+  end
+
+  defp not_pro_message(user_id) do
+    if Mehungry.Professionals.get_professional_profile(user_id) do
+      gettext(
+        "Your Pro subscription has ended. Your public profile is hidden and clients can't book you until you renew — your clients and records are kept."
+      )
+    else
+      gettext("The nutritionist workspace is part of Pro. Start Pro to open it.")
     end
   end
 

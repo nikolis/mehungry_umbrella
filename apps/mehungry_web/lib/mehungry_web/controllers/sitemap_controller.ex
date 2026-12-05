@@ -5,7 +5,6 @@ defmodule MehungryWeb.SitemapController do
   alias Mehungry.Repo
   alias Mehungry.Food.Recipe
   alias Mehungry.Food.FoundementalFoodSpecies
-  alias Mehungry.Professionals.ProfessionalProfile
   alias Mehungry.Professionals.Article
   alias Mehungry.PublishedPlans
 
@@ -40,8 +39,10 @@ defmodule MehungryWeb.SitemapController do
 
     nutritionists =
       Repo.all(
-        from(p in ProfessionalProfile,
-          where: p.is_public == true and not is_nil(p.slug),
+        # Only profiles still public (published and on Pro — see
+        # Professionals.listable_profiles_query/0).
+        from(p in Mehungry.Professionals.listable_profiles_query(),
+          where: not is_nil(p.slug),
           select: %{slug: p.slug, updated_at: p.updated_at},
           order_by: [asc: p.slug]
         )
@@ -50,9 +51,9 @@ defmodule MehungryWeb.SitemapController do
     articles =
       Repo.all(
         from(a in Article,
-          join: p in ProfessionalProfile,
+          join: p in subquery(Mehungry.Professionals.listable_profiles_query()),
           on: p.id == a.professional_profile_id,
-          where: a.status == "published" and p.is_public == true and not is_nil(p.slug),
+          where: a.status == "published" and not is_nil(p.slug),
           select: %{slug: a.slug, profile_slug: p.slug, updated_at: a.updated_at},
           order_by: [desc: a.published_at]
         )

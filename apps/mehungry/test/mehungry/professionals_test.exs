@@ -395,6 +395,16 @@ defmodule Mehungry.ProfessionalsTest do
       assert published.status == "published"
       assert published.published_at
 
+      # A published article is public only while its author's profile is.
+      refute Professionals.get_published_article_by_slug(article.slug)
+
+      {:ok, profile} =
+        Professionals.update_professional_profile(profile, %{
+          is_public: true,
+          city: "Athens",
+          bio: "Clinical dietitian helping clients eat well."
+        })
+
       fetched = Professionals.get_published_article_by_slug(article.slug)
       assert fetched.id == article.id
       assert fetched.professional_profile.slug == profile.slug

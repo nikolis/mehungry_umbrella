@@ -12499,3 +12499,8 @@ msgid "%{count} new message"
 msgid_plural "%{count} new messages"
 msgstr[0] "%{count} νέο μήνυμα"
 msgstr[1] "%{count} νέα μηνύματα"
+
+#: lib/mehungry_web/live/nutritionist_auth_live.ex
+#, elixir-autogen, elixir-format
+msgid "Your Pro subscription has ended. Your public profile is hidden and clients can't book you until you renew — your clients and records are kept."
+msgstr "Η συνδρομή Pro σας έληξε. Το δημόσιο προφίλ σας είναι κρυφό και οι πελάτες δεν μπορούν να κλείσουν ραντεβού μέχρι να την ανανεώσετε — οι πελάτες και οι φάκελοί σας διατηρούνται."

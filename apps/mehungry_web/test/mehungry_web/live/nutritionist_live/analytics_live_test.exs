@@ -82,7 +82,7 @@ defmodule MehungryWeb.NutritionistLive.AnalyticsLiveTest do
   test "a non-nutritionist is redirected away", %{conn: conn} do
     plain = Mehungry.AccountsFixtures.user_fixture()
 
-    assert {:error, {:redirect, %{to: "/home"}}} =
+    assert {:error, {:redirect, %{to: "/upgrade?plan=pro"}}} =
              live(log_in_user(conn, plain), "/nutritionist/analytics")
   end
 end
