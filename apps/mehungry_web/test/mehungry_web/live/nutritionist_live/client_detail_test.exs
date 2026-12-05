@@ -106,9 +106,10 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailTest do
           visit_date: "2026-02-01",
           modality: "online",
           body: "First online consult",
-          hands_cm: "18.5",
           glutes_cm: "96.0",
-          feet_cm: "24.5"
+          arm_cm: "28,5",
+          thigh_cm: "55",
+          calf_cm: "36.5"
         }
       )
       |> render_submit()
@@ -121,9 +122,11 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailTest do
     assert [note] = Professionals.list_consultation_notes(record.id)
     assert note.body == "First online consult"
     assert note.modality == "online"
-    assert note.hands_cm == 18.5
+    # Hip (stored as glutes_cm) and the standard sites; a decimal comma is fine.
     assert note.glutes_cm == 96.0
-    assert note.feet_cm == 24.5
+    assert note.arm_cm == 28.5
+    assert note.thigh_cm == 55.0
+    assert note.calf_cm == 36.5
   end
 
   test "'Edit details' lazily creates the record and saves the PII fields", %{

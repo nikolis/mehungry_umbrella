@@ -158,6 +158,14 @@ defmodule Mehungry.AI.Agents.ClientPlanRulesTest do
       assert DietaryPhase.ingredient_ids(nil) == []
     end
 
+    test "a food name is checked against the phase (for the client file's warnings)" do
+      assert DietaryPhase.excludes?("low_residue", "lentils")
+      assert DietaryPhase.excludes?("low_residue", "Nuts, almonds")
+      refute DietaryPhase.excludes?("low_residue", "banana")
+      assert DietaryPhase.excludes?("low_fodmap", "garlic")
+      refute DietaryPhase.excludes?(nil, "garlic")
+    end
+
     test "low-residue title words drop salads but not strawberries or broth" do
       titles = [
         %{t: "Greek salad"},

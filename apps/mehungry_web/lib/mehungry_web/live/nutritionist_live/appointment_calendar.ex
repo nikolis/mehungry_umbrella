@@ -1715,50 +1715,14 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
               )}</label>
               <.input field={@measurement_form[:visit_date]} type="date" />
             </div>
-            <div>
-              <label for="consultation_note_weight_kg" class="block text-sm text-parchment-dim mb-1">{gettext(
-                "Weight (kg)"
-              )}</label>
-              <.input field={@measurement_form[:weight_kg]} type="text" inputmode="decimal" autocomplete="off" />
-            </div>
-            <div>
-              <label
-                for="consultation_note_body_fat_percentage"
-                class="block text-sm text-parchment-dim mb-1"
-              >{gettext("Body fat (%)")}</label>
-              <.input field={@measurement_form[:body_fat_percentage]} type="text" inputmode="decimal" autocomplete="off" />
-            </div>
-            <div>
-              <label for="consultation_note_waist_cm" class="block text-sm text-parchment-dim mb-1">{gettext(
-                "Waist (cm)"
-              )}</label>
-              <.input field={@measurement_form[:waist_cm]} type="text" inputmode="decimal" autocomplete="off" />
-            </div>
-            <div>
-              <label
-                for="consultation_note_muscle_mass_kg"
-                class="block text-sm text-parchment-dim mb-1"
-              >{gettext("Muscle mass (kg)")}</label>
-              <.input field={@measurement_form[:muscle_mass_kg]} type="text" inputmode="decimal" autocomplete="off" />
-            </div>
-            <div>
-              <label for="consultation_note_hands_cm" class="block text-sm text-parchment-dim mb-1">{gettext(
-                "Hands (cm)"
-              )}</label>
-              <.input field={@measurement_form[:hands_cm]} type="text" inputmode="decimal" autocomplete="off" />
-            </div>
-            <div>
-              <label for="consultation_note_glutes_cm" class="block text-sm text-parchment-dim mb-1">{gettext(
-                "Glutes (cm)"
-              )}</label>
-              <.input field={@measurement_form[:glutes_cm]} type="text" inputmode="decimal" autocomplete="off" />
-            </div>
-            <div>
-              <label for="consultation_note_feet_cm" class="block text-sm text-parchment-dim mb-1">{gettext(
-                "Feet (cm)"
-              )}</label>
-              <.input field={@measurement_form[:feet_cm]} type="text" inputmode="decimal" autocomplete="off" />
-            </div>
+            <%!-- The standard measurement sites, shared with the client file's
+                 visit form (MehungryWeb.VisitMeasurements, P2-06). --%>
+            <MehungryWeb.NutritionistLive.ClientDetailComponents.measurement_input
+              :for={{field, unit} <- MehungryWeb.VisitMeasurements.inputs()}
+              form={@measurement_form}
+              field={field}
+              unit={unit}
+            />
           </div>
           <div>
             <label for="consultation_note_body" class="block text-sm text-parchment-dim mb-1">{gettext(

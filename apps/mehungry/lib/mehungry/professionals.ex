@@ -3380,16 +3380,22 @@ defmodule Mehungry.Professionals do
     )
   end
 
+  # Hip is `glutes_cm` (the same WHO site); the waist-to-hip ratio is computed.
+  # Hands/feet stay last for the readings taken before the standard sites (P2-06).
   @measurement_metrics [
     :weight_kg,
     :body_fat_percentage,
     :waist_cm,
-    :muscle_mass_kg,
-    :hands_cm,
     :glutes_cm,
-    :feet_cm,
+    :waist_hip_ratio,
+    :muscle_mass_kg,
+    :arm_cm,
+    :thigh_cm,
+    :calf_cm,
     :bmi,
-    :bmr_kcal
+    :bmr_kcal,
+    :hands_cm,
+    :feet_cm
   ]
 
   @doc """
@@ -3423,6 +3429,10 @@ defmodule Mehungry.Professionals do
           hands_cm: nil,
           glutes_cm: nil,
           feet_cm: nil,
+          arm_cm: nil,
+          thigh_cm: nil,
+          calf_cm: nil,
+          waist_hip_ratio: nil,
           bmi: i.bmi,
           bmr_kcal: i.bmr_kcal
         }
@@ -3442,6 +3452,10 @@ defmodule Mehungry.Professionals do
           hands_cm: n.hands_cm,
           glutes_cm: n.glutes_cm,
           feet_cm: n.feet_cm,
+          arm_cm: n.arm_cm,
+          thigh_cm: n.thigh_cm,
+          calf_cm: n.calf_cm,
+          waist_hip_ratio: Anthropometrics.waist_hip_ratio(n.waist_cm, n.glutes_cm),
           bmi: n.bmi,
           bmr_kcal: n.bmr_kcal
         }

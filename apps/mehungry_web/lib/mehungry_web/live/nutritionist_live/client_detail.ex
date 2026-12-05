@@ -108,7 +108,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
          |> assign(:questionnaire_sent?, false)
          |> assign(:onboarding_locale, Gettext.get_locale(MehungryWeb.Gettext))
          |> assign(:conditions, client_conditions(record))
-         |> assign(:all_conditions, Health.list_conditions())
+         |> assign(:all_conditions, Health.list_client_conditions_options())
          |> assign(:show_visit_form, false)
          |> assign(:visit_form, nil)
          |> assign(:editing_visit, nil)
@@ -372,6 +372,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
       {:noreply,
        socket
        |> assign(:record, record)
+       |> assign_food_safety()
        |> put_flash(:info, gettext("Dietary phase saved. New AI drafts follow it."))}
     else
       _ -> {:noreply, put_flash(socket, :error, gettext("Could not save the dietary phase."))}
@@ -971,8 +972,29 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
     )
     |> assign(
       :food_conflicts,
-      MehungryWeb.FoodPreferencesComponents.conflicts(summary, condition_avoids)
+      summary
+      |> MehungryWeb.FoodPreferencesComponents.conflicts(condition_avoids)
+      |> add_phase_conflicts(summary, socket.assigns.record)
     )
+  end
+
+  # A loved food the client's dietary phase leaves out (P2-06): flagged like a
+  # condition conflict, since AI drafts will no longer offer it.
+  defp add_phase_conflicts(conflicts, nil, _record), do: conflicts
+  defp add_phase_conflicts(conflicts, _summary, nil), do: conflicts
+  defp add_phase_conflicts(conflicts, _summary, %{dietary_phase: nil}), do: conflicts
+
+  defp add_phase_conflicts(conflicts, summary, %{dietary_phase: phase}) do
+    label = dietary_phase_label(phase)
+
+    for food <- summary.love,
+        Enum.any?(
+          [food.label_en | food.match_terms],
+          &Mehungry.Professionals.DietaryPhase.excludes?(phase, &1)
+        ),
+        reduce: conflicts do
+      acc -> Map.update(acc, food.id, [label], &Enum.uniq(&1 ++ [label]))
+    end
   end
 
   defp client_conditions(nil), do: []
@@ -1453,7 +1475,13 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
   def render(assigns) do
     ~H"""
     <main class="max-w-6xl mx-auto">
-      <.client_header client={@client} client_id={@client_id} unread_count={@unread_count} />
+      <.client_header
+        client={@client}
+        client_id={@client_id}
+        unread_count={@unread_count}
+        conditions={@conditions}
+        dietary_phase={@record && @record.dietary_phase}
+      />
 
       <.client_tabs tab={@tab} client_id={@client_id} unread_count={@unread_count} />
 

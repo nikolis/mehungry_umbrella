@@ -327,14 +327,8 @@ defmodule MehungryWeb.NutritionistLive.ClientRecord do
 
   # One line of what was measured at a visit: "Weight 80 kg · BMI 27.7 · …".
   defp measurements(note) do
-    [
-      {gettext("Weight"), note.weight_kg, "kg"},
-      {gettext("BMI"), note.bmi, ""},
-      {gettext("Body fat"), note.body_fat_percentage, "%"},
-      {gettext("Waist"), note.waist_cm, "cm"},
-      {gettext("Muscle mass"), note.muscle_mass_kg, "kg"},
-      {gettext("BMR"), note.bmr_kcal, "kcal"}
-    ]
+    (MehungryWeb.VisitMeasurements.readings(note) ++
+       [{gettext("BMI"), note.bmi, ""}, {gettext("BMR"), note.bmr_kcal, "kcal"}])
     |> Enum.reject(fn {_label, value, _unit} -> is_nil(value) end)
     |> Enum.map(fn {label, value, unit} ->
       String.trim("#{label} #{MehungryWeb.NumFmt.num(value)} #{unit}")

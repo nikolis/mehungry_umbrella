@@ -64,6 +64,14 @@ A shared reference entity, one row per condition (like `compounds`).
 **Indexes:** `unique (name)`; `index (category)`; `index (subcategory)`.
 
 ### Bulk seed — the condition catalogue
+Each condition may carry a WHO **ICD-10 code** (`conditions.icd10_code`, from the catalogue's
+`icd10` field; 141 of the 194 have one). **`Health.RegistryCleanup`** (P2-06) is a one-off,
+idempotent tidy-up run by hand per environment (`run/1` is a dry run unless `dry_run: false`): it
+folds duplicates into their canonical name (IBS → Irritable Bowel Syndrome; Renal Calculi → Kidney
+Stones, which keeps the hand-curated row and its advice), moving every reference found through the
+database's foreign keys (dropping a reference that would duplicate one already on the canonical
+condition), fixes category and name casing, deletes end-to-end test rows, then re-seeds.
+
 `Mehungry.Health.ConditionSeeder.seed/1` idempotently loads the ~193-condition
 reference registry from `priv/repo/seeds/data/health_conditions.json` (one object
 per condition: `main_name`/`synonyms`/`category`/`subcategory`/`description`),

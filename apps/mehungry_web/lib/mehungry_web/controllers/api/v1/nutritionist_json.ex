@@ -316,8 +316,12 @@ defmodule MehungryWeb.Api.V1.NutritionistJSON do
     body_fat_percentage: {"Body fat", "%"},
     waist_cm: {"Waist", "cm"},
     muscle_mass_kg: {"Muscle mass", "kg"},
+    glutes_cm: {"Hip", "cm"},
+    waist_hip_ratio: {"Waist-to-hip ratio", nil},
+    arm_cm: {"Mid-upper arm", "cm"},
+    thigh_cm: {"Thigh", "cm"},
+    calf_cm: {"Calf", "cm"},
     hands_cm: {"Hands", "cm"},
-    glutes_cm: {"Glutes", "cm"},
     feet_cm: {"Feet", "cm"},
     bmi: {"BMI", nil},
     bmr_kcal: {"BMR", "kcal"}

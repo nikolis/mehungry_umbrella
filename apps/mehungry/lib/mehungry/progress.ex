@@ -512,6 +512,10 @@ defmodule Mehungry.Progress do
         hands_cm: nil,
         glutes_cm: nil,
         feet_cm: nil,
+        arm_cm: nil,
+        thigh_cm: nil,
+        calf_cm: nil,
+        waist_hip_ratio: nil,
         bmi: e.bmi,
         bmr_kcal: e.bmr_kcal
       }

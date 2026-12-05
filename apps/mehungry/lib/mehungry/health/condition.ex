@@ -28,6 +28,8 @@ defmodule Mehungry.Health.Condition do
     field :category, :string
     field :subcategory, :string
     field :description, :string
+    # WHO ICD-10 code (e.g. "K58" for IBS), shown beside the name (P2-06).
+    field :icd10_code, :string
 
     # Optional broader condition this is a subtype of (e.g. Ulcerative Colitis →
     # Inflammatory Bowel Disease). The parent's general suggestions are surfaced
@@ -48,7 +50,15 @@ defmodule Mehungry.Health.Condition do
 
   def changeset(condition, attrs) do
     condition
-    |> cast(attrs, [:name, :synonyms, :category, :subcategory, :description, :parent_condition_id])
+    |> cast(attrs, [
+      :name,
+      :synonyms,
+      :category,
+      :subcategory,
+      :description,
+      :icd10_code,
+      :parent_condition_id
+    ])
     |> validate_required([:name])
     |> unique_constraint(:name)
     |> foreign_key_constraint(:parent_condition_id)

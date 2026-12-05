@@ -95,8 +95,14 @@ It also carries the per-visit **body measurements** that drive the client progre
   `modality` (`in_person | phone | online`, via `ConsultationNote.modalities/0`), `body`, `todo`,
   `details`.
 - **Measurements** — directly entered: `weight_kg`, `body_fat_percentage` (validated 0–100),
-  `waist_cm`, `muscle_mass_kg`, and the optional circumference metrics `hands_cm`, `glutes_cm`,
-  `feet_cm` (all floats, each validated `> 0`). **Auto-computed on save**: `bmi` (float) and
+  `waist_cm`, `muscle_mass_kg`, and the optional circumference sites — **hip** (stored as
+  `glutes_cm`: the WHO hip site is the widest part of the buttocks), `arm_cm` (mid-upper arm),
+  `thigh_cm`, `calf_cm` — all floats, each validated `> 0` (P2-06). The **waist-to-hip ratio** is
+  computed (`Anthropometrics.waist_hip_ratio/2`), never stored. `hands_cm`/`feet_cm` (offered
+  before P2-06) are kept for the readings already taken: the forms show them only on a visit that
+  has a value. The field list, labels and units live in one place, `MehungryWeb.VisitMeasurements`,
+  used by the visit form, the appointment "Log measurement" form, the reference pane and the
+  printed record. **Auto-computed on save**: `bmi` (float) and
   `bmr_kcal` (integer), derived from the note's `weight_kg` + the client's **latest `ClientIntake`**
   (`height_m`/`sex`/`age`) via `Anthropometrics.compute/1`, filling only blanks the nutritionist
   left (never overwriting a typed value; both stay `nil` when the client has no intake). The fill
@@ -129,9 +135,9 @@ previously a client's conditions lived only as free text inside `ClientIntake.de
 - **Notes:** `list_consultation_notes/1` (chronological), `create_consultation_note/1`,
   `update_consultation_note/2`, `delete_consultation_note/1`, `change_consultation_note/2`.
 - **Progress / measurements:** `measurement_history/1` (per-client dated points, each carrying every
-  metric present — `weight_kg`, `body_fat_percentage`, `waist_cm`, `muscle_mass_kg`, `hands_cm`,
-  `glutes_cm`, `feet_cm`, `bmi`, `bmr_kcal` — merged from intakes + consultation notes, sorted by
-  date);
+  metric present — `weight_kg`, `body_fat_percentage`, `waist_cm`, `glutes_cm` (hip),
+  `waist_hip_ratio`, `muscle_mass_kg`, `arm_cm`, `thigh_cm`, `calf_cm`, `bmi`, `bmr_kcal`, and the
+  legacy `hands_cm`, `feet_cm` — merged from intakes + consultation notes, sorted by date);
   `weight_history/1` (the legacy weight-only slice, still used where only weight is plotted);
   `measurement_history_for_user/1` (a **user-scoped**, cross-nutritionist aggregation powering the
   client's own "My progress" chart — pass only the viewer's own id); `measurement_metrics/0`.
@@ -204,6 +210,14 @@ record per user, so older duplicate records from repeated CSV imports are read-o
 
 ## Health conditions — recording the structured link
 
+*(P2-06.)* The client's conditions show under their name in the client-file header on every tab,
+with the ICD-10 code (`conditions.icd10_code`), next to the dietary phase. The picker on the Record
+tab (`Health.list_client_conditions_options/0`) leaves out the dietary patterns (Mediterranean
+Diet, Low-FODMAP Diet, Anti-Inflammatory — diets, not diagnoses), groups the rest by category and
+shows the code: "Irritable Bowel Syndrome (K58)". A food the client loves that their conditions or
+their dietary phase exclude is flagged on the food-preferences card.
+
+
 A nutritionist links conditions on the **User Overview** (`ClientDetail`,
 `/nutritionist/clients/:id`), driven by the `add_condition` / `remove_condition` events
 (→ `Professionals.add_client_condition/2` / `remove_client_condition/2`, reassigning the chip
@@ -245,6 +259,10 @@ back/forward/deep-links work):
   (the agent drafts that week; the draft waits for review above the panel). The panel opens on
   Copy when last week has meals, else Template when the nutritionist has saved plans, else AI.
   The meal-plan history and ratings cards show only when they have something in them.
+  The **visit form** is grouped as a session runs (P2-06): *Session* (date, visit number, modality,
+  linked appointment) · *Measurements* (unit inside each field; under it, the change since the last
+  visit as you type, e.g. "▼ 1.5 kg since last visit"; the waist-to-hip ratio computed live) ·
+  *Notes and plan*. The client-details form uses `type="email"` / `type="tel"` inputs.
   An AI draft for a client never serves the same dish twice in a day (no leftover dinners),
   always includes both snacks, and follows the client's **dietary phase**: a choice under
   *Health conditions* on the Record tab (None · Low-residue · Low-FODMAP,

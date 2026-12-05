@@ -130,6 +130,17 @@ defmodule Mehungry.Professionals.DietaryPhase do
 
   def ingredient_ids(_phase), do: []
 
+  @doc """
+  Whether `phase` excludes the food a name or term describes ("lentils",
+  "Almonds, raw") — the same word list `ingredient_ids/1` matches in the
+  database. Used to warn when a client's favourite food is off for the phase.
+  """
+  def excludes?(phase, text) when phase in @phases and is_binary(text) do
+    Regex.match?(~r/\b(#{Enum.join(@ingredient_words[phase], "|")})\b/iu, text)
+  end
+
+  def excludes?(_phase, _text), do: false
+
   @doc "Words (substrings) that drop a recipe by its title in `phase`."
   def title_terms(phase) when phase in @phases, do: @title_terms[phase]
   def title_terms(_phase), do: []

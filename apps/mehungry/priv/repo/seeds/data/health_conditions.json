@@ -9,7 +9,8 @@
     ],
     "category": "Endocrine",
     "subcategory": "Diabetes",
-    "description": "A chronic metabolic disorder characterized by insulin resistance and relative insulin deficiency, leading to hyperglycemia."
+    "description": "A chronic metabolic disorder characterized by insulin resistance and relative insulin deficiency, leading to hyperglycemia.",
+    "icd10": "E11"
   },
   {
     "main_name": "Type 1 Diabetes Mellitus",
@@ -21,7 +22,8 @@
     ],
     "category": "Endocrine",
     "subcategory": "Diabetes",
-    "description": "An autoimmune condition where the pancreas produces little to no insulin, requiring lifelong insulin therapy."
+    "description": "An autoimmune condition where the pancreas produces little to no insulin, requiring lifelong insulin therapy.",
+    "icd10": "E10"
   },
   {
     "main_name": "Gestational Diabetes Mellitus",
@@ -31,7 +33,8 @@
     ],
     "category": "Endocrine",
     "subcategory": "Diabetes",
-    "description": "A form of diabetes that develops during pregnancy, typically resolving after delivery but increasing future diabetes risk."
+    "description": "A form of diabetes that develops during pregnancy, typically resolving after delivery but increasing future diabetes risk.",
+    "icd10": "O24.4"
   },
   {
     "main_name": "Prediabetes",
@@ -42,7 +45,8 @@
     ],
     "category": "Endocrine",
     "subcategory": "Diabetes",
-    "description": "A condition where blood glucose levels are higher than normal but not high enough to be classified as diabetes."
+    "description": "A condition where blood glucose levels are higher than normal but not high enough to be classified as diabetes.",
+    "icd10": "R73.0"
   },
   {
     "main_name": "Metabolic Syndrome",
@@ -54,7 +58,8 @@
     ],
     "category": "Endocrine",
     "subcategory": "Metabolic Disorder",
-    "description": "A cluster of conditions including central obesity, hypertension, hyperglycemia, and dyslipidemia occurring together."
+    "description": "A cluster of conditions including central obesity, hypertension, hyperglycemia, and dyslipidemia occurring together.",
+    "icd10": "E88.8"
   },
   {
     "main_name": "Obesity",
@@ -65,7 +70,8 @@
     ],
     "category": "Endocrine",
     "subcategory": "Nutritional Disorder",
-    "description": "Excess accumulation of body fat causing health risks, defined by BMI ≥ 30 kg/m²."
+    "description": "Excess accumulation of body fat causing health risks, defined by BMI ≥ 30 kg/m².",
+    "icd10": "E66"
   },
   {
     "main_name": "Non-Alcoholic Fatty Liver Disease",
@@ -77,7 +83,8 @@
     ],
     "category": "Digestive",
     "subcategory": "Liver Disease",
-    "description": "A condition characterized by the buildup of fat in the liver unrelated to alcohol use, often linked to diet and obesity."
+    "description": "A condition characterized by the buildup of fat in the liver unrelated to alcohol use, often linked to diet and obesity.",
+    "icd10": "K76.0"
   },
   {
     "main_name": "Non-Alcoholic Steatohepatitis",
@@ -88,7 +95,8 @@
     ],
     "category": "Digestive",
     "subcategory": "Liver Disease",
-    "description": "A more severe form of NAFLD involving liver inflammation and damage, which can progress to cirrhosis."
+    "description": "A more severe form of NAFLD involving liver inflammation and damage, which can progress to cirrhosis.",
+    "icd10": "K75.8"
   },
   {
     "main_name": "Cirrhosis",
@@ -98,7 +106,8 @@
     ],
     "category": "Digestive",
     "subcategory": "Liver Disease",
-    "description": "Advanced scarring of the liver resulting from chronic liver damage, including from alcohol and NAFLD."
+    "description": "Advanced scarring of the liver resulting from chronic liver damage, including from alcohol and NAFLD.",
+    "icd10": "K74.6"
   },
   {
     "main_name": "Alcoholic Liver Disease",
@@ -110,7 +119,8 @@
     ],
     "category": "Digestive",
     "subcategory": "Liver Disease",
-    "description": "Liver damage caused by excessive alcohol consumption, ranging from fatty liver to cirrhosis."
+    "description": "Liver damage caused by excessive alcohol consumption, ranging from fatty liver to cirrhosis.",
+    "icd10": "K70"
   },
   {
     "main_name": "Celiac Disease",
@@ -121,7 +131,8 @@
     ],
     "category": "Digestive",
     "subcategory": "Autoimmune Disease",
-    "description": "An autoimmune disorder triggered by gluten ingestion, causing damage to the small intestine."
+    "description": "An autoimmune disorder triggered by gluten ingestion, causing damage to the small intestine.",
+    "icd10": "K90.0"
   },
   {
     "main_name": "Inflammatory Bowel Disease",
@@ -142,6 +153,7 @@
     "subcategory": "Inflammatory Bowel Disease",
     "parent": "Inflammatory Bowel Disease",
     "description": "A chronic inflammatory bowel disease that can affect any part of the gastrointestinal tract.",
+    "icd10": "K50",
     "states": [
       {
         "name": "Active Flare",
@@ -169,6 +181,7 @@
     "subcategory": "Inflammatory Bowel Disease",
     "parent": "Inflammatory Bowel Disease",
     "description": "A chronic inflammatory bowel disease affecting the large intestine, characterized by ulcers in the colon.",
+    "icd10": "K51",
     "states": [
       {
         "name": "Active Flare",
@@ -195,7 +208,8 @@
     ],
     "category": "Digestive",
     "subcategory": "Functional Gastrointestinal Disorder",
-    "description": "A functional gastrointestinal disorder characterized by abdominal pain, bloating, and altered bowel habits."
+    "description": "A functional gastrointestinal disorder characterized by abdominal pain, bloating, and altered bowel habits.",
+    "icd10": "K58"
   },
   {
     "main_name": "Gastroesophageal Reflux Disease",
@@ -206,7 +220,8 @@
     ],
     "category": "Digestive",
     "subcategory": "Esophageal Disorder",
-    "description": "A chronic condition where stomach acid frequently flows back into the esophagus, causing irritation."
+    "description": "A chronic condition where stomach acid frequently flows back into the esophagus, causing irritation.",
+    "icd10": "K21"
   },
   {
     "main_name": "Peptic Ulcer Disease",
@@ -218,7 +233,8 @@
     ],
     "category": "Digestive",
     "subcategory": "Esophageal Disorder",
-    "description": "Open sores that develop on the inner lining of the stomach and the upper portion of the small intestine."
+    "description": "Open sores that develop on the inner lining of the stomach and the upper portion of the small intestine.",
+    "icd10": "K27"
   },
   {
     "main_name": "Diverticulitis",
@@ -229,6 +245,7 @@
     "category": "Digestive",
     "subcategory": "Colonic Disorder",
     "description": "Inflammation or infection of small pouches (diverticula) that can form in the digestive tract.",
+    "icd10": "K57",
     "states": [
       {
         "name": "Acute Attack",
@@ -253,7 +270,8 @@
     ],
     "category": "Digestive",
     "subcategory": "Colonic Disorder",
-    "description": "The presence of small outpouchings (diverticula) in the colon without inflammation."
+    "description": "The presence of small outpouchings (diverticula) in the colon without inflammation.",
+    "icd10": "K57"
   },
   {
     "main_name": "Gallstones",
@@ -264,7 +282,8 @@
     ],
     "category": "Digestive",
     "subcategory": "Biliary Disorder",
-    "description": "Hardened deposits of digestive fluid that can form in the gallbladder."
+    "description": "Hardened deposits of digestive fluid that can form in the gallbladder.",
+    "icd10": "K80"
   },
   {
     "main_name": "Pancreatitis",
@@ -300,7 +319,8 @@
     ],
     "category": "Digestive",
     "subcategory": "Carbohydrate Malabsorption",
-    "description": "The inability to digest lactose due to a deficiency of the enzyme lactase, causing gastrointestinal symptoms."
+    "description": "The inability to digest lactose due to a deficiency of the enzyme lactase, causing gastrointestinal symptoms.",
+    "icd10": "E73"
   },
   {
     "main_name": "Fructose Malabsorption",
@@ -310,7 +330,8 @@
     ],
     "category": "Digestive",
     "subcategory": "Carbohydrate Malabsorption",
-    "description": "A condition where the small intestine cannot properly absorb fructose, leading to digestive distress."
+    "description": "A condition where the small intestine cannot properly absorb fructose, leading to digestive distress.",
+    "icd10": "E74.3"
   },
   {
     "main_name": "Small Intestinal Bacterial Overgrowth",
@@ -320,7 +341,8 @@
     ],
     "category": "Digestive",
     "subcategory": "Functional Gastrointestinal Disorder",
-    "description": "Excessive growth of bacteria in the small intestine causing bloating, diarrhea, and malabsorption."
+    "description": "Excessive growth of bacteria in the small intestine causing bloating, diarrhea, and malabsorption.",
+    "icd10": "K63.8"
   },
   {
     "main_name": "Dumping Syndrome",
@@ -330,7 +352,8 @@
     ],
     "category": "Digestive",
     "subcategory": "Post-surgical",
-    "description": "A condition where food moves too quickly from the stomach to the small intestine, often after gastric surgery."
+    "description": "A condition where food moves too quickly from the stomach to the small intestine, often after gastric surgery.",
+    "icd10": "K91.1"
   },
   {
     "main_name": "Constipation (Chronic)",
@@ -341,7 +364,8 @@
     ],
     "category": "Digestive",
     "subcategory": "Functional Gastrointestinal Disorder",
-    "description": "Infrequent or difficult bowel movements lasting for several weeks or longer."
+    "description": "Infrequent or difficult bowel movements lasting for several weeks or longer.",
+    "icd10": "K59.0"
   },
   {
     "main_name": "Chronic Diarrhea",
@@ -361,7 +385,8 @@
     ],
     "category": "Digestive",
     "subcategory": "Anorectal Disorder",
-    "description": "Swollen veins in the lower rectum and anus, often caused by straining during bowel movements."
+    "description": "Swollen veins in the lower rectum and anus, often caused by straining during bowel movements.",
+    "icd10": "K64"
   },
   {
     "main_name": "Anal Fissure",
@@ -370,7 +395,8 @@
     ],
     "category": "Digestive",
     "subcategory": "Anorectal Disorder",
-    "description": "A small tear in the lining of the anal canal, often caused by passing hard stools."
+    "description": "A small tear in the lining of the anal canal, often caused by passing hard stools.",
+    "icd10": "K60.2"
   },
   {
     "main_name": "Gastroparesis",
@@ -390,7 +416,8 @@
     ],
     "category": "Digestive",
     "subcategory": "Infectious",
-    "description": "A bacterial infection of the stomach lining, a major cause of peptic ulcers and gastritis."
+    "description": "A bacterial infection of the stomach lining, a major cause of peptic ulcers and gastritis.",
+    "icd10": "B96.8"
   },
   {
     "main_name": "Gastritis",
@@ -401,7 +428,8 @@
     ],
     "category": "Digestive",
     "subcategory": "Gastric Disorder",
-    "description": "Inflammation of the stomach lining, which can be acute or chronic."
+    "description": "Inflammation of the stomach lining, which can be acute or chronic.",
+    "icd10": "K29"
   },
   {
     "main_name": "Protein-Energy Malnutrition",
@@ -412,7 +440,8 @@
     ],
     "category": "Nutritional Deficiency",
     "subcategory": "General Malnutrition",
-    "description": "A condition resulting from inadequate intake of protein and calories, leading to muscle wasting and growth failure."
+    "description": "A condition resulting from inadequate intake of protein and calories, leading to muscle wasting and growth failure.",
+    "icd10": "E46"
   },
   {
     "main_name": "Kwashiorkor",
@@ -422,7 +451,8 @@
     ],
     "category": "Nutritional Deficiency",
     "subcategory": "Protein Deficiency",
-    "description": "A form of severe protein malnutrition characterized by edema, seen in children with inadequate protein intake."
+    "description": "A form of severe protein malnutrition characterized by edema, seen in children with inadequate protein intake.",
+    "icd10": "E40"
   },
   {
     "main_name": "Marasmus",
@@ -433,7 +463,8 @@
     ],
     "category": "Nutritional Deficiency",
     "subcategory": "Calorie Deficiency",
-    "description": "A severe form of malnutrition characterized by energy deficiency, wasting, and weight loss."
+    "description": "A severe form of malnutrition characterized by energy deficiency, wasting, and weight loss.",
+    "icd10": "E41"
   },
   {
     "main_name": "Vitamin A Deficiency",
@@ -443,7 +474,8 @@
     ],
     "category": "Nutritional Deficiency",
     "subcategory": "Vitamin Deficiency",
-    "description": "A deficiency causing xerophthalmia, night blindness, and increased infection risk."
+    "description": "A deficiency causing xerophthalmia, night blindness, and increased infection risk.",
+    "icd10": "E50"
   },
   {
     "main_name": "Vitamin B1 Deficiency",
@@ -454,7 +486,8 @@
     ],
     "category": "Nutritional Deficiency",
     "subcategory": "Vitamin Deficiency",
-    "description": "A deficiency causing beriberi (wet or dry) and Wernicke encephalopathy."
+    "description": "A deficiency causing beriberi (wet or dry) and Wernicke encephalopathy.",
+    "icd10": "E51"
   },
   {
     "main_name": "Vitamin B2 Deficiency",
@@ -464,7 +497,8 @@
     ],
     "category": "Nutritional Deficiency",
     "subcategory": "Vitamin Deficiency",
-    "description": "A deficiency causing cracked lips, sore throat, and skin disorders."
+    "description": "A deficiency causing cracked lips, sore throat, and skin disorders.",
+    "icd10": "E53.0"
   },
   {
     "main_name": "Vitamin B3 Deficiency",
@@ -474,7 +508,8 @@
     ],
     "category": "Nutritional Deficiency",
     "subcategory": "Vitamin Deficiency",
-    "description": "A deficiency causing dermatitis, diarrhea, dementia, and death (the four Ds)."
+    "description": "A deficiency causing dermatitis, diarrhea, dementia, and death (the four Ds).",
+    "icd10": "E52"
   },
   {
     "main_name": "Vitamin B6 Deficiency",
@@ -484,7 +519,8 @@
     ],
     "category": "Nutritional Deficiency",
     "subcategory": "Vitamin Deficiency",
-    "description": "A deficiency causing neurological symptoms, anemia, and dermatitis."
+    "description": "A deficiency causing neurological symptoms, anemia, and dermatitis.",
+    "icd10": "E53.1"
   },
   {
     "main_name": "Vitamin B9 Deficiency",
@@ -494,7 +530,8 @@
     ],
     "category": "Nutritional Deficiency",
     "subcategory": "Vitamin Deficiency",
-    "description": "A deficiency causing megaloblastic anemia and neural tube defects in pregnancy."
+    "description": "A deficiency causing megaloblastic anemia and neural tube defects in pregnancy.",
+    "icd10": "E53.8"
   },
   {
     "main_name": "Vitamin B12 Deficiency",
@@ -504,7 +541,8 @@
     ],
     "category": "Nutritional Deficiency",
     "subcategory": "Vitamin Deficiency",
-    "description": "A deficiency causing megaloblastic anemia, neuropathy, and cognitive impairment."
+    "description": "A deficiency causing megaloblastic anemia, neuropathy, and cognitive impairment.",
+    "icd10": "E53.8"
   },
   {
     "main_name": "Vitamin C Deficiency",
@@ -514,7 +552,8 @@
     ],
     "category": "Nutritional Deficiency",
     "subcategory": "Vitamin Deficiency",
-    "description": "A deficiency causing bleeding gums, bruising, and impaired wound healing."
+    "description": "A deficiency causing bleeding gums, bruising, and impaired wound healing.",
+    "icd10": "E54"
   },
   {
     "main_name": "Vitamin D Deficiency",
@@ -525,7 +564,8 @@
     ],
     "category": "Nutritional Deficiency",
     "subcategory": "Vitamin Deficiency",
-    "description": "A deficiency causing bone pain, muscle weakness, and increased fracture risk."
+    "description": "A deficiency causing bone pain, muscle weakness, and increased fracture risk.",
+    "icd10": "E55"
   },
   {
     "main_name": "Vitamin E Deficiency",
@@ -535,7 +575,8 @@
     ],
     "category": "Nutritional Deficiency",
     "subcategory": "Vitamin Deficiency",
-    "description": "A deficiency causing neurological problems, anemia, and retinopathy."
+    "description": "A deficiency causing neurological problems, anemia, and retinopathy.",
+    "icd10": "E56.0"
   },
   {
     "main_name": "Vitamin K Deficiency",
@@ -545,7 +586,8 @@
     ],
     "category": "Nutritional Deficiency",
     "subcategory": "Vitamin Deficiency",
-    "description": "A deficiency causing bleeding tendency and impaired bone health."
+    "description": "A deficiency causing bleeding tendency and impaired bone health.",
+    "icd10": "E56.1"
   },
   {
     "main_name": "Iron Deficiency Anaemia",
@@ -556,7 +598,8 @@
     ],
     "category": "Nutritional Deficiency",
     "subcategory": "Mineral Deficiency",
-    "description": "A condition caused by lack of iron, leading to reduced hemoglobin and fatigue."
+    "description": "A condition caused by lack of iron, leading to reduced hemoglobin and fatigue.",
+    "icd10": "D50"
   },
   {
     "main_name": "Iodine Deficiency",
@@ -576,7 +619,8 @@
     ],
     "category": "Nutritional Deficiency",
     "subcategory": "Mineral Deficiency",
-    "description": "A deficiency causing hair loss, skin lesions, diarrhea, and immune dysfunction."
+    "description": "A deficiency causing hair loss, skin lesions, diarrhea, and immune dysfunction.",
+    "icd10": "E60"
   },
   {
     "main_name": "Calcium Deficiency",
@@ -586,7 +630,8 @@
     ],
     "category": "Nutritional Deficiency",
     "subcategory": "Mineral Deficiency",
-    "description": "A deficiency causing poor bone health, muscle spasms, and osteopenia."
+    "description": "A deficiency causing poor bone health, muscle spasms, and osteopenia.",
+    "icd10": "E58"
   },
   {
     "main_name": "Magnesium Deficiency",
@@ -596,7 +641,8 @@
     ],
     "category": "Nutritional Deficiency",
     "subcategory": "Mineral Deficiency",
-    "description": "A deficiency causing muscle cramps, arrhythmias, and mood disorders."
+    "description": "A deficiency causing muscle cramps, arrhythmias, and mood disorders.",
+    "icd10": "E61.2"
   },
   {
     "main_name": "Selenium Deficiency",
@@ -605,7 +651,8 @@
     ],
     "category": "Nutritional Deficiency",
     "subcategory": "Mineral Deficiency",
-    "description": "A deficiency causing cardiomyopathy, muscle weakness, and impaired immunity."
+    "description": "A deficiency causing cardiomyopathy, muscle weakness, and impaired immunity.",
+    "icd10": "E59"
   },
   {
     "main_name": "Potassium Deficiency",
@@ -615,7 +662,8 @@
     ],
     "category": "Nutritional Deficiency",
     "subcategory": "Mineral Deficiency",
-    "description": "A deficiency causing muscle weakness, cramps, and cardiac arrhythmias."
+    "description": "A deficiency causing muscle weakness, cramps, and cardiac arrhythmias.",
+    "icd10": "E87.6"
   },
   {
     "main_name": "Sodium Deficiency",
@@ -625,7 +673,8 @@
     ],
     "category": "Nutritional Deficiency",
     "subcategory": "Mineral Deficiency",
-    "description": "A deficiency causing confusion, seizures, and in severe cases, coma."
+    "description": "A deficiency causing confusion, seizures, and in severe cases, coma.",
+    "icd10": "E87.1"
   },
   {
     "main_name": "Copper Deficiency",
@@ -634,14 +683,16 @@
     ],
     "category": "Nutritional Deficiency",
     "subcategory": "Mineral Deficiency",
-    "description": "A deficiency causing anemia, neutropenia, and neurological symptoms."
+    "description": "A deficiency causing anemia, neutropenia, and neurological symptoms.",
+    "icd10": "E61.0"
   },
   {
     "main_name": "Manganese Deficiency",
     "synonyms": [],
     "category": "Nutritional Deficiency",
     "subcategory": "Mineral Deficiency",
-    "description": "A rare deficiency causing impaired growth, bone abnormalities, and altered glucose metabolism."
+    "description": "A rare deficiency causing impaired growth, bone abnormalities, and altered glucose metabolism.",
+    "icd10": "E61.3"
   },
   {
     "main_name": "Essential Fatty Acid Deficiency",
@@ -652,7 +703,8 @@
     ],
     "category": "Nutritional Deficiency",
     "subcategory": "Fatty Acid Deficiency",
-    "description": "A deficiency of essential fats causing skin scaling, hair loss, and wound healing impairment."
+    "description": "A deficiency of essential fats causing skin scaling, hair loss, and wound healing impairment.",
+    "icd10": "E63.0"
   },
   {
     "main_name": "Biotin Deficiency",
@@ -662,7 +714,8 @@
     ],
     "category": "Nutritional Deficiency",
     "subcategory": "Vitamin Deficiency",
-    "description": "A deficiency causing hair loss, brittle nails, and neurological symptoms."
+    "description": "A deficiency causing hair loss, brittle nails, and neurological symptoms.",
+    "icd10": "E53.8"
   },
   {
     "main_name": "Choline Deficiency",
@@ -679,7 +732,8 @@
     ],
     "category": "Foodborne Illness",
     "subcategory": "Bacterial Infection",
-    "description": "A common gastrointestinal infection caused by Salmonella bacteria, transmitted via contaminated food."
+    "description": "A common gastrointestinal infection caused by Salmonella bacteria, transmitted via contaminated food.",
+    "icd10": "A02"
   },
   {
     "main_name": "Campylobacteriosis",
@@ -689,7 +743,8 @@
     ],
     "category": "Foodborne Illness",
     "subcategory": "Bacterial Infection",
-    "description": "A gastrointestinal disease caused by Campylobacter bacteria, often from undercooked poultry."
+    "description": "A gastrointestinal disease caused by Campylobacter bacteria, often from undercooked poultry.",
+    "icd10": "A04.5"
   },
   {
     "main_name": "Listeriosis",
@@ -698,7 +753,8 @@
     ],
     "category": "Foodborne Illness",
     "subcategory": "Bacterial Infection",
-    "description": "A serious infection caused by Listeria monocytogenes, particularly dangerous in pregnancy."
+    "description": "A serious infection caused by Listeria monocytogenes, particularly dangerous in pregnancy.",
+    "icd10": "A32"
   },
   {
     "main_name": "E. coli O157:H7 Infection",
@@ -709,7 +765,8 @@
     ],
     "category": "Foodborne Illness",
     "subcategory": "Bacterial Infection",
-    "description": "A severe infection from Shiga toxin-producing E. coli, potentially causing HUS."
+    "description": "A severe infection from Shiga toxin-producing E. coli, potentially causing HUS.",
+    "icd10": "A04.3"
   },
   {
     "main_name": "Norovirus Infection",
@@ -719,7 +776,8 @@
     ],
     "category": "Foodborne Illness",
     "subcategory": "Viral Infection",
-    "description": "A highly contagious viral infection causing vomiting and diarrhea, the leading cause of foodborne illness."
+    "description": "A highly contagious viral infection causing vomiting and diarrhea, the leading cause of foodborne illness.",
+    "icd10": "A08.1"
   },
   {
     "main_name": "Hepatitis A",
@@ -729,7 +787,8 @@
     ],
     "category": "Foodborne Illness",
     "subcategory": "Viral Infection",
-    "description": "A contagious liver infection transmitted via contaminated food, water, or person-to-person."
+    "description": "A contagious liver infection transmitted via contaminated food, water, or person-to-person.",
+    "icd10": "B15"
   },
   {
     "main_name": "Botulism",
@@ -740,7 +799,8 @@
     ],
     "category": "Foodborne Illness",
     "subcategory": "Bacterial Toxin",
-    "description": "A rare but serious illness caused by botulinum toxin from improperly preserved foods."
+    "description": "A rare but serious illness caused by botulinum toxin from improperly preserved foods.",
+    "icd10": "A05.1"
   },
   {
     "main_name": "Staphylococcal Food Poisoning",
@@ -750,7 +810,8 @@
     ],
     "category": "Foodborne Illness",
     "subcategory": "Bacterial Toxin",
-    "description": "An illness caused by consuming heat-stable toxin from Staphylococcus aureus in improperly stored foods."
+    "description": "An illness caused by consuming heat-stable toxin from Staphylococcus aureus in improperly stored foods.",
+    "icd10": "A05.0"
   },
   {
     "main_name": "Vibriosis",
@@ -778,7 +839,8 @@
     ],
     "category": "Foodborne Illness",
     "subcategory": "Parasitic Infection",
-    "description": "A parasitic infection from undercooked meat or cat feces, dangerous during pregnancy."
+    "description": "A parasitic infection from undercooked meat or cat feces, dangerous during pregnancy.",
+    "icd10": "B58"
   },
   {
     "main_name": "Trichinosis",
@@ -788,7 +850,8 @@
     ],
     "category": "Foodborne Illness",
     "subcategory": "Parasitic Infection",
-    "description": "A parasitic disease from eating raw or undercooked pork or wild game containing Trichinella larvae."
+    "description": "A parasitic disease from eating raw or undercooked pork or wild game containing Trichinella larvae.",
+    "icd10": "B75"
   },
   {
     "main_name": "Anisakiasis",
@@ -798,7 +861,8 @@
     ],
     "category": "Foodborne Illness",
     "subcategory": "Parasitic Infection",
-    "description": "A parasitic infection from eating raw or undercooked fish containing Anisakis larvae."
+    "description": "A parasitic infection from eating raw or undercooked fish containing Anisakis larvae.",
+    "icd10": "B81.0"
   },
   {
     "main_name": "Ciguatera Poisoning",
@@ -807,7 +871,8 @@
     ],
     "category": "Foodborne Illness",
     "subcategory": "Marine Toxin",
-    "description": "A foodborne illness from eating reef fish contaminated with ciguatoxins from algae."
+    "description": "A foodborne illness from eating reef fish contaminated with ciguatoxins from algae.",
+    "icd10": "T61.0"
   },
   {
     "main_name": "Scombroid Poisoning",
@@ -817,7 +882,8 @@
     ],
     "category": "Foodborne Illness",
     "subcategory": "Marine Toxin",
-    "description": "A foodborne illness from eating improperly refrigerated fish high in histamine."
+    "description": "A foodborne illness from eating improperly refrigerated fish high in histamine.",
+    "icd10": "T61.1"
   },
   {
     "main_name": "Paralytic Shellfish Poisoning",
@@ -827,7 +893,8 @@
     ],
     "category": "Foodborne Illness",
     "subcategory": "Marine Toxin",
-    "description": "A severe illness from eating shellfish contaminated with saxitoxins from algal blooms."
+    "description": "A severe illness from eating shellfish contaminated with saxitoxins from algal blooms.",
+    "icd10": "T61.2"
   },
   {
     "main_name": "Amnesic Shellfish Poisoning",
@@ -837,7 +904,8 @@
     ],
     "category": "Foodborne Illness",
     "subcategory": "Marine Toxin",
-    "description": "A shellfish poisoning causing short-term memory loss and neurological symptoms."
+    "description": "A shellfish poisoning causing short-term memory loss and neurological symptoms.",
+    "icd10": "T61.2"
   },
   {
     "main_name": "Diarrhetic Shellfish Poisoning",
@@ -847,7 +915,8 @@
     ],
     "category": "Foodborne Illness",
     "subcategory": "Marine Toxin",
-    "description": "A shellfish poisoning causing gastrointestinal symptoms from okadaic acid."
+    "description": "A shellfish poisoning causing gastrointestinal symptoms from okadaic acid.",
+    "icd10": "T61.2"
   },
   {
     "main_name": "Neurotoxic Shellfish Poisoning",
@@ -857,7 +926,8 @@
     ],
     "category": "Foodborne Illness",
     "subcategory": "Marine Toxin",
-    "description": "A shellfish poisoning causing neurological and gastrointestinal symptoms from brevetoxins."
+    "description": "A shellfish poisoning causing neurological and gastrointestinal symptoms from brevetoxins.",
+    "icd10": "T61.2"
   },
   {
     "main_name": "Yersiniosis",
@@ -866,7 +936,8 @@
     ],
     "category": "Foodborne Illness",
     "subcategory": "Bacterial Infection",
-    "description": "A bacterial infection from Yersinia, often from undercooked pork or contaminated milk."
+    "description": "A bacterial infection from Yersinia, often from undercooked pork or contaminated milk.",
+    "icd10": "A04.6"
   },
   {
     "main_name": "Shigellosis",
@@ -876,7 +947,8 @@
     ],
     "category": "Foodborne Illness",
     "subcategory": "Bacterial Infection",
-    "description": "A bacterial infection from Shigella, causing bloody diarrhea and transmitted via contaminated food or water."
+    "description": "A bacterial infection from Shigella, causing bloody diarrhea and transmitted via contaminated food or water.",
+    "icd10": "A03"
   },
   {
     "main_name": "Brucellosis",
@@ -887,7 +959,8 @@
     ],
     "category": "Foodborne Illness",
     "subcategory": "Bacterial Infection",
-    "description": "A bacterial infection from unpasteurized dairy products or undercooked meat."
+    "description": "A bacterial infection from unpasteurized dairy products or undercooked meat.",
+    "icd10": "A23"
   },
   {
     "main_name": "Q Fever",
@@ -897,7 +970,8 @@
     ],
     "category": "Foodborne Illness",
     "subcategory": "Bacterial Infection",
-    "description": "A bacterial infection from unpasteurized milk or contact with infected animals."
+    "description": "A bacterial infection from unpasteurized milk or contact with infected animals.",
+    "icd10": "A78"
   },
   {
     "main_name": "Tapeworm Infection (Taeniasis)",
@@ -908,7 +982,8 @@
     ],
     "category": "Foodborne Illness",
     "subcategory": "Parasitic Infection",
-    "description": "A parasitic infection from eating undercooked beef or pork containing tapeworm cysts."
+    "description": "A parasitic infection from eating undercooked beef or pork containing tapeworm cysts.",
+    "icd10": "B68"
   },
   {
     "main_name": "Neurocysticercosis",
@@ -918,7 +993,8 @@
     ],
     "category": "Foodborne Illness",
     "subcategory": "Parasitic Infection",
-    "description": "A severe neurological condition from the larvae of Taenia solium in the brain."
+    "description": "A severe neurological condition from the larvae of Taenia solium in the brain.",
+    "icd10": "B69.0"
   },
   {
     "main_name": "Echinococcosis",
@@ -928,7 +1004,8 @@
     ],
     "category": "Foodborne Illness",
     "subcategory": "Parasitic Infection",
-    "description": "A parasitic disease from ingestion of Echinococcus eggs from contaminated food or water."
+    "description": "A parasitic disease from ingestion of Echinococcus eggs from contaminated food or water.",
+    "icd10": "B67"
   },
   {
     "main_name": "Fascioliasis",
@@ -938,7 +1015,8 @@
     ],
     "category": "Foodborne Illness",
     "subcategory": "Parasitic Infection",
-    "description": "A parasitic infection from eating contaminated watercress or aquatic plants containing Fasciola larvae."
+    "description": "A parasitic infection from eating contaminated watercress or aquatic plants containing Fasciola larvae.",
+    "icd10": "B66.3"
   },
   {
     "main_name": "Opisthorchiasis",
@@ -949,7 +1027,8 @@
     ],
     "category": "Foodborne Illness",
     "subcategory": "Parasitic Infection",
-    "description": "A parasitic infection from eating raw or undercooked freshwater fish containing liver flukes."
+    "description": "A parasitic infection from eating raw or undercooked freshwater fish containing liver flukes.",
+    "icd10": "B66.0"
   },
   {
     "main_name": "Paragonimiasis",
@@ -959,7 +1038,8 @@
     ],
     "category": "Foodborne Illness",
     "subcategory": "Parasitic Infection",
-    "description": "A parasitic infection from eating raw or undercooked freshwater crabs or crayfish."
+    "description": "A parasitic infection from eating raw or undercooked freshwater crabs or crayfish.",
+    "icd10": "B66.4"
   },
   {
     "main_name": "Gnathostomiasis",
@@ -968,7 +1048,8 @@
     ],
     "category": "Foodborne Illness",
     "subcategory": "Parasitic Infection",
-    "description": "A parasitic infection from eating raw or undercooked freshwater fish, eels, or poultry."
+    "description": "A parasitic infection from eating raw or undercooked freshwater fish, eels, or poultry.",
+    "icd10": "B83.1"
   },
   {
     "main_name": "Aflatoxicosis",
@@ -977,7 +1058,8 @@
     ],
     "category": "Foodborne Illness",
     "subcategory": "Mycotoxin",
-    "description": "A toxicity from consuming aflatoxins (fungal toxins) in contaminated grains and nuts."
+    "description": "A toxicity from consuming aflatoxins (fungal toxins) in contaminated grains and nuts.",
+    "icd10": "T64"
   },
   {
     "main_name": "Ergotism",
@@ -987,7 +1069,8 @@
     ],
     "category": "Foodborne Illness",
     "subcategory": "Mycotoxin",
-    "description": "A toxicity from consuming ergot alkaloids in contaminated rye and other grains."
+    "description": "A toxicity from consuming ergot alkaloids in contaminated rye and other grains.",
+    "icd10": "T62.2"
   },
   {
     "main_name": "Fumonisin Toxicity",
@@ -1007,7 +1090,8 @@
     ],
     "category": "Foodborne Illness",
     "subcategory": "Heavy Metal Toxicity",
-    "description": "A toxicity from ingestion of lead-contaminated food or water, causing neurological damage."
+    "description": "A toxicity from ingestion of lead-contaminated food or water, causing neurological damage.",
+    "icd10": "T56.0"
   },
   {
     "main_name": "Mercury Poisoning (Dietary)",
@@ -1017,7 +1101,8 @@
     ],
     "category": "Foodborne Illness",
     "subcategory": "Heavy Metal Toxicity",
-    "description": "A toxicity from consuming mercury-contaminated fish, causing neurological and developmental issues."
+    "description": "A toxicity from consuming mercury-contaminated fish, causing neurological and developmental issues.",
+    "icd10": "T56.1"
   },
   {
     "main_name": "Arsenic Poisoning (Dietary)",
@@ -1027,7 +1112,8 @@
     ],
     "category": "Foodborne Illness",
     "subcategory": "Heavy Metal Toxicity",
-    "description": "A toxicity from consuming arsenic-contaminated rice and water, causing cancers and skin lesions."
+    "description": "A toxicity from consuming arsenic-contaminated rice and water, causing cancers and skin lesions.",
+    "icd10": "T57.0"
   },
   {
     "main_name": "Cadmium Poisoning (Dietary)",
@@ -1037,7 +1123,8 @@
     ],
     "category": "Foodborne Illness",
     "subcategory": "Heavy Metal Toxicity",
-    "description": "A toxicity from consuming cadmium-contaminated foods, causing kidney and bone disease."
+    "description": "A toxicity from consuming cadmium-contaminated foods, causing kidney and bone disease.",
+    "icd10": "T56.3"
   },
   {
     "main_name": "Bisphenol A Toxicity",
@@ -1079,7 +1166,8 @@
     ],
     "category": "Cardiovascular",
     "subcategory": "Heart Disease",
-    "description": "Narrowing of the coronary arteries from atherosclerosis, causing angina and MI."
+    "description": "Narrowing of the coronary arteries from atherosclerosis, causing angina and MI.",
+    "icd10": "I25.1"
   },
   {
     "main_name": "Myocardial Infarction",
@@ -1090,7 +1178,8 @@
     ],
     "category": "Cardiovascular",
     "subcategory": "Heart Disease",
-    "description": "A heart attack caused by reduced blood flow to the heart muscle, often diet-related."
+    "description": "A heart attack caused by reduced blood flow to the heart muscle, often diet-related.",
+    "icd10": "I21"
   },
   {
     "main_name": "Stroke",
@@ -1101,7 +1190,8 @@
     ],
     "category": "Cardiovascular",
     "subcategory": "Cerebrovascular Disease",
-    "description": "A sudden loss of brain function due to disrupted blood supply, linked to diet and hypertension."
+    "description": "A sudden loss of brain function due to disrupted blood supply, linked to diet and hypertension.",
+    "icd10": "I64"
   },
   {
     "main_name": "Hypertension",
@@ -1112,7 +1202,8 @@
     ],
     "category": "Cardiovascular",
     "subcategory": "Hypertensive Disease",
-    "description": "A chronic condition of elevated blood pressure, strongly influenced by dietary sodium and lifestyle."
+    "description": "A chronic condition of elevated blood pressure, strongly influenced by dietary sodium and lifestyle.",
+    "icd10": "I10"
   },
   {
     "main_name": "Dyslipidemia",
@@ -1124,7 +1215,8 @@
     ],
     "category": "Endocrine",
     "subcategory": "Lipid Disorder",
-    "description": "Abnormal levels of lipids (cholesterol, triglycerides) in the blood, highly diet-responsive."
+    "description": "Abnormal levels of lipids (cholesterol, triglycerides) in the blood, highly diet-responsive.",
+    "icd10": "E78.5"
   },
   {
     "main_name": "Hypercholesterolemia",
@@ -1134,7 +1226,8 @@
     ],
     "category": "Endocrine",
     "subcategory": "Lipid Disorder",
-    "description": "Elevated total or LDL cholesterol levels, a major risk factor for cardiovascular disease."
+    "description": "Elevated total or LDL cholesterol levels, a major risk factor for cardiovascular disease.",
+    "icd10": "E78.0"
   },
   {
     "main_name": "Hypertriglyceridemia",
@@ -1144,7 +1237,8 @@
     ],
     "category": "Endocrine",
     "subcategory": "Lipid Disorder",
-    "description": "Elevated levels of triglycerides in the blood, often linked to high carbohydrate intake."
+    "description": "Elevated levels of triglycerides in the blood, often linked to high carbohydrate intake.",
+    "icd10": "E78.1"
   },
   {
     "main_name": "Gout",
@@ -1155,6 +1249,7 @@
     "category": "Musculoskeletal",
     "subcategory": "Metabolic Arthritis",
     "description": "An inflammatory arthritis caused by uric acid crystal deposition, triggered by purine-rich foods.",
+    "icd10": "M10",
     "states": [
       {
         "name": "Acute Attack",
@@ -1181,7 +1276,8 @@
     ],
     "category": "Musculoskeletal",
     "subcategory": "Bone Disease",
-    "description": "Reduced bone mineral density, increasing fracture risk, influenced by calcium and vitamin D intake."
+    "description": "Reduced bone mineral density, increasing fracture risk, influenced by calcium and vitamin D intake.",
+    "icd10": "M81"
   },
   {
     "main_name": "Osteopenia",
@@ -1190,7 +1286,8 @@
     ],
     "category": "Musculoskeletal",
     "subcategory": "Bone Disease",
-    "description": "Lower than normal bone density, a precursor to osteoporosis."
+    "description": "Lower than normal bone density, a precursor to osteoporosis.",
+    "icd10": "M85.8"
   },
   {
     "main_name": "Rheumatoid Arthritis",
@@ -1200,7 +1297,8 @@
     ],
     "category": "Musculoskeletal",
     "subcategory": "Autoimmune Arthritis",
-    "description": "A chronic autoimmune inflammatory disease affecting joints, with potential dietary influences."
+    "description": "A chronic autoimmune inflammatory disease affecting joints, with potential dietary influences.",
+    "icd10": "M06.9"
   },
   {
     "main_name": "Osteoarthritis",
@@ -1211,7 +1309,8 @@
     ],
     "category": "Musculoskeletal",
     "subcategory": "Degenerative Arthritis",
-    "description": "A degenerative joint disease worsened by obesity and metabolic factors."
+    "description": "A degenerative joint disease worsened by obesity and metabolic factors.",
+    "icd10": "M19.9"
   },
   {
     "main_name": "Dental Caries",
@@ -1222,7 +1321,8 @@
     ],
     "category": "Oral Health",
     "subcategory": "Dental Disease",
-    "description": "Tooth decay caused by bacterial fermentation of dietary sugars, producing acid that damages enamel."
+    "description": "Tooth decay caused by bacterial fermentation of dietary sugars, producing acid that damages enamel.",
+    "icd10": "K02"
   },
   {
     "main_name": "Erosive Tooth Wear",
@@ -1232,7 +1332,8 @@
     ],
     "category": "Oral Health",
     "subcategory": "Dental Disease",
-    "description": "Loss of tooth enamel caused by acidic foods, drinks, or gastric reflux."
+    "description": "Loss of tooth enamel caused by acidic foods, drinks, or gastric reflux.",
+    "icd10": "K03.2"
   },
   {
     "main_name": "Periodontal Disease",
@@ -1243,7 +1344,8 @@
     ],
     "category": "Oral Health",
     "subcategory": "Periodontal Disease",
-    "description": "Inflammatory disease of the gums and supporting structures, linked to diet and nutrition."
+    "description": "Inflammatory disease of the gums and supporting structures, linked to diet and nutrition.",
+    "icd10": "K05"
   },
   {
     "main_name": "Hyperuricemia",
@@ -1253,18 +1355,20 @@
     ],
     "category": "Endocrine",
     "subcategory": "Metabolic Disorder",
-    "description": "Elevated uric acid levels in the blood, a precursor to gout and kidney stones."
+    "description": "Elevated uric acid levels in the blood, a precursor to gout and kidney stones.",
+    "icd10": "E79.0"
   },
   {
-    "main_name": "Renal Calculi",
+    "main_name": "Kidney Stones",
     "synonyms": [
-      "Kidney stones",
+      "Renal calculi",
       "Nephrolithiasis",
       "Urolithiasis"
     ],
     "category": "Renal",
     "subcategory": "Metabolic Disease",
-    "description": "Stone formation in the kidneys, influenced by dietary oxalate, calcium, and fluid intake."
+    "description": "Stone formation in the kidneys, influenced by dietary oxalate, calcium, and fluid intake.",
+    "icd10": "N20.0"
   },
   {
     "main_name": "Chronic Kidney Disease",
@@ -1276,6 +1380,7 @@
     "category": "Renal",
     "subcategory": "Kidney Disease",
     "description": "Progressive loss of kidney function, often linked to diabetes and hypertension.",
+    "icd10": "N18",
     "states": [
       {
         "name": "Early Stage",
@@ -1307,7 +1412,8 @@
     ],
     "category": "Renal",
     "subcategory": "Kidney Disease",
-    "description": "A kidney disorder causing proteinuria and edema, requiring dietary protein and sodium management."
+    "description": "A kidney disorder causing proteinuria and edema, requiring dietary protein and sodium management.",
+    "icd10": "N04"
   },
   {
     "main_name": "Acute Kidney Injury",
@@ -1318,7 +1424,8 @@
     ],
     "category": "Renal",
     "subcategory": "Kidney Disease",
-    "description": "Sudden loss of kidney function, potentially from dehydration or toxin ingestion."
+    "description": "Sudden loss of kidney function, potentially from dehydration or toxin ingestion.",
+    "icd10": "N17"
   },
   {
     "main_name": "Hypothyroidism",
@@ -1329,7 +1436,8 @@
     ],
     "category": "Endocrine",
     "subcategory": "Thyroid Disorder",
-    "description": "A condition of insufficient thyroid hormone production, influenced by iodine intake."
+    "description": "A condition of insufficient thyroid hormone production, influenced by iodine intake.",
+    "icd10": "E03"
   },
   {
     "main_name": "Hyperthyroidism",
@@ -1340,7 +1448,8 @@
     ],
     "category": "Endocrine",
     "subcategory": "Thyroid Disorder",
-    "description": "A condition of excessive thyroid hormone production, can be worsened by excess iodine."
+    "description": "A condition of excessive thyroid hormone production, can be worsened by excess iodine.",
+    "icd10": "E05"
   },
   {
     "main_name": "Goiter",
@@ -1350,7 +1459,8 @@
     ],
     "category": "Endocrine",
     "subcategory": "Thyroid Disorder",
-    "description": "Enlargement of the thyroid gland, often due to iodine deficiency or excess."
+    "description": "Enlargement of the thyroid gland, often due to iodine deficiency or excess.",
+    "icd10": "E04"
   },
   {
     "main_name": "Polycystic Ovary Syndrome",
@@ -1360,7 +1470,8 @@
     ],
     "category": "Endocrine",
     "subcategory": "Reproductive Disorder",
-    "description": "A hormonal disorder common in women, linked to insulin resistance and obesity."
+    "description": "A hormonal disorder common in women, linked to insulin resistance and obesity.",
+    "icd10": "E28.2"
   },
   {
     "main_name": "Infertility (Nutrition-Related)",
@@ -1391,7 +1502,8 @@
     ],
     "category": "Neurological",
     "subcategory": "Thiamine Deficiency",
-    "description": "A severe neurological disorder caused by thiamine deficiency, often associated with alcohol abuse."
+    "description": "A severe neurological disorder caused by thiamine deficiency, often associated with alcohol abuse.",
+    "icd10": "E51.2"
   },
   {
     "main_name": "Neural Tube Defects",
@@ -1412,7 +1524,8 @@
     ],
     "category": "Congenital",
     "subcategory": "Developmental Defect",
-    "description": "A group of conditions caused by maternal alcohol consumption during pregnancy."
+    "description": "A group of conditions caused by maternal alcohol consumption during pregnancy.",
+    "icd10": "Q86.0"
   },
   {
     "main_name": "Anemia (Nutritional)",
@@ -1423,7 +1536,8 @@
     ],
     "category": "Hematological",
     "subcategory": "Anemia",
-    "description": "A condition of low red blood cells or hemoglobin caused by nutrient deficiencies."
+    "description": "A condition of low red blood cells or hemoglobin caused by nutrient deficiencies.",
+    "icd10": "D53.9"
   },
   {
     "main_name": "Scurvy",
@@ -1433,7 +1547,8 @@
     ],
     "category": "Nutritional Deficiency",
     "subcategory": "Vitamin Deficiency",
-    "description": "A disease caused by vitamin C deficiency, resulting in bleeding gums, bruising, and joint pain."
+    "description": "A disease caused by vitamin C deficiency, resulting in bleeding gums, bruising, and joint pain.",
+    "icd10": "E54"
   },
   {
     "main_name": "Rickets",
@@ -1443,7 +1558,8 @@
     ],
     "category": "Nutritional Deficiency",
     "subcategory": "Vitamin Deficiency",
-    "description": "A childhood disease of softened and weakened bones from vitamin D deficiency."
+    "description": "A childhood disease of softened and weakened bones from vitamin D deficiency.",
+    "icd10": "E55.0"
   },
   {
     "main_name": "Osteomalacia",
@@ -1453,7 +1569,8 @@
     ],
     "category": "Nutritional Deficiency",
     "subcategory": "Vitamin Deficiency",
-    "description": "A condition of soft bones in adults from vitamin D deficiency."
+    "description": "A condition of soft bones in adults from vitamin D deficiency.",
+    "icd10": "M83"
   },
   {
     "main_name": "Pellagra",
@@ -1463,7 +1580,8 @@
     ],
     "category": "Nutritional Deficiency",
     "subcategory": "Vitamin Deficiency",
-    "description": "A disease caused by niacin deficiency, characterized by dermatitis, diarrhea, dementia, and death."
+    "description": "A disease caused by niacin deficiency, characterized by dermatitis, diarrhea, dementia, and death.",
+    "icd10": "E52"
   },
   {
     "main_name": "Beriberi",
@@ -1474,7 +1592,8 @@
     ],
     "category": "Nutritional Deficiency",
     "subcategory": "Vitamin Deficiency",
-    "description": "A disease caused by thiamine deficiency, affecting the cardiovascular and nervous systems."
+    "description": "A disease caused by thiamine deficiency, affecting the cardiovascular and nervous systems.",
+    "icd10": "E51.1"
   },
   {
     "main_name": "Kwashiorkor (Severe)",
@@ -1484,7 +1603,8 @@
     ],
     "category": "Nutritional Deficiency",
     "subcategory": "Protein Deficiency",
-    "description": "A severe form of protein malnutrition in children, characterized by edema and fatty liver."
+    "description": "A severe form of protein malnutrition in children, characterized by edema and fatty liver.",
+    "icd10": "E40"
   },
   {
     "main_name": "Marasmus (Severe)",
@@ -1494,7 +1614,8 @@
     ],
     "category": "Nutritional Deficiency",
     "subcategory": "Calorie Deficiency",
-    "description": "A severe form of calorie malnutrition causing emaciation and growth failure."
+    "description": "A severe form of calorie malnutrition causing emaciation and growth failure.",
+    "icd10": "E41"
   },
   {
     "main_name": "Anorexia Nervosa",
@@ -1504,7 +1625,8 @@
     ],
     "category": "Psychiatric",
     "subcategory": "Eating Disorder",
-    "description": "An eating disorder characterized by restricted intake, fear of weight gain, and distorted body image."
+    "description": "An eating disorder characterized by restricted intake, fear of weight gain, and distorted body image.",
+    "icd10": "F50.0"
   },
   {
     "main_name": "Bulimia Nervosa",
@@ -1514,7 +1636,8 @@
     ],
     "category": "Psychiatric",
     "subcategory": "Eating Disorder",
-    "description": "An eating disorder characterized by binge eating followed by compensatory behaviors (purging)."
+    "description": "An eating disorder characterized by binge eating followed by compensatory behaviors (purging).",
+    "icd10": "F50.2"
   },
   {
     "main_name": "Binge Eating Disorder",
@@ -1546,7 +1669,8 @@
     ],
     "category": "Psychiatric",
     "subcategory": "Eating Disorder",
-    "description": "An eating disorder characterized by craving and consuming non-food substances (e.g., dirt, chalk)."
+    "description": "An eating disorder characterized by craving and consuming non-food substances (e.g., dirt, chalk).",
+    "icd10": "F98.3"
   },
   {
     "main_name": "Rumination Disorder",
@@ -1555,7 +1679,8 @@
     ],
     "category": "Psychiatric",
     "subcategory": "Eating Disorder",
-    "description": "A disorder where individuals repeatedly regurgitate food after eating, re-chewing or re-swallowing it."
+    "description": "A disorder where individuals repeatedly regurgitate food after eating, re-chewing or re-swallowing it.",
+    "icd10": "F98.2"
   },
   {
     "main_name": "Food Addiction",
@@ -1808,7 +1933,8 @@
     ],
     "category": "Metabolic",
     "subcategory": "Inborn Error of Metabolism",
-    "description": "A genetic disorder requiring a low-phenylalanine diet to prevent neurological damage."
+    "description": "A genetic disorder requiring a low-phenylalanine diet to prevent neurological damage.",
+    "icd10": "E70.0"
   },
   {
     "main_name": "Maple Syrup Urine Disease (Dietary)",
@@ -1818,7 +1944,8 @@
     ],
     "category": "Metabolic",
     "subcategory": "Inborn Error of Metabolism",
-    "description": "A genetic disorder requiring a diet low in leucine, isoleucine, and valine."
+    "description": "A genetic disorder requiring a diet low in leucine, isoleucine, and valine.",
+    "icd10": "E71.0"
   },
   {
     "main_name": "Galactosemia (Dietary)",
@@ -1827,7 +1954,8 @@
     ],
     "category": "Metabolic",
     "subcategory": "Inborn Error of Metabolism",
-    "description": "A genetic disorder requiring a galactose-free diet (no milk/dairy)."
+    "description": "A genetic disorder requiring a galactose-free diet (no milk/dairy).",
+    "icd10": "E74.2"
   },
   {
     "main_name": "Hereditary Fructose Intolerance",
@@ -1838,7 +1966,8 @@
     ],
     "category": "Metabolic",
     "subcategory": "Inborn Error of Metabolism",
-    "description": "A genetic disorder requiring a fructose-free diet to prevent liver and kidney damage."
+    "description": "A genetic disorder requiring a fructose-free diet to prevent liver and kidney damage.",
+    "icd10": "E74.1"
   },
   {
     "main_name": "Glucose-6-Phosphate Dehydrogenase Deficiency",
@@ -1848,7 +1977,8 @@
     ],
     "category": "Metabolic",
     "subcategory": "Inborn Error of Metabolism",
-    "description": "A genetic enzyme deficiency where fava beans and certain foods trigger hemolytic anemia."
+    "description": "A genetic enzyme deficiency where fava beans and certain foods trigger hemolytic anemia.",
+    "icd10": "D55.0"
   },
   {
     "main_name": "Homocystinuria (Dietary)",
@@ -1857,7 +1987,8 @@
     ],
     "category": "Metabolic",
     "subcategory": "Inborn Error of Metabolism",
-    "description": "A genetic disorder requiring a diet low in methionine and supplementation with B vitamins."
+    "description": "A genetic disorder requiring a diet low in methionine and supplementation with B vitamins.",
+    "icd10": "E72.1"
   },
   {
     "main_name": "Tyrosinemia (Dietary)",
@@ -1867,7 +1998,8 @@
     ],
     "category": "Metabolic",
     "subcategory": "Inborn Error of Metabolism",
-    "description": "A genetic disorder requiring a diet low in tyrosine and phenylalanine."
+    "description": "A genetic disorder requiring a diet low in tyrosine and phenylalanine.",
+    "icd10": "E70.2"
   },
   {
     "main_name": "Wilson's Disease (Dietary)",
@@ -1877,7 +2009,8 @@
     ],
     "category": "Metabolic",
     "subcategory": "Inborn Error of Metabolism",
-    "description": "A genetic disorder of copper accumulation, requiring a low-copper diet."
+    "description": "A genetic disorder of copper accumulation, requiring a low-copper diet.",
+    "icd10": "E83.0"
   },
   {
     "main_name": "Hemochromatosis (Dietary)",
@@ -1887,7 +2020,8 @@
     ],
     "category": "Metabolic",
     "subcategory": "Inborn Error of Metabolism",
-    "description": "A genetic disorder of iron accumulation, requiring dietary iron restriction."
+    "description": "A genetic disorder of iron accumulation, requiring dietary iron restriction.",
+    "icd10": "E83.1"
   },
   {
     "main_name": "Acrodermatitis Enteropathica",
@@ -1897,7 +2031,8 @@
     ],
     "category": "Dermatological",
     "subcategory": "Mineral Deficiency",
-    "description": "A rare genetic disorder of zinc malabsorption requiring high-dose zinc supplementation."
+    "description": "A rare genetic disorder of zinc malabsorption requiring high-dose zinc supplementation.",
+    "icd10": "E83.2"
   },
   {
     "main_name": "Menkes Disease (Dietary)",
@@ -1907,7 +2042,8 @@
     ],
     "category": "Metabolic",
     "subcategory": "Inborn Error of Metabolism",
-    "description": "A genetic disorder of copper absorption requiring parenteral copper supplementation."
+    "description": "A genetic disorder of copper absorption requiring parenteral copper supplementation.",
+    "icd10": "E83.0"
   },
   {
     "main_name": "Disaccharidase Deficiency",
@@ -1957,7 +2093,8 @@
     ],
     "category": "Hematological",
     "subcategory": "Hemoglobinopathy",
-    "description": "A genetic blood disorder requiring nutritional support to manage symptoms and prevent deficiencies."
+    "description": "A genetic blood disorder requiring nutritional support to manage symptoms and prevent deficiencies.",
+    "icd10": "D57"
   },
   {
     "main_name": "Thalassemia (Nutritional Support)",
@@ -1967,7 +2104,8 @@
     ],
     "category": "Hematological",
     "subcategory": "Hemoglobinopathy",
-    "description": "A genetic blood disorder requiring nutritional management of iron overload and folate deficiency."
+    "description": "A genetic blood disorder requiring nutritional management of iron overload and folate deficiency.",
+    "icd10": "D56"
   },
   {
     "main_name": "Chronic Alcohol Use Disorder",
@@ -1978,7 +2116,8 @@
     ],
     "category": "Psychiatric",
     "subcategory": "Substance Use Disorder",
-    "description": "A chronic condition of alcohol dependence requiring nutritional rehabilitation for deficiencies."
+    "description": "A chronic condition of alcohol dependence requiring nutritional rehabilitation for deficiencies.",
+    "icd10": "F10.2"
   },
   {
     "main_name": "Refeeding Syndrome",
@@ -2007,7 +2146,8 @@
     ],
     "category": "Foodborne Illness",
     "subcategory": "Chemical Toxicity",
-    "description": "A toxicity from methanol-contaminated alcohol or foods, causing blindness and death."
+    "description": "A toxicity from methanol-contaminated alcohol or foods, causing blindness and death.",
+    "icd10": "T51.1"
   },
   {
     "main_name": "Ethylene Glycol Poisoning (Food/Drink)",
@@ -2016,7 +2156,8 @@
     ],
     "category": "Foodborne Illness",
     "subcategory": "Chemical Toxicity",
-    "description": "A toxicity from ethylene glycol contamination in food or drink, causing kidney failure."
+    "description": "A toxicity from ethylene glycol contamination in food or drink, causing kidney failure.",
+    "icd10": "T52.3"
   },
   {
     "main_name": "Mycotoxicosis (Chronic)",

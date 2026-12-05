@@ -143,6 +143,19 @@ defmodule Mehungry.Health do
 
   def list_conditions, do: Repo.all(from(c in Condition, order_by: [asc: c.name]))
 
+  @doc """
+  The conditions a nutritionist can record on a client: everything except the
+  dietary patterns ("Mediterranean Diet", "Low-FODMAP Diet" — those are diets,
+  not diagnoses), ordered by category then name (worklist P2-06).
+  """
+  def list_client_conditions_options do
+    from(c in Condition,
+      where: is_nil(c.category) or c.category != "dietary_pattern",
+      order_by: [asc_nulls_last: c.category, asc: c.name]
+    )
+    |> Repo.all()
+  end
+
   def list_conditions_for_presentation(language \\ nil) do
     query =
       from c in Condition,

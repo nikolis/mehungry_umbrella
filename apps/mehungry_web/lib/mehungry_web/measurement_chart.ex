@@ -47,12 +47,18 @@ defmodule MehungryWeb.MeasurementChart do
     {"weight_kg", {"Weight", "kg"}},
     {"body_fat_percentage", {"Body fat", "%"}},
     {"waist_cm", {"Waist", "cm"}},
+    # Hip is stored as glutes_cm (the same WHO site); WHR is computed (P2-06).
+    {"glutes_cm", {"Hip", "cm"}},
+    {"waist_hip_ratio", {"Waist-to-hip ratio", nil}},
     {"muscle_mass_kg", {"Muscle mass", "kg"}},
-    {"hands_cm", {"Hands", "cm"}},
-    {"glutes_cm", {"Glutes", "cm"}},
-    {"feet_cm", {"Feet", "cm"}},
+    {"arm_cm", {"Mid-upper arm", "cm"}},
+    {"thigh_cm", {"Thigh", "cm"}},
+    {"calf_cm", {"Calf", "cm"}},
     {"bmi", {"BMI", nil}},
-    {"bmr_kcal", {"BMR", "kcal"}}
+    {"bmr_kcal", {"BMR", "kcal"}},
+    # Earlier, non-standard sites: charted only where readings exist.
+    {"hands_cm", {"Hands", "cm"}},
+    {"feet_cm", {"Feet", "cm"}}
   ]
 
   # key => atom, fixed at compile time — history points are atom-keyed maps, but
@@ -74,6 +80,11 @@ defmodule MehungryWeb.MeasurementChart do
     "hands_cm" => :none,
     "glutes_cm" => :none,
     "feet_cm" => :none,
+    "arm_cm" => :none,
+    "thigh_cm" => :none,
+    "calf_cm" => :none,
+    # A lower waist-to-hip ratio means less central fat.
+    "waist_hip_ratio" => :down,
     "bmi" => :down,
     "bmr_kcal" => :none
   }
@@ -96,6 +107,11 @@ defmodule MehungryWeb.MeasurementChart do
   defp translate_label("Muscle mass"), do: gettext("Muscle mass")
   defp translate_label("Hands"), do: gettext("Hands")
   defp translate_label("Glutes"), do: gettext("Glutes")
+  defp translate_label("Hip"), do: gettext("Hip")
+  defp translate_label("Waist-to-hip ratio"), do: gettext("Waist-to-hip ratio")
+  defp translate_label("Mid-upper arm"), do: gettext("Mid-upper arm")
+  defp translate_label("Thigh"), do: gettext("Thigh")
+  defp translate_label("Calf"), do: gettext("Calf")
   defp translate_label("Feet"), do: gettext("Feet")
   defp translate_label("BMI"), do: gettext("BMI")
   defp translate_label("BMR"), do: gettext("BMR")

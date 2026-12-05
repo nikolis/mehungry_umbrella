@@ -61,6 +61,16 @@ defmodule Mehungry.Professionals.Anthropometrics do
   def bmi(_, _), do: nil
 
   @doc """
+  Waist-to-hip ratio (waist ÷ hip circumference, both cm), to two decimals; nil
+  unless both are measured. Hip is the visit's `glutes_cm` (P2-06).
+  """
+  def waist_hip_ratio(waist, hip)
+      when is_number(waist) and is_number(hip) and hip > 0,
+      do: Float.round(waist / hip, 2)
+
+  def waist_hip_ratio(_waist, _hip), do: nil
+
+  @doc """
   Basal metabolic rate (kcal/day) via Mifflin–St Jeor, rounded to a whole kcal.
 
       10 * kg + 6.25 * cm − 5 * age + (5 for male | −161 for female)

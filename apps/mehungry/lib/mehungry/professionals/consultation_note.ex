@@ -27,6 +27,11 @@ defmodule Mehungry.Professionals.ConsultationNote do
     field :hands_cm, :float
     field :glutes_cm, :float
     field :feet_cm, :float
+    # Standard circumference sites (P2-06). Hip is `glutes_cm`; hands/feet are
+    # kept for the readings already taken but no longer offered.
+    field :arm_cm, :float
+    field :thigh_cm, :float
+    field :calf_cm, :float
     field :bmi, :float
     field :bmr_kcal, :integer
     field :details, :map, default: %{}
@@ -45,6 +50,9 @@ defmodule Mehungry.Professionals.ConsultationNote do
     :hands_cm,
     :glutes_cm,
     :feet_cm,
+    :arm_cm,
+    :thigh_cm,
+    :calf_cm,
     :bmi
   ]
 
@@ -67,6 +75,9 @@ defmodule Mehungry.Professionals.ConsultationNote do
       :hands_cm,
       :glutes_cm,
       :feet_cm,
+      :arm_cm,
+      :thigh_cm,
+      :calf_cm,
       :bmi,
       :bmr_kcal,
       :details
@@ -83,6 +94,9 @@ defmodule Mehungry.Professionals.ConsultationNote do
     |> validate_number(:hands_cm, greater_than: 0)
     |> validate_number(:glutes_cm, greater_than: 0)
     |> validate_number(:feet_cm, greater_than: 0)
+    |> validate_number(:arm_cm, greater_than: 0)
+    |> validate_number(:thigh_cm, greater_than: 0)
+    |> validate_number(:calf_cm, greater_than: 0)
     |> validate_not_future(:visit_date)
     |> foreign_key_constraint(:professional_client_id)
     |> foreign_key_constraint(:appointment_id)

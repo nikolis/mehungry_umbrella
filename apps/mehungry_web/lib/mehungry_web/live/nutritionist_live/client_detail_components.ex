@@ -26,6 +26,8 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
   attr(:client, :any, required: true)
   attr(:client_id, :any, required: true)
   attr(:unread_count, :integer, default: 0)
+  attr(:conditions, :list, default: [])
+  attr(:dietary_phase, :string, default: nil)
 
   def client_header(assigns) do
     ~H"""
@@ -61,6 +63,30 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
             {@client.email}
           <% end %>
         </p>
+        <%!-- The diagnoses and the dietary phase, on every tab (P2-06); edited
+             on the Record tab. --%>
+        <div
+          :if={@conditions != [] or @dietary_phase}
+          id="client-header-conditions"
+          class="flex flex-wrap items-center gap-1.5 mt-1.5"
+        >
+          <.link
+            :for={condition <- @conditions}
+            patch={~p"/nutritionist/clients/#{@client_id}?tab=record"}
+            class="text-xs px-2 py-0.5 rounded-full bg-basil/15 text-basil hover:bg-basil/25"
+          >
+            {condition.name}
+            <span :if={condition.icd10_code} class="text-basil/70 tabular-nums">
+              {condition.icd10_code}
+            </span>
+          </.link>
+          <span
+            :if={@dietary_phase}
+            class="text-xs px-2 py-0.5 rounded-full bg-paprika/15 text-paprika-soft"
+          >
+            {dietary_phase_label(@dietary_phase)}
+          </span>
+        </div>
       </div>
 
       <div class="ml-auto flex flex-wrap items-center gap-2">
@@ -1176,6 +1202,9 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
           <%= for condition <- @conditions do %>
             <span class="inline-flex items-center gap-2 pl-3 pr-2 py-1 rounded-full bg-basil/15 text-basil text-xs">
               {condition.name}
+              <span :if={condition.icd10_code} class="text-basil/70 tabular-nums">
+                {condition.icd10_code}
+              </span>
               <.link
                 navigate={~p"/nutritionist/research/notes?condition_id=#{condition.id}"}
                 class="inline-flex items-center gap-0.5 text-basil hover:underline"
@@ -1206,9 +1235,14 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
             class="bg-ink border border-ink-panel2 rounded-lg px-2.5 py-1.5 text-parchment text-xs"
           >
             <option value="">{gettext("+ Add condition")}</option>
-            <%= for condition <- @available_conditions do %>
-              <option value={condition.id}>{condition.name}</option>
-            <% end %>
+            <optgroup
+              :for={{category, conditions} <- group_by_category(@available_conditions)}
+              label={category}
+            >
+              <option :for={condition <- conditions} value={condition.id}>
+                {condition_option_label(condition)}
+              </option>
+            </optgroup>
           </select>
           <.action variant={:secondary} size={:sm} type="submit">{gettext("Add")}</.action>
         </form>
@@ -1249,6 +1283,20 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
     </div>
     """
   end
+
+  # Picker groups in registry order (category, then name); conditions with no
+  # category go last under "Other".
+  defp group_by_category(conditions) do
+    conditions
+    |> Enum.chunk_by(& &1.category)
+    |> Enum.map(fn [first | _] = group -> {first.category || gettext("Other"), group} end)
+  end
+
+  @doc "A condition as a picker option: \"Irritable Bowel Syndrome (K58)\"."
+  def condition_option_label(%{icd10_code: code, name: name}) when is_binary(code),
+    do: "#{name} (#{code})"
+
+  def condition_option_label(%{name: name}), do: name
 
   @doc "The name of a dietary phase, in the reader's language."
   def dietary_phase_label("low_residue"), do: gettext("Low-residue")
@@ -1438,106 +1486,72 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
           >
             {gettext("We restored what you typed before. Check it and save.")}
           </p>
-          <div class="grid grid-cols-2 gap-4">
-            <.labeled label={gettext("Visit date")}>
+          <%!-- Grouped as the session runs (P2-06): the session, the
+               measurements against the last visit, then notes and plan. --%>
+          <fieldset class="space-y-3">
+            <legend class="text-[11px] uppercase tracking-wide font-semibold text-parchment-dim mb-2">
+              {gettext("Session")}
+            </legend>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-4">
+              <.labeled label={gettext("Visit date")}>
+                <.input
+                  field={@visit_form[:visit_date]}
+                  type="date"
+                  max={Date.to_iso8601(Mehungry.Time.local_today(@tz))}
+                />
+              </.labeled>
+              <.labeled label={gettext("Visit #")}>
+                <.input field={@visit_form[:visit_number]} type="number" />
+              </.labeled>
+              <.labeled label={gettext("Modality")}>
+                <.input
+                  field={@visit_form[:modality]}
+                  type="select"
+                  options={[
+                    {gettext("In person"), "in_person"},
+                    {gettext("Phone"), "phone"},
+                    {gettext("Online"), "online"}
+                  ]}
+                />
+              </.labeled>
+            </div>
+            <.labeled :if={@appointments != []} label={gettext("Linked appointment")}>
               <.input
-                field={@visit_form[:visit_date]}
-                type="date"
-                max={Date.to_iso8601(Mehungry.Time.local_today(@tz))}
-              />
-            </.labeled>
-            <.labeled label={gettext("Visit #")}>
-              <.input field={@visit_form[:visit_number]} type="number" />
-            </.labeled>
-            <.labeled label={gettext("Modality")}>
-              <.input
-                field={@visit_form[:modality]}
+                field={@visit_form[:appointment_id]}
                 type="select"
-                options={[
-                  {gettext("In person"), "in_person"},
-                  {gettext("Phone"), "phone"},
-                  {gettext("Online"), "online"}
-                ]}
+                prompt={gettext("— none —")}
+                options={appointment_options(@appointments, @tz)}
               />
             </.labeled>
-            <.labeled label={gettext("Weight (kg)")}>
-              <.input
-                field={@visit_form[:weight_kg]}
-                type="text"
-                inputmode="decimal"
-                autocomplete="off"
+          </fieldset>
+
+          <fieldset id="visit-measurements" class="pt-3 border-t border-ink-panel2">
+            <legend class="text-[11px] uppercase tracking-wide font-semibold text-parchment-dim mb-2">
+              {gettext("Measurements")}
+            </legend>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-4">
+              <.measurement_input
+                :for={{field, unit} <- MehungryWeb.VisitMeasurements.inputs(@visit_form.data)}
+                form={@visit_form}
+                field={field}
+                unit={unit}
+                reference={@reference_visit && Map.get(@reference_visit, field)}
               />
-              <.ref_hint value={@reference_visit && @reference_visit.weight_kg} unit="kg" />
+              <.waist_hip_readout form={@visit_form} />
+            </div>
+          </fieldset>
+
+          <fieldset class="pt-3 border-t border-ink-panel2 space-y-3">
+            <legend class="text-[11px] uppercase tracking-wide font-semibold text-parchment-dim mb-2">
+              {gettext("Notes and plan")}
+            </legend>
+            <.labeled label={gettext("Notes")}>
+              <.input field={@visit_form[:body]} type="textarea" />
             </.labeled>
-            <.labeled label={gettext("Body fat (%)")}>
-              <.input
-                field={@visit_form[:body_fat_percentage]}
-                type="text"
-                inputmode="decimal"
-                autocomplete="off"
-              />
-              <.ref_hint value={@reference_visit && @reference_visit.body_fat_percentage} unit="%" />
+            <.labeled label={gettext("To do")}>
+              <.input field={@visit_form[:todo]} type="textarea" />
             </.labeled>
-            <.labeled label={gettext("Waist (cm)")}>
-              <.input
-                field={@visit_form[:waist_cm]}
-                type="text"
-                inputmode="decimal"
-                autocomplete="off"
-              />
-              <.ref_hint value={@reference_visit && @reference_visit.waist_cm} unit="cm" />
-            </.labeled>
-            <.labeled label={gettext("Muscle mass (kg)")}>
-              <.input
-                field={@visit_form[:muscle_mass_kg]}
-                type="text"
-                inputmode="decimal"
-                autocomplete="off"
-              />
-              <.ref_hint value={@reference_visit && @reference_visit.muscle_mass_kg} unit="kg" />
-            </.labeled>
-            <.labeled label={gettext("Hands (cm)")}>
-              <.input
-                field={@visit_form[:hands_cm]}
-                type="text"
-                inputmode="decimal"
-                autocomplete="off"
-              />
-              <.ref_hint value={@reference_visit && @reference_visit.hands_cm} unit="cm" />
-            </.labeled>
-            <.labeled label={gettext("Glutes (cm)")}>
-              <.input
-                field={@visit_form[:glutes_cm]}
-                type="text"
-                inputmode="decimal"
-                autocomplete="off"
-              />
-              <.ref_hint value={@reference_visit && @reference_visit.glutes_cm} unit="cm" />
-            </.labeled>
-            <.labeled label={gettext("Feet (cm)")}>
-              <.input
-                field={@visit_form[:feet_cm]}
-                type="text"
-                inputmode="decimal"
-                autocomplete="off"
-              />
-              <.ref_hint value={@reference_visit && @reference_visit.feet_cm} unit="cm" />
-            </.labeled>
-          </div>
-          <.labeled :if={@appointments != []} label={gettext("Linked appointment")}>
-            <.input
-              field={@visit_form[:appointment_id]}
-              type="select"
-              prompt={gettext("— none —")}
-              options={appointment_options(@appointments, @tz)}
-            />
-          </.labeled>
-          <.labeled label={gettext("Notes")}>
-            <.input field={@visit_form[:body]} type="textarea" />
-          </.labeled>
-          <.labeled label={gettext("To do")}>
-            <.input field={@visit_form[:todo]} type="textarea" />
-          </.labeled>
+          </fieldset>
           <div class="flex gap-2 pt-1">
             <.action variant={:primary} size={:sm} type="submit" phx-disable-with={gettext("Saving…")}>
               {if @editing, do: gettext("Save changes"), else: gettext("Save visit")}
@@ -1551,6 +1565,83 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
         <.visit_reference :if={@reference_visit} visit={@reference_visit} />
       </div>
     </.modal>
+    """
+  end
+
+  attr(:form, :any, required: true)
+  attr(:field, :atom, required: true)
+  attr(:unit, :string, default: "")
+  attr(:reference, :any, default: nil)
+
+  # A measurement input with its unit inside the field and, under it, the change
+  # since the last visit as the nutritionist types (or the last reading while
+  # the field is empty).
+  def measurement_input(assigns) do
+    current = MehungryWeb.VisitMeasurements.parse(assigns.form[assigns.field].value)
+
+    assigns =
+      assign(assigns,
+        delta: is_number(current) && is_number(assigns.reference) && current - assigns.reference
+      )
+
+    ~H"""
+    <div>
+      <label for={@form[@field].id} class="block text-sm text-parchment-dim mb-1">
+        {MehungryWeb.VisitMeasurements.label(@field)}
+      </label>
+      <div class="relative">
+        <.input field={@form[@field]} type="text" inputmode="decimal" autocomplete="off" />
+        <span
+          aria-hidden="true"
+          class="pointer-events-none absolute right-3 top-2.5 text-sm text-parchment-dim"
+        >
+          {@unit}
+        </span>
+      </div>
+      <span
+        :if={is_number(@delta)}
+        class="block text-[11px] text-parchment-dim mt-0.5 tabular-nums"
+      >
+        {gettext("%{arrow} %{value} %{unit} since last visit",
+          arrow: change_arrow(@delta),
+          value: MehungryWeb.NumFmt.num(Float.round(abs(@delta) * 1.0, 1)),
+          unit: @unit
+        )}
+      </span>
+      <.ref_hint :if={not is_number(@delta)} value={@reference} unit={@unit} />
+    </div>
+    """
+  end
+
+  defp change_arrow(delta) when delta > 0, do: "▲"
+  defp change_arrow(delta) when delta < 0, do: "▼"
+  defp change_arrow(_), do: "="
+
+  attr(:form, :any, required: true)
+
+  # The waist-to-hip ratio from what is typed in Waist and Hip.
+  defp waist_hip_readout(assigns) do
+    assigns =
+      assign(assigns,
+        ratio:
+          Mehungry.Professionals.Anthropometrics.waist_hip_ratio(
+            MehungryWeb.VisitMeasurements.parse(assigns.form[:waist_cm].value),
+            MehungryWeb.VisitMeasurements.parse(assigns.form[:glutes_cm].value)
+          )
+      )
+
+    ~H"""
+    <div id="waist-hip-ratio">
+      <span class="block text-sm text-parchment-dim mb-1">
+        {MehungryWeb.VisitMeasurements.label(:waist_hip_ratio)}
+      </span>
+      <span class="block py-2 text-parchment tabular-nums">
+        {if @ratio, do: MehungryWeb.NumFmt.num(@ratio), else: "—"}
+      </span>
+      <span :if={is_nil(@ratio)} class="block text-[11px] text-parchment-dim">
+        {gettext("From waist and hip")}
+      </span>
+    </div>
     """
   end
 
@@ -1607,18 +1698,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
     """
   end
 
-  defp reference_measurements(visit) do
-    [
-      {gettext("Weight"), visit.weight_kg, "kg"},
-      {gettext("Body fat"), visit.body_fat_percentage, "%"},
-      {gettext("Waist"), visit.waist_cm, "cm"},
-      {gettext("Muscle mass"), visit.muscle_mass_kg, "kg"},
-      {gettext("Hands"), visit.hands_cm, "cm"},
-      {gettext("Glutes"), visit.glutes_cm, "cm"},
-      {gettext("Feet"), visit.feet_cm, "cm"}
-    ]
-    |> Enum.filter(fn {_label, value, _unit} -> value end)
-  end
+  defp reference_measurements(visit), do: MehungryWeb.VisitMeasurements.readings(visit)
 
   # ── Zone 0: client-details (record PII) modal ───────────────────────────────────────
 
@@ -1643,10 +1723,10 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
             <.input field={@client_form[:date_of_birth]} type="date" />
           </.labeled>
           <.labeled label={gettext("Email")}>
-            <.input field={@client_form[:email]} type="text" />
+            <.input field={@client_form[:email]} type="email" autocomplete="off" />
           </.labeled>
           <.labeled label={gettext("Phone")}>
-            <.input field={@client_form[:phone]} type="text" />
+            <.input field={@client_form[:phone]} type="tel" autocomplete="off" />
           </.labeled>
           <.labeled label={gettext("Postal code")}>
             <.input field={@client_form[:postal_code]} type="text" />

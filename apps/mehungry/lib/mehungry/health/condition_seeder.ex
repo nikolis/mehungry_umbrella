@@ -4,7 +4,8 @@ defmodule Mehungry.Health.ConditionSeeder do
 
   Loads the bundled catalogue at
   `priv/repo/seeds/data/health_conditions.json` (one object per condition:
-  `main_name`, `synonyms`, `category`, `subcategory`, `description`, and an optional
+  `main_name`, `synonyms`, `category`, `subcategory`, `description`, an optional
+  `icd10` code, and an optional
   `states` array of disease phases) and upserts each row keyed on the unique `name`.
   Safe to run repeatedly — an existing condition has its mutable fields refreshed
   (`on_conflict: :replace`), so re-seeding picks up catalogue edits without creating
@@ -27,7 +28,7 @@ defmodule Mehungry.Health.ConditionSeeder do
 
   @relative_path "repo/seeds/data/health_conditions.json"
 
-  @replaceable [:synonyms, :category, :subcategory, :description, :updated_at]
+  @replaceable [:synonyms, :category, :subcategory, :description, :icd10_code, :updated_at]
 
   @doc """
   Seed the condition registry from the bundled catalogue.
@@ -60,7 +61,8 @@ defmodule Mehungry.Health.ConditionSeeder do
       synonyms: row["synonyms"] || [],
       category: row["category"],
       subcategory: row["subcategory"],
-      description: row["description"]
+      description: row["description"],
+      icd10_code: row["icd10"]
     }
 
     %Condition{}

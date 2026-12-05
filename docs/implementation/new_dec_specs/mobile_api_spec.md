@@ -1788,12 +1788,16 @@ consented user with no records yet receives; see "Clinical-data consent").
     { "key": "weight_kg", "label": "Weight", "unit": "kg" },
     { "key": "body_fat_percentage", "label": "Body fat", "unit": "%" },
     { "key": "waist_cm", "label": "Waist", "unit": "cm" },
+    { "key": "glutes_cm", "label": "Hip", "unit": "cm" },
+    { "key": "waist_hip_ratio", "label": "Waist-to-hip ratio", "unit": null },
     { "key": "muscle_mass_kg", "label": "Muscle mass", "unit": "kg" },
-    { "key": "hands_cm", "label": "Hands", "unit": "cm" },
-    { "key": "glutes_cm", "label": "Glutes", "unit": "cm" },
-    { "key": "feet_cm", "label": "Feet", "unit": "cm" },
+    { "key": "arm_cm", "label": "Mid-upper arm", "unit": "cm" },
+    { "key": "thigh_cm", "label": "Thigh", "unit": "cm" },
+    { "key": "calf_cm", "label": "Calf", "unit": "cm" },
     { "key": "bmi", "label": "BMI", "unit": null },
-    { "key": "bmr_kcal", "label": "BMR", "unit": "kcal" }
+    { "key": "bmr_kcal", "label": "BMR", "unit": "kcal" },
+    { "key": "hands_cm", "label": "Hands", "unit": "cm" },
+    { "key": "feet_cm", "label": "Feet", "unit": "cm" }
   ],
   "context": { "height_m": 1.75, "sex": "male", "ideal_weight_kg": 72.0 },
   "history": [
@@ -1806,7 +1810,11 @@ consented user with no records yet receives; see "Clinical-data consent").
   ]
 } }
 ```
-`source` ∈ `intake | visit`. Any metric may be `null` for a given row. Returns an
+`source` ∈ `intake | visit`. Any metric may be `null` for a given row. *(2026-12-06, P2-06 —
+additive: `glutes_cm` is now labelled "Hip" (same key, same values); new keys `waist_hip_ratio`
+(computed waist ÷ hip, no unit), `arm_cm`, `thigh_cm`, `calf_cm`; `hands_cm`/`feet_cm` moved to the
+end of the list. Clients should render `metrics` in the order given and skip metrics with no
+values.)* Returns an
 empty `history` (not `404`) when the user has no nutritionist records.
 
 ### Router additions

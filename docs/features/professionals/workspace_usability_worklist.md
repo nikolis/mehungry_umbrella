@@ -181,14 +181,17 @@ In the agreed order. These are correctness, trust and workflow fixes, not looks.
 - [x] On the client's Planning tab: **Copy last week · Apply template · Draft with AI**, then edit. Fold in Blueprints, "Assign a saved plan" and direct calendar editing. *(One week-scoped panel: the week's meals, the three methods as tabs, "Edit in calendar" opens the calendar on that week. `History.copy_week/4` (fill gaps or replace) and `week_summary/2`. Blueprints stay their own page for building templates.)*
 - [x] The AI draft respects dietary phases and clinical rules (e.g. low-residue: no raw salads or nuts), no same meal at lunch and dinner on the same day, and includes snacks. *(Built: `dietary_phase` on the client file (Low-residue / Low-FODMAP, migration `20261206090000`) enforced through the planner's guards (`Professionals.DietaryPhase`); `:no_repeat_in_day` (no leftover dinners) and `:snacks_required` for client plans. Deployed v172 2026-12-05. Prod dry run (the owner's test client, next week, replace mode, nothing saved): no phase and low-residue both gave 7 full days, both snacks every day, no dish twice in a day, no calorie warnings; the low-residue week had no salads, nuts or legumes (snacks: baked banana, melon, peach, Greek yogurt, cheese). The catalogue is the limit: 45 public recipes, low-residue keeps 25 (5 mains, so breakfasts and dinners repeat across the week) and low-FODMAP keeps 14 with no main at all (onion/garlic everywhere), so a low-FODMAP draft can't fill Lunch/Dinner until low-FODMAP mains are added. Borderline low-residue picks to review: mushroom risotto, moussaka, fruit cocktail.)*
 
-### P2-06 · Conditions and measurements that look clinical — M
-- [ ] Clean the condition registry:
+### P2-06 · Conditions and measurements that look clinical — M *(built on branch `nutritionist-p2-06`)*
+- [x] Clean the condition registry:
   - merge duplicates (IBS / Irritable Bowel Syndrome, Kidney Stones / Renal Calculi);
   - keep diets out of the client-condition picker (filter `category: "dietary_pattern"`, `client_detail.ex:89`);
   - fix capitalisation, remove junk and test rows, add ICD-10 codes.
-- [ ] Standard measurement sites: mid-upper arm, hip, thigh / calf instead of Hands / Glutes / Feet. Add waist-to-hip ratio.
-- [ ] Show conditions on the client Overview, not only on the Record tab.
-- [ ] Group the visit form into Session · Anthropometrics (unit suffix inside the input, live change since the last visit) · Notes / Plan. Email and phone fields get `type="email"` and `type="tel"` (`client_detail_components.ex:1312-1399, :1492-1495`).
+  *(`Health.RegistryCleanup` — run by hand per environment, dry run by default; references move with the merge. ICD-10 codes for 141 of 194 catalogue conditions (migration `20261206120000` adds the column). The picker is grouped by category and shows the code. **Production run still to do.**)*
+- [x] Standard measurement sites: mid-upper arm, hip, thigh / calf instead of Hands / Glutes / Feet. Add waist-to-hip ratio. *(Hip reuses `glutes_cm` (same WHO site); new `arm_cm`, `thigh_cm`, `calf_cm`; WHR computed. Hands/feet only where old readings exist. Mobile API additive, spec updated.)*
+- [x] Show conditions on the client Overview, not only on the Record tab. *(In the client-file header on every tab, with ICD-10 and the dietary phase.)*
+- [x] Group the visit form into Session · Anthropometrics (unit suffix inside the input, live change since the last visit) · Notes / Plan. Email and phone fields get `type="email"` and `type="tel"` (`client_detail_components.ex:1312-1399, :1492-1495`).
+- [x] *(Added after the food-preferences work landed:)* a food the client loves that their **dietary phase** excludes is flagged on the food-preferences card, like a condition conflict.
+- [ ] Open: the registry still has allergy and intolerance conditions (Peanut Allergy, Lactose Intolerance…) that the client's food preferences now also record as allergens; decide which one is the record of truth.
 
 ### P2-07 · Fuller public profile — M
 - [ ] Structured specialties (reuse the waitlist topics), languages, online / in-person, and services with prices labelled "pay at the practice" (`professional_profile.ex:15-45`).

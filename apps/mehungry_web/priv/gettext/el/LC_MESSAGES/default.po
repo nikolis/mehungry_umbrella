@@ -13220,3 +13220,39 @@ msgstr "Πείτε στον/στη διατροφολόγο σας τις τρο
 #, elixir-autogen, elixir-format
 msgid "Write a note, or pick a food to limit."
 msgstr "Γράψτε μια σημείωση ή επιλέξτε τροφή για περιορισμό."
+
+#, elixir-autogen, elixir-format
+msgid "Measurements"
+msgstr "Μετρήσεις"
+
+#, elixir-autogen, elixir-format
+msgid "Notes and plan"
+msgstr "Σημειώσεις και πλάνο"
+
+#, elixir-autogen, elixir-format
+msgid "%{arrow} %{value} %{unit} since last visit"
+msgstr "%{arrow} %{value} %{unit} από την προηγούμενη επίσκεψη"
+
+#, elixir-autogen, elixir-format
+msgid "From waist and hip"
+msgstr "Από μέση και περιφέρεια ισχίων"
+
+#, elixir-autogen, elixir-format
+msgid "Hip"
+msgstr "Ισχία"
+
+#, elixir-autogen, elixir-format
+msgid "Waist-to-hip ratio"
+msgstr "Λόγος μέσης/ισχίων"
+
+#, elixir-autogen, elixir-format
+msgid "Mid-upper arm"
+msgstr "Μέσο βραχίονα"
+
+#, elixir-autogen, elixir-format
+msgid "Thigh"
+msgstr "Μηρός"
+
+#, elixir-autogen, elixir-format
+msgid "Calf"
+msgstr "Γάμπα"
