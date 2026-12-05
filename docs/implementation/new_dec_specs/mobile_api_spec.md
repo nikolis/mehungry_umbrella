@@ -2297,7 +2297,14 @@ def id(socket), do: "user_socket:#{socket.assigns.user_id}"
   `data.professional_name` → the appointment) and `appointment_reminder` (sent to
   **both** sides about 24 h before a confirmed appointment; subject = `appointment`,
   `data.scheduled_at` UTC ISO-8601, `data.other_name` = the person being met → the
-  appointment). Clients must ignore types they do not know.
+  appointment), `plan_published` (the nutritionist approved a meal plan into the client's
+  calendar; subject = `meal_plan_week` with no id, `data.start_date` ISO date,
+  `data.meals_created`, `data.professional_name` → the calendar on that week),
+  `questionnaire_requested` (subject = `questionnaire`, id = the **professional's** user id,
+  `data.professional_name` → that nutritionist's questionnaire) and
+  `appointment_request_expired` (the nutritionist didn't answer a booking request within 48 h,
+  or its time passed; subject = `appointment`, `data.scheduled_at`, `data.professional_name` →
+  the booking screen to pick another time). Clients must ignore types they do not know.
   Self-notifications and duplicate unread follows/messages
   are suppressed server-side. Backed by `MehungryWeb.Api.Broadcaster.dispatch/5`
   → `Mehungry.Notifications`.

@@ -76,7 +76,10 @@ client-file **Progress trend** chart and the client's own **My progress** profil
 2. **Accept / decline** — nutritionist sees pending requests on `/nutritionist/appointments`
    (amber panel + amber calendar chips). Accept optionally attaches a `meeting_url`
    (`Professionals.accept_appointment/2`) and, for paid bookings, **captures** the card hold first;
-   decline (`decline_appointment/1`) **releases** the hold. A `mark_no_show/1` action retains a
+   decline (`decline_appointment/1`) **releases** the hold. **Unanswered requests lapse:** a
+   request still waiting 48 h after it was made, or whose time has already passed, is declined by
+   the hourly `AppointmentRequestExpiryWorker` (`expire_unanswered_requests/1`) and the client is
+   notified and emailed that it lapsed unanswered, with a link to pick another time. A `mark_no_show/1` action retains a
    captured payment in full. Both enqueue an `AppointmentMailerWorker` email.
    **A request from someone who isn't a client yet** offers **"Accept & invite as client"**
    (primary) next to **"Accept only"**: one click accepts and sends the client invitation

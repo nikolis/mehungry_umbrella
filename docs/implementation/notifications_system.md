@@ -32,7 +32,7 @@ Table `notifications` (migration `20261021090000_create_notifications.exs`):
 |---|---|---|
 | `recipient_id` | FK users (delete_all) | who sees it |
 | `actor_id` | FK users (nilify), null | who caused it (null = system/ai) |
-| `type` | string | `follow` \| `comment` \| `comment_answer` \| `ai_ready` \| `invitation` \| `content_removed` \| `basket_invitation` \| `basket_joined` \| `recipe_filter_failed` \| `message` \| `appointment_rescheduled` \| `appointment_reminder` |
+| `type` | string | `follow` \| `comment` \| `comment_answer` \| `ai_ready` \| `invitation` \| `content_removed` \| `basket_invitation` \| `basket_joined` \| `recipe_filter_failed` \| `message` \| `appointment_rescheduled` \| `appointment_reminder` \| `plan_published` \| `questionnaire_requested` \| `appointment_request_expired` |
 | `subject_type` / `subject_id` | string / bigint, null | deep-link target |
 | `data` | map (jsonb) | denormalized render bits (`recipe_title`, `preview`) |
 | `read_at` | utc, null | nil until inbox opened |
@@ -93,6 +93,20 @@ Trigger sites (context):
   context write) → `emit(each side, "appointment_reminder", actor_id: the other side,
   subject: appointment/<id>, data: %{scheduled_at, other_name})` for accepted appointments
   starting within 24h, once per appointment (`reminder_sent_at`).
+- **Meal plan published** — `PlanDrafts.approve/1`, after the nutritionist approves an AI
+  draft into the client's calendar → `emit(client, "plan_published", actor_id: professional,
+  subject: meal_plan_week (no id), data: %{start_date, meals_created, professional_name})`,
+  plus a `plan_published` email linking to the calendar (`ClientConnectionMailerWorker`).
+- **Questionnaire requested** — `Professionals.request_questionnaire/2` (the client file's
+  "Send questionnaire") → `emit(client, "questionnaire_requested", actor_id: professional,
+  subject: questionnaire/<professional user id>, data: %{professional_name})`, plus the
+  `questionnaire` email (only while it is unanswered).
+- **Booking request lapsed** — the hourly `ObanWorkers.AppointmentRequestExpiryWorker` →
+  `Professionals.expire_unanswered_requests/1`: a request still `requested` 48 h after it was
+  made, or whose time has passed, is declined (any card hold released) and
+  `emit(client, "appointment_request_expired", actor_id: professional, subject:
+  appointment/<id>, data: %{scheduled_at, professional_name})`, plus an `expired` email ("didn't
+  answer in time", link to the public profile or the hub).
 
 See `docs/features/professionals/client_connection.md`.
 

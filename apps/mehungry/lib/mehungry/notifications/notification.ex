@@ -31,9 +31,17 @@ defmodule Mehungry.Notifications.Notification do
   # filter and was kept private (`Mehungry.Food.RecipeQuality`). No actor;
   # subject `recipe`/<recipe id>; `data` carries `recipe_title` and `reasons`
   # (reason codes).
+  #
+  # Nutritionist ↔ client (P1-11): `plan_published` — the nutritionist approved
+  # an AI draft into the client's calendar (subject `meal_plan_week`, no id;
+  # `data.start_date`, `data.meals_created`). `questionnaire_requested` — the
+  # nutritionist asked the client to fill in their questionnaire (subject
+  # `questionnaire`/<professional user id>). `appointment_request_expired` — the
+  # client's booking request lapsed unanswered (subject `appointment`/<id>).
   @types ~w(follow comment comment_answer ai_ready invitation content_removed
             basket_invitation basket_joined recipe_filter_failed message
-            appointment_rescheduled appointment_reminder)
+            appointment_rescheduled appointment_reminder plan_published
+            questionnaire_requested appointment_request_expired)
 
   schema "notifications" do
     field :type, :string

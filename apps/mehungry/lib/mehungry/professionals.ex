@@ -322,11 +322,18 @@ defmodule Mehungry.Professionals do
 
       {:error, :client_not_found} ->
         case onboard_client_by_email(professional_id, trimmed, message, claim_url_fun) do
-          {:ok, _user} -> {:ok, :sent}
+          {:ok, _user} ->
+            {:ok, :sent}
+
           # Registered between the two lookups: invite them normally.
-          {:error, :already_registered} -> invite_by_email(professional_id, trimmed, message, claim_url_fun)
-          {:error, %Ecto.Changeset{}} -> {:error, :invalid_email}
-          {:error, reason} -> {:error, reason}
+          {:error, :already_registered} ->
+            invite_by_email(professional_id, trimmed, message, claim_url_fun)
+
+          {:error, %Ecto.Changeset{}} ->
+            {:error, :invalid_email}
+
+          {:error, reason} ->
+            {:error, reason}
         end
 
       {:error, reason} ->
@@ -500,7 +507,8 @@ defmodule Mehungry.Professionals do
             where:
               exists(
                 from a in Appointment,
-                  where: a.professional_id == ^professional_id and a.client_id == parent_as(:user).id
+                  where:
+                    a.professional_id == ^professional_id and a.client_id == parent_as(:user).id
               ),
             where: ilike(u.name, ^like) or ilike(p.alias, ^like),
             order_by: [asc: u.name],
@@ -2339,6 +2347,85 @@ defmodule Mehungry.Professionals do
   end
 
   def payouts_dashboard_url(_), do: {:error, :not_connected}
+
+  @request_response_hours 48
+
+  @doc """
+  Booking requests the nutritionist never answered expire (P1-11): still
+  `requested` after #{@request_response_hours} hours, or whose time has already
+  passed. Each is declined (`decline_appointment/1`, which also releases a card
+  hold), and the client is told — a notification plus an email saying it lapsed
+  unanswered, with a link to pick another time. Returns the expired appointments.
+  Run hourly by `AppointmentRequestExpiryWorker`; idempotent.
+  """
+  def expire_unanswered_requests(older_than_hours \\ @request_response_hours) do
+    now = now()
+    cutoff = NaiveDateTime.add(now, -older_than_hours * 3600, :second)
+
+    from(a in Appointment,
+      where: a.status == "requested",
+      where: a.inserted_at < ^cutoff or a.scheduled_at <= ^now
+    )
+    |> Repo.all()
+    |> Enum.flat_map(fn appointment ->
+      case decline_appointment(appointment) do
+        {:ok, expired} ->
+          notify_request_expired(expired)
+          [expired]
+
+        _ ->
+          []
+      end
+    end)
+  end
+
+  defp notify_request_expired(%Appointment{client_id: nil}), do: :ok
+
+  defp notify_request_expired(%Appointment{} = appointment) do
+    Mehungry.Notifications.emit(appointment.client_id, "appointment_request_expired",
+      actor_id: appointment.professional_id,
+      subject_type: "appointment",
+      subject_id: appointment.id,
+      data: %{
+        "scheduled_at" => NaiveDateTime.to_iso8601(appointment.scheduled_at) <> "Z",
+        "professional_name" => professional_display_name(appointment.professional_id)
+      }
+    )
+
+    AppointmentMailerWorker.enqueue("expired", appointment.id, %{
+      cta_url: rebook_url(appointment.professional_id)
+    })
+
+    :ok
+  end
+
+  # Where a client picks another time: the nutritionist's public page while it
+  # is listed, else their "My nutritionist" hub.
+  defp rebook_url(professional_id) do
+    case Repo.one(
+           from p in listable(ProfessionalProfile),
+             where: p.user_id == ^professional_id,
+             select: p.slug
+         ) do
+      slug when is_binary(slug) -> Mehungry.AppLinks.site_url("/nutritionists/#{slug}")
+      _ -> Mehungry.AppLinks.site_url("/my-nutritionist")
+    end
+  end
+
+  @doc """
+  Ask a client to fill in this nutritionist's questionnaire ("Send
+  questionnaire"): a notification for their app plus an email with the link.
+  """
+  def request_questionnaire(professional_id, client_id) do
+    Mehungry.Notifications.emit(client_id, "questionnaire_requested",
+      actor_id: professional_id,
+      subject_type: "questionnaire",
+      subject_id: professional_id,
+      data: %{"professional_name" => professional_display_name(professional_id)}
+    )
+
+    ClientConnectionMailerWorker.enqueue_questionnaire(professional_id, client_id)
+  end
 
   @doc """
   Appointments still `requested` whose authorized hold is about to expire

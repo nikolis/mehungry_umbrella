@@ -1633,6 +1633,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
   attr(:client_name, :string, default: nil)
   attr(:unread_count, :integer, default: 0)
   attr(:tz, :string, default: nil)
+  attr(:no_login?, :boolean, default: false)
 
   # Opening this tab is the read receipt (handled server-side in
   # `handle_params`), so the thread is never marked read just by loading the
@@ -1652,6 +1653,15 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
           {gettext("%{count} new", count: @unread_count)}
         </span>
       </div>
+      <p
+        :if={@no_login?}
+        id="messages-no-login"
+        class="mb-3 text-xs rounded-lg border border-ink-panel2 bg-ink-panel2/40 text-parchment-dim px-3 py-2"
+      >
+        {gettext(
+          "This client has no login yet, so they can't read messages here until they claim their account (Clients → Get claim link)."
+        )}
+      </p>
       <.message_thread
         messages={@messages}
         current_user_id={@current_user_id}

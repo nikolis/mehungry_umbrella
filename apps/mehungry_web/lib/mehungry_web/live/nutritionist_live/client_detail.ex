@@ -16,7 +16,6 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
   alias Mehungry.MealBlueprints
   alias Mehungry.Professionals.Anthropometrics
   alias MehungryWeb.DraftKeeper
-  alias Mehungry.ObanWorkers.ClientConnectionMailerWorker
   alias Mehungry.Progress
   alias Mehungry.AI.Agents.MealPlanCore
   alias Mehungry.ObanWorkers.NutritionistAgentWorker
@@ -436,7 +435,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
   @impl true
   def handle_event("send_questionnaire", _params, socket) do
     if socket.assigns.questionnaire_request do
-      ClientConnectionMailerWorker.enqueue_questionnaire(
+      Professionals.request_questionnaire(
         socket.assigns.current_user.id,
         socket.assigns.client_id
       )
@@ -1335,6 +1334,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
           client_name={@client.name || @client.email}
           unread_count={@unread_count}
           tz={@tz}
+          no_login?={Mehungry.Accounts.managed_unclaimed?(@client)}
         />
       </div>
 

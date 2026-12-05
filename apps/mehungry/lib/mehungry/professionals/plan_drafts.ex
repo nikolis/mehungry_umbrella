@@ -254,10 +254,29 @@ defmodule Mehungry.Professionals.PlanDrafts do
     |> approve_in_transaction()
     |> tap(fn
       # The calendar write pokes the client's open apps, but inside the
-      # transaction; poke again now the meals are committed.
-      {:ok, draft} -> Mehungry.History.broadcast_meals_changed(draft.client_id)
-      _ -> :ok
+      # transaction; poke again now the meals are committed — and tell the
+      # client, whose app may be closed (P1-11).
+      {:ok, draft} ->
+        Mehungry.History.broadcast_meals_changed(draft.client_id)
+        notify_published(draft)
+
+      _ ->
+        :ok
     end)
+  end
+
+  defp notify_published(%PlanDraft{} = draft) do
+    Mehungry.Notifications.emit(draft.client_id, "plan_published",
+      actor_id: draft.professional_id,
+      subject_type: "meal_plan_week",
+      data: %{
+        "start_date" => Date.to_iso8601(draft.start_date),
+        "meals_created" => draft.meals_created,
+        "professional_name" => Professionals.professional_display_name(draft.professional_id)
+      }
+    )
+
+    Mehungry.ObanWorkers.ClientConnectionMailerWorker.enqueue_plan_published(draft)
   end
 
   defp approve_in_transaction(id) do

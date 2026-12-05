@@ -739,7 +739,11 @@ defmodule Mehungry.Accounts.UserNotifier do
 
     html =
       html_layout(
-        tr(locale, "Your nutritionist's questionnaire", "Το ερωτηματολόγιο του διατροφολόγου σας"),
+        tr(
+          locale,
+          "Your nutritionist's questionnaire",
+          "Το ερωτηματολόγιο του διατροφολόγου σας"
+        ),
         tr(
           locale,
           "#{html_escape(professional_name)} asks a few questions before you meet",
@@ -1125,7 +1129,11 @@ defmodule Mehungry.Accounts.UserNotifier do
 
     deliver_with_ics(
       client.email,
-      tr(locale, "Your Mehungry appointment was moved", "Το ραντεβού σας στο Mehungry άλλαξε ώρα"),
+      tr(
+        locale,
+        "Your Mehungry appointment was moved",
+        "Το ραντεβού σας στο Mehungry άλλαξε ώρα"
+      ),
       text,
       html,
       ics
@@ -1141,7 +1149,9 @@ defmodule Mehungry.Accounts.UserNotifier do
   """
   def deliver_appointment_reminder(appointment, recipient, other_name, cta_url, locale \\ "en")
       when recipient in [:client, :professional] do
-    to = if recipient == :client, do: appointment.client.email, else: appointment.professional.email
+    to =
+      if recipient == :client, do: appointment.client.email, else: appointment.professional.email
+
     when_str = format_dt(appointment.scheduled_at, appt_tz(appointment), locale)
     meeting = appointment.meeting_url
     meeting? = is_binary(meeting) and meeting != ""
@@ -1261,6 +1271,111 @@ defmodule Mehungry.Accounts.UserNotifier do
         locale,
         "Update on your Mehungry appointment",
         "Ενημέρωση για το ραντεβού σας στο Mehungry"
+      ),
+      text,
+      html
+    )
+  end
+
+  @doc """
+  Tell the client their booking request lapsed: the nutritionist didn't answer
+  within the response window (`Professionals.expire_unanswered_requests/1`).
+  Worded as unanswered, not declined. `appointment` needs `:professional` and
+  `:client` preloaded.
+  """
+  def deliver_appointment_request_expired(appointment, professional_name, cta_url, locale \\ "en") do
+    client = appointment.client
+    when_str = format_dt(appointment.scheduled_at, appt_tz(appointment), locale)
+
+    text =
+      tr(
+        locale,
+        """
+        Hi,
+
+        #{professional_name} didn't answer your request for #{when_str} in time, so it has lapsed.
+        You can request another time here: #{cta_url}
+        """,
+        """
+        Γεια σας,
+
+        Ο/Η #{professional_name} δεν απάντησε εγκαίρως στο αίτημά σας για #{when_str}, οπότε έληξε.
+        Μπορείτε να ζητήσετε άλλη ώρα εδώ: #{cta_url}
+        """
+      )
+
+    html =
+      html_layout(
+        tr(locale, "Your request lapsed", "Το αίτημά σας έληξε"),
+        tr(locale, "Let's find another time", "Ας βρούμε άλλη ώρα"),
+        tr(locale, "Hi,", "Γεια σας,"),
+        tr(
+          locale,
+          "<strong>#{html_escape(professional_name)}</strong> didn't answer your request for " <>
+            "<strong>#{when_str}</strong> in time, so it has lapsed. You can request another time.",
+          "Ο/Η <strong>#{html_escape(professional_name)}</strong> δεν απάντησε εγκαίρως στο αίτημά σας για " <>
+            "<strong>#{when_str}</strong>, οπότε έληξε. Μπορείτε να ζητήσετε άλλη ώρα."
+        ),
+        tr(locale, "Request another time", "Ζητήστε άλλη ώρα"),
+        cta_url,
+        tr(
+          locale,
+          "No charge was made for this request.",
+          "Δεν έγινε καμία χρέωση για αυτό το αίτημα."
+        ),
+        locale
+      )
+
+    deliver(
+      client.email,
+      tr(locale, "Your appointment request lapsed", "Το αίτημα ραντεβού σας έληξε"),
+      text,
+      html
+    )
+  end
+
+  @doc """
+  Tell a client their nutritionist added a meal plan to their calendar (an AI
+  draft the nutritionist reviewed and approved — `PlanDrafts.approve/1`).
+  """
+  def deliver_plan_published(recipient, professional_name, week_start, url, locale) do
+    week = Calendar.strftime(week_start, "%d/%m/%Y")
+
+    text =
+      tr(
+        locale,
+        "Hi,\n\n#{professional_name} added your meal plan for the week of #{week} to your calendar.\n\n#{url}\n",
+        "Γεια σας,\n\nΟ/Η #{professional_name} πρόσθεσε το πλάνο γευμάτων σας για την εβδομάδα #{week} στο ημερολόγιό σας.\n\n#{url}\n"
+      )
+
+    html =
+      html_layout(
+        tr(locale, "Your meal plan is ready", "Το πλάνο γευμάτων σας είναι έτοιμο"),
+        tr(locale, "Week of #{week}", "Εβδομάδα #{week}"),
+        tr(locale, "Hi,", "Γεια σας,"),
+        tr(
+          locale,
+          "<strong>#{html_escape(professional_name)}</strong> added your meal plan for the week of " <>
+            "<strong>#{week}</strong> to your calendar.",
+          "Ο/Η <strong>#{html_escape(professional_name)}</strong> πρόσθεσε το πλάνο γευμάτων σας για την " <>
+            "εβδομάδα <strong>#{week}</strong> στο ημερολόγιό σας."
+        ),
+        tr(locale, "Open your calendar", "Άνοιγμα ημερολογίου"),
+        url,
+        tr(
+          locale,
+          "You can ask your nutritionist about any meal in your messages.",
+          "Μπορείτε να ρωτήσετε τον διατροφολόγο σας για οποιοδήποτε γεύμα στα μηνύματά σας."
+        ),
+        locale
+      )
+
+    deliver(
+      recipient,
+      tr(
+        locale,
+        "#{professional_name} added your meal plan",
+        "Ο/Η #{professional_name} πρόσθεσε το πλάνο γευμάτων σας"
       ),
       text,
       html

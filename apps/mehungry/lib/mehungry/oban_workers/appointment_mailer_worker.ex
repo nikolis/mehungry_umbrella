@@ -19,7 +19,8 @@ defmodule Mehungry.ObanWorkers.AppointmentMailerWorker do
   Enqueue an appointment email. `kind` is `"requested"` | `"accepted"` |
   `"declined"` | `"cancelled_by_client"` (→ notifies the nutritionist) |
   `"cancelled_by_professional"` (→ notifies the client, full-refund note) |
-  `"rescheduled"` (→ notifies the client of the new time, with a fresh `.ics`).
+  `"rescheduled"` (→ notifies the client of the new time, with a fresh `.ics`) |
+  `"expired"` (→ tells the client their request lapsed unanswered).
   """
   def enqueue(kind, appointment_id, opts \\ %{}) do
     %{
@@ -72,6 +73,16 @@ defmodule Mehungry.ObanWorkers.AppointmentMailerWorker do
           locale = user_locale(appointment.client)
 
           UserNotifier.deliver_appointment_declined(
+            appointment,
+            professional_name,
+            cta_url,
+            locale
+          )
+
+        "expired" ->
+          locale = user_locale(appointment.client)
+
+          UserNotifier.deliver_appointment_request_expired(
             appointment,
             professional_name,
             cta_url,

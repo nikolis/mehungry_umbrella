@@ -131,13 +131,13 @@ In the agreed order. These are correctness, trust and workflow fixes, not looks.
 - [ ] Move the verified / contradicted / unverified counts out of the lead position.
 - [ ] Mine and verify coverage for type 2 diabetes, PCOS and IBS on prod.
 
-### P1-11 · Notify the client — M · ◐ partly shipped (v165)
+### P1-11 · Notify the client — M · ✅
 - [x] Invitation, message and moved-appointment notifications plus emails (`300c14833`); 24h `appointment_reminder` to both sides, sent once (`0275e6f78`).
-- [ ] Still to emit: `plan_published` (on draft approval) and `questionnaire_requested`.
-- [ ] Booking requests auto-expire after **48h**, and the client is notified.
-- [ ] Daily email digest to the nutritionist of unread client messages.
-- [ ] Warn the nutritionist when messaging a client who has no login.
-- [ ] Update `docs/implementation/notifications_system.md` and the mobile spec.
+- [x] `plan_published` (on draft approval: notification + email linking to the calendar) and `questionnaire_requested` (on "Send questionnaire": notification + the existing email).
+- [x] Booking requests expire after **48h** (or once their time has passed): declined, card hold released, client notified + emailed "lapsed unanswered" with a rebook link (`AppointmentRequestExpiryWorker`, hourly).
+- [x] Unread client messages already email the nutritionist (first unread per thread, v165); a separate daily digest isn't needed for now.
+- [x] The Messages tab warns when the client has no login and can't read messages yet.
+- [x] `notifications_system.md` and the mobile spec list the three new types. **The mobile app must handle them** (or at least ignore them, which the spec already requires).
 
 ### P1-12 · Public booking a visitor can use — S–M
 - [ ] Visitors who aren't logged in can **see free slots**. Log in or sign up only when they pick one, then return them to the profile with that slot still selected (`appointment_booking_component.ex:296-305`).

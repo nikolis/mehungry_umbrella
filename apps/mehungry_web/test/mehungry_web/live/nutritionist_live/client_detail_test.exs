@@ -1696,4 +1696,20 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailTest do
     refute has_element?(view, "#plan-draft-undo")
     assert length(Repo.get!(Professionals.PlanDraft, draft.id).entries) == 2
   end
+
+  test "messaging a client with no login says they can't read it yet", %{
+    conn: conn,
+    nutritionist: nutritionist,
+    client_user: client_user
+  } do
+    {:ok, %{user: managed}} = Professionals.create_managed_client(nutritionist.id, "Offline Olga")
+
+    {:ok, view, _html} = live(conn, "/nutritionist/clients/#{managed.id}?tab=messages")
+    assert has_element?(view, "#messages-no-login")
+
+    # A client with their own login gets no such warning.
+    {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client_user.id}?tab=messages")
+    refute has_element?(view, "#messages-no-login")
+  end
 end
+

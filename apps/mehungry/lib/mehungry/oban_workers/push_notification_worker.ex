@@ -114,6 +114,30 @@ defmodule Mehungry.ObanWorkers.PushNotificationWorker do
            "#{actor} άλλαξε την ώρα του ραντεβού σας"
          )}
 
+      "plan_published" ->
+        {tr(locale, "Your meal plan is ready", "Το πλάνο γευμάτων σας είναι έτοιμο"),
+         tr(
+           locale,
+           "#{actor} added your meal plan to your calendar",
+           "#{actor} πρόσθεσε το πλάνο γευμάτων σας στο ημερολόγιο"
+         )}
+
+      "questionnaire_requested" ->
+        {tr(locale, "Questionnaire", "Ερωτηματολόγιο"),
+         tr(
+           locale,
+           "#{actor} asked you to fill in their questionnaire",
+           "#{actor} σας ζήτησε να συμπληρώσετε το ερωτηματολόγιό του/της"
+         )}
+
+      "appointment_request_expired" ->
+        {tr(locale, "Request lapsed", "Το αίτημα έληξε"),
+         tr(
+           locale,
+           "#{actor} didn't answer your appointment request in time — pick another time",
+           "#{actor} δεν απάντησε εγκαίρως στο αίτημα ραντεβού σας — επιλέξτε άλλη ώρα"
+         )}
+
       "appointment_reminder" ->
         {tr(locale, "Upcoming appointment", "Επερχόμενο ραντεβού"), reminder_body(data, locale)}
 

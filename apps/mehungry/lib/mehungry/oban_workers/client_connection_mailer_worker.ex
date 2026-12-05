@@ -8,6 +8,8 @@ defmodule Mehungry.ObanWorkers.ClientConnectionMailerWorker do
     * `"questionnaire"` — the nutritionist asked the client to fill in their
       questionnaire ("Send questionnaire" on the client file). Skipped if the
       client has started it meanwhile, or isn't connected or invited.
+    * `"plan_published"` — the nutritionist approved an AI draft into the
+      client's calendar (`PlanDrafts.approve/1`).
     * `"message"` — the first unread message in a thread. Queued a couple of
       minutes after the message so someone who has the thread open (and so has
       already read it) is not emailed; skipped if the message was read meanwhile.
@@ -39,6 +41,18 @@ defmodule Mehungry.ObanWorkers.ClientConnectionMailerWorker do
   @doc "Queue the questionnaire request email from `professional_id` to `client_id`."
   def enqueue_questionnaire(professional_id, client_id) do
     %{"kind" => "questionnaire", "professional_id" => professional_id, "client_id" => client_id}
+    |> new()
+    |> Oban.insert()
+  end
+
+  @doc "Queue the 'your meal plan is ready' email for an approved draft."
+  def enqueue_plan_published(%Mehungry.Professionals.PlanDraft{} = draft) do
+    %{
+      "kind" => "plan_published",
+      "professional_id" => draft.professional_id,
+      "client_id" => draft.client_id,
+      "start_date" => Date.to_iso8601(draft.start_date)
+    }
     |> new()
     |> Oban.insert()
   end
@@ -85,6 +99,29 @@ defmodule Mehungry.ObanWorkers.ClientConnectionMailerWorker do
         Professionals.professional_display_name(pid),
         kind,
         AppLinks.site_url(path),
+        locale(client)
+      )
+      |> result()
+    else
+      _ -> :ok
+    end
+  end
+
+  def perform(%Oban.Job{
+        args: %{
+          "kind" => "plan_published",
+          "professional_id" => pid,
+          "client_id" => cid,
+          "start_date" => start
+        }
+      }) do
+    with %User{} = client <- Repo.get(User, cid),
+         true <- emailable?(client) do
+      UserNotifier.deliver_plan_published(
+        client.email,
+        Professionals.professional_display_name(pid),
+        Date.from_iso8601!(start),
+        AppLinks.site_url("/#{locale(client)}/calendar"),
         locale(client)
       )
       |> result()
