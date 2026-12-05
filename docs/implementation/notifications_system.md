@@ -155,8 +155,11 @@ registered it (shared hardware).
   which loads the recipient's device tokens and sends one Expo message per token
   (`%{to, title, body, data: <§4 contract>}`) via the `Mehungry.Notifications.ExpoPushClient`
   seam (real impl `ExpoPush` → `https://exp.host/--/api/v2/push/send`, stubbed in tests
-  via `:expo_push_client`). Title/body copy is English for now (`copy_for/1`); localization
-  is a later pass. Tokens Expo reports as `DeviceNotRegistered` are pruned.
+  via `:expo_push_client`). Title/body copy is in the **recipient's language**
+  (`language_preference`, `en`/`el`, default `en`) — `copy_for/2` carries explicit EN/EL
+  variants per type (core has no Gettext backend, same `tr/3` pattern as the appointment
+  emails); the `appointment_reminder` body names the other person (`data.other_name`). A
+  test asserts every known type has Greek copy. Tokens Expo reports as `DeviceNotRegistered` are pruned.
 
 Optional runtime config `:expo_access_token` (`EXPO_ACCESS_TOKEN`) is sent as a bearer
 when set. **Remaining client work**: `expo-notifications` in the RN app to obtain the

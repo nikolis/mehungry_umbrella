@@ -28,7 +28,7 @@ defmodule Mehungry.ObanWorkers.PushNotificationWorker do
         :ok
 
       tokens ->
-        {title, body} = copy_for(notification)
+        {title, body} = copy_for(notification, locale(recipient_id))
         # Unread count → app-icon badge (iOS sets `aps.badge`; Android launchers
         # that support numeric badges use it, otherwise show a dot). Includes the
         # just-persisted notification, so it matches the in-app badge.
@@ -66,71 +66,152 @@ defmodule Mehungry.ObanWorkers.PushNotificationWorker do
 
   defp dead_token?(_), do: false
 
-  # English push copy for now (localization is a later pass — §7).
-  defp copy_for(%{"type" => type} = notification) do
-    actor = actor_name(notification)
-    title = notification |> Map.get("data", %{}) |> Map.get("recipe_title")
+  # Push copy in the recipient's language (`language_preference`, "en" | "el").
+  # Core has no Gettext backend, so the text carries explicit EN/EL variants,
+  # like the appointment emails (`UserNotifier`).
+  defp copy_for(%{"type" => type} = notification, locale) do
+    actor = actor_name(notification, locale)
+    data = Map.get(notification, "data") || %{}
+    title = data["recipe_title"]
 
     case type do
       "follow" ->
-        {"New follower", "#{actor} started following you"}
+        {tr(locale, "New follower", "Νέος ακόλουθος"),
+         tr(locale, "#{actor} started following you", "#{actor} σας ακολουθεί πλέον")}
 
       "comment" ->
-        {"New comment", comment_body(actor, title)}
+        {tr(locale, "New comment", "Νέο σχόλιο"), comment_body(actor, title, locale)}
 
       "comment_answer" ->
-        {"New reply", "#{actor} replied to your comment"}
+        {tr(locale, "New reply", "Νέα απάντηση"),
+         tr(locale, "#{actor} replied to your comment", "#{actor} απάντησε στο σχόλιό σας")}
 
       "ai_ready" ->
-        {"Your plan is ready", "Your AI meal plan is ready to view"}
+        {tr(locale, "Your plan is ready", "Το πλάνο σας είναι έτοιμο"),
+         tr(
+           locale,
+           "Your AI meal plan is ready to view",
+           "Το πλάνο γευμάτων σας από το AI είναι έτοιμο"
+         )}
 
       "invitation" ->
-        {"New invitation", "#{actor} invited you to connect as their client"}
+        {tr(locale, "New invitation", "Νέα πρόσκληση"),
+         tr(
+           locale,
+           "#{actor} invited you to connect as their client",
+           "#{actor} σας προσκάλεσε να συνδεθείτε ως πελάτης"
+         )}
 
       "message" ->
-        {"New message", "#{actor} sent you a message"}
+        {tr(locale, "New message", "Νέο μήνυμα"),
+         tr(locale, "#{actor} sent you a message", "#{actor} σας έστειλε μήνυμα")}
 
       "appointment_rescheduled" ->
-        {"Appointment moved", "#{actor} changed the time of your appointment"}
+        {tr(locale, "Appointment moved", "Το ραντεβού μετακινήθηκε"),
+         tr(
+           locale,
+           "#{actor} changed the time of your appointment",
+           "#{actor} άλλαξε την ώρα του ραντεβού σας"
+         )}
 
       "appointment_reminder" ->
-        {"Appointment tomorrow", "You have an appointment in the next 24 hours"}
+        {tr(locale, "Upcoming appointment", "Επερχόμενο ραντεβού"), reminder_body(data, locale)}
 
       "basket_invitation" ->
-        {"Shopping list invitation", basket_body(actor, "invited you to share", notification)}
+        {tr(locale, "Shopping list invitation", "Πρόσκληση σε λίστα αγορών"),
+         basket_body(actor, :invited, data, locale)}
 
       "basket_joined" ->
-        {"Shopping list shared", basket_body(actor, "joined", notification)}
+        {tr(locale, "Shopping list shared", "Κοινόχρηστη λίστα αγορών"),
+         basket_body(actor, :joined, data, locale)}
 
       "content_removed" ->
-        {"Content removed", "Something you posted was removed for breaking our content rules"}
+        {tr(locale, "Content removed", "Αφαίρεση περιεχομένου"),
+         tr(
+           locale,
+           "Something you posted was removed for breaking our content rules",
+           "Κάτι που δημοσιεύσατε αφαιρέθηκε επειδή παραβίαζε τους κανόνες περιεχομένου μας"
+         )}
 
       "recipe_filter_failed" ->
-        {"Recipe kept private", recipe_filter_body(title)}
+        {tr(locale, "Recipe kept private", "Η συνταγή παρέμεινε ιδιωτική"),
+         recipe_filter_body(title, locale)}
 
       _ ->
-        {"M3Hungry", "You have a new notification"}
+        {"M3Hungry", tr(locale, "You have a new notification", "Έχετε νέα ειδοποίηση")}
     end
   end
 
-  defp basket_body(actor, verb, notification) do
-    case notification |> Map.get("data", %{}) |> Map.get("basket_title") do
-      title when is_binary(title) and title != "" -> "#{actor} #{verb} “#{title}”"
-      _ -> "#{actor} #{verb} a shopping list"
+  defp reminder_body(%{"other_name" => name}, locale) when is_binary(name) and name != "",
+    do:
+      tr(
+        locale,
+        "You have an appointment with #{name} in the next 24 hours",
+        "Έχετε ραντεβού με #{name} μέσα στις επόμενες 24 ώρες"
+      )
+
+  defp reminder_body(_data, locale),
+    do:
+      tr(
+        locale,
+        "You have an appointment in the next 24 hours",
+        "Έχετε ραντεβού μέσα στις επόμενες 24 ώρες"
+      )
+
+  defp basket_body(actor, kind, data, locale) do
+    case {kind, data["basket_title"]} do
+      {:invited, t} when is_binary(t) and t != "" ->
+        tr(
+          locale,
+          "#{actor} invited you to share “#{t}”",
+          "#{actor} σας προσκάλεσε στη λίστα «#{t}»"
+        )
+
+      {:invited, _} ->
+        tr(
+          locale,
+          "#{actor} invited you to share a shopping list",
+          "#{actor} σας προσκάλεσε σε μια λίστα αγορών"
+        )
+
+      {:joined, t} when is_binary(t) and t != "" ->
+        tr(locale, "#{actor} joined “#{t}”", "#{actor} μπήκε στη λίστα «#{t}»")
+
+      {:joined, _} ->
+        tr(locale, "#{actor} joined a shopping list", "#{actor} μπήκε σε μια λίστα αγορών σας")
     end
   end
 
-  defp recipe_filter_body(title) when is_binary(title) and title != "",
-    do: "“#{title}” didn't pass our recipe check, so only you can see it"
+  defp recipe_filter_body(title, locale) when is_binary(title) and title != "",
+    do:
+      tr(
+        locale,
+        "“#{title}” didn't pass our recipe check, so only you can see it",
+        "Η συνταγή «#{title}» δεν πέρασε τον έλεγχο συνταγών μας, οπότε τη βλέπετε μόνο εσείς"
+      )
 
-  defp recipe_filter_body(_),
-    do: "A recipe of yours didn't pass our recipe check, so only you can see it"
+  defp recipe_filter_body(_title, locale),
+    do:
+      tr(
+        locale,
+        "A recipe of yours didn't pass our recipe check, so only you can see it",
+        "Μια συνταγή σας δεν πέρασε τον έλεγχο συνταγών μας, οπότε τη βλέπετε μόνο εσείς"
+      )
 
-  defp comment_body(actor, nil), do: "#{actor} commented on your recipe"
-  defp comment_body(actor, title), do: "#{actor} commented on #{title}"
+  defp comment_body(actor, nil, locale),
+    do: tr(locale, "#{actor} commented on your recipe", "#{actor} σχολίασε τη συνταγή σας")
 
-  defp actor_name(%{"actor" => %{"alias" => alias}}) when is_binary(alias), do: alias
-  defp actor_name(_), do: "Someone"
+  defp comment_body(actor, title, locale),
+    do: tr(locale, "#{actor} commented on #{title}", "#{actor} σχολίασε τη συνταγή «#{title}»")
+
+  defp actor_name(%{"actor" => %{"alias" => alias}}, _locale) when is_binary(alias), do: alias
+  defp actor_name(_notification, locale), do: tr(locale, "Someone", "Κάποιος")
+
+  defp tr("el", _en, el), do: el
+  defp tr(_locale, en, _el), do: en
+
+  defp locale(recipient_id),
+    do: if(Mehungry.Accounts.get_user_language(recipient_id) == "el", do: "el", else: "en")
 
   defp client do
     Application.get_env(:mehungry, :expo_push_client, Mehungry.Notifications.ExpoPush)

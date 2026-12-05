@@ -523,6 +523,9 @@ The client registers its Expo push token after login so the server can deliver a
 notification as an OS push **when the app is closed** (if the user is connected, the
 `user:<id>` channel already delivered it — see §13; the push is presence-gated and
 skipped). Backed by `Mehungry.Notifications` + `PushNotificationWorker` → Expo push.
+The push `title`/`body` are written by the server in the user's language
+(`language_preference`: `en` or `el`; the `language` field of `PUT /me/preferences`); the push `data` is
+the notification object (§13), so the app routes a tap the same way as an inbox row.
 
 - **`POST /api/v1/me/devices`** `{ "expo_token": "ExponentPushToken[…]", "platform": "ios"|"android"|"web" }`
   → `201 { "data": { "ok": true } }`. Idempotent per token (re-register upserts; a token
