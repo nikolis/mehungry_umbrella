@@ -1464,10 +1464,15 @@ ISO 639-1 codes (show each in its own language: `el` → "Ελληνικά"); `c
 } }
 ```
 
-#### `GET /api/v1/nutritionists/:slug/slots` 🔓 `?from=2026-11-07&to=2026-12-07`
+#### `GET /api/v1/nutritionists/:slug/slots` 🔓 `?from=2026-11-07&to=2026-12-07&service_id=7`
 The booking calendar's open slots. Delegates to
-`Professionals.available_slots/3` (defaults `from`=today, `to`=today+30; past,
-booked, and Google-busy slots already removed). Slots are **UTC** ISO-8601 — the
+`Professionals.available_slots/4` (defaults `from`=today, `to`=today+30; past,
+booked, Google-busy, public-holiday and day-off slots already removed).
+**`service_id` (optional, added 2026-12-06, P2-08):** the slots are as long as that
+service (`slot_minutes` then echoes its duration — 15 for the intro); without it they
+use the profile's default length. Re-fetch when the client picks another service.
+Booking a start listed without `service_id` still works when the service fits.
+The free intro is optional and off by default, so it is often absent from `services`. Slots are **UTC** ISO-8601 — the
 client groups them by date and renders them in the profile `timezone`.
 ```json
 // 200

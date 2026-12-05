@@ -1,7 +1,8 @@
 defmodule MehungryWeb.NutritionistLive.ProfileEdit do
   @moduledoc """
   The nutritionist's own profile editor: public-facing details, a photo, the
-  publish toggle, and a recurring weekly availability grid. Payments (Stripe
+  publish toggle, the weekly hours (several windows a day — `WeeklyHours`) and
+  days off (`Professionals.create_blocked_date/2`). Payments (Stripe
   onboarding + service pricing) live on the separate `/nutritionist/payments`
   workspace.
   """
@@ -10,18 +11,8 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
   alias Mehungry.Professionals
   alias Mehungry.Professionals.ProfessionalProfile
   alias Mehungry.Storage
+  alias MehungryWeb.NutritionistLive.WeeklyHours
   alias MehungryWeb.PracticeLabels
-
-  # Rendered order (Mon → Sun) mapped to stored day_of_week (0 = Sunday).
-  @weekdays [
-    {1, "Monday"},
-    {2, "Tuesday"},
-    {3, "Wednesday"},
-    {4, "Thursday"},
-    {5, "Friday"},
-    {6, "Saturday"},
-    {0, "Sunday"}
-  ]
 
   # ═══════════════════════════════════════════════════════════════════════════
   # Update (mount / events)
@@ -44,9 +35,9 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
         :changeset,
         Professionals.change_professional_profile(profile, %{user_id: user.id})
       )
-      |> assign(:availability, availability_model(user.id))
-      |> assign(:weekdays, @weekdays)
-      |> assign(:time_options, time_options())
+      |> assign_hours(user.id)
+      |> assign(:just_saved, false)
+      |> assign_days_off()
       |> assign(:timezones, Mehungry.Time.zones())
       |> assign(:remove_photo, false)
       |> allow_upload(:photo,
@@ -68,49 +59,52 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
   end
 
   @impl true
-  def handle_event("validate", %{"professional_profile" => params}, socket) do
+  def handle_event("validate", %{"professional_profile" => params} = all, socket) do
     changeset =
       socket.assigns.profile
       |> Professionals.change_professional_profile(with_user_id(params, socket))
       |> Map.put(:action, :validate)
 
-    {:noreply, assign(socket, :changeset, changeset)}
+    {:noreply,
+     socket
+     |> assign(:changeset, changeset)
+     |> assign(:just_saved, false)
+     |> put_hours(WeeklyHours.merge_params(socket.assigns.hours, all["availability"]))}
+  end
+
+  def handle_event("add_window", %{"dow" => dow}, socket),
+    do: {:noreply, put_hours(socket, WeeklyHours.add_window(socket.assigns.hours, to_int(dow)))}
+
+  def handle_event("remove_window", %{"dow" => dow, "index" => index}, socket) do
+    hours = WeeklyHours.remove_window(socket.assigns.hours, to_int(dow), to_int(index))
+    {:noreply, put_hours(socket, hours)}
+  end
+
+  def handle_event("add_day_off", %{"blocked_date" => params}, socket) do
+    case Professionals.create_blocked_date(socket.assigns.current_user.id, params) do
+      {:ok, _} -> {:noreply, assign_days_off(socket)}
+      {:error, changeset} -> {:noreply, assign(socket, :day_off_form, to_form(changeset))}
+    end
+  end
+
+  def handle_event("delete_day_off", %{"id" => id}, socket) do
+    Professionals.delete_blocked_date(socket.assigns.current_user.id, to_int(id))
+    {:noreply, assign_days_off(socket)}
   end
 
   @impl true
   def handle_event("save", %{"professional_profile" => params} = all, socket) do
     user = socket.assigns.current_user
     old_photo_url = socket.assigns.profile.photo_url
-    attrs = with_user_id(params, socket) |> maybe_put_photo(socket)
+    hours = WeeklyHours.merge_params(socket.assigns.hours, all["availability"])
 
-    result =
-      case socket.assigns.profile do
-        %ProfessionalProfile{id: nil} -> Professionals.create_professional_profile(attrs)
-        profile -> Professionals.update_professional_profile(profile, attrs)
-      end
-
-    case result do
-      {:ok, profile} ->
-        Professionals.replace_availabilities(
-          user.id,
-          availability_rows(all["availability"] || %{})
-        )
-
-        cleanup_replaced_photo(old_photo_url, profile.photo_url)
-
-        {:noreply,
-         socket
-         |> assign(:profile, profile)
-         |> assign(:remove_photo, false)
-         |> assign(:changeset, Professionals.change_professional_profile(profile))
-         |> assign(:availability, availability_model(user.id))
-         |> put_flash(:info, profile_saved_flash(profile))}
-
-      {:error, changeset} ->
-        {:noreply,
-         socket
-         |> assign(:changeset, Map.put(changeset, :action, :insert))
-         |> put_flash(:error, gettext("Please fix the errors below."))}
+    if WeeklyHours.errors(hours) != %{} do
+      {:noreply,
+       socket
+       |> put_hours(hours)
+       |> put_flash(:error, gettext("Please check your weekly hours."))}
+    else
+      save_profile(socket, user, params, hours, old_photo_url)
     end
   end
 
@@ -127,6 +121,60 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
   @impl true
   def handle_event("keep-photo", _params, socket) do
     {:noreply, assign(socket, :remove_photo, false)}
+  end
+
+  defp assign_hours(socket, user_id),
+    do: put_hours(socket, WeeklyHours.from_rows(Professionals.list_availabilities(user_id)))
+
+  defp put_hours(socket, hours),
+    do: socket |> assign(:hours, hours) |> assign(:hours_errors, WeeklyHours.errors(hours))
+
+  # The upcoming days off and an empty "add" form.
+  defp assign_days_off(socket) do
+    socket
+    |> assign(:days_off, Professionals.list_blocked_dates(socket.assigns.current_user.id))
+    |> assign(:day_off_form, to_form(Professionals.change_blocked_date()))
+  end
+
+  defp to_int(v) when is_integer(v), do: v
+  defp to_int(v), do: String.to_integer(v)
+
+  defp day_off_label(%{starts_on: d, ends_on: d}), do: MehungryWeb.DateFmt.short(d)
+
+  defp day_off_label(%{starts_on: from, ends_on: to}),
+    do: MehungryWeb.DateFmt.short(from) <> " – " <> MehungryWeb.DateFmt.short(to)
+
+  defp save_profile(socket, user, params, hours, old_photo_url) do
+    attrs = with_user_id(params, socket) |> maybe_put_photo(socket)
+
+    result =
+      case socket.assigns.profile do
+        %ProfessionalProfile{id: nil} -> Professionals.create_professional_profile(attrs)
+        profile -> Professionals.update_professional_profile(profile, attrs)
+      end
+
+    case result do
+      {:ok, profile} ->
+        Professionals.replace_availabilities(user.id, WeeklyHours.to_rows(hours))
+
+        cleanup_replaced_photo(old_photo_url, profile.photo_url)
+
+        {:noreply,
+         socket
+         |> assign(:profile, profile)
+         |> assign(:remove_photo, false)
+         |> assign(:changeset, Professionals.change_professional_profile(profile))
+         |> assign_hours(user.id)
+         |> assign(:just_saved, true)
+         |> put_flash(:info, profile_saved_flash(profile))}
+
+      {:error, changeset} ->
+        {:noreply,
+         socket
+         |> assign(:changeset, Map.put(changeset, :action, :insert))
+         |> put_hours(hours)
+         |> put_flash(:error, gettext("Please fix the errors below."))}
+    end
   end
 
   defp with_user_id(params, socket),
@@ -179,47 +227,6 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
 
   defp profile_saved_flash(_), do: gettext("Profile saved.")
 
-  # Build a dow => %{start, end} map for the form from stored availability rows
-  # (first window per day; the editor supports one window per day).
-  defp availability_model(user_id) do
-    user_id
-    |> Professionals.list_availabilities()
-    |> Enum.reduce(%{}, fn a, acc ->
-      Map.put_new(acc, a.day_of_week, %{
-        start: MehungryWeb.DateFmt.strftime(a.start_time, "%H:%M"),
-        end: MehungryWeb.DateFmt.strftime(a.end_time, "%H:%M")
-      })
-    end)
-  end
-
-  # Turn submitted availability params into changeset rows (enabled days only).
-  # Unchecked days omit "enabled" but still submit start/end, so match loosely.
-  defp availability_rows(availability_params) when is_map(availability_params) do
-    Enum.flat_map(availability_params, fn {dow_str, row} ->
-      with "true" <- Map.get(row, "enabled"),
-           {:ok, start_time} <- parse_time(Map.get(row, "start")),
-           {:ok, end_time} <- parse_time(Map.get(row, "end")) do
-        [%{day_of_week: String.to_integer(dow_str), start_time: start_time, end_time: end_time}]
-      else
-        _ -> []
-      end
-    end)
-  end
-
-  defp availability_rows(_), do: []
-
-  defp parse_time(nil), do: :error
-  defp parse_time(""), do: :error
-  defp parse_time(hhmm), do: Time.from_iso8601(hhmm <> ":00")
-
-  # "HH:MM" options at 15-minute granularity for the availability time selects
-  # (matches the 15-minute appointment-slot step).
-  defp time_options do
-    for h <- 0..23, m <- [0, 15, 30, 45] do
-      :io_lib.format("~2..0B:~2..0B", [h, m]) |> List.to_string()
-    end
-  end
-
   # ═══════════════════════════════════════════════════════════════════════════
   # Render
   # ═══════════════════════════════════════════════════════════════════════════
@@ -239,6 +246,21 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
           class="text-sm text-paprika hover:text-paprika-soft"
         >
           {gettext("View public page →")}
+        </a>
+      </div>
+
+      <div
+        :if={@just_saved and @profile.is_public and @profile.slug}
+        id="saved-banner"
+        class="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-basil/30 bg-basil/10 px-4 py-3"
+      >
+        <p class="text-parchment text-sm">{gettext("Saved. This is what clients see now.")}</p>
+        <a
+          href={~p"/nutritionists/#{@profile.slug}"}
+          target="_blank"
+          class="px-4 py-2 rounded-lg bg-paprika hover:bg-paprika-soft text-ink text-sm font-medium transition"
+        >
+          {gettext("View public profile")}
         </a>
       </div>
 
@@ -567,7 +589,7 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
           </h2>
           <p class="text-parchment-dim text-sm">
             {gettext(
-              "Set the hours you take appointments each week. Visitors can request open slots inside these windows."
+              "Set the hours you take appointments each week. A day can have more than one block of hours (e.g. 09:00–14:00 and 17:00–21:00). No times are offered on public holidays or your days off below."
             )}
           </p>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -591,7 +613,7 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
                 )}
               </p>
             </.labeled>
-            <.labeled label={gettext("Appointment length (minutes)")}>
+            <.labeled label={gettext("Default appointment length (minutes)")}>
               <.input
                 field={f[:appointment_slot_minutes]}
                 type="number"
@@ -599,35 +621,12 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
                 step="15"
                 class="w-full"
               />
+              <p class="text-parchment-dim text-xs mt-1">
+                {gettext("When a client books a service, its own length is used instead.")}
+              </p>
             </.labeled>
           </div>
-          <%!-- phx-update="ignore": these inputs aren't part of the changeset, so LiveView
-               must not re-render (and reset) them on every phx-change="validate". --%>
-          <div id="availability-grid" phx-update="ignore" class="space-y-2">
-            <div :for={{dow, name} <- @weekdays} class="flex flex-wrap items-center gap-3">
-              <label class="flex items-center gap-2 w-32 text-parchment text-sm cursor-pointer">
-                <input
-                  type="checkbox"
-                  name={"availability[#{dow}][enabled]"}
-                  value="true"
-                  checked={Map.has_key?(@availability, dow)}
-                  class="rounded w-4 h-4 cursor-pointer"
-                />
-                {weekday_label(name)}
-              </label>
-              <.time_dropdown
-                name={"availability[#{dow}][start]"}
-                value={get_in(@availability, [dow, :start]) || "09:00"}
-                options={@time_options}
-              />
-              <span class="text-parchment-dim">{gettext("to")}</span>
-              <.time_dropdown
-                name={"availability[#{dow}][end]"}
-                value={get_in(@availability, [dow, :end]) || "17:00"}
-                options={@time_options}
-              />
-            </div>
-          </div>
+          <WeeklyHours.grid model={@hours} errors={@hours_errors} />
         </section>
 
         <!-- Publish -->
@@ -652,46 +651,69 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
           </button>
         </div>
       </.form>
-    </div>
-    """
-  end
 
-  # Themed time picker: a hidden field (submitted with the form) plus an Alpine
-  # dropdown. Replaces the native <input type="time"> whose popup didn't match the
-  # dark design and couldn't be widened/height-capped. A 2-column panel keeps the
-  # list short and wide rather than narrow and long; lives inside the
-  # phx-update="ignore" grid so client selections survive validate re-renders.
-  attr :name, :string, required: true
-  attr :value, :string, required: true
-  attr :options, :list, required: true
+      <!-- Days off: saved straight away, outside the profile form -->
+      <section
+        id="days-off"
+        class="mt-8 bg-ink-panel border border-ink-panel2 rounded-xl p-6 space-y-4"
+      >
+        <div>
+          <h2 class="text-lg font-display font-semibold text-parchment">{gettext("Days off")}</h2>
+          <p class="text-parchment-dim text-sm mt-1">
+            {gettext(
+              "Holidays, leave, a conference: no times are offered on these days. Public holidays are closed already. Saved as soon as you add them."
+            )}
+          </p>
+        </div>
 
-  defp time_dropdown(assigns) do
-    ~H"""
-    <div class="relative" x-data={"{ open: false, val: '#{@value}' }"} @click.outside="open = false">
-      <input type="hidden" name={@name} value={@value} x-bind:value="val" />
-      <button
-        type="button"
-        @click="open = !open"
-        class="flex items-center justify-between gap-2 w-24 bg-ink-panel2 text-parchment border border-ink-panel2 rounded px-2 py-1.5 text-sm focus:outline-none focus:border-paprika"
-      >
-        <span x-text="val"></span>
-        <.icon name="hero-chevron-down" class="w-3.5 h-3.5 text-parchment-dim" />
-      </button>
-      <div
-        x-show="open"
-        x-cloak
-        class="m3-scrollbar absolute left-0 z-30 mt-1 w-40 max-h-56 overflow-auto rounded-lg border border-ink-panel2 bg-ink-panel shadow-xl p-1 grid grid-cols-2 gap-0.5"
-      >
-        <button
-          :for={t <- @options}
-          type="button"
-          @click={"val = '#{t}'; open = false"}
-          x-bind:class={"val === '#{t}' ? 'bg-paprika text-ink' : 'text-parchment hover:bg-ink-panel2'"}
-          class="rounded px-2 py-1 text-sm text-center"
+        <ul :if={@days_off != []} class="divide-y divide-ink-panel2">
+          <li
+            :for={d <- @days_off}
+            id={"day-off-#{d.id}"}
+            class="flex items-center justify-between gap-3 py-2"
+          >
+            <span class="text-parchment text-sm tabular-nums">
+              {day_off_label(d)}
+              <span :if={d.reason} class="text-parchment-dim"> · {d.reason}</span>
+            </span>
+            <button
+              type="button"
+              phx-click="delete_day_off"
+              phx-value-id={d.id}
+              class="text-xs text-parchment-dim hover:text-paprika"
+            >
+              {gettext("Remove")}
+            </button>
+          </li>
+        </ul>
+
+        <.form
+          for={@day_off_form}
+          id="day-off-form"
+          phx-submit="add_day_off"
+          class="flex flex-wrap items-end gap-3"
         >
-          {t}
-        </button>
-      </div>
+          <.labeled label={gettext("From")}>
+            <.input field={@day_off_form[:starts_on]} type="date" required />
+          </.labeled>
+          <.labeled label={gettext("To (optional)")}>
+            <.input field={@day_off_form[:ends_on]} type="date" />
+          </.labeled>
+          <.labeled label={gettext("Note (optional)")}>
+            <.input
+              field={@day_off_form[:reason]}
+              type="text"
+              placeholder={gettext("e.g. Summer holiday")}
+            />
+          </.labeled>
+          <button
+            type="submit"
+            class="px-4 py-2 rounded-lg border border-paprika/40 text-paprika hover:bg-paprika/10 text-sm transition"
+          >
+            {gettext("Add days off")}
+          </button>
+        </.form>
+      </section>
     </div>
     """
   end
@@ -741,15 +763,4 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
     </div>
     """
   end
-
-  # Weekday names are stored in the @weekdays module attribute (compile-time), so
-  # they can't be wrapped in gettext in place. Translate the literal at render.
-  defp weekday_label("Monday"), do: gettext("Monday")
-  defp weekday_label("Tuesday"), do: gettext("Tuesday")
-  defp weekday_label("Wednesday"), do: gettext("Wednesday")
-  defp weekday_label("Thursday"), do: gettext("Thursday")
-  defp weekday_label("Friday"), do: gettext("Friday")
-  defp weekday_label("Saturday"), do: gettext("Saturday")
-  defp weekday_label("Sunday"), do: gettext("Sunday")
-  defp weekday_label(other), do: other
 end

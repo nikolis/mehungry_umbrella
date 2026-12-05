@@ -44,8 +44,12 @@ defmodule MehungryWeb.Api.V1.NutritionistDirectoryController do
     with {:ok, profile} <- fetch_profile(slug) do
       from = parse_date(params["from"]) || Date.utc_today()
       to = parse_date(params["to"]) || Date.add(Date.utc_today(), 30)
-      open = Professionals.available_slots(profile.user_id, from, to)
-      json(conn, data(JSON.slots(profile, services(profile), open)))
+      services = services(profile)
+      # `?service_id=` → slots as long as that service (P2-08); else the profile's length.
+      service = Enum.find(services, &(to_string(&1.id) == params["service_id"]))
+      duration = Professionals.service_duration(service, profile)
+      open = Professionals.available_slots(profile.user_id, from, to, duration_minutes: duration)
+      json(conn, data(JSON.slots(profile, services, open, duration)))
     end
   end
 

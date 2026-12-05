@@ -14,14 +14,21 @@ defmodule MehungryWeb.NutritionistLive.PaymentsTest do
     %{conn: log_in_user(conn, nutritionist), nutritionist: nutritionist}
   end
 
-  test "renders the obligation banner and seeds the free intro", %{conn: conn, nutritionist: n} do
-    {:ok, _view, html} = live(conn, "/nutritionist/payments")
+  test "the free intro is off by default and can be switched on and off",
+       %{conn: conn, nutritionist: n} do
+    {:ok, view, html} = live(conn, "/nutritionist/payments")
 
-    assert html =~ "free 15-minute intro"
-    assert html =~ "Free intro"
+    assert html =~ "Free 15-minute intro"
+    assert html =~ "Offer it"
+    # Seeded on mount, but off.
+    assert [%{kind: "intro", active: false}] =
+             Enum.filter(Professionals.list_services(n.id), &(&1.kind == "intro"))
 
-    # The intro row was seeded on mount.
-    assert Enum.any?(Professionals.list_services(n.id), &(&1.kind == "intro"))
+    assert view |> element("#free-intro button") |> render_click() =~ "Stop offering"
+    assert [%{kind: "intro"}] = Professionals.list_active_services(n.id)
+
+    view |> element("#free-intro button") |> render_click()
+    assert Professionals.list_active_services(n.id) == []
   end
 
   test "while online payment is off, the page says so and offers no payout setup", %{conn: conn} do

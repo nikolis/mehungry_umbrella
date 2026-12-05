@@ -43,8 +43,10 @@ defmodule MehungryWeb.AppointmentBookingComponent do
         |> assign(:booking_window_days, @booking_window_days)
         |> assign_new(:variant, fn -> :card end)
         |> reset_booking_state()
-        |> load_slots()
+        # Services first: the chosen service's duration sets the slot length.
         |> load_services()
+        |> maybe_resume_service(get_in(socket.assigns, [:resume, :service]))
+        |> load_slots()
         |> resume_choice()
         |> assign(:loaded, true)
       end
@@ -78,8 +80,14 @@ defmodule MehungryWeb.AppointmentBookingComponent do
 
   def handle_event("select_booking_service", %{"id" => id}, socket) do
     case Integer.parse(id) do
-      {service_id, ""} -> {:noreply, assign(socket, :booking_service_id, service_id)}
-      _ -> {:noreply, socket}
+      {service_id, ""} ->
+        # A different service can mean a different length, so different free
+        # times: reload them and keep the picked time only if it still fits.
+        socket = socket |> assign(:booking_service_id, service_id) |> load_slots()
+        {:noreply, keep_choice_if_open(socket)}
+
+      _ ->
+        {:noreply, socket}
     end
   end
 
@@ -159,7 +167,7 @@ defmodule MehungryWeb.AppointmentBookingComponent do
   # with `?slot=…&service=…` (`:resume`): reopen the wizard on that choice, if
   # the time is still free, so they only have to confirm.
   defp resume_choice(socket) do
-    with %{slot: iso} = resume <- socket.assigns[:resume],
+    with %{slot: iso} <- socket.assigns[:resume],
          {:ok, slot} <- NaiveDateTime.from_iso8601(to_string(iso)),
          date = slot |> Mehungry.Time.to_local(socket.assigns.tz) |> NaiveDateTime.to_date(),
          true <- slot in slots_for(socket.assigns.slots_by_date, date) do
@@ -167,11 +175,26 @@ defmodule MehungryWeb.AppointmentBookingComponent do
       |> assign(:booking_date, date)
       |> assign(:booking_slot, slot)
       |> assign(:auto_open, true)
-      |> maybe_resume_service(resume[:service])
     else
       _ -> assign(socket, :auto_open, false)
     end
   end
+
+  # After the slots were reloaded (another service chosen): keep the day while it
+  # still has times, and the time only while it is still free.
+  defp keep_choice_if_open(socket) do
+    %{booking_date: date, booking_slot: slot, slots_by_date: by_date} = socket.assigns
+    day_slots = slots_for(by_date, date)
+
+    cond do
+      is_nil(date) -> socket
+      day_slots == [] -> socket |> assign(:booking_date, nil) |> assign(:booking_slot, nil)
+      slot && slot not in day_slots -> assign(socket, :booking_slot, nil)
+      true -> socket
+    end
+  end
+
+  defp maybe_resume_service(socket, nil), do: socket
 
   defp maybe_resume_service(socket, id) do
     case Integer.parse(to_string(id)) do
@@ -231,15 +254,24 @@ defmodule MehungryWeb.AppointmentBookingComponent do
     tz = Mehungry.Time.tz(profile)
     today = Mehungry.Time.local_today(tz)
 
+    duration = selected_duration(socket.assigns, profile)
+
     slots_by_date =
       profile.user_id
-      |> Professionals.available_slots(today, Date.add(today, @booking_window_days))
+      |> Professionals.available_slots(today, Date.add(today, @booking_window_days),
+        duration_minutes: duration
+      )
       |> Enum.group_by(&(&1 |> Mehungry.Time.to_local(tz) |> NaiveDateTime.to_date()))
       |> Enum.sort_by(fn {date, _} -> date end, Date)
 
     socket
     |> assign(:tz, tz)
     |> assign(:slots_by_date, slots_by_date)
+  end
+
+  defp selected_duration(assigns, profile) do
+    service = Enum.find(assigns[:services] || [], &(&1.id == assigns[:booking_service_id]))
+    Professionals.service_duration(service, profile)
   end
 
   # "09:00", or "Monday Dec 7, 09:00 EET" — a UTC slot on the nutritionist's clock.

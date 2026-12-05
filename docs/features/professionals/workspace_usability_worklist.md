@@ -201,12 +201,12 @@ In the agreed order. These are correctness, trust and workflow fixes, not looks.
 - [x] Normalise city names on save (title case, remove duplicates). Exclude empty or test bios from the directory. *(Same rule applied to existing rows by the migration; placeholder bios also leave the sitemap.)*
 - [x] Nutritionists need to fill the new fields (existing profiles start with no specialties or languages, so the filters find nobody until they do): a setup-checklist step on the Today dashboard, "Say what you help with and which languages you speak".
 
-### P2-08 · Availability that matches a Greek clinic — M
-- [ ] Several windows per day (split shifts) (`profile_edit.ex:177`).
-- [ ] Holidays and blocked dates; the service duration sets the slot length.
-- [ ] The free 15-minute intro is **optional, off by default** (`payments.ex:370-373`).
-- [ ] Time picker: a native `<select>` 06:00–22:00 in 15-minute steps, or `input type="time" step="900"`, instead of the 96-entry grid that opens at 00:00. Unchecked days are dimmed and disabled.
-- [ ] "View public profile" button after saving.
+### P2-08 · Availability that matches a Greek clinic — M *(built on branch `nutritionist-p2-08`, on top of P2-07)*
+- [x] Several windows per day (split shifts) (`profile_edit.ex:177`). *(`NutritionistLive.WeeklyHours`: "+ Add hours" / "Remove" per day; overlapping or reversed windows refused on save.)*
+- [x] Holidays and blocked dates; the service duration sets the slot length. *(Public holidays were P1-12. Days off: `professional_blocked_dates`, migration `20261206160000`, a "Days off" section saved straight away. Slots follow the chosen service's length in the booking widget and `/api/v1/.../slots?service_id=`; the appointment's end comes from the service; the profile length becomes the default.)*
+- [x] The free 15-minute intro is **optional, off by default** (`payments.ex:370-373`). *(Seeded inactive; an on/off switch on Payments. Intros that already existed were left on — say if they should be switched off on production too.)*
+- [x] Time picker: a native `<select>` 06:00–22:00 in 15-minute steps, or `input type="time" step="900"`, instead of the 96-entry grid that opens at 00:00. Unchecked days are dimmed and disabled. *(Native selects; a saved time outside 06–22 still shows as itself.)*
+- [x] "View public profile" button after saving. *(A "Saved. This is what clients see now." banner with the button, for a public profile.)*
 
 ### P2-09 · Appointments calendar — M–L
 - [ ] Week and agenda views (today there are only month and day views).

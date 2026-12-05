@@ -427,6 +427,47 @@ defmodule MehungryWeb.PublicNutritionistLiveTest do
       assert html =~ Calendar.strftime(local, "%H:%M") <> " " <> local.zone_abbr
     end
 
+    test "choosing a shorter service offers times at that length (P2-08)", %{
+      conn: conn,
+      profile: profile
+    } do
+      # The first service (selected by default) is an hour long.
+      {:ok, _} =
+        Professionals.create_service(%{
+          professional_id: profile.user_id,
+          kind: "session",
+          name: "Consultation",
+          duration_minutes: 60,
+          position: 0
+        })
+
+      {:ok, short} =
+        Professionals.create_service(%{
+          professional_id: profile.user_id,
+          kind: "session",
+          name: "Quick check-in",
+          duration_minutes: 30,
+          position: 1
+        })
+
+      {:ok, view, _html} = live(conn, ~p"/nutritionists/#{profile.slug}")
+
+      today = Date.utc_today()
+      [first | _] = Professionals.available_slots(profile.user_id, today, Date.add(today, 30))
+      half_past = NaiveDateTime.add(first, 30 * 60)
+
+      # The hour-long default has no half-past time…
+      refute select_date(view, first) =~ ~s|phx-value-at="#{NaiveDateTime.to_iso8601(half_past)}"|
+
+      view
+      |> element(~s|button[phx-click="select_booking_service"][phx-value-id="#{short.id}"]|)
+      |> render_click()
+
+      # …the 30-minute service does, and the chosen day stays open.
+      html = render(view)
+      assert html =~ ~s|phx-value-at="#{NaiveDateTime.to_iso8601(half_past)}"|
+    end
+
     defp select_date(view, slot) do
       date = slot |> NaiveDateTime.to_date() |> Date.to_iso8601()
 

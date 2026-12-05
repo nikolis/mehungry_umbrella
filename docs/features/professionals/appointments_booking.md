@@ -7,9 +7,16 @@ calendar invite. Profile/discovery is in `professional_profiles.md`.
 
 - **`ProfessionalAvailability`** (`professional_availabilities`) — recurring **weekly** windows:
   `day_of_week` (0 = Sunday … 6 = Saturday), `start_time`, `end_time`. The nutritionist edits
-  these as a Mon→Sun grid on `/nutritionist/profile`. `Professionals.replace_availabilities/2`
-  swaps the whole grid in one transaction (one window per day from the editor; the slot engine
-  supports multiple).
+  these as a Mon→Sun grid on `/nutritionist/profile` (`NutritionistLive.WeeklyHours`, P2-08):
+  each day on/off with **one or more windows** (split shifts, e.g. 09:00–14:00 and 17:00–21:00 —
+  "+ Add hours" / "Remove"), times picked from native selects 06:00–22:00 in 15-minute steps, a
+  day that is off dimmed with its selects disabled; overlapping or reversed windows are refused
+  on save. `Professionals.replace_availabilities/2` swaps the whole grid in one transaction.
+- **`BlockedDate`** (`professional_blocked_dates`, migration `20261206160000`, P2-08) — the
+  nutritionist's own **days off** as an inclusive `[starts_on, ends_on]` range plus an optional
+  `reason` (holiday, leave, a conference). Added/removed straight away in the "Days off" section
+  of the profile editor (`create_blocked_date/2`, `delete_blocked_date/2` scoped to the owner,
+  `list_blocked_dates/2` upcoming only). Public holidays are not stored here.
 - **`Appointment`** (`professional_appointments`) gained a `status`
   (`requested | accepted | declined | cancelled`, default `requested`) and a `meeting_url`.
   A booking sets `client_id` = the logged-in visitor, `status: "requested"`. No
@@ -17,20 +24,37 @@ calendar invite. Profile/discovery is in `professional_profiles.md`.
   managed client. `reminder_sent_at` (utc, null) records when the 24-hour reminder went out
   (migration `20261204120000`); it is cleared whenever `scheduled_at` changes.
 
-## Slot engine — `Professionals.available_slots/3`
+## Slot engine — `Professionals.available_slots/4`
 
 For a professional + date range: skips **public holidays** (`Professionals.Holidays`: 25 Dec and
 1 Jan everywhere; on `Europe/Athens` also the Greek holidays, including the ones that move with
-Orthodox Easter), slices each weekly window into
-`profile.appointment_slot_minutes` slots, drops slots in the past, slots that **overlap** a
+Orthodox Easter) and the nutritionist's **days off** (`BlockedDate`), slices each weekly window
+into slots of the **booked service's length** (`opts[:duration_minutes]`, from
+`service_duration/2`: the service's `duration_minutes`, the intro's 15, else
+`profile.appointment_slot_minutes` — the editor's "Default appointment length") starting every
+slot length from the window's start and ending inside it, drops slots in the past, slots that **overlap** a
 `requested`/`accepted` appointment's `[scheduled_at, ends_at)` interval, **and slots overlapping a
 cached Google Calendar busy interval** (`professional_calendar_busy`, see Google Calendar sync
 below) — returns sorted `NaiveDateTime`s (UTC, second precision). Both booked appointments and
 busy times are tested with the same interval-overlap predicate (`slot_overlaps?/3`), so an
 off-grid or differently-sized appointment (e.g. a 09:30–10:30 slot created in the nutritionist
 calendar) blocks **every** grid slot it spans — not only one whose start matches exactly (a
-missing `ends_at` is coalesced to one slot after the start). `request_appointment/4` re-checks the
-slot is open (`slot_open?/2`) before inserting, returning `{:error, :slot_unavailable}` on a race.
+missing `ends_at` is coalesced to one slot after the start). `request_appointment/4` sets
+`ends_at` from the booked service's length and re-checks the slot is open (`slot_open?/3`) before
+inserting, returning `{:error, :slot_unavailable}` on a race. That re-check accepts any free
+start on a **15-minute step** where the service fits (`step_minutes: 15`), not only the offered
+starts, so a client that listed times for another length (an older mobile build calling `/slots`
+without `service_id`) can still book a service that fits. Only an **active** service is bookable
+as itself; a hidden one or a switched-off intro books as a plain consultation.
+
+The public booking widget (`AppointmentBookingComponent`) loads the services first and reloads
+the free times whenever another service is chosen, keeping the chosen day and time only while
+they are still free.
+
+**The free 15-minute intro is optional and off by default** (P2-08, practitioner decision): the
+intro row is seeded inactive (`ensure_intro_service/1`) and the Payments page has a "Free
+15-minute intro" switch (`set_intro_offered/2`). Intro rows that existed before stay as they
+were (on).
 
 ## Nutritionist calendar view — `/nutritionist/appointments`
 

@@ -63,6 +63,11 @@ One row per offering a nutritionist sells (or the locked free intro).
 `changeset/2` (nutritionist-editable) + validations (`price_cents >= 0`,
 `kind` inclusion, intro is `price_cents == 0 and duration_minutes == 15`).
 
+> **Superseded 2026-12-06 (P2-08):** the intro is now **optional and off by default** —
+> seeded inactive, switched on/off on the Payments page (`Professionals.set_intro_offered/2`);
+> it still can't be deleted or re-priced. The "obligation" banner below was replaced by that
+> switch. See `docs/features/professionals/appointments_booking.md`.
+
 **The free intro is a reserved, system-managed row.** On profile creation (and lazily on
 first Payments-page load) we **seed exactly one `kind: "intro"` service** per profile,
 price 0 / 15 min, that the nutritionist **cannot delete or re-price** (they may edit its

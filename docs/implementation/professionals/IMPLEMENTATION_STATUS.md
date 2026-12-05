@@ -118,7 +118,7 @@ done, what's stubbed, what's next).
   per-nutritionist OAuth is designed in the Meet doc, not built.
 - **Timezone display** — appointments are UTC end-to-end; the profile `timezone` isn't yet
   applied to the public booking calendar.
-- **Availability editor** supports one window per day (the slot engine supports several).
+- ~~**Availability editor** supports one window per day~~ — several windows a day + days off since P2-08 (2026-12-06).
 - **Articles v1** — single-language, plain paragraph body (no rich text / inline autolinking),
   no comments/reactions (deliberate deferrals — see `docs/professionals/articles.md`).
 - **Client records** — the manual intake stores every questionnaire field it renders (empty keys

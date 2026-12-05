@@ -13361,3 +13361,75 @@ msgstr "Βρείτε πιστοποιημένους διαιτολόγους-δ�
 
 msgid "Say what you help with and which languages you speak"
 msgstr "Πείτε σε τι βοηθάτε και ποιες γλώσσες μιλάτε"
+
+msgid "Add days off"
+msgstr "Προσθήκη ρεπό"
+
+msgid "+ Add hours"
+msgstr "+ Προσθήκη ωραρίου"
+
+msgid "A window must end after it starts."
+msgstr "Η ώρα λήξης πρέπει να είναι μετά την ώρα έναρξης."
+
+msgid "%{day}: from"
+msgstr "%{day}: από"
+
+msgid "Days off"
+msgstr "Ρεπό και άδειες"
+
+msgid "%{day}: until"
+msgstr "%{day}: έως"
+
+msgid "Default appointment length (minutes)"
+msgstr "Προεπιλεγμένη διάρκεια ραντεβού (λεπτά)"
+
+msgid "e.g. Summer holiday"
+msgstr "π.χ. Καλοκαιρινή άδεια"
+
+msgid "Free 15-minute intro"
+msgstr "Δωρεάν γνωριμία 15 λεπτών"
+
+msgid "Free intro"
+msgstr "Δωρεάν γνωριμία"
+
+msgid "Holidays, leave, a conference: no times are offered on these days. Public holidays are closed already. Saved as soon as you add them."
+msgstr "Διακοπές, άδεια, συνέδριο: αυτές τις μέρες δεν προσφέρονται ώρες. Οι επίσημες αργίες είναι ήδη κλειστές. Αποθηκεύονται μόλις τα προσθέσετε."
+
+msgid "Note (optional)"
+msgstr "Σημείωση (προαιρετικά)"
+
+msgid "(off)"
+msgstr "(ανενεργό)"
+
+msgid "Offer it"
+msgstr "Ενεργοποίηση"
+
+msgid "Off. Turn it on to let new clients request a free 15-minute call before their first paid session."
+msgstr "Ανενεργό. Ενεργοποιήστε το για να μπορούν οι νέοι πελάτες να ζητούν μια δωρεάν κλήση 15 λεπτών πριν την πρώτη πληρωμένη συνεδρία."
+
+msgid "On: clients can request a free 15-minute call from your profile; you accept or decline it like any booking."
+msgstr "Ενεργό: οι πελάτες μπορούν να ζητήσουν δωρεάν κλήση 15 λεπτών από το προφίλ σας· την αποδέχεστε ή την απορρίπτετε όπως κάθε κράτηση."
+
+msgid "Please check your weekly hours."
+msgstr "Ελέγξτε το εβδομαδιαίο ωράριό σας."
+
+msgid "Saved. This is what clients see now."
+msgstr "Αποθηκεύτηκε. Αυτό βλέπουν τώρα οι πελάτες."
+
+msgid "Set the hours you take appointments each week. A day can have more than one block of hours (e.g. 09:00–14:00 and 17:00–21:00). No times are offered on public holidays or your days off below."
+msgstr "Ορίστε τις ώρες που δέχεστε ραντεβού κάθε εβδομάδα. Μια μέρα μπορεί να έχει περισσότερα από ένα ωράρια (π.χ. 09:00–14:00 και 17:00–21:00). Στις επίσημες αργίες και στα ρεπό σας παρακάτω δεν προσφέρονται ώρες."
+
+msgid "Stop offering"
+msgstr "Απενεργοποίηση"
+
+msgid "These hours overlap."
+msgstr "Αυτά τα ωράρια επικαλύπτονται."
+
+msgid "To (optional)"
+msgstr "Έως (προαιρετικά)"
+
+msgid "View public profile"
+msgstr "Δείτε το δημόσιο προφίλ"
+
+msgid "When a client books a service, its own length is used instead."
+msgstr "Όταν ο πελάτης κλείνει μια υπηρεσία, ισχύει η δική της διάρκεια."

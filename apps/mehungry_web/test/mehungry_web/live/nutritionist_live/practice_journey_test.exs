@@ -101,7 +101,12 @@ defmodule MehungryWeb.NutritionistLive.PracticeJourneyTest do
         for(
           dow <- 0..6,
           into: %{},
-          do: {to_string(dow), %{"enabled" => "true", "start" => "09:00", "end" => "11:00"}}
+          do:
+            {to_string(dow),
+             %{
+               "enabled" => "true",
+               "windows" => %{"0" => %{"start" => "09:00", "end" => "11:00"}}
+             }}
         )
     })
 

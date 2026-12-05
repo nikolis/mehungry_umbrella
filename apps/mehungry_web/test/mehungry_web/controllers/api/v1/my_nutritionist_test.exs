@@ -67,6 +67,34 @@ defmodule MehungryWeb.Api.V1.MyNutritionistTest do
       assert profile["data"]["consults_in_person"] == true
     end
 
+    test "slots follow ?service_id= length (P2-08)", %{conn: conn} do
+      {user, profile} = public_nutritionist()
+
+      {:ok, _} =
+        Professionals.replace_availabilities(user.id, [
+          %{day_of_week: 1, start_time: ~T[09:00:00], end_time: ~T[11:00:00]}
+        ])
+
+      {:ok, short} =
+        Professionals.create_service(%{
+          professional_id: user.id,
+          kind: "session",
+          name: "Short",
+          duration_minutes: 30
+        })
+
+      default = conn |> get(~p"/api/v1/nutritionists/#{profile.slug}/slots") |> json_response(200)
+      assert default["data"]["slot_minutes"] == 60
+
+      short_slots =
+        conn
+        |> get(~p"/api/v1/nutritionists/#{profile.slug}/slots?service_id=#{short.id}")
+        |> json_response(200)
+
+      assert short_slots["data"]["slot_minutes"] == 30
+      assert length(short_slots["data"]["slots"]) > length(default["data"]["slots"])
+    end
+
     test "public profile by slug, 404 for unknown", %{conn: conn} do
       {_user, profile} = public_nutritionist()
 

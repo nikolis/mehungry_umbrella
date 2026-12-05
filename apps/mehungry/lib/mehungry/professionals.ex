@@ -7,6 +7,7 @@ defmodule Mehungry.Professionals do
   alias Mehungry.Professionals.{
     ProfessionalProfile,
     ProfessionalAvailability,
+    BlockedDate,
     ProfessionalService,
     TutorInvitation,
     ClientJoinInvitation,
@@ -1269,9 +1270,7 @@ defmodule Mehungry.Professionals do
     |> Repo.update()
   end
 
-  @doc "Soft-hide a service (keeps historical appointments valid); the intro can't be hidden."
-  def archive_service(%ProfessionalService{kind: "intro"} = service), do: {:ok, service}
-
+  @doc "Soft-hide a service (keeps historical appointments valid)."
   def archive_service(%ProfessionalService{} = service) do
     update_service(service, %{active: false})
   end
@@ -1288,6 +1287,9 @@ defmodule Mehungry.Professionals do
   Return the nutritionist's free intro service, lazily seeding the locked row if
   it doesn't exist yet. Idempotent — safe to call on every Payments-page load.
   The partial unique index guarantees at most one intro per professional.
+
+  The intro is **optional and off by default** (P2-08): a new row is seeded
+  inactive, and `set_intro_offered/2` switches it on or off.
   """
   def ensure_intro_service(professional_id) do
     case Repo.get_by(ProfessionalService, professional_id: professional_id, kind: "intro") do
@@ -1300,8 +1302,16 @@ defmodule Mehungry.Professionals do
           kind: "intro",
           name: "Free 15-minute intro",
           description: "A short no-cost call to see if we're a good fit.",
-          position: 0
+          position: 0,
+          active: false
         })
+    end
+  end
+
+  @doc "Offer (or stop offering) the free 15-minute intro on the public profile."
+  def set_intro_offered(professional_id, offered?) when is_boolean(offered?) do
+    with {:ok, intro} <- ensure_intro_service(professional_id) do
+      update_service(intro, %{active: offered?})
     end
   end
 
@@ -1685,18 +1695,70 @@ defmodule Mehungry.Professionals do
     end
   end
 
+  # ── Days off (blocked dates) ─────────────────────────────────────────────────
+
+  @doc "A nutritionist's days off that haven't ended before `from` (default today), soonest first."
+  def list_blocked_dates(professional_id, from \\ Date.utc_today()) do
+    Repo.all(
+      from b in BlockedDate,
+        where: b.professional_id == ^professional_id and b.ends_on >= ^from,
+        order_by: [asc: b.starts_on]
+    )
+  end
+
+  @doc "Add a day off or a range of days off. `ends_on` defaults to `starts_on`."
+  def create_blocked_date(professional_id, attrs) do
+    attrs = Map.new(attrs, fn {k, v} -> {to_string(k), v} end)
+
+    %BlockedDate{}
+    |> BlockedDate.changeset(Map.put(attrs, "professional_id", professional_id))
+    |> Repo.insert()
+  end
+
+  def change_blocked_date(attrs \\ %{}), do: BlockedDate.changeset(%BlockedDate{}, attrs)
+
+  @doc "Remove one of the nutritionist's own days off (scoped: nil when not theirs)."
+  def delete_blocked_date(professional_id, id) do
+    case Repo.get_by(BlockedDate, id: id, professional_id: professional_id) do
+      nil -> {:error, :not_found}
+      blocked -> Repo.delete(blocked)
+    end
+  end
+
+  # The blocked dates inside [from, to] as a MapSet of Dates.
+  defp blocked_date_set(professional_id, from_date, to_date) do
+    Repo.all(
+      from b in BlockedDate,
+        where:
+          b.professional_id == ^professional_id and b.ends_on >= ^from_date and
+            b.starts_on <= ^to_date,
+        select: {b.starts_on, b.ends_on}
+    )
+    |> Enum.flat_map(fn {first, last} -> Enum.to_list(Date.range(first, last)) end)
+    |> MapSet.new()
+  end
+
   @doc """
   Bookable appointment slots for a professional between `from_date` and
-  `to_date` (inclusive). Slices each weekly availability window into
-  `appointment_slot_minutes` slots, drops slots in the past and slots already
-  taken by a `requested`/`accepted` appointment. Returns a sorted list of
-  **UTC** `NaiveDateTime`s (second precision) — the availability windows are the
-  professional's local wall-clock, converted to the canonical stored UTC.
+  `to_date` (inclusive). Slices each weekly availability window (several a day
+  are allowed — split shifts) into slots, drops slots in the past, slots that
+  overlap a `requested`/`accepted` appointment or a Google busy time, and every
+  date that is a public holiday or one of the nutritionist's days off
+  (`BlockedDate`). Returns a sorted list of **UTC** `NaiveDateTime`s (second
+  precision) — the availability windows are the professional's local
+  wall-clock, converted to the canonical stored UTC.
+
+  The slot length is the booked service's duration when `opts[:duration_minutes]`
+  is given (see `service_duration/2`), else the profile's
+  `appointment_slot_minutes`. Slots start every slot length from each window's
+  start (or every `opts[:step_minutes]`) and must end inside the window.
   """
-  def available_slots(professional_id, from_date, to_date) do
+  def available_slots(professional_id, from_date, to_date, opts \\ []) do
     profile = get_professional_profile(professional_id)
-    slot_minutes = (profile && profile.appointment_slot_minutes) || 60
+    slot_minutes = slot_length(opts[:duration_minutes], profile)
+    step_minutes = opts[:step_minutes] || slot_minutes
     tz = Mehungry.Time.tz(profile)
+    blocked = blocked_date_set(professional_id, from_date, to_date)
 
     availabilities_by_dow =
       professional_id
@@ -1710,12 +1772,14 @@ defmodule Mehungry.Professionals do
     Date.range(from_date, to_date)
     # No slots on public holidays (25 Dec, 1 Jan; Greek ones on Athens time).
     |> Enum.reject(&Mehungry.Professionals.Holidays.closed?(&1, tz))
+    # …nor on the nutritionist's own days off.
+    |> Enum.reject(&MapSet.member?(blocked, &1))
     |> Enum.flat_map(fn date ->
       dow = Date.day_of_week(date, :sunday) - 1
 
       availabilities_by_dow
       |> Map.get(dow, [])
-      |> Enum.flat_map(&window_slots(date, &1, slot_minutes, tz))
+      |> Enum.flat_map(&window_slots(date, &1, slot_minutes, step_minutes, tz))
     end)
     |> Enum.filter(fn slot ->
       NaiveDateTime.compare(slot, now) == :gt and
@@ -1724,6 +1788,20 @@ defmodule Mehungry.Professionals do
     end)
     |> Enum.sort(NaiveDateTime)
   end
+
+  defp slot_length(minutes, _profile) when is_integer(minutes) and minutes > 0, do: minutes
+  defp slot_length(_minutes, profile), do: (profile && profile.appointment_slot_minutes) || 60
+
+  @doc """
+  How long an appointment for `service` lasts, in minutes: the service's own
+  duration (the intro is 15), else the profile's `appointment_slot_minutes`,
+  else 60. This is the slot length offered when that service is booked.
+  """
+  def service_duration(%ProfessionalService{duration_minutes: m}, _profile)
+      when is_integer(m) and m > 0,
+      do: m
+
+  def service_duration(_service, profile), do: slot_length(nil, profile)
 
   # Cached Google busy intervals ({start_naive, end_naive}, UTC) within the
   # window, so a slot that overlaps the nutritionist's personal calendar is never
@@ -1789,12 +1867,13 @@ defmodule Mehungry.Professionals do
          date,
          %ProfessionalAvailability{start_time: st, end_time: et},
          slot_minutes,
+         step_minutes,
          tz
        ) do
     start_dt = NaiveDateTime.new!(date, st) |> NaiveDateTime.truncate(:second)
     end_dt = NaiveDateTime.new!(date, et) |> NaiveDateTime.truncate(:second)
 
-    Stream.iterate(start_dt, &NaiveDateTime.add(&1, slot_minutes * 60, :second))
+    Stream.iterate(start_dt, &NaiveDateTime.add(&1, step_minutes * 60, :second))
     |> Stream.take_while(fn slot_start ->
       NaiveDateTime.compare(NaiveDateTime.add(slot_start, slot_minutes * 60, :second), end_dt) !=
         :gt
@@ -1928,11 +2007,12 @@ defmodule Mehungry.Professionals do
   defp do_request_appointment(professional_id, client_id, scheduled_at, opts) do
     scheduled_at = NaiveDateTime.truncate(scheduled_at, :second)
     profile = get_professional_profile(professional_id)
-    slot_minutes = (profile && profile.appointment_slot_minutes) || 60
-    ends_at = NaiveDateTime.add(scheduled_at, slot_minutes * 60, :second)
     service = load_bookable_service(professional_id, opts[:professional_service_id])
+    # The appointment lasts as long as the booked service (P2-08).
+    slot_minutes = service_duration(service, profile)
+    ends_at = NaiveDateTime.add(scheduled_at, slot_minutes * 60, :second)
 
-    if slot_open?(professional_id, scheduled_at) do
+    if slot_open?(professional_id, scheduled_at, slot_minutes) do
       %{
         professional_id: professional_id,
         client_id: client_id,
@@ -1960,11 +2040,16 @@ defmodule Mehungry.Professionals do
     end
   end
 
-  # Only accept a service that belongs to this professional; nil otherwise.
+  # Only accept an offered (active) service that belongs to this professional;
+  # nil otherwise — a hidden service or a switched-off intro can't be booked.
   defp load_bookable_service(_professional_id, nil), do: nil
 
-  defp load_bookable_service(professional_id, service_id),
-    do: get_service_for_professional(professional_id, service_id)
+  defp load_bookable_service(professional_id, service_id) do
+    case get_service_for_professional(professional_id, service_id) do
+      %ProfessionalService{active: true} = service -> service
+      _ -> nil
+    end
+  end
 
   # When the profile is payable, the chosen service is paid (price > 0), the
   # flag is on, and the caller wired success/cancel URLs: create the payment
@@ -2036,13 +2121,19 @@ defmodule Mehungry.Professionals do
 
   defp chargeable_service?(_), do: false
 
-  defp slot_open?(professional_id, scheduled_at) do
+  defp slot_open?(professional_id, scheduled_at, duration_minutes) do
     # scheduled_at is UTC; the local availability date that produced it can be the
     # UTC date ±1 (offset near midnight), so widen the regenerated range.
     date = NaiveDateTime.to_date(scheduled_at)
 
     professional_id
-    |> available_slots(Date.add(date, -1), Date.add(date, 1))
+    # Accept any free start on the 15-minute grid where the service fits, not
+    # only the starts the profile offered: a client (e.g. an older mobile build)
+    # may have listed times for another length than the service it books.
+    |> available_slots(Date.add(date, -1), Date.add(date, 1),
+      duration_minutes: duration_minutes,
+      step_minutes: 15
+    )
     |> Enum.any?(&(NaiveDateTime.compare(&1, scheduled_at) == :eq))
   end
 

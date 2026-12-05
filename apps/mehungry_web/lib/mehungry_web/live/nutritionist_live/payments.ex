@@ -2,7 +2,7 @@ defmodule MehungryWeb.NutritionistLive.Payments do
   @moduledoc """
   The nutritionist's Payments workspace: guided Stripe Connect onboarding (the
   payout connection + status badge), the service/package price list, and the
-  mandatory free-intro notice.
+  free-intro switch (optional, off by default — P2-08).
 
   Stripe onboarding lives here (moved out of the profile editor) so all payment
   concerns are in one place. The status badge is still binary in this phase;
@@ -43,6 +43,15 @@ defmodule MehungryWeb.NutritionistLive.Payments do
   end
 
   @impl true
+  def handle_event("toggle_intro", _params, socket) do
+    user_id = socket.assigns.current_user.id
+
+    {:ok, _} =
+      Professionals.set_intro_offered(user_id, not intro_offered?(socket.assigns.services))
+
+    {:noreply, load_services(socket)}
+  end
+
   def handle_event("connect_stripe", params, socket) do
     user = socket.assigns.current_user
     profile = socket.assigns.profile
@@ -207,6 +216,8 @@ defmodule MehungryWeb.NutritionistLive.Payments do
 
   # ── Private: data + stripe ──────────────────────────────────────────────────
 
+  defp intro_offered?(services), do: Enum.any?(services, &(&1.kind == "intro" and &1.active))
+
   defp load_services(socket) do
     assign(socket, :services, Professionals.list_services(socket.assigns.current_user.id))
   end
@@ -363,15 +374,38 @@ defmodule MehungryWeb.NutritionistLive.Payments do
         <% end %>
       </section>
 
-      <!-- Free-intro obligation -->
-      <section class="bg-basil/10 border border-basil/30 rounded-xl p-4 mb-6 flex gap-3">
-        <.icon name="hero-information-circle" class="w-5 h-5 text-basil flex-shrink-0 mt-0.5" />
-        <p class="text-parchment-dim text-sm">
-          {gettext("Every nutritionist on the platform offers a")} <strong class="text-parchment">{gettext("free 15-minute intro")}</strong>. {gettext(
-            "Clients can request one from your public profile; you accept or decline it like any booking."
-          )}
-          {gettext("This can't be turned off.")}
-        </p>
+      <!-- Free intro: optional, off unless the nutritionist turns it on -->
+      <section
+        id="free-intro"
+        class="bg-ink-panel border border-ink-panel2 rounded-xl p-4 mb-6 flex flex-wrap items-center justify-between gap-3"
+      >
+        <div class="min-w-0">
+          <p class="text-parchment font-medium">{gettext("Free 15-minute intro")}</p>
+          <p class="text-parchment-dim text-sm">
+            <%= if intro_offered?(@services) do %>
+              {gettext(
+                "On: clients can request a free 15-minute call from your profile; you accept or decline it like any booking."
+              )}
+            <% else %>
+              {gettext(
+                "Off. Turn it on to let new clients request a free 15-minute call before their first paid session."
+              )}
+            <% end %>
+          </p>
+        </div>
+        <button
+          type="button"
+          phx-click="toggle_intro"
+          class={[
+            "px-3 py-1.5 rounded-lg text-sm transition",
+            if(intro_offered?(@services),
+              do: "border border-ink-panel2 text-parchment hover:border-paprika",
+              else: "bg-paprika text-ink hover:bg-paprika-soft"
+            )
+          ]}
+        >
+          {if intro_offered?(@services), do: gettext("Stop offering"), else: gettext("Offer it")}
+        </button>
       </section>
 
       <!-- Services & pricing -->
@@ -412,9 +446,9 @@ defmodule MehungryWeb.NutritionistLive.Payments do
                 <div class="flex items-center gap-2 flex-wrap">
                   <span class="text-parchment font-medium">{service.name}</span>
                   {kind_badge(service)}
-                  <span :if={not service.active} class="text-parchment-dim text-xs">{gettext(
-                    "(hidden)"
-                  )}</span>
+                  <span :if={not service.active} class="text-parchment-dim text-xs">
+                    {if service.kind == "intro", do: gettext("(off)"), else: gettext("(hidden)")}
+                  </span>
                 </div>
                 <p :if={service.description} class="text-parchment-dim text-sm mt-1">
                   {service.description}
@@ -537,7 +571,7 @@ defmodule MehungryWeb.NutritionistLive.Payments do
     do:
       Phoenix.HTML.raw(
         ~s(<span class="text-basil text-xs border border-basil/40 rounded px-1.5 py-0.5">) <>
-          gettext("Free intro — required") <> ~s(</span>)
+          gettext("Free intro") <> ~s(</span>)
       )
 
   defp kind_badge(%{kind: "package"}),

@@ -131,7 +131,7 @@ defmodule Mehungry.Professionals.AppointmentPaymentsTest do
 
   test "the free intro service never charges (2-tuple, no payment)", ctx do
     _profile = payable_profile(ctx.professional)
-    {:ok, intro} = Professionals.ensure_intro_service(ctx.professional.id)
+    {:ok, intro} = Professionals.set_intro_offered(ctx.professional.id, true)
 
     assert {:ok, appt} = request_paid(ctx, intro)
     assert Professionals.get_payment_for_appointment(appt.id) == nil

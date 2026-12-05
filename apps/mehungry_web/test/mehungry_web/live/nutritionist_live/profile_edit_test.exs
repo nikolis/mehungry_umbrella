@@ -177,4 +177,109 @@ defmodule MehungryWeb.NutritionistLive.ProfileEditTest do
       assert Professionals.get_professional_profile(nutritionist.id).specialties == []
     end
   end
+
+  describe "weekly hours, days off and saving (P2-08)" do
+    test "a split shift saves as two windows on the day", %{conn: conn, nutritionist: n} do
+      create_profile(n.id)
+      {:ok, view, html} = live(conn, "/nutritionist/profile")
+
+      # Native selects from 06:00 to 22:00; a day that is off has disabled selects.
+      assert html =~ ~s(<option value="06:00")
+      refute html =~ ~s(<option value="05:45")
+      assert has_element?(view, ~s(#day-1 select[disabled]))
+
+      view
+      |> form("#profile-form", %{"availability" => %{"1" => %{"enabled" => "true"}}})
+      |> render_change()
+
+      refute has_element?(view, ~s(#day-1 select[disabled]))
+      view |> element(~s(#day-1 button[phx-click="add_window"])) |> render_click()
+
+      view
+      |> form("#profile-form", %{
+        "professional_profile" => %{"display_name" => "Dr. Test"},
+        "availability" => %{
+          "1" => %{
+            "enabled" => "true",
+            "windows" => %{
+              "0" => %{"start" => "09:00", "end" => "14:00"},
+              "1" => %{"start" => "17:00", "end" => "21:00"}
+            }
+          }
+        }
+      })
+      |> render_submit()
+
+      assert [
+               %{day_of_week: 1, start_time: ~T[09:00:00], end_time: ~T[14:00:00]},
+               %{day_of_week: 1, start_time: ~T[17:00:00], end_time: ~T[21:00:00]}
+             ] = Professionals.list_availabilities(n.id)
+    end
+
+    test "overlapping hours are refused and nothing is saved", %{conn: conn, nutritionist: n} do
+      create_profile(n.id)
+      {:ok, view, _html} = live(conn, "/nutritionist/profile")
+
+      view
+      |> form("#profile-form", %{"availability" => %{"2" => %{"enabled" => "true"}}})
+      |> render_change()
+
+      view |> element(~s(#day-2 button[phx-click="add_window"])) |> render_click()
+
+      html =
+        view
+        |> form("#profile-form", %{
+          "professional_profile" => %{"display_name" => "Changed"},
+          "availability" => %{
+            "2" => %{
+              "enabled" => "true",
+              "windows" => %{
+                "0" => %{"start" => "09:00", "end" => "14:00"},
+                "1" => %{"start" => "13:00", "end" => "18:00"}
+              }
+            }
+          }
+        })
+        |> render_submit()
+
+      assert html =~ "These hours overlap."
+      assert Professionals.list_availabilities(n.id) == []
+      assert Professionals.get_professional_profile(n.id).display_name == "Dr. Test"
+    end
+
+    test "days off are added and removed straight away", %{conn: conn, nutritionist: n} do
+      create_profile(n.id)
+      {:ok, view, _html} = live(conn, "/nutritionist/profile")
+      day = Date.add(Date.utc_today(), 10)
+
+      view
+      |> form("#day-off-form", %{
+        "blocked_date" => %{"starts_on" => Date.to_iso8601(day), "reason" => "Holiday"}
+      })
+      |> render_submit()
+
+      assert [%{reason: "Holiday"} = blocked] = Professionals.list_blocked_dates(n.id)
+      assert has_element?(view, "#day-off-#{blocked.id}", "Holiday")
+
+      view |> element("#day-off-#{blocked.id} button") |> render_click()
+      assert Professionals.list_blocked_dates(n.id) == []
+    end
+
+    test "after saving a public profile, a View public profile button", %{
+      conn: conn,
+      nutritionist: n
+    } do
+      create_profile(n.id, %{is_public: true})
+      {:ok, view, html} = live(conn, "/nutritionist/profile")
+      refute html =~ "saved-banner"
+
+      html =
+        view
+        |> form("#profile-form", professional_profile: %{"display_name" => "Dr. Test"})
+        |> render_submit()
+
+      assert html =~ "saved-banner"
+      assert html =~ "View public profile"
+    end
+  end
 end

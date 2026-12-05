@@ -1,12 +1,14 @@
 defmodule Mehungry.Professionals.ProfessionalService do
   @moduledoc """
   A priced offering a nutritionist sells — a per-session service or a package
-  deal — plus the reserved, free 15-minute intro session.
+  deal — plus the optional free 15-minute intro session.
 
   `kind`:
-    * `"intro"`   — the mandatory free introductory session. Exactly one per
+    * `"intro"`   — the free introductory session. At most one per
       nutritionist (enforced by a partial unique index). Price is always 0 and
       duration always 15; the nutritionist may edit only its name/description.
+      **Optional, off by default** (P2-08): seeded inactive, switched on with
+      `Professionals.set_intro_offered/2`.
     * `"session"` — a single paid consultation.
     * `"package"` — a bundle of several sessions sold at one price
       (`session_count` > 1; composition described in free text for now).
@@ -104,8 +106,11 @@ defmodule Mehungry.Professionals.ProfessionalService do
 
   defp validate_duration(changeset) do
     case get_field(changeset, :duration_minutes) do
-      nil -> changeset
-      _ -> validate_number(changeset, :duration_minutes, greater_than: 0, less_than_or_equal_to: 480)
+      nil ->
+        changeset
+
+      _ ->
+        validate_number(changeset, :duration_minutes, greater_than: 0, less_than_or_equal_to: 480)
     end
   end
 

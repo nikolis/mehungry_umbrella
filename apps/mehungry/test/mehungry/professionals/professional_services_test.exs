@@ -93,12 +93,18 @@ defmodule Mehungry.Professionals.ProfessionalServicesTest do
       refute Enum.empty?(errors_on(cs).professional_id)
     end
 
-    test "the intro cannot be deleted or archived", %{user: user} do
+    test "the intro is off by default, can be switched on and off, never deleted",
+         %{user: user} do
       {:ok, intro} = Professionals.ensure_intro_service(user.id)
+      refute intro.active
+
+      assert {:ok, %{active: true}} = Professionals.set_intro_offered(user.id, true)
+      assert [%{kind: "intro"}] = Professionals.list_active_services(user.id)
+
+      assert {:ok, %{active: false}} = Professionals.set_intro_offered(user.id, false)
+      assert Professionals.list_active_services(user.id) == []
 
       assert {:error, :intro_undeletable} = Professionals.delete_service(intro)
-      assert {:ok, ^intro} = Professionals.archive_service(intro)
-      assert Professionals.get_service!(intro.id).active == true
     end
   end
 
@@ -112,7 +118,7 @@ defmodule Mehungry.Professionals.ProfessionalServicesTest do
 
   describe "listing" do
     test "intro sorts first, then by position; active filter works", %{user: user} do
-      {:ok, _intro} = Professionals.ensure_intro_service(user.id)
+      {:ok, _intro} = Professionals.set_intro_offered(user.id, true)
 
       {:ok, _a} =
         Professionals.create_service(%{

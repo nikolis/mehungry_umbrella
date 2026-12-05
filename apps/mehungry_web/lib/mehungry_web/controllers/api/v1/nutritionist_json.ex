@@ -97,10 +97,12 @@ defmodule MehungryWeb.Api.V1.NutritionistJSON do
   end
 
   @doc "Open booking slots (`GET /nutritionists/:slug/slots`)."
-  def slots(%ProfessionalProfile{} = p, services, slots) do
+  def slots(%ProfessionalProfile{} = p, services, slots, slot_minutes \\ nil) do
     %{
       timezone: Mehungry.Time.tz(p),
-      slot_minutes: p.appointment_slot_minutes,
+      # The length of the returned slots: the `?service_id=` service's duration,
+      # else the profile's appointment length.
+      slot_minutes: slot_minutes || p.appointment_slot_minutes,
       services: Enum.map(services, &service_mini/1),
       slots: Enum.map(slots, &utc/1)
     }
