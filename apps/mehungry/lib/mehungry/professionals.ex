@@ -1761,6 +1761,7 @@ defmodule Mehungry.Professionals do
           currency: currency,
           platform_fee_cents: fee,
           fee_vat_cents: vat,
+          stripe_account_id: profile.stripe_connect_account_id,
           status: "pending"
         })
 

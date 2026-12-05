@@ -126,6 +126,7 @@ defmodule Mehungry.Professionals.AppointmentPaymentsTest do
     assert payment.platform_fee_cents == 250
     assert payment.fee_vat_cents == 48
     assert payment.professional_service_id == service.id
+    assert payment.stripe_account_id == "acct_test_123"
   end
 
   test "the free intro service never charges (2-tuple, no payment)", ctx do
