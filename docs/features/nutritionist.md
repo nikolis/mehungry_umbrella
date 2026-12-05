@@ -63,10 +63,21 @@ Booking/ICS flow: [`professionals/appointments_booking.md`](professionals/appoin
 
 ## 2. Run the practice (workspace)
 
-- **Dashboard** — `/nutritionist` (`NutritionistLive.Dashboard`): stat tiles
-  (active clients, pending invitations, upcoming appointments, blueprints) plus
-  an **activation checklist** (create profile → publish → first client → draft a
-  client's week with AI) that self-ticks until the practice is set up. The last
+- **Dashboard ("Today")** — `/nutritionist` (`NutritionistLive.Dashboard`), built
+  for the first look of the morning, phone-first, from one core call
+  `Professionals.today_overview/2` (in the nutritionist's timezone):
+  **Sessions** — accepted appointments today and tomorrow with local times, each
+  with "Open file" for actual clients, plus the total confirmed ahead;
+  **Needs your attention** — booking requests to answer, AI meal-plan drafts to
+  approve (`PlanDrafts.list_pending_for_professional/1`, each linking to the
+  client's Planning tab), unread messages per client (to the Messages tab), and
+  clients with no visit in over 30 days (or none since joining that long ago);
+  then small counts (active clients, pending invitations of both kinds, net
+  earnings while payments are on). The sidebar's **Appointments** link carries a
+  badge with the number of requests waiting. Above it all, an **activation
+  checklist** (create profile → set timezone → publish → first client → draft a
+  client's week with AI; completed steps marked "Done") self-ticks until the
+  practice is set up. The last
   step is the advertised feature: it opens the first client's Planning tab (the
   client list when there is none) and ticks once any client draft exists
   (`PlanDrafts.any_for_professional?/1`). The "Net Earnings" tile shows only

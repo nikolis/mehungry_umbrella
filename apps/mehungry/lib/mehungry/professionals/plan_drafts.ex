@@ -59,6 +59,16 @@ defmodule Mehungry.Professionals.PlanDrafts do
     Repo.exists?(from d in PlanDraft, where: d.professional_id == ^professional_id)
   end
 
+  @doc "Every draft awaiting this nutritionist's review, oldest first, with its client."
+  def list_pending_for_professional(professional_id) do
+    Repo.all(
+      from d in PlanDraft,
+        where: d.professional_id == ^professional_id and d.status == "pending",
+        order_by: [asc: d.inserted_at],
+        preload: [:client]
+    )
+  end
+
   @doc "The draft awaiting review for this nutritionist + client, or nil."
   def get_pending(professional_id, client_id) do
     Repo.one(pending_query(professional_id, client_id))

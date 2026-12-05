@@ -2,16 +2,12 @@ defmodule MehungryWeb.NutritionistLive.Dashboard do
   use MehungryWeb, :live_view
 
   alias Mehungry.Professionals
-  alias Mehungry.MealBlueprints
 
   @impl true
   def mount(_params, _session, socket) do
     user = socket.assigns.current_user
     profile = Professionals.get_professional_profile(user.id)
     client_count = Professionals.count_clients(user.id)
-    upcoming = Professionals.list_upcoming_appointments(user.id, 5)
-    blueprint_count = length(MealBlueprints.list_blueprints_for_user(user.id))
-    net_earnings_cents = Professionals.net_earnings_cents(user.id)
 
     # Both kinds: invitations to existing accounts and invitations to join.
     pending_sent = Professionals.count_pending_invitations(user.id)
@@ -26,17 +22,17 @@ defmodule MehungryWeb.NutritionistLive.Dashboard do
       socket
       |> assign(:profile, profile)
       |> assign(:client_count, client_count)
-      |> assign(:upcoming_appointments, upcoming)
-      # "View client" only for actual clients: someone who merely booked has no
-      # file to open ("Client not found").
+      # Today's work: sessions, then what is waiting on the nutritionist.
+      |> assign(:overview, Professionals.today_overview(user.id, socket.assigns.tz))
+      # Links to a client file only for actual clients: someone who merely
+      # booked has no file to open ("Client not found").
       |> assign(:client_ids, Professionals.client_ids(user.id))
       |> assign(:pending_invitations_sent, pending_sent)
-      |> assign(:blueprint_count, blueprint_count)
-      |> assign(:net_earnings_cents, net_earnings_cents)
       |> assign(:payments_enabled, Professionals.consultation_payments_enabled?())
+      |> assign(:net_earnings_cents, Professionals.net_earnings_cents(user.id))
       |> assign(:setup_steps, setup_steps)
       |> assign(:setup_complete?, Enum.all?(setup_steps, & &1.done))
-      |> assign(:page_title, gettext("Nutritionist Dashboard"))
+      |> assign(:page_title, gettext("Today"))
 
     {:ok, socket}
   end
@@ -105,151 +101,255 @@ defmodule MehungryWeb.NutritionistLive.Dashboard do
   @impl true
   def render(assigns) do
     ~H"""
-    <div class="max-w-5xl mx-auto">
-      <h1 class="text-2xl font-display font-bold text-parchment mb-1">{gettext("Dashboard")}</h1>
-      <p class="text-parchment-dim text-sm mb-6">
-        {gettext(
-          "AI drafts the plans · you review & approve · your advice stays 100% yours — every recipe built on exact USDA nutrition (168 nutrients per serving)."
-        )}
-      </p>
-
-      <%= if @profile do %>
-        <div class="bg-ink-panel border border-ink-panel2 rounded-xl p-4 mb-6 flex items-center justify-between">
-          <div>
-            <p class="text-parchment font-medium capitalize">
-              {@profile.display_name || @profile.specialization}
-            </p>
-            <p class="text-parchment-dim text-sm mt-1">
-              <%= if @profile.is_public do %>
-                {gettext("Public ·")}
-                <a
-                  href={"/nutritionists/#{@profile.slug}"}
-                  class="text-paprika hover:text-paprika-soft"
-                >{gettext("view page")}</a>
-              <% else %>
-                {gettext("Not published yet")}
-              <% end %>
-            </p>
-          </div>
-          <a href="/nutritionist/profile" class="text-sm text-paprika hover:text-paprika-soft">{gettext(
-            "Edit profile"
-          )}</a>
-        </div>
-      <% end %>
-
-      <!-- Activation checklist (until the practice is fully set up) -->
-      <%= if not @setup_complete? do %>
-        <div class="bg-basil/10 border border-basil/30 rounded-xl p-5 mb-6">
-          <p class="text-parchment font-medium mb-1">{gettext("Set up your practice")}</p>
-          <p class="text-parchment-dim text-sm mb-4">
-            {gettext("A few steps to get your practice ready for clients.")}
+    <div class="max-w-6xl">
+      <div class="flex flex-wrap items-baseline justify-between gap-2 mb-6">
+        <div>
+          <h1 class="text-2xl font-display font-bold text-parchment">{gettext("Today")}</h1>
+          <p class="text-parchment-dim text-sm">
+            {Calendar.strftime(@overview.today, "%A %-d %B %Y")}
           </p>
-          <ul class="space-y-2">
-            <li :for={step <- @setup_steps} class="flex items-center justify-between gap-3">
-              <div class="flex items-center gap-2 min-w-0">
-                <%= if step.done do %>
-                  <.icon name="hero-check-circle-solid" class="h-5 w-5 text-basil flex-shrink-0" />
-                  <span class="text-parchment-dim text-sm line-through truncate">{step.label}</span>
-                <% else %>
-                  <span class="h-5 w-5 rounded-full border border-parchment-dim/40 flex-shrink-0"></span>
-                  <span class="text-parchment text-sm truncate">{step.label}</span>
-                <% end %>
-              </div>
-              <a
-                :if={not step.done}
-                href={step.href}
-                class="text-sm font-medium text-paprika hover:text-paprika-soft whitespace-nowrap"
-              >{step.cta} →</a>
-            </li>
-          </ul>
         </div>
-      <% end %>
-
-      <!-- Stats -->
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
-        <div class="bg-ink-panel border border-ink-panel2 rounded-xl p-5">
-          <p class="text-parchment-dim text-sm">{gettext("Active Clients")}</p>
-          <p class="text-3xl font-bold text-basil [font-variant-numeric:tabular-nums] mt-1">
-            {@client_count}
-          </p>
-          <a
-            href="/nutritionist/clients"
-            class="text-paprika hover:text-paprika-soft text-xs mt-2 block"
-          >{gettext("View all")} →</a>
-        </div>
-        <div class="bg-ink-panel border border-ink-panel2 rounded-xl p-5">
-          <p class="text-parchment-dim text-sm">{gettext("Pending Invitations")}</p>
-          <p class="text-3xl font-bold text-basil [font-variant-numeric:tabular-nums] mt-1">
-            {@pending_invitations_sent}
-          </p>
-          <a
-            href="/nutritionist/invitations"
-            class="text-paprika hover:text-paprika-soft text-xs mt-2 block"
-          >{gettext("Manage")} →</a>
-        </div>
-        <div class="bg-ink-panel border border-ink-panel2 rounded-xl p-5">
-          <p class="text-parchment-dim text-sm">{gettext("Upcoming Appointments")}</p>
-          <p class="text-3xl font-bold text-basil [font-variant-numeric:tabular-nums] mt-1">
-            {length(@upcoming_appointments)}
-          </p>
-          <a
-            href="/nutritionist/appointments"
-            class="text-paprika hover:text-paprika-soft text-xs mt-2 block"
-          >{gettext("Calendar")} →</a>
-        </div>
-        <div class="bg-ink-panel border border-ink-panel2 rounded-xl p-5">
-          <p class="text-parchment-dim text-sm">{gettext("Meal Blueprints")}</p>
-          <p class="text-3xl font-bold text-basil [font-variant-numeric:tabular-nums] mt-1">
-            {@blueprint_count}
-          </p>
-          <a
-            href="/nutritionist/blueprints"
-            class="text-paprika hover:text-paprika-soft text-xs mt-2 block"
-          >{gettext("Author & share")} →</a>
-        </div>
-        <div :if={@payments_enabled} class="bg-ink-panel border border-ink-panel2 rounded-xl p-5">
-          <p class="text-parchment-dim text-sm">{gettext("Net Earnings")}</p>
-          <p class="text-3xl font-bold text-basil [font-variant-numeric:tabular-nums] mt-1">
-            {euros(@net_earnings_cents)}
-          </p>
-          <a
-            href="/nutritionist/payments"
-            class="text-paprika hover:text-paprika-soft text-xs mt-2 block"
-          >{gettext("Payments & payouts")} →</a>
-        </div>
+        <p :if={@profile} class="text-sm text-parchment-dim">
+          <%= if @profile.is_public do %>
+            {gettext("Your profile is public ·")}
+            <a href={"/nutritionists/#{@profile.slug}"} class="text-paprika hover:text-paprika-soft">
+              {gettext("view page")}
+            </a>
+          <% else %>
+            {gettext("Your profile is not published yet ·")}
+            <a href="/nutritionist/profile" class="text-paprika hover:text-paprika-soft">
+              {gettext("edit")}
+            </a>
+          <% end %>
+        </p>
       </div>
 
-      <!-- Upcoming appointments -->
-      <%= if length(@upcoming_appointments) > 0 do %>
-        <div class="bg-ink-panel border border-ink-panel2 rounded-xl p-5">
-          <h2 class="text-parchment font-display font-semibold mb-4">
-            {gettext("Upcoming Appointments")}
-          </h2>
-          <div class="space-y-3">
-            <%= for appt <- @upcoming_appointments do %>
-              <div class="flex items-center justify-between py-2 border-b border-ink-panel2 last:border-0">
-                <div>
-                  <p class="text-parchment text-sm font-medium">{appt.title}</p>
-                  <p class="text-parchment-dim text-xs">
-                    {(appt.client && appt.client.name) || appt.external_client_name} · {MehungryWeb.LocalTime.strftime(
-                      appt.scheduled_at,
-                      @tz,
-                      "%b %d, %Y %H:%M"
-                    )}
-                  </p>
-                </div>
-                <%= if appt.client_id && MapSet.member?(@client_ids, appt.client_id) do %>
-                  <a
-                    href={"/nutritionist/clients/#{appt.client_id}"}
-                    class="text-paprika hover:text-paprika-soft text-xs"
-                  >{gettext("View client")}</a>
-                <% end %>
-              </div>
+      <!-- Activation checklist (until the practice is fully set up) -->
+      <div
+        :if={not @setup_complete?}
+        id="setup-checklist"
+        class="bg-ink-panel border border-ink-panel2 rounded-xl p-4 mb-6"
+      >
+        <p class="text-parchment font-medium">{gettext("Set up your practice")}</p>
+        <p class="text-parchment-dim text-sm mb-3">
+          {gettext("%{done} of %{total} done",
+            done: Enum.count(@setup_steps, & &1.done),
+            total: length(@setup_steps)
+          )}
+        </p>
+        <ul class="divide-y divide-ink-panel2">
+          <li :for={step <- @setup_steps} class="flex items-center justify-between gap-3 py-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <%= if step.done do %>
+                <.icon name="hero-check-circle-solid" class="h-5 w-5 text-basil flex-shrink-0" />
+                <span class="text-parchment-dim text-sm truncate">{step.label}</span>
+              <% else %>
+                <span class="h-5 w-5 rounded-full border border-parchment-dim/40 flex-shrink-0"></span>
+                <span class="text-parchment text-sm truncate">{step.label}</span>
+              <% end %>
+            </div>
+            <%= if step.done do %>
+              <span class="text-xs text-parchment-dim whitespace-nowrap">{gettext("Done")}</span>
+            <% else %>
+              <a
+                href={step.href}
+                class="text-sm font-medium text-paprika hover:text-paprika-soft whitespace-nowrap"
+              >
+                {step.cta} →
+              </a>
             <% end %>
+          </li>
+        </ul>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+        <!-- Today & tomorrow -->
+        <section
+          id="sessions"
+          class="lg:col-span-2 bg-ink-panel border border-ink-panel2 rounded-xl p-5"
+        >
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-parchment font-semibold">{gettext("Sessions")}</h2>
+            <a href="/nutritionist/appointments" class="text-xs text-paprika hover:text-paprika-soft">
+              {gettext("Calendar")} →
+            </a>
           </div>
-        </div>
-      <% end %>
+          <%= if @overview.sessions == [] do %>
+            <p class="text-parchment-dim text-sm">
+              {gettext("No sessions today or tomorrow.")}
+            </p>
+          <% else %>
+            <%= for {day, sessions} <- Enum.chunk_by(@overview.sessions, & &1.day) |> Enum.map(&{hd(&1).day, &1}) do %>
+              <h3 class="text-[11px] uppercase tracking-wide font-semibold text-parchment-dim mt-3 mb-1">
+                {if day == :today, do: gettext("Today"), else: gettext("Tomorrow")}
+              </h3>
+              <ul class="divide-y divide-ink-panel2">
+                <li :for={%{appointment: appt} <- sessions} class="flex items-center gap-3 py-2.5">
+                  <span class="text-parchment font-semibold tabular-nums w-12 flex-none">
+                    {MehungryWeb.LocalTime.strftime(appt.scheduled_at, @tz, "%H:%M")}
+                  </span>
+                  <div class="min-w-0 flex-1">
+                    <p class="text-parchment text-sm font-medium truncate">
+                      {person_name(appt)}
+                    </p>
+                    <p class="text-parchment-dim text-xs truncate">
+                      {appt.title} · {if appt.meeting_url in [nil, ""],
+                        do: gettext("In person"),
+                        else: gettext("Online")}
+                    </p>
+                  </div>
+                  <a
+                    :if={appt.client_id && MapSet.member?(@client_ids, appt.client_id)}
+                    href={"/nutritionist/clients/#{appt.client_id}"}
+                    class="text-sm text-paprika hover:text-paprika-soft whitespace-nowrap"
+                  >
+                    {gettext("Open file")}
+                  </a>
+                </li>
+              </ul>
+            <% end %>
+          <% end %>
+          <p class="text-parchment-dim text-xs mt-3">
+            {ngettext(
+              "%{count} confirmed appointment ahead in total",
+              "%{count} confirmed appointments ahead in total",
+              @overview.upcoming_count
+            )}
+          </p>
+        </section>
+
+        <!-- Needs your attention -->
+        <section id="attention" class="bg-ink-panel border border-ink-panel2 rounded-xl p-5">
+          <h2 class="text-parchment font-semibold mb-3">{gettext("Needs your attention")}</h2>
+          <%= if attention_empty?(@overview) do %>
+            <p class="text-parchment-dim text-sm">{gettext("Nothing is waiting for you.")}</p>
+          <% else %>
+            <div class="space-y-4">
+              <div :if={@overview.requests != []}>
+                <a
+                  href="/nutritionist/appointments"
+                  class="flex items-center justify-between text-sm text-parchment font-medium hover:text-paprika"
+                >
+                  <span>{gettext("Booking requests to answer")}</span>
+                  <.count_pill n={length(@overview.requests)} />
+                </a>
+                <p
+                  :for={req <- Enum.take(@overview.requests, 3)}
+                  class="text-parchment-dim text-xs truncate mt-0.5"
+                >
+                  {person_name(req)} · {MehungryWeb.LocalTime.strftime(
+                    req.scheduled_at,
+                    @tz,
+                    "%a %-d %b, %H:%M"
+                  )}
+                </p>
+              </div>
+
+              <div :if={@overview.drafts != []}>
+                <p class="flex items-center justify-between text-sm text-parchment font-medium">
+                  <span>{gettext("Meal-plan drafts to approve")}</span>
+                  <.count_pill n={length(@overview.drafts)} />
+                </p>
+                <a
+                  :for={draft <- @overview.drafts}
+                  href={"/nutritionist/clients/#{draft.client_id}?tab=planning"}
+                  class="block text-xs text-paprika hover:text-paprika-soft truncate mt-0.5"
+                >
+                  {user_name(draft.client)} · {gettext("week of %{date}",
+                    date: Calendar.strftime(draft.start_date, "%-d %b")
+                  )}
+                </a>
+              </div>
+
+              <div :if={@overview.unread != []}>
+                <p class="flex items-center justify-between text-sm text-parchment font-medium">
+                  <span>{gettext("Unread messages")}</span>
+                  <.count_pill n={Enum.sum(Enum.map(@overview.unread, & &1.count))} />
+                </p>
+                <a
+                  :for={%{client: client, count: n} <- @overview.unread}
+                  href={"/nutritionist/clients/#{client.id}?tab=messages"}
+                  class="block text-xs text-paprika hover:text-paprika-soft truncate mt-0.5"
+                >
+                  {user_name(client)} · {ngettext("%{count} new message", "%{count} new messages", n)}
+                </a>
+              </div>
+
+              <div :if={@overview.quiet != []}>
+                <p class="text-sm text-parchment font-medium">
+                  {gettext("No visit in over a month")}
+                </p>
+                <a
+                  :for={%{client: client, last_visit: last} <- @overview.quiet}
+                  href={"/nutritionist/clients/#{client.id}"}
+                  class="block text-xs text-paprika hover:text-paprika-soft truncate mt-0.5"
+                >
+                  {user_name(client)} · {if last,
+                    do: gettext("last visit %{date}", date: Calendar.strftime(last, "%-d %b")),
+                    else: gettext("no visit yet")}
+                </a>
+              </div>
+            </div>
+          <% end %>
+        </section>
+      </div>
+
+      <!-- Practice at a glance -->
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+        <a
+          href="/nutritionist/clients"
+          class="bg-ink-panel border border-ink-panel2 rounded-xl p-4 hover:border-paprika/40"
+        >
+          <p class="text-parchment-dim text-xs">{gettext("Active clients")}</p>
+          <p class="text-2xl font-semibold text-parchment tabular-nums">{@client_count}</p>
+        </a>
+        <a
+          href="/nutritionist/invitations"
+          class="bg-ink-panel border border-ink-panel2 rounded-xl p-4 hover:border-paprika/40"
+        >
+          <p class="text-parchment-dim text-xs">{gettext("Pending invitations")}</p>
+          <p class="text-2xl font-semibold text-parchment tabular-nums">
+            {@pending_invitations_sent}
+          </p>
+        </a>
+        <a
+          :if={@payments_enabled}
+          href="/nutritionist/payments"
+          class="bg-ink-panel border border-ink-panel2 rounded-xl p-4 hover:border-paprika/40"
+        >
+          <p class="text-parchment-dim text-xs">{gettext("Net earnings")}</p>
+          <p class="text-2xl font-semibold text-parchment tabular-nums">
+            {euros(@net_earnings_cents)}
+          </p>
+        </a>
+      </div>
     </div>
     """
   end
+
+  attr :n, :integer, required: true
+
+  defp count_pill(assigns) do
+    ~H"""
+    <span class="min-w-[1.5rem] text-center px-2 py-0.5 rounded-full bg-paprika/15 text-paprika-soft text-xs font-semibold tabular-nums">
+      {@n}
+    </span>
+    """
+  end
+
+  defp attention_empty?(o),
+    do: o.requests == [] and o.drafts == [] and o.unread == [] and o.quiet == []
+
+  defp person_name(%{client: %{} = client}), do: user_name(client)
+  defp person_name(%{external_client_name: name}) when is_binary(name) and name != "", do: name
+  defp person_name(_), do: gettext("Client")
+
+  # A real name; never an internal placeholder address.
+  defp user_name(%{name: name}) when is_binary(name) and name != "", do: name
+
+  defp user_name(%{email: email}) when is_binary(email) do
+    if Mehungry.Accounts.placeholder_email?(email), do: gettext("Client"), else: email
+  end
+
+  defp user_name(_), do: gettext("Client")
 end

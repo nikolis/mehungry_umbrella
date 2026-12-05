@@ -1077,6 +1077,110 @@ defmodule Mehungry.Professionals do
     )
   end
 
+  @quiet_after_days 30
+
+  @doc """
+  What a nutritionist needs to see first each morning — the "Today" dashboard
+  (worklist P1-07), in their timezone `tz`:
+
+    * `:sessions` — `[%{appointment:, day: :today | :tomorrow}]`, accepted
+      appointments today and tomorrow (local), soonest first, client preloaded;
+    * `:upcoming_count` — all accepted appointments still ahead;
+    * `:requests` — booking requests waiting for an answer;
+    * `:drafts` — AI plan drafts waiting for approval;
+    * `:unread` — `[%{client: user, count: n}]`, threads with unread messages;
+    * `:quiet` — `[%{client: user, last_visit: date | nil}]`, clients with no
+      visit in #{@quiet_after_days}+ days (or none since joining that long ago),
+      longest-quiet first, at most 5.
+  """
+  def today_overview(professional_id, tz) do
+    today = Mehungry.Time.local_today(tz)
+    from = Mehungry.Time.to_utc(NaiveDateTime.new!(today, ~T[00:00:00]), tz)
+    until = Mehungry.Time.to_utc(NaiveDateTime.new!(Date.add(today, 2), ~T[00:00:00]), tz)
+    now = NaiveDateTime.utc_now() |> NaiveDateTime.truncate(:second)
+
+    sessions =
+      Repo.all(
+        from a in Appointment,
+          where: a.professional_id == ^professional_id and a.status == "accepted",
+          where: a.scheduled_at >= ^from and a.scheduled_at < ^until,
+          order_by: [asc: a.scheduled_at],
+          preload: [client: :user_profile]
+      )
+      |> Enum.map(fn a ->
+        local_day = a.scheduled_at |> Mehungry.Time.to_local(tz) |> NaiveDateTime.to_date()
+        %{appointment: a, day: if(local_day == today, do: :today, else: :tomorrow)}
+      end)
+
+    upcoming_count =
+      Repo.one(
+        from a in Appointment,
+          where: a.professional_id == ^professional_id and a.status == "accepted",
+          where: a.scheduled_at >= ^now,
+          select: count(a.id)
+      )
+
+    %{
+      today: today,
+      sessions: sessions,
+      upcoming_count: upcoming_count,
+      requests: list_pending_requests(professional_id),
+      drafts: Mehungry.Professionals.PlanDrafts.list_pending_for_professional(professional_id),
+      unread: unread_threads(professional_id),
+      quiet: quiet_clients(professional_id, today)
+    }
+  end
+
+  defp unread_threads(professional_id) do
+    counts = unread_counts_by_client(professional_id)
+
+    users =
+      Repo.all(from u in User, where: u.id in ^Map.keys(counts))
+      |> Map.new(&{&1.id, &1})
+
+    counts
+    |> Enum.flat_map(fn {client_id, n} ->
+      case users[client_id] do
+        nil -> []
+        user -> [%{client: user, count: n}]
+      end
+    end)
+    |> Enum.sort_by(& &1.count, :desc)
+  end
+
+  # Clients whose last visit (not counting future-dated ones) is more than
+  # @quiet_after_days ago — or who have had none since being connected that long.
+  defp quiet_clients(professional_id, today) do
+    cutoff = Date.add(today, -@quiet_after_days)
+    joined_cutoff = NaiveDateTime.new!(cutoff, ~T[00:00:00])
+
+    rows =
+      Repo.all(
+        from a in TutorClientAssignment,
+          where: a.professional_id == ^professional_id,
+          left_join: pc in ProfessionalClient,
+          on: pc.professional_id == a.professional_id and pc.user_id == a.client_id,
+          left_join: n in ConsultationNote,
+          on: n.professional_client_id == pc.id and n.visit_date <= ^today,
+          group_by: [a.client_id, a.inserted_at],
+          select: {a.client_id, max(n.visit_date), a.inserted_at}
+      )
+
+    quiet =
+      Enum.filter(rows, fn
+        {_id, nil, joined_at} -> NaiveDateTime.compare(joined_at, joined_cutoff) == :lt
+        {_id, last, _joined} -> Date.compare(last, cutoff) == :lt
+      end)
+      |> Enum.sort_by(fn {_id, last, _} -> last || ~D[0001-01-01] end, Date)
+      |> Enum.take(5)
+
+    users =
+      Repo.all(from u in User, where: u.id in ^Enum.map(quiet, &elem(&1, 0)))
+      |> Map.new(&{&1.id, &1})
+
+    for {id, last, _} <- quiet, user = users[id], do: %{client: user, last_visit: last}
+  end
+
   @doc "Pending (status `requested`) appointment requests for a professional, soonest first."
   def list_pending_requests(professional_id) do
     Repo.all(

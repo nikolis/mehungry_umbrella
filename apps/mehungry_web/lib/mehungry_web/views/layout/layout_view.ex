@@ -462,6 +462,11 @@ defmodule MehungryWeb.LayoutView do
           href="/nutritionist/appointments"
           icon="hero-calendar-days"
           label={gettext("Appointments")}
+          badge={
+            if @current_user,
+              do: Mehungry.Professionals.count_pending_requests(@current_user.id),
+              else: 0
+          }
         />
         <.nutritionist_link
           href="/nutritionist/research"

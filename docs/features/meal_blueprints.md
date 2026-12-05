@@ -341,8 +341,8 @@ The public preview route is in the `:maybe` (anonymous-OK) session, via `localiz
   authored typical day is the whole blueprint).
 
 **Navigation:** a "Blueprints" link (icon `hero-clipboard-document-list`) sits in
-the **nutritionist sidebar** (`LayoutView.nutritionist_sidebar/1`) with a matching
-stat tile on `NutritionistLive.Dashboard`. It is **no longer** in the main/mobile
+the **nutritionist sidebar** (`LayoutView.nutritionist_sidebar/1`). (The dashboard's
+blueprint stat tile was dropped when it became the "Today" view.) It is **no longer** in the main/mobile
 menus (authoring is nutritionist-only).
 
 ## AI planner seam

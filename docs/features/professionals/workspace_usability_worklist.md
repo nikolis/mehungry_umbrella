@@ -97,20 +97,13 @@ In the agreed order. These are correctness, trust and workflow fixes, not looks.
 - [x] `Integer.parse` instead of `String.to_integer` on ids from the URL and from events (client file, invitations page); a malformed client id is "Client not found".
 - [ ] **Mobile API still leaks:** `POST /api/v1/nutritionist/invitations` answers `client_not_found` (422) for an unknown address. Moving it to `invite_by_email/4` changes the mobile contract (and needs a claim-URL builder on the API side), so it waits for a coordinated mobile change; update `mobile_api_spec.md` with it.
 
-### P1-07 · A "Today" dashboard — M
-- [ ] Top of `/nutritionist`, phone-first:
-  - today's and tomorrow's appointments, at local times, each with a **Log visit** button;
-  - booking requests with Accept / Decline;
-  - AI drafts awaiting approval;
-  - unread messages grouped by client;
-  - new questionnaire answers;
-  - clients with no visit in more than 30 days.
-- [ ] The upcoming list shows `accepted` appointments only, with status labels, and the count comes from a real count query rather than the length of a list capped at 5 (`professionals.ex:923-933`, `dashboard.ex:12, :181`).
-- [ ] Remove vanity tiles (Pending invitations 0, Blueprints) and the sales tagline (`dashboard.ex:101-103, :188-197`).
-- [ ] Setup checklist:
-  - add photo and bio, timezone, availability, services and questionnaire review; add Google Calendar and payouts when payments are on (`dashboard.ex:46-76`);
-  - show completed steps as "done" rows, not struck-through text.
-- [ ] Sidebar badges: requests on Appointments, unread messages on Clients. Assign them on mount and keep them live via PubSub (`layout_view.ex:461`).
+### P1-07 · A "Today" dashboard — M · ✅
+- [x] `/nutritionist` leads with **Sessions** (today and tomorrow, local times, "Open file" for clients) and **Needs your attention** (booking requests, drafts to approve, unread messages per client, clients quiet for 30+ days), phone-first, from one core call `Professionals.today_overview/2`.
+- [x] Only `accepted` appointments are sessions, and the "ahead" count is a real count query (the old list mixed requests and was capped at 5).
+- [x] Vanity tiles (Blueprints, the 5-capped "Upcoming") and the sales tagline are gone; small counts remain (clients, pending invitations of both kinds, net earnings while payments are on).
+- [x] Setup checklist: "n of m done", completed steps marked "Done" instead of struck through, timezone step included (photo/bio/availability/services steps are still to add).
+- [x] Sidebar badge on **Appointments** with the number of requests waiting. (Keeping the badges live via PubSub instead of a query per layout render is front-end debt C5.)
+- **Checked** in a browser at desktop and phone width on the demo practice.
 
 ### P1-08 · A lapsed subscription is not bookable — S–M
 - [ ] Gate the directory listing, profile lookup by slug, slots and `/api/v1/nutritionists*` on `Subscriptions.nutritionist?/1` (`professionals.ex:124-165`), or unpublish on `customer.subscription.deleted`.

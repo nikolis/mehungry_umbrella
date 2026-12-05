@@ -48,8 +48,8 @@ defmodule MehungryWeb.NutritionistLive.DashboardTest do
       })
 
     {:ok, _view, html} = live(conn, "/nutritionist")
-    # A completed step is struck through rather than offering its CTA link.
-    assert html =~ "line-through"
+    # A completed step is marked done rather than offering its CTA link.
+    assert html =~ "Done"
   end
 
   test "the timezone is a setup step until one is saved", %{conn: conn, nutritionist: n} do
@@ -75,18 +75,25 @@ defmodule MehungryWeb.NutritionistLive.DashboardTest do
         timezone: "Europe/Athens"
       })
 
-    # 07:00 UTC on a winter day is 09:00 in Athens (EET, UTC+2).
+    # Tomorrow 09:00 in Athens is stored as 06:00/07:00 UTC.
+    tz = "Europe/Athens"
+    tomorrow = Date.add(Mehungry.Time.local_today(tz), 1)
+    at = Mehungry.Time.to_utc(NaiveDateTime.new!(tomorrow, ~T[09:00:00]), tz)
+
     Mehungry.Repo.insert!(%Professionals.Appointment{
       professional_id: n.id,
       external_client_name: "Walk-in",
-      scheduled_at: ~N[2099-01-15 07:00:00],
+      scheduled_at: at,
       title: "First consult",
       status: "accepted"
     })
 
-    {:ok, _view, html} = live(conn, "/nutritionist")
-    assert html =~ "Jan 15, 2099 09:00"
-    refute html =~ "Jan 15, 2099 07:00"
+    {:ok, view, _html} = live(conn, "/nutritionist")
+    sessions = view |> element("#sessions") |> render()
+    assert sessions =~ "Tomorrow"
+    assert sessions =~ "09:00"
+    assert sessions =~ "Walk-in"
+    refute sessions =~ Calendar.strftime(at, "%H:%M")
   end
 
   test "'View client' is offered only for actual clients", %{
@@ -101,13 +108,15 @@ defmodule MehungryWeb.NutritionistLive.DashboardTest do
       client_id: client.id
     })
 
-    for {who, title, day} <- [{client, "Client consult", 1}, {booker, "Booker consult", 2}] do
+    tomorrow = Date.add(Date.utc_today(), 1)
+
+    for {who, title, hour} <- [{client, "Client consult", 10}, {booker, "Booker consult", 12}] do
       {:ok, _} =
         Professionals.create_appointment(%{
           professional_id: nutritionist.id,
           client_id: who.id,
-          scheduled_at: NaiveDateTime.new!(Date.new!(2099, 5, day), ~T[10:00:00]),
-          ends_at: NaiveDateTime.new!(Date.new!(2099, 5, day), ~T[11:00:00]),
+          scheduled_at: NaiveDateTime.new!(tomorrow, Time.new!(hour, 0, 0)),
+          ends_at: NaiveDateTime.new!(tomorrow, Time.new!(hour + 1, 0, 0)),
           title: title,
           status: "accepted"
         })
@@ -118,5 +127,75 @@ defmodule MehungryWeb.NutritionistLive.DashboardTest do
     assert html =~ ~s(href="/nutritionist/clients/#{client.id}")
     # Someone who only booked has no file: the link would say "Client not found".
     refute html =~ ~s(href="/nutritionist/clients/#{booker.id}")
+  end
+
+  test "'Needs your attention' gathers requests, drafts, unread messages and quiet clients", %{
+    conn: conn,
+    nutritionist: n
+  } do
+    named = fn name ->
+      u = Mehungry.AccountsFixtures.user_fixture()
+      Mehungry.Repo.update!(Ecto.Changeset.change(u, name: name))
+    end
+
+    booker = named.("Bea Booker")
+    chatty = named.("Chris Chatty")
+    drafted = named.("Dora Draft")
+    quiet = named.("Quentin Quiet")
+
+    {:ok, _} =
+      Professionals.create_appointment(%{
+        professional_id: n.id,
+        client_id: booker.id,
+        scheduled_at: ~N[2099-05-01 10:00:00],
+        ends_at: ~N[2099-05-01 11:00:00],
+        title: "Intro",
+        status: "requested"
+      })
+
+    for c <- [chatty, drafted] do
+      Mehungry.Repo.insert!(%Professionals.TutorClientAssignment{
+        professional_id: n.id,
+        client_id: c.id
+      })
+    end
+
+    # Connected long ago and never seen since.
+    Mehungry.Repo.insert!(%Professionals.TutorClientAssignment{
+      professional_id: n.id,
+      client_id: quiet.id,
+      inserted_at: ~N[2025-01-01 00:00:00],
+      updated_at: ~N[2025-01-01 00:00:00]
+    })
+
+    {:ok, _} = Professionals.send_message(n.id, chatty.id, chatty.id, "Quick question")
+
+    Mehungry.Repo.insert!(%Professionals.PlanDraft{
+      professional_id: n.id,
+      client_id: drafted.id,
+      start_date: ~D[2099-05-04],
+      status: "pending",
+      entries: []
+    })
+
+    {:ok, view, _html} = live(conn, "/nutritionist")
+    attention = view |> element("#attention") |> render()
+
+    assert attention =~ "Booking requests to answer"
+    assert attention =~ "Bea Booker"
+    assert attention =~ "Meal-plan drafts to approve"
+    assert attention =~ ~s(href="/nutritionist/clients/#{drafted.id}?tab=planning")
+    assert attention =~ "Unread messages"
+    assert attention =~ ~s(href="/nutritionist/clients/#{chatty.id}?tab=messages")
+    assert attention =~ "No visit in over a month"
+    assert attention =~ "Quentin Quiet"
+    # A client connected just now is not "quiet".
+    refute attention =~ "Chris Chatty · no visit yet"
+  end
+
+  test "an empty day says so", %{conn: conn} do
+    {:ok, view, _html} = live(conn, "/nutritionist")
+    assert view |> element("#sessions") |> render() =~ "No sessions today or tomorrow"
+    assert view |> element("#attention") |> render() =~ "Nothing is waiting for you"
   end
 end

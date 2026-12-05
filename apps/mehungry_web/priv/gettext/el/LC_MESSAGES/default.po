@@ -12395,3 +12395,107 @@ msgstr "Εισαγάγετε έγκυρη διεύθυνση email."
 #, elixir-autogen, elixir-format
 msgid "We couldn't send the email. You can share a claim link from your Clients page instead."
 msgstr "Δεν μπορέσαμε να στείλουμε το email. Μπορείτε να μοιραστείτε σύνδεσμο διεκδίκησης από τη σελίδα Πελάτες."
+
+#: lib/mehungry_web/live/nutritionist_live/dashboard.ex
+#, elixir-autogen, elixir-format
+msgid "Tomorrow"
+msgstr "Αύριο"
+
+#: lib/mehungry_web/live/nutritionist_live/dashboard.ex
+#, elixir-autogen, elixir-format
+msgid "Your profile is public ·"
+msgstr "Το προφίλ σας είναι δημόσιο ·"
+
+#: lib/mehungry_web/live/nutritionist_live/dashboard.ex
+#, elixir-autogen, elixir-format
+msgid "Your profile is not published yet ·"
+msgstr "Το προφίλ σας δεν έχει δημοσιευτεί ακόμη ·"
+
+#: lib/mehungry_web/live/nutritionist_live/dashboard.ex
+#, elixir-autogen, elixir-format
+msgid "edit"
+msgstr "επεξεργασία"
+
+#: lib/mehungry_web/live/nutritionist_live/dashboard.ex
+#, elixir-autogen, elixir-format
+msgid "%{done} of %{total} done"
+msgstr "%{done} από %{total} ολοκληρώθηκαν"
+
+#: lib/mehungry_web/live/nutritionist_live/dashboard.ex
+#, elixir-autogen, elixir-format
+msgid "Sessions"
+msgstr "Συνεδρίες"
+
+#: lib/mehungry_web/live/nutritionist_live/dashboard.ex
+#, elixir-autogen, elixir-format
+msgid "No sessions today or tomorrow."
+msgstr "Καμία συνεδρία σήμερα ή αύριο."
+
+#: lib/mehungry_web/live/nutritionist_live/dashboard.ex
+#, elixir-autogen, elixir-format
+msgid "Open file"
+msgstr "Άνοιγμα φακέλου"
+
+#: lib/mehungry_web/live/nutritionist_live/dashboard.ex
+#, elixir-autogen, elixir-format
+msgid "Needs your attention"
+msgstr "Χρειάζεται την προσοχή σας"
+
+#: lib/mehungry_web/live/nutritionist_live/dashboard.ex
+#, elixir-autogen, elixir-format
+msgid "Nothing is waiting for you."
+msgstr "Τίποτα δεν σας περιμένει."
+
+#: lib/mehungry_web/live/nutritionist_live/dashboard.ex
+#, elixir-autogen, elixir-format
+msgid "Booking requests to answer"
+msgstr "Αιτήματα ραντεβού προς απάντηση"
+
+#: lib/mehungry_web/live/nutritionist_live/dashboard.ex
+#, elixir-autogen, elixir-format
+msgid "Meal-plan drafts to approve"
+msgstr "Προσχέδια πλάνων προς έγκριση"
+
+#: lib/mehungry_web/live/nutritionist_live/dashboard.ex
+#, elixir-autogen, elixir-format
+msgid "week of %{date}"
+msgstr "εβδομάδα %{date}"
+
+#: lib/mehungry_web/live/nutritionist_live/dashboard.ex
+#, elixir-autogen, elixir-format
+msgid "No visit in over a month"
+msgstr "Καμία επίσκεψη πάνω από έναν μήνα"
+
+#: lib/mehungry_web/live/nutritionist_live/dashboard.ex
+#, elixir-autogen, elixir-format
+msgid "last visit %{date}"
+msgstr "τελευταία επίσκεψη %{date}"
+
+#: lib/mehungry_web/live/nutritionist_live/dashboard.ex
+#, elixir-autogen, elixir-format
+msgid "no visit yet"
+msgstr "καμία επίσκεψη ακόμη"
+
+#: lib/mehungry_web/live/nutritionist_live/dashboard.ex
+#, elixir-autogen, elixir-format
+msgid "Pending invitations"
+msgstr "Εκκρεμείς προσκλήσεις"
+
+#: lib/mehungry_web/live/nutritionist_live/dashboard.ex
+#, elixir-autogen, elixir-format
+msgid "Net earnings"
+msgstr "Καθαρά έσοδα"
+
+#: lib/mehungry_web/live/nutritionist_live/dashboard.ex
+#, elixir-autogen, elixir-format
+msgid "%{count} confirmed appointment ahead in total"
+msgid_plural "%{count} confirmed appointments ahead in total"
+msgstr[0] "%{count} επιβεβαιωμένο ραντεβού συνολικά στο μέλλον"
+msgstr[1] "%{count} επιβεβαιωμένα ραντεβού συνολικά στο μέλλον"
+
+#: lib/mehungry_web/live/nutritionist_live/dashboard.ex
+#, elixir-autogen, elixir-format
+msgid "%{count} new message"
+msgid_plural "%{count} new messages"
+msgstr[0] "%{count} νέο μήνυμα"
+msgstr[1] "%{count} νέα μηνύματα"
