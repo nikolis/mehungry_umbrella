@@ -1723,6 +1723,164 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
     """
   end
 
+  # ── Planning: one Plan panel (worklist P2-05) ─────────────────────────────────
+
+  attr(:week, Date, required: true)
+  attr(:client_id, :any, required: true)
+  attr(:days, :list, required: true)
+  attr(:previous_count, :integer, required: true)
+  attr(:method, :string, required: true)
+  attr(:copy_pending, :any, default: nil)
+  slot(:template, required: true)
+  slot(:ai, required: true)
+
+  @doc """
+  The client's week and the three ways to fill it: copy last week, apply a
+  saved template, or draft with AI. Editing a meal happens on the calendar,
+  which opens on the same week.
+  """
+  def plan_panel(assigns) do
+    assigns =
+      assign(assigns,
+        meal_count: Enum.sum(Enum.map(assigns.days, &length(&1.items))),
+        week_end: Date.add(assigns.week, 6)
+      )
+
+    ~H"""
+    <.panel_card id="plan-panel" class="mb-6">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <h2 class="font-display text-base font-semibold text-parchment inline-flex items-center gap-2">
+          <.icon name="hero-calendar-days" class="w-4 h-4 text-basil" />
+          {gettext("Plan")}
+        </h2>
+        <div class="flex items-center gap-1">
+          <.link
+            patch={plan_week_path(@client_id, Date.add(@week, -7))}
+            class="p-1.5 rounded-lg text-parchment-dim hover:text-parchment hover:bg-ink-panel2"
+            aria-label={gettext("Previous week")}
+          >
+            <.icon name="hero-chevron-left" class="w-4 h-4" />
+          </.link>
+          <span id="plan-week-label" class="text-sm text-parchment font-medium tabular-nums px-1">
+            {MehungryWeb.DateFmt.strftime(@week, "%b %-d")} – {MehungryWeb.DateFmt.strftime(
+              @week_end,
+              "%b %-d, %Y"
+            )}
+          </span>
+          <.link
+            patch={plan_week_path(@client_id, Date.add(@week, 7))}
+            class="p-1.5 rounded-lg text-parchment-dim hover:text-parchment hover:bg-ink-panel2"
+            aria-label={gettext("Next week")}
+          >
+            <.icon name="hero-chevron-right" class="w-4 h-4" />
+          </.link>
+        </div>
+        <.action
+          variant={:secondary}
+          size={:sm}
+          navigate={~p"/nutritionist/clients/#{@client_id}/calendar/#{Date.to_iso8601(@week)}"}
+        >
+          <.icon name="hero-pencil-square" class="w-4 h-4" /> {gettext("Edit in calendar")}
+        </.action>
+      </div>
+
+      <%!-- What is on the client's calendar this week --%>
+      <p :if={@meal_count == 0} class="text-parchment-dim text-sm mb-4">
+        {gettext("Nothing planned for this week yet.")}
+      </p>
+      <ol
+        :if={@meal_count > 0}
+        id="plan-week-days"
+        class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-2 mb-4"
+      >
+        <li :for={day <- @days} class="rounded-lg bg-ink-panel2/60 p-2 min-w-0">
+          <p class="text-xs font-semibold text-parchment mb-1">
+            {MehungryWeb.DateFmt.strftime(day.date, "%a %-d")}
+          </p>
+          <p :if={day.items == []} class="text-xs text-parchment-dim">—</p>
+          <ul class="space-y-0.5">
+            <li :for={item <- day.items} class="text-xs min-w-0">
+              <span class="text-parchment-dim">{MehungryWeb.MealTypeLabels.label(item.meal_type)}</span>
+              <span class="block text-parchment truncate" title={item.title}>{item.title}</span>
+            </li>
+          </ul>
+        </li>
+      </ol>
+
+      <%!-- Three ways to fill the week --%>
+      <div
+        role="tablist"
+        aria-label={gettext("Fill this week")}
+        class="flex flex-wrap gap-1 border-b border-ink-panel2 mb-4"
+      >
+        <button
+          :for={
+            {method, label} <- [
+              {"copy", gettext("Copy last week")},
+              {"template", gettext("Apply template")},
+              {"ai", gettext("Draft with AI")}
+            ]
+          }
+          type="button"
+          role="tab"
+          id={"plan-tab-#{method}"}
+          aria-selected={to_string(@method == method)}
+          phx-click="plan_method"
+          phx-value-method={method}
+          class={[
+            "px-3 py-2 -mb-px border-b-2 text-sm font-medium transition-colors",
+            if(@method == method,
+              do: "border-paprika text-parchment",
+              else: "border-transparent text-parchment-dim hover:text-parchment"
+            )
+          ]}
+        >
+          {label}
+        </button>
+      </div>
+
+      <div :if={@method == "copy"} id="plan-method-copy">
+        <%= cond do %>
+          <% @previous_count == 0 -> %>
+            <p class="text-parchment-dim text-sm">
+              {gettext("The week before (%{from} – %{to}) has no meals to copy.",
+                from: MehungryWeb.DateFmt.strftime(Date.add(@week, -7), "%b %-d"),
+                to: MehungryWeb.DateFmt.strftime(Date.add(@week, -1), "%b %-d")
+              )}
+            </p>
+          <% @copy_pending -> %>
+            <MehungryWeb.MealPlanModePrompt.mode_prompt
+              existing={@copy_pending}
+              whose={:client}
+              mode_event="copy_week_mode"
+              cancel_event="copy_week_cancel"
+            />
+          <% true -> %>
+            <p class="text-parchment-dim text-sm mb-3">
+              {ngettext(
+                "Copies the %{count} meal of %{from} – %{to} onto the same days of this week. Each meal keeps its recipe, portions and time.",
+                "Copies the %{count} meals of %{from} – %{to} onto the same days of this week. Each meal keeps its recipe, portions and time.",
+                @previous_count,
+                count: @previous_count,
+                from: MehungryWeb.DateFmt.strftime(Date.add(@week, -7), "%b %-d"),
+                to: MehungryWeb.DateFmt.strftime(Date.add(@week, -1), "%b %-d")
+              )}
+            </p>
+            <.action variant={:secondary} size={:sm} phx-click="copy_week">
+              <.icon name="hero-document-duplicate" class="w-4 h-4" /> {gettext("Copy last week")}
+            </.action>
+        <% end %>
+      </div>
+
+      <div :if={@method == "template"}>{render_slot(@template)}</div>
+      <div :if={@method == "ai"}>{render_slot(@ai)}</div>
+    </.panel_card>
+    """
+  end
+
+  defp plan_week_path(client_id, %Date{} = week),
+    do: ~p"/nutritionist/clients/#{client_id}?tab=planning&week=#{Date.to_iso8601(week)}"
+
   # ── Zone 3 (right): AI meal-plan assistant ───────────────────────────────────────────
 
   attr(:ai_running, :boolean, default: false)
@@ -1732,17 +1890,21 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
   attr(:ai_preferences, :string, default: "")
   attr(:ai_pending, :any, default: nil)
   attr(:client_id, :any, required: true)
+  attr(:week, Date, required: true)
 
+  # Draft with AI, one of the Plan panel's three ways to fill a week (P2-05).
+  # It drafts the panel's week; the draft is reviewed before reaching the client.
   def ai_assist_panel(assigns) do
     assigns = assign(assigns, :state, ai_state(assigns))
 
     ~H"""
-    <.panel_card class="mb-6">
-      <div class="flex items-center justify-between mb-3">
-        <h2 class="font-display text-base font-semibold text-parchment inline-flex items-center gap-2">
-          <.icon name="hero-sparkles" class="w-4 h-4 text-basil" />
-          {gettext("AI Meal Plan Assistant")}
-        </h2>
+    <div id="plan-method-ai">
+      <div class="flex items-start justify-between gap-3 mb-3">
+        <p class="text-parchment-dim text-sm">
+          {gettext(
+            "Drafts this week from the client's file. You review the draft before anything reaches their calendar."
+          )}
+        </p>
         <button
           :if={@state in [:done, :error]}
           phx-click="ai_dismiss"
@@ -1767,14 +1929,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
           placeholder={gettext("Dietary notes for this client, e.g. 'low-carb, avoid shellfish'")}
           class="flex-1 bg-ink-panel2 border border-ink-panel2 rounded-lg px-3 py-2 text-parchment text-sm placeholder-parchment-dim focus:outline-none focus:border-paprika"
         />
-        <select
-          name="week"
-          aria-label={gettext("Week to plan")}
-          class="bg-ink-panel2 border border-ink-panel2 rounded-lg px-2 py-2 text-parchment text-sm focus:outline-none focus:border-paprika"
-        >
-          <option value="this">{gettext("This week")}</option>
-          <option value="next">{gettext("Next week")}</option>
-        </select>
+        <input type="hidden" name="week" value={Date.to_iso8601(@week)} />
         <.action
           variant={:secondary}
           size={:sm}
@@ -1833,7 +1988,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
       <.action :if={@state == :error} variant={:ghost} size={:sm} phx-click="ai_dismiss" class="mt-2">
         {gettext("Try again")}
       </.action>
-    </.panel_card>
+    </div>
     """
   end
 
@@ -1845,14 +2000,11 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
   attr(:assign_confirm_msg, :string, default: nil)
   attr(:plan_preview, :any, default: nil)
 
+  # Apply template, one of the Plan panel's three ways to fill a week (P2-05):
+  # one of the nutritionist's finished blueprint plans, laid onto the calendar.
   def assign_plan_panel(assigns) do
     ~H"""
-    <.panel_card class="mb-6">
-      <h2 class="font-display text-base font-semibold text-parchment inline-flex items-center gap-2 mb-3">
-        <.icon name="hero-clipboard-document-check" class="w-4 h-4 text-basil" />
-        {gettext("Assign a saved plan")}
-      </h2>
-
+    <div id="plan-method-template">
       <%= if @plan_options == [] do %>
         <p class="text-parchment-dim text-sm">
           {gettext("You have no completed plans yet.")}
@@ -1863,7 +2015,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
       <% else %>
         <p class="text-parchment-dim text-sm mb-3">
           {gettext(
-            "Lay one of your plans onto %{name}'s calendar. The plan's 7 days start from the chosen date —",
+            "Lay one of your saved plans (from Blueprints) onto %{name}'s calendar. The plan's 7 days start from the chosen date —",
             name: @client_name
           )}
           <span class="text-paprika-soft">{gettext("any meals already on that week are replaced.")}</span>
@@ -1921,7 +2073,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
           </div>
         </div>
       <% end %>
-    </.panel_card>
+    </div>
     """
   end
 

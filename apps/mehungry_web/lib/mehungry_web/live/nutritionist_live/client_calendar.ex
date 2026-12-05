@@ -74,7 +74,23 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
     {:noreply, apply_action(socket, socket.assigns.live_action, params)}
   end
 
-  defp apply_action(socket, :index, _params), do: socket
+  # With an AI draft waiting for review, open on the draft's week so the
+  # calendar below the review shows the days it would fill (P1-09).
+  defp apply_action(socket, :index, _params) do
+    case socket.assigns[:plan_draft] do
+      %{start_date: %Date{} = start} ->
+        if Date.beginning_of_week(start) == Date.beginning_of_week(Date.utc_today()),
+          do: socket,
+          else:
+            push_patch(socket,
+              to:
+                "/nutritionist/clients/#{socket.assigns.client_id}/calendar/#{Date.to_iso8601(start)}"
+            )
+
+      _ ->
+        socket
+    end
+  end
 
   defp apply_action(socket, :particular, %{"date" => date}) do
     # Week navigation patches here with no reload of its own, so load the

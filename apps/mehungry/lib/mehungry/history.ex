@@ -680,6 +680,106 @@ defmodule Mehungry.History do
     })
   end
 
+  @doc """
+  Copies the 7 days starting `from` onto the 7 days starting `to`, meal by meal
+  (`duplicate_user_meal/3`, so recipes, ingredients and free foods come along;
+  each meal keeps its weekday and time). The nutritionist's "Copy last week"
+  (worklist P2-05).
+
+  `mode` is what to do when the target week already has meals: `:fill_gaps`
+  copies a meal only onto a day that has no meal of the same type yet;
+  `:replace_week` clears the target week first.
+
+  Returns `{:ok, %{copied: n, skipped: n, deleted: n}}` and tells the user's
+  connected apps once (`broadcast_meals_changed/1`).
+  """
+  def copy_week(user_id, %Date{} = from, %Date{} = to, mode \\ :fill_gaps) do
+    offset = Date.diff(to, from)
+    source = meals_in_range(user_id, from, Date.add(from, 6))
+
+    deleted =
+      if mode == :replace_week,
+        do: delete_user_meals_in_date_range(user_id, to, Date.add(to, 6)),
+        else: 0
+
+    taken =
+      user_id
+      |> meals_in_range(to, Date.add(to, 6))
+      |> MapSet.new(&{NaiveDateTime.to_date(&1.start_dt), &1.meal_type})
+
+    {copied, skipped} =
+      Enum.reduce(source, {0, 0}, fn meal, {copied, skipped} ->
+        date = meal.start_dt |> NaiveDateTime.to_date() |> Date.add(offset)
+
+        cond do
+          MapSet.member?(taken, {date, meal.meal_type}) ->
+            {copied, skipped + 1}
+
+          match?({:ok, _}, duplicate_user_meal(user_id, meal.id, date)) ->
+            {copied + 1, skipped}
+
+          true ->
+            {copied, skipped + 1}
+        end
+      end)
+
+    if copied + deleted > 0, do: broadcast_meals_changed(user_id)
+
+    {:ok, %{copied: copied, skipped: skipped, deleted: deleted}}
+  end
+
+  @doc """
+  A light summary of the 7 days starting `monday` for a quick read of a week:
+  `[%{date: Date, items: [%{meal_type, title}]}]`, one entry per day. A meal's
+  title is its recipes, else its ingredients, else its free foods, else the
+  meal's own title.
+  """
+  def week_summary(user_id, %Date{} = monday) do
+    meals =
+      user_id
+      |> meals_in_range(monday, Date.add(monday, 6))
+      |> Repo.preload(
+        recipe_user_meals: :recipe,
+        ingredient_user_meals: :ingredient,
+        free_food_user_meals: []
+      )
+      |> Enum.group_by(&NaiveDateTime.to_date(&1.start_dt))
+
+    for offset <- 0..6 do
+      date = Date.add(monday, offset)
+
+      %{
+        date: date,
+        items:
+          meals
+          |> Map.get(date, [])
+          |> Enum.map(&%{meal_type: &1.meal_type, title: summary_title(&1)})
+      }
+    end
+  end
+
+  defp summary_title(meal) do
+    [
+      Enum.map(meal.recipe_user_meals, &(&1.recipe && &1.recipe.title)),
+      Enum.map(meal.ingredient_user_meals, &(&1.ingredient && &1.ingredient.name)),
+      Enum.map(meal.free_food_user_meals, & &1.name)
+    ]
+    |> Enum.map(&Enum.reject(&1, fn t -> t in [nil, ""] end))
+    |> Enum.find([meal.title], &(&1 != []))
+    |> Enum.join(", ")
+  end
+
+  defp meals_in_range(user_id, %Date{} = start_date, %Date{} = end_date) do
+    from(m in UserMeal,
+      where:
+        m.user_id == ^user_id and
+          m.start_dt >= ^NaiveDateTime.new!(start_date, ~T[00:00:00]) and
+          m.start_dt <= ^NaiveDateTime.new!(end_date, ~T[23:59:59]),
+      order_by: [asc: m.start_dt]
+    )
+    |> Repo.all()
+  end
+
   # Moves a naive datetime onto `date`, preserving its time-of-day; a nil source
   # datetime lands at noon so the cloned meal still sorts into the target day.
   defp move_to_date(%NaiveDateTime{} = dt, %Date{} = date),

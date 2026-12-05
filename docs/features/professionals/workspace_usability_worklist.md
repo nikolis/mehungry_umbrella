@@ -119,9 +119,9 @@ In the agreed order. These are correctness, trust and workflow fixes, not looks.
 - [x] Undo a removal (one step); the ✕ buttons already had screen-reader labels.
 - [ ] Swap a meal (re-search that slot) — needs a planner call per slot; not built.
 - [x] **"Approve and add to calendar"** is the primary button; "View Plan" in the client header is now secondary.
-- [ ] The calendar below the draft opens on the draft's week.
+- [x] The calendar below the draft opens on the draft's week. *(P2-05: the client calendar, and the Plan panel, open on a pending draft's week.)*
 - [x] The failure message was already readable ("The planner could not build a plan from the available recipes. Try loosening the preferences or adding more recipes."); the repeated progress log now collapses ("Searching recipe catalog… ×12").
-- [ ] Hide the empty "Meal plan history" and "Ratings" cards.
+- [x] Hide the empty "Meal plan history" and "Ratings" cards. *(P2-05.)*
 - [ ] **On prod:** judge the drafts' clinical quality (dietary phases such as low-residue, same meal twice a day, snacks) against the real catalogue — that is the planner, not this panel.
 
 ### P1-10 · Research that shows results — M *(verify on prod)*
@@ -177,8 +177,8 @@ In the agreed order. These are correctness, trust and workflow fixes, not looks.
 - [x] Bring the landing-page copy in line with this ("Who owns my clients and their records?", `for_nutritionists_live.ex:800-803`).
 - [ ] Not done: download and deletion request on the mobile app; the mobile app doesn't show `record_deletion_requested` yet.
 
-### P2-05 · One Plan panel — M–L
-- [ ] On the client's Planning tab: **Copy last week · Apply template · Draft with AI**, then edit. Fold in Blueprints, "Assign a saved plan" and direct calendar editing.
+### P2-05 · One Plan panel — M–L *(panel done on branch `nutritionist-p2-05`)*
+- [x] On the client's Planning tab: **Copy last week · Apply template · Draft with AI**, then edit. Fold in Blueprints, "Assign a saved plan" and direct calendar editing. *(One week-scoped panel: the week's meals, the three methods as tabs, "Edit in calendar" opens the calendar on that week. `History.copy_week/4` (fill gaps or replace) and `week_summary/2`. Blueprints stay their own page for building templates.)*
 - [ ] The AI draft respects dietary phases and clinical rules (e.g. low-residue: no raw salads or nuts), no same meal at lunch and dinner on the same day, and includes snacks *(verify on prod)*.
 
 ### P2-06 · Conditions and measurements that look clinical — M

@@ -804,7 +804,8 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailTest do
 
     {:ok, view, html} = live(conn, "/nutritionist/clients/#{client_user.id}?tab=planning")
 
-    assert html =~ "Assign a saved plan"
+    # With a saved plan and nothing to copy, the Plan panel opens on "Apply template".
+    assert html =~ "Apply template"
     assert html =~ "UC Weekly — Week 1"
 
     # A non-past start date — assign_plan now rejects past weeks, matching the
@@ -881,9 +882,9 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailTest do
     conn: conn,
     client_user: client_user
   } do
-    {:ok, _view, html} = live(conn, "/nutritionist/clients/#{client_user.id}?tab=planning")
+    {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client_user.id}?tab=planning")
 
-    assert html =~ "Assign a saved plan"
+    html = render_click(view, "plan_method", %{"method" => "template"})
     assert html =~ "You have no completed plans yet"
   end
 
@@ -1089,17 +1090,18 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailTest do
     # and planning panels are not.
     assert html =~ "Progress trend"
     refute html =~ "Dietary History"
-    refute html =~ "Assign a saved plan"
+    refute html =~ "Apply template"
 
     # Record tab reveals the clinical file.
     html = render_patch(view, "/nutritionist/clients/#{client_user.id}?tab=record")
     assert html =~ "Dietary History"
-    refute html =~ "Assign a saved plan"
+    refute html =~ "Apply template"
 
     # Planning tab reveals the plan/AI tools.
     html = render_patch(view, "/nutritionist/clients/#{client_user.id}?tab=planning")
-    assert html =~ "Assign a saved plan"
-    assert html =~ "AI Meal Plan Assistant"
+    assert html =~ "Copy last week"
+    assert html =~ "Apply template"
+    assert html =~ "Draft with AI"
   end
 
   test "an unknown tab falls back to Overview", %{conn: conn, client_user: client_user} do
@@ -1712,4 +1714,3 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailTest do
     refute has_element?(view, "#messages-no-login")
   end
 end
-

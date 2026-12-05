@@ -236,8 +236,15 @@ back/forward/deep-links work):
 - **Record** (the clinical file) — the Dietary History intake + conditions, and the client's
   onboarding answers.
 - **Messages** — the full-height thread (its tab label carries the unread badge).
-- **Planning** — the AI meal-plan assistant, the "assign a saved plan" tool (with preview), the
-  meal-plan history, and the meal-plan ratings.
+- **Planning** — one **Plan panel** (worklist P2-05) around a week (`?week=` Monday; ‹ › move a
+  week; default: the pending AI draft's week, else this week). It shows what is on the client's
+  calendar that week (`History.week_summary/2`) with **Edit in calendar** (the client calendar
+  opened on that week), and three ways to fill it: **Copy last week** (`History.copy_week/4`,
+  meal by meal with recipes, portions and times; onto a week that has meals it asks fill-gaps or
+  replace first), **Apply template** (a finished blueprint plan, as before) and **Draft with AI**
+  (the agent drafts that week; the draft waits for review above the panel). The panel opens on
+  Copy when last week has meals, else Template when the nutritionist has saved plans, else AI.
+  The meal-plan history and ratings cards show only when they have something in them.
 
 When an **appointment with this client falls within the next ~48h** (`next_session/1`, derived
 in-memory from the already-loaded appointment list), the Overview opens with a paprika-edged
@@ -381,7 +388,7 @@ unread count for the thread is `Professionals.count_unread_in_thread/3`.
 ## The payoff — the client file feeds the AI meal-plan draft
 
 The record is not just a filing cabinet: when the nutritionist clicks **"Draft 7-day Plan"** on the
-Planning tab (choosing **this week** or **next week**), the `NutritionistMealPlanAgent` reads the whole file so the draft honours it. The finished draft is **not** put on the client's calendar: it appears as a review panel at the top of the Planning tab (and on the client calendar) where the nutritionist removes meals, then approves it onto the calendar or discards it (`PlanDraftReview`, see `docs/implementation/ai/meal_plan.md` → *Client drafts wait for approval*). Progress streams
+Planning tab (for the week the Plan panel shows), the `NutritionistMealPlanAgent` reads the whole file so the draft honours it. The finished draft is **not** put on the client's calendar: it appears as a review panel at the top of the Planning tab (and on the client calendar) where the nutritionist removes meals, then approves it onto the calendar or discards it (`PlanDraftReview`, see `docs/implementation/ai/meal_plan.md` → *Client drafts wait for approval*). Progress streams
 live over PubSub; if the nutritionist navigates away and re-mounts mid-draft, the panel **resumes
 its running state** (`NutritionistAgentWorker.running?/2` checks Oban for an active job for this
 professional+client on mount) instead of flashing the idle form. Its

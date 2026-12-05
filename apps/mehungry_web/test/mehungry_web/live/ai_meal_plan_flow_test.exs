@@ -395,15 +395,17 @@ defmodule MehungryWeb.AiMealPlanFlowTest do
       )
     end
 
-    test "client file: 'next week' plans the following Monday, with no prompt for an empty week",
+    test "client file: drafting the Plan panel's next week plans that Monday, with no prompt for an empty week",
          %{conn: conn, client: client} do
       log_meal(client.id, Date.utc_today(), "dinner")
-      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}?tab=planning")
+      next_monday = Date.add(Date.beginning_of_week(Date.utc_today()), 7)
 
-      html = render_submit(view, "ai_assist", %{"preferences" => "", "week" => "next"})
+      {:ok, view, _html} =
+        live(conn, "/nutritionist/clients/#{client.id}?tab=planning&week=#{next_monday}")
+
+      html = render_submit(view, "ai_assist", %{"preferences" => "", "week" => "#{next_monday}"})
 
       refute html =~ "meal-plan-mode-prompt"
-      next_monday = Date.add(Date.beginning_of_week(Date.utc_today()), 7)
 
       assert_enqueued(
         worker: NutritionistAgentWorker,

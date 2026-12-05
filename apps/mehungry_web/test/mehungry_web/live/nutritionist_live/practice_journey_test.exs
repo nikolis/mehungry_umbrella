@@ -352,7 +352,7 @@ defmodule MehungryWeb.NutritionistLive.PracticeJourneyTest do
     {:ok, view, _html} = live(pro_conn, "/nutritionist/clients/#{client.id}?tab=planning")
 
     view
-    |> form("#ai-assist-form", %{preferences: "low-FODMAP, no onion", week: "this"})
+    |> form("#ai-assist-form", %{preferences: "low-FODMAP, no onion"})
     |> render_submit()
 
     # The draft runs as a background job; the prompt form gives way to progress.

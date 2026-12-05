@@ -12835,3 +12835,57 @@ msgstr "Αίτημα διαγραφής"
 #, elixir-autogen, elixir-format
 msgid "You do. Your client list and their files belong to you: we don't market to your clients or hand them to anyone else. If a client leaves, you keep their file read-only under Past clients; they can download a copy and ask you to delete it. There is no contract either — cancel Pro whenever you like."
 msgstr "Σε εσάς. Η λίστα των πελατών σας και οι φάκελοί τους είναι δικά σας: δεν προωθούμε τίποτα στους πελάτες σας και δεν τους παραχωρούμε σε κανέναν άλλον. Αν ένας πελάτης αποχωρήσει, κρατάτε τον φάκελό του μόνο για ανάγνωση στους Πρώην πελάτες· εκείνος μπορεί να κατεβάσει αντίγραφο και να σας ζητήσει να τον διαγράψετε. Δεν υπάρχει ούτε συμβόλαιο — ακυρώνετε το Pro όποτε θέλετε."
+
+#, elixir-autogen, elixir-format
+msgid "Drafts this week from the client's file. You review the draft before anything reaches their calendar."
+msgstr "Συντάσσει αυτή την εβδομάδα με βάση τον φάκελο του πελάτη. Ελέγχετε το προσχέδιο πριν φτάσει οτιδήποτε στο ημερολόγιό του."
+
+#, elixir-autogen, elixir-format
+msgid "Lay one of your saved plans (from Blueprints) onto %{name}'s calendar. The plan's 7 days start from the chosen date —"
+msgstr "Τοποθετήστε ένα από τα αποθηκευμένα πλάνα σας (από τα Πρότυπα) στο ημερολόγιο του/της %{name}. Οι 7 ημέρες του πλάνου ξεκινούν από την ημερομηνία που επιλέγετε —"
+
+#, elixir-autogen, elixir-format
+msgid "Edit in calendar"
+msgstr "Επεξεργασία στο ημερολόγιο"
+
+#, elixir-autogen, elixir-format
+msgid "Nothing planned for this week yet."
+msgstr "Δεν υπάρχει ακόμη τίποτα προγραμματισμένο για αυτή την εβδομάδα."
+
+#, elixir-autogen, elixir-format
+msgid "Fill this week"
+msgstr "Συμπλήρωση εβδομάδας"
+
+#, elixir-autogen, elixir-format
+msgid "Copy last week"
+msgstr "Αντιγραφή προηγούμενης εβδομάδας"
+
+#, elixir-autogen, elixir-format
+msgid "Apply template"
+msgstr "Εφαρμογή προτύπου"
+
+#, elixir-autogen, elixir-format
+msgid "Draft with AI"
+msgstr "Προσχέδιο με AI"
+
+#, elixir-autogen, elixir-format
+msgid "The week before (%{from} – %{to}) has no meals to copy."
+msgstr "Η προηγούμενη εβδομάδα (%{from} – %{to}) δεν έχει γεύματα για αντιγραφή."
+
+#, elixir-autogen, elixir-format
+msgid "Copies the %{count} meal of %{from} – %{to} onto the same days of this week. Each meal keeps its recipe, portions and time."
+msgid_plural "Copies the %{count} meals of %{from} – %{to} onto the same days of this week. Each meal keeps its recipe, portions and time."
+msgstr[0] "Αντιγράφει το %{count} γεύμα της περιόδου %{from} – %{to} στις ίδιες ημέρες αυτής της εβδομάδας. Κάθε γεύμα κρατά τη συνταγή, τις μερίδες και την ώρα του."
+msgstr[1] "Αντιγράφει τα %{count} γεύματα της περιόδου %{from} – %{to} στις ίδιες ημέρες αυτής της εβδομάδας. Κάθε γεύμα κρατά τη συνταγή, τις μερίδες και την ώρα του."
+
+#, elixir-autogen, elixir-format
+msgid "Copied %{count} meal onto this week, replacing the meals that were there."
+msgid_plural "Copied %{count} meals onto this week, replacing the meals that were there."
+msgstr[0] "Αντιγράφηκε %{count} γεύμα σε αυτή την εβδομάδα, αντικαθιστώντας τα γεύματα που υπήρχαν."
+msgstr[1] "Αντιγράφηκαν %{count} γεύματα σε αυτή την εβδομάδα, αντικαθιστώντας τα γεύματα που υπήρχαν."
+
+#, elixir-autogen, elixir-format
+msgid "Copied %{count} meal onto this week."
+msgid_plural "Copied %{count} meals onto this week."
+msgstr[0] "Αντιγράφηκε %{count} γεύμα σε αυτή την εβδομάδα."
+msgstr[1] "Αντιγράφηκαν %{count} γεύματα σε αυτή την εβδομάδα."

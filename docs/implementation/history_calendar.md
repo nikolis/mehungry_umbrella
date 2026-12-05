@@ -139,7 +139,10 @@ in-memory sum rather than an N-recipe recomputation. See memory *Calendar Perfor
   `docs/features/progress_journal.md`), `get_available_portions_for_user_meal/_`.
 - **Write:** `create_user_meal/1`, `update_user_meal/2`, `delete_user_meal/1`,
   `delete_user_meals_in_date_range/_`, `duplicate_user_meal/_` ("copy a meal to today"),
-  `change_user_meal/_`.
+  `copy_week/4` (a whole week onto another, fill-gaps or replace — the nutritionist's "Copy
+  last week", P2-05), `change_user_meal/_`.
+- **Week summary:** `week_summary/2` — seven days of `%{meal_type, title}` for a quick read of a
+  week (the nutritionist's Plan panel).
 - **Nutrition helpers:** `put_ingredient_user_meal_nutrients/_`,
   `scaled_ingredient_nutrient_tree/2`, `scaled_free_food_nutrient_tree/_`,
   `start_ingredient_nutrient_backfill/0`.
