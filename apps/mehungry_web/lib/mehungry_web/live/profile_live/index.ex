@@ -125,7 +125,7 @@ defmodule MehungryWeb.ProfileLive.Index do
     {:noreply, apply_action(socket, socket.assigns.live_action, params)}
   end
 
-  @profile_tabs ~w(created saved meal_plans progress ingredients edit_profile connected_accounts)
+  @profile_tabs ~w(created saved meal_plans progress ingredients edit_profile connected_accounts food_preferences)
 
   defp content_state_from_tab(tab, live_action) when tab in @profile_tabs do
     case {tab, live_action} do
@@ -133,6 +133,7 @@ defmodule MehungryWeb.ProfileLive.Index do
       when tab in [
              "edit_profile",
              "connected_accounts",
+             "food_preferences",
              "ingredients",
              "meal_plans",
              "progress"
@@ -595,6 +596,7 @@ defmodule MehungryWeb.ProfileLive.Index do
   def panel_title(:edit_profile), do: "Edit profile"
   def panel_title(:connected_accounts), do: "Connections"
   def panel_title(:ingredients), do: "My ingredients"
+  def panel_title(:food_preferences), do: gettext("Food preferences")
   def panel_title(_), do: "Your recipes"
 
   # A compact daily-average macro line for a published plan card, e.g.
@@ -1906,6 +1908,17 @@ defmodule MehungryWeb.ProfileLive.Index do
       title={@page_title}
       action={@live_action}
       form={@form}
+    />
+    """
+  end
+
+  def get_profile_content(%{content_state: :food_preferences} = assigns) do
+    ~H"""
+    <.live_component
+      :if={@current_user}
+      module={MehungryWeb.FoodPreferencesLive.EditComponent}
+      id="food_preferences_edit"
+      user_id={@current_user.id}
     />
     """
   end

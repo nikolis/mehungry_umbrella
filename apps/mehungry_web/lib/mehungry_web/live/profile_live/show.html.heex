@@ -2,7 +2,9 @@
   <%= if @live_action == :index do %>
     <.profile_hero
       mode={:index}
-      compact={@content_state in [:edit_profile, :connected_accounts, :ingredients]}
+      compact={
+        @content_state in [:edit_profile, :connected_accounts, :ingredients, :food_preferences]
+      }
       user={@current_user}
       current_user={@current_user}
       user_profile={@user_profile}

@@ -43,11 +43,14 @@ defmodule Mehungry.Notifications.Notification do
   # `record_deletion_requested` (P2-04) — sent to a nutritionist when a past
   # client asks them to delete the file they keep (subject
   # `professional_client`/<file id>, actor = the client).
+  # `food_preferences_requested` — the nutritionist asked the client to fill in
+  # their food preferences (subject `food_preferences`/<professional user id>).
   @types ~w(follow comment comment_answer ai_ready invitation content_removed
             basket_invitation basket_joined recipe_filter_failed message
             appointment_rescheduled appointment_reminder plan_published
             questionnaire_requested appointment_request_expired
-            appointment_cancelled record_deletion_requested)
+            appointment_cancelled record_deletion_requested
+            food_preferences_requested)
 
   schema "notifications" do
     field :type, :string

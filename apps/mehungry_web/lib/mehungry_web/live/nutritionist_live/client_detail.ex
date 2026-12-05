@@ -135,6 +135,8 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
          |> load_visits()
          |> load_weight_history()
          |> assign_plan_preview(Date.utc_today())
+         |> assign(:food_reminded?, false)
+         |> assign_food_safety()
          |> assign_summary()}
     end
   end
@@ -739,6 +741,51 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
   end
 
   @impl true
+  # ── Food & safety card (the client's food preferences + your notes) ─────────
+
+  def handle_event("remind_food_prefs", _params, socket) do
+    Professionals.request_food_preferences(
+      socket.assigns.current_user.id,
+      socket.assigns.client_id
+    )
+
+    {:noreply, assign(socket, :food_reminded?, true)}
+  end
+
+  def handle_event("add_food_note", %{"food_note" => params}, socket) do
+    attrs =
+      case params["target"] do
+        id when id in [nil, ""] -> %{"kind" => "note", "text" => params["text"]}
+        id -> %{"kind" => "limit", "preference_food_id" => id, "text" => params["text"]}
+      end
+
+    case Professionals.add_client_food_note(
+           socket.assigns.current_user.id,
+           socket.assigns.client_id,
+           attrs
+         ) do
+      {:ok, _note} ->
+        {:noreply,
+         socket
+         |> assign(
+           :record,
+           Professionals.get_client_record_by_user(
+             socket.assigns.current_user.id,
+             socket.assigns.client_id
+           )
+         )
+         |> assign_food_safety()}
+
+      {:error, _} ->
+        {:noreply, put_flash(socket, :error, gettext("Write a note, or pick a food to limit."))}
+    end
+  end
+
+  def handle_event("delete_food_note", %{"id" => id}, socket) do
+    Professionals.delete_client_food_note(socket.assigns.current_user.id, parse_id(id) || -1)
+    {:noreply, assign_food_safety(socket)}
+  end
+
   def handle_event("save_goal", %{"goal" => goal}, socket) do
     with {:ok, socket, record} <- ensure_record(socket),
          {:ok, _intake} <- upsert_goal(socket.assigns.latest_intake, record, goal) do
@@ -897,6 +944,36 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
   end
 
   defp ensure_record(socket), do: {:ok, socket, socket.assigns.record}
+
+  # The client's own food answers are shown (and used by AI drafts) only with
+  # their health-data consent; the nutritionist's notes are theirs either way.
+  defp assign_food_safety(socket) do
+    client_id = socket.assigns.client_id
+    consent? = MehungryWeb.ClinicalConsent.granted?(client_id)
+    summary = if consent?, do: Accounts.food_preferences_summary(client_id)
+
+    condition_avoids =
+      if summary && summary.love != [] do
+        Enum.map(socket.assigns.conditions, fn c ->
+          {c.name,
+           c.id |> Health.ingredients_for_condition("avoid") |> Enum.map(& &1.ingredient.name)}
+        end)
+      else
+        []
+      end
+
+    socket
+    |> assign(:food_consent?, consent?)
+    |> assign(:food_summary, summary)
+    |> assign(
+      :food_notes,
+      Professionals.list_client_food_notes(socket.assigns.record && socket.assigns.record.id)
+    )
+    |> assign(
+      :food_conflicts,
+      MehungryWeb.FoodPreferencesComponents.conflicts(summary, condition_avoids)
+    )
+  end
 
   defp client_conditions(nil), do: []
   defp client_conditions(record), do: Professionals.list_client_conditions(record.id)
@@ -1393,6 +1470,16 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
           summary={@summary}
           goal_editing?={@goal_editing?}
           target_editing?={@target_editing?}
+        />
+
+        <MehungryWeb.FoodPreferencesComponents.summary_card
+          summary={@food_summary}
+          consent?={@food_consent?}
+          notes={@food_notes}
+          conflicts={@food_conflicts}
+          reminded?={@food_reminded?}
+          client_name={@client.name}
+          locale={@onboarding_locale}
         />
 
         <.progress_panel

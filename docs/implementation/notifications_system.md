@@ -32,7 +32,7 @@ Table `notifications` (migration `20261021090000_create_notifications.exs`):
 |---|---|---|
 | `recipient_id` | FK users (delete_all) | who sees it |
 | `actor_id` | FK users (nilify), null | who caused it (null = system/ai) |
-| `type` | string | `follow` \| `comment` \| `comment_answer` \| `ai_ready` \| `invitation` \| `content_removed` \| `basket_invitation` \| `basket_joined` \| `recipe_filter_failed` \| `message` \| `appointment_rescheduled` \| `appointment_reminder` \| `plan_published` \| `questionnaire_requested` \| `appointment_request_expired` \| `appointment_cancelled` \| `record_deletion_requested` |
+| `type` | string | `follow` \| `comment` \| `comment_answer` \| `ai_ready` \| `invitation` \| `content_removed` \| `basket_invitation` \| `basket_joined` \| `recipe_filter_failed` \| `message` \| `appointment_rescheduled` \| `appointment_reminder` \| `plan_published` \| `questionnaire_requested` \| `appointment_request_expired` \| `appointment_cancelled` \| `record_deletion_requested` \| `food_preferences_requested` |
 | `subject_type` / `subject_id` | string / bigint, null | deep-link target |
 | `data` | map (jsonb) | denormalized render bits (`recipe_title`, `preview`) |
 | `read_at` | utc, null | nil until inbox opened |
@@ -101,6 +101,10 @@ Trigger sites (context):
   "Send questionnaire") → `emit(client, "questionnaire_requested", actor_id: professional,
   subject: questionnaire/<professional user id>, data: %{professional_name})`, plus the
   `questionnaire` email (only while it is unanswered).
+- **Food preferences requested** — `Professionals.request_food_preferences/2` (the client
+  file's "Remind client" on the Food & safety card) → `emit(client,
+  "food_preferences_requested", actor_id: professional, subject: food_preferences/<professional
+  user id>, data: %{professional_name})`. In-app + push only, no email.
 - **Booking request lapsed** — the hourly `ObanWorkers.AppointmentRequestExpiryWorker` →
   `Professionals.expire_unanswered_requests/1`: a request still `requested` 48 h after it was
   made, or whose time has passed, is declined (any card hold released) and

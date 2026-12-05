@@ -171,6 +171,7 @@ and gating UI).
   "language_preference": "en", "daily_calorie_target": 2000, "country": "GR",
   "effective_calorie_target": 1600, "calorie_target_source": "nutritionist",
   "onboarding_level": 3,
+  "food_preferences_complete": false,
   "tier": "free",
   "quota": { "recipe_generations": {"used": 0, "limit": 0}, "meal_plans": {"used": 0, "limit": 0} },
   // meal_plans for a confirmed free-tier user is the lifetime free trial: {"used": <all-time>, "limit": 2}
@@ -186,6 +187,10 @@ and applies again once the prescription is cleared or the link ends). `calorie_t
 is `"nutritionist"`, `"self"`, or `null` (no target at all) — show a "set by your
 nutritionist" hint for the first. Same resolver as the web calendar
 (`Professionals.effective_calorie_target/2`).
+
+**`food_preferences_complete`** — false until the user has saved their food
+preferences and marked at least one food (§7). While false, show the dismissible
+"add your preferences" nudge before "Plan with AI".
 
 **`country`** — ISO-3166 alpha-2 code of where the user lives (default `"GR"`). Used
 only to pick fruit that is in season there for AI meal plans; never shown publicly.
@@ -599,12 +604,69 @@ language and are not translated.
   "intolerances": [ {"key":"lactose","label":"I am lactose intolerant"} ]
 } }
 ```
+#### Food preferences, allergens, fasting & kitchen (added 2026-12-05)
+
+The same options response also carries the vocabulary for the onboarding steps
+"Your kitchen", "Anything you must avoid?" and "Foods you enjoy" (web: wizard
+steps 2–4 and `/profile?tab=food_preferences`; see
+`docs/features/food_preferences.md`). Labels are localized like the others:
+```json
+{ "data": {
+  "...": "languages / diets / intolerances as above (intolerances = the old lactose-only list, kept for older builds)",
+  "allergens": [ {"key":"gluten","label":"Gluten"}, … 14 EU allergens … ],
+  "food_intolerances": [ {"key":"lactose","label":"Lactose"}, {"key":"gluten_coeliac","label":"Gluten / coeliac"},
+                         {"key":"fructose","label":"Fructose"}, {"key":"histamine","label":"Histamine"},
+                         {"key":"other","label":"Other"} ],
+  "fasting": [ {"key":"none","label":"No"}, {"key":"wed_fri","label":"Wednesdays & Fridays"},
+               {"key":"periods","label":"Fasting periods"}, {"key":"all","label":"Both"} ],
+  "cooking_time": [ {"key":"quick","label":"≤ 20 min"}, {"key":"normal","label":"≤ 45 min"}, {"key":"any","label":"No limit"} ],
+  "budget": [ {"key":"tight",…}, {"key":"normal",…}, {"key":"flexible",…} ],
+  "who_cooks": [ {"key":"me",…}, {"key":"partner",…}, {"key":"family",…}, {"key":"rarely",…} ],
+  "food_levels": ["love", "try", "never"],
+  "food_groups": [ { "key":"proteins", "label":"Proteins",
+                     "foods": [ {"id": 12, "label":"Eggs", "emoji":"🥚"}, … ] }, … ]
+} }
+```
+`food_groups` is admin-curated (`/professional/preference-foods`): only active
+foods, in display order. A food the person has not marked is "fine". Tapping a
+chip cycles fine → `love` → `try` (willing to try) → `never` → fine.
+
 ### `GET /api/v1/me/preferences` 🔒 — current selections + `onboarding_level`.
+```json
+{ "data": {
+  "language": "en", "diet": "omnivore", "intolerances": ["lactose"], "onboarding_level": 1,
+  "allergens": ["peanuts"], "food_intolerances": ["lactose", "histamine"], "intolerance_note": null,
+  "fasting": "wed_fri", "cooking_time": "quick", "budget": "tight", "who_cooks": "partner",
+  "food_preferences": [ {"id": 12, "level": "love"}, {"id": 18, "level": "never"} ],
+  "food_preferences_complete": true,
+  "food_preferences_updated_at": "2026-12-05T18:00:00Z"
+} }
+```
+`food_preferences_complete` is false until the person has saved and marked at
+least one food — show the "Make your plans fit you better / Add my preferences"
+nudge (dismissible, never blocking) before "Plan with AI" and on the nutritionist
+hub while it is false.
+
 ### `PUT /api/v1/me/preferences` 🔒
+Every key is optional; only the ones sent change.
 ```json
 { "language": "en", "diet": "omnivore", "intolerances": ["lactose"],
-  "onboarding_level": 3 }
+  "onboarding_level": 3,
+  "allergens": ["peanuts", "sesame"], "food_intolerances": ["lactose"], "intolerance_note": null,
+  "fasting": "wed_fri", "cooking_time": "quick", "budget": "tight", "who_cooks": "partner",
+  "food_preferences": [ {"id": 12, "level": "love"}, {"id": 18, "level": "never"} ] }
 ```
+- `food_preferences` **replaces** the whole list (send every non-fine food; omit a
+  food to make it fine). Unknown ids are ignored. A non-list → `400`.
+- An unknown allergen / intolerance / option → `422` (field errors).
+- `food_intolerances` is the full list; the older `intolerances` (lactose only)
+  still works and keeps `food_intolerances` in step when `food_intolerances` is
+  not sent.
+- Allergens, lactose and coeliac, and `never` foods are **hard rules** for every AI
+  plan; fasting days get only fasting dishes; `cooking_time` caps lunch/dinner
+  times; `love`/`try`, budget and who-cooks steer the plan. A connected
+  nutritionist sees these on the client file only after clinical-data consent
+  (§Clinical-data consent), and only then do their AI drafts use them.
 
 ---
 
@@ -2275,7 +2337,7 @@ def id(socket), do: "user_socket:#{socket.assigns.user_id}"
   ```jsonc
   {
     "id": 12345,
-    "type": "follow",            // follow | comment | comment_answer | ai_ready | invitation | content_removed | basket_invitation | basket_joined | recipe_filter_failed | message | appointment_rescheduled | appointment_reminder | plan_published | questionnaire_requested | appointment_request_expired | appointment_cancelled | record_deletion_requested
+    "type": "follow",            // follow | comment | comment_answer | ai_ready | invitation | content_removed | basket_invitation | basket_joined | recipe_filter_failed | message | appointment_rescheduled | appointment_reminder | plan_published | questionnaire_requested | appointment_request_expired | appointment_cancelled | record_deletion_requested | food_preferences_requested
     "actor": { "id": 42, "alias": "Maria", "avatar_url": "https://…" }, // null for system
     "subject": { "type": "user", "id": 42 },  // deep-link target (recipe|user|meal|comment|basket|basket_invitation|tutor_invitation|assignment_thread|appointment|meal_plan_week|questionnaire); null if none
     "data": { "recipe_title": "Fasolada", "preview": "Looks delicious!" },
@@ -2304,6 +2366,9 @@ def id(socket), do: "user_socket:#{socket.assigns.user_id}"
   with no id, `data.start_date` ISO date, `data.meals_created`, `data.professional_name` →
   the calendar on that week), `questionnaire_requested` (subject = `questionnaire`, id = the
   **professional's** user id, `data.professional_name` → that nutritionist's questionnaire),
+  `food_preferences_requested` (subject = `food_preferences`, id = the **professional's**
+  user id, `data.professional_name` → the food-preferences screen, §7; sent by the
+  nutritionist's "Remind client" on the client file),
   `appointment_request_expired` (sent to the client; the nutritionist didn't answer a
   booking request within 48 h, or its time passed; subject = `appointment`,
   `data.professional_name` → the booking screen to pick another time) and

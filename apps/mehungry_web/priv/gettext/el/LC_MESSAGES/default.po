@@ -12921,3 +12921,302 @@ msgstr "Η διατροφική φάση αποθηκεύτηκε. Τα νέα �
 #, elixir-autogen, elixir-format
 msgid "Could not save the dietary phase."
 msgstr "Δεν ήταν δυνατή η αποθήκευση της διατροφικής φάσης."
+
+msgid "Your AI meal plans use these, and so does a nutritionist you connect with (once you give consent)."
+msgstr "Τα χρησιμοποιούν τα πλάνα γευμάτων με AI, καθώς και ο/η διατροφολόγος με τον/την οποίο/α συνδέεστε (αφού δώσετε τη συγκατάθεσή σας)."
+
+#, elixir-autogen, elixir-format
+msgid "Save preferences"
+msgstr "Αποθήκευση προτιμήσεων"
+
+#, elixir-autogen, elixir-format
+msgid "Could not save your preferences."
+msgstr "Δεν ήταν δυνατή η αποθήκευση των προτιμήσεών σας."
+
+#, elixir-autogen, elixir-format
+msgid "No"
+msgstr "Όχι"
+
+#, elixir-autogen, elixir-format
+msgid "Wednesdays & Fridays"
+msgstr "Τετάρτες & Παρασκευές"
+
+#, elixir-autogen, elixir-format
+msgid "Fasting periods"
+msgstr "Περίοδοι νηστείας"
+
+#, elixir-autogen, elixir-format
+msgid "Both"
+msgstr "Και τα δύο"
+
+#, elixir-autogen, elixir-format
+msgid "≤ 20 min"
+msgstr "≤ 20 λεπτά"
+
+#, elixir-autogen, elixir-format
+msgid "≤ 45 min"
+msgstr "≤ 45 λεπτά"
+
+#, elixir-autogen, elixir-format
+msgid "No limit"
+msgstr "Χωρίς όριο"
+
+#, elixir-autogen, elixir-format
+msgid "Tight"
+msgstr "Περιορισμένος"
+
+#, elixir-autogen, elixir-format
+msgid "Normal"
+msgstr "Κανονικός"
+
+#, elixir-autogen, elixir-format
+msgid "Flexible"
+msgstr "Ευέλικτος"
+
+#, elixir-autogen, elixir-format
+msgid "Me"
+msgstr "Εγώ"
+
+#, elixir-autogen, elixir-format
+msgid "My partner"
+msgstr "Ο/Η σύντροφός μου"
+
+#, elixir-autogen, elixir-format
+msgid "Family member"
+msgstr "Μέλος της οικογένειας"
+
+#, elixir-autogen, elixir-format
+msgid "I rarely cook"
+msgstr "Σπάνια μαγειρεύω"
+
+#, elixir-autogen, elixir-format
+msgid "Skip for now"
+msgstr "Παράλειψη προς το παρόν"
+
+#, elixir-autogen, elixir-format
+msgid "Food preferences"
+msgstr "Διατροφικές προτιμήσεις"
+
+#, elixir-autogen, elixir-format
+msgid "Your kitchen"
+msgstr "Η κουζίνα σας"
+
+#, elixir-autogen, elixir-format
+msgid "So the plan fits your week, not just your macros."
+msgstr "Για να ταιριάζει το πλάνο στην εβδομάδα σας, όχι μόνο στα μακροθρεπτικά σας."
+
+#, elixir-autogen, elixir-format
+msgid "How long can you spend cooking a meal?"
+msgstr "Πόσο χρόνο μπορείτε να διαθέσετε για να μαγειρέψετε ένα γεύμα;"
+
+#, elixir-autogen, elixir-format
+msgid "Food budget"
+msgstr "Προϋπολογισμός για φαγητό"
+
+#, elixir-autogen, elixir-format
+msgid "Who cooks at home?"
+msgstr "Ποιος μαγειρεύει στο σπίτι;"
+
+#, elixir-autogen, elixir-format
+msgid "Anything you must avoid?"
+msgstr "Υπάρχει κάτι που πρέπει να αποφεύγετε;"
+
+#, elixir-autogen, elixir-format
+msgid "These are strict: your plans will never include them. This is health information — only you, and a nutritionist you connect with and give consent to, can see it."
+msgstr "Αυτά είναι αυστηρά: τα πλάνα σας δεν θα τα περιλαμβάνουν ποτέ. Πρόκειται για πληροφορίες υγείας — μπορείτε να τις δείτε μόνο εσείς και ο/η διατροφολόγος με τον/την οποίο/α συνδέεστε, εφόσον δώσετε συγκατάθεση."
+
+#, elixir-autogen, elixir-format
+msgid "Intolerances"
+msgstr "Δυσανεξίες"
+
+#, elixir-autogen, elixir-format
+msgid "Other intolerance"
+msgstr "Άλλη δυσανεξία"
+
+#, elixir-autogen, elixir-format
+msgid "Which one?"
+msgstr "Ποια;"
+
+#, elixir-autogen, elixir-format
+msgid "Orthodox fasting"
+msgstr "Ορθόδοξη νηστεία"
+
+#, elixir-autogen, elixir-format
+msgid "On fasting days we plan without meat, dairy, eggs or fish (Lent, Advent, the August fast and the rest)."
+msgstr "Τις ημέρες νηστείας σχεδιάζουμε χωρίς κρέας, γαλακτοκομικά, αυγά ή ψάρι (Σαρακοστή, σαραντάμερο, Δεκαπενταύγουστος κ.λπ.)."
+
+#, elixir-autogen, elixir-format
+msgid "None of these apply to me"
+msgstr "Τίποτα από αυτά δεν με αφορά"
+
+#, elixir-autogen, elixir-format
+msgid "Foods you enjoy"
+msgstr "Τροφές που σας αρέσουν"
+
+#, elixir-autogen, elixir-format
+msgid "Tap a food to mark it. Leave the rest — they count as fine."
+msgstr "Πατήστε μια τροφή για να τη σημειώσετε. Όσες αφήσετε θεωρούνται εντάξει."
+
+#, elixir-autogen, elixir-format
+msgid "love"
+msgstr "μου αρέσει"
+
+#, elixir-autogen, elixir-format
+msgid "willing to try"
+msgstr "θα το δοκίμαζα"
+
+#, elixir-autogen, elixir-format
+msgid "never"
+msgstr "ποτέ"
+
+#, elixir-autogen, elixir-format
+msgid "fine"
+msgstr "εντάξει"
+
+#, elixir-autogen, elixir-format
+msgid "Make your plans fit you better"
+msgstr "Κάντε τα πλάνα σας να σας ταιριάζουν καλύτερα"
+
+#, elixir-autogen, elixir-format
+msgid "Tell us the foods you love, what you must avoid, and how much time you have to cook. Takes about a minute."
+msgstr "Πείτε μας τις τροφές που αγαπάτε, τι πρέπει να αποφεύγετε και πόσο χρόνο έχετε για μαγείρεμα. Χρειάζεται περίπου ένα λεπτό."
+
+#, elixir-autogen, elixir-format
+msgid "Add my preferences"
+msgstr "Προσθήκη προτιμήσεων"
+
+#, elixir-autogen, elixir-format
+msgid "Food & safety"
+msgstr "Διατροφή & ασφάλεια"
+
+#, elixir-autogen, elixir-format
+msgid "Filled in by the client · updated %{date}"
+msgstr "Συμπληρώθηκε από τον/την πελάτη · ενημέρωση %{date}"
+
+#, elixir-autogen, elixir-format
+msgid "The client hasn't given consent to share health information yet, so their food preferences, allergies and fasting aren't shown or used in AI drafts."
+msgstr "Ο/Η πελάτης δεν έχει δώσει ακόμη συγκατάθεση για κοινοποίηση πληροφοριών υγείας, οπότε οι διατροφικές προτιμήσεις, οι αλλεργίες και η νηστεία του/της δεν εμφανίζονται ούτε χρησιμοποιούνται στα προσχέδια AI."
+
+#, elixir-autogen, elixir-format
+msgid "%{name} hasn't filled in their food preferences, allergies or fasting yet."
+msgstr "Ο/Η %{name} δεν έχει συμπληρώσει ακόμη διατροφικές προτιμήσεις, αλλεργίες ή νηστεία."
+
+#, elixir-autogen, elixir-format
+msgid "The client"
+msgstr "Ο/Η πελάτης"
+
+#, elixir-autogen, elixir-format
+msgid "Remind client"
+msgstr "Υπενθύμιση στον/στην πελάτη"
+
+#, elixir-autogen, elixir-format
+msgid "Reminder sent."
+msgstr "Η υπενθύμιση στάλθηκε."
+
+#, elixir-autogen, elixir-format
+msgid "Must avoid"
+msgstr "Να αποφεύγει"
+
+#, elixir-autogen, elixir-format
+msgid "%{name} intolerance"
+msgstr "Δυσανεξία: %{name}"
+
+#, elixir-autogen, elixir-format
+msgid "Fasting:"
+msgstr "Νηστεία:"
+
+#, elixir-autogen, elixir-format
+msgid "limit"
+msgstr "περιορισμός"
+
+#, elixir-autogen, elixir-format
+msgid "conflicts with %{conditions}"
+msgstr "σε σύγκρουση με: %{conditions}"
+
+#, elixir-autogen, elixir-format
+msgid "Kitchen"
+msgstr "Κουζίνα"
+
+#, elixir-autogen, elixir-format
+msgid "Your notes (only you see these; AI drafts follow them)"
+msgstr "Οι σημειώσεις σας (τις βλέπετε μόνο εσείς· τα προσχέδια AI τις ακολουθούν)"
+
+#, elixir-autogen, elixir-format
+msgid "note"
+msgstr "σημείωση"
+
+#, elixir-autogen, elixir-format
+msgid "Delete note"
+msgstr "Διαγραφή σημείωσης"
+
+#, elixir-autogen, elixir-format
+msgid "Food"
+msgstr "Τροφή"
+
+#, elixir-autogen, elixir-format
+msgid "General note"
+msgstr "Γενική σημείωση"
+
+#, elixir-autogen, elixir-format
+msgid "Limit: %{food}"
+msgstr "Περιορισμός: %{food}"
+
+#, elixir-autogen, elixir-format
+msgid "Note"
+msgstr "Σημείωση"
+
+#, elixir-autogen, elixir-format
+msgid "Add a limit or note…"
+msgstr "Προσθέστε περιορισμό ή σημείωση…"
+
+#, elixir-autogen, elixir-format
+msgid "≤ 20 min to cook"
+msgstr "≤ 20 λεπτά μαγείρεμα"
+
+#, elixir-autogen, elixir-format
+msgid "≤ 45 min to cook"
+msgstr "≤ 45 λεπτά μαγείρεμα"
+
+#, elixir-autogen, elixir-format
+msgid "no time limit"
+msgstr "χωρίς χρονικό όριο"
+
+#, elixir-autogen, elixir-format
+msgid "tight budget"
+msgstr "περιορισμένος προϋπολογισμός"
+
+#, elixir-autogen, elixir-format
+msgid "normal budget"
+msgstr "κανονικός προϋπολογισμός"
+
+#, elixir-autogen, elixir-format
+msgid "flexible budget"
+msgstr "ευέλικτος προϋπολογισμός"
+
+#, elixir-autogen, elixir-format
+msgid "cooks themselves"
+msgstr "μαγειρεύει ο/η ίδιος/ίδια"
+
+#, elixir-autogen, elixir-format
+msgid "partner cooks"
+msgstr "μαγειρεύει ο/η σύντροφος"
+
+#, elixir-autogen, elixir-format
+msgid "a family member cooks"
+msgstr "μαγειρεύει μέλος της οικογένειας"
+
+#, elixir-autogen, elixir-format
+msgid "rarely cooks"
+msgstr "σπάνια μαγειρεύει"
+
+#, elixir-autogen, elixir-format
+msgid "Wednesdays & Fridays and fasting periods"
+msgstr "Τετάρτες & Παρασκευές και περίοδοι νηστείας"
+
+#, elixir-autogen, elixir-format
+msgid "Tell your nutritionist the foods you love, what you must avoid, and how much time you have to cook. Takes about a minute."
+msgstr "Πείτε στον/στη διατροφολόγο σας τις τροφές που αγαπάτε, τι πρέπει να αποφεύγετε και πόσο χρόνο έχετε για μαγείρεμα. Χρειάζεται περίπου ένα λεπτό."
+
+#, elixir-autogen, elixir-format
+msgid "Write a note, or pick a food to limit."
+msgstr "Γράψτε μια σημείωση ή επιλέξτε τροφή για περιορισμό."

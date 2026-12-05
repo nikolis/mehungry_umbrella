@@ -182,6 +182,7 @@
         </svg>
         {gettext("Generate this week's meal plan")}
       </h3>
+      <MehungryWeb.FoodPreferencesComponents.nudge :if={@food_prefs_nudge?} />
       <form phx-submit="ai_plan_week" class="flex flex-col sm:flex-row gap-3">
         <div class="flex-1 flex flex-col gap-2">
           <textarea

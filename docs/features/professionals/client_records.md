@@ -391,6 +391,17 @@ client header that patches to `?tab=messages`); while the Messages tab is open, 
 as they arrive (`messages_visible?`, set true by `apply_tab`, gates the live `handle_info`). The
 unread count for the thread is `Professionals.count_unread_in_thread/3`.
 
+## Food & safety — the client's own food preferences (2026-12-05)
+
+The Overview tab carries a **Food & safety** card: the client's own allergens,
+intolerances, Orthodox fasting, kitchen and the foods they love / would try / never
+eat (`Accounts.FoodPreferences`), shown **only once the client has granted
+health-data consent**. Loved foods that a linked condition says to avoid are flagged.
+The client's answers are read-only; the nutritionist adds their own **limits** (on a
+food) and **notes** (`client_food_preference_notes`, `Professionals.ClientFoodNotes`),
+which AI drafts follow. Empty state → **Remind client** (`food_preferences_requested`
+notification). See `docs/features/food_preferences.md`.
+
 ## The payoff — the client file feeds the AI meal-plan draft
 
 The record is not just a filing cabinet: when the nutritionist clicks **"Draft 7-day Plan"** on the

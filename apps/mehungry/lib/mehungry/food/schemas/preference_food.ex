@@ -34,7 +34,7 @@ defmodule Mehungry.Food.PreferenceFood do
 
   def changeset(food, attrs) do
     food
-    |> cast(attrs, [
+    |> cast(split_terms_param(attrs), [
       :group,
       :label_en,
       :label_el,
@@ -51,6 +51,15 @@ defmodule Mehungry.Food.PreferenceFood do
     |> validate_length(:label_el, max: 80)
     |> foreign_key_constraint(:ingredient_id)
   end
+
+  # The admin form sends match terms as one comma-separated string.
+  defp split_terms_param(%{"match_terms" => terms} = attrs) when is_binary(terms),
+    do: Map.put(attrs, "match_terms", clean_terms(terms))
+
+  defp split_terms_param(%{match_terms: terms} = attrs) when is_binary(terms),
+    do: Map.put(attrs, :match_terms, clean_terms(terms))
+
+  defp split_terms_param(attrs), do: attrs
 
   @doc "Lowercased, trimmed, non-blank, de-duplicated terms (a string is split on commas)."
   def clean_terms(terms) when is_binary(terms), do: terms |> String.split(",") |> clean_terms()

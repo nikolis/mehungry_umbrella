@@ -429,6 +429,29 @@ checked the day total. The band closes all three.
 - `servings` is honoured **only when a band is enforced**; otherwise every recipe
   stays at one serving, which is what blueprint plans and `PlanCompatibility` assume.
 
+### Food preferences, allergens, fasting and kitchen (2026-12-05)
+
+Both agents read the person's `Accounts.FoodPreferences.summary/1` — for a
+nutritionist's draft only once the client has granted health-data consent
+(`ClientMealContext.resolve/2` → `food_prefs_summary`, plus the nutritionist's own
+`nutritionist_food_limits` / `nutritionist_food_notes`). `MealPlanCore.Preferences`
+turns it into:
+
+- **guards** (`merge_guard_opts/2`): EU-14 allergens + lactose/coeliac terms
+  (`Food.Allergens.guard_terms/2`, EN + EL + accent-free) → curated `avoid_terms`
+  (substring); "never" foods' `match_terms` → `avoid_word_terms` (word start);
+  `fasting` practice; `max_cook_minutes` (quick 20 / normal 45) capping Lunch and
+  Dinner searches (and dropping the Dinner `dinner`-role exemption under the cap);
+- **fasting**: `acc.fasting_dates` (ISO strings from `Food.OrthodoxFasting`); the
+  search tool's `fasting_day: true` filters to `#vegan` recipes; `submit_plan` adds
+  `Preferences.fasting_errors/2` (a non-vegan recipe or an animal-category ingredient
+  on a fasting date);
+- **prompt** (`prompt_block/4`): loves (minus anything the nutritionist limited),
+  willing-to-try (≤ 1–2 a week), never (already filtered), unfiltered intolerances,
+  kitchen, nutritionist limits/notes, and the fasting dates.
+
+Feature doc: `docs/features/food_preferences.md`.
+
 ### What the avoid-foods filter matches against — and its blind spots
 
 `reject_avoided/3` is a **case-insensitive substring** test (`String.contains?`)

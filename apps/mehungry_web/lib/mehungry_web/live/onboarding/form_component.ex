@@ -1,20 +1,34 @@
 defmodule MehungryWeb.Onboarding.FormComponent do
   @moduledoc """
-  First-run onboarding wizard: a 2-step modal (dietary preferences + language →
-  daily calorie target) that persists everything to the user's profile on finish
-  and sets `onboarding_level: 1`.
+  First-run onboarding wizard, a modal that persists everything to the user's
+  profile on finish and sets `onboarding_level: 1`:
+
+    1. diet + language;
+    2. calorie target, country and "Your kitchen" (time, budget, who cooks);
+    3. "Anything you must avoid?" — EU-14 allergens, intolerances, Orthodox fasting;
+    4. "Foods you enjoy" — optional (Skip for now saves no foods);
+    5. admin-authored extra questions, only when any exist.
+
+  Steps 2–4 use the shared `MehungryWeb.FoodPreferencesComponents` (the same
+  screens as the profile's Food preferences panel). See
+  docs/features/food_preferences.md.
   """
   use MehungryWeb, :live_component
   import MehungryWeb.CoreComponents
 
+  import MehungryWeb.FoodPreferencesComponents
+
   alias Mehungry.Accounts
   alias Mehungry.Food
+  alias Mehungry.Food.PreferenceFoods
+  alias MehungryWeb.FoodPreferencesForm
   alias Mehungry.Onboarding
   alias Mehungry.Onboarding.Question
 
-  # The diet/language/calorie essentials are always steps 1–2. Admin-authored
+  # Diet, calories + kitchen, safety, foods are always steps 1–4. Admin-authored
   # `"user"` questions, when any exist, add a final step (see `update/2`).
-  @base_steps 2
+  @base_steps 4
+  @foods_step 4
 
   # ═══════════════════════════════════════════════════════════════════════════
   # View (Render)
@@ -37,6 +51,15 @@ defmodule MehungryWeb.Onboarding.FormComponent do
           <% 2 -> %>
             {calories_step(assigns)}
           <% 3 -> %>
+            <.safety_fields form={@fp_form} target={@myself} locale={@selected_language} />
+          <% 4 -> %>
+            <.food_grid
+              form={@fp_form}
+              groups={@fp_groups}
+              target={@myself}
+              locale={@selected_language}
+            />
+          <% _ -> %>
             {extra_step(assigns)}
         <% end %>
       </div>
@@ -52,6 +75,16 @@ defmodule MehungryWeb.Onboarding.FormComponent do
           {gettext("Back")}
         </button>
         <div class="flex-1"></div>
+        <button
+          :if={@step == @foods_step}
+          type="button"
+          id="onboarding_skip_foods"
+          phx-click="skip_foods"
+          phx-target={@myself}
+          class="px-5 py-2 rounded-full text-sm font-semibold border-2 border-line text-parchment-dim hover:text-parchment transition-colors"
+        >
+          {gettext("Skip for now")}
+        </button>
         <button
           :if={@step < @total_steps}
           type="button"
@@ -121,17 +154,6 @@ defmodule MehungryWeb.Onboarding.FormComponent do
           {label}
         </button>
       </div>
-
-      <p class="text-sm font-semibold text-parchment mb-3">{gettext("Anything else?")}</p>
-      <button
-        type="button"
-        phx-click="toggle_flag"
-        phx-value-flag="lactose_intolerant"
-        phx-target={@myself}
-        class={pill_class(@lactose_intolerant)}
-      >
-        {if @lactose_intolerant, do: "✓ ", else: ""}{gettext("I am lactose intolerant")}
-      </button>
     </div>
     """
   end
@@ -174,28 +196,40 @@ defmodule MehungryWeb.Onboarding.FormComponent do
           </option>
         </select>
       </form>
+
+      <div class="mt-8">
+        <.kitchen_fields form={@fp_form} target={@myself} />
+      </div>
     </div>
     """
   end
 
-  # Step 3 — admin-authored extra questions (only shown when any exist)
+  # Step 5 — admin-authored extra questions (only shown when any exist)
   defp extra_step(assigns) do
     ~H"""
     <form phx-change="set_extra" phx-target={@myself} class="space-y-5 text-left">
       <div :for={q <- @extra_questions} class="space-y-2">
         <p class="text-sm font-semibold text-parchment">
-          {Question.prompt(q, @selected_language)}<span :if={q.required} class="text-primary-500">
-            *</span>
+          {Question.prompt(q, @selected_language)}
+          <span :if={q.required} class="text-primary-500">
+            *
+          </span>
         </p>
         {extra_question_input(
-          assign(assigns, q: q, value: extra_value(@extra_answers, q.id), selected: extra_selected(@extra_answers, q.id))
+          assign(assigns,
+            q: q,
+            value: extra_value(@extra_answers, q.id),
+            selected: extra_selected(@extra_answers, q.id)
+          )
         )}
       </div>
     </form>
     """
   end
 
-  defp extra_question_input(%{q: %Question{question_type: "value", value_kind: "number"}} = assigns) do
+  defp extra_question_input(
+         %{q: %Question{question_type: "value", value_kind: "number"}} = assigns
+       ) do
     ~H"""
     <input
       type="number"
@@ -252,7 +286,8 @@ defmodule MehungryWeb.Onboarding.FormComponent do
     """
   end
 
-  defp extra_value(extra_answers, qid), do: get_in(extra_answers, [to_string(qid), "value_text"]) || ""
+  defp extra_value(extra_answers, qid),
+    do: get_in(extra_answers, [to_string(qid), "value_text"]) || ""
 
   defp extra_selected(extra_answers, qid),
     do: get_in(extra_answers, [to_string(qid), "selected_options"]) || []
@@ -306,7 +341,14 @@ defmodule MehungryWeb.Onboarding.FormComponent do
      |> assign_new(:step, fn -> 1 end)
      |> assign_new(:selected_language, fn -> existing_lang end)
      |> assign_new(:base_diet, fn -> "omnivore" end)
-     |> assign_new(:lactose_intolerant, fn -> false end)
+     |> assign_new(:foods_step, fn -> @foods_step end)
+     |> assign_new(:foods_skipped, fn -> false end)
+     |> assign_new(:fp_form, fn ->
+       FoodPreferencesForm.new(
+         assigns.user_profile && Accounts.food_preferences_summary(assigns.user_profile.user_id)
+       )
+     end)
+     |> assign_new(:fp_groups, fn -> PreferenceFoods.grouped_active() end)
      |> assign_new(:daily_calorie_target, fn -> nil end)
      |> assign_new(:country, fn ->
        (assigns.user_profile && assigns.user_profile.country) ||
@@ -353,8 +395,20 @@ defmodule MehungryWeb.Onboarding.FormComponent do
     {:noreply, assign(socket, :base_diet, diet)}
   end
 
-  def handle_event("toggle_flag", %{"flag" => "lactose_intolerant"}, socket) do
-    {:noreply, assign(socket, :lactose_intolerant, !socket.assigns.lactose_intolerant)}
+  # "Foods you enjoy" skipped: save no foods (the nudge stays until they add some).
+  def handle_event("skip_foods", _params, socket) do
+    socket = assign(socket, :foods_skipped, true)
+
+    if socket.assigns.step < socket.assigns.total_steps,
+      do: {:noreply, assign(socket, :step, socket.assigns.step + 1)},
+      else: save_onboarding(socket)
+  end
+
+  def handle_event("fp_" <> _ = event, params, socket) do
+    socket = update(socket, :fp_form, &FoodPreferencesForm.handle_event(event, params, &1))
+    # Marking a food after skipping means they did answer after all.
+    socket = if event == "fp_cycle", do: assign(socket, :foods_skipped, false), else: socket
+    {:noreply, socket}
   end
 
   def handle_event("set_calories", %{"daily_calorie_target" => value}, socket) do
@@ -382,7 +436,7 @@ defmodule MehungryWeb.Onboarding.FormComponent do
 
     category_rules =
       if restriction do
-        flags = if socket.assigns.lactose_intolerant, do: [:lactose_intolerant], else: []
+        flags = if lactose?(socket), do: [:lactose_intolerant], else: []
 
         Food.diet_category_ids(String.to_existing_atom(socket.assigns.base_diet), flags)
         |> Enum.map(fn category_id ->
@@ -397,13 +451,17 @@ defmodule MehungryWeb.Onboarding.FormComponent do
         onboarding_level: 1,
         language_preference: socket.assigns.selected_language,
         diet: socket.assigns.base_diet,
-        lactose_intolerant: socket.assigns.lactose_intolerant,
+        lactose_intolerant: lactose?(socket),
         country: socket.assigns.country,
         user_category_rules: category_rules
       }
       |> maybe_put_calories(socket.assigns.daily_calorie_target)
 
     Accounts.update_user_profile(profile, attrs)
+
+    FoodPreferencesForm.save(user_id, socket.assigns.fp_form,
+      foods?: not socket.assigns.foods_skipped
+    )
 
     if socket.assigns.extra_questions != [] do
       Onboarding.upsert_answers(
@@ -414,10 +472,15 @@ defmodule MehungryWeb.Onboarding.FormComponent do
       )
     end
 
+    # The host LiveView reloads the profile on "profile-saved", which closes the
+    # modal. (It used to push_patch to `patch`, "/", which is not a LiveView
+    # route, so finishing onboarding crashed and remounted the page.)
     notify_parent("profile-saved")
 
-    {:noreply, push_patch(socket, to: socket.assigns.patch)}
+    {:noreply, socket}
   end
+
+  defp lactose?(socket), do: "lactose" in socket.assigns.fp_form.intolerances
 
   defp maybe_put_calories(attrs, nil), do: attrs
   defp maybe_put_calories(attrs, target), do: Map.put(attrs, :daily_calorie_target, target)

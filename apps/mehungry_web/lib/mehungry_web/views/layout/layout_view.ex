@@ -321,6 +321,11 @@ defmodule MehungryWeb.LayoutView do
             icon="hero-sparkles"
             label="Snack foods"
           />
+          <.admin_link
+            href="/professional/preference-foods"
+            icon="hero-hand-thumb-up"
+            label="Preference foods"
+          />
           <.admin_link href="/professional/health" icon="hero-heart" label="Health" />
           <.admin_link
             href="/professional/ingredients/reconciliation"

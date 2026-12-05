@@ -7,9 +7,10 @@ question. One generic engine (`Mehungry.Onboarding`) serves two surfaces.
 ## 1. Normal-user onboarding questions
 
 - The first-run wizard (`MehungryWeb.Onboarding.FormComponent`) keeps its fixed
-  **essentials** step (diet / language / lactose / daily-calorie target — these
-  drive food-category filter rules and locale, so they stay typed on
-  `Accounts.UserProfile`).
+  **essentials** steps typed on `Accounts.UserProfile`: 1 diet / language, 2 daily
+  calorie target + country + kitchen, 3 allergens / intolerances / Orthodox fasting
+  (lactose moved here), 4 "Foods you enjoy" (optional) — see
+  [`food_preferences.md`](food_preferences.md). The admin questions below are step 5.
 - **Admins** add extra questions in `/professional/onboarding-questions/user`.
   Each is either a **value** input (free text or number) or a **multiple-choice**
   question (pick-one / pick-many) whose choices the admin edits. Prompts and

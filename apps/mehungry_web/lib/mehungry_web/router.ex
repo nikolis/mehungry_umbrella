@@ -361,6 +361,7 @@ defmodule MehungryWeb.Router do
       # Dried nuts the AI meal-plan assistant may offer as snacks (curation only,
       # no AI wiring yet). See docs/implementation/food/snack_ingredients.md.
       live("/snack-nuts", ProfessionalLive.SnackNuts, :index)
+      live("/preference-foods", ProfessionalLive.PreferenceFoods, :index)
 
       # Science-pipeline *generation* UIs (species crawl, PubTator annotation,
       # compound/recommendation candidate derivation + review) were decommissioned

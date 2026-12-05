@@ -130,6 +130,14 @@ defmodule Mehungry.ObanWorkers.PushNotificationWorker do
            "#{actor} σας ζήτησε να συμπληρώσετε το ερωτηματολόγιό του/της"
          )}
 
+      "food_preferences_requested" ->
+        {tr(locale, "Food preferences", "Διατροφικές προτιμήσεις"),
+         tr(
+           locale,
+           "#{actor} asked you to add the foods you love and must avoid",
+           "#{actor} σας ζήτησε να προσθέσετε τις τροφές που αγαπάτε και όσες πρέπει να αποφεύγετε"
+         )}
+
       "appointment_request_expired" ->
         {tr(locale, "Request lapsed", "Το αίτημα έληξε"),
          tr(

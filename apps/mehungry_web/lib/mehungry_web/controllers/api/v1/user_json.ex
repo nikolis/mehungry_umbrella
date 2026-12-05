@@ -33,10 +33,14 @@ defmodule MehungryWeb.Api.V1.UserJSON do
       intro: profile && profile.intro,
       language_preference: (profile && profile.language_preference) || "en",
       daily_calorie_target: profile && profile.daily_calorie_target,
-      country: (profile && profile.country) || Mehungry.Food.SeasonalAvailability.default_country(),
+      country:
+        (profile && profile.country) || Mehungry.Food.SeasonalAvailability.default_country(),
       effective_calorie_target: effective.kcal,
       calorie_target_source: effective.source && Atom.to_string(effective.source),
       onboarding_level: (profile && profile.onboarding_level) || 0,
+      # False until the person has marked at least one food in "Foods you
+      # enjoy" — the app shows the "add your preferences" nudge (spec §7).
+      food_preferences_complete: Mehungry.Accounts.food_preferences_complete?(user.id),
       tier: tier,
       quota: quota,
       counts: counts

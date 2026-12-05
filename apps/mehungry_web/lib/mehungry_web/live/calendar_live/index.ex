@@ -59,6 +59,8 @@ defmodule MehungryWeb.CalendarLive.Index do
       # with meals already in the week.
       |> assign(:ai_plan_job_id, nil)
       |> assign(:ai_plan_pending, nil)
+      # "Add your food preferences" above the AI planner until they mark a food.
+      |> assign(:food_prefs_nudge?, food_prefs_nudge?(user))
       |> assign(:ai_plan_result, nil)
       |> assign(:share_generating, false)
       |> assign(:share_posted, false)
@@ -524,6 +526,10 @@ defmodule MehungryWeb.CalendarLive.Index do
   @impl true
   def handle_event("ai_plan_cancel", _params, socket) do
     {:noreply, assign(socket, :ai_plan_pending, nil)}
+  end
+
+  def handle_event("dismiss_food_prefs_nudge", _params, socket) do
+    {:noreply, assign(socket, :food_prefs_nudge?, false)}
   end
 
   # ── Weekly-plan share card ──────────────────────────────────────────────────
@@ -1047,4 +1053,7 @@ defmodule MehungryWeb.CalendarLive.Index do
         n: created,
         s: skipped
       )
+
+  defp food_prefs_nudge?(%{id: user_id}),
+    do: not Mehungry.Accounts.food_preferences_complete?(user_id)
 end

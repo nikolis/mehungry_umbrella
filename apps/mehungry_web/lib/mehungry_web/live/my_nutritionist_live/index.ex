@@ -109,6 +109,12 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
     |> assign(:assignment, assignment)
     |> assign(:clinical_consent?, MehungryWeb.ClinicalConsent.granted?(user.id))
     |> assign(:questionnaire, questionnaire(assignment, user))
+    # Connected but no food marked yet: invite (never force) them to add their
+    # food preferences, which their nutritionist sees once consent is given.
+    |> assign(
+      :food_prefs_nudge?,
+      not is_nil(assignment) and not Mehungry.Accounts.food_preferences_complete?(user.id)
+    )
     |> assign(:connected_profile, connected_profile)
     |> assign(:invitations, Professionals.list_pending_invitations_for_client(user.id))
     |> assign(:past_files, Professionals.past_files_for_client(user.id))
@@ -129,6 +135,11 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
 
   # ── Events ─────────────────────────────────────────────────────────────────
   # Invitation handlers lifted from NutritionistLive.UserInvitations.
+  @impl true
+  def handle_event("dismiss_food_prefs_nudge", _params, socket) do
+    {:noreply, assign(socket, :food_prefs_nudge?, false)}
+  end
+
   @impl true
   def handle_event("accept_invitation", %{"id" => id}, socket) do
     client_id = socket.assigns.current_user.id
@@ -480,6 +491,14 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
           <% end %>
         </.link>
       </section>
+
+      <div :if={@assignment && @food_prefs_nudge?} class="mb-10">
+        <MehungryWeb.FoodPreferencesComponents.nudge text={
+          gettext(
+            "Tell your nutritionist the foods you love, what you must avoid, and how much time you have to cook. Takes about a minute."
+          )
+        } />
+      </div>
 
       <%!-- Messages — the client↔nutritionist thread, embedded here (no standalone
            page): messaging is only meaningful once a client is connected. --%>

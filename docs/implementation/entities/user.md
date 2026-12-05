@@ -31,7 +31,23 @@ The account entity — a human user or a **bot user** (AI-bot author with social
   validated against `Food.SeasonalAvailability.supported_country_codes/0`). `country`
   is used only to pick fruit that is in season where the person lives for AI meal
   plans — never shown publicly; set in the profile form, the onboarding wizard and
-  `PUT /api/v1/me/profile`.
+  `PUT /api/v1/me/profile`. **Food safety + kitchen** (2026-12-05, set only through
+  `UserProfile.food_safety_changeset/2` / `Accounts.update_food_safety/2`):
+  `allergens` (`text[]`, EU-14 codes from `Food.Allergens`), `intolerances`
+  (`text[]`: lactose · gluten_coeliac · fructose · histamine · other — `lactose_intolerant`
+  is kept in step with `"lactose"`), `intolerance_note`, `fasting` (`none` · `wed_fri` ·
+  `periods` · `all`, `Food.OrthodoxFasting`), `cooking_time` (`quick` · `normal` · `any`),
+  `budget` (`tight` · `normal` · `flexible`), `who_cooks` (`me` · `partner` · `family` ·
+  `rarely`) and `food_preferences_updated_at` (nil = never filled in). See
+  [`../../features/food_preferences.md`](../../features/food_preferences.md).
+- **`user_food_preferences`** (`Accounts.UserFoodPreference`, unique per
+  `(user_id, preference_food_id)`, `on_delete: :delete_all`) — the foods the person
+  marked `love` / `try` / `never` from the admin-curated **`preference_foods`** list
+  (`Food.PreferenceFood`: `group`, `label_en`, `label_el`, `emoji`, optional
+  `ingredient_id`, `match_terms`, `position`, `active`). "Fine" is no row.
+- **`client_food_preference_notes`** (`Professionals.ClientFoodPreferenceNote`) — a
+  nutritionist's own `limit` / `note` on a client's food preferences, on their
+  `professional_clients` file (never the client's own data).
 - **`user_acquisitions`** (one row per user, `on_delete: :delete_all`, schema `Mehungry.Accounts.UserAcquisition`) —
   first-touch marketing attribution written once at sign-up: `signup_method`, `utm_source/medium/campaign/term/content`,
   `landing_path`, `referrer_host`, `first_seen_at`, and ad click ids `gclid`/`gbraid`/`wbraid`/`fbclid` (**only stored if

@@ -151,6 +151,9 @@ defmodule MehungryWeb.ProfileLive.Show do
           <.link patch={~p"/profile?#{[tab: "edit_profile"]}"} phx-click={JS.push_focus()} class="inline-flex items-center gap-1.5 text-sm text-parchment-dim hover:text-parchment transition-colors motion-reduce:transition-none">
             <.icon name="hero-pencil-square" class="w-4 h-4 flex-none" /> Edit profile
           </.link>
+          <.link patch={~p"/profile?#{[tab: "food_preferences"]}"} phx-click={JS.push_focus()} class="inline-flex items-center gap-1.5 text-sm text-parchment-dim hover:text-parchment transition-colors motion-reduce:transition-none">
+            <.icon name="hero-heart" class="w-4 h-4 flex-none" /> {gettext("Food preferences")}
+          </.link>
           <.link patch={~p"/profile?#{[tab: "connected_accounts"]}"} phx-click={JS.push_focus()} class="inline-flex items-center gap-1.5 text-sm text-parchment-dim hover:text-parchment transition-colors motion-reduce:transition-none">
             <.icon name="hero-link" class="w-4 h-4 flex-none" /> Connections
           </.link>

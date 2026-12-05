@@ -2670,6 +2670,23 @@ defmodule Mehungry.Professionals do
   Ask a client to fill in this nutritionist's questionnaire ("Send
   questionnaire"): a notification for their app plus an email with the link.
   """
+  @doc """
+  Asks a client to fill in their food preferences (allergens, fasting, foods
+  they love): an in-app notification, no email. Only for a current client.
+  """
+  def request_food_preferences(professional_id, client_id) do
+    if get_assignment(professional_id, client_id) do
+      Mehungry.Notifications.emit(client_id, "food_preferences_requested",
+        actor_id: professional_id,
+        subject_type: "food_preferences",
+        subject_id: professional_id,
+        data: %{"professional_name" => professional_display_name(professional_id)}
+      )
+    else
+      {:error, :not_client}
+    end
+  end
+
   def request_questionnaire(professional_id, client_id) do
     Mehungry.Notifications.emit(client_id, "questionnaire_requested",
       actor_id: professional_id,
