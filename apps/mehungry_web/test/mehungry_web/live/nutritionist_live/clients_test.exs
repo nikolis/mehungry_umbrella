@@ -46,13 +46,13 @@ defmodule MehungryWeb.NutritionistLive.ClientsTest do
     assert html =~ "Import CSV"
   end
 
-  test "roster shows 'Start file' until a record exists, then links to it", %{
+  test "roster shows 'No file yet' until a record exists, then links to it", %{
     conn: conn,
     nutritionist: nutritionist,
     client_user: client_user
   } do
     {:ok, _view, html} = live(conn, "/nutritionist/clients")
-    assert html =~ "Start file"
+    assert html =~ "No file yet"
 
     {:ok, %{client: client}} =
       Importer.import_csv(nutritionist.id, File.read!(@fixture),
@@ -61,7 +61,8 @@ defmodule MehungryWeb.NutritionistLive.ClientsTest do
       )
 
     {:ok, _view, html} = live(conn, "/nutritionist/clients")
-    assert html =~ "Dietary history"
+    refute html =~ "No file yet"
+    assert html =~ "Printable record"
     assert html =~ "/nutritionist/records/#{client.id}"
   end
 

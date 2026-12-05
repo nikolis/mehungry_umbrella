@@ -12651,3 +12651,59 @@ msgstr "Άρθρο χωρίς τίτλο"
 #, elixir-autogen, elixir-format
 msgid "Client questionnaire"
 msgstr "Ερωτηματολόγιο πελατών"
+
+#, elixir-autogen, elixir-format
+msgid "Search clients by name"
+msgstr "Αναζήτηση πελατών με όνομα"
+
+#, elixir-autogen, elixir-format
+msgid "Sort by"
+msgstr "Ταξινόμηση"
+
+#, elixir-autogen, elixir-format
+msgid "No client matches “%{query}”."
+msgstr "Κανένας πελάτης δεν ταιριάζει με «%{query}»."
+
+#, elixir-autogen, elixir-format
+msgid "Next appointment"
+msgstr "Επόμενο ραντεβού"
+
+#, elixir-autogen, elixir-format
+msgid "Remove %{name} from your clients?"
+msgstr "Αφαίρεση του/της %{name} από τους πελάτες σας;"
+
+#, elixir-autogen, elixir-format
+msgid "You stop seeing their calendar and can no longer message them or plan for them. They are not told by email."
+msgstr "Δεν θα βλέπετε πλέον το ημερολόγιό του/της και δεν θα μπορείτε να στέλνετε μηνύματα ή να σχεδιάζετε πλάνα. Δεν ειδοποιείται με email."
+
+#, elixir-autogen, elixir-format
+msgid "Keep client"
+msgstr "Διατήρηση πελάτη"
+
+#, elixir-autogen, elixir-format
+msgid "No file yet"
+msgstr "Χωρίς φάκελο ακόμη"
+
+#, elixir-autogen, elixir-format
+msgid "Requested:"
+msgstr "Αίτημα:"
+
+#, elixir-autogen, elixir-format
+msgid "Confirmed:"
+msgstr "Επιβεβαιωμένο:"
+
+#, elixir-autogen, elixir-format
+msgid "unread messages"
+msgstr "μη αναγνωσμένα μηνύματα"
+
+#, elixir-autogen, elixir-format
+msgid "More actions for %{name}"
+msgstr "Περισσότερες ενέργειες για %{name}"
+
+#, elixir-autogen, elixir-format
+msgid "View plan"
+msgstr "Προβολή πλάνου"
+
+#, elixir-autogen, elixir-format
+msgid "Printable record"
+msgstr "Εκτυπώσιμος φάκελος"

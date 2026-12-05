@@ -72,9 +72,9 @@ Done items keep their open sub-points ticked `[ ]` in the worklist; the importan
   `questionnaire_requested`, `appointment_request_expired`); until then it ignores them.
 - **Next up:** Phase 1 is done except P1-10 (research shows results, not methods — mostly the
   external biomed-fact-miner's prompt; needs prod) and the open sub-points above. Then Phase 2
-  (`workspace_usability_worklist.md`). P2-01 (Greek dates/numbers) and P2-02 (navigation) are
-  done on branch `nutritionist-p2-01` (not yet merged or deployed); next is P2-03 (client roster
-  as a table).
+  (`workspace_usability_worklist.md`). P2-01 (Greek dates/numbers), P2-02 (navigation) and P2-03
+  (client roster table) are done on branch `nutritionist-p2-01` (not yet merged or deployed);
+  next is P2-04 (past clients archive).
 
 ## Things built that later work should reuse
 
@@ -90,6 +90,7 @@ Done items keep their open sub-points ticked `[ ]` in the worklist; the importan
 | Whether / how to ask a person for the questionnaire | `Professionals.questionnaire_status/2`, `questionnaire_request/2` |
 | Invite someone by email without revealing if they have an account | `Professionals.invite_by_email/4` |
 | What needs the nutritionist today | `Professionals.today_overview/2` |
+| Per-client roster columns (conditions, last visit, next appointment, weights) | `Professionals.roster_overview/1` (P2-03) |
 | "Is this profile public?" | `Professionals.listable_profiles_query/0`, `Subscriptions.lapsed_nutritionist?/1` |
 | Actual clients of a nutritionist | `Professionals.client_ids/1` |
 

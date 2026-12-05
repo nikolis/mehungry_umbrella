@@ -101,7 +101,16 @@ Booking/ICS flow: [`professionals/appointments_booking.md`](professionals/appoin
   nutritionist-owned "patient file" (`ProfessionalClient` + `ClientIntake` +
   `ConsultationNote`) **always linked to a platform `User`**, created by CSV
   import (`DietaryHistory.{CsvParser,Importer}`) or by hand. Per-client calendar
-  at `/nutritionist/clients/:id/calendar`. See [`professionals/client_records.md`](professionals/client_records.md).
+  at `/nutritionist/clients/:id/calendar`. From the `md` width up the roster is a
+  table (worklist P2-03): client (avatar, "Pending claim" / "No file yet") ·
+  conditions · last visit · next appointment (clock = requested, check =
+  confirmed, in the nutritionist's timezone) · weight with change and sparkline ·
+  unread messages · a ⋯ menu; below `md` the same data as cards with an **Open
+  file** button. Search by name; sort by next appointment (default), last visit
+  or name. The name opens the file; View plan, Printable record, Get claim link
+  and Remove sit in the ⋯ menu, and Remove asks in a dialog first. The columns
+  come from `Professionals.roster_overview/1` (four queries for the whole
+  practice). See [`professionals/client_records.md`](professionals/client_records.md).
 - **Invitations** — `/nutritionist/invitations` (`NutritionistLive.Invitations`):
   invite a client by email **or** by name-search (reaches OAuth users whose only
   email is a synthetic placeholder).

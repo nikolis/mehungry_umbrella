@@ -868,12 +868,14 @@ defmodule MehungryWeb.CoreComponents do
 
   def page_header(assigns) do
     ~H"""
-    <div class={["flex items-start justify-between gap-4 mb-6", @class]}>
-      <div>
+    <%!-- The actions wrap under the title on a narrow screen instead of running
+         off its edge. --%>
+    <div class={["flex flex-wrap items-start justify-between gap-x-4 gap-y-3 mb-6", @class]}>
+      <div class="min-w-0">
         <h1 class="text-2xl font-display font-bold text-parchment">{@title}</h1>
         <p :if={@subtitle} class="text-parchment-dim text-sm mt-1">{@subtitle}</p>
       </div>
-      <div :if={@actions != []} class="flex items-center gap-2 shrink-0">
+      <div :if={@actions != []} class="flex flex-wrap items-center gap-2">
         {render_slot(@actions)}
       </div>
     </div>

@@ -20,6 +20,8 @@ defmodule MehungryWeb.NutritionistLive.Clients do
       socket
       |> assign(:page_title, gettext("My Clients"))
       |> assign(:confirm_remove_id, nil)
+      |> assign(:query, "")
+      |> assign(:sort, "next")
       |> assign(:show_new_form, false)
       |> assign(:new_alias, "")
       |> assign(:claim_link, nil)
@@ -63,6 +65,15 @@ defmodule MehungryWeb.NutritionistLive.Clients do
   @impl true
   def handle_event("confirm_remove", %{"client-id" => id}, socket) do
     {:noreply, assign(socket, :confirm_remove_id, String.to_integer(id))}
+  end
+
+  def handle_event("filter", params, socket) do
+    sort =
+      if params["sort"] in Enum.map(sort_options(), &elem(&1, 0)),
+        do: params["sort"],
+        else: "next"
+
+    {:noreply, socket |> assign(:query, String.trim(params["q"] || "")) |> assign(:sort, sort)}
   end
 
   def handle_event("cancel_remove", _params, socket) do
@@ -263,6 +274,7 @@ defmodule MehungryWeb.NutritionistLive.Clients do
     |> assign(:clients, Professionals.list_clients(professional_id))
     |> assign(:records, Professionals.records_by_user_id(professional_id))
     |> assign(:unread, Professionals.unread_counts_by_client(professional_id))
+    |> assign(:overview, Professionals.roster_overview(professional_id))
   end
 
   # options for the import client <select>, derived from the loaded roster.
@@ -307,7 +319,8 @@ defmodule MehungryWeb.NutritionistLive.Clients do
     intake = parsed.intake
 
     %{
-      full_name: presence(parsed.client[:full_name]) || presence(name_override) || gettext("New client"),
+      full_name:
+        presence(parsed.client[:full_name]) || presence(name_override) || gettext("New client"),
       notes_count: length(parsed.consultation_notes),
       bmi: intake[:bmi],
       weight_kg: intake[:weight_kg],
@@ -336,7 +349,7 @@ defmodule MehungryWeb.NutritionistLive.Clients do
   @impl true
   def render(assigns) do
     ~H"""
-    <div class="max-w-4xl mx-auto">
+    <div class="max-w-6xl mx-auto">
       <.page_header title={gettext("My Clients")}>
         <:actions>
           <.action variant={:secondary} size={:sm} patch={~p"/nutritionist/clients/import"}>
@@ -376,7 +389,9 @@ defmodule MehungryWeb.NutritionistLive.Clients do
                 class="w-full rounded-lg bg-ink-panel2 border border-ink-panel2 text-parchment px-3 py-2.5 focus:border-paprika focus:outline-none"
               />
               <p class="text-parchment-dim text-xs mt-1">
-                {gettext("Creates a login-less account you can plan for right away. Share the claim link to let them log in later — all their data carries over.")}
+                {gettext(
+                  "Creates a login-less account you can plan for right away. Share the claim link to let them log in later — all their data carries over."
+                )}
               </p>
             </div>
             <div class="flex gap-2">
@@ -411,7 +426,9 @@ defmodule MehungryWeb.NutritionistLive.Clients do
             </button>
           </div>
           <p class="text-parchment-dim text-xs mb-3">
-            {gettext("Send this to your client. When they open it they set their own email and password and take over the account — keeping the calendar and meal plans you built.")}
+            {gettext(
+              "Send this to your client. When they open it they set their own email and password and take over the account — keeping the calendar and meal plans you built."
+            )}
           </p>
           <div class="flex gap-2">
             <input
@@ -436,150 +453,404 @@ defmodule MehungryWeb.NutritionistLive.Clients do
         <.panel_card class="text-center py-16">
           <p class="text-parchment font-medium mb-1">{gettext("No clients yet")}</p>
           <p class="text-parchment-dim text-sm mb-5">
-            {gettext("Create a client to start planning, or invite an existing m3hungry user to connect.")}
+            {gettext(
+              "Create a client to start planning, or invite an existing m3hungry user to connect."
+            )}
           </p>
           <.action variant={:primary} size={:sm} phx-click="new_client">
             {gettext("Create your first client")}
           </.action>
         </.panel_card>
       <% else %>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <%= for assignment <- @clients do %>
-            <% client = assignment.client %>
-            <% unclaimed = Accounts.managed_unclaimed?(client) %>
-            <% record = @records[client.id] %>
-            <% unread = Map.get(@unread, client.id, 0) %>
-            <div class="bg-ink-panel border border-ink-panel2 rounded-xl p-4">
-              <div class="flex items-center gap-3 mb-3">
-                <%= if client.profile_pic do %>
-                  <img src={client.profile_pic} class="w-10 h-10 rounded-full object-cover" />
-                <% else %>
-                  <div class="w-10 h-10 rounded-full bg-basil flex items-center justify-center text-ink font-bold text-sm">
-                    {String.first(client.name || "?")}
-                  </div>
-                <% end %>
-                <div>
-                  <div class="flex items-center gap-2">
-                    <p class="text-parchment font-medium text-sm">{client.name || client.email}</p>
-                    <%= if unclaimed do %>
-                      <span class="text-[10px] uppercase tracking-wide px-1.5 py-0.5 rounded bg-paprika/20 text-paprika-soft">
-                        {gettext("Pending claim")}
-                      </span>
-                    <% end %>
-                    <%= if unread > 0 do %>
-                      <span
-                        class="inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded-full bg-red-500 text-white font-bold"
-                        title={gettext("Unread messages")}
-                      >
-                        <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            stroke-width="2.5"
-                            d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"
-                          />
-                        </svg>
-                        {unread}
-                      </span>
-                    <% end %>
-                  </div>
-                  <p class="text-parchment-dim text-xs">
-                    {gettext("Client since %{date}",
-                      date: MehungryWeb.DateFmt.strftime(assignment.inserted_at, "%b %Y")
-                    )}
-                  </p>
-                  <%= if record do %>
-                    <.link
-                      navigate={~p"/nutritionist/records/#{record.id}"}
-                      class="inline-flex items-center gap-1 mt-1 text-basil hover:underline text-xs"
-                    >
-                      <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                          stroke-width="2.5"
-                          d="M5 13l4 4L19 7"
-                        />
-                      </svg>
-                      {gettext("Dietary history")}
-                    </.link>
-                  <% else %>
-                    <.link
-                      navigate={~p"/nutritionist/clients/#{client.id}"}
-                      class="inline-block mt-1 text-parchment-dim hover:text-parchment text-xs"
-                    >
-                      {gettext("+ Start file")}
-                    </.link>
-                  <% end %>
-                </div>
-              </div>
+        <% rows = roster_rows(assigns) %>
+        <form
+          id="roster-controls"
+          phx-change="filter"
+          phx-submit="filter"
+          class="flex flex-col sm:flex-row gap-2 sm:items-center mb-4"
+        >
+          <label class="relative flex-1">
+            <span class="sr-only">{gettext("Search clients by name")}</span>
+            <.icon
+              name="hero-magnifying-glass"
+              class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-parchment-dim"
+            />
+            <input
+              type="search"
+              name="q"
+              value={@query}
+              phx-debounce="200"
+              autocomplete="off"
+              placeholder={gettext("Search by name")}
+              class="w-full rounded-lg bg-ink-panel border border-ink-panel2 text-parchment text-sm pl-9 pr-3 py-2 focus:border-paprika focus:outline-none"
+            />
+          </label>
+          <label class="flex items-center gap-2 text-sm text-parchment-dim">
+            {gettext("Sort by")}
+            <select
+              name="sort"
+              class="rounded-lg bg-ink-panel border border-ink-panel2 text-parchment text-sm pl-3 pr-9 py-2"
+            >
+              <option :for={{value, label} <- sort_options()} value={value} selected={@sort == value}>
+                {label}
+              </option>
+            </select>
+          </label>
+        </form>
 
-              <div class="flex gap-2">
-                <a
-                  href={"/nutritionist/clients/#{client.id}"}
-                  class="flex-1 text-center text-xs py-1.5 rounded-lg bg-ink-panel2 hover:bg-ink border border-ink-panel2 text-parchment-dim hover:text-parchment transition"
-                >
-                  {gettext("Overview")}
-                </a>
-                <a
-                  href={"/nutritionist/clients/#{client.id}/calendar"}
-                  class="flex-1 inline-flex items-center justify-center gap-1.5 text-xs py-1.5 rounded-lg bg-paprika hover:bg-paprika-soft text-ink transition"
-                >
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke-width="2"
-                    stroke="currentColor"
-                    class="size-3.5 flex-shrink-0"
-                  >
-                    <path
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5"
-                    />
-                  </svg>
-                  {gettext("View Plan")}
-                </a>
-                <%= if @confirm_remove_id == client.id do %>
-                  <button
-                    phx-click="remove_client"
-                    phx-value-client-id={client.id}
-                    class="text-xs py-1.5 px-3 rounded-lg bg-red-700 hover:bg-red-600 text-white transition"
-                  >
-                    {gettext("Confirm")}
-                  </button>
-                  <button
-                    phx-click="cancel_remove"
-                    class="text-xs py-1.5 px-3 rounded-lg bg-ink-panel2 hover:bg-ink text-parchment-dim transition"
-                  >
-                    {gettext("Cancel")}
-                  </button>
-                <% else %>
-                  <button
-                    phx-click="confirm_remove"
-                    phx-value-client-id={client.id}
-                    class="text-xs py-1.5 px-2 rounded-lg bg-ink-panel2 hover:bg-red-900/60 text-parchment-dim hover:text-red-400 transition"
-                    title={gettext("Remove client")}
-                  >
-                    ✕
-                  </button>
-                <% end %>
-              </div>
+        <p :if={rows == []} class="text-parchment-dim text-sm py-8 text-center">
+          {gettext("No client matches “%{query}”.", query: @query)}
+        </p>
 
-              <%= if unclaimed do %>
-                <button
-                  phx-click="regenerate_link"
-                  phx-value-client-id={client.id}
-                  class="mt-2 w-full text-center text-xs py-1.5 rounded-lg bg-ink-panel2 hover:bg-ink border border-ink-panel2 text-parchment-dim hover:text-parchment transition"
-                >
-                  {gettext("Get claim link")}
-                </button>
-              <% end %>
-            </div>
-          <% end %>
+        <%!-- From md up: one row per client. --%>
+        <div
+          :if={rows != []}
+          class="hidden md:block bg-ink-panel border border-ink-panel2 rounded-xl"
+        >
+          <table class="w-full text-sm">
+            <thead>
+              <tr class="text-left text-xs uppercase tracking-wide text-parchment-dim border-b border-ink-panel2">
+                <th scope="col" class="px-4 py-3 font-semibold">{gettext("Client")}</th>
+                <th scope="col" class="px-3 py-3 font-semibold">{gettext("Conditions")}</th>
+                <th scope="col" class="px-3 py-3 font-semibold">{gettext("Last visit")}</th>
+                <th scope="col" class="px-3 py-3 font-semibold">{gettext("Next appointment")}</th>
+                <th scope="col" class="px-3 py-3 font-semibold">{gettext("Weight")}</th>
+                <th scope="col" class="px-3 py-3 font-semibold">
+                  <span class="sr-only">{gettext("Unread messages")}</span>
+                  <.icon name="hero-chat-bubble-left-ellipsis" class="w-4 h-4" />
+                </th>
+                <th scope="col" class="px-3 py-3">
+                  <span class="sr-only">{gettext("Actions")}</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                :for={row <- rows}
+                id={"client-row-#{row.client.id}"}
+                class="border-b border-ink-panel2 last:border-0 hover:bg-ink-panel2/40"
+              >
+                <td class="px-4 py-3">
+                  <.client_name row={row} />
+                </td>
+                <td class="px-3 py-3"><.condition_chips names={row.conditions} /></td>
+                <td class="px-3 py-3 whitespace-nowrap text-parchment-dim">
+                  {MehungryWeb.DateFmt.strftime(row.last_visit, "%b %-d, %Y") || "—"}
+                </td>
+                <td class="px-3 py-3 whitespace-nowrap">
+                  <.next_appointment appt={row.next_appointment} tz={@tz} />
+                </td>
+                <td class="px-3 py-3 w-36"><.weight_trend trend={row.weight} /></td>
+                <td class="px-3 py-3">
+                  <.unread_badge count={row.unread} client_id={row.client.id} />
+                </td>
+                <td class="px-3 py-3 text-right">
+                  <.client_menu row={row} prefix="t" />
+                </td>
+              </tr>
+            </tbody>
+          </table>
         </div>
+
+        <%!-- Below md: one card per client. --%>
+        <ul :if={rows != []} class="md:hidden space-y-3">
+          <li
+            :for={row <- rows}
+            id={"client-card-#{row.client.id}"}
+            class="bg-ink-panel border border-ink-panel2 rounded-xl p-4"
+          >
+            <div class="flex items-start justify-between gap-2">
+              <.client_name row={row} />
+              <div class="flex items-center gap-2">
+                <.unread_badge count={row.unread} client_id={row.client.id} />
+                <.client_menu row={row} prefix="c" />
+              </div>
+            </div>
+            <div :if={row.conditions != []} class="mt-2">
+              <.condition_chips names={row.conditions} />
+            </div>
+            <dl class="grid grid-cols-2 gap-x-3 gap-y-2 mt-3 text-xs">
+              <div>
+                <dt class="text-parchment-dim">{gettext("Last visit")}</dt>
+                <dd class="text-parchment">
+                  {MehungryWeb.DateFmt.strftime(row.last_visit, "%b %-d, %Y") || "—"}
+                </dd>
+              </div>
+              <div>
+                <dt class="text-parchment-dim">{gettext("Next appointment")}</dt>
+                <dd><.next_appointment appt={row.next_appointment} tz={@tz} /></dd>
+              </div>
+              <div :if={row.weight} class="col-span-2">
+                <dt class="text-parchment-dim">{gettext("Weight")}</dt>
+                <dd><.weight_trend trend={row.weight} /></dd>
+              </div>
+            </dl>
+            <.action
+              variant={:secondary}
+              size={:sm}
+              navigate={~p"/nutritionist/clients/#{row.client.id}"}
+              class="mt-3 w-full justify-center"
+            >
+              {gettext("Open file")}
+            </.action>
+          </li>
+        </ul>
       <% end %>
+
+      <.modal
+        :if={@confirm_remove_id}
+        id="confirm-remove-client"
+        show
+        on_cancel={JS.push("cancel_remove")}
+      >
+        <% removing = Enum.find(@clients, &(&1.client.id == @confirm_remove_id)) %>
+        <h2 id="confirm-remove-client-title" class="text-lg font-display font-bold mb-2">
+          {gettext("Remove %{name} from your clients?",
+            name: removing && (removing.client.name || removing.client.email)
+          )}
+        </h2>
+        <p id="confirm-remove-client-description" class="text-parchment-dim text-sm mb-6">
+          {gettext(
+            "You stop seeing their calendar and can no longer message them or plan for them. They are not told by email."
+          )}
+        </p>
+        <div class="flex flex-wrap gap-2 justify-end">
+          <.action variant={:ghost} size={:sm} phx-click="cancel_remove">
+            {gettext("Keep client")}
+          </.action>
+          <.action
+            variant={:danger}
+            size={:sm}
+            phx-click="remove_client"
+            phx-value-client-id={@confirm_remove_id}
+          >
+            {gettext("Remove client")}
+          </.action>
+        </div>
+      </.modal>
+    </div>
+    """
+  end
+
+  # ── Roster rows (worklist P2-03) ────────────────────────────────────────────────
+
+  defp sort_options do
+    [
+      {"next", gettext("Next appointment")},
+      {"last_visit", gettext("Last visit")},
+      {"name", gettext("Name")}
+    ]
+  end
+
+  # One map per client with what the table and the cards show, filtered by the
+  # search box and sorted by the picked order.
+  defp roster_rows(assigns) do
+    query = String.downcase(assigns.query)
+
+    assigns.clients
+    |> Enum.map(fn assignment ->
+      client = assignment.client
+      info = Map.get(assigns.overview, client.id, %{})
+
+      %{
+        client: client,
+        name: client.name || client.email,
+        unclaimed: Accounts.managed_unclaimed?(client),
+        record: assigns.records[client.id],
+        unread: Map.get(assigns.unread, client.id, 0),
+        conditions: Map.get(info, :conditions, []),
+        last_visit: info[:last_visit],
+        next_appointment: info[:next_appointment],
+        weight: MehungryWeb.MeasurementChart.trend(Map.get(info, :weights, []), "weight_kg")
+      }
+    end)
+    |> Enum.filter(&(query == "" or String.contains?(String.downcase(&1.name || ""), query)))
+    |> sort_rows(assigns.sort)
+  end
+
+  defp sort_rows(rows, "name"), do: Enum.sort_by(rows, &String.downcase(&1.name || ""))
+
+  # Most recent visit first; never-seen clients last.
+  defp sort_rows(rows, "last_visit") do
+    {seen, unseen} = Enum.split_with(rows, & &1.last_visit)
+    Enum.sort_by(seen, & &1.last_visit, {:desc, Date}) ++ sort_rows(unseen, "name")
+  end
+
+  # Soonest appointment first; clients with none after, by name.
+  defp sort_rows(rows, _next) do
+    {booked, rest} = Enum.split_with(rows, & &1.next_appointment)
+    Enum.sort_by(booked, & &1.next_appointment.at, NaiveDateTime) ++ sort_rows(rest, "name")
+  end
+
+  attr :row, :map, required: true
+
+  defp client_name(assigns) do
+    ~H"""
+    <.link
+      navigate={~p"/nutritionist/clients/#{@row.client.id}"}
+      class="group flex items-center gap-3 min-w-0"
+    >
+      <%= if @row.client.profile_pic do %>
+        <img src={@row.client.profile_pic} alt="" class="w-9 h-9 rounded-full object-cover shrink-0" />
+      <% else %>
+        <span
+          aria-hidden="true"
+          class="w-9 h-9 rounded-full bg-basil flex items-center justify-center text-ink font-bold text-sm shrink-0"
+        >
+          {String.first(@row.client.name || "?")}
+        </span>
+      <% end %>
+      <span class="min-w-0">
+        <span class="block text-parchment font-medium truncate group-hover:underline">
+          {@row.name}
+        </span>
+        <span :if={@row.unclaimed} class="block text-xs text-paprika-soft">
+          {gettext("Pending claim")}
+        </span>
+        <span :if={!@row.unclaimed && is_nil(@row.record)} class="block text-xs text-parchment-dim">
+          {gettext("No file yet")}
+        </span>
+      </span>
+    </.link>
+    """
+  end
+
+  attr :names, :list, required: true
+
+  defp condition_chips(assigns) do
+    assigns = assign(assigns, shown: Enum.take(assigns.names, 2), more: length(assigns.names) - 2)
+
+    ~H"""
+    <span :if={@names == []} class="text-parchment-dim">—</span>
+    <span :if={@names != []} class="flex flex-wrap gap-1" title={Enum.join(@names, ", ")}>
+      <span
+        :for={name <- @shown}
+        class="text-xs px-2 py-0.5 rounded-full bg-ink-panel2 text-parchment max-w-[11rem] truncate"
+      >
+        {name}
+      </span>
+      <span :if={@more > 0} class="text-xs px-1.5 py-0.5 text-parchment-dim">+{@more}</span>
+    </span>
+    """
+  end
+
+  attr :appt, :map, default: nil
+  attr :tz, :string, default: nil
+
+  defp next_appointment(assigns) do
+    ~H"""
+    <span :if={is_nil(@appt)} class="text-parchment-dim">—</span>
+    <span :if={@appt} class="inline-flex items-center gap-1.5 text-parchment">
+      <%= if @appt.status == "requested" do %>
+        <.icon name="hero-clock" class="w-4 h-4 text-warning-500 shrink-0" />
+        <span class="sr-only">{gettext("Requested:")}</span>
+      <% else %>
+        <.icon name="hero-check-circle" class="w-4 h-4 text-basil shrink-0" />
+        <span class="sr-only">{gettext("Confirmed:")}</span>
+      <% end %>
+      {MehungryWeb.LocalTime.strftime(@appt.at, @tz, "%a %b %-d, %H:%M")}
+    </span>
+    """
+  end
+
+  attr :trend, :map, default: nil
+
+  defp weight_trend(assigns) do
+    ~H"""
+    <span :if={is_nil(@trend)} class="text-parchment-dim">—</span>
+    <div :if={@trend}>
+      <span class="text-parchment whitespace-nowrap">{@trend.current}</span>
+      <span
+        :if={@trend.delta}
+        class={[
+          "text-xs whitespace-nowrap ml-1",
+          @trend.tone == :good && "text-basil",
+          @trend.tone == :bad && "text-red-400",
+          @trend.tone == :flat && "text-parchment-dim"
+        ]}
+      >
+        {@trend.arrow} {@trend.delta}
+      </span>
+      <div :if={@trend.spark} class="w-28">{@trend.spark}</div>
+    </div>
+    """
+  end
+
+  attr :count, :integer, required: true
+  attr :client_id, :integer, required: true
+
+  defp unread_badge(assigns) do
+    ~H"""
+    <.link
+      :if={@count > 0}
+      navigate={~p"/nutritionist/clients/#{@client_id}?tab=messages"}
+      class="inline-flex items-center justify-center min-w-6 h-6 px-1.5 rounded-full bg-red-500 text-white text-xs font-bold"
+      title={gettext("Unread messages")}
+    >
+      {@count}
+      <span class="sr-only">{gettext("unread messages")}</span>
+    </.link>
+    """
+  end
+
+  attr :row, :map, required: true
+  attr :prefix, :string, required: true
+
+  # The ⋯ menu: everything except opening the file, which is the row's own link.
+  defp client_menu(assigns) do
+    assigns = assign(assigns, :menu_id, "client-menu-#{assigns.prefix}-#{assigns.row.client.id}")
+
+    ~H"""
+    <div class="relative inline-block text-left">
+      <button
+        type="button"
+        id={"#{@menu_id}-button"}
+        aria-haspopup="true"
+        aria-controls={@menu_id}
+        aria-label={gettext("More actions for %{name}", name: @row.name)}
+        class="p-1.5 rounded-lg text-parchment-dim hover:text-parchment hover:bg-ink-panel2 transition"
+        phx-click={JS.toggle(to: "##{@menu_id}") |> JS.focus_first(to: "##{@menu_id}")}
+      >
+        <.icon name="hero-ellipsis-horizontal" class="w-5 h-5" />
+      </button>
+      <div
+        id={@menu_id}
+        class="hidden absolute right-0 z-20 mt-1 w-52 rounded-lg bg-ink-panel border border-ink-panel2 shadow-xl py-1 text-sm text-left"
+        phx-click-away={JS.hide(to: "##{@menu_id}")}
+        phx-window-keydown={JS.hide(to: "##{@menu_id}")}
+        phx-key="Escape"
+      >
+        <.link
+          navigate={~p"/nutritionist/clients/#{@row.client.id}/calendar"}
+          class="flex items-center gap-2 px-3 py-2 text-parchment hover:bg-ink-panel2"
+        >
+          <.icon name="hero-calendar-days" class="w-4 h-4" /> {gettext("View plan")}
+        </.link>
+        <.link
+          :if={@row.record}
+          navigate={~p"/nutritionist/records/#{@row.record.id}"}
+          class="flex items-center gap-2 px-3 py-2 text-parchment hover:bg-ink-panel2"
+        >
+          <.icon name="hero-printer" class="w-4 h-4" /> {gettext("Printable record")}
+        </.link>
+        <button
+          :if={@row.unclaimed}
+          type="button"
+          phx-click={JS.hide(to: "##{@menu_id}") |> JS.push("regenerate_link")}
+          phx-value-client-id={@row.client.id}
+          class="w-full flex items-center gap-2 px-3 py-2 text-parchment hover:bg-ink-panel2"
+        >
+          <.icon name="hero-link" class="w-4 h-4" /> {gettext("Get claim link")}
+        </button>
+        <button
+          type="button"
+          phx-click={JS.hide(to: "##{@menu_id}") |> JS.push("confirm_remove")}
+          phx-value-client-id={@row.client.id}
+          class="w-full flex items-center gap-2 px-3 py-2 text-red-400 hover:bg-ink-panel2"
+        >
+          <.icon name="hero-user-minus" class="w-4 h-4" /> {gettext("Remove client")}
+        </button>
+      </div>
     </div>
     """
   end
@@ -588,7 +859,9 @@ defmodule MehungryWeb.NutritionistLive.Clients do
     ~H"""
     <.panel_card class="mb-6">
       <%= if @preview do %>
-        <h2 class="text-lg font-display font-bold text-parchment mb-3">{gettext("Preview import")}</h2>
+        <h2 class="text-lg font-display font-bold text-parchment mb-3">
+          {gettext("Preview import")}
+        </h2>
         <dl class="grid grid-cols-2 gap-y-2 text-sm mb-4">
           <dt class="text-parchment-dim">{gettext("Client account")}</dt>
           <dd class="text-parchment">{@linked_user_label || gettext("— not selected —")}</dd>
@@ -628,7 +901,9 @@ defmodule MehungryWeb.NutritionistLive.Clients do
           </.action>
         </div>
       <% else %>
-        <h2 class="text-lg font-display font-bold text-parchment mb-3">{gettext("Import dietary-history CSV")}</h2>
+        <h2 class="text-lg font-display font-bold text-parchment mb-3">
+          {gettext("Import dietary-history CSV")}
+        </h2>
 
         {client_select(assigns)}
 
@@ -646,7 +921,9 @@ defmodule MehungryWeb.NutritionistLive.Clients do
             </label>
           </div>
           <%= for entry <- @uploads.csv.entries do %>
-            <p class="text-parchment text-xs mb-2">{gettext("Selected: %{name}", name: entry.client_name)}</p>
+            <p class="text-parchment text-xs mb-2">
+              {gettext("Selected: %{name}", name: entry.client_name)}
+            </p>
             <%= for err <- upload_errors(@uploads.csv, entry) do %>
               <p class="text-red-400 text-xs">{error_to_string(err)}</p>
             <% end %>

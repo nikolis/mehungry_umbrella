@@ -2868,6 +2868,97 @@ defmodule Mehungry.Professionals do
     |> Enum.reduce(%{}, fn record, acc -> Map.put_new(acc, record.user_id, record) end)
   end
 
+  @doc """
+  What the client roster shows per client (worklist P2-03), loaded in four
+  queries for the whole practice. Keyed by the client's user id:
+
+    * `:conditions` — names of the conditions linked to the client's file(s);
+    * `:last_visit` — the latest visit date not in the future;
+    * `:next_appointment` — the soonest upcoming requested or accepted
+      appointment (`%{at: NaiveDateTime (UTC), status: "requested" | "accepted"}`);
+    * `:weights` — recorded weights (intakes and visits) in date order.
+
+  Clients with nothing recorded are absent; read with `Map.get(overview, id, %{})`.
+  """
+  def roster_overview(professional_id) do
+    today = Date.utc_today()
+    now = NaiveDateTime.utc_now()
+
+    conditions =
+      from(cc in ClientCondition,
+        join: pc in ProfessionalClient,
+        on: pc.id == cc.professional_client_id,
+        join: c in Condition,
+        on: c.id == cc.condition_id,
+        where: pc.professional_id == ^professional_id,
+        distinct: true,
+        order_by: [asc: c.name],
+        select: {pc.user_id, c.name}
+      )
+      |> Repo.all()
+      |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
+
+    last_visits =
+      from(n in ConsultationNote,
+        join: pc in ProfessionalClient,
+        on: pc.id == n.professional_client_id,
+        where: pc.professional_id == ^professional_id and n.visit_date <= ^today,
+        group_by: pc.user_id,
+        select: {pc.user_id, max(n.visit_date)}
+      )
+      |> Repo.all()
+      |> Map.new()
+
+    next_appointments =
+      from(a in Appointment,
+        where: a.professional_id == ^professional_id and not is_nil(a.client_id),
+        where: a.status in ["requested", "accepted"] and a.scheduled_at >= ^now,
+        order_by: [asc: a.scheduled_at],
+        select: {a.client_id, %{at: a.scheduled_at, status: a.status}}
+      )
+      |> Repo.all()
+      |> Enum.reduce(%{}, fn {id, appt}, acc -> Map.put_new(acc, id, appt) end)
+
+    visit_weights =
+      from(n in ConsultationNote,
+        join: pc in ProfessionalClient,
+        on: pc.id == n.professional_client_id,
+        where: pc.professional_id == ^professional_id and not is_nil(n.weight_kg),
+        where: not is_nil(n.visit_date),
+        select: {pc.user_id, n.visit_date, n.weight_kg}
+      )
+      |> Repo.all()
+
+    intake_weights =
+      from(i in ClientIntake,
+        join: pc in ProfessionalClient,
+        on: pc.id == i.professional_client_id,
+        where: pc.professional_id == ^professional_id and not is_nil(i.weight_kg),
+        where: not is_nil(i.assessed_on),
+        select: {pc.user_id, i.assessed_on, i.weight_kg}
+      )
+      |> Repo.all()
+
+    weights =
+      (intake_weights ++ visit_weights)
+      |> Enum.group_by(&elem(&1, 0), fn {_id, date, kg} -> {date, kg} end)
+      |> Map.new(fn {id, points} ->
+        {id, points |> Enum.sort_by(&elem(&1, 0), Date) |> Enum.map(&elem(&1, 1))}
+      end)
+
+    [
+      {:conditions, conditions},
+      {:last_visit, last_visits},
+      {:next_appointment, next_appointments},
+      {:weights, weights}
+    ]
+    |> Enum.reduce(%{}, fn {key, by_user}, acc ->
+      Enum.reduce(by_user, acc, fn {user_id, value}, acc ->
+        Map.update(acc, user_id, %{key => value}, &Map.put(&1, key, value))
+      end)
+    end)
+  end
+
   def create_client_record(attrs) do
     %ProfessionalClient{}
     |> ProfessionalClient.changeset(attrs)

@@ -163,12 +163,13 @@ In the agreed order. These are correctness, trust and workflow fixes, not looks.
 - [x] Remove the duplicate "Back to dashboard" (`nutritionist_live.heex:51-57`) and use breadcrumbs (Clients › Name). *(`NutritionistNav.breadcrumbs/1` on the client file, printable record, client meal plan, research condition and paper, article editor and blueprint editor.)*
 - [x] Remove or merge the orphan `/nutritionist/conditions` into Research. *(Removed: `HealthLive` and `ConditionDetailLive` deleted; the URLs 301 to `/nutritionist/research[/:id]`.)*
 - [x] Phone: top app bar with the page title and a menu button (`aria-label`, `aria-expanded`, closes on Esc), replacing the orange floating button that covers "+ New". *(The bar shows the section's name; opening moves focus into the menu; the menu closes on navigation, Esc, the backdrop or ✕.)*
-- [ ] Not done: the My Clients page header overflows on a phone ("Invite client" is cut off) — part of P2-03.
+- [x] *(The My Clients header overflowing on a phone was fixed in P2-03.)*
 
-### P2-03 · Client roster as a table — M
-- [ ] From the `md` width up, a table with columns: name (avatar + status) · conditions · last visit · next appointment · weight trend sparkline · unread · a ⋯ menu. Cards below `md` (`clients.ex:446`).
-- [ ] Search by name; sort by next appointment, last seen, or name.
-- [ ] The main action is **Open file**; "View plan", "Get claim link" and "Remove" go in the menu. Remove goes through the confirm dialog, not the bare ✕ (`clients.ex:517-565`).
+### P2-03 · Client roster as a table — M *(done on branch `nutritionist-p2-01`)*
+- [x] From the `md` width up, a table with columns: name (avatar + status) · conditions · last visit · next appointment · weight trend sparkline · unread · a ⋯ menu. Cards below `md` (`clients.ex:446`). *(Data from `Professionals.roster_overview/1`; the sparkline is `MeasurementChart.trend/2`, so its colours match the client file's cards.)*
+- [x] Search by name; sort by next appointment, last seen, or name. *("Last seen" is the last visit: we don't record when a client was last active.)*
+- [x] The main action is **Open file**; "View plan", "Get claim link" and "Remove" go in the menu. Remove goes through the confirm dialog, not the bare ✕ (`clients.ex:517-565`). *(Also "Printable record" in the menu. `page_header` actions now wrap on a phone, which fixes the cut-off "Invite client".)*
+- [ ] Not done: weight change is coloured by the client-file rule (loss green, gain red), which is wrong for a client who should gain; a per-client goal direction would fix both places.
 
 ### P2-04 · Past clients archive — M *(decision made: read-only archive)*
 - [ ] A disconnect keeps the `ProfessionalClient` and the nutritionist's notes, read-only, under **Past clients**. Messaging, plans and calendar access stop (`professionals.ex:552-565`).

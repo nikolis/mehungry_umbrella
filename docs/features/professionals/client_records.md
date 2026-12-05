@@ -227,7 +227,7 @@ condition's research when nothing is saved yet. This is the Phase 3 payoff of th
 ## The client file — tabbed by job
 
 The per-client file (`NutritionistLive.ClientDetail`, `/nutritionist/clients/:id`, keyed on the
-platform **`User` id**, reached via **Overview** on the clients roster) is organised into four
+platform **`User` id**, reached from the client's name, or **Open file** on a phone, in the clients roster) is organised into four
 tabs (`?tab=`, driven by `handle_params`, each one a distinct nutritionist job — `patch` links so
 back/forward/deep-links work):
 

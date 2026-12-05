@@ -161,6 +161,29 @@ defmodule MehungryWeb.MeasurementChart do
     }
   end
 
+  @doc """
+  A compact trend for one metric's values in date order (the client roster):
+  the latest value, the change since the first reading, and a sparkline when
+  there are at least two readings. `nil` for no readings.
+  """
+  def trend([], _key), do: nil
+
+  def trend(values, key) do
+    pts = Enum.map(values, &%{value: &1})
+    first = hd(values)
+    last = List.last(values)
+    delta = last - first
+    tone = tone(key, delta)
+
+    %{
+      current: fmt_num(last) <> maybe_unit(metric_unit(key)),
+      delta: if(length(values) > 1, do: fmt_num(abs(delta)) <> maybe_unit(delta_unit(key))),
+      arrow: arrow(delta),
+      tone: tone,
+      spark: if(length(values) > 1, do: sparkline_svg(pts, tone_color(tone)))
+    }
+  end
+
   defp tone(key, delta) do
     # `d == 0` (not a literal `0` pattern): float deltas arrive as 0.0, which a
     # literal integer pattern would miss and mis-tint flat progress as :bad.
