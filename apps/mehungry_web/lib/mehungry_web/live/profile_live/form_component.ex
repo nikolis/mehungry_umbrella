@@ -3,7 +3,6 @@ defmodule MehungryWeb.ProfileLive.Form do
   import MehungryWeb.CoreComponents
 
   alias Mehungry.Accounts
-  alias Mehungry.Food
 
   @impl true
   def render(assigns) do
@@ -205,33 +204,14 @@ defmodule MehungryWeb.ProfileLive.Form do
     "Couldn't save your profile. Please check the highlighted fields and try again."
   end
 
-  # The category rules a diet excludes, as cast_assoc params. Passed as the full
-  # `user_category_rules` set on save so `on_replace: :delete` regenerates them:
-  # old rules drop, the selected diet's exclusions (all "Absolutely not") replace
-  # them. Omnivore yields `[]`, clearing all rules.
+  # The selected diet's category rules (`Accounts.diet_category_rules/3`), passed
+  # as the full `user_category_rules` set so the old rules are replaced.
   defp diet_category_rules(socket) do
-    restriction = absolutely_not(socket.assigns.food_restrictions)
-    flags = if socket.assigns.lactose_intolerant, do: [:lactose_intolerant], else: []
-    user_id = socket.assigns.current_user.id
-
-    if restriction do
-      socket.assigns.base_diet
-      |> String.to_existing_atom()
-      |> Food.diet_category_ids(flags)
-      |> Enum.map(fn category_id ->
-        %{
-          "category_id" => category_id,
-          "food_restriction_type_id" => restriction.id,
-          "user_id" => user_id
-        }
-      end)
-    else
-      []
-    end
-  end
-
-  defp absolutely_not(food_restrictions) do
-    Enum.find(food_restrictions, fn x -> x.title == "Absolutely not" end)
+    Accounts.diet_category_rules(
+      socket.assigns.current_user.id,
+      socket.assigns.base_diet,
+      socket.assigns.lactose_intolerant
+    )
   end
 
   defp assign_form(socket, %Ecto.Changeset{} = changeset) do

@@ -15,6 +15,50 @@ defmodule Mehungry.Accounts.Profiles do
     UserProfile
   }
 
+  @doc """
+  The food-category rules a diet excludes, as `cast_assoc` params for
+  `user_category_rules` (all "Absolutely not"): the diet's categories, plus dairy
+  when `lactose?`. Omnivore without lactose → `[]`. Passed as the full set on save,
+  so `on_replace: :delete` swaps the old rules out. The one definition the
+  onboarding wizard, the profile form, the API and the food-safety save share.
+  """
+  def diet_category_rules(user_id, diet, lactose?) do
+    restriction =
+      Enum.find(Mehungry.Food.list_food_restriction_types(), &(&1.title == "Absolutely not"))
+
+    diet = if diet in ~w(omnivore vegetarian vegan pescatarian), do: diet, else: "omnivore"
+    flags = if lactose?, do: [:lactose_intolerant], else: []
+
+    if restriction do
+      diet
+      |> String.to_existing_atom()
+      |> Mehungry.Food.diet_category_ids(flags)
+      |> Enum.map(fn category_id ->
+        %{
+          "category_id" => category_id,
+          "food_restriction_type_id" => restriction.id,
+          "user_id" => user_id
+        }
+      end)
+    else
+      []
+    end
+  end
+
+  @doc """
+  Regenerates the profile's category rules from its saved `diet` and
+  `lactose_intolerant` (e.g. after the lactose intolerance changed on the food
+  preferences screens).
+  """
+  def rebuild_diet_category_rules(%UserProfile{} = profile) do
+    profile = Repo.preload(profile, :user_category_rules)
+
+    update_user_profile(profile, %{
+      "user_category_rules" =>
+        diet_category_rules(profile.user_id, profile.diet, profile.lactose_intolerant)
+    })
+  end
+
   def list_user_profiles do
     Repo.all(UserProfile)
   end

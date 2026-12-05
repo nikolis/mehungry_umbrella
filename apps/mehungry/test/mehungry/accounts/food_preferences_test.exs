@@ -103,4 +103,61 @@ defmodule Mehungry.Accounts.FoodPreferencesTest do
 
     assert %{allergens: [_], fasting: [_]} = errors_on(changeset)
   end
+
+  # The "Absolutely not" restriction the diet rules use is seed data, not in
+  # the test database.
+  defp seed_absolutely_not do
+    {:ok, _} =
+      Mehungry.Users.create_user_restriction_type(%{
+        title: "Absolutely not",
+        alias: "Absolutely not"
+      })
+
+    Mehungry.ReferenceCache.clear()
+  end
+
+  describe "diet category rules and lactose stay in step" do
+    setup do
+      seed_absolutely_not()
+      :ok
+    end
+
+    defp rule_ids(user_id) do
+      user_id
+      |> Accounts.get_user_profile_by_user_id()
+      |> Map.fetch!(:user_category_rules)
+      |> Enum.map(& &1.category_id)
+      |> Enum.sort()
+    end
+
+    test "turning lactose on in the food-safety screens adds the dairy rule" do
+      user = user_fixture()
+
+      dairy =
+        Enum.sort(
+          Accounts.diet_category_rules(user.id, "omnivore", true)
+          |> Enum.map(& &1["category_id"])
+        )
+
+      assert dairy != [], "expected seeded dairy categories and the 'Absolutely not' restriction"
+
+      {:ok, _} = Accounts.update_food_safety(user.id, %{"intolerances" => ["lactose"]})
+      assert rule_ids(user.id) == dairy
+
+      {:ok, _} = Accounts.update_food_safety(user.id, %{"intolerances" => []})
+      assert rule_ids(user.id) == []
+    end
+
+    test "the old lactose switch keeps the intolerances list in step" do
+      user = user_fixture()
+      {:ok, _} = Accounts.update_food_safety(user.id, %{"intolerances" => ["histamine"]})
+
+      profile = Accounts.get_user_profile_by_user_id(user.id)
+      {:ok, profile} = Accounts.update_user_profile(profile, %{lactose_intolerant: true})
+      assert profile.intolerances == ["histamine", "lactose"]
+
+      {:ok, profile} = Accounts.update_user_profile(profile, %{lactose_intolerant: false})
+      assert profile.intolerances == ["histamine"]
+    end
+  end
 end

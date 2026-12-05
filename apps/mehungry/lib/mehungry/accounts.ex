@@ -120,6 +120,8 @@ defmodule Mehungry.Accounts do
   defdelegate content_creator?(profile), to: Profiles
   defdelegate set_followed_blueprint(profile, blueprint_id), to: Profiles
   defdelegate set_avoid_foods(profile, foods), to: Profiles
+  defdelegate diet_category_rules(user_id, diet, lactose?), to: Profiles
+  defdelegate rebuild_diet_category_rules(profile), to: Profiles
   defdelegate clean_food_list(foods), to: Profiles
   defdelegate get_user_language(user_id), to: Profiles
   defdelegate delete_user_profile(user_profile), to: Profiles

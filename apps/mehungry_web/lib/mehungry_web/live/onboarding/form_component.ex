@@ -19,7 +19,6 @@ defmodule MehungryWeb.Onboarding.FormComponent do
   import MehungryWeb.FoodPreferencesComponents
 
   alias Mehungry.Accounts
-  alias Mehungry.Food
   alias Mehungry.Food.PreferenceFoods
   alias MehungryWeb.FoodPreferencesForm
   alias Mehungry.Onboarding
@@ -432,19 +431,8 @@ defmodule MehungryWeb.Onboarding.FormComponent do
   defp save_onboarding(socket) do
     profile = socket.assigns.user_profile
     user_id = profile.user_id
-    restriction = get_restriction()
-
     category_rules =
-      if restriction do
-        flags = if lactose?(socket), do: [:lactose_intolerant], else: []
-
-        Food.diet_category_ids(String.to_existing_atom(socket.assigns.base_diet), flags)
-        |> Enum.map(fn category_id ->
-          %{category_id: category_id, food_restriction_type_id: restriction.id, user_id: user_id}
-        end)
-      else
-        []
-      end
+      Accounts.diet_category_rules(user_id, socket.assigns.base_diet, lactose?(socket))
 
     attrs =
       %{
@@ -490,11 +478,6 @@ defmodule MehungryWeb.Onboarding.FormComponent do
       {int, _} when int > 0 -> int
       _ -> nil
     end
-  end
-
-  def get_restriction() do
-    restrictions = Food.list_food_restriction_types()
-    Enum.find(restrictions, fn x -> x.title == "Absolutely not" end)
   end
 
   defp notify_parent(msg), do: send(self(), {__MODULE__, msg})

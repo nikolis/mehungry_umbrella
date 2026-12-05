@@ -81,4 +81,49 @@ defmodule MehungryWeb.Api.V1.FoodPreferencesApiTest do
     conn = put(conn, ~p"/api/v1/me/preferences", %{"allergens" => ["bananas"]})
     assert json_response(conn, 422)
   end
+
+  # The "Absolutely not" restriction the diet rules use is seed data, not in
+  # the test database.
+  defp seed_absolutely_not do
+    {:ok, _} =
+      Mehungry.Users.create_user_restriction_type(%{
+        title: "Absolutely not",
+        alias: "Absolutely not"
+      })
+
+    Mehungry.ReferenceCache.clear()
+  end
+
+  test "a diet or lactose change over the API rebuilds the category rules like the web", %{
+    conn: conn,
+    user: user
+  } do
+    seed_absolutely_not()
+    put(conn, ~p"/api/v1/me/preferences", %{"diet" => "vegan"}) |> json_response(200)
+
+    rules = fn ->
+      Accounts.get_user_profile_by_user_id(user.id).user_category_rules
+      |> Enum.map(& &1.category_id)
+      |> Enum.sort()
+    end
+
+    expected =
+      Accounts.diet_category_rules(user.id, "vegan", false)
+      |> Enum.map(& &1["category_id"])
+      |> Enum.sort()
+
+    assert expected != []
+    assert rules.() == expected
+
+    put(conn, ~p"/api/v1/me/preferences", %{"diet" => "omnivore"}) |> json_response(200)
+    assert rules.() == []
+
+    put(conn, ~p"/api/v1/me/preferences", %{"food_intolerances" => ["lactose"]})
+    |> json_response(200)
+
+    assert rules.() ==
+             Accounts.diet_category_rules(user.id, "omnivore", true)
+             |> Enum.map(& &1["category_id"])
+             |> Enum.sort()
+  end
 end

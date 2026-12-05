@@ -103,9 +103,13 @@ defmodule Mehungry.Accounts.FoodPreferences do
   fasting, cooking_time, budget, who_cooks) on the person's profile.
   """
   def update_safety(%UserProfile{} = profile, attrs) do
-    profile
-    |> UserProfile.food_safety_changeset(attrs)
-    |> Repo.update()
+    changeset = UserProfile.food_safety_changeset(profile, attrs)
+    lactose_changed? = Ecto.Changeset.changed?(changeset, :lactose_intolerant)
+
+    with {:ok, updated} <- Repo.update(changeset) do
+      # Lactose also drives the dairy category rule (feed filter, grading).
+      if lactose_changed?, do: Profiles.rebuild_diet_category_rules(updated), else: {:ok, updated}
+    end
   end
 
   def update_safety(user_id, attrs) when is_integer(user_id),

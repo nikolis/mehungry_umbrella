@@ -110,6 +110,19 @@ defmodule Mehungry.Accounts.UserProfile do
     end
   end
 
+  # The other direction: the older lactose switch (profile form, old app builds)
+  # adds or removes "lactose" in the intolerances list.
+  defp sync_intolerances(changeset) do
+    case get_change(changeset, :lactose_intolerant) do
+      nil ->
+        changeset
+
+      lactose? ->
+        rest = List.delete(get_field(changeset, :intolerances) || [], "lactose")
+        put_change(changeset, :intolerances, if(lactose?, do: rest ++ ["lactose"], else: rest))
+    end
+  end
+
   def changeset(user_profile, attrs) do
     user_profile
     |> cast(attrs, [
@@ -129,6 +142,7 @@ defmodule Mehungry.Accounts.UserProfile do
     |> validate_inclusion(:country, Mehungry.Food.SeasonalAvailability.supported_country_codes())
     |> validate_number(:daily_calorie_target, greater_than: 0, less_than: 20_000)
     |> validate_inclusion(:diet, ~w(omnivore vegetarian vegan pescatarian))
+    |> sync_intolerances()
     |> cast_assoc(:user_category_rules,
       with: &Mehungry.Accounts.UserCategoryRule.changeset/2
     )

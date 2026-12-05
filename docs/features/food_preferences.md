@@ -48,6 +48,14 @@ their own screen, never a "dislike".
 Finishing onboarding now closes the modal in place (it used to `push_patch` to
 `/`, a controller route, which crashed and remounted the page).
 
+**Lactose and the diet rules stay in one piece.** Lactose is both the older
+`lactose_intolerant` switch (profile edit form, older app builds) and the
+`"lactose"` intolerance here; each keeps the other in step
+(`UserProfile` changesets). Whenever diet or lactose changes — wizard, profile
+form, food-preferences screens or `PUT /api/v1/me/preferences` — the food-category
+rules (feed filter, recipe grading) are rebuilt by the one shared
+`Accounts.diet_category_rules/3` (the API used to skip this).
+
 **Profile** — `/profile?tab=food_preferences` ("Food preferences" link in the
 profile hero): the same three screens with one Save
 (`MehungryWeb.FoodPreferencesLive.EditComponent`).

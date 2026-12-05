@@ -662,6 +662,8 @@ Every key is optional; only the ones sent change.
 - `food_intolerances` is the full list; the older `intolerances` (lactose only)
   still works and keeps `food_intolerances` in step when `food_intolerances` is
   not sent.
+- Changing `diet` or lactose (either key) rebuilds the user's food-category rules
+  (feed filter, recipe grading) exactly as the web wizard and profile form do.
 - Allergens, lactose and coeliac, and `never` foods are **hard rules** for every AI
   plan; fasting days get only fasting dishes; `cooking_time` caps lunch/dinner
   times; `love`/`try`, budget and who-cooks steer the plan. A connected

@@ -110,10 +110,28 @@ defmodule MehungryWeb.Api.V1.PreferencesController do
     profile = profile!(conn)
     user_id = profile.user_id
 
-    with {:ok, profile} <- Accounts.update_user_profile(profile, profile_attrs(params)),
+    with {:ok, profile} <-
+           Accounts.update_user_profile(profile, profile_attrs(params) |> with_rules(profile)),
          {:ok, _profile} <- maybe_update_safety(profile, params),
          :ok <- maybe_put_levels(user_id, params) do
       json(conn, data(preferences_map(Accounts.get_user_profile_by_user_id(user_id))))
+    end
+  end
+
+  # A diet or lactose change rebuilds the food-category rules, exactly like the
+  # web onboarding wizard and profile form (`Accounts.diet_category_rules/3`).
+  defp with_rules(attrs, profile) do
+    if Map.has_key?(attrs, :diet) or Map.has_key?(attrs, :lactose_intolerant) do
+      diet = Map.get(attrs, :diet, profile.diet)
+      lactose? = Map.get(attrs, :lactose_intolerant, profile.lactose_intolerant)
+
+      Map.put(
+        attrs,
+        :user_category_rules,
+        Accounts.diet_category_rules(profile.user_id, diet, lactose?)
+      )
+    else
+      attrs
     end
   end
 
