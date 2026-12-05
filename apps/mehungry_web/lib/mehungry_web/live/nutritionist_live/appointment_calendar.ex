@@ -1,4 +1,15 @@
 defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
+  @moduledoc """
+  The nutritionist's appointments: a "Needs you" triage of requests and client
+  cancellations, a month navigator, and the schedule in three views (P2-09) —
+  **Day** (hourly), **Week** (seven hourly columns) and **Agenda** (a list of
+  the next two weeks). Each appointment shows its status with an icon as well
+  as a colour (clock = requested, check = accepted, cross = declined or
+  cancelled) and whether it is in person or online. On a phone the schedule
+  comes before the month grid.
+
+  Times are stored UTC and shown on the nutritionist's own clock (`profile.timezone`).
+  """
   use MehungryWeb, :live_view
 
   alias Mehungry.Accounts
@@ -12,6 +23,9 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
   @agenda_start_hour 6
   @agenda_end_hour 22
   @hour_px 52
+  # Days the Agenda view lists, from the selected date.
+  @agenda_days 14
+  @views ~w(day week agenda)
 
   @impl true
   def mount(params, _session, socket) do
@@ -25,7 +39,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
     tz = Mehungry.Time.tz(profile)
     today = Mehungry.Time.local_today(tz)
 
-    appointments = month_appointments(professional_id, today, tz)
+    appointments = month_appointments(professional_id, today, today, tz)
 
     clients = Professionals.list_clients(professional_id)
     pending = localize_appts(Professionals.list_pending_requests(professional_id), tz)
@@ -52,6 +66,12 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
       |> assign(:cancellations, unseen_cancellations(professional_id, tz))
       |> assign(:availabilities, availabilities)
       |> assign(:google_connected, google_connected)
+      |> assign(:view, "day")
+      |> assign(
+        :days_off,
+        Professionals.list_blocked_dates(professional_id, Date.add(today, -60))
+      )
+      |> assign(:offered_modalities, Professionals.offered_modalities(profile))
       |> assign(:professional_name, professional_name(profile, user))
       |> assign(:public_url, public_url(profile))
       |> assign(:page_title, gettext("Appointments"))
@@ -104,7 +124,25 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
      |> assign(:selected_date, date)
      |> assign(:form_date, date_str)
      |> assign(:day_busy, day_busy)
-     |> assign(:show_modal, false)}
+     |> assign(:show_modal, false)
+     |> follow_month(date)}
+  end
+
+  def handle_event("set_view", %{"view" => view}, socket) when view in @views,
+    do: {:noreply, assign(socket, :view, view)}
+
+  # The ‹ › arrows: a day, a week or the agenda's two weeks back or forward.
+  def handle_event("shift", %{"dir" => dir}, socket) do
+    step =
+      case socket.assigns.view do
+        "week" -> 7
+        "agenda" -> @agenda_days
+        _ -> 1
+      end
+
+    days = if dir == "prev", do: -step, else: step
+    date = Date.add(socket.assigns.selected_date, days)
+    handle_event("select_date", %{"date" => Date.to_iso8601(date)}, socket)
   end
 
   # "+ New" in the day modal, or a click on an empty hour row — open the create
@@ -112,7 +150,8 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
   @impl true
   def handle_event("new_appointment", params, socket) do
     professional_id = socket.assigns.current_user.id
-    date_str = socket.assigns.form_date
+    # A click on an hour in the week view names its day.
+    date_str = params["date"] || socket.assigns.form_date
 
     start_hour =
       case Integer.parse(to_string(params["hour"] || "")) do
@@ -121,7 +160,10 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
       end
 
     changeset =
-      Professionals.change_appointment(%Appointment{}, %{professional_id: professional_id})
+      Professionals.change_appointment(%Appointment{}, %{
+        professional_id: professional_id,
+        modality: hd(socket.assigns.offered_modalities)
+      })
 
     {:noreply,
      socket
@@ -142,7 +184,11 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
         {:noreply, appointment_not_found(socket)}
 
       appt ->
-        changeset = Professionals.change_appointment(appt)
+        # Older rows have no modality: show what they read as.
+        changeset =
+          Professionals.change_appointment(appt, %{
+            modality: Appointment.modality(appt) || "in_person"
+          })
 
         {form_date, start_h, start_m, end_h, end_m} =
           decompose_appointment(appt, socket.assigns.tz)
@@ -504,7 +550,14 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
   end
 
   defp load_month_appointments(socket, month_date) do
-    appts = month_appointments(socket.assigns.current_user.id, month_date, socket.assigns.tz)
+    appts =
+      month_appointments(
+        socket.assigns.current_user.id,
+        month_date,
+        socket.assigns.selected_date,
+        socket.assigns.tz
+      )
+
     assign(socket, :appointments, appts)
   end
 
@@ -512,23 +565,81 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
     month_appointments(
       socket.assigns.current_user.id,
       socket.assigns.current_month,
+      socket.assigns.selected_date,
       socket.assigns.tz
     )
   end
 
-  # Appointments for the local month, localized to the professional's tz. The
-  # query window is padded ±1 day because a local-month appointment near midnight
-  # can be stored on the adjacent UTC date; the month grid then buckets by local
-  # date, so the extra edge rows land in the right cells.
-  defp month_appointments(professional_id, month, tz) do
-    first = %{month | day: 1}
-    start_dt = NaiveDateTime.new!(Date.add(first, -1), ~T[00:00:00])
-    end_dt = NaiveDateTime.new!(Date.add(Date.end_of_month(first), 1), ~T[23:59:59])
+  # A picked date outside the month shown (Today, the arrows) moves the month
+  # navigator there; either way the loaded range follows the new date.
+  defp follow_month(socket, date) do
+    month = %{date | day: 1}
+
+    socket =
+      if month == %{socket.assigns.current_month | day: 1},
+        do: socket,
+        else: assign(socket, :current_month, month)
+
+    load_month_appointments(socket, socket.assigns.current_month)
+  end
+
+  # Appointments for everything on screen — the month grid (with its spill-over
+  # days), the selected week and the agenda's two weeks — localized to the
+  # professional's tz. The query window is padded ±1 day because a local
+  # appointment near midnight can be stored on the adjacent UTC date; the views
+  # bucket by local date, so the extra edge rows land in the right cells.
+  defp month_appointments(professional_id, month, selected, tz) do
+    {from, to} = visible_range(month, selected)
+    start_dt = NaiveDateTime.new!(Date.add(from, -1), ~T[00:00:00])
+    end_dt = NaiveDateTime.new!(Date.add(to, 1), ~T[23:59:59])
 
     professional_id
     |> Professionals.list_appointments_for_professional(start_dt, end_dt)
     |> localize_appts(tz)
   end
+
+  defp visible_range(month, selected) do
+    weeks = calendar_days(month)
+    week_first = week_start(selected)
+
+    from = Enum.min([weeks |> hd() |> hd(), week_first], Date)
+
+    to =
+      Enum.max(
+        [
+          weeks |> List.last() |> List.last(),
+          Date.add(week_first, 6),
+          Date.add(selected, @agenda_days - 1)
+        ],
+        Date
+      )
+
+    {from, to}
+  end
+
+  # Monday of the week `date` is in.
+  # "Day off" / "Public holiday" for a date that takes no bookings, else nil.
+  defp closed_label(date, days_off, tz) do
+    cond do
+      Enum.any?(
+        days_off,
+        &(Date.compare(&1.starts_on, date) != :gt and Date.compare(&1.ends_on, date) != :lt)
+      ) ->
+        gettext("Day off")
+
+      Professionals.Holidays.closed?(date, tz) ->
+        gettext("Public holiday")
+
+      true ->
+        nil
+    end
+  end
+
+  defp week_start(date), do: Date.add(date, 1 - Date.day_of_week(date))
+
+  defp week_days(date), do: Enum.map(0..6, &Date.add(week_start(date), &1))
+
+  defp agenda_dates(date), do: Enum.map(0..(@agenda_days - 1), &Date.add(date, &1))
 
   defp localize_appts(appts, tz), do: Enum.map(appts, &localize_appt(&1, tz))
 
@@ -966,12 +1077,88 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
     |> Enum.map(& &1.status)
   end
 
-  defp dot_class("requested"), do: "bg-amber-500"
+  # Month-grid markers differ in shape as well as colour, so status reads
+  # without colour: a hollow ring (requested), a filled dot (accepted), a dash
+  # (declined / cancelled / no-show).
+  defp dot_class("requested"), do: "w-1.5 h-1.5 rounded-full border border-amber-400"
 
   defp dot_class(status) when status in ["declined", "cancelled", "no_show"],
-    do: "bg-parchment-dim/40"
+    do: "w-1.5 h-px mt-0.5 bg-parchment-dim/60"
 
-  defp dot_class(_accepted), do: "bg-basil"
+  defp dot_class(_accepted), do: "w-1.5 h-1.5 rounded-full bg-basil"
+
+  defp status_icon_name("requested"), do: "hero-clock"
+  defp status_icon_name("accepted"), do: "hero-check-circle"
+  defp status_icon_name("no_show"), do: "hero-no-symbol"
+  defp status_icon_name(_declined_or_cancelled), do: "hero-x-circle"
+
+  defp status_label("requested"), do: gettext("Requested")
+  defp status_label("accepted"), do: gettext("Accepted")
+  defp status_label("declined"), do: gettext("Declined")
+  defp status_label("cancelled"), do: gettext("Cancelled")
+  defp status_label("no_show"), do: gettext("No-show")
+  defp status_label(other), do: other
+
+  # The status as an icon with its name for screen readers (and a tooltip).
+  attr(:status, :string, required: true)
+  attr(:class, :string, default: "w-3.5 h-3.5")
+
+  defp status_icon(assigns) do
+    ~H"""
+    <span class="inline-flex flex-shrink-0" title={status_label(@status)}>
+      <.icon name={status_icon_name(@status)} class={@class} />
+      <span class="sr-only">{status_label(@status)}</span>
+    </span>
+    """
+  end
+
+  # In person / online, as an icon; nothing when unknown (older rows).
+  attr(:appointment, :any, required: true)
+  attr(:class, :string, default: "w-3.5 h-3.5")
+
+  defp modality_icon(assigns) do
+    assigns = assign(assigns, :modality, Appointment.modality(assigns.appointment))
+
+    ~H"""
+    <span :if={@modality} class="inline-flex flex-shrink-0" title={modality_label(@modality)}>
+      <.icon
+        name={if @modality == "online", do: "hero-video-camera", else: "hero-building-office"}
+        class={@class}
+      />
+      <span class="sr-only">{modality_label(@modality)}</span>
+    </span>
+    """
+  end
+
+  defp modality_label("online"), do: gettext("Online")
+  defp modality_label(_), do: gettext("In person")
+
+  defp modality_options(offered),
+    do: Enum.map(Enum.uniq(offered ++ ["in_person", "online"]), &{modality_label(&1), &1})
+
+  defp view_label("week"), do: gettext("Week")
+  defp view_label("agenda"), do: gettext("Agenda")
+  defp view_label(_day), do: gettext("Day")
+
+  defp stage_title("week", date) do
+    [first | _] = days = week_days(date)
+    last = List.last(days)
+
+    MehungryWeb.DateFmt.strftime(first, "%b %-d") <>
+      " – " <> MehungryWeb.DateFmt.strftime(last, "%b %-d, %Y")
+  end
+
+  defp stage_title("agenda", date) do
+    last = Date.add(date, @agenda_days - 1)
+
+    MehungryWeb.DateFmt.strftime(date, "%b %-d") <>
+      " – " <> MehungryWeb.DateFmt.strftime(last, "%b %-d, %Y")
+  end
+
+  defp stage_title(_day, date), do: MehungryWeb.DateFmt.strftime(date, "%A, %b %-d, %Y")
+
+  defp range_appointments(appointments, dates),
+    do: Enum.flat_map(dates, &day_appointments(appointments, &1))
 
   # Only surface the public booking link once the profile is actually public
   # (public_url/1 falls back to /home otherwise).
@@ -986,6 +1173,171 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
 
   defp appt_block_class(_accepted),
     do: "bg-basil/80 border border-basil text-ink hover:bg-basil"
+
+  # One appointment on an hourly grid (day or week view).
+  attr(:appt, :any, required: true)
+  attr(:lane, :integer, default: 0)
+  attr(:lanes, :integer, default: 1)
+  attr(:compact, :boolean, default: false)
+
+  defp appointment_block(assigns) do
+    ~H"""
+    <div
+      id={"appt-#{@appt.id}"}
+      class={[
+        "absolute rounded-md px-1.5 py-1 overflow-hidden cursor-pointer shadow-sm pointer-events-auto",
+        appt_block_class(@appt.status)
+      ]}
+      style={appointment_block_style(@appt, @lane, @lanes)}
+      phx-click="edit_appointment"
+      phx-value-id={@appt.id}
+      phx-stop-propagation
+    >
+      <p class="flex items-center gap-1 text-[11px] font-semibold leading-tight">
+        <.status_icon status={@appt.status} class="w-3 h-3" />
+        <span class="tabular-nums">{MehungryWeb.DateFmt.strftime(@appt.scheduled_at, "%H:%M")}</span>
+        <span :if={not @compact} class="truncate">· {@appt.title}</span>
+        <.modality_icon appointment={@appt} class="w-3 h-3 ml-auto" />
+      </p>
+      <p class="text-[10px] leading-tight truncate opacity-90">{appt_party_label(@appt)}</p>
+    </div>
+    """
+  end
+
+  # Seven hourly columns, Monday first. A click on an empty hour opens a new
+  # appointment on that day and hour; a day's heading opens that day.
+  attr(:days, :list, required: true)
+  attr(:appointments, :list, required: true)
+  attr(:availabilities, :list, required: true)
+  attr(:today, :any, required: true)
+  attr(:closed, :map, default: %{})
+
+  defp week_view(assigns) do
+    ~H"""
+    <div id="week-view" class="overflow-x-auto">
+      <div class="min-w-[520px]">
+        <div class="grid grid-cols-[2.75rem_repeat(7,minmax(0,1fr))] mb-1">
+          <div></div>
+          <button
+            :for={day <- @days}
+            type="button"
+            phx-click={JS.push("select_date", value: %{date: Date.to_iso8601(day)}) |> JS.push("set_view", value: %{view: "day"})}
+            class={[
+              "text-center text-xs py-1 rounded-md hover:bg-ink-panel2 transition",
+              day == @today && "text-basil font-bold",
+              day != @today && "text-parchment"
+            ]}
+          >
+            {MehungryWeb.DateFmt.strftime(day, "%a %-d")}
+            <span :if={@closed[day]} class="block text-[10px] text-parchment-dim font-normal">
+              {@closed[day]}
+            </span>
+          </button>
+        </div>
+        <div class="overflow-y-auto pt-2" style="max-height: 70vh;">
+          <div class="grid grid-cols-[2.75rem_repeat(7,minmax(0,1fr))]">
+            <div class="relative" style={"height: #{agenda_height_px()}px;"}>
+              <span
+                :for={hour <- agenda_hours()}
+                class="absolute right-1 text-[10px] text-parchment-dim select-none -translate-y-2"
+                style={"top: #{(hour - 6) * 52}px;"}
+              >
+                {format_time(hour, 0)}
+              </span>
+            </div>
+            <div
+              :for={day <- @days}
+              id={"week-day-#{Date.to_iso8601(day)}"}
+              class={["relative border-l border-ink-panel2/60", @closed[day] && "bg-ink-panel2/40"]}
+              style={"height: #{agenda_height_px()}px;"}
+            >
+              <div
+                :for={hour <- agenda_hours()}
+                class="absolute left-0 right-0 border-t border-ink-panel2/60 cursor-pointer hover:bg-ink-panel2/30 transition"
+                style={hour_line_style(hour)}
+                phx-click="new_appointment"
+                phx-value-hour={hour}
+                phx-value-date={Date.to_iso8601(day)}
+              >
+              </div>
+              <div
+                :for={window <- if(@closed[day], do: [], else: availability_windows_for(@availabilities, day))}
+                class="absolute left-0.5 right-0.5 bg-basil/5 border-l-2 border-basil/40 pointer-events-none rounded-sm"
+                style={availability_block_style(window)}
+              >
+              </div>
+              <div class="absolute inset-x-0.5 top-0 bottom-0 pointer-events-none">
+                <%= for {appt, lane, lanes} <- day_appointment_layout(day_appointments(@appointments, day)) do %>
+                  <.appointment_block appt={appt} lane={lane} lanes={lanes} compact />
+                <% end %>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    """
+  end
+
+  # The next two weeks as a list, grouped by day — the view that reads best on a phone.
+  attr(:appointments, :list, required: true)
+  attr(:today, :any, required: true)
+
+  defp agenda_view(assigns) do
+    assigns =
+      assign(
+        assigns,
+        :by_day,
+        assigns.appointments
+        |> Enum.group_by(&NaiveDateTime.to_date(&1.scheduled_at))
+        |> Enum.sort_by(fn {date, _} -> date end, Date)
+      )
+
+    ~H"""
+    <div id="agenda-view">
+      <p :if={@by_day == []} class="text-parchment-dim text-sm py-8 text-center">
+        {gettext("No appointments in these two weeks.")}
+      </p>
+      <section :for={{date, appts} <- @by_day} class="mb-4">
+        <h4 class={[
+          "text-xs font-semibold uppercase tracking-wide mb-1",
+          date == @today && "text-basil",
+          date != @today && "text-parchment-dim"
+        ]}>
+          {MehungryWeb.DateFmt.strftime(date, "%A %-d %B")}
+        </h4>
+        <ul class="divide-y divide-ink-panel2 border border-ink-panel2 rounded-lg">
+          <li
+            :for={appt <- appts}
+            id={"agenda-appt-#{appt.id}"}
+            phx-click="edit_appointment"
+            phx-value-id={appt.id}
+            class={[
+              "flex flex-wrap items-center gap-x-3 gap-y-0.5 px-3 py-2 cursor-pointer hover:bg-ink-panel2/40",
+              appt.status in ["declined", "cancelled", "no_show"] && "opacity-60"
+            ]}
+          >
+            <span class="w-24 flex-shrink-0 text-sm text-parchment tabular-nums">
+              {MehungryWeb.DateFmt.strftime(appt.scheduled_at, "%H:%M")}<span :if={appt.ends_at}>–{MehungryWeb.DateFmt.strftime(appt.ends_at, "%H:%M")}</span>
+            </span>
+            <span class={[
+              "flex items-center gap-1 w-28 flex-shrink-0 text-xs",
+              appt.status == "requested" && "text-amber-400",
+              appt.status == "accepted" && "text-basil",
+              appt.status not in ["requested", "accepted"] && "text-parchment-dim"
+            ]}>
+              <.status_icon status={appt.status} />{status_label(appt.status)}
+            </span>
+            <span class="order-last basis-full sm:order-none sm:basis-auto min-w-0 sm:flex-1 text-sm text-parchment truncate">
+              {appt.title} <span class="text-parchment-dim">· {appt_party_label(appt)}</span>
+            </span>
+            <span class="ml-auto text-parchment-dim"><.modality_icon appointment={appt} class="w-4 h-4" /></span>
+          </li>
+        </ul>
+      </section>
+    </div>
+    """
+  end
 
   @impl true
   def render(assigns) do
@@ -1014,19 +1366,21 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
         <% else %>
           <.link
             href={~p"/nutritionist/google-calendar/connect"}
-            class="flex-shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-paprika hover:bg-paprika-soft text-ink text-xs font-medium"
+            class="flex-shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-ink-panel2 text-parchment-dim hover:text-parchment hover:border-paprika/50 text-xs font-medium transition"
           >
-            <.icon name="hero-calendar-days-solid" class="w-4 h-4" />
+            <.icon name="hero-calendar-days" class="w-4 h-4" />
             {gettext("Connect Google Calendar")}
           </.link>
         <% end %>
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <!-- LEFT RAIL: triage + navigate + booking link -->
-        <div class="lg:col-span-1 space-y-6">
+        <!-- LEFT RAIL: triage + navigate + booking link. On a phone the rail
+             dissolves (`contents`) so its cards take their own place in the
+             grid: Needs you, then the schedule, then the month, then the link. -->
+        <div class="contents lg:block lg:col-span-1 lg:space-y-6">
           <!-- Needs you (pending requests) — always present so the layout never reflows -->
-          <div class="bg-ink-panel border border-ink-panel2 rounded-xl p-4">
+          <div id="needs-you" class="order-1 bg-ink-panel border border-ink-panel2 rounded-xl p-4">
             <h2 class="flex items-center gap-2 text-parchment font-semibold text-sm mb-3">
               {gettext("Needs you")}
               <span class={[
@@ -1160,7 +1514,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
           </div>
 
           <!-- Month navigator -->
-          <div class="bg-ink-panel border border-ink-panel2 rounded-xl p-4">
+          <div id="month-navigator" class="order-3 bg-ink-panel border border-ink-panel2 rounded-xl p-4">
             <div class="flex items-center justify-between mb-3">
               <button
                 type="button"
@@ -1213,7 +1567,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
                     ]}>{day.day}</span>
                     <span class="flex gap-0.5 h-1.5 mt-0.5">
                       <%= for status <- dots do %>
-                        <span class={["w-1 h-1 rounded-full", dot_class(status)]}></span>
+                        <span class={dot_class(status)}></span>
                       <% end %>
                     </span>
                   </button>
@@ -1224,7 +1578,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
 
           <!-- Public booking link -->
           <%= if booking_link?(@public_url) do %>
-            <div class="bg-ink-panel border border-ink-panel2 rounded-xl p-4">
+            <div class="order-4 bg-ink-panel border border-ink-panel2 rounded-xl p-4">
               <p class="text-parchment-dim text-xs mb-2">{gettext("Your public booking link")}</p>
               <div class="flex gap-2">
                 <input
@@ -1248,25 +1602,69 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
           <% end %>
         </div>
 
-        <!-- RIGHT STAGE: the day agenda, always visible -->
-        <div class="lg:col-span-2">
+        <!-- RIGHT STAGE: the schedule (day / week / agenda), always visible -->
+        <div id="schedule" class="order-2 lg:order-none lg:col-span-2">
           <% appts = day_appointments(@appointments, @selected_date)
           windows = availability_windows_for(@availabilities, @selected_date)
           busy_windows = busy_windows_for(@day_busy, @selected_date, @tz) %>
           <div class="bg-ink-panel border border-ink-panel2 rounded-xl p-4">
             <!-- Stage header -->
-            <div class="flex items-center justify-between gap-3 mb-4">
-              <div class="min-w-0">
-                <h3 class="text-parchment font-display font-semibold truncate">
-                  {MehungryWeb.DateFmt.strftime(@selected_date, "%A, %b %-d, %Y")}
-                </h3>
-                <p class="text-parchment-dim text-xs mt-0.5">
-                  {ngettext("%{count} appointment", "%{count} appointments", length(appts),
-                    count: length(appts)
-                  )}
-                </p>
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <div class="flex items-center gap-1 min-w-0">
+                <button
+                  type="button"
+                  phx-click="shift"
+                  phx-value-dir="prev"
+                  aria-label={gettext("Previous")}
+                  class="text-parchment-dim hover:text-parchment p-1.5 rounded-lg hover:bg-ink-panel2 transition"
+                >
+                  <.icon name="hero-chevron-left-solid" class="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  phx-click="shift"
+                  phx-value-dir="next"
+                  aria-label={gettext("Next")}
+                  class="text-parchment-dim hover:text-parchment p-1.5 rounded-lg hover:bg-ink-panel2 transition"
+                >
+                  <.icon name="hero-chevron-right-solid" class="w-4 h-4" />
+                </button>
+                <div class="min-w-0 ml-1">
+                  <h3 class="text-parchment font-display font-semibold truncate">
+                    {stage_title(@view, @selected_date)}
+                  </h3>
+                  <p :if={@view == "day"} class="text-parchment-dim text-xs mt-0.5">
+                    {ngettext("%{count} appointment", "%{count} appointments", length(appts),
+                      count: length(appts)
+                    )}
+                  </p>
+                </div>
               </div>
               <div class="flex items-center gap-2 flex-shrink-0">
+                <div
+                  id="view-switch"
+                  role="tablist"
+                  aria-label={gettext("View")}
+                  class="inline-flex rounded-lg border border-ink-panel2 p-0.5"
+                >
+                  <button
+                    :for={v <- ~w(day week agenda)}
+                    type="button"
+                    role="tab"
+                    aria-selected={to_string(@view == v)}
+                    phx-click="set_view"
+                    phx-value-view={v}
+                    class={[
+                      "px-2.5 py-1 rounded-md text-xs transition",
+                      if(@view == v,
+                        do: "bg-ink-panel2 text-parchment",
+                        else: "text-parchment-dim hover:text-parchment"
+                      )
+                    ]}
+                  >
+                    {view_label(v)}
+                  </button>
+                </div>
                 <button
                   type="button"
                   phx-click="select_date"
@@ -1287,79 +1685,98 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
               </p>
             <% end %>
 
-            <!-- Hourly agenda -->
-            <div class="overflow-y-auto" style="max-height: 70vh;">
-              <div class="relative" style={"height: #{agenda_height_px()}px;"}>
-                <!-- Hour gridlines + labels + clickable empty slots -->
-                <%= for hour <- agenda_hours() do %>
-                  <div
-                    class="absolute left-0 right-0 border-t border-ink-panel2/60 group cursor-pointer hover:bg-ink-panel2/30 transition"
-                    style={hour_line_style(hour)}
-                    phx-click="new_appointment"
-                    phx-value-hour={hour}
-                  >
-                    <span class="absolute -top-2 left-0 w-12 text-right pr-2 text-[10px] text-parchment-dim select-none">
-                      {format_time(hour, 0)}
-                    </span>
-                  </div>
-                <% end %>
+            <p
+              :if={@view == "day" && closed_label(@selected_date, @days_off, @tz)}
+              id="closed-day"
+              class="mb-3 rounded-lg border border-ink-panel2 bg-ink-panel2/50 px-3 py-2 text-xs text-parchment-dim"
+            >
+              {closed_label(@selected_date, @days_off, @tz)} · {gettext("no times are offered to clients")}
+            </p>
 
-                <!-- Availability shading -->
-                <%= for window <- windows do %>
-                  <div
-                    class="absolute left-14 right-2 bg-basil/5 border-l-2 border-basil/40 pointer-events-none rounded-sm"
-                    style={availability_block_style(window)}
-                  >
-                  </div>
-                <% end %>
+            <%= case @view do %>
+              <% "week" -> %>
+                <.week_view
+                  days={week_days(@selected_date)}
+                  appointments={@appointments}
+                  availabilities={@availabilities}
+                  today={@today}
+                  closed={Map.new(week_days(@selected_date), &{&1, closed_label(&1, @days_off, @tz)})}
+                />
+              <% "agenda" -> %>
+                <.agenda_view
+                  appointments={range_appointments(@appointments, agenda_dates(@selected_date))}
+                  today={@today}
+                />
+              <% _ -> %>
+                <!-- Hourly agenda -->
+                <div id="day-view" class="overflow-y-auto" style="max-height: 70vh;">
+                  <div class="relative" style={"height: #{agenda_height_px()}px;"}>
+                    <!-- Hour gridlines + labels + clickable empty slots -->
+                    <%= for hour <- agenda_hours() do %>
+                      <div
+                        class="absolute left-0 right-0 border-t border-ink-panel2/60 group cursor-pointer hover:bg-ink-panel2/30 transition"
+                        style={hour_line_style(hour)}
+                        phx-click="new_appointment"
+                        phx-value-hour={hour}
+                      >
+                        <span class="absolute -top-2 left-0 w-12 text-right pr-2 text-[10px] text-parchment-dim select-none">
+                          {format_time(hour, 0)}
+                        </span>
+                      </div>
+                    <% end %>
 
-                <!-- Google Calendar busy shading (personal, non-bookable) -->
-                <%= for window <- busy_windows do %>
-                  <div
-                    class="absolute left-14 right-2 bg-ink-panel2/70 border-l-2 border-parchment-dim/40 pointer-events-none rounded-sm overflow-hidden"
-                    style={availability_block_style(window)}
-                    title={gettext("Busy (Google Calendar)")}
-                  >
-                    <span class="text-[9px] text-parchment-dim pl-1 select-none">{gettext("Busy")}</span>
-                  </div>
-                <% end %>
+                    <!-- Availability shading -->
+                    <%= for window <- windows do %>
+                      <div
+                        class="absolute left-14 right-2 bg-basil/5 border-l-2 border-basil/40 pointer-events-none rounded-sm"
+                        style={availability_block_style(window)}
+                      >
+                      </div>
+                    <% end %>
 
-                <!-- Appointment blocks (overlapping ones split into side-by-side lanes) -->
-                <div class="absolute left-14 right-2 top-0 bottom-0 pointer-events-none">
-                  <%= for {appt, lane, lanes} <- day_appointment_layout(appts) do %>
-                    <div
-                      class={[
-                        "absolute rounded-md px-2 py-1 overflow-hidden cursor-pointer shadow-sm pointer-events-auto",
-                        appt_block_class(appt.status)
-                      ]}
-                      style={appointment_block_style(appt, lane, lanes)}
-                      phx-click="edit_appointment"
-                      phx-value-id={appt.id}
-                      phx-stop-propagation
-                    >
-                      <p class="text-[11px] font-semibold leading-tight truncate">
-                        {MehungryWeb.DateFmt.strftime(appt.scheduled_at, "%H:%M")} · {appt.title}
-                      </p>
-                      <p class="text-[10px] leading-tight truncate opacity-90">
-                        {appt_party_label(appt)}
-                      </p>
+                    <!-- Google Calendar busy shading (personal, non-bookable) -->
+                    <%= for window <- busy_windows do %>
+                      <div
+                        class="absolute left-14 right-2 bg-ink-panel2/70 border-l-2 border-parchment-dim/40 pointer-events-none rounded-sm overflow-hidden"
+                        style={availability_block_style(window)}
+                        title={gettext("Busy (Google Calendar)")}
+                      >
+                        <span class="text-[9px] text-parchment-dim pl-1 select-none">{gettext("Busy")}</span>
+                      </div>
+                    <% end %>
+
+                    <!-- Appointment blocks (overlapping ones split into side-by-side lanes) -->
+                    <div class="absolute left-14 right-2 top-0 bottom-0 pointer-events-none">
+                      <%= for {appt, lane, lanes} <- day_appointment_layout(appts) do %>
+                        <.appointment_block appt={appt} lane={lane} lanes={lanes} />
+                      <% end %>
                     </div>
-                  <% end %>
+                  </div>
                 </div>
-              </div>
-            </div>
+            <% end %>
 
-            <!-- Status legend -->
-            <div class="flex flex-wrap items-center gap-3 mt-3 text-[10px] text-parchment-dim">
-              <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-basil"></span>{gettext(
-                "Accepted"
-              )}</span>
-              <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-amber-500"></span>{gettext(
-                "Requested"
-              )}</span>
-              <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-basil/30"></span>{gettext(
-                "Available"
-              )}</span>
+            <!-- Legend: shape/icon as well as colour -->
+            <div class="flex flex-wrap items-center gap-3 mt-3 text-[11px] text-parchment-dim">
+              <span class="flex items-center gap-1 text-basil">
+                <.status_icon status="accepted" />
+                <span class="text-parchment-dim">{gettext("Accepted")}</span>
+              </span>
+              <span class="flex items-center gap-1 text-amber-400">
+                <.status_icon status="requested" />
+                <span class="text-parchment-dim">{gettext("Requested")}</span>
+              </span>
+              <span class="flex items-center gap-1">
+                <.status_icon status="cancelled" />{gettext("Declined or cancelled")}
+              </span>
+              <span class="flex items-center gap-1">
+                <.icon name="hero-building-office" class="w-3.5 h-3.5" />{gettext("In person")}
+              </span>
+              <span class="flex items-center gap-1">
+                <.icon name="hero-video-camera" class="w-3.5 h-3.5" />{gettext("Online")}
+              </span>
+              <span class="flex items-center gap-1">
+                <span class="w-2 h-2 rounded-full bg-basil/30"></span>{gettext("Available")}
+              </span>
               <%= if @google_connected do %>
                 <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-ink-panel2 border border-parchment-dim/40"></span>{gettext(
                   "Busy"
@@ -1488,6 +1905,19 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
               type="text"
               placeholder={gettext("Initial consultation")}
               class="w-full"
+            />
+          </div>
+
+          <!-- In person / online -->
+          <div>
+            <label for="appointment_modality" class="block text-sm text-parchment-dim mb-1">{gettext(
+              "Where"
+            )}</label>
+            <.input
+              field={f[:modality]}
+              id="appointment_modality"
+              type="select"
+              options={modality_options(@offered_modalities)}
             />
           </div>
 

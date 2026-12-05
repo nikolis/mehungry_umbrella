@@ -128,18 +128,21 @@ defmodule Mehungry.Professionals do
   defp listable(query) do
     owner = Mehungry.Subscriptions.owner_email()
 
-    from p in query,
+    from(p in query,
       as: :profile,
       where: p.is_public == true,
       where:
         not exists(
-          from s in Mehungry.Subscriptions.UserSubscription,
+          from(s in Mehungry.Subscriptions.UserSubscription,
             where: s.user_id == parent_as(:profile).user_id and s.tier != "pro"
+          )
         ) or
           exists(
-            from u in User,
+            from(u in User,
               where: u.id == parent_as(:profile).user_id and u.email == ^owner
+            )
           )
+    )
   end
 
   # A bio that says nothing — blank, or a whole-bio placeholder like "test",
@@ -148,9 +151,10 @@ defmodule Mehungry.Professionals do
   @junk_bio_pattern "^[[:space:][:punct:]]*(test(ing)?|asdf+|qwert[yz]?|lorem ipsum.*|x+|a+|\\.+|-+|tbd|todo)?[[:space:][:punct:]]*$"
 
   defp directory_ready(query) do
-    from p in query,
+    from(p in query,
       where: not is_nil(p.bio),
       where: fragment("? !~* ?", p.bio, ^@junk_bio_pattern)
+    )
   end
 
   @doc """
@@ -418,10 +422,11 @@ defmodule Mehungry.Professionals do
   """
   def list_join_invitations(professional_id) do
     Repo.all(
-      from j in ClientJoinInvitation,
+      from(j in ClientJoinInvitation,
         where: j.professional_id == ^professional_id,
         order_by: [desc: j.inserted_at],
         preload: [:client]
+      )
     )
   end
 
@@ -429,9 +434,10 @@ defmodule Mehungry.Professionals do
   def count_pending_invitations(professional_id) do
     sent =
       Repo.one(
-        from i in TutorInvitation,
+        from(i in TutorInvitation,
           where: i.professional_id == ^professional_id and i.status == "pending",
           select: count(i.id)
+        )
       )
 
     joining =
@@ -544,8 +550,9 @@ defmodule Mehungry.Professionals do
 
   defp already_client?(professional_id, client_id) do
     Repo.exists?(
-      from a in TutorClientAssignment,
+      from(a in TutorClientAssignment,
         where: a.professional_id == ^professional_id and a.client_id == ^client_id
+      )
     )
   end
 
@@ -577,21 +584,23 @@ defmodule Mehungry.Professionals do
 
       users =
         Repo.all(
-          from u in User,
+          from(u in User,
             as: :user,
             left_join: p in assoc(u, :user_profile),
             where: u.id != ^professional_id,
             where: is_nil(u.managed_by_professional_id),
             where:
               exists(
-                from a in Appointment,
+                from(a in Appointment,
                   where:
                     a.professional_id == ^professional_id and a.client_id == parent_as(:user).id
+                )
               ),
             where: ilike(u.name, ^like) or ilike(p.alias, ^like),
             order_by: [asc: u.name],
             limit: ^limit,
             preload: [user_profile: p]
+          )
         )
 
       annotate_invite_status(professional_id, users)
@@ -606,20 +615,22 @@ defmodule Mehungry.Professionals do
     invited =
       MapSet.new(
         Repo.all(
-          from i in TutorInvitation,
+          from(i in TutorInvitation,
             where:
               i.professional_id == ^professional_id and i.client_id in ^ids and
                 i.status == "pending",
             select: i.client_id
+          )
         )
       )
 
     clients =
       MapSet.new(
         Repo.all(
-          from a in TutorClientAssignment,
+          from(a in TutorClientAssignment,
             where: a.professional_id == ^professional_id and a.client_id in ^ids,
             select: a.client_id
+          )
         )
       )
 
@@ -653,7 +664,7 @@ defmodule Mehungry.Professionals do
                inv |> TutorInvitation.changeset(%{status: "accepted"}) |> Repo.update(),
              # Remove any existing assignment for this client (one nutritionist max)
              _ <-
-               Repo.delete_all(from a in TutorClientAssignment, where: a.client_id == ^client_id),
+               Repo.delete_all(from(a in TutorClientAssignment, where: a.client_id == ^client_id)),
              {:ok, assignment} <-
                %TutorClientAssignment{}
                |> TutorClientAssignment.changeset(%{
@@ -699,26 +710,29 @@ defmodule Mehungry.Professionals do
 
   def list_pending_invitations_for_client(client_id) do
     Repo.all(
-      from i in TutorInvitation,
+      from(i in TutorInvitation,
         where: i.client_id == ^client_id and i.status == "pending",
         preload: [professional: :user_profile]
+      )
     )
   end
 
   def list_sent_invitations(professional_id) do
     Repo.all(
-      from i in TutorInvitation,
+      from(i in TutorInvitation,
         where: i.professional_id == ^professional_id,
         order_by: [desc: i.inserted_at],
         preload: [client: :user_profile]
+      )
     )
   end
 
   def count_pending_invitations_for_client(client_id) do
     Repo.one(
-      from i in TutorInvitation,
+      from(i in TutorInvitation,
         where: i.client_id == ^client_id and i.status == "pending",
         select: count(i.id)
+      )
     )
   end
 
@@ -726,10 +740,11 @@ defmodule Mehungry.Professionals do
 
   def list_clients(professional_id) do
     Repo.all(
-      from a in TutorClientAssignment,
+      from(a in TutorClientAssignment,
         where: a.professional_id == ^professional_id,
         order_by: [asc: a.inserted_at],
         preload: [client: :user_profile]
+      )
     )
   end
 
@@ -745,9 +760,10 @@ defmodule Mehungry.Professionals do
 
   def count_clients(professional_id) do
     Repo.one(
-      from a in TutorClientAssignment,
+      from(a in TutorClientAssignment,
         where: a.professional_id == ^professional_id,
         select: count(a.id)
+      )
     )
   end
 
@@ -984,12 +1000,13 @@ defmodule Mehungry.Professionals do
   """
   def current_clinical_consent(user_id) do
     Repo.one(
-      from c in ClinicalConsent,
+      from(c in ClinicalConsent,
         where:
           c.user_id == ^user_id and c.version == ^@clinical_consent_version and
             is_nil(c.withdrawn_at),
         order_by: [desc: c.inserted_at],
         limit: 1
+      )
     )
   end
 
@@ -1053,9 +1070,10 @@ defmodule Mehungry.Professionals do
   @doc "All messages in one thread, oldest first."
   def list_messages(professional_id, client_id) do
     Repo.all(
-      from m in AssignmentMessage,
+      from(m in AssignmentMessage,
         where: m.professional_id == ^professional_id and m.client_id == ^client_id,
         order_by: [asc: m.inserted_at, asc: m.id]
+      )
     )
   end
 
@@ -1147,31 +1165,34 @@ defmodule Mehungry.Professionals do
   @doc "Unread messages in one thread that `reader_user_id` received (did not send)."
   def count_unread_in_thread(professional_id, client_id, reader_user_id) do
     Repo.one(
-      from m in AssignmentMessage,
+      from(m in AssignmentMessage,
         where: m.professional_id == ^professional_id and m.client_id == ^client_id,
         where: m.sender_user_id != ^reader_user_id and is_nil(m.read_at),
         select: count(m.id)
+      )
     )
   end
 
   @doc "Total unread messages addressed to this user across all their threads (as client or as professional)."
   def count_unread_messages_for(user_id) do
     Repo.one(
-      from m in AssignmentMessage,
+      from(m in AssignmentMessage,
         where: m.sender_user_id != ^user_id and is_nil(m.read_at),
         where: m.client_id == ^user_id or m.professional_id == ^user_id,
         select: count(m.id)
+      )
     )
   end
 
   @doc "Per-client unread counts for a professional's roster — `%{client_id => count}`."
   def unread_counts_by_client(professional_id) do
     Repo.all(
-      from m in AssignmentMessage,
+      from(m in AssignmentMessage,
         where: m.professional_id == ^professional_id,
         where: m.sender_user_id != ^professional_id and is_nil(m.read_at),
         group_by: m.client_id,
         select: {m.client_id, count(m.id)}
+      )
     )
     |> Map.new()
   end
@@ -1324,22 +1345,24 @@ defmodule Mehungry.Professionals do
 
   def list_appointments_for_professional(professional_id, start_dt, end_dt) do
     Repo.all(
-      from a in Appointment,
+      from(a in Appointment,
         where:
           a.professional_id == ^professional_id and
             a.scheduled_at >= ^start_dt and
             a.scheduled_at <= ^end_dt,
         order_by: [asc: a.scheduled_at],
         preload: [client: :user_profile]
+      )
     )
   end
 
   def list_appointments_for_client(client_id) do
     Repo.all(
-      from a in Appointment,
+      from(a in Appointment,
         where: a.client_id == ^client_id,
         order_by: [desc: a.scheduled_at],
         preload: [:payment, :service, professional: [:user_profile, :professional_profile]]
+      )
     )
   end
 
@@ -1361,10 +1384,11 @@ defmodule Mehungry.Professionals do
   """
   def list_appointments_for_professional_client(professional_id, client_id) do
     Repo.all(
-      from a in Appointment,
+      from(a in Appointment,
         where: a.professional_id == ^professional_id and a.client_id == ^client_id,
         order_by: [desc: a.scheduled_at],
         preload: [professional: :user_profile]
+      )
     )
   end
 
@@ -1372,11 +1396,12 @@ defmodule Mehungry.Professionals do
     now = NaiveDateTime.utc_now() |> NaiveDateTime.truncate(:second)
 
     Repo.all(
-      from a in Appointment,
+      from(a in Appointment,
         where: a.professional_id == ^professional_id and a.scheduled_at >= ^now,
         order_by: [asc: a.scheduled_at],
         limit: ^limit,
         preload: [client: :user_profile]
+      )
     )
   end
 
@@ -1404,11 +1429,12 @@ defmodule Mehungry.Professionals do
 
     sessions =
       Repo.all(
-        from a in Appointment,
+        from(a in Appointment,
           where: a.professional_id == ^professional_id and a.status == "accepted",
           where: a.scheduled_at >= ^from and a.scheduled_at < ^until,
           order_by: [asc: a.scheduled_at],
           preload: [client: :user_profile]
+        )
       )
       |> Enum.map(fn a ->
         local_day = a.scheduled_at |> Mehungry.Time.to_local(tz) |> NaiveDateTime.to_date()
@@ -1417,10 +1443,11 @@ defmodule Mehungry.Professionals do
 
     upcoming_count =
       Repo.one(
-        from a in Appointment,
+        from(a in Appointment,
           where: a.professional_id == ^professional_id and a.status == "accepted",
           where: a.scheduled_at >= ^now,
           select: count(a.id)
+        )
       )
 
     %{
@@ -1438,7 +1465,7 @@ defmodule Mehungry.Professionals do
     counts = unread_counts_by_client(professional_id)
 
     users =
-      Repo.all(from u in User, where: u.id in ^Map.keys(counts))
+      Repo.all(from(u in User, where: u.id in ^Map.keys(counts)))
       |> Map.new(&{&1.id, &1})
 
     counts
@@ -1459,7 +1486,7 @@ defmodule Mehungry.Professionals do
 
     rows =
       Repo.all(
-        from a in TutorClientAssignment,
+        from(a in TutorClientAssignment,
           where: a.professional_id == ^professional_id,
           left_join: pc in ProfessionalClient,
           on: pc.professional_id == a.professional_id and pc.user_id == a.client_id,
@@ -1467,6 +1494,7 @@ defmodule Mehungry.Professionals do
           on: n.professional_client_id == pc.id and n.visit_date <= ^today,
           group_by: [a.client_id, a.inserted_at],
           select: {a.client_id, max(n.visit_date), a.inserted_at}
+        )
       )
 
     quiet =
@@ -1478,7 +1506,7 @@ defmodule Mehungry.Professionals do
       |> Enum.take(5)
 
     users =
-      Repo.all(from u in User, where: u.id in ^Enum.map(quiet, &elem(&1, 0)))
+      Repo.all(from(u in User, where: u.id in ^Enum.map(quiet, &elem(&1, 0))))
       |> Map.new(&{&1.id, &1})
 
     for {id, last, _} <- quiet, user = users[id], do: %{client: user, last_visit: last}
@@ -1487,10 +1515,11 @@ defmodule Mehungry.Professionals do
   @doc "Pending (status `requested`) appointment requests for a professional, soonest first."
   def list_pending_requests(professional_id) do
     Repo.all(
-      from a in Appointment,
+      from(a in Appointment,
         where: a.professional_id == ^professional_id and a.status == "requested",
         order_by: [asc: a.scheduled_at],
         preload: [client: :user_profile]
+      )
     )
   end
 
@@ -1571,11 +1600,12 @@ defmodule Mehungry.Professionals do
     until = NaiveDateTime.add(now, hours * 3600, :second)
 
     Repo.all(
-      from a in Appointment,
+      from(a in Appointment,
         where:
           a.status == "accepted" and not is_nil(a.client_id) and is_nil(a.reminder_sent_at) and
             a.scheduled_at > ^now and a.scheduled_at <= ^until,
         order_by: [asc: a.scheduled_at]
+      )
     )
   end
 
@@ -1659,9 +1689,10 @@ defmodule Mehungry.Professionals do
 
   def list_availabilities(professional_id) do
     Repo.all(
-      from a in ProfessionalAvailability,
+      from(a in ProfessionalAvailability,
         where: a.professional_id == ^professional_id,
         order_by: [asc: a.day_of_week, asc: a.start_time]
+      )
     )
   end
 
@@ -1683,7 +1714,7 @@ defmodule Mehungry.Professionals do
       nil ->
         Repo.transaction(fn ->
           Repo.delete_all(
-            from a in ProfessionalAvailability, where: a.professional_id == ^professional_id
+            from(a in ProfessionalAvailability, where: a.professional_id == ^professional_id)
           )
 
           Enum.each(changesets, &Repo.insert!/1)
@@ -1700,9 +1731,10 @@ defmodule Mehungry.Professionals do
   @doc "A nutritionist's days off that haven't ended before `from` (default today), soonest first."
   def list_blocked_dates(professional_id, from \\ Date.utc_today()) do
     Repo.all(
-      from b in BlockedDate,
+      from(b in BlockedDate,
         where: b.professional_id == ^professional_id and b.ends_on >= ^from,
         order_by: [asc: b.starts_on]
+      )
     )
   end
 
@@ -1728,11 +1760,12 @@ defmodule Mehungry.Professionals do
   # The blocked dates inside [from, to] as a MapSet of Dates.
   defp blocked_date_set(professional_id, from_date, to_date) do
     Repo.all(
-      from b in BlockedDate,
+      from(b in BlockedDate,
         where:
           b.professional_id == ^professional_id and b.ends_on >= ^from_date and
             b.starts_on <= ^to_date,
         select: {b.starts_on, b.ends_on}
+      )
     )
     |> Enum.flat_map(fn {first, last} -> Enum.to_list(Date.range(first, last)) end)
     |> MapSet.new()
@@ -1840,12 +1873,13 @@ defmodule Mehungry.Professionals do
     end_dt = NaiveDateTime.new!(Date.add(to_date, 1), ~T[23:59:59])
 
     Repo.all(
-      from a in Appointment,
+      from(a in Appointment,
         where:
           a.professional_id == ^professional_id and
             a.status in ["requested", "accepted"] and
             a.scheduled_at >= ^start_dt and a.scheduled_at <= ^end_dt,
         select: {a.scheduled_at, a.ends_at}
+      )
     )
     |> Enum.map(fn {starts_at, ends_at} ->
       starts_at = NaiveDateTime.truncate(starts_at, :second)
@@ -1932,8 +1966,8 @@ defmodule Mehungry.Professionals do
   """
   def disconnect_google_calendar(professional_id) do
     Repo.transaction(fn ->
-      Repo.delete_all(from b in CalendarBusy, where: b.professional_id == ^professional_id)
-      Repo.delete_all(from g in GoogleAccount, where: g.professional_id == ^professional_id)
+      Repo.delete_all(from(b in CalendarBusy, where: b.professional_id == ^professional_id))
+      Repo.delete_all(from(g in GoogleAccount, where: g.professional_id == ^professional_id))
       :ok
     end)
   end
@@ -1954,7 +1988,7 @@ defmodule Mehungry.Professionals do
       end)
 
     Repo.transaction(fn ->
-      Repo.delete_all(from b in CalendarBusy, where: b.professional_id == ^professional_id)
+      Repo.delete_all(from(b in CalendarBusy, where: b.professional_id == ^professional_id))
       Enum.each(rows, &Repo.insert!/1)
       length(rows)
     end)
@@ -1969,11 +2003,12 @@ defmodule Mehungry.Professionals do
     end_dt = to_utc(to_naive)
 
     Repo.all(
-      from b in CalendarBusy,
+      from(b in CalendarBusy,
         where:
           b.professional_id == ^professional_id and
             b.starts_at < ^end_dt and b.ends_at > ^start_dt,
         order_by: [asc: b.starts_at]
+      )
     )
   end
 
@@ -2021,6 +2056,7 @@ defmodule Mehungry.Professionals do
         ends_at: ends_at,
         title: opts[:title] || (service && service.name) || "Consultation",
         notes: opts[:notes],
+        modality: booking_modality(profile, opts[:modality]),
         status: "requested"
       }
       |> create_appointment()
@@ -2037,6 +2073,41 @@ defmodule Mehungry.Professionals do
       end
     else
       {:error, :slot_unavailable}
+    end
+  end
+
+  @doc """
+  The modality a booking gets: the one the client asked for when the
+  nutritionist offers it, else the only one they offer (online-only practices
+  get "online"), else "in_person".
+  """
+  def booking_modality(profile, requested) do
+    offered = offered_modalities(profile)
+    if requested in offered, do: requested, else: hd(offered)
+  end
+
+  @doc "A nutritionist's office address with the city, for in-person invites; nil when unset."
+  def office_address(nil), do: nil
+
+  def office_address(professional_id) do
+    case get_professional_profile(professional_id) do
+      %ProfessionalProfile{office_address: address, city: city} when is_binary(address) ->
+        [address, city] |> Enum.reject(&(&1 in [nil, ""])) |> Enum.uniq() |> Enum.join(", ")
+
+      _ ->
+        nil
+    end
+  end
+
+  @doc "The modalities a nutritionist offers, in display order (never empty)."
+  def offered_modalities(profile) do
+    case [
+           profile && profile.consults_in_person != false && "in_person",
+           profile && profile.consults_online == true && "online"
+         ]
+         |> Enum.filter(& &1) do
+      [] -> ["in_person"]
+      offered -> offered
     end
   end
 
@@ -2817,9 +2888,10 @@ defmodule Mehungry.Professionals do
   # is listed, else their "My nutritionist" hub.
   defp rebook_url(professional_id) do
     case Repo.one(
-           from p in listable(ProfessionalProfile),
+           from(p in listable(ProfessionalProfile),
              where: p.user_id == ^professional_id,
              select: p.slug
+           )
          ) do
       slug when is_binary(slug) -> Mehungry.AppLinks.site_url("/nutritionists/#{slug}")
       _ -> Mehungry.AppLinks.site_url("/my-nutritionist")
@@ -2928,10 +3000,11 @@ defmodule Mehungry.Professionals do
 
   def list_ratings_for_client(client_id) do
     Repo.all(
-      from r in MealPlanRating,
+      from(r in MealPlanRating,
         where: r.user_id == ^client_id,
         order_by: [desc: r.inserted_at],
         preload: [:daily_meal_plan, :meal_plan]
+      )
     )
   end
 
@@ -2948,18 +3021,20 @@ defmodule Mehungry.Professionals do
   @doc "All articles authored by a profile (newest first), for the author's list view."
   def list_articles_for_profile(profile_id) do
     Repo.all(
-      from a in Article,
+      from(a in Article,
         where: a.professional_profile_id == ^profile_id,
         order_by: [desc: a.updated_at]
+      )
     )
   end
 
   @doc "Published articles for a profile (newest published first), for the public profile."
   def list_published_articles_for_profile(profile_id) do
     Repo.all(
-      from a in Article,
+      from(a in Article,
         where: a.professional_profile_id == ^profile_id and a.status == "published",
         order_by: [desc: a.published_at]
+      )
     )
   end
 
@@ -3062,9 +3137,10 @@ defmodule Mehungry.Professionals do
   def create_paragraph(article_id, attrs \\ %{}) do
     next_position =
       Repo.one(
-        from p in ArticleParagraph,
+        from(p in ArticleParagraph,
           where: p.article_id == ^article_id,
           select: coalesce(max(p.position), -1)
+        )
       ) + 1
 
     %ArticleParagraph{}
@@ -3124,9 +3200,10 @@ defmodule Mehungry.Professionals do
 
   def list_references_for_paragraph(paragraph_id) do
     Repo.all(
-      from r in ArticleReference,
+      from(r in ArticleReference,
         where: r.paragraph_id == ^paragraph_id,
         preload: [:study, :species, :compound, :condition]
+      )
     )
   end
 
@@ -3135,9 +3212,10 @@ defmodule Mehungry.Professionals do
   @doc "Lists a professional's client records, most recently created first."
   def list_client_records(professional_id) do
     Repo.all(
-      from c in ProfessionalClient,
+      from(c in ProfessionalClient,
         where: c.professional_id == ^professional_id,
         order_by: [desc: c.inserted_at]
+      )
     )
   end
 
@@ -3152,10 +3230,11 @@ defmodule Mehungry.Professionals do
   """
   def get_client_record_by_user(professional_id, user_id) do
     Repo.one(
-      from c in ProfessionalClient,
+      from(c in ProfessionalClient,
         where: c.professional_id == ^professional_id and c.user_id == ^user_id,
         order_by: [desc: c.inserted_at],
         limit: 1
+      )
     )
   end
 
@@ -3441,11 +3520,12 @@ defmodule Mehungry.Professionals do
   """
   def list_client_conditions(professional_client_id) do
     Repo.all(
-      from c in Condition,
+      from(c in Condition,
         join: cc in ClientCondition,
         on: cc.condition_id == c.id,
         where: cc.professional_client_id == ^professional_client_id,
         order_by: [asc: c.name]
+      )
     )
   end
 
@@ -3470,10 +3550,11 @@ defmodule Mehungry.Professionals do
   def remove_client_condition(professional_client_id, condition_id) do
     {count, _} =
       Repo.delete_all(
-        from cc in ClientCondition,
+        from(cc in ClientCondition,
           where:
             cc.professional_client_id == ^professional_client_id and
               cc.condition_id == ^condition_id
+        )
       )
 
     {:ok, count}
@@ -3484,10 +3565,11 @@ defmodule Mehungry.Professionals do
   @doc "The most recent intake for a client, or nil."
   def get_latest_intake(professional_client_id) do
     Repo.one(
-      from i in ClientIntake,
+      from(i in ClientIntake,
         where: i.professional_client_id == ^professional_client_id,
         order_by: [desc_nulls_last: i.assessed_on, desc: i.inserted_at],
         limit: 1
+      )
     )
   end
 
@@ -3506,9 +3588,10 @@ defmodule Mehungry.Professionals do
 
   def list_intakes(professional_client_id) do
     Repo.all(
-      from i in ClientIntake,
+      from(i in ClientIntake,
         where: i.professional_client_id == ^professional_client_id,
         order_by: [desc_nulls_last: i.assessed_on, desc: i.inserted_at]
+      )
     )
   end
 
@@ -3533,10 +3616,11 @@ defmodule Mehungry.Professionals do
   @doc "Lists a client's consultation notes, oldest visit first (chronological timeline)."
   def list_consultation_notes(professional_client_id) do
     Repo.all(
-      from n in ConsultationNote,
+      from(n in ConsultationNote,
         where: n.professional_client_id == ^professional_client_id,
         order_by: [asc_nulls_last: n.visit_date, asc: n.visit_number, asc: n.inserted_at],
         preload: [:appointment]
+      )
     )
   end
 
@@ -3699,10 +3783,11 @@ defmodule Mehungry.Professionals do
 
   def get_consultation_note_by_appointment(appointment_id) do
     Repo.one(
-      from n in ConsultationNote,
+      from(n in ConsultationNote,
         where: n.appointment_id == ^appointment_id,
         order_by: [desc: n.inserted_at],
         limit: 1
+      )
     )
   end
 
@@ -3756,9 +3841,10 @@ defmodule Mehungry.Professionals do
       appointment_id ->
         notes =
           Repo.all(
-            from n in ConsultationNote,
+            from(n in ConsultationNote,
               where: n.appointment_id == ^appointment_id,
               order_by: [desc: n.inserted_at, desc: n.id]
+            )
           )
 
         case notes do

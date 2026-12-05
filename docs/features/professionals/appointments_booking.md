@@ -58,13 +58,39 @@ were (on).
 
 ## Nutritionist calendar view — `/nutritionist/appointments`
 
-The nutritionist calendar (`MehungryWeb.NutritionistLive.AppointmentCalendar`) is a month grid.
-**Clicking a day opens a day-agenda modal** — a vertical 06:00–22:00 hourly breakdown of that
-day's appointments as time-positioned blocks (color-coded by status), with the nutritionist's
-weekly availability window shaded and, when Google Calendar is connected, their imported busy
-intervals overlaid. Clicking an appointment block opens the edit form; clicking an empty hour (or
-the modal's **"+ New"**) opens the create form pre-filled for that date/hour. The month-cell
-chips still open edit directly.
+The nutritionist calendar (`MehungryWeb.NutritionistLive.AppointmentCalendar`) has a **"Needs you"**
+triage (requests to accept or decline, client cancellations), a month navigator, and the schedule
+in three views (P2-09), switched in the schedule header with ‹ › stepping a day, a week or two weeks:
+
+- **Day** — a vertical 06:00–22:00 hourly breakdown of the selected day as time-positioned blocks,
+  with the weekly availability windows shaded and, when Google Calendar is connected, imported busy
+  intervals overlaid.
+- **Week** — seven hourly columns, Monday first, with each day's availability; a day's heading
+  opens it in Day view.
+- **Agenda** — the next two weeks as a list grouped by day (time, status, title · client,
+  in person / online) — the view that reads best on a phone.
+
+Clicking an appointment opens the edit form; clicking an empty hour (in Day or Week) or **"+ New"**
+opens the create form pre-filled for that date/hour. The page loads the appointments of everything
+on screen in one query (the month grid with its spill-over days, the selected week, the agenda's
+two weeks).
+
+**Status is never colour alone:** each block and agenda row has an icon (clock = requested, check =
+accepted, cross = declined or cancelled, no-symbol = no-show) with its name for screen readers, and
+the month grid's markers differ in shape (hollow ring / filled dot / dash). **In person / online**
+(`appointments.modality`, migration `20261206180000`) shows as a building or video-camera icon; it is
+set in the appointment form ("Where") and chosen by the client when booking a practice that offers
+both (`Professionals.booking_modality/2`, `offered_modalities/1`). Older rows read as online when they
+carry a meeting link (`Appointment.modality/1`). An in-person appointment pushed to Google Calendar
+gets the office address as its location and **no Meet link**; its `.ics` invite carries the office
+address too (`Professionals.office_address/1`).
+
+A day off (`BlockedDate`) or a public holiday is marked in Day view ("Day off · no times are
+offered to clients") and greyed in Week view, without availability shading.
+
+**On a phone** the order is Needs you → the schedule → the month grid → the booking link (the left
+rail dissolves with `contents` below `lg`). "Connect Google Calendar" is a secondary (outlined)
+button.
 
 **Log measurement from the meeting.** The appointment edit modal has a **"Log measurement"** button
 (shown only when the appointment has an internal `client_id` — **hidden for external clients**, who

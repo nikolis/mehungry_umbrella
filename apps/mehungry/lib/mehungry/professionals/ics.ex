@@ -16,6 +16,8 @@ defmodule Mehungry.Professionals.ICS do
     * `:attendee_email` — the client's email (adds an ATTENDEE line)
     * `:summary` — event title (defaults to the appointment title)
     * `:description` — extra body text
+    * `:location` — where an in-person appointment happens (the office);
+      a meeting link always wins
   """
   def build(%Appointment{} = appointment, opts \\ []) do
     organizer_email = Keyword.get(opts, :organizer_email, "noreply@m3hungry.com")
@@ -35,7 +37,7 @@ defmodule Mehungry.Professionals.ICS do
         "DTEND:#{to_ics_utc(appointment.ends_at || default_end(appointment))}",
         "SUMMARY:#{escape(summary)}",
         description_line(appointment, opts),
-        location_line(appointment),
+        location_line(appointment, Keyword.get(opts, :location)),
         url_line(appointment),
         "ORGANIZER:mailto:#{organizer_email}",
         attendee_line(Keyword.get(opts, :attendee_email)),
@@ -68,10 +70,14 @@ defmodule Mehungry.Professionals.ICS do
     end
   end
 
-  defp location_line(%Appointment{meeting_url: url}) when is_binary(url) and url != "",
+  defp location_line(%Appointment{meeting_url: url}, _location) when is_binary(url) and url != "",
     do: "LOCATION:#{escape(url)}"
 
-  defp location_line(_), do: nil
+  defp location_line(%Appointment{modality: "in_person"}, location)
+       when is_binary(location) and location != "",
+       do: "LOCATION:#{escape(location)}"
+
+  defp location_line(_appointment, _location), do: nil
 
   defp url_line(%Appointment{meeting_url: url}) when is_binary(url) and url != "",
     do: "URL:#{escape(url)}"

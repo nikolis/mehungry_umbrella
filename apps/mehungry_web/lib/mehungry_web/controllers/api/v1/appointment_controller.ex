@@ -15,14 +15,17 @@ defmodule MehungryWeb.Api.V1.AppointmentController do
   alias Mehungry.Professionals.ProfessionalProfile
   alias MehungryWeb.Api.V1.NutritionistJSON, as: JSON
 
-  action_fallback MehungryWeb.Api.V1.FallbackController
+  action_fallback(MehungryWeb.Api.V1.FallbackController)
 
   def index(conn, _params) do
     appointments = Professionals.list_appointments_for_client(uid(conn))
     now = now()
     profiles = profiles_by_id(Enum.map(appointments, & &1.professional_id))
 
-    json(conn, data(Enum.map(appointments, &JSON.appointment(&1, profiles[&1.professional_id], now))))
+    json(
+      conn,
+      data(Enum.map(appointments, &JSON.appointment(&1, profiles[&1.professional_id], now)))
+    )
   end
 
   def show(conn, %{"id" => id}) do
@@ -32,7 +35,10 @@ defmodule MehungryWeb.Api.V1.AppointmentController do
     end
   end
 
-  def create(conn, %{"professional_id" => professional_id, "scheduled_at" => scheduled_at} = params) do
+  def create(
+        conn,
+        %{"professional_id" => professional_id, "scheduled_at" => scheduled_at} = params
+      ) do
     user = conn.assigns.current_user
 
     with {:ok, slot} <- parse_utc(scheduled_at),
@@ -42,6 +48,7 @@ defmodule MehungryWeb.Api.V1.AppointmentController do
         professional_service_id: params["service_id"],
         title: params["title"],
         notes: params["notes"],
+        modality: params["modality"],
         success_url: params["success_url"],
         cancel_url: params["cancel_url"]
       ]
@@ -90,7 +97,9 @@ defmodule MehungryWeb.Api.V1.AppointmentController do
   defp render_created(conn, appt, profile, checkout_url) do
     conn
     |> put_status(:created)
-    |> json(data(%{appointment: JSON.appointment(appt, profile, now()), checkout_url: checkout_url}))
+    |> json(
+      data(%{appointment: JSON.appointment(appt, profile, now()), checkout_url: checkout_url})
+    )
   end
 
   defp notify_requested(appt, profile, user) do

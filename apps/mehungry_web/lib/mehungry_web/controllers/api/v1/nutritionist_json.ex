@@ -280,6 +280,7 @@ defmodule MehungryWeb.Api.V1.NutritionistJSON do
       ends_at: utc(appt.ends_at),
       timezone: Mehungry.Time.tz(profile),
       meeting_url: appt.meeting_url,
+      modality: Mehungry.Professionals.Appointment.modality(appt),
       cancellable: cancellable?(appt, now),
       cancellation_refund_cents: refund_preview(appt),
       professional: preview(profile),

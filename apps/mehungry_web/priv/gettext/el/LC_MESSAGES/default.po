@@ -13433,3 +13433,33 @@ msgstr "Δείτε το δημόσιο προφίλ"
 
 msgid "When a client books a service, its own length is used instead."
 msgstr "Όταν ο πελάτης κλείνει μια υπηρεσία, ισχύει η δική της διάρκεια."
+
+msgid "Agenda"
+msgstr "Λίστα"
+
+msgid "Day"
+msgstr "Ημέρα"
+
+msgid "Declined or cancelled"
+msgstr "Απορρίφθηκε ή ακυρώθηκε"
+
+msgid "No appointments in these two weeks."
+msgstr "Δεν υπάρχουν ραντεβού αυτές τις δύο εβδομάδες."
+
+msgid "Previous"
+msgstr "Προηγούμενο"
+
+msgid "Week"
+msgstr "Εβδομάδα"
+
+msgid "Where"
+msgstr "Πού"
+
+msgid "Day off"
+msgstr "Ρεπό"
+
+msgid "Public holiday"
+msgstr "Επίσημη αργία"
+
+msgid "no times are offered to clients"
+msgstr "δεν προσφέρονται ώρες στους πελάτες"

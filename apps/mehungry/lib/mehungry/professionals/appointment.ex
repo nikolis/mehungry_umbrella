@@ -3,28 +3,46 @@ defmodule Mehungry.Professionals.Appointment do
   import Ecto.Changeset
 
   @statuses ~w(requested accepted declined cancelled no_show)
+  @modalities ~w(in_person online)
 
   def statuses, do: @statuses
 
+  @doc "Where an appointment happens: `\"in_person\"` (the office) or `\"online\"` (a video call)."
+  def modalities, do: @modalities
+
+  @doc """
+  The appointment's modality: the stored one, else `"online"` when it carries a
+  meeting link (rows from before the field existed), else nil (unknown).
+  """
+  def modality(%__MODULE__{modality: m}) when m in @modalities, do: m
+
+  def modality(%__MODULE__{meeting_url: url}) when is_binary(url) and url != "",
+    do: "online"
+
+  def modality(_), do: nil
+
   schema "professional_appointments" do
-    field :scheduled_at, :naive_datetime
-    field :ends_at, :naive_datetime
-    field :title, :string
-    field :notes, :string
-    field :external_client_name, :string
-    field :status, :string, default: "requested"
-    field :meeting_url, :string
-    field :google_event_id, :string
+    field(:scheduled_at, :naive_datetime)
+    field(:ends_at, :naive_datetime)
+    field(:title, :string)
+    field(:notes, :string)
+    field(:external_client_name, :string)
+    field(:status, :string, default: "requested")
+    field(:meeting_url, :string)
+    # "in_person" | "online" (P2-09); nil on older rows — read via modality/1.
+    field(:modality, :string)
+    field(:google_event_id, :string)
     # Set by AppointmentReminderWorker; cleared when the time changes.
-    field :reminder_sent_at, :utc_datetime
+    field(:reminder_sent_at, :utc_datetime)
 
-    belongs_to :professional, Mehungry.Accounts.User
-    belongs_to :client, Mehungry.Accounts.User
+    belongs_to(:professional, Mehungry.Accounts.User)
+    belongs_to(:client, Mehungry.Accounts.User)
 
-    belongs_to :service, Mehungry.Professionals.ProfessionalService,
+    belongs_to(:service, Mehungry.Professionals.ProfessionalService,
       foreign_key: :professional_service_id
+    )
 
-    has_one :payment, Mehungry.Professionals.AppointmentPayment
+    has_one(:payment, Mehungry.Professionals.AppointmentPayment)
 
     timestamps()
   end
@@ -42,10 +60,12 @@ defmodule Mehungry.Professionals.Appointment do
       :notes,
       :status,
       :meeting_url,
+      :modality,
       :google_event_id
     ])
     |> validate_required([:professional_id, :scheduled_at, :title])
     |> validate_inclusion(:status, @statuses)
+    |> validate_inclusion(:modality, @modalities)
     |> validate_client_present()
     |> foreign_key_constraint(:professional_id)
     |> foreign_key_constraint(:client_id)

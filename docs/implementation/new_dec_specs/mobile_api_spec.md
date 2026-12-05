@@ -1659,6 +1659,7 @@ professional). Not paginated — a client's appointment history is small.
     "ends_at": "2026-11-10T13:00:00Z",
     "timezone": "Europe/Athens",                // render in the nutritionist's zone (e.g. 14:00 EET)
     "meeting_url": "https://meet.google.com/…", // null until accepted / for non-online
+    "modality": "online",                       // "in_person" | "online" | null (older rows; P2-09)
     "cancellable": true,                        // status in [requested, accepted] AND in the future
     "cancellation_refund_cents": 2000,          // refund if cancelled NOW (tiered); null if free/none
     "professional": { "professional_id": 88, "slug": "maria-k", "display_name": "Maria K.", "photo_url": "https://…" },
@@ -1684,6 +1685,7 @@ the slot is still open (it re-derives `available_slots`).
   "service_id": 7,
   "title": "Follow-up consultation",
   "notes": "high protein week",
+  "modality": "online",          // optional: "in_person" | "online" (P2-09)
   "success_url": "mehungry://my-nutritionist?booking=success",
   "cancel_url":  "mehungry://my-nutritionist?booking=cancelled" }
 // 201 — free / request-only (nothing to pay yet; status "requested")
@@ -1698,6 +1700,10 @@ the slot is still open (it re-derives `available_slots`).
 // 404 — professional_id resolves to no public profile
 // 502 — a paid-booking Stripe Checkout session could not be created (retryable)
 ```
+- `modality` optional (added 2026-12-06, P2-09) — honoured only when the nutritionist
+  offers it (profile `consults_in_person` / `consults_online`); otherwise, and when
+  omitted, the booking gets the practice's first offered mode (in person unless the
+  practice is online-only). Offer the choice only when the profile has both flags.
 - `service_id` optional — omit for the free intro / request-only. A paid
   `checkout_url` is returned only when `consultation_payments_enabled?()` AND the
   profile is Stripe-onboarded (`payable?`) AND the service is chargeable AND both

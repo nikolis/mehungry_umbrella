@@ -42,7 +42,10 @@ defmodule Mehungry.Professionals.GoogleCalendar do
         Professionals.update_google_account(account, GoogleAccount.token_attrs(response))
 
       {:error, reason} ->
-        Logger.error("[GoogleCalendar] token refresh failed for ##{account.professional_id}: #{inspect(reason)}")
+        Logger.error(
+          "[GoogleCalendar] token refresh failed for ##{account.professional_id}: #{inspect(reason)}"
+        )
+
         {:error, reason}
     end
   end
@@ -117,7 +120,8 @@ defmodule Mehungry.Professionals.GoogleCalendar do
     time_max = DateTime.add(now, weeks * 7 * 24 * 3600, :second)
 
     with {:ok, account} <- ensure_fresh_token(account),
-         {:ok, busy} <- client().free_busy(account.access_token, account.calendar_id, now, time_max),
+         {:ok, busy} <-
+           client().free_busy(account.access_token, account.calendar_id, now, time_max),
          intervals = Enum.flat_map(busy, &parse_busy_interval/1),
          {:ok, count} <- Professionals.replace_calendar_busy(account.professional_id, intervals) do
       Professionals.update_google_account(account, %{"busy_synced_at" => now})
@@ -135,7 +139,8 @@ defmodule Mehungry.Professionals.GoogleCalendar do
       "description" => appointment.notes || "",
       "start" => %{"dateTime" => to_rfc3339(appointment.scheduled_at), "timeZone" => "UTC"},
       "end" => %{
-        "dateTime" => to_rfc3339(appointment.ends_at || NaiveDateTime.add(appointment.scheduled_at, 3600)),
+        "dateTime" =>
+          to_rfc3339(appointment.ends_at || NaiveDateTime.add(appointment.scheduled_at, 3600)),
         "timeZone" => "UTC"
       }
     }
@@ -149,6 +154,14 @@ defmodule Mehungry.Professionals.GoogleCalendar do
   defp maybe_put_conference(event, %Appointment{meeting_url: url})
        when is_binary(url) and url != "" do
     Map.put(event, "location", url)
+  end
+
+  # An in-person appointment gets the office address, never a Meet link (P2-09).
+  defp maybe_put_conference(event, %Appointment{modality: "in_person"} = appointment) do
+    case Professionals.office_address(appointment.professional_id) do
+      nil -> event
+      address -> Map.put(event, "location", address)
+    end
   end
 
   defp maybe_put_conference(event, _appointment) do
@@ -167,7 +180,8 @@ defmodule Mehungry.Professionals.GoogleCalendar do
 
   defp maybe_put_attendees(event, _appointment), do: event
 
-  defp extract_meet_url(%{"conferenceData" => %{"entryPoints" => entries}}) when is_list(entries) do
+  defp extract_meet_url(%{"conferenceData" => %{"entryPoints" => entries}})
+       when is_list(entries) do
     entries
     |> Enum.find(&(&1["entryPointType"] == "video"))
     |> case do
@@ -189,7 +203,12 @@ defmodule Mehungry.Professionals.GoogleCalendar do
   defp parse_busy_interval(%{"start" => s, "end" => e}) do
     with {:ok, starts_at, _} <- DateTime.from_iso8601(s),
          {:ok, ends_at, _} <- DateTime.from_iso8601(e) do
-      [%{starts_at: DateTime.truncate(starts_at, :second), ends_at: DateTime.truncate(ends_at, :second)}]
+      [
+        %{
+          starts_at: DateTime.truncate(starts_at, :second),
+          ends_at: DateTime.truncate(ends_at, :second)
+        }
+      ]
     else
       _ -> []
     end

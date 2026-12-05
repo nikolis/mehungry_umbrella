@@ -42,6 +42,7 @@ defmodule MehungryWeb.AppointmentBookingComponent do
         socket
         |> assign(:booking_window_days, @booking_window_days)
         |> assign_new(:variant, fn -> :card end)
+        |> assign_modalities()
         |> reset_booking_state()
         # Services first: the chosen service's duration sets the slot length.
         |> load_services()
@@ -91,6 +92,12 @@ defmodule MehungryWeb.AppointmentBookingComponent do
     end
   end
 
+  def handle_event("select_booking_modality", %{"modality" => modality}, socket) do
+    if modality in socket.assigns.modalities,
+      do: {:noreply, assign(socket, :booking_modality, modality)},
+      else: {:noreply, socket}
+  end
+
   def handle_event("reset_booking", _params, socket) do
     {:noreply, reset_booking_state(socket)}
   end
@@ -116,6 +123,7 @@ defmodule MehungryWeb.AppointmentBookingComponent do
           professional_service_id: socket.assigns.booking_service_id,
           title: gettext("Consultation with %{name}", name: display_name(profile)),
           notes: params["notes"],
+          modality: socket.assigns.booking_modality,
           success_url: unverified_url(socket, socket.assigns.return_path <> "?booking=success"),
           cancel_url: unverified_url(socket, socket.assigns.return_path <> "?booking=cancelled")
         ]
@@ -230,6 +238,18 @@ defmodule MehungryWeb.AppointmentBookingComponent do
     |> assign(:booked_slot, nil)
     |> assign(:booking_error, nil)
   end
+
+  # In person / online: offered as a choice only when the practice does both.
+  defp assign_modalities(socket) do
+    modalities = Professionals.offered_modalities(socket.assigns.profile)
+
+    socket
+    |> assign(:modalities, modalities)
+    |> assign(:booking_modality, hd(modalities))
+  end
+
+  defp modality_label("online"), do: gettext("Online")
+  defp modality_label(_), do: gettext("In person")
 
   defp load_services(socket) do
     services = Professionals.list_active_services(socket.assigns.profile.user_id)
@@ -450,6 +470,38 @@ defmodule MehungryWeb.AppointmentBookingComponent do
                     </span>
                   </button>
                 </div>
+              </div>
+
+              <!-- In person or online (only when the practice does both) -->
+              <div
+                :if={length(@modalities) > 1}
+                id="booking-modality"
+                role="radiogroup"
+                aria-label={gettext("In person or online")}
+                class="flex gap-2 mb-5"
+              >
+                <button
+                  :for={m <- @modalities}
+                  type="button"
+                  role="radio"
+                  aria-checked={to_string(@booking_modality == m)}
+                  phx-click="select_booking_modality"
+                  phx-value-modality={m}
+                  phx-target={@myself}
+                  class={[
+                    "flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border text-sm transition",
+                    if(@booking_modality == m,
+                      do: "border-paprika bg-paprika/10 text-parchment",
+                      else: "border-ink-panel2 text-parchment-dim hover:border-paprika/50"
+                    )
+                  ]}
+                >
+                  <.icon
+                    name={if m == "online", do: "hero-video-camera", else: "hero-building-office"}
+                    class="w-4 h-4"
+                  />
+                  {modality_label(m)}
+                </button>
               </div>
 
               <!-- Step · day -->

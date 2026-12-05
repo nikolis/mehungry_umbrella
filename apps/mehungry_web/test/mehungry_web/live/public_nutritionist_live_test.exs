@@ -468,6 +468,33 @@ defmodule MehungryWeb.PublicNutritionistLiveTest do
       assert html =~ ~s|phx-value-at="#{NaiveDateTime.to_iso8601(half_past)}"|
     end
 
+    test "a practice that also sees clients online lets the client choose (P2-09)", %{conn: conn} do
+      {user, profile} = public_profile(%{display_name: "Both Ways", consults_online: true})
+      with_availability(user)
+      client = Mehungry.AccountsFixtures.user_fixture()
+      conn = log_in_user(conn, client)
+
+      {:ok, view, html} = live(conn, ~p"/nutritionists/#{profile.slug}")
+      assert html =~ "booking-modality"
+
+      view
+      |> element(~s|#booking-modality button[phx-value-modality="online"]|)
+      |> render_click()
+
+      today = Date.utc_today()
+      [slot | _] = Professionals.available_slots(profile.user_id, today, Date.add(today, 30))
+      select_date(view, slot)
+      select_slot(view, slot)
+      confirm_booking(view, "")
+
+      assert [%{modality: "online"}] =
+               Professionals.list_appointments_for_professional(
+                 user.id,
+                 NaiveDateTime.add(slot, -60),
+                 NaiveDateTime.add(slot, 60)
+               )
+    end
+
     defp select_date(view, slot) do
       date = slot |> NaiveDateTime.to_date() |> Date.to_iso8601()
 

@@ -921,6 +921,7 @@ defmodule Mehungry.Accounts.UserNotifier do
     ics =
       Mehungry.Professionals.ICS.build(appointment,
         attendee_email: client.email,
+        location: Mehungry.Professionals.office_address(appointment.professional_id),
         summary:
           tr(locale, "Consultation with #{professional_name}", "Συνεδρία με #{professional_name}")
       )
@@ -1063,6 +1064,7 @@ defmodule Mehungry.Accounts.UserNotifier do
     ics =
       Mehungry.Professionals.ICS.build(appointment,
         attendee_email: client.email,
+        location: Mehungry.Professionals.office_address(appointment.professional_id),
         summary:
           tr(locale, "Consultation with #{professional_name}", "Συνεδρία με #{professional_name}")
       )

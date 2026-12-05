@@ -208,12 +208,13 @@ In the agreed order. These are correctness, trust and workflow fixes, not looks.
 - [x] Time picker: a native `<select>` 06:00–22:00 in 15-minute steps, or `input type="time" step="900"`, instead of the 96-entry grid that opens at 00:00. Unchecked days are dimmed and disabled. *(Native selects; a saved time outside 06–22 still shows as itself.)*
 - [x] "View public profile" button after saving. *(A "Saved. This is what clients see now." banner with the button, for a public profile.)*
 
-### P2-09 · Appointments calendar — M–L
-- [ ] Week and agenda views (today there are only month and day views).
-- [ ] Status tokens plus an icon (clock for requested, check for confirmed) instead of amber/basil colour alone (`appointment_calendar.ex:747-763, 807, 1063, 1231`).
-- [ ] Online / in-person field on the appointment.
-- [ ] Phone: the day schedule comes above the fold, before the month grid.
-- [ ] "Connect Google Calendar" becomes a secondary button.
+### P2-09 · Appointments calendar — M–L *(built on branch `nutritionist-p2-09`)*
+- [x] Week and agenda views (today there are only month and day views). *(Day / Week / Agenda switch with ‹ › stepping; Agenda = the next two weeks as a list.)*
+- [x] Status tokens plus an icon (clock for requested, check for confirmed) instead of amber/basil colour alone (`appointment_calendar.ex:747-763, 807, 1063, 1231`). *(Icons with screen-reader names on blocks, agenda rows and the legend; month markers differ in shape.)*
+- [x] Online / in-person field on the appointment. *(`modality`, migration `20261206180000`; chosen by the client when the practice offers both, set in the form; in-person invites carry the office address and no Meet link; `/api/v1` additive, spec updated.)*
+- [x] Phone: the day schedule comes above the fold, before the month grid.
+- [x] "Connect Google Calendar" becomes a secondary button.
+- [x] *(Added:)* days off (P2-08) and public holidays are marked on the Day and Week views ("Day off · no times are offered to clients"; the week column is greyed and its availability not shaded).
 
 ### P2-10 · Research notes connected to clients — M
 - [ ] On the client file: "Your saved findings for ‹condition›" plus an "Open research for ‹condition›" link.
