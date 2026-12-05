@@ -208,7 +208,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
   # Review of the stored AI draft (remove a meal / approve / discard).
   @impl true
   def handle_event(event, params, socket)
-      when event in ["draft_remove_entry", "draft_approve", "draft_discard"] do
+      when event in ["draft_remove_entry", "draft_undo_remove", "draft_approve", "draft_discard"] do
     {socket, _outcome} = PlanDraftReview.handle_event(event, params, socket)
     {:noreply, socket}
   end
@@ -1344,8 +1344,10 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
           :if={@plan_draft}
           draft={@plan_draft}
           preview={@plan_draft_preview}
+          nutrition={@plan_draft_nutrition}
+          band={@plan_draft_band}
+          undo={@plan_draft_undo}
           client_name={@client.name || @client.email}
-          approve_variant={:secondary}
           class="mb-6"
         />
         <.ai_assist_panel

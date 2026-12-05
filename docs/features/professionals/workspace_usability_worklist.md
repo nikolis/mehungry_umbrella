@@ -114,13 +114,15 @@ In the agreed order. These are correctness, trust and workflow fixes, not looks.
 - [x] A lapsed nutritionist opening the workspace goes to `/upgrade?plan=pro` with "Your Pro subscription has ended. Your public profile is hidden and clients can't book you until you renew — your clients and records are kept." (a read-only workspace is not built).
 - Note: "lapsed" means a subscription record exists and is not on Pro. A profile with no subscription record at all (only possible for seeded or hand-made data — the workspace that creates profiles requires Pro) stays listed.
 
-### P1-09 · AI draft review a nutritionist can judge — M *(verify on prod)*
-- [ ] For each day: kcal, macros and portion sizes, with each meal linking to its recipe (`plan_draft_review.ex`).
-- [ ] Swap a meal (re-search that slot), and undo a removal; the ✕ buttons get text labels.
-- [ ] Make **"Approve and add to calendar"** the primary button (`client_detail.ex:1264` passes `:secondary` today).
+### P1-09 · AI draft review a nutritionist can judge — M *(verify on prod)* · ◐ review UI done
+- [x] For each day: kcal, protein, carbs and fat (`PlanDrafts.day_nutrition/1`, the calendar's own math), flagged against the client's calorie range shown at the top; portions show as "×2" on the recipe; each recipe links to its page.
+- [x] Undo a removal (one step); the ✕ buttons already had screen-reader labels.
+- [ ] Swap a meal (re-search that slot) — needs a planner call per slot; not built.
+- [x] **"Approve and add to calendar"** is the primary button; "View Plan" in the client header is now secondary.
 - [ ] The calendar below the draft opens on the draft's week.
-- [ ] A failed run shows a short, readable reason and next step instead of `no_plan_submitted`. Collapse the repeated progress log.
+- [x] The failure message was already readable ("The planner could not build a plan from the available recipes. Try loosening the preferences or adding more recipes."); the repeated progress log now collapses ("Searching recipe catalog… ×12").
 - [ ] Hide the empty "Meal plan history" and "Ratings" cards.
+- [ ] **On prod:** judge the drafts' clinical quality (dietary phases such as low-residue, same meal twice a day, snacks) against the real catalogue — that is the planner, not this panel.
 
 ### P1-10 · Research that shows results — M *(verify on prod)*
 - [ ] Tune the biomed-fact-miner prompt so each fact states the study's **result**, not its methods. This is upstream; see `docs/implementation/fact_mining.md`.

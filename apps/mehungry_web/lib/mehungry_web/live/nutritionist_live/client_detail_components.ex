@@ -7,8 +7,8 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
   markup. It follows the warm `ink`/`parchment`/`basil`/`paprika` design system
   (`docs/implementation/infrastructure/design_system.md`): every surface is a
   `<.panel_card>`, every control an `<.action>`, every glyph an `<.icon>`, and
-  there is exactly **one** `:primary` action on the screen (View Plan, in the
-  header). `basil` is reserved for data, never a button.
+  the one `:primary` action on a tab is its next clinical step (Log visit on
+  Overview, Approve on a pending AI draft); View Plan in the header is secondary. `basil` is reserved for data, never a button.
 
   Layout zones, top to bottom: header → summary strip → progress → a two-column
   workspace (clinical record / communication + planning) → collapsed history.
@@ -75,7 +75,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
             count: @unread_count
           )}
         </.link>
-        <.action variant={:primary} size={:sm} href={"/nutritionist/clients/#{@client_id}/calendar"}>
+        <.action variant={:secondary} size={:sm} href={"/nutritionist/clients/#{@client_id}/calendar"}>
           <.icon name="hero-calendar-days" class="w-4 h-4" /> {gettext("View Plan")}
         </.action>
         <.action
@@ -1737,21 +1737,27 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
       />
 
       <!-- Running / streamed steps -->
+      <%!-- Repeats of the same step (the planner searches the catalogue many
+            times) show once, with a count. --%>
       <div :if={@ai_running or @ai_steps != []} class="space-y-1.5 mt-2" aria-live="polite">
-        <div :for={{step, idx} <- Enum.with_index(@ai_steps)} class="flex items-center gap-2">
-          <%= if idx == length(@ai_steps) - 1 and @ai_running do %>
+        <div
+          :for={{{step, times}, idx} <- Enum.with_index(collapse_steps(@ai_steps))}
+          class="flex items-center gap-2"
+        >
+          <%= if idx == length(collapse_steps(@ai_steps)) - 1 and @ai_running do %>
             <span class="w-2 h-2 rounded-full bg-basil animate-pulse shrink-0"></span>
           <% else %>
             <.icon name="hero-check" class="w-3.5 h-3.5 text-basil shrink-0" />
           <% end %>
           <span class={[
             "text-sm",
-            if(idx == length(@ai_steps) - 1 and @ai_running,
+            if(idx == length(collapse_steps(@ai_steps)) - 1 and @ai_running,
               do: "text-parchment",
               else: "text-parchment-dim"
             )
           ]}>
             {step}
+            <span :if={times > 1} class="text-parchment-dim tabular-nums">×{times}</span>
           </span>
         </div>
       </div>
@@ -2040,6 +2046,11 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
   end
 
   # ── presentation-only helpers (moved out of the LiveView) ─────────────────────────────
+
+  # Consecutive identical progress steps as `{step, times}`.
+  defp collapse_steps(steps) do
+    steps |> Enum.chunk_by(& &1) |> Enum.map(&{hd(&1), length(&1)})
+  end
 
   def present?(val), do: is_binary(val) and String.trim(val) != ""
 

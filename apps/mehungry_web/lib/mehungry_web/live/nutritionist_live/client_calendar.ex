@@ -244,7 +244,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
   # discard. Approving changes the calendar, so the viewed week is reloaded.
   @impl true
   def handle_event(event, params, socket)
-      when event in ["draft_remove_entry", "draft_approve", "draft_discard"] do
+      when event in ["draft_remove_entry", "draft_undo_remove", "draft_approve", "draft_discard"] do
     case PlanDraftReview.handle_event(event, params, socket) do
       {socket, :approved} ->
         user_meals =
@@ -474,6 +474,9 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
           <PlanDraftReview.review
             draft={@plan_draft}
             preview={@plan_draft_preview}
+            nutrition={@plan_draft_nutrition}
+            band={@plan_draft_band}
+            undo={@plan_draft_undo}
             client_name={@client.name || @client.email}
           />
         </div>

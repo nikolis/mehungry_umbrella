@@ -102,9 +102,16 @@ draft discards the older one). The client sees nothing.
 
 Both nutritionist pages render the shared review panel
 (`MehungryWeb.NutritionistLive.PlanDraftReview`): each day's drafted meals with
-recipe/food names (`PlanDrafts.preview/1`), a remove button per meal
-(`remove_entry/2`), **Approve and add to calendar** (`approve/1`) and
-**Discard** (`discard/1`). Approval:
+recipe/food names, the recipes linked (`PlanDrafts.preview/1`, `recipe_ids`);
+**each day's kcal / protein / carbs / fat** (`PlanDrafts.day_nutrition/1`, computed
+exactly as the client's calendar will once approved — a recipe's stored nutrients
+× portions ÷ servings, foods through `History.scaled_ingredient_nutrient_tree/2`),
+flagged "below / above range" against the client's calorie band
+(`ClientMealContext.calorie_band/2`, shown at the top); a remove button per meal
+(`remove_entry/2`) with a one-step **Undo** (`raw_entry/2` + `restore_entry/3`);
+**Approve and add to calendar** (`approve/1`, the page's primary action) and
+**Discard** (`discard/1`). The client file's AI progress log collapses repeated
+steps ("Searching recipe catalog… ×12"). Approval:
 
 - locks the draft row, re-checks it is still pending, that the person is still
   the nutritionist's client, and that the week is not over;

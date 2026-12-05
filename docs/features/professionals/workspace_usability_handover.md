@@ -26,6 +26,8 @@ Commits on `nutritionist-worklist`, oldest first:
 | `a9efafb30` | P1-06 | Invite privacy (booker-only search, no account-existence leak), tracked join invitations |
 | `227f8aa22` | P1-07 | The "Today" dashboard |
 | `1550ae014` | P1-08 | A lapsed Pro subscription leaves every public surface and can't be booked |
+| `850ab14e3` | — | This handover |
+| "AI draft review: …" (the commit after the handover) | P1-09 | AI draft review: daily kcal/macros vs the calorie range, recipe links, undo, Approve primary, collapsed progress log |
 
 P1-01 (local times) landed on master from another session (`6c07fd0c5`, deployed v165), as did
 parts of P1-05 and P1-11. The worklist marks which.
@@ -62,8 +64,9 @@ Done items keep their open sub-points ticked `[ ]` in the worklist; the importan
 - **P1-07:** more setup-checklist steps (photo and bio, availability, services, questionnaire
   reviewed); sidebar badges are queried per layout render, not live (debt C5).
 - **P1-08:** no read-only workspace for a lapsed nutritionist; they are sent to renew.
-- **Next up:** P1-09 (AI draft review: kcal/macros per day, swap/undo, Approve as primary,
-  readable failure), P1-10 (research shows results, not methods; mostly the external
+- **P1-09:** swapping a single meal, opening the calendar on the draft's week, hiding the empty
+  history/ratings cards, and the clinical-quality check on prod.
+- **Next up:** P1-10 (research shows results, not methods; mostly the external
   biomed-fact-miner's prompt), P1-11 (remaining notifications: `plan_published`,
   `questionnaire_requested`, request expiry after 48h, message digest), P1-12 (visitors see slots
   before logging in; holidays).

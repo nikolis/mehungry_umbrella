@@ -1641,4 +1641,59 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailTest do
     assert {:error, {:redirect, %{to: "/nutritionist/clients"}}} =
              live(conn, "/nutritionist/clients/not-a-number")
   end
+
+  # ── AI draft review (worklist P1-09) ─────────────────────────────────────────
+
+  test "the draft review shows each day's calories, links recipes, and can undo a removal", %{
+    conn: conn,
+    nutritionist: nutritionist,
+    client_user: client_user
+  } do
+    recipe =
+      nutritionist
+      |> Mehungry.FoodFixtures.recipe_fixture(%{title: "Lentil soup"})
+      |> Ecto.Changeset.change(servings: 4, nutrients: %{"Energy" => %{"amount" => 1200.0}})
+      |> Repo.update!()
+
+    draft =
+      Repo.insert!(%Professionals.PlanDraft{
+        professional_id: nutritionist.id,
+        client_id: client_user.id,
+        start_date: Date.add(Date.utc_today(), 7),
+        status: "pending",
+        entries: [
+          %{
+            "day_index" => 1,
+            "meal_type" => "lunch",
+            "items" => [%{"recipe_id" => recipe.id, "servings" => 2}]
+          },
+          %{
+            "day_index" => 1,
+            "meal_type" => "dinner",
+            "items" => [%{"recipe_id" => recipe.id, "servings" => 1}]
+          }
+        ]
+      })
+
+    {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client_user.id}?tab=planning")
+    review = view |> element("#plan-draft-review") |> render()
+
+    # 2 + 1 portions of a 4-serving, 1,200 kcal recipe.
+    assert review =~ "900 kcal"
+    assert review =~ ~s(href="/en/browse/#{recipe.id}")
+    assert review =~ "Approve and add to calendar"
+
+    view
+    |> element(~s|#plan-draft-review button[phx-click="draft_remove_entry"][phx-value-index="1"]|)
+    |> render_click()
+
+    assert view |> element("#plan-draft-review") |> render() =~ "600 kcal"
+    assert has_element?(view, "#plan-draft-undo")
+
+    view |> element("#plan-draft-undo button") |> render_click()
+
+    assert view |> element("#plan-draft-review") |> render() =~ "900 kcal"
+    refute has_element?(view, "#plan-draft-undo")
+    assert length(Repo.get!(Professionals.PlanDraft, draft.id).entries) == 2
+  end
 end

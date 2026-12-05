@@ -12504,3 +12504,48 @@ msgstr[1] "%{count} νέα μηνύματα"
 #, elixir-autogen, elixir-format
 msgid "Your Pro subscription has ended. Your public profile is hidden and clients can't book you until you renew — your clients and records are kept."
 msgstr "Η συνδρομή Pro σας έληξε. Το δημόσιο προφίλ σας είναι κρυφό και οι πελάτες δεν μπορούν να κλείσουν ραντεβού μέχρι να την ανανεώσετε — οι πελάτες και οι φάκελοί σας διατηρούνται."
+
+#: lib/mehungry_web/live/nutritionist_live/plan_draft_review.ex
+#, elixir-autogen, elixir-format
+msgid "Calorie range for this client: %{min}–%{max} kcal a day"
+msgstr "Εύρος θερμίδων για αυτόν τον πελάτη: %{min}–%{max} kcal την ημέρα"
+
+#: lib/mehungry_web/live/nutritionist_live/plan_draft_review.ex
+#, elixir-autogen, elixir-format
+msgid "Meal removed from the draft."
+msgstr "Το γεύμα αφαιρέθηκε από το προσχέδιο."
+
+#: lib/mehungry_web/live/nutritionist_live/plan_draft_review.ex
+#, elixir-autogen, elixir-format
+msgid "Undo"
+msgstr "Αναίρεση"
+
+#: lib/mehungry_web/live/nutritionist_live/plan_draft_review.ex
+#, elixir-autogen, elixir-format
+msgid "%{kcal} kcal"
+msgstr "%{kcal} kcal"
+
+#: lib/mehungry_web/live/nutritionist_live/plan_draft_review.ex
+#, elixir-autogen, elixir-format
+msgid "below range"
+msgstr "κάτω από το εύρος"
+
+#: lib/mehungry_web/live/nutritionist_live/plan_draft_review.ex
+#, elixir-autogen, elixir-format
+msgid "above range"
+msgstr "πάνω από το εύρος"
+
+#: lib/mehungry_web/live/nutritionist_live/plan_draft_review.ex
+#, elixir-autogen, elixir-format
+msgid "P %{g} g"
+msgstr "Π %{g} g"
+
+#: lib/mehungry_web/live/nutritionist_live/plan_draft_review.ex
+#, elixir-autogen, elixir-format
+msgid "C %{g} g"
+msgstr "Υ %{g} g"
+
+#: lib/mehungry_web/live/nutritionist_live/plan_draft_review.ex
+#, elixir-autogen, elixir-format
+msgid "F %{g} g"
+msgstr "Λ %{g} g"

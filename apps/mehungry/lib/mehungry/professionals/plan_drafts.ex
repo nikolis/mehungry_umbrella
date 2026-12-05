@@ -112,12 +112,121 @@ defmodule Mehungry.Professionals.PlanDrafts do
         indexed
         |> Enum.sort_by(fn {entry, _i} -> Map.get(slot_order, entry.meal_type, 99) end)
         |> Enum.map(fn {entry, i} ->
-          %{index: i, meal_type: entry.meal_type, items: Enum.map(entry.items, &label(&1, names))}
+          %{
+            index: i,
+            meal_type: entry.meal_type,
+            items: Enum.map(entry.items, &label(&1, names)),
+            # Parallel to `items`: the recipe behind each label (nil for a food),
+            # so the review can link to it.
+            recipe_ids: Enum.map(entry.items, &Map.get(&1, :recipe_id))
+          }
         end)
 
       %{date: date, meals: meals}
     end)
   end
+
+  @doc """
+  Each drafted day's energy and macros, `%{date => NutrientUtils.macro_summary/1}`,
+  computed the way the client's calendar will compute them once approved: a
+  recipe's stored nutrients scaled by portions eaten ÷ recipe servings
+  (`MealPlanGenerator` writes the item's `servings` as `consume_portions`), and a
+  food item through `History.scaled_ingredient_nutrient_tree/2`. Leftover dinners
+  count (they are eaten). Lets the nutritionist judge a draft before approving.
+  """
+  def day_nutrition(%PlanDraft{} = draft) do
+    entries = entries(draft)
+    items = Enum.flat_map(entries, & &1.items)
+
+    recipe_ids =
+      items |> Enum.map(&Map.get(&1, :recipe_id)) |> Enum.reject(&is_nil/1) |> Enum.uniq()
+
+    ingredient_ids =
+      items
+      |> Enum.reject(&Map.get(&1, :recipe_id))
+      |> Enum.map(&Map.get(&1, :ingredient_id))
+      |> Enum.reject(&is_nil/1)
+      |> Enum.uniq()
+
+    recipes =
+      Repo.all(
+        from r in Recipe,
+          where: r.id in ^recipe_ids,
+          select: {r.id, %{nutrients: r.nutrients, servings: r.servings}}
+      )
+      |> Map.new()
+
+    ingredients =
+      from(i in Ingredient, where: i.id in ^ingredient_ids)
+      |> Repo.all()
+      |> Repo.preload([:ingredient_portions, ingredient_nutrients: [nutrient: :measurement_unit]])
+      |> Map.new(&{&1.id, &1})
+
+    gram_ids = Mehungry.Food.NutrientCalculation.gram_unit_ids()
+
+    entries
+    |> Enum.group_by(&Date.add(draft.start_date, &1.day_index - 1))
+    |> Map.new(fn {date, day_entries} ->
+      meals = Enum.map(day_entries, &calendar_shape(&1, recipes, ingredients, gram_ids))
+
+      {date,
+       meals
+       |> Mehungry.NutrientUtils.summarize_meals_nutrients()
+       |> Mehungry.NutrientUtils.macro_summary()}
+    end)
+  end
+
+  # One draft entry in the shape NutrientUtils.summarize_meals_nutrients/1 reads
+  # from a calendar meal.
+  defp calendar_shape(entry, recipes, ingredients, gram_ids) do
+    {recipe_items, food_items} =
+      Enum.split_with(entry.items, &is_integer(Map.get(&1, :recipe_id)))
+
+    %{
+      recipe_user_meals:
+        for item <- recipe_items, recipe = recipes[item.recipe_id] do
+          %{
+            recipe_nutrients: recipe.nutrients || %{},
+            servings: recipe.servings,
+            consume_portions: Map.get(item, :servings) || 1
+          }
+        end,
+      ingredient_user_meals:
+        for item <- food_items, ingredient = ingredients[Map.get(item, :ingredient_id)] do
+          tree =
+            Mehungry.History.scaled_ingredient_nutrient_tree(
+              %{
+                ingredient: ingredient,
+                measurement_unit_id: Map.get(item, :measurement_unit_id),
+                ingredient_portion_id: Map.get(item, :ingredient_portion_id),
+                quantity: Map.get(item, :quantity) || 1.0
+              },
+              gram_ids
+            )
+
+          %{recipe: %{nutrients: tree}}
+        end
+    }
+  end
+
+  @doc """
+  Puts a removed entry back at `index` (undo of `remove_entry/2`). `raw_entry` is
+  the stored entry, read with `raw_entry/2` before removing it.
+  """
+  def restore_entry(%PlanDraft{status: "pending"} = draft, index, raw_entry)
+      when is_integer(index) and is_map(raw_entry) do
+    index = index |> max(0) |> min(length(draft.entries))
+
+    draft
+    |> PlanDraft.changeset(%{entries: List.insert_at(draft.entries, index, raw_entry)})
+    |> Repo.update()
+  end
+
+  def restore_entry(_draft, _index, _entry), do: {:error, :not_pending}
+
+  @doc "The stored (raw) entry at `index`, for undo, or nil."
+  def raw_entry(%PlanDraft{entries: entries}, index) when is_integer(index),
+    do: Enum.at(entries, index)
 
   @doc "Removes the entry at `index` from a pending draft."
   def remove_entry(%PlanDraft{status: "pending"} = draft, index) when is_integer(index) do
