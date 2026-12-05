@@ -1,0 +1,128 @@
+defmodule Mehungry.Food.Allergens do
+  @moduledoc """
+  The 14 allergens EU Regulation 1169/2011 (Annex II) requires to be declared,
+  plus the intolerances a person can mark, each with EN/EL labels and the words
+  the AI meal planner uses to keep them out of a plan.
+
+  The planner matches these terms as **substrings** of recipe titles and
+  ingredient names (`MealPlanCore` curated `avoid_terms`), which is deliberately
+  strict: "egg" also drops "eggplant". A wrongly dropped dish costs variety; a
+  missed allergen costs safety. Every term is also given without Greek accents,
+  so "πίτα" catches "σπανακόπιτα".
+
+  Only `lactose` and `gluten_coeliac` intolerances are enforced as hard rules.
+  `fructose`, `histamine` and `other` are told to the planner and the nutritionist
+  but not filtered: their food lists are too individual to guess.
+
+  The planner still cannot see every ingredient of every dish, so the person and
+  their nutritionist should always check a plan.
+  """
+
+  @allergens [
+    {"gluten", "Gluten", "Γλουτένη",
+     ~w(wheat flour bread pasta spaghetti noodle barley rye couscous bulgur semolina seitan pita
+        filo phyllo cracker biscuit cake croissant pie trahana rusk orzo
+        σιτάρ σιταρ αλεύρ αλευρ ψωμ μακαρόν μακαρον ζυμαρικ κριθάρ κριθαρ σίκαλ σικαλ πλιγούρ
+        πλιγουρ σιμιγδάλ σιμιγδαλ πίτα φύλλο τραχαν παξιμάδ παξιμαδ κουσκούς χυλοπίτ μπισκότ κέικ)},
+    {"crustaceans", "Crustaceans", "Οστρακοειδή",
+     ~w(shrimp prawn crab lobster crayfish langoustine γαρίδ καβούρ αστακ καραβίδ)},
+    {"eggs", "Eggs", "Αυγά",
+     ~w(egg mayonnaise meringue omelet frittata αυγ αβγ μαγιονέζ ομελέτ μαρέγκ)},
+    {"fish", "Fish", "Ψάρια",
+     ~w(fish salmon cod tuna sardine anchov mackerel trout bream sea_bass taramas
+        ψάρ σολομ μπακαλιάρ τόνο σαρδέλ γαύρ σκουμπρ πέστροφ τσιπούρ λαβράκ ταραμ)},
+    {"peanuts", "Peanuts", "Αράπικα φιστίκια", ~w(peanut groundnut αράπικ φυστικοβούτυρ)},
+    {"soy", "Soy", "Σόγια", ~w(soy soya tofu edamame tempeh miso σόγι τόφου)},
+    {"milk", "Milk", "Γάλα",
+     ~w(milk cheese butter cream yogurt yoghurt feta mozzarella parmesan ricotta mascarpone
+        halloumi ghee whey casein kefir bechamel béchamel
+        γάλα γαλακ τυρ φέτα βούτυρ κρέμα γιαούρτ μυζήθρ γραβιέρ κασέρ ανθότυρ μανούρ μπεσαμέλ)},
+    {"nuts", "Tree nuts", "Ξηροί καρποί",
+     ~w(almond walnut hazelnut cashew pistachio pecan macadamia praline marzipan
+        αμύγδαλ καρύδ φουντούκ κάσιου φιστίκ πραλίν)},
+    {"celery", "Celery", "Σέλινο", ~w(celery celeriac σέλιν)},
+    {"mustard", "Mustard", "Μουστάρδα", ~w(mustard μουστάρδ)},
+    {"sesame", "Sesame", "Σουσάμι", ~w(sesame tahini halva σουσάμ ταχίν χαλβά)},
+    {"sulphites", "Sulphites", "Θειώδη", ~w(wine sulphite sulfite κρασ θειώδ)},
+    {"lupin", "Lupin", "Λούπινο", ~w(lupin λούπιν)},
+    {"molluscs", "Molluscs", "Μαλάκια",
+     ~w(octopus squid calamari mussel clam oyster scallop cuttlefish snail
+        χταπόδ καλαμάρ μύδι στρείδ σουπιά σαλιγκάρ χτένι)}
+  ]
+
+  @intolerances [
+    {"lactose", "Lactose", "Λακτόζη",
+     ~w(milk cream ice_cream ricotta cottage mascarpone condensed evaporated lactose bechamel
+        γάλα κρέμα παγωτ μυζήθρ ανθότυρ ρικότα μπεσαμέλ)},
+    {"gluten_coeliac", "Gluten / coeliac", "Γλουτένη / κοιλιοκάκη", :gluten},
+    {"fructose", "Fructose", "Φρουκτόζη", []},
+    {"histamine", "Histamine", "Ισταμίνη", []},
+    {"other", "Other", "Άλλη", []}
+  ]
+
+  @doc "Allergen codes, in display order."
+  def codes, do: Enum.map(@allergens, &elem(&1, 0))
+
+  @doc "Intolerance codes, in display order."
+  def intolerance_codes, do: Enum.map(@intolerances, &elem(&1, 0))
+
+  @doc "`[%{code, label}]` for the allergens, labelled in `locale`."
+  def options(locale \\ "en"), do: Enum.map(@allergens, &option(&1, locale))
+
+  @doc "`[%{code, label}]` for the intolerances, labelled in `locale`."
+  def intolerance_options(locale \\ "en"), do: Enum.map(@intolerances, &option(&1, locale))
+
+  defp option({code, en, el, _terms}, locale),
+    do: %{code: code, label: if(locale == "el", do: el, else: en)}
+
+  @doc "The label of an allergen or intolerance code in `locale` (the code itself when unknown)."
+  def label(code, locale \\ "en") do
+    case Enum.find(@allergens ++ @intolerances, &(elem(&1, 0) == code)) do
+      {_code, en, el, _terms} -> if locale == "el", do: el, else: en
+      nil -> code
+    end
+  end
+
+  @doc """
+  The terms the planner keeps out of a plan for these allergen and intolerance
+  codes: downcased, with accent-free Greek variants, de-duplicated.
+  """
+  def guard_terms(allergens, intolerances \\ []) do
+    allergen_terms = Enum.flat_map(List.wrap(allergens), &allergen_terms/1)
+    intolerance_terms = Enum.flat_map(List.wrap(intolerances), &intolerance_terms/1)
+
+    (allergen_terms ++ intolerance_terms)
+    |> Enum.flat_map(&[&1, strip_accents(&1)])
+    |> Enum.map(&String.downcase/1)
+    |> Enum.uniq()
+  end
+
+  @doc "True when this intolerance is enforced as a hard rule (has guard terms)."
+  def enforced_intolerance?(code), do: intolerance_terms(code) != []
+
+  defp allergen_terms(code) do
+    case Enum.find(@allergens, &(elem(&1, 0) == code)) do
+      {_code, _en, _el, terms} -> Enum.map(terms, &unescape/1)
+      nil -> []
+    end
+  end
+
+  defp intolerance_terms(code) do
+    case Enum.find(@intolerances, &(elem(&1, 0) == code)) do
+      {_code, _en, _el, :gluten} -> allergen_terms("gluten")
+      {_code, _en, _el, terms} -> Enum.map(terms, &unescape/1)
+      nil -> []
+    end
+  end
+
+  # `~w` cannot hold a space, so a two-word term is written with "_" ("sea_bass").
+  defp unescape(term), do: String.replace(term, "_", " ")
+
+  @doc "The string with combining accents removed (\"πίτα\" → \"πιτα\")."
+  def strip_accents(string) do
+    string
+    |> String.normalize(:nfd)
+    |> String.replace(~r/\p{Mn}/u, "")
+    |> String.normalize(:nfc)
+  end
+end

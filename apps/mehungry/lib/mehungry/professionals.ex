@@ -2993,6 +2993,19 @@ defmodule Mehungry.Professionals do
     to: Mehungry.Professionals.ClientMealContext,
     as: :resolve
 
+  @doc "A nutritionist's own limits / notes on a client's food preferences."
+  defdelegate list_client_food_notes(professional_client_id),
+    to: Mehungry.Professionals.ClientFoodNotes,
+    as: :list_notes
+
+  defdelegate add_client_food_note(professional_id, client_user_id, attrs),
+    to: Mehungry.Professionals.ClientFoodNotes,
+    as: :add_note
+
+  defdelegate delete_client_food_note(professional_id, note_id),
+    to: Mehungry.Professionals.ClientFoodNotes,
+    as: :delete_note
+
   @doc """
   The daily calorie target a nutritionist plans this client to: the prescribed
   `ClientIntake.target_kcal` when set, else the intake TDEE, else the client's own

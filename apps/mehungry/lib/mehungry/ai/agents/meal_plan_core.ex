@@ -70,6 +70,10 @@ defmodule Mehungry.AI.Agents.MealPlanCore do
       recipe that contains one (ingredient-composition aware).
     * `:diet_mode` — `:vegan | :vegetarian | :pescatarian | nil`.
     * `:required_tags` — recipe hashtags every candidate recipe must carry.
+    * `:fasting` — the person's Orthodox fasting practice (`"none"` default);
+      searches with `fasting_day: true` return only vegan-tagged recipes.
+    * `:max_cook_minutes` — cap on a Lunch / Dinner dish's total time (the
+      person's "time to cook"), nil for none.
   """
   def guards(opts) do
     avoid_terms = opts |> Keyword.get(:avoid_terms, []) |> normalize_terms()
@@ -82,7 +86,11 @@ defmodule Mehungry.AI.Agents.MealPlanCore do
         (opts |> Keyword.get(:avoid_word_terms, []) |> free_text_terms()) -- avoid_terms,
       avoid_ingredient_ids: opts |> Keyword.get(:avoid_ingredient_ids, []) |> MapSet.new(),
       diet_mode: Keyword.get(opts, :diet_mode),
-      required_tags: opts |> Keyword.get(:required_tags, []) |> normalize_terms()
+      required_tags: opts |> Keyword.get(:required_tags, []) |> normalize_terms(),
+      # Orthodox fasting practice (`Food.OrthodoxFasting`) and the person's cooking
+      # time cap for Lunch / Dinner — see `MealPlanCore.Preferences`.
+      fasting: Keyword.get(opts, :fasting) || "none",
+      max_cook_minutes: Keyword.get(opts, :max_cook_minutes)
     }
   end
 
@@ -336,6 +344,13 @@ defmodule Mehungry.AI.Agents.MealPlanCore do
             description:
               "Which part of the meal you are searching for (default main). 'salad' / " <>
                 "'dessert' return salads / desserts to go with a Lunch main."
+          },
+          fasting_day: %{
+            type: "boolean",
+            description:
+              "Set true when searching for a meal on one of the person's FASTING days " <>
+                "(listed in the instructions): only fasting dishes (no meat, fish, dairy " <>
+                "or eggs) are returned."
           }
         },
         required: ["query"]
@@ -457,10 +472,13 @@ defmodule Mehungry.AI.Agents.MealPlanCore do
         query,
         %{guards: guards, offered: offered} = acc,
         slot \\ nil,
-        part \\ nil
+        part \\ nil,
+        fasting_day \\ false
       ) do
     time? = MapSet.member?(Map.get(acc, :rules) || default_rules(), :time)
-    recipes = search_recipes(query, guards, slot, part, time?: time?)
+
+    recipes =
+      search_recipes(query, guards, slot, part, time?: time?, fasting_day: fasting_day == true)
 
     acc = %{
       acc
@@ -514,6 +532,13 @@ defmodule Mehungry.AI.Agents.MealPlanCore do
   def search_recipes(query, guards, slot \\ nil, part \\ nil, opts \\ []) do
     roles = search_roles(slot, part)
     time_opts = if opts[:time?], do: time_opts(slot, part), else: []
+    time_opts = cook_cap_opts(time_opts, Map.get(guards, :max_cook_minutes), slot, part)
+
+    # A fasting-day search returns only fasting (vegan-tagged) dishes.
+    fasting_mode =
+      if opts[:fasting_day] == true and Map.get(guards, :fasting, "none") != "none",
+        do: :vegan,
+        else: nil
 
     recipes =
       query
@@ -534,6 +559,7 @@ defmodule Mehungry.AI.Agents.MealPlanCore do
       |> reject_avoided(guards.avoid_terms, & &1.title)
       |> reject_avoided_words(guards.avoid_word_terms, & &1.title)
       |> reject_off_diet_recipes(guards.diet_mode)
+      |> reject_off_diet_recipes(fasting_mode)
       |> reject_without_required_tags(guards.required_tags)
       |> reject_recipes_containing(guards.avoid_ingredient_ids)
 
@@ -560,6 +586,19 @@ defmodule Mehungry.AI.Agents.MealPlanCore do
     do: [max_total_minutes: Rules.dinner_max_minutes(), time_exempt_roles: ["dinner"]]
 
   defp time_opts(_slot, _part), do: []
+
+  # The person's "time to cook" cap (`guards.max_cook_minutes`) on a Lunch or
+  # Dinner main, on top of the rule caps; a Dinner under it loses the `dinner`
+  # role's exemption.
+  defp cook_cap_opts(opts, nil, _slot, _part), do: opts
+  defp cook_cap_opts(opts, _cap, _slot, part) when part in ["salad", "dessert"], do: opts
+
+  defp cook_cap_opts(opts, cap, slot, _part) when slot in ["Lunch", "Dinner"] do
+    max = min(cap, Keyword.get(opts, :max_total_minutes) || cap)
+    [max_total_minutes: max]
+  end
+
+  defp cook_cap_opts(opts, _cap, _slot, _part), do: opts
 
   defp catalog_opts({:user, user_id}), do: [ranked_for_user: user_id]
   defp catalog_opts(:public), do: [public_only: true]
@@ -832,7 +871,8 @@ defmodule Mehungry.AI.Agents.MealPlanCore do
     errors =
       leftover_errors ++
         validate_plan(entries, offered, offered, offered_ing, offered_ing, first_day, last_day) ++
-        Rules.errors(entries, rules_ctx(acc))
+        Rules.errors(entries, rules_ctx(acc)) ++
+        __MODULE__.Preferences.fasting_errors(entries, Map.get(acc, :fasting_dates, MapSet.new()))
 
     # Replacing a week deletes what is there, so the plan must be able to stand
     # in for it: all three main meals on every day in range.

@@ -59,7 +59,8 @@ defmodule Mehungry.AI.Agents.UserMealPlanAgent do
   (`%{date, total, min, max}`) the plan could not bring inside the band.
   """
   def run_plan(preferences, start_date, user_id, blueprint \\ nil, opts \\ []) do
-    guards = guards(user_id, blueprint)
+    food_prefs = Accounts.food_preferences_summary(user_id)
+    guards = guards(user_id, blueprint, food_prefs)
     mode = Keyword.get(opts, :mode)
     band = calorie_band(user_id, blueprint, mode)
     first_day = first_day(start_date, Keyword.get(opts, :from))
@@ -74,6 +75,10 @@ defmodule Mehungry.AI.Agents.UserMealPlanAgent do
       # starts at `first_day` (submit_plan accepts only first_day..start+6).
       first_day: first_day,
       guards: guards,
+      food_prefs: food_prefs,
+      # Orthodox fasting dates in the plan (submit_plan keeps animal foods off them).
+      fasting_dates:
+        MealPlanCore.Preferences.fasting_dates(guards.fasting, first_day, Date.add(start_date, 6)),
       mode: mode,
       calorie_band: band,
       existing_day_kcal: existing_day_kcal(user_id, first_day, start_date, band, mode),
@@ -175,18 +180,25 @@ defmodule Mehungry.AI.Agents.UserMealPlanAgent do
 
   @doc """
   The guard set for a user's own plan: their recipes, then saved, then public; their blueprint's and
-  profile's avoid terms, and the effective diet mode.
+  profile's avoid terms, and the effective diet mode — plus their food preferences
+  (allergens, intolerances, "never" foods, fasting, cooking time; see
+  `MealPlanCore.Preferences`).
   """
-  def guards(user_id, blueprint) do
+  def guards(user_id, blueprint, food_prefs \\ :load) do
     profile = Accounts.get_user_profile_by_user_id(user_id)
 
-    MealPlanCore.guards(
+    food_prefs =
+      if food_prefs == :load, do: Accounts.food_preferences_summary(user_id), else: food_prefs
+
+    [
       catalog: {:user, user_id},
       ingredient_owner_id: user_id,
       avoid_terms: MealPlanCore.avoid_terms(blueprint) ++ MealPlanCore.avoid_terms(profile),
       diet_mode: effective_diet_mode(blueprint, profile),
       required_tags: MealPlanCore.required_recipe_tags(blueprint)
-    )
+    ]
+    |> MealPlanCore.Preferences.merge_guard_opts(food_prefs)
+    |> MealPlanCore.guards()
   end
 
   @doc false
@@ -215,7 +227,7 @@ defmodule Mehungry.AI.Agents.UserMealPlanAgent do
     Plan period: #{Date.to_string(first_day)} to #{Date.to_string(end_date)} (inclusive#{if first_day != start_date, do: " — never plan a date before #{Date.to_string(first_day)}", else: ""}).
     Meal slots each day: #{Enum.join(slots, ", ")} (up to #{days * length(slots)} meals).
     User preferences: #{preferences}
-    #{MealPlanCore.guard_blocks(guards)}#{MealPlanCore.calorie_block(band)}#{MealPlanCore.composition_block(acc.rules)}#{filled_block(acc.occupied_cells)}
+    #{MealPlanCore.guard_blocks(guards)}#{MealPlanCore.Preferences.prompt_block(acc.food_prefs, acc.fasting_dates)}#{MealPlanCore.calorie_block(band)}#{MealPlanCore.composition_block(acc.rules)}#{filled_block(acc.occupied_cells)}
     WORKFLOW:
     1. Call get_recent_meals to see what the user has eaten lately — avoid heavy repetition
     2. Call search_catalog with `slot` set to find recipes for each main slot.
@@ -332,7 +344,14 @@ defmodule Mehungry.AI.Agents.UserMealPlanAgent do
   end
 
   def handle_tool("search_catalog", %{"query" => query} = input, acc),
-    do: MealPlanCore.search_recipes_tool(query, acc, input["slot"], input["part"])
+    do:
+      MealPlanCore.search_recipes_tool(
+        query,
+        acc,
+        input["slot"],
+        input["part"],
+        input["fasting_day"]
+      )
 
   def handle_tool("list_snack_options", _input, acc),
     do: MealPlanCore.list_snack_options_tool(acc)

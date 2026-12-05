@@ -130,7 +130,7 @@ defmodule Mehungry.AI.Agents.NutritionistMealPlanAgent do
     Meal slots each day: #{Enum.join(slots, ", ")}
     (up to #{max_entries} entries).
     Client preferences / notes: #{preferences}
-    #{MealPlanCore.guard_blocks(guards)}#{MealPlanCore.calorie_block(acc.calorie_band)}#{Mehungry.Professionals.DietaryPhase.guidance(acc.context[:dietary_phase])}#{MealPlanCore.composition_block(acc.rules)}
+    #{MealPlanCore.guard_blocks(guards)}#{food_block(acc)}#{MealPlanCore.calorie_block(acc.calorie_band)}#{Mehungry.Professionals.DietaryPhase.guidance(acc.context[:dietary_phase])}#{MealPlanCore.composition_block(acc.rules)}
     WORKFLOW:
     1. Call get_client_record FIRST — the nutritionist's file for this client:
        diet, foods to avoid (allergies/intolerances + condition-implicated foods),
@@ -197,6 +197,15 @@ defmodule Mehungry.AI.Agents.NutritionistMealPlanAgent do
     - Write the rationale as a professional note the nutritionist can show the client
     - submit_plan is the ONLY way to finish — always call it
     """
+  end
+
+  defp food_block(%{context: context} = acc) do
+    MealPlanCore.Preferences.prompt_block(
+      Map.get(context, :food_prefs_summary),
+      Map.get(acc, :fasting_dates, MapSet.new()),
+      Map.get(context, :nutritionist_food_limits, []),
+      Map.get(context, :nutritionist_food_notes, [])
+    )
   end
 
   defp assigned_instruction(:replace_week),
@@ -308,6 +317,13 @@ defmodule Mehungry.AI.Agents.NutritionistMealPlanAgent do
       # entry for them before counting calories (they would be skipped anyway).
       occupied_cells: occupied_cells(client_id, start_date, opts),
       guards: guards(professional_id, context),
+      # Orthodox fasting dates in the plan (submit_plan keeps animal foods off them).
+      fasting_dates:
+        MealPlanCore.Preferences.fasting_dates(
+          (context.food_prefs_summary && context.food_prefs_summary.fasting) || "none",
+          first_day(start_date),
+          Date.add(start_date, 6)
+        ),
       offered: MapSet.new(),
       offered_ingredients: MapSet.new(),
       submitted: nil
@@ -366,7 +382,7 @@ defmodule Mehungry.AI.Agents.NutritionistMealPlanAgent do
   end
 
   defp guards(professional_id, context) do
-    MealPlanCore.guards(
+    [
       catalog: {:user, professional_id},
       ingredient_owner_id: professional_id,
       # Curated terms (avoid chips, condition foods) match as substrings; the
@@ -377,7 +393,10 @@ defmodule Mehungry.AI.Agents.NutritionistMealPlanAgent do
       avoid_word_terms: context.avoid_free_text ++ Map.get(context, :phase_title_terms, []),
       avoid_ingredient_ids: context.avoid_ingredient_ids,
       diet_mode: MealPlanCore.diet_mode_for_diet(context.diet)
-    )
+    ]
+    # The client's own allergens / never foods / fasting / cooking time (consent-gated).
+    |> MealPlanCore.Preferences.merge_guard_opts(Map.get(context, :food_prefs_summary))
+    |> MealPlanCore.guards()
   end
 
   # ── tool handlers ─────────────────────────────────────────────────────────────
@@ -434,7 +453,12 @@ defmodule Mehungry.AI.Agents.NutritionistMealPlanAgent do
 
   def handle_tool("get_client_record", _input, %{context: context} = acc) do
     # The ingredient ids and the free-text split are for the guards, not the model.
-    {Map.drop(context, [:avoid_ingredient_ids, :avoid_free_text, :phase_title_terms]), acc}
+    {Map.drop(context, [
+       :avoid_ingredient_ids,
+       :avoid_free_text,
+       :phase_title_terms,
+       :food_prefs_summary
+     ]), acc}
   end
 
   def handle_tool(
@@ -458,7 +482,14 @@ defmodule Mehungry.AI.Agents.NutritionistMealPlanAgent do
   end
 
   def handle_tool("search_recipes", %{"query" => query} = input, acc),
-    do: MealPlanCore.search_recipes_tool(query, acc, input["slot"], input["part"])
+    do:
+      MealPlanCore.search_recipes_tool(
+        query,
+        acc,
+        input["slot"],
+        input["part"],
+        input["fasting_day"]
+      )
 
   def handle_tool("list_snack_options", _input, acc),
     do: MealPlanCore.list_snack_options_tool(acc)

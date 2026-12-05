@@ -131,6 +131,32 @@ defmodule Mehungry.Accounts do
   defdelegate count_user_followers(user_id), to: Profiles
   defdelegate count_user_saved_recipes(user_id), to: Profiles
 
+  # ── Food preferences, safety + kitchen (onboarding steps 2–4) ──────────
+
+  defdelegate food_preference_levels(user_id),
+    to: Mehungry.Accounts.FoodPreferences,
+    as: :levels_for_user
+
+  defdelegate set_food_preference(user_id, food_id, level),
+    to: Mehungry.Accounts.FoodPreferences,
+    as: :set_level
+
+  defdelegate put_food_preferences(user_id, levels),
+    to: Mehungry.Accounts.FoodPreferences,
+    as: :put_levels
+
+  defdelegate update_food_safety(profile_or_user_id, attrs),
+    to: Mehungry.Accounts.FoodPreferences,
+    as: :update_safety
+
+  defdelegate food_preferences_summary(user_id),
+    to: Mehungry.Accounts.FoodPreferences,
+    as: :summary
+
+  defdelegate food_preferences_complete?(user_id),
+    to: Mehungry.Accounts.FoodPreferences,
+    as: :complete?
+
   # ── Dietary rules ──────────────────────────────────────────────────────
 
   defdelegate list_user_category_rules(), to: Rules

@@ -48,11 +48,20 @@ defmodule Mehungry.Professionals.ClientMealContext do
         latest_note: %{body: _, todo: _} | nil,  # latest ConsultationNote
         dietary_phase: "low_residue" | "low_fodmap" | nil,  # the file (P2-05)
         dietary_phase_excludes: String.t() | nil,           # what the phase leaves out
-        phase_title_terms: [String.t()]          # recipe-title words the phase drops (guards only)
+        phase_title_terms: [String.t()],         # recipe-title words the phase drops (guards only)
+        food_preferences: map | nil,             # the client's own answers, model-facing (consent-gated)
+        food_prefs_summary: map | nil,           # the same, raw — for the guards (consent-gated)
+        nutritionist_food_limits: [%{food:, text:}],  # the nutritionist's "limit" notes
+        nutritionist_food_notes: [String.t()]    # the nutritionist's free-text food notes
       }
 
   The phase's excluded ingredients are added to `avoid_ingredient_ids`, so the
   planner's composition-aware filter drops them like condition foods.
+
+  The client's food preferences, allergens, fasting and kitchen
+  (`Accounts.FoodPreferences`) are only used once the client has granted
+  health-data consent (`Professionals.clinical_consent_granted?/1`) — the same
+  gate that shows them to the nutritionist on the client file.
   """
   def resolve(professional_id, client_id) do
     record = Professionals.get_client_record_by_user(professional_id, client_id)
@@ -70,6 +79,13 @@ defmodule Mehungry.Professionals.ClientMealContext do
       Enum.flat_map(conditions, fn c -> Health.ingredients_for_condition(c.id, "avoid") end)
 
     phase = record && record.dietary_phase
+
+    food_prefs =
+      if Professionals.clinical_consent_granted?(client_id),
+        do: Accounts.food_preferences_summary(client_id),
+        else: nil
+
+    {limits, notes} = food_notes(record)
 
     %{
       has_record: not is_nil(record),
@@ -95,7 +111,47 @@ defmodule Mehungry.Professionals.ClientMealContext do
       latest_note: latest_note && %{body: latest_note.body, todo: latest_note.todo},
       dietary_phase: phase,
       dietary_phase_excludes: DietaryPhase.excluded_foods(phase),
-      phase_title_terms: DietaryPhase.title_terms(phase)
+      phase_title_terms: DietaryPhase.title_terms(phase),
+      food_preferences: food_prefs && model_food_preferences(food_prefs),
+      food_prefs_summary: food_prefs,
+      nutritionist_food_limits: limits,
+      nutritionist_food_notes: notes
+    }
+  end
+
+  # The nutritionist's own food notes on the file: limits (a food, optional
+  # text) and free-text notes.
+  defp food_notes(nil), do: {[], []}
+
+  defp food_notes(record) do
+    record.id
+    |> Professionals.list_client_food_notes()
+    |> Enum.reduce({[], []}, fn
+      %{kind: "limit", preference_food: %{} = food} = n, {limits, notes} ->
+        {limits ++ [%{food: food.label_en, text: n.text}], notes}
+
+      %{kind: "note", text: text} = n, {limits, notes} when is_binary(text) ->
+        about = if n.preference_food, do: "#{n.preference_food.label_en}: ", else: ""
+        {limits, notes ++ [about <> text]}
+
+      _n, acc ->
+        acc
+    end)
+  end
+
+  # What the model reads about the client's own answers (English labels).
+  defp model_food_preferences(summary) do
+    %{
+      loves: Enum.map(summary.love, & &1.label_en),
+      willing_to_try: Enum.map(summary.try, & &1.label_en),
+      never: Enum.map(summary.never, & &1.label_en),
+      allergens: Enum.map(summary.allergens, &Mehungry.Food.Allergens.label/1),
+      intolerances: Enum.map(summary.intolerances, &Mehungry.Food.Allergens.label/1),
+      intolerance_note: summary.intolerance_note,
+      orthodox_fasting: summary.fasting,
+      cooking_time: summary.cooking_time,
+      budget: summary.budget,
+      who_cooks: summary.who_cooks
     }
   end
 

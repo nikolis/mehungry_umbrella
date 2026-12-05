@@ -17,6 +17,8 @@ defmodule Mehungry.Food do
       (main / side / meze …, vocabulary in `Mehungry.Food.MealRoles`)
     * `Mehungry.Food.SnackIngredients` — admin-curated snack ingredients
       (dried nuts) the AI meal-plan assistant may offer
+    * `Mehungry.Food.PreferenceFoods` — admin-curated foods people mark as
+      love / willing to try / never ("Foods you enjoy")
     * `Mehungry.Food.Enrichment` — scientific enrichment sidecar
     * `Mehungry.Food.Compounds` — bioactive compound knowledge (scientific facts)
     * `Mehungry.Food.CompoundMeasurements` — quantitative compound measurements (immutable)
@@ -401,6 +403,14 @@ defmodule Mehungry.Food do
     as: :search_candidates
 
   defdelegate seasonal_fruit_ids(country, month), to: SnackIngredients
+
+  # ── Preference foods (admin-curated "Foods you enjoy" list) ────────────
+
+  defdelegate list_preference_foods(), to: Mehungry.Food.PreferenceFoods, as: :list_active
+
+  defdelegate grouped_preference_foods(),
+    to: Mehungry.Food.PreferenceFoods,
+    as: :grouped_active
 
   # ── Recipe time estimation (AI backfill of missing prep/cook times) ─────
 

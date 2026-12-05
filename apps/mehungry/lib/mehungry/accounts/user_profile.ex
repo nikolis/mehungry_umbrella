@@ -24,6 +24,21 @@ defmodule Mehungry.Accounts.UserProfile do
     # for AI meal plans (Mehungry.Food.SeasonalAvailability); never shown publicly.
     field :country, :string, default: "GR"
 
+    # Food safety + kitchen, asked at onboarding (see Accounts.FoodPreferences and
+    # docs/features/food_preferences.md). Set only through `food_safety_changeset/2`.
+    # EU-14 allergen codes (Food.Allergens) and intolerance codes — hard rules
+    # for the AI planner (except fructose / histamine / other).
+    field :allergens, {:array, :string}, default: []
+    field :intolerances, {:array, :string}, default: []
+    field :intolerance_note, :string
+    # Orthodox fasting practice (Food.OrthodoxFasting): none | wed_fri | periods | all
+    field :fasting, :string, default: "none"
+    field :cooking_time, :string
+    field :budget, :string
+    field :who_cooks, :string
+    # When the person last saved their food preferences (nil = never filled in).
+    field :food_preferences_updated_at, :utc_datetime
+
     belongs_to :user, Mehungry.Accounts.User
 
     has_many :user_category_rules, Mehungry.Accounts.UserCategoryRule, on_replace: :delete
@@ -44,6 +59,55 @@ defmodule Mehungry.Accounts.UserProfile do
     |> cast(%{profile_type: type}, [:profile_type])
     |> validate_required([:profile_type])
     |> validate_inclusion(:profile_type, @profile_types)
+  end
+
+  @cooking_times ~w(quick normal any)
+  @budgets ~w(tight normal flexible)
+  @who_cooks ~w(me partner family rarely)
+
+  def cooking_times, do: @cooking_times
+  def budgets, do: @budgets
+  def who_cooks_options, do: @who_cooks
+
+  @doc """
+  Changes the food-safety and kitchen fields (allergens, intolerances, fasting,
+  cooking time, budget, who cooks). Keeps the older `lactose_intolerant` flag in
+  step with the "lactose" intolerance and stamps `food_preferences_updated_at`.
+  """
+  def food_safety_changeset(user_profile, attrs) do
+    user_profile
+    |> cast(attrs, [
+      :allergens,
+      :intolerances,
+      :intolerance_note,
+      :fasting,
+      :cooking_time,
+      :budget,
+      :who_cooks
+    ])
+    |> update_change(:allergens, &clean_codes/1)
+    |> update_change(:intolerances, &clean_codes/1)
+    |> validate_subset(:allergens, Mehungry.Food.Allergens.codes())
+    |> validate_subset(:intolerances, Mehungry.Food.Allergens.intolerance_codes())
+    |> validate_inclusion(:fasting, Mehungry.Food.OrthodoxFasting.practices())
+    |> validate_inclusion(:cooking_time, @cooking_times)
+    |> validate_inclusion(:budget, @budgets)
+    |> validate_inclusion(:who_cooks, @who_cooks)
+    |> validate_length(:intolerance_note, max: 200)
+    |> sync_lactose()
+    |> put_change(:food_preferences_updated_at, DateTime.utc_now() |> DateTime.truncate(:second))
+  end
+
+  defp clean_codes(codes) when is_list(codes),
+    do: codes |> Enum.map(&to_string/1) |> Enum.reject(&(&1 == "")) |> Enum.uniq()
+
+  defp clean_codes(_), do: []
+
+  defp sync_lactose(changeset) do
+    case get_change(changeset, :intolerances) do
+      nil -> changeset
+      list -> put_change(changeset, :lactose_intolerant, "lactose" in list)
+    end
   end
 
   def changeset(user_profile, attrs) do
