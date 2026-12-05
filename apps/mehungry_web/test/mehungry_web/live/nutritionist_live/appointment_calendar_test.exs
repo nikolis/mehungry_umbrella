@@ -308,6 +308,61 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendarTest do
       {:ok, _view, html} = live(conn, "/nutritionist/appointments")
       assert html =~ "Not yet your client"
     end
+
+    test "'Accept & invite as client' accepts the request and invites the booker in one click",
+         %{conn: conn, nutritionist: nutritionist} do
+      stranger = Mehungry.AccountsFixtures.user_fixture()
+
+      {:ok, request} =
+        Professionals.create_appointment(%{
+          professional_id: nutritionist.id,
+          client_id: stranger.id,
+          scheduled_at: ~N[2099-05-01 10:00:00],
+          ends_at: ~N[2099-05-01 11:00:00],
+          title: "New request",
+          status: "requested"
+        })
+
+      {:ok, view, html} = live(conn, "/nutritionist/appointments")
+      assert html =~ "Accept &amp; invite as client"
+      assert html =~ "Accept only"
+
+      html =
+        view
+        |> form(~s|form[phx-submit="accept_appointment"]|)
+        |> render_submit(%{"invite" => "true"})
+
+      assert html =~ "invitation sent"
+      assert Repo.get!(Professionals.Appointment, request.id).status == "accepted"
+
+      assert Enum.any?(
+               Professionals.list_pending_invitations_for_client(stranger.id),
+               &(&1.professional_id == nutritionist.id)
+             )
+    end
+
+    test "'Accept only' accepts without inviting", %{conn: conn, nutritionist: nutritionist} do
+      stranger = Mehungry.AccountsFixtures.user_fixture()
+
+      {:ok, request} =
+        Professionals.create_appointment(%{
+          professional_id: nutritionist.id,
+          client_id: stranger.id,
+          scheduled_at: ~N[2099-05-01 10:00:00],
+          ends_at: ~N[2099-05-01 11:00:00],
+          title: "New request",
+          status: "requested"
+        })
+
+      {:ok, view, _html} = live(conn, "/nutritionist/appointments")
+
+      view
+      |> form(~s|form[phx-submit="accept_appointment"]|)
+      |> render_submit()
+
+      assert Repo.get!(Professionals.Appointment, request.id).status == "accepted"
+      assert Professionals.list_pending_invitations_for_client(stranger.id) == []
+    end
   end
 
   describe "log measurement" do

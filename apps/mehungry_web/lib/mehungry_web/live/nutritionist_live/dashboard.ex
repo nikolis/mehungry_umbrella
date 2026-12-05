@@ -27,6 +27,9 @@ defmodule MehungryWeb.NutritionistLive.Dashboard do
       |> assign(:profile, profile)
       |> assign(:client_count, client_count)
       |> assign(:upcoming_appointments, upcoming)
+      # "View client" only for actual clients: someone who merely booked has no
+      # file to open ("Client not found").
+      |> assign(:client_ids, Professionals.client_ids(user.id))
       |> assign(:pending_invitations_sent, pending_sent)
       |> assign(:blueprint_count, blueprint_count)
       |> assign(:net_earnings_cents, net_earnings_cents)
@@ -128,7 +131,9 @@ defmodule MehungryWeb.NutritionistLive.Dashboard do
               <% end %>
             </p>
           </div>
-          <a href="/nutritionist/profile" class="text-sm text-paprika hover:text-paprika-soft">{gettext("Edit profile")}</a>
+          <a href="/nutritionist/profile" class="text-sm text-paprika hover:text-paprika-soft">{gettext(
+            "Edit profile"
+          )}</a>
         </div>
       <% end %>
 
@@ -217,7 +222,9 @@ defmodule MehungryWeb.NutritionistLive.Dashboard do
       <!-- Upcoming appointments -->
       <%= if length(@upcoming_appointments) > 0 do %>
         <div class="bg-ink-panel border border-ink-panel2 rounded-xl p-5">
-          <h2 class="text-parchment font-display font-semibold mb-4">{gettext("Upcoming Appointments")}</h2>
+          <h2 class="text-parchment font-display font-semibold mb-4">
+            {gettext("Upcoming Appointments")}
+          </h2>
           <div class="space-y-3">
             <%= for appt <- @upcoming_appointments do %>
               <div class="flex items-center justify-between py-2 border-b border-ink-panel2 last:border-0">
@@ -231,7 +238,7 @@ defmodule MehungryWeb.NutritionistLive.Dashboard do
                     )}
                   </p>
                 </div>
-                <%= if appt.client_id do %>
+                <%= if appt.client_id && MapSet.member?(@client_ids, appt.client_id) do %>
                   <a
                     href={"/nutritionist/clients/#{appt.client_id}"}
                     class="text-paprika hover:text-paprika-soft text-xs"

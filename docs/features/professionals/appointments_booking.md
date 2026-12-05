@@ -78,6 +78,11 @@ client-file **Progress trend** chart and the client's own **My progress** profil
    (`Professionals.accept_appointment/2`) and, for paid bookings, **captures** the card hold first;
    decline (`decline_appointment/1`) **releases** the hold. A `mark_no_show/1` action retains a
    captured payment in full. Both enqueue an `AppointmentMailerWorker` email.
+   **A request from someone who isn't a client yet** offers **"Accept & invite as client"**
+   (primary) next to **"Accept only"**: one click accepts and sends the client invitation
+   (`invite_client_by_id/2`), so the booker becomes a client as soon as they accept it.
+   The dashboard's "View client" link shows only for actual clients
+   (`Professionals.client_ids/1`), since someone who only booked has no file.
 3. **Cancellation (two surfaces, two policies):**
    - **Client** cancels from the **"My nutritionist" hub** (`/my-nutritionist`,
      `MyNutritionistLive.Index` — see below), in its secondary appointments section —
@@ -87,9 +92,13 @@ client-file **Progress trend** chart and the client's own **My progress** profil
      ("Cancel & refund") — `cancel_appointment_by_professional/1` **always fully refunds** the
      client (an uncaptured hold is released; a captured payment is fully reversed), since the
      client is never penalised for the nutritionist calling it off.
-3. **Invite** — the acceptance email (`UserNotifier.deliver_appointment_accepted/4`) attaches an
+3. **Invite** — the acceptance email (`UserNotifier.deliver_appointment_accepted/5`) attaches an
    `.ics` built by `Mehungry.Professionals.ICS` (VCALENDAR/VEVENT, UTC, `meeting_url` as
-   `LOCATION`/`URL`) so the client can add it to any calendar.
+   `LOCATION`/`URL`) so the client can add it to any calendar. **It also asks for the
+   nutritionist's questionnaire** when it hasn't been started
+   (`Professionals.questionnaire_request/2`): a client is linked straight to it
+   (`/:locale/nutritionist-onboarding/:id`); a just-invited booker is told to accept the
+   invitation and answer it, linked to their hub. Nothing is said to someone who is neither.
 
 ## Client hub — "My nutritionist" (`MyNutritionistLive.Index`)
 

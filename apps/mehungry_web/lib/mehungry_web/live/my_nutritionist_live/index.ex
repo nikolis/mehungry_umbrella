@@ -118,24 +118,8 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
   # nothing to fill in.
   defp questionnaire(nil, _user), do: nil
 
-  defp questionnaire(assignment, user) do
-    professional_id = assignment.professional_id
-    Mehungry.Onboarding.ensure_client_questions(professional_id)
-
-    case Mehungry.Onboarding.list_active_questions("client", professional_id) do
-      [] ->
-        nil
-
-      questions ->
-        answered =
-          case Professionals.get_client_record_by_user(professional_id, user.id) do
-            nil -> 0
-            record -> map_size(Mehungry.Onboarding.get_answers("professional_client", record.id))
-          end
-
-        %{professional_id: professional_id, total: length(questions), answered: answered}
-    end
-  end
+  defp questionnaire(assignment, user),
+    do: Professionals.questionnaire_status(assignment.professional_id, user.id)
 
   defp load_appointments(socket) do
     appointments = Professionals.list_appointments_for_client(socket.assigns.current_user.id)

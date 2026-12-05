@@ -16,6 +16,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
   alias Mehungry.MealBlueprints
   alias Mehungry.Professionals.Anthropometrics
   alias MehungryWeb.DraftKeeper
+  alias Mehungry.ObanWorkers.ClientConnectionMailerWorker
   alias Mehungry.Progress
   alias Mehungry.AI.Agents.MealPlanCore
   alias Mehungry.ObanWorkers.NutritionistAgentWorker
@@ -84,6 +85,12 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
          |> PlanDraftReview.assign_draft()
          |> assign(:record, record)
          |> assign(:onboarding_answers, onboarding_answers(client_id_int, record))
+         # Whether to offer "Send questionnaire": nil once they've started it.
+         |> assign(
+           :questionnaire_request,
+           Professionals.questionnaire_request(professional_id, client_id_int)
+         )
+         |> assign(:questionnaire_sent?, false)
          |> assign(:onboarding_locale, Gettext.get_locale(MehungryWeb.Gettext))
          |> assign(:conditions, client_conditions(record))
          |> assign(:all_conditions, Health.list_conditions())
@@ -423,6 +430,23 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
       )
 
     {:noreply, assign_visit_form(socket, changeset)}
+  end
+
+  @impl true
+  def handle_event("send_questionnaire", _params, socket) do
+    if socket.assigns.questionnaire_request do
+      ClientConnectionMailerWorker.enqueue_questionnaire(
+        socket.assigns.current_user.id,
+        socket.assigns.client_id
+      )
+
+      {:noreply,
+       socket
+       |> assign(:questionnaire_sent?, true)
+       |> put_flash(:info, gettext("Questionnaire sent — they'll get an email with the link."))}
+    else
+      {:noreply, socket}
+    end
   end
 
   @impl true
@@ -1281,6 +1305,11 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
           all_conditions={@all_conditions}
           onboarding_answers={@onboarding_answers}
           onboarding_locale={@onboarding_locale}
+        />
+        <.questionnaire_request_card
+          :if={not @intake_editing? and @questionnaire_request != nil}
+          sent?={@questionnaire_sent?}
+          can_email?={not Mehungry.Accounts.managed_unclaimed?(@client)}
         />
         <.onboarding_answers_panel
           :if={not @intake_editing?}

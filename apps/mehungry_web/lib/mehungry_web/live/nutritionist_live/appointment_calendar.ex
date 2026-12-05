@@ -333,6 +333,12 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
 
         case Professionals.accept_appointment(appt, opts) do
           {:ok, updated} ->
+            # "Accept & invite as client": one click for a booker who isn't a
+            # client yet. The invitation exists before the email job runs, so
+            # the confirmation also tells them to accept it and answer the
+            # questionnaire.
+            invited? = params["invite"] == "true" and invite_booker(socket, updated)
+
             AppointmentMailerWorker.enqueue("accepted", updated.id, %{
               professional_name: socket.assigns.professional_name,
               client_name: client_display(updated.client),
@@ -342,12 +348,10 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
             {:noreply,
              socket
              |> refresh()
+             |> assign(:invited_ids, invited_ids(socket.assigns.current_user.id))
              |> assign(:show_modal, false)
              |> assign(:editing_appointment, nil)
-             |> put_flash(
-               :info,
-               gettext("Appointment accepted — the client has been emailed a calendar invite.")
-             )}
+             |> put_flash(:info, accepted_message(invited?))}
 
           {:error, _changeset} ->
             {:noreply, put_flash(socket, :error, gettext("Could not accept the appointment."))}
@@ -510,6 +514,26 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
     do: DraftKeeper.key("measurement", user.id, appt_id)
 
   defp local_date(utc, tz), do: MehungryWeb.LocalTime.local_date(utc, tz)
+
+  # Invites the appointment's booker; true when an invitation now exists.
+  defp invite_booker(socket, %{client_id: client_id}) when is_integer(client_id) do
+    case Professionals.invite_client_by_id(socket.assigns.current_user.id, client_id) do
+      {:ok, _invitation} -> true
+      {:error, :already_invited} -> true
+      _ -> false
+    end
+  end
+
+  defp invite_booker(_socket, _appt), do: false
+
+  defp accepted_message(true),
+    do:
+      gettext(
+        "Appointment accepted and invitation sent — they are emailed a calendar invite and asked to accept and answer your questionnaire."
+      )
+
+  defp accepted_message(false),
+    do: gettext("Appointment accepted — the client has been emailed a calendar invite.")
 
   defp fetch_owned(socket, id) do
     case Integer.parse(to_string(id)) do
@@ -963,14 +987,35 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
                       />
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
-                      <.action
-                        type="submit"
-                        variant={:primary}
-                        size={:sm}
-                        phx-disable-with={gettext("Accepting...")}
-                      >
-                        {gettext("Accept")}
-                      </.action>
+                      <%= if non_client_booker?(req, @clients) do %>
+                        <.action
+                          type="submit"
+                          name="invite"
+                          value="true"
+                          variant={:primary}
+                          size={:sm}
+                          phx-disable-with={gettext("Accepting...")}
+                        >
+                          {gettext("Accept & invite as client")}
+                        </.action>
+                        <.action
+                          type="submit"
+                          variant={:secondary}
+                          size={:sm}
+                          phx-disable-with={gettext("Accepting...")}
+                        >
+                          {gettext("Accept only")}
+                        </.action>
+                      <% else %>
+                        <.action
+                          type="submit"
+                          variant={:primary}
+                          size={:sm}
+                          phx-disable-with={gettext("Accepting...")}
+                        >
+                          {gettext("Accept")}
+                        </.action>
+                      <% end %>
                       <%= unless @google_connected do %>
                         <button
                           type="button"

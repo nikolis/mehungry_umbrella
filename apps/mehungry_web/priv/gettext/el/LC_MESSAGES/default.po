@@ -12310,3 +12310,43 @@ msgstr "Αρ. μητρώου %{number}"
 #, elixir-autogen, elixir-format
 msgid "Visit"
 msgstr "Επίσκεψη"
+
+#: lib/mehungry_web/live/nutritionist_live/appointment_calendar.ex
+#, elixir-autogen, elixir-format
+msgid "Accept & invite as client"
+msgstr "Αποδοχή & πρόσκληση ως πελάτη"
+
+#: lib/mehungry_web/live/nutritionist_live/appointment_calendar.ex
+#, elixir-autogen, elixir-format
+msgid "Accept only"
+msgstr "Μόνο αποδοχή"
+
+#: lib/mehungry_web/live/nutritionist_live/appointment_calendar.ex
+#, elixir-autogen, elixir-format
+msgid "Appointment accepted and invitation sent — they are emailed a calendar invite and asked to accept and answer your questionnaire."
+msgstr "Το ραντεβού έγινε δεκτό και η πρόσκληση στάλθηκε — λαμβάνουν πρόσκληση ημερολογίου και τους ζητείται να αποδεχτούν και να απαντήσουν στο ερωτηματολόγιό σας."
+
+#: lib/mehungry_web/live/nutritionist_live/client_detail_components.ex
+#, elixir-autogen, elixir-format
+msgid "Your questionnaire hasn't been answered yet."
+msgstr "Το ερωτηματολόγιό σας δεν έχει απαντηθεί ακόμη."
+
+#: lib/mehungry_web/live/nutritionist_live/client_detail_components.ex
+#, elixir-autogen, elixir-format
+msgid "This client has no login, so fill it in with them at the session."
+msgstr "Ο πελάτης δεν έχει λογαριασμό, οπότε συμπληρώστε το μαζί του στη συνεδρία."
+
+#: lib/mehungry_web/live/nutritionist_live/client_detail_components.ex
+#, elixir-autogen, elixir-format
+msgid "Sent"
+msgstr "Στάλθηκε"
+
+#: lib/mehungry_web/live/nutritionist_live/client_detail_components.ex
+#, elixir-autogen, elixir-format
+msgid "Send questionnaire"
+msgstr "Αποστολή ερωτηματολογίου"
+
+#: lib/mehungry_web/live/nutritionist_live/client_detail.ex
+#, elixir-autogen, elixir-format
+msgid "Questionnaire sent — they'll get an email with the link."
+msgstr "Το ερωτηματολόγιο στάλθηκε — θα λάβουν email με τον σύνδεσμο."

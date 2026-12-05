@@ -726,6 +726,50 @@ defmodule Mehungry.Accounts.UserNotifier do
   end
 
   @doc """
+  Ask a client to fill in their nutritionist's questionnaire (the "Send
+  questionnaire" action on the client file). `kind` is `:answer` (they are the
+  nutritionist's client: `url` is the questionnaire) or
+  `:accept_invitation_first` (`url` is their hub, which shows the invitation).
+  """
+  def deliver_questionnaire_request(recipient, professional_name, kind, url, locale) do
+    sentence = questionnaire_sentence(kind, professional_name, locale)
+
+    text =
+      tr(locale, "Hi,", "Γεια σας,") <> "\n\n" <> sentence <> "\n\n" <> url <> "\n"
+
+    html =
+      html_layout(
+        tr(locale, "Your nutritionist's questionnaire", "Το ερωτηματολόγιο του διατροφολόγου σας"),
+        tr(
+          locale,
+          "#{html_escape(professional_name)} asks a few questions before you meet",
+          "Ο/Η #{html_escape(professional_name)} κάνει μερικές ερωτήσεις πριν συναντηθείτε"
+        ),
+        tr(locale, "Hi,", "Γεια σας,"),
+        questionnaire_sentence(kind, html_escape(professional_name), locale),
+        tr(locale, "Open the questionnaire", "Άνοιγμα ερωτηματολογίου"),
+        url,
+        tr(
+          locale,
+          "Your answers go only to your nutritionist.",
+          "Οι απαντήσεις σας πηγαίνουν μόνο στον διατροφολόγο σας."
+        ),
+        locale
+      )
+
+    deliver(
+      recipient,
+      tr(
+        locale,
+        "#{professional_name}'s questionnaire",
+        "Το ερωτηματολόγιο του/της #{professional_name}"
+      ),
+      text,
+      html
+    )
+  end
+
+  @doc """
   Tell someone they have an unread message from the other side of a
   nutritionist–client thread. The message text is deliberately **not** included
   (it may hold health details); `url` opens the thread.
@@ -858,8 +902,15 @@ defmodule Mehungry.Accounts.UserNotifier do
   Notify the client that the nutritionist accepted — attaches a calendar
   invite (.ics). `appointment` must have `:professional` and `:client` preloaded.
   """
-  def deliver_appointment_accepted(appointment, professional_name, cta_url, locale \\ "en") do
+  def deliver_appointment_accepted(
+        appointment,
+        professional_name,
+        cta_url,
+        locale \\ "en",
+        opts \\ []
+      ) do
     client = appointment.client
+    questionnaire = Keyword.get(opts, :questionnaire)
     when_str = format_dt(appointment.scheduled_at, appt_tz(appointment), locale)
     meeting = appointment.meeting_url
 
@@ -887,7 +938,7 @@ defmodule Mehungry.Accounts.UserNotifier do
         #{if meeting && meeting != "", do: "Video call: #{meeting}", else: ""}
 
         A calendar invite is attached to this email.
-
+        #{questionnaire_text(questionnaire, professional_name, locale)}
         Follow your plan and messages on your phone — get the Android app:
         #{android_app_url("appointment_accepted_email", locale)}
         """,
@@ -900,7 +951,7 @@ defmodule Mehungry.Accounts.UserNotifier do
         #{if meeting && meeting != "", do: "Κλήση βίντεο: #{meeting}", else: ""}
 
         Μια πρόσκληση ημερολογίου επισυνάπτεται σε αυτό το email.
-
+        #{questionnaire_text(questionnaire, professional_name, locale)}
         Ακολουθήστε το πλάνο και τα μηνύματά σας από το κινητό — κατεβάστε την εφαρμογή για Android:
         #{android_app_url("appointment_accepted_email", locale)}
         """
@@ -935,7 +986,7 @@ defmodule Mehungry.Accounts.UserNotifier do
                 " Ο σύνδεσμος της κλήσης βίντεο περιλαμβάνεται παρακάτω και στην επισυναπτόμενη πρόσκληση ημερολογίου.",
               else: " Μια πρόσκληση ημερολογίου επισυνάπτεται σε αυτό το email."
             )
-        ),
+        ) <> questionnaire_html(questionnaire, professional_name, locale),
         cta_label,
         cta_target,
         tr(
@@ -960,6 +1011,39 @@ defmodule Mehungry.Accounts.UserNotifier do
       ics
     )
   end
+
+  # The questionnaire ask in the booking-accepted email (`opts[:questionnaire]`
+  # = `{:answer | :accept_invitation_first, url}`, see
+  # `Professionals.questionnaire_request/2`), or nothing.
+  defp questionnaire_text(nil, _name, _locale), do: ""
+
+  defp questionnaire_text({kind, url}, name, locale),
+    do: "\n" <> questionnaire_sentence(kind, name, locale) <> "\n" <> url <> "\n"
+
+  defp questionnaire_html(nil, _name, _locale), do: ""
+
+  defp questionnaire_html({kind, url}, name, locale) do
+    "<br><br>" <>
+      questionnaire_sentence(kind, html_escape(name), locale) <>
+      " <a href=\"#{url}\" style=\"color:#E8622C;text-decoration:underline;\">" <>
+      tr(locale, "Open the questionnaire", "Άνοιγμα ερωτηματολογίου") <> "</a>"
+  end
+
+  defp questionnaire_sentence(:answer, name, locale),
+    do:
+      tr(
+        locale,
+        "Before your session, please answer #{name}'s questionnaire — it takes a few minutes and lets them prepare.",
+        "Πριν από τη συνεδρία, απαντήστε στο ερωτηματολόγιο του/της #{name} — παίρνει λίγα λεπτά και τον/την βοηθά να προετοιμαστεί."
+      )
+
+  defp questionnaire_sentence(:accept_invitation_first, name, locale),
+    do:
+      tr(
+        locale,
+        "#{name} has invited you to be their client. Accept the invitation, then answer their questionnaire before your session.",
+        "Ο/Η #{name} σας προσκάλεσε να γίνετε πελάτης του/της. Αποδεχτείτε την πρόσκληση και απαντήστε στο ερωτηματολόγιο πριν από τη συνεδρία."
+      )
 
   @doc """
   Notify the client that the nutritionist moved an accepted appointment —

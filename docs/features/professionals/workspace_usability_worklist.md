@@ -80,12 +80,12 @@ In the agreed order. These are correctness, trust and workflow fixes, not looks.
 - [x] Every visit is a compact row: number, date, modality, a measurement line (weight, BMI, body fat, waist, muscle mass, BMR), notes, to-do. Conditions are a plain line, not paprika pills.
 - **Checked** by printing the demo client's record to PDF with headless Chrome (3 pages, all text on white). Still open: existing rows already holding the placeholder email in `professional_clients.email` are hidden, not cleaned; a one-off `UPDATE … SET email = NULL WHERE email LIKE '%@clients.m3hungry.invalid'` would tidy them.
 
-### P1-05 · An accepted booking becomes a client — M · ◐ partly shipped (v165)
-- [x] A non-client booker's appointment offers **"Invite as client"** (`80dc47b1c`). Still open: offering it **in one click with Accept** on the request itself.
+### P1-05 · An accepted booking becomes a client — M · ◐ mostly done
+- [x] A non-client booker's appointment offers **"Invite as client"** (`80dc47b1c`), and their request offers **"Accept & invite as client"** in one click (next to "Accept only").
 - [x] The questionnaire opens before a client file exists (`Professionals.questionnaire_access/2`), and `/my-nutritionist` shows a questionnaire card (`b1c286505`).
-- [ ] **Send the questionnaire automatically** when the booking is accepted, and add a "Send questionnaire" action on the client file.
+- [x] **The questionnaire is sent automatically** with the booking-accepted email when it hasn't been started (`Professionals.questionnaire_request/2`: client → link to it; invited booker → accept first, link to the hub). The client file's Record tab has a **"Send questionnaire"** card while it's unanswered (email via `ClientConnectionMailerWorker`, kind `"questionnaire"`; a login-less client is told to fill it in together). `questionnaire_status/2` moved from the hub into the core.
 - [x] "Log measurement" is hidden (and refused) for a non-client booker (`80dc47b1c`).
-- [ ] The dashboard's "View client" link still shows for any appointment with a `client_id`, so a non-client booker → "Client not found" (`dashboard.ex`, the `appt.client_id` check).
+- [x] The dashboard's "View client" link shows only for actual clients (`Professionals.client_ids/1`).
 - [ ] Hide clinician-only questions (Observations, Reason justification, Expectations assessment) from the client form; make "Age" a number field.
 - [ ] Redirect the legacy `/notifications/invitations` page ("Tutor Invitations", `user_invitations.ex`) to `/my-nutritionist`.
 

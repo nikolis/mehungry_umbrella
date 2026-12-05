@@ -64,7 +64,8 @@ defmodule Mehungry.ObanWorkers.AppointmentMailerWorker do
             appointment,
             professional_name,
             cta_url,
-            locale
+            locale,
+            questionnaire: questionnaire_link(appointment, locale)
           )
 
         "declined" ->
@@ -116,6 +117,24 @@ defmodule Mehungry.ObanWorkers.AppointmentMailerWorker do
 
   defp client_email(%{client: %{email: email}}), do: email
   defp client_email(_), do: "there"
+
+  # The client is asked to fill in the questionnaire before their first
+  # session, in the same email that confirms it (when they haven't started it).
+  defp questionnaire_link(%{professional_id: pid, client_id: cid}, locale)
+       when is_integer(cid) do
+    case Professionals.questionnaire_request(pid, cid) do
+      :answer ->
+        {:answer, Mehungry.AppLinks.site_url("/#{locale}/nutritionist-onboarding/#{pid}")}
+
+      :accept_invitation_first ->
+        {:accept_invitation_first, Mehungry.AppLinks.site_url("/#{locale}/my-nutritionist")}
+
+      nil ->
+        nil
+    end
+  end
+
+  defp questionnaire_link(_appointment, _locale), do: nil
 
   defp user_locale(%{id: id}) when not is_nil(id), do: Accounts.get_user_language(id)
   defp user_locale(_), do: "en"

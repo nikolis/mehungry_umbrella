@@ -31,7 +31,7 @@ Never hard-code the URL; give each new placement its own `placement` name.
 | `landing_footer` | `/welcome` footer | Anyone | Text link |
 | `trial` | `/trial` hero | Anyone with the link | Official badge |
 | `trial_email` | `deliver_trial_welcome/3` | `/trial` signups who ticked Android | Email button |
-| `appointment_accepted_email` | `deliver_appointment_accepted/4` | A client whose booking was accepted | One line in the footer note |
+| `appointment_accepted_email` | `deliver_appointment_accepted/5` | A client whose booking was accepted | One line in the footer note |
 
 Search engines get a `MobileApplication` JSON-LD node in `head.html.heex`
 (see `seo.md`).

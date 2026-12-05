@@ -88,4 +88,35 @@ defmodule MehungryWeb.NutritionistLive.DashboardTest do
     assert html =~ "Jan 15, 2099 09:00"
     refute html =~ "Jan 15, 2099 07:00"
   end
+
+  test "'View client' is offered only for actual clients", %{
+    conn: conn,
+    nutritionist: nutritionist
+  } do
+    client = Mehungry.AccountsFixtures.user_fixture()
+    booker = Mehungry.AccountsFixtures.user_fixture()
+
+    Mehungry.Repo.insert!(%Professionals.TutorClientAssignment{
+      professional_id: nutritionist.id,
+      client_id: client.id
+    })
+
+    for {who, title, day} <- [{client, "Client consult", 1}, {booker, "Booker consult", 2}] do
+      {:ok, _} =
+        Professionals.create_appointment(%{
+          professional_id: nutritionist.id,
+          client_id: who.id,
+          scheduled_at: NaiveDateTime.new!(Date.new!(2099, 5, day), ~T[10:00:00]),
+          ends_at: NaiveDateTime.new!(Date.new!(2099, 5, day), ~T[11:00:00]),
+          title: title,
+          status: "accepted"
+        })
+    end
+
+    {:ok, _view, html} = live(conn, "/nutritionist")
+
+    assert html =~ ~s(href="/nutritionist/clients/#{client.id}")
+    # Someone who only booked has no file: the link would say "Client not found".
+    refute html =~ ~s(href="/nutritionist/clients/#{booker.id}")
+  end
 end

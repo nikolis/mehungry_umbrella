@@ -1561,6 +1561,39 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
 
   # ── Zone 3 (left): onboarding answers (read-only reference, collapsed) ────────────────
 
+  attr(:sent?, :boolean, default: false)
+  attr(:can_email?, :boolean, default: true)
+
+  # Shown while the client hasn't started the questionnaire: one click emails
+  # them the link (a client without a login can't get email — fill it in
+  # together instead).
+  def questionnaire_request_card(assigns) do
+    ~H"""
+    <.panel_card class="mb-6">
+      <div id="questionnaire-request" class="flex flex-wrap items-center gap-3">
+        <.icon name="hero-clipboard-document-list" class="w-5 h-5 text-parchment-dim flex-none" />
+        <p class="text-sm text-parchment flex-1 min-w-[12rem]">
+          {gettext("Your questionnaire hasn't been answered yet.")}
+          <span :if={not @can_email?} class="text-parchment-dim">
+            {gettext("This client has no login, so fill it in with them at the session.")}
+          </span>
+        </p>
+        <%= cond do %>
+          <% not @can_email? -> %>
+          <% @sent? -> %>
+            <span class="text-sm text-parchment-dim inline-flex items-center gap-1">
+              <.icon name="hero-check" class="w-4 h-4" /> {gettext("Sent")}
+            </span>
+          <% true -> %>
+            <.action variant={:secondary} size={:sm} phx-click="send_questionnaire">
+              <.icon name="hero-paper-airplane" class="w-4 h-4" /> {gettext("Send questionnaire")}
+            </.action>
+        <% end %>
+      </div>
+    </.panel_card>
+    """
+  end
+
   attr(:onboarding_answers, :list, default: [])
   attr(:onboarding_locale, :string, default: "en")
 

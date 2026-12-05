@@ -537,6 +537,16 @@ defmodule Mehungry.Professionals do
     )
   end
 
+  @doc "The user ids of `professional_id`'s current clients, as a `MapSet`."
+  def client_ids(professional_id) do
+    from(a in TutorClientAssignment,
+      where: a.professional_id == ^professional_id,
+      select: a.client_id
+    )
+    |> Repo.all()
+    |> MapSet.new()
+  end
+
   def count_clients(professional_id) do
     Repo.one(
       from a in TutorClientAssignment,
@@ -2508,6 +2518,60 @@ defmodule Mehungry.Professionals do
 
       nil ->
         if get_assignment(professional_id, user_id), do: {:ok, nil}, else: {:error, :not_found}
+    end
+  end
+
+  @doc """
+  The nutritionist's questionnaire as `user_id` sees it: `%{professional_id:,
+  total:, answered:}` (how many questions are asked, how many this person has
+  answered), or `nil` when the nutritionist asks none. Shared by the client's
+  hub and the emails that ask them to fill it in.
+  """
+  def questionnaire_status(professional_id, user_id) do
+    Mehungry.Onboarding.ensure_client_questions(professional_id)
+
+    case Mehungry.Onboarding.list_active_questions("client", professional_id) do
+      [] ->
+        nil
+
+      questions ->
+        answered =
+          case get_client_record_by_user(professional_id, user_id) do
+            nil -> 0
+            record -> map_size(Mehungry.Onboarding.get_answers("professional_client", record.id))
+          end
+
+        %{professional_id: professional_id, total: length(questions), answered: answered}
+    end
+  end
+
+  @doc """
+  Whether, and how, to ask `user_id` to fill in `professional_id`'s
+  questionnaire — used by the booking-accepted email and the "Send
+  questionnaire" action, never for someone who has already started it:
+
+    * `:answer` — they are this nutritionist's client: send them straight to it;
+    * `:accept_invitation_first` — invited but not yet accepted: the hub shows
+      the invitation, then the questionnaire;
+    * `nil` — nothing to ask (no questions, already answering, or no link).
+  """
+  def questionnaire_request(professional_id, user_id) do
+    with %{answered: 0} <- questionnaire_status(professional_id, user_id) do
+      cond do
+        get_assignment(professional_id, user_id) ->
+          :answer
+
+        Enum.any?(
+          list_pending_invitations_for_client(user_id),
+          &(&1.professional_id == professional_id)
+        ) ->
+          :accept_invitation_first
+
+        true ->
+          nil
+      end
+    else
+      _ -> nil
     end
   end
 

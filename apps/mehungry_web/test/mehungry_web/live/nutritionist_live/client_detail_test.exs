@@ -4,6 +4,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailTest do
   visits as an accordion and recording a new visit.
   """
   use MehungryWeb.ConnCase
+  use Oban.Testing, repo: Mehungry.Repo
 
   import Phoenix.LiveViewTest
   import Mehungry.FoodFixtures
@@ -1599,5 +1600,40 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailTest do
     assert upcoming_part =~ "Next check-in"
     refute upcoming_part =~ "First consult"
     assert past_part =~ "First consult"
+  end
+
+  # ── Send questionnaire (worklist P1-05) ──────────────────────────────────────
+
+  test "an unanswered questionnaire can be sent to the client from the Record tab", %{
+    conn: conn,
+    nutritionist: nutritionist,
+    client_user: client_user
+  } do
+    {:ok, _} =
+      Mehungry.Onboarding.create_question(%{
+        scope: "client",
+        professional_id: nutritionist.id,
+        prompt_en: "Any food allergies?",
+        question_type: "value",
+        value_kind: "text",
+        active: true
+      })
+
+    {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client_user.id}?tab=record")
+
+    assert has_element?(view, "#questionnaire-request", "hasn't been answered yet")
+
+    html = render_click(view, "send_questionnaire")
+    assert html =~ "Questionnaire sent"
+
+    assert [_job] =
+             all_enqueued(
+               worker: Mehungry.ObanWorkers.ClientConnectionMailerWorker,
+               args: %{
+                 "kind" => "questionnaire",
+                 "professional_id" => nutritionist.id,
+                 "client_id" => client_user.id
+               }
+             )
   end
 end

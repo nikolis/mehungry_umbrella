@@ -5,6 +5,9 @@ defmodule Mehungry.ObanWorkers.ClientConnectionMailerWorker do
 
     * `"invitation"` — a nutritionist invited a registered user. Sent at once;
       skipped if the invitation is no longer pending when the job runs.
+    * `"questionnaire"` — the nutritionist asked the client to fill in their
+      questionnaire ("Send questionnaire" on the client file). Skipped if the
+      client has started it meanwhile, or isn't connected or invited.
     * `"message"` — the first unread message in a thread. Queued a couple of
       minutes after the message so someone who has the thread open (and so has
       already read it) is not emailed; skipped if the message was read meanwhile.
@@ -33,6 +36,13 @@ defmodule Mehungry.ObanWorkers.ClientConnectionMailerWorker do
     %{"kind" => "invitation", "invitation_id" => id} |> new() |> Oban.insert()
   end
 
+  @doc "Queue the questionnaire request email from `professional_id` to `client_id`."
+  def enqueue_questionnaire(professional_id, client_id) do
+    %{"kind" => "questionnaire", "professional_id" => professional_id, "client_id" => client_id}
+    |> new()
+    |> Oban.insert()
+  end
+
   @doc "Queue the unread-message email, delayed so an open thread is not emailed."
   def enqueue_message(%AssignmentMessage{id: id}) do
     %{"kind" => "message", "message_id" => id}
@@ -50,6 +60,31 @@ defmodule Mehungry.ObanWorkers.ClientConnectionMailerWorker do
         Professionals.professional_display_name(inv.professional_id),
         AppLinks.site_url("/#{locale(client)}/my-nutritionist"),
         inv.message,
+        locale(client)
+      )
+      |> result()
+    else
+      _ -> :ok
+    end
+  end
+
+  def perform(%Oban.Job{
+        args: %{"kind" => "questionnaire", "professional_id" => pid, "client_id" => cid}
+      }) do
+    with %User{} = client <- Repo.get(User, cid),
+         true <- emailable?(client),
+         kind when kind in [:answer, :accept_invitation_first] <-
+           Professionals.questionnaire_request(pid, cid) do
+      path =
+        if kind == :answer,
+          do: "/#{locale(client)}/nutritionist-onboarding/#{pid}",
+          else: "/#{locale(client)}/my-nutritionist"
+
+      UserNotifier.deliver_questionnaire_request(
+        client.email,
+        Professionals.professional_display_name(pid),
+        kind,
+        AppLinks.site_url(path),
         locale(client)
       )
       |> result()
