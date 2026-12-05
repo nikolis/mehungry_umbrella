@@ -40,11 +40,14 @@ defmodule Mehungry.Notifications.Notification do
   # client's booking request lapsed unanswered (subject `appointment`/<id>).
   # `appointment_cancelled` — sent to the nutritionist when the client cancels
   # (subject `appointment`/<id>, actor = the client).
+  # `record_deletion_requested` (P2-04) — sent to a nutritionist when a past
+  # client asks them to delete the file they keep (subject
+  # `professional_client`/<file id>, actor = the client).
   @types ~w(follow comment comment_answer ai_ready invitation content_removed
             basket_invitation basket_joined recipe_filter_failed message
             appointment_rescheduled appointment_reminder plan_published
             questionnaire_requested appointment_request_expired
-            appointment_cancelled)
+            appointment_cancelled record_deletion_requested)
 
   schema "notifications" do
     field :type, :string

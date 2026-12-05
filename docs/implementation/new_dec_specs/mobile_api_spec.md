@@ -2275,7 +2275,7 @@ def id(socket), do: "user_socket:#{socket.assigns.user_id}"
   ```jsonc
   {
     "id": 12345,
-    "type": "follow",            // follow | comment | comment_answer | ai_ready | invitation | content_removed | basket_invitation | basket_joined | recipe_filter_failed | message | appointment_rescheduled | appointment_reminder | plan_published | questionnaire_requested | appointment_request_expired | appointment_cancelled
+    "type": "follow",            // follow | comment | comment_answer | ai_ready | invitation | content_removed | basket_invitation | basket_joined | recipe_filter_failed | message | appointment_rescheduled | appointment_reminder | plan_published | questionnaire_requested | appointment_request_expired | appointment_cancelled | record_deletion_requested
     "actor": { "id": 42, "alias": "Maria", "avatar_url": "https://…" }, // null for system
     "subject": { "type": "user", "id": 42 },  // deep-link target (recipe|user|meal|comment|basket|basket_invitation|tutor_invitation|assignment_thread|appointment|meal_plan_week|questionnaire); null if none
     "data": { "recipe_title": "Fasolada", "preview": "Looks delicious!" },
@@ -2308,7 +2308,10 @@ def id(socket), do: "user_socket:#{socket.assigns.user_id}"
   booking request within 48 h, or its time passed; subject = `appointment`,
   `data.professional_name` → the booking screen to pick another time) and
   `appointment_cancelled` (sent to the **nutritionist** when their client cancels; actor =
-  the client, subject = `appointment` → the nutritionist's appointment detail).
+  the client, subject = `appointment` → the nutritionist's appointment detail) and
+  `record_deletion_requested` (sent to a **nutritionist** when a former client asks them to
+  delete the file they keep; actor = the client, subject = `professional_client`/<file id>,
+  no `data`; there is no mobile screen for it yet — route to the inbox).
   The appointment types (`appointment_rescheduled`, `appointment_reminder`,
   `appointment_request_expired`, `appointment_cancelled`) all carry `data.scheduled_at`
   (UTC ISO-8601); `data.role` — which side of the appointment the recipient is, `"client"`

@@ -171,10 +171,11 @@ In the agreed order. These are correctness, trust and workflow fixes, not looks.
 - [x] The main action is **Open file**; "View plan", "Get claim link" and "Remove" go in the menu. Remove goes through the confirm dialog, not the bare ✕ (`clients.ex:517-565`). *(Also "Printable record" in the menu. `page_header` actions now wrap on a phone, which fixes the cut-off "Invite client".)*
 - [ ] Not done: weight change is coloured by the client-file rule (loss green, gain red), which is wrong for a client who should gain; a per-client goal direction would fix both places.
 
-### P2-04 · Past clients archive — M *(decision made: read-only archive)*
-- [ ] A disconnect keeps the `ProfessionalClient` and the nutritionist's notes, read-only, under **Past clients**. Messaging, plans and calendar access stop (`professionals.ex:552-565`).
-- [ ] The client can download a copy and request deletion.
-- [ ] Bring the landing-page copy in line with this ("Who owns my clients and their records?", `for_nutritionists_live.ex:800-803`).
+### P2-04 · Past clients archive — M *(decision made: read-only archive; done on branch `nutritionist-p2-01`)*
+- [x] A disconnect keeps the `ProfessionalClient` and the nutritionist's notes, read-only, under **Past clients**. Messaging, plans and calendar access stop (`professionals.ex:552-565`). *(Migration `20261205150000` adds `archived_at` and `deletion_requested_at` to `professional_clients`. "Past" = file without an assignment; `/nutritionist/clients?view=past`, read-only record page, Delete file.)*
+- [x] The client can download a copy and request deletion. *(On the web "My nutritionist" hub: JSON download, and a request that notifies the nutritionist (`record_deletion_requested`). The nutritionist decides, because of record-keeping duties.)*
+- [x] Bring the landing-page copy in line with this ("Who owns my clients and their records?", `for_nutritionists_live.ex:800-803`).
+- [ ] Not done: download and deletion request on the mobile app; the mobile app doesn't show `record_deletion_requested` yet.
 
 ### P2-05 · One Plan panel — M–L
 - [ ] On the client's Planning tab: **Copy last week · Apply template · Draft with AI**, then edit. Fold in Blueprints, "Assign a saved plan" and direct calendar editing.

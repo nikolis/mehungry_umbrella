@@ -35,6 +35,7 @@ defmodule MehungryWeb.NutritionistLive.ClientRecord do
         {:ok,
          socket
          |> assign(:record, record)
+         |> assign(:past, Professionals.past_client?(record))
          |> assign(:conditions, Professionals.list_client_conditions(client_id))
          |> assign(:intake, Professionals.get_latest_intake(client_id))
          |> assign(:notes, Professionals.list_consultation_notes(client_id))
@@ -63,6 +64,7 @@ defmodule MehungryWeb.NutritionistLive.ClientRecord do
     <div id="printable" class="max-w-4xl mx-auto">
       <div class="flex flex-wrap items-center justify-between gap-3 no-print mb-4">
         <MehungryWeb.NutritionistNav.breadcrumbs
+          :if={!@past}
           class=""
           items={[
             {gettext("Clients"), ~p"/nutritionist/clients"},
@@ -70,11 +72,20 @@ defmodule MehungryWeb.NutritionistLive.ClientRecord do
             {gettext("Record"), nil}
           ]}
         />
+        <MehungryWeb.NutritionistNav.breadcrumbs
+          :if={@past}
+          class=""
+          items={[
+            {gettext("Past clients"), ~p"/nutritionist/clients?view=past"},
+            {@record.full_name, nil}
+          ]}
+        />
         <div class="flex items-center gap-2">
           <.action variant={:secondary} size={:sm} onclick="window.print()">
             <.icon name="hero-printer" class="w-4 h-4" /> {gettext("Print / Save as PDF")}
           </.action>
           <.action
+            :if={!@past}
             variant={:primary}
             size={:sm}
             navigate={~p"/nutritionist/clients/#{@record.user_id}"}
@@ -82,6 +93,24 @@ defmodule MehungryWeb.NutritionistLive.ClientRecord do
             {gettext("Edit on client overview")}
           </.action>
         </div>
+      </div>
+
+      <div
+        :if={@past}
+        id="past-client-notice"
+        class="no-print mb-4 rounded-xl border border-ink-panel2 bg-ink-panel px-4 py-3 text-sm text-parchment-dim"
+      >
+        <p class="text-parchment font-medium">{gettext("Past client — read-only")}</p>
+        <p>
+          {gettext(
+            "You can read and print this file. Messaging, meal plans and new visits stopped when the connection ended."
+          )}
+        </p>
+        <p :if={@record.deletion_requested_at} class="text-red-400 mt-1">
+          {gettext("They asked you to delete this file on %{date}. You can do it from Past clients.",
+            date: MehungryWeb.LocalTime.strftime(@record.deletion_requested_at, @tz, "%b %-d, %Y")
+          )}
+        </p>
       </div>
 
       <%!-- Letterhead: who keeps this record, for whom, and when it was printed. --%>

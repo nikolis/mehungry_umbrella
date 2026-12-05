@@ -21,6 +21,8 @@ defmodule MehungryWeb.NutritionistLive.Clients do
       |> assign(:page_title, gettext("My Clients"))
       |> assign(:confirm_remove_id, nil)
       |> assign(:query, "")
+      |> assign(:view, :current)
+      |> assign(:confirm_delete_file_id, nil)
       |> assign(:sort, "next")
       |> assign(:show_new_form, false)
       |> assign(:new_alias, "")
@@ -46,6 +48,7 @@ defmodule MehungryWeb.NutritionistLive.Clients do
         :import -> maybe_preselect_client(socket, params["client_id"])
         _ -> socket
       end
+      |> assign(:view, if(params["view"] == "past", do: :past, else: :current))
 
     {:noreply, socket}
   end
@@ -74,6 +77,33 @@ defmodule MehungryWeb.NutritionistLive.Clients do
         else: "next"
 
     {:noreply, socket |> assign(:query, String.trim(params["q"] || "")) |> assign(:sort, sort)}
+  end
+
+  def handle_event("confirm_delete_file", %{"record-id" => id}, socket) do
+    {:noreply, assign(socket, :confirm_delete_file_id, String.to_integer(id))}
+  end
+
+  def handle_event("cancel_delete_file", _params, socket) do
+    {:noreply, assign(socket, :confirm_delete_file_id, nil)}
+  end
+
+  def handle_event("delete_file", %{"record-id" => id}, socket) do
+    professional_id = socket.assigns.current_user.id
+
+    case Professionals.delete_past_client_record(professional_id, String.to_integer(id)) do
+      {:ok, _} ->
+        {:noreply,
+         socket
+         |> assign(:confirm_delete_file_id, nil)
+         |> load_clients(professional_id)
+         |> put_flash(:info, gettext("File deleted."))}
+
+      {:error, _} ->
+        {:noreply,
+         socket
+         |> assign(:confirm_delete_file_id, nil)
+         |> put_flash(:error, gettext("Could not delete this file."))}
+    end
   end
 
   def handle_event("cancel_remove", _params, socket) do
@@ -275,6 +305,7 @@ defmodule MehungryWeb.NutritionistLive.Clients do
     |> assign(:records, Professionals.records_by_user_id(professional_id))
     |> assign(:unread, Professionals.unread_counts_by_client(professional_id))
     |> assign(:overview, Professionals.roster_overview(professional_id))
+    |> assign(:past_clients, Professionals.list_past_clients(professional_id))
   end
 
   # options for the import client <select>, derived from the loaded roster.
@@ -449,153 +480,198 @@ defmodule MehungryWeb.NutritionistLive.Clients do
         </.panel_card>
       <% end %>
 
-      <%= if Enum.empty?(@clients) do %>
-        <.panel_card class="text-center py-16">
-          <p class="text-parchment font-medium mb-1">{gettext("No clients yet")}</p>
-          <p class="text-parchment-dim text-sm mb-5">
-            {gettext(
-              "Create a client to start planning, or invite an existing m3hungry user to connect."
-            )}
-          </p>
-          <.action variant={:primary} size={:sm} phx-click="new_client">
-            {gettext("Create your first client")}
-          </.action>
-        </.panel_card>
+      <.view_switch
+        view={@view}
+        current_count={length(@clients)}
+        past_count={length(@past_clients)}
+        deletion_requests={Enum.count(@past_clients, & &1.deletion_requested_at)}
+      />
+
+      <%= if @view == :past do %>
+        <.past_clients past_clients={@past_clients} tz={@tz} />
       <% else %>
-        <% rows = roster_rows(assigns) %>
-        <form
-          id="roster-controls"
-          phx-change="filter"
-          phx-submit="filter"
-          class="flex flex-col sm:flex-row gap-2 sm:items-center mb-4"
-        >
-          <label class="relative flex-1">
-            <span class="sr-only">{gettext("Search clients by name")}</span>
-            <.icon
-              name="hero-magnifying-glass"
-              class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-parchment-dim"
-            />
-            <input
-              type="search"
-              name="q"
-              value={@query}
-              phx-debounce="200"
-              autocomplete="off"
-              placeholder={gettext("Search by name")}
-              class="w-full rounded-lg bg-ink-panel border border-ink-panel2 text-parchment text-sm pl-9 pr-3 py-2 focus:border-paprika focus:outline-none"
-            />
-          </label>
-          <label class="flex items-center gap-2 text-sm text-parchment-dim">
-            {gettext("Sort by")}
-            <select
-              name="sort"
-              class="rounded-lg bg-ink-panel border border-ink-panel2 text-parchment text-sm pl-3 pr-9 py-2"
-            >
-              <option :for={{value, label} <- sort_options()} value={value} selected={@sort == value}>
-                {label}
-              </option>
-            </select>
-          </label>
-        </form>
-
-        <p :if={rows == []} class="text-parchment-dim text-sm py-8 text-center">
-          {gettext("No client matches “%{query}”.", query: @query)}
-        </p>
-
-        <%!-- From md up: one row per client. --%>
-        <div
-          :if={rows != []}
-          class="hidden md:block bg-ink-panel border border-ink-panel2 rounded-xl"
-        >
-          <table class="w-full text-sm">
-            <thead>
-              <tr class="text-left text-xs uppercase tracking-wide text-parchment-dim border-b border-ink-panel2">
-                <th scope="col" class="px-4 py-3 font-semibold">{gettext("Client")}</th>
-                <th scope="col" class="px-3 py-3 font-semibold">{gettext("Conditions")}</th>
-                <th scope="col" class="px-3 py-3 font-semibold">{gettext("Last visit")}</th>
-                <th scope="col" class="px-3 py-3 font-semibold">{gettext("Next appointment")}</th>
-                <th scope="col" class="px-3 py-3 font-semibold">{gettext("Weight")}</th>
-                <th scope="col" class="px-3 py-3 font-semibold">
-                  <span class="sr-only">{gettext("Unread messages")}</span>
-                  <.icon name="hero-chat-bubble-left-ellipsis" class="w-4 h-4" />
-                </th>
-                <th scope="col" class="px-3 py-3">
-                  <span class="sr-only">{gettext("Actions")}</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr
-                :for={row <- rows}
-                id={"client-row-#{row.client.id}"}
-                class="border-b border-ink-panel2 last:border-0 hover:bg-ink-panel2/40"
-              >
-                <td class="px-4 py-3">
-                  <.client_name row={row} />
-                </td>
-                <td class="px-3 py-3"><.condition_chips names={row.conditions} /></td>
-                <td class="px-3 py-3 whitespace-nowrap text-parchment-dim">
-                  {MehungryWeb.DateFmt.strftime(row.last_visit, "%b %-d, %Y") || "—"}
-                </td>
-                <td class="px-3 py-3 whitespace-nowrap">
-                  <.next_appointment appt={row.next_appointment} tz={@tz} />
-                </td>
-                <td class="px-3 py-3 w-36"><.weight_trend trend={row.weight} /></td>
-                <td class="px-3 py-3">
-                  <.unread_badge count={row.unread} client_id={row.client.id} />
-                </td>
-                <td class="px-3 py-3 text-right">
-                  <.client_menu row={row} prefix="t" />
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <%!-- Below md: one card per client. --%>
-        <ul :if={rows != []} class="md:hidden space-y-3">
-          <li
-            :for={row <- rows}
-            id={"client-card-#{row.client.id}"}
-            class="bg-ink-panel border border-ink-panel2 rounded-xl p-4"
-          >
-            <div class="flex items-start justify-between gap-2">
-              <.client_name row={row} />
-              <div class="flex items-center gap-2">
-                <.unread_badge count={row.unread} client_id={row.client.id} />
-                <.client_menu row={row} prefix="c" />
-              </div>
-            </div>
-            <div :if={row.conditions != []} class="mt-2">
-              <.condition_chips names={row.conditions} />
-            </div>
-            <dl class="grid grid-cols-2 gap-x-3 gap-y-2 mt-3 text-xs">
-              <div>
-                <dt class="text-parchment-dim">{gettext("Last visit")}</dt>
-                <dd class="text-parchment">
-                  {MehungryWeb.DateFmt.strftime(row.last_visit, "%b %-d, %Y") || "—"}
-                </dd>
-              </div>
-              <div>
-                <dt class="text-parchment-dim">{gettext("Next appointment")}</dt>
-                <dd><.next_appointment appt={row.next_appointment} tz={@tz} /></dd>
-              </div>
-              <div :if={row.weight} class="col-span-2">
-                <dt class="text-parchment-dim">{gettext("Weight")}</dt>
-                <dd><.weight_trend trend={row.weight} /></dd>
-              </div>
-            </dl>
-            <.action
-              variant={:secondary}
-              size={:sm}
-              navigate={~p"/nutritionist/clients/#{row.client.id}"}
-              class="mt-3 w-full justify-center"
-            >
-              {gettext("Open file")}
+        <%= if Enum.empty?(@clients) do %>
+          <.panel_card class="text-center py-16">
+            <p class="text-parchment font-medium mb-1">{gettext("No clients yet")}</p>
+            <p class="text-parchment-dim text-sm mb-5">
+              {gettext(
+                "Create a client to start planning, or invite an existing m3hungry user to connect."
+              )}
+            </p>
+            <.action variant={:primary} size={:sm} phx-click="new_client">
+              {gettext("Create your first client")}
             </.action>
-          </li>
-        </ul>
+          </.panel_card>
+        <% else %>
+          <% rows = roster_rows(assigns) %>
+          <form
+            id="roster-controls"
+            phx-change="filter"
+            phx-submit="filter"
+            class="flex flex-col sm:flex-row gap-2 sm:items-center mb-4"
+          >
+            <label class="relative flex-1">
+              <span class="sr-only">{gettext("Search clients by name")}</span>
+              <.icon
+                name="hero-magnifying-glass"
+                class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-parchment-dim"
+              />
+              <input
+                type="search"
+                name="q"
+                value={@query}
+                phx-debounce="200"
+                autocomplete="off"
+                placeholder={gettext("Search by name")}
+                class="w-full rounded-lg bg-ink-panel border border-ink-panel2 text-parchment text-sm pl-9 pr-3 py-2 focus:border-paprika focus:outline-none"
+              />
+            </label>
+            <label class="flex items-center gap-2 text-sm text-parchment-dim">
+              {gettext("Sort by")}
+              <select
+                name="sort"
+                class="rounded-lg bg-ink-panel border border-ink-panel2 text-parchment text-sm pl-3 pr-9 py-2"
+              >
+                <option
+                  :for={{value, label} <- sort_options()}
+                  value={value}
+                  selected={@sort == value}
+                >
+                  {label}
+                </option>
+              </select>
+            </label>
+          </form>
+
+          <p :if={rows == []} class="text-parchment-dim text-sm py-8 text-center">
+            {gettext("No client matches “%{query}”.", query: @query)}
+          </p>
+
+          <%!-- From md up: one row per client. --%>
+          <div
+            :if={rows != []}
+            class="hidden md:block bg-ink-panel border border-ink-panel2 rounded-xl"
+          >
+            <table class="w-full text-sm">
+              <thead>
+                <tr class="text-left text-xs uppercase tracking-wide text-parchment-dim border-b border-ink-panel2">
+                  <th scope="col" class="px-4 py-3 font-semibold">{gettext("Client")}</th>
+                  <th scope="col" class="px-3 py-3 font-semibold">{gettext("Conditions")}</th>
+                  <th scope="col" class="px-3 py-3 font-semibold">{gettext("Last visit")}</th>
+                  <th scope="col" class="px-3 py-3 font-semibold">{gettext("Next appointment")}</th>
+                  <th scope="col" class="px-3 py-3 font-semibold">{gettext("Weight")}</th>
+                  <th scope="col" class="px-3 py-3 font-semibold">
+                    <span class="sr-only">{gettext("Unread messages")}</span>
+                    <.icon name="hero-chat-bubble-left-ellipsis" class="w-4 h-4" />
+                  </th>
+                  <th scope="col" class="px-3 py-3">
+                    <span class="sr-only">{gettext("Actions")}</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr
+                  :for={row <- rows}
+                  id={"client-row-#{row.client.id}"}
+                  class="border-b border-ink-panel2 last:border-0 hover:bg-ink-panel2/40"
+                >
+                  <td class="px-4 py-3">
+                    <.client_name row={row} />
+                  </td>
+                  <td class="px-3 py-3"><.condition_chips names={row.conditions} /></td>
+                  <td class="px-3 py-3 whitespace-nowrap text-parchment-dim">
+                    {MehungryWeb.DateFmt.strftime(row.last_visit, "%b %-d, %Y") || "—"}
+                  </td>
+                  <td class="px-3 py-3 whitespace-nowrap">
+                    <.next_appointment appt={row.next_appointment} tz={@tz} />
+                  </td>
+                  <td class="px-3 py-3 w-36"><.weight_trend trend={row.weight} /></td>
+                  <td class="px-3 py-3">
+                    <.unread_badge count={row.unread} client_id={row.client.id} />
+                  </td>
+                  <td class="px-3 py-3 text-right">
+                    <.client_menu row={row} prefix="t" />
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <%!-- Below md: one card per client. --%>
+          <ul :if={rows != []} class="md:hidden space-y-3">
+            <li
+              :for={row <- rows}
+              id={"client-card-#{row.client.id}"}
+              class="bg-ink-panel border border-ink-panel2 rounded-xl p-4"
+            >
+              <div class="flex items-start justify-between gap-2">
+                <.client_name row={row} />
+                <div class="flex items-center gap-2">
+                  <.unread_badge count={row.unread} client_id={row.client.id} />
+                  <.client_menu row={row} prefix="c" />
+                </div>
+              </div>
+              <div :if={row.conditions != []} class="mt-2">
+                <.condition_chips names={row.conditions} />
+              </div>
+              <dl class="grid grid-cols-2 gap-x-3 gap-y-2 mt-3 text-xs">
+                <div>
+                  <dt class="text-parchment-dim">{gettext("Last visit")}</dt>
+                  <dd class="text-parchment">
+                    {MehungryWeb.DateFmt.strftime(row.last_visit, "%b %-d, %Y") || "—"}
+                  </dd>
+                </div>
+                <div>
+                  <dt class="text-parchment-dim">{gettext("Next appointment")}</dt>
+                  <dd><.next_appointment appt={row.next_appointment} tz={@tz} /></dd>
+                </div>
+                <div :if={row.weight} class="col-span-2">
+                  <dt class="text-parchment-dim">{gettext("Weight")}</dt>
+                  <dd><.weight_trend trend={row.weight} /></dd>
+                </div>
+              </dl>
+              <.action
+                variant={:secondary}
+                size={:sm}
+                navigate={~p"/nutritionist/clients/#{row.client.id}"}
+                class="mt-3 w-full justify-center"
+              >
+                {gettext("Open file")}
+              </.action>
+            </li>
+          </ul>
+        <% end %>
       <% end %>
+
+      <.modal
+        :if={@confirm_delete_file_id}
+        id="confirm-delete-file"
+        show
+        on_cancel={JS.push("cancel_delete_file")}
+      >
+        <% deleting = Enum.find(@past_clients, &(&1.id == @confirm_delete_file_id)) %>
+        <h2 id="confirm-delete-file-title" class="text-lg font-display font-bold mb-2">
+          {gettext("Delete %{name}'s file?", name: deleting && deleting.full_name)}
+        </h2>
+        <p id="confirm-delete-file-description" class="text-parchment-dim text-sm mb-6">
+          {gettext(
+            "The intake, every visit and their measurements are deleted for good. Check first that you don't have to keep the record for a legal period."
+          )}
+        </p>
+        <div class="flex flex-wrap gap-2 justify-end">
+          <.action variant={:ghost} size={:sm} phx-click="cancel_delete_file">
+            {gettext("Keep file")}
+          </.action>
+          <.action
+            variant={:danger}
+            size={:sm}
+            phx-click="delete_file"
+            phx-value-record-id={@confirm_delete_file_id}
+          >
+            {gettext("Delete file")}
+          </.action>
+        </div>
+      </.modal>
 
       <.modal
         :if={@confirm_remove_id}
@@ -611,7 +687,7 @@ defmodule MehungryWeb.NutritionistLive.Clients do
         </h2>
         <p id="confirm-remove-client-description" class="text-parchment-dim text-sm mb-6">
           {gettext(
-            "You stop seeing their calendar and can no longer message them or plan for them. They are not told by email."
+            "Their file moves to Past clients, where you can still read and print it. Messaging, meal plans and their calendar stop. They are not told by email."
           )}
         </p>
         <div class="flex flex-wrap gap-2 justify-end">
@@ -629,6 +705,101 @@ defmodule MehungryWeb.NutritionistLive.Clients do
         </div>
       </.modal>
     </div>
+    """
+  end
+
+  attr :view, :atom, required: true
+  attr :current_count, :integer, required: true
+  attr :past_count, :integer, required: true
+  attr :deletion_requests, :integer, required: true
+
+  defp view_switch(assigns) do
+    ~H"""
+    <nav aria-label={gettext("Client lists")} class="flex gap-1 border-b border-ink-panel2 mb-4">
+      <.link
+        :for={
+          {view, label, count, path} <- [
+            {:current, gettext("Current"), @current_count, ~p"/nutritionist/clients"},
+            {:past, gettext("Past clients"), @past_count, ~p"/nutritionist/clients?view=past"}
+          ]
+        }
+        patch={path}
+        aria-current={@view == view && "page"}
+        class={[
+          "inline-flex items-center gap-2 px-3 py-2 -mb-px border-b-2 text-sm font-medium transition-colors",
+          if(@view == view,
+            do: "border-paprika text-parchment",
+            else: "border-transparent text-parchment-dim hover:text-parchment"
+          )
+        ]}
+      >
+        {label} <span class="text-xs text-parchment-dim">{count}</span>
+        <span
+          :if={view == :past && @deletion_requests > 0}
+          class="inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-red-500 text-white text-[10px] font-bold"
+          title={gettext("Deletion requests")}
+        >
+          {@deletion_requests}
+        </span>
+      </.link>
+    </nav>
+    """
+  end
+
+  attr :past_clients, :list, required: true
+  attr :tz, :string, default: nil
+
+  # Files kept after a disconnect: read-only, printable, deletable (P2-04).
+  defp past_clients(assigns) do
+    ~H"""
+    <p class="text-parchment-dim text-sm mb-4">
+      {gettext(
+        "People who are no longer your clients. Their files stay with you, read-only: you can open and print them, but not message them, plan for them or add visits. A client can ask you to delete their file."
+      )}
+    </p>
+    <.panel_card :if={@past_clients == []} class="text-center py-12">
+      <p class="text-parchment-dim text-sm">{gettext("No past clients.")}</p>
+    </.panel_card>
+    <ul :if={@past_clients != []} class="space-y-2">
+      <li
+        :for={record <- @past_clients}
+        id={"past-client-#{record.id}"}
+        class="flex flex-wrap items-center gap-3 bg-ink-panel border border-ink-panel2 rounded-xl px-4 py-3"
+      >
+        <div class="flex-1 min-w-0">
+          <p class="text-parchment font-medium truncate">{record.full_name}</p>
+          <p class="text-xs text-parchment-dim">
+            <span :if={record.archived_at}>
+              {gettext("Client until %{date}",
+                date: MehungryWeb.LocalTime.strftime(record.archived_at, @tz, "%b %-d, %Y")
+              )} ·
+            </span>
+            {gettext("Last visit: %{date}",
+              date: MehungryWeb.DateFmt.strftime(record.last_visit, "%b %-d, %Y") || "—"
+            )}
+          </p>
+          <p :if={record.deletion_requested_at} class="text-xs text-red-400 mt-0.5">
+            <.icon name="hero-exclamation-triangle" class="w-3.5 h-3.5" />
+            {gettext("Asked you to delete this file on %{date}",
+              date: MehungryWeb.LocalTime.strftime(record.deletion_requested_at, @tz, "%b %-d, %Y")
+            )}
+          </p>
+        </div>
+        <div class="flex gap-2">
+          <.action variant={:secondary} size={:sm} navigate={~p"/nutritionist/records/#{record.id}"}>
+            {gettext("Open file")}
+          </.action>
+          <.action
+            variant={:ghost}
+            size={:sm}
+            phx-click="confirm_delete_file"
+            phx-value-record-id={record.id}
+          >
+            {gettext("Delete file")}
+          </.action>
+        </div>
+      </li>
+    </ul>
     """
   end
 

@@ -32,7 +32,7 @@ Table `notifications` (migration `20261021090000_create_notifications.exs`):
 |---|---|---|
 | `recipient_id` | FK users (delete_all) | who sees it |
 | `actor_id` | FK users (nilify), null | who caused it (null = system/ai) |
-| `type` | string | `follow` \| `comment` \| `comment_answer` \| `ai_ready` \| `invitation` \| `content_removed` \| `basket_invitation` \| `basket_joined` \| `recipe_filter_failed` \| `message` \| `appointment_rescheduled` \| `appointment_reminder` \| `plan_published` \| `questionnaire_requested` \| `appointment_request_expired` \| `appointment_cancelled` |
+| `type` | string | `follow` \| `comment` \| `comment_answer` \| `ai_ready` \| `invitation` \| `content_removed` \| `basket_invitation` \| `basket_joined` \| `recipe_filter_failed` \| `message` \| `appointment_rescheduled` \| `appointment_reminder` \| `plan_published` \| `questionnaire_requested` \| `appointment_request_expired` \| `appointment_cancelled` \| `record_deletion_requested` |
 | `subject_type` / `subject_id` | string / bigint, null | deep-link target |
 | `data` | map (jsonb) | denormalized render bits (`recipe_title`, `preview`) |
 | `read_at` | utc, null | nil until inbox opened |
@@ -116,6 +116,11 @@ Trigger sites (context):
   (`Professionals.list_unseen_client_cancellations/1`; "Got it" → `mark_read/2`) and, being
   subscribed to the `user:<id>` topic, shows a new one live. Subscribing a LiveView to that
   topic does not suppress push — presence is tracked only by the mobile `UserChannel`.
+- **Deletion request** (P2-04) — `Professionals.request_record_deletion/2`, when a former
+  client asks a past nutritionist to delete the file kept about them (button on the web
+  "My nutritionist" hub) → `emit(professional, "record_deletion_requested", actor_id: client,
+  subject: professional_client/<file id>)`, once per file. The web shows the request on
+  `/nutritionist/clients?view=past`.
 
 See `docs/features/professionals/client_connection.md`.
 

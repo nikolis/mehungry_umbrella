@@ -12707,3 +12707,131 @@ msgstr "Προβολή πλάνου"
 #, elixir-autogen, elixir-format
 msgid "Printable record"
 msgstr "Εκτυπώσιμος φάκελος"
+
+#, elixir-autogen, elixir-format
+msgid "File deleted."
+msgstr "Ο φάκελος διαγράφηκε."
+
+#, elixir-autogen, elixir-format
+msgid "Could not delete this file."
+msgstr "Δεν ήταν δυνατή η διαγραφή αυτού του φακέλου."
+
+#, elixir-autogen, elixir-format
+msgid "Delete %{name}'s file?"
+msgstr "Διαγραφή του φακέλου του/της %{name};"
+
+#, elixir-autogen, elixir-format
+msgid "The intake, every visit and their measurements are deleted for good. Check first that you don't have to keep the record for a legal period."
+msgstr "Η αρχική αξιολόγηση, όλες οι επισκέψεις και οι μετρήσεις τους διαγράφονται οριστικά. Ελέγξτε πρώτα ότι δεν οφείλετε να διατηρήσετε τον φάκελο για κάποιο νόμιμο διάστημα."
+
+#, elixir-autogen, elixir-format
+msgid "Keep file"
+msgstr "Διατήρηση φακέλου"
+
+#, elixir-autogen, elixir-format
+msgid "Delete file"
+msgstr "Διαγραφή φακέλου"
+
+#, elixir-autogen, elixir-format
+msgid "Their file moves to Past clients, where you can still read and print it. Messaging, meal plans and their calendar stop. They are not told by email."
+msgstr "Ο φάκελός του/της μεταφέρεται στους Πρώην πελάτες, όπου μπορείτε ακόμη να τον διαβάσετε και να τον εκτυπώσετε. Τα μηνύματα, τα πλάνα γευμάτων και το ημερολόγιο σταματούν. Δεν ειδοποιείται με email."
+
+#, elixir-autogen, elixir-format
+msgid "Client lists"
+msgstr "Λίστες πελατών"
+
+#, elixir-autogen, elixir-format
+msgid "Current"
+msgstr "Τρέχοντες"
+
+#, elixir-autogen, elixir-format
+msgid "Past clients"
+msgstr "Πρώην πελάτες"
+
+#, elixir-autogen, elixir-format
+msgid "Deletion requests"
+msgstr "Αιτήματα διαγραφής"
+
+#, elixir-autogen, elixir-format
+msgid "People who are no longer your clients. Their files stay with you, read-only: you can open and print them, but not message them, plan for them or add visits. A client can ask you to delete their file."
+msgstr "Άτομα που δεν είναι πλέον πελάτες σας. Οι φάκελοί τους μένουν σε εσάς, μόνο για ανάγνωση: μπορείτε να τους ανοίξετε και να τους εκτυπώσετε, αλλά όχι να στείλετε μηνύματα, να σχεδιάσετε πλάνα ή να προσθέσετε επισκέψεις. Ένας πελάτης μπορεί να σας ζητήσει να διαγράψετε τον φάκελό του."
+
+#, elixir-autogen, elixir-format
+msgid "No past clients."
+msgstr "Δεν υπάρχουν πρώην πελάτες."
+
+#, elixir-autogen, elixir-format
+msgid "Client until %{date}"
+msgstr "Πελάτης έως %{date}"
+
+#, elixir-autogen, elixir-format
+msgid "Last visit: %{date}"
+msgstr "Τελευταία επίσκεψη: %{date}"
+
+#, elixir-autogen, elixir-format
+msgid "Asked you to delete this file on %{date}"
+msgstr "Ζήτησε τη διαγραφή αυτού του φακέλου στις %{date}"
+
+#, elixir-autogen, elixir-format
+msgid "%{name} is no longer your client. Their file is read-only."
+msgstr "Ο/Η %{name} δεν είναι πλέον πελάτης σας. Ο φάκελός του/της είναι μόνο για ανάγνωση."
+
+#, elixir-autogen, elixir-format
+msgid "Past client — read-only"
+msgstr "Πρώην πελάτης — μόνο για ανάγνωση"
+
+#, elixir-autogen, elixir-format
+msgid "You can read and print this file. Messaging, meal plans and new visits stopped when the connection ended."
+msgstr "Μπορείτε να διαβάσετε και να εκτυπώσετε αυτόν τον φάκελο. Τα μηνύματα, τα πλάνα γευμάτων και οι νέες επισκέψεις σταμάτησαν όταν έληξε η σύνδεση."
+
+#, elixir-autogen, elixir-format
+msgid "They asked you to delete this file on %{date}. You can do it from Past clients."
+msgstr "Σας ζήτησε να διαγράψετε αυτόν τον φάκελο στις %{date}. Μπορείτε να το κάνετε από τους Πρώην πελάτες."
+
+#, elixir-autogen, elixir-format
+msgid "File not found."
+msgstr "Ο φάκελος δεν βρέθηκε."
+
+#, elixir-autogen, elixir-format
+msgid "Disconnect from this nutritionist? Your appointments and messages stay. They keep your file read-only; you can download a copy or ask them to delete it."
+msgstr "Αποσύνδεση από αυτόν τον διατροφολόγο; Τα ραντεβού και τα μηνύματά σας παραμένουν. Ο φάκελός σας μένει σε αυτόν μόνο για ανάγνωση· μπορείτε να κατεβάσετε αντίγραφο ή να ζητήσετε τη διαγραφή του."
+
+#, elixir-autogen, elixir-format
+msgid "Request sent. Your former nutritionist has been told."
+msgstr "Το αίτημα στάλθηκε. Ο πρώην διατροφολόγος σας ενημερώθηκε."
+
+#, elixir-autogen, elixir-format
+msgid "Could not send the request."
+msgstr "Δεν ήταν δυνατή η αποστολή του αιτήματος."
+
+#, elixir-autogen, elixir-format
+msgid "Files kept by past nutritionists"
+msgstr "Φάκελοι που διατηρούν πρώην διατροφολόγοι"
+
+#, elixir-autogen, elixir-format
+msgid "When you stop working with a nutritionist, they keep your file but can no longer change it. You can download a copy or ask them to delete it; they may have to keep health records for a legal period."
+msgstr "Όταν σταματάτε να συνεργάζεστε με έναν διατροφολόγο, εκείνος κρατά τον φάκελό σας αλλά δεν μπορεί πλέον να τον αλλάξει. Μπορείτε να κατεβάσετε αντίγραφο ή να ζητήσετε τη διαγραφή του· ίσως χρειάζεται να διατηρεί τους φακέλους υγείας για κάποιο νόμιμο διάστημα."
+
+#, elixir-autogen, elixir-format
+msgid "Your former nutritionist"
+msgstr "Ο πρώην διατροφολόγος σας"
+
+#, elixir-autogen, elixir-format
+msgid "Deletion requested on %{date}"
+msgstr "Ζητήθηκε διαγραφή στις %{date}"
+
+#, elixir-autogen, elixir-format
+msgid "Download a copy"
+msgstr "Λήψη αντιγράφου"
+
+#, elixir-autogen, elixir-format
+msgid "Ask this nutritionist to delete your file? They are told straight away."
+msgstr "Να ζητηθεί από αυτόν τον διατροφολόγο να διαγράψει τον φάκελό σας; Ενημερώνεται αμέσως."
+
+#, elixir-autogen, elixir-format
+msgid "Request deletion"
+msgstr "Αίτημα διαγραφής"
+
+#, elixir-autogen, elixir-format
+msgid "You do. Your client list and their files belong to you: we don't market to your clients or hand them to anyone else. If a client leaves, you keep their file read-only under Past clients; they can download a copy and ask you to delete it. There is no contract either — cancel Pro whenever you like."
+msgstr "Σε εσάς. Η λίστα των πελατών σας και οι φάκελοί τους είναι δικά σας: δεν προωθούμε τίποτα στους πελάτες σας και δεν τους παραχωρούμε σε κανέναν άλλον. Αν ένας πελάτης αποχωρήσει, κρατάτε τον φάκελό του μόνο για ανάγνωση στους Πρώην πελάτες· εκείνος μπορεί να κατεβάσει αντίγραφο και να σας ζητήσει να τον διαγράψετε. Δεν υπάρχει ούτε συμβόλαιο — ακυρώνετε το Pro όποτε θέλετε."

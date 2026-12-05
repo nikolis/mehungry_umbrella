@@ -703,6 +703,7 @@ defmodule Mehungry.Professionals do
           # Close the client's nutritionist-aligned progress period and resume
           # self-tracking (no-op when they never had one).
           Progress.on_nutritionist_unassigned(client_id)
+          archive_client_records(professional_id, client_id)
           {:ok, deleted}
         end
     end
@@ -723,9 +724,162 @@ defmodule Mehungry.Professionals do
           # Close the aligned progress period, reopen self-tracking (see
           # Progress.on_nutritionist_unassigned/1; no-op without one).
           Progress.on_nutritionist_unassigned(client_id)
+          archive_client_records(assignment.professional_id, client_id)
           {:ok, deleted}
         end
     end
+  end
+
+  # ── Past clients (worklist P2-04) ───────────────────────────────────────────
+  #
+  # A disconnect (either side) keeps the nutritionist's file on the client,
+  # read-only: it is "past" for as long as the two have no assignment. Messaging,
+  # planning and the client calendar already require the assignment, so they
+  # stop by themselves. The client can download a copy of the file and ask for
+  # it to be deleted; the nutritionist decides (health records may have to be
+  # kept for a legal period) and deletes it from Past clients.
+
+  defp archive_client_records(professional_id, client_id) do
+    now = DateTime.utc_now() |> DateTime.truncate(:second)
+
+    from(c in ProfessionalClient,
+      where: c.professional_id == ^professional_id and c.user_id == ^client_id
+    )
+    |> Repo.update_all(set: [archived_at: now, updated_at: NaiveDateTime.utc_now(:second)])
+  end
+
+  defp current_client_ids(professional_id) do
+    from(a in TutorClientAssignment,
+      where: a.professional_id == ^professional_id,
+      select: a.client_id
+    )
+  end
+
+  @doc """
+  The nutritionist's files on people who are no longer their clients, most
+  recently disconnected first. Each has `:last_visit` (latest visit date or nil).
+  """
+  def list_past_clients(professional_id) do
+    last_visits =
+      from(n in ConsultationNote,
+        group_by: n.professional_client_id,
+        select: %{id: n.professional_client_id, last: max(n.visit_date)}
+      )
+
+    from(c in ProfessionalClient,
+      left_join: lv in subquery(last_visits),
+      on: lv.id == c.id,
+      where: c.professional_id == ^professional_id,
+      where: c.user_id not in subquery(current_client_ids(professional_id)),
+      order_by: [desc_nulls_last: c.archived_at, asc: c.full_name],
+      select: %{c | last_visit: lv.last}
+    )
+    |> Repo.all()
+  end
+
+  @doc "Whether a file belongs to someone who is no longer the nutritionist's client."
+  def past_client?(%ProfessionalClient{professional_id: pid, user_id: uid}),
+    do: is_nil(get_assignment(pid, uid))
+
+  @doc """
+  Deletes a past client's file (intake, visits and condition links go with it).
+  A current client's file can't be deleted this way.
+  """
+  def delete_past_client_record(professional_id, record_id) do
+    case Repo.get_by(ProfessionalClient, id: record_id, professional_id: professional_id) do
+      nil ->
+        {:error, :not_found}
+
+      record ->
+        if past_client?(record), do: Repo.delete(record), else: {:error, :current_client}
+    end
+  end
+
+  @doc """
+  Files kept about `user_id` by nutritionists they are no longer connected to,
+  each with `:nutritionist_name`.
+  """
+  def past_files_for_client(user_id) do
+    connected =
+      from(a in TutorClientAssignment, where: a.client_id == ^user_id, select: a.professional_id)
+
+    from(c in ProfessionalClient,
+      join: u in assoc(c, :professional),
+      left_join: p in ProfessionalProfile,
+      on: p.user_id == c.professional_id,
+      where: c.user_id == ^user_id,
+      where: c.professional_id not in subquery(connected),
+      order_by: [desc_nulls_last: c.archived_at, desc: c.id],
+      select: %{c | nutritionist_name: coalesce(p.display_name, u.name)}
+    )
+    |> Repo.all()
+  end
+
+  @doc """
+  The client asks a past nutritionist to delete the file kept about them. Stamps
+  `deletion_requested_at` (once) and tells the nutritionist.
+  """
+  def request_record_deletion(user_id, record_id) do
+    case Enum.find(past_files_for_client(user_id), &(&1.id == record_id)) do
+      nil ->
+        {:error, :not_found}
+
+      %{deletion_requested_at: %DateTime{}} = record ->
+        {:ok, record}
+
+      record ->
+        now = DateTime.utc_now() |> DateTime.truncate(:second)
+
+        {:ok, updated} =
+          record
+          |> Ecto.Changeset.change(deletion_requested_at: now)
+          |> Repo.update()
+
+        Mehungry.Notifications.emit(record.professional_id, "record_deletion_requested",
+          actor_id: user_id,
+          subject_type: "professional_client",
+          subject_id: record.id
+        )
+
+        {:ok, updated}
+    end
+  end
+
+  @doc """
+  A copy of a file kept about `user_id`, as plain maps for a JSON download: the
+  file's details, every intake, every visit and the linked conditions. `nil`
+  when the file isn't about this user.
+  """
+  def client_record_export(user_id, record_id) do
+    case Repo.get_by(ProfessionalClient, id: record_id, user_id: user_id) do
+      nil ->
+        nil
+
+      record ->
+        %{
+          file: export_fields(record, [:deletion_requested_at, :last_visit, :nutritionist_name]),
+          nutritionist: get_professional_profile(record.professional_id) |> nutritionist_export(),
+          conditions: Enum.map(list_client_conditions(record.id), & &1.name),
+          intakes:
+            Enum.map(list_intakes(record.id), &export_fields(&1, [:professional_client_id])),
+          visits:
+            Enum.map(
+              list_consultation_notes(record.id),
+              &export_fields(&1, [:professional_client_id, :appointment_id])
+            )
+        }
+    end
+  end
+
+  defp nutritionist_export(nil), do: nil
+  defp nutritionist_export(profile), do: %{name: profile.display_name}
+
+  defp export_fields(struct, drop) do
+    struct
+    |> Map.from_struct()
+    |> Map.drop([:__meta__, :professional_id, :user_id | drop])
+    |> Enum.reject(fn {_k, v} -> match?(%Ecto.Association.NotLoaded{}, v) end)
+    |> Map.new()
   end
 
   # ── Clinical-data consent (GDPR Art. 9) ──────────────────────────────────────────

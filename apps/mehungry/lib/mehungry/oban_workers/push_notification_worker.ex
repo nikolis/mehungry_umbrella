@@ -146,6 +146,14 @@ defmodule Mehungry.ObanWorkers.PushNotificationWorker do
            "#{actor} ακύρωσε το ραντεβού μαζί σας"
          )}
 
+      "record_deletion_requested" ->
+        {tr(locale, "Deletion request", "Αίτημα διαγραφής"),
+         tr(
+           locale,
+           "#{actor} asked you to delete the file you keep on them",
+           "#{actor} σας ζήτησε να διαγράψετε τον φάκελο που διατηρείτε"
+         )}
+
       "appointment_reminder" ->
         {tr(locale, "Upcoming appointment", "Επερχόμενο ραντεβού"), reminder_body(data, locale)}
 

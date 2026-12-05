@@ -409,6 +409,30 @@ entry is visible and fixable. So filling in a client's
 intake/conditions and assigning part of a week both directly shape (and constrain) the AI draft —
 see [`../../implementation/ai/ai_agents.md`](../../implementation/ai/ai_agents.md) §NutritionistMealPlanAgent.
 
+## Past clients — the file outlives the connection (P2-04)
+
+When either side ends the connection (`Professionals.remove_client/2` from the roster's ⋯ menu,
+`unassign_nutritionist/1` from the client's hub or `DELETE /api/v1/me/nutritionist`), the
+assignment row goes but the `ProfessionalClient` file stays, stamped with `archived_at`. A file is
+**past** for as long as its nutritionist and client have no assignment
+(`Professionals.past_client?/1`); reconnecting makes it current again.
+
+- **Nutritionist:** `/nutritionist/clients?view=past` (`list_past_clients/1`) lists the files with
+  "client until", last visit and any deletion request. **Open file** goes to the read-only record
+  page (`/nutritionist/records/:id`, with a "Past client — read-only" notice and no edit button);
+  the client-file URL `/nutritionist/clients/:user_id` redirects there. Messaging, meal plans, the
+  client calendar and new visits already require the assignment, so they stop. **Delete file**
+  (`delete_past_client_record/2`, confirm dialog) deletes the file with its intakes, visits and
+  condition links; a current client's file can't be deleted this way.
+- **Client:** the "My nutritionist" hub lists *Files kept by past nutritionists*
+  (`past_files_for_client/1`) with **Download a copy** — `GET /my-nutritionist/files/:id/download`,
+  a JSON of the file, every intake, every visit and the linked conditions
+  (`client_record_export/2`, only for the person the file is about) — and **Request deletion**
+  (`request_record_deletion/2`: stamps `deletion_requested_at` once and sends the nutritionist a
+  `record_deletion_requested` notification). Deletion stays the nutritionist's decision, because
+  health records may have to be kept for a legal period.
+- Not on mobile yet: the download and the deletion request are web-only.
+
 ## Files
 
 **Core (`apps/mehungry`)**

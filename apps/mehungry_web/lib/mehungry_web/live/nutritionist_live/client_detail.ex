@@ -30,10 +30,25 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
 
     case Professionals.get_assignment(professional_id, client_id_int) do
       nil ->
-        {:ok,
-         socket
-         |> put_flash(:error, gettext("Client not found."))
-         |> redirect(to: "/nutritionist/clients")}
+        # A past client (P2-04): their file is kept read-only on the record page.
+        case Professionals.get_client_record_by_user(professional_id, client_id_int) do
+          nil ->
+            {:ok,
+             socket
+             |> put_flash(:error, gettext("Client not found."))
+             |> redirect(to: "/nutritionist/clients")}
+
+          record ->
+            {:ok,
+             socket
+             |> put_flash(
+               :info,
+               gettext("%{name} is no longer your client. Their file is read-only.",
+                 name: record.full_name
+               )
+             )
+             |> push_navigate(to: ~p"/nutritionist/records/#{record.id}")}
+        end
 
       _assignment ->
         if connected?(socket) do

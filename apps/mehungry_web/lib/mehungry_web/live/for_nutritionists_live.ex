@@ -799,7 +799,7 @@ defmodule MehungryWeb.ForNutritionistsLive do
        )},
       {gettext("Who owns my clients and their records?"),
        gettext(
-         "You do. Your client list and their files belong to you: we don't market to your clients or hand them to anyone else. There is no contract either — cancel Pro whenever you like."
+         "You do. Your client list and their files belong to you: we don't market to your clients or hand them to anyone else. If a client leaves, you keep their file read-only under Past clients; they can download a copy and ask you to delete it. There is no contract either — cancel Pro whenever you like."
        )},
       {gettext("What does it cost to start?"),
        gettext("No up-front licence. %{terms}",

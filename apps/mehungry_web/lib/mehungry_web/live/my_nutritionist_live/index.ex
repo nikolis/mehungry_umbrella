@@ -111,6 +111,7 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
     |> assign(:questionnaire, questionnaire(assignment, user))
     |> assign(:connected_profile, connected_profile)
     |> assign(:invitations, Professionals.list_pending_invitations_for_client(user.id))
+    |> assign(:past_files, Professionals.past_files_for_client(user.id))
   end
 
   # The connected nutritionist's questionnaire, when they ask one: how many
@@ -184,6 +185,21 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
   end
 
   @impl true
+  def handle_event("request_file_deletion", %{"id" => id}, socket) do
+    user_id = socket.assigns.current_user.id
+
+    case Professionals.request_record_deletion(user_id, String.to_integer(id)) do
+      {:ok, _} ->
+        {:noreply,
+         socket
+         |> load_connection()
+         |> put_flash(:info, gettext("Request sent. Your former nutritionist has been told."))}
+
+      {:error, _} ->
+        {:noreply, put_flash(socket, :error, gettext("Could not send the request."))}
+    end
+  end
+
   def handle_event("unlink_nutritionist", _params, socket) do
     case Professionals.unassign_nutritionist(socket.assigns.current_user.id) do
       {:ok, _} ->
@@ -320,7 +336,7 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
               <button
                 type="button"
                 phx-click="unlink_nutritionist"
-                data-confirm={gettext("Disconnect from this nutritionist? Your appointments and messages stay, but they'll no longer be your nutritionist.")}
+                data-confirm={gettext("Disconnect from this nutritionist? Your appointments and messages stay. They keep your file read-only; you can download a copy or ask them to delete it.")}
                 class="px-3 py-1.5 rounded-lg border border-ink-panel2 text-parchment-dim hover:text-paprika hover:border-paprika/40 text-sm transition"
               >
                 {gettext("Disconnect")}
@@ -366,7 +382,7 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
                 <button
                   type="button"
                   phx-click="unlink_nutritionist"
-                  data-confirm={gettext("Disconnect from this nutritionist? Your appointments and messages stay, but they'll no longer be your nutritionist.")}
+                  data-confirm={gettext("Disconnect from this nutritionist? Your appointments and messages stay. They keep your file read-only; you can download a copy or ask them to delete it.")}
                   class="px-3 py-1.5 rounded-lg border border-ink-panel2 text-parchment-dim hover:text-paprika hover:border-paprika/40 text-sm transition"
                 >
                   {gettext("Disconnect")}
@@ -476,6 +492,57 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
           current_user={@current_user}
           tz={Mehungry.Time.tz(@connected_profile)}
         />
+      </section>
+
+      <%!-- Files past nutritionists keep (P2-04): download a copy, ask for deletion. --%>
+      <section :if={@past_files != []} id="past-files" class="mb-10">
+        <h2 class="text-xl font-display font-bold text-parchment mb-1">
+          {gettext("Files kept by past nutritionists")}
+        </h2>
+        <p class="text-parchment-dim text-sm mb-4">
+          {gettext(
+            "When you stop working with a nutritionist, they keep your file but can no longer change it. You can download a copy or ask them to delete it; they may have to keep health records for a legal period."
+          )}
+        </p>
+        <ul class="space-y-2">
+          <li
+            :for={file <- @past_files}
+            id={"past-file-#{file.id}"}
+            class="flex flex-wrap items-center gap-3 bg-ink-panel border border-ink-panel2 rounded-xl px-4 py-3"
+          >
+            <div class="flex-1 min-w-0">
+              <p class="text-parchment font-medium truncate">
+                {file.nutritionist_name || gettext("Your former nutritionist")}
+              </p>
+              <p :if={file.deletion_requested_at} class="text-xs text-parchment-dim">
+                {gettext("Deletion requested on %{date}",
+                  date: MehungryWeb.DateFmt.strftime(file.deletion_requested_at, "%b %-d, %Y")
+                )}
+              </p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <a
+                href={~p"/my-nutritionist/files/#{file.id}/download"}
+                download
+                class="px-3 py-1.5 rounded-lg border border-ink-panel2 text-parchment hover:bg-ink-panel2 text-sm transition"
+              >
+                {gettext("Download a copy")}
+              </a>
+              <button
+                :if={is_nil(file.deletion_requested_at)}
+                type="button"
+                phx-click="request_file_deletion"
+                phx-value-id={file.id}
+                data-confirm={
+                  gettext("Ask this nutritionist to delete your file? They are told straight away.")
+                }
+                class="px-3 py-1.5 rounded-lg border border-ink-panel2 text-parchment-dim hover:text-paprika hover:border-paprika/40 text-sm transition"
+              >
+                {gettext("Request deletion")}
+              </button>
+            </div>
+          </li>
+        </ul>
       </section>
 
       <%!-- Appointments — secondary section --%>

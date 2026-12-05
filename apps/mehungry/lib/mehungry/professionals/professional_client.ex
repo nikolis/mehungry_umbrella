@@ -21,6 +21,16 @@ defmodule Mehungry.Professionals.ProfessionalClient do
     field :postal_code, :string
     field :work_schedule, :string
 
+    # Past clients (P2-04). A file is "past" when there is no live connection
+    # between its nutritionist and client; these only record when that started
+    # and whether the client asked for deletion. Set by `Professionals`, never cast.
+    field :archived_at, :utc_datetime
+    field :deletion_requested_at, :utc_datetime
+
+    # Filled by `list_past_clients/1` and `past_files_for_client/1`.
+    field :last_visit, :date, virtual: true
+    field :nutritionist_name, :string, virtual: true
+
     belongs_to :professional, Mehungry.Accounts.User
     belongs_to :user, Mehungry.Accounts.User
 

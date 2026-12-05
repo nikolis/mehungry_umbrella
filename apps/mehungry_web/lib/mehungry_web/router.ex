@@ -504,6 +504,9 @@ defmodule MehungryWeb.Router do
   scope "/", MehungryWeb do
     pipe_through([:browser, :require_authenticated_user])
 
+    # A copy of a file a past nutritionist keeps about the signed-in user (P2-04).
+    get("/my-nutritionist/files/:id/download", ClientFileDownloadController, :show)
+
     live_session :default,
       on_mount: [MehungryWeb.RestoreLocale, MehungryWeb.UserAuthLive, MehungryWeb.SessionMetrics] do
       localized_live("/notifications/invitations", NutritionistLive.UserInvitations, :index)

@@ -110,7 +110,9 @@ Booking/ICS flow: [`professionals/appointments_booking.md`](professionals/appoin
   or name. The name opens the file; View plan, Printable record, Get claim link
   and Remove sit in the ⋯ menu, and Remove asks in a dialog first. The columns
   come from `Professionals.roster_overview/1` (four queries for the whole
-  practice). See [`professionals/client_records.md`](professionals/client_records.md).
+  practice). A disconnected client's file moves to **Past clients**
+  (`?view=past`), read-only, where it can be printed or deleted; the client can download a copy
+  and ask for deletion (P2-04). See [`professionals/client_records.md`](professionals/client_records.md).
 - **Invitations** — `/nutritionist/invitations` (`NutritionistLive.Invitations`):
   invite a client by email **or** by name-search (reaches OAuth users whose only
   email is a synthetic placeholder).
