@@ -11,7 +11,7 @@
 |---|---|
 | Worktree | `/home/nikolis/git/mehungry_umbrella-nutritionist-local-times` (the main checkout is used by other sessions; don't switch its branch) |
 | Branch | **`nutritionist-worklist`**, fast-forwarded into `master` (`e0c70fec5`) and **deployed to production as v167 on 2026-12-05** (migration `20261205120000` confirmed applied). New work: branch off `origin/master`. |
-| Discard | Local branch `nutritionist-p1-on-master`: another session copied the worklist + P1-02/03 onto master there; `nutritionist-worklist` has all of it and more. Also stale: `nutritionist-local-times`, `nutritionist-client-summary`, `nutritionist-connection-lost` (pre-rebase stack). |
+| Discard | *(Deleted 2026-12-05.)* Local branch `nutritionist-p1-on-master`: another session copied the worklist + P1-02/03 onto master there; `nutritionist-worklist` has all of it and more. Also stale: `nutritionist-local-times`, `nutritionist-client-summary`, `nutritionist-connection-lost` (pre-rebase stack). |
 
 Commits on `nutritionist-worklist`, oldest first:
 
@@ -43,10 +43,10 @@ parts of P1-05 and P1-11. The worklist marks which.
 4. **The deploy runs one new migration**, `20261205120000_create_client_join_invitations`
    (additive table). Confirm it applied (the `schema_migrations` check in `CLAUDE.md`).
 5. After the deploy, on production:
-   - **Profiles with no timezone** still read their availability as UTC (P1-01 follow-up):
+   - *(Checked 2026-12-05 after v167: only the owner's private test profile had none.)* **Profiles with no timezone** still read their availability as UTC (P1-01 follow-up):
      `select user_id, display_name from professional_profiles where timezone is null;` and ask
      those nutritionists to set it on their profile page.
-   - **Placeholder emails stored in client files** are hidden on the printout but still in the
+   - *(Done 2026-12-05: 1 row cleared.)* **Placeholder emails stored in client files** are hidden on the printout but still in the
      table (P1-04 follow-up). One-off tidy-up, only with the owner's go-ahead:
      `update professional_clients set email = null where email like '%@clients.m3hungry.invalid';`
    - **Check the AI draft and research quality** against the real catalogue (P1-09 / P1-10 are
