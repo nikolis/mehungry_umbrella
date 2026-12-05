@@ -12137,3 +12137,123 @@ msgstr "Ορίστε τη ζώνη ώρας σας"
 #, elixir-autogen, elixir-format
 msgid "Set timezone"
 msgstr "Ορισμός ζώνης ώρας"
+
+#: lib/mehungry_web/components/clinical_consent.ex:0
+#, elixir-autogen, elixir-format
+msgid "Your consent for health data"
+msgstr "Η συγκατάθεσή σας για δεδομένα υγείας"
+
+#: lib/mehungry_web/components/clinical_consent.ex:0
+#, elixir-autogen, elixir-format
+msgid "Your answers to your nutritionist's questions and the body measurements they record for you are health data. We need your explicit consent to store them and show them to you and your nutritionist."
+msgstr "Οι απαντήσεις σας στις ερωτήσεις του διατροφολόγου σας και οι σωματικές μετρήσεις που καταγράφει για εσάς είναι δεδομένα υγείας. Χρειαζόμαστε τη ρητή συγκατάθεσή σας για να τα αποθηκεύσουμε και να τα δείχνουμε σε εσάς και στον διατροφολόγο σας."
+
+#: lib/mehungry_web/components/clinical_consent.ex:0
+#, elixir-autogen, elixir-format
+msgid "They are used only for your dietary care. You can withdraw your consent at any time from your nutritionist page; withdrawing stops the sharing in the app but does not delete what your nutritionist already keeps in their own records."
+msgstr "Χρησιμοποιούνται μόνο για τη διατροφική σας φροντίδα. Μπορείτε να ανακαλέσετε τη συγκατάθεσή σας οποιαδήποτε στιγμή από τη σελίδα του διατροφολόγου σας· η ανάκληση σταματά την κοινοποίηση στην εφαρμογή, αλλά δεν διαγράφει όσα ο διατροφολόγος σας ήδη τηρεί στο δικό του αρχείο."
+
+#: lib/mehungry_web/components/clinical_consent.ex:0
+#, elixir-autogen, elixir-format
+msgid "I agree"
+msgstr "Συμφωνώ"
+
+#: lib/mehungry_web/components/clinical_consent.ex:0
+#, elixir-autogen, elixir-format
+msgid "You agreed to share health data with your nutritionist."
+msgstr "Συμφωνήσατε να μοιράζεστε δεδομένα υγείας με τον διατροφολόγο σας."
+
+#: lib/mehungry_web/components/clinical_consent.ex:0
+#, elixir-autogen, elixir-format
+msgid "Withdraw your consent? Your questionnaire and recorded progress will be hidden in the app until you agree again."
+msgstr "Να ανακληθεί η συγκατάθεσή σας; Το ερωτηματολόγιο και η καταγεγραμμένη πρόοδός σας θα κρυφτούν στην εφαρμογή μέχρι να συμφωνήσετε ξανά."
+
+#: lib/mehungry_web/components/clinical_consent.ex:0
+#, elixir-autogen, elixir-format
+msgid "Withdraw consent"
+msgstr "Ανάκληση συγκατάθεσης"
+
+#: lib/mehungry_web/live/my_nutritionist_live/index.ex:0
+#, elixir-autogen, elixir-format
+msgid "Thank you — your consent is recorded."
+msgstr "Ευχαριστούμε — η συγκατάθεσή σας καταγράφηκε."
+
+#: lib/mehungry_web/live/my_nutritionist_live/index.ex:0
+#, elixir-autogen, elixir-format
+msgid "Your consent is withdrawn."
+msgstr "Η συγκατάθεσή σας ανακλήθηκε."
+
+#: lib/mehungry_web/live/my_nutritionist_live/index.ex:0
+#, elixir-autogen, elixir-format
+msgid "Your nutritionist has a few questions for you before your session."
+msgstr "Ο διατροφολόγος σας έχει μερικές ερωτήσεις για εσάς πριν από τη συνεδρία."
+
+#: lib/mehungry_web/live/my_nutritionist_live/index.ex:0
+#, elixir-autogen, elixir-format
+msgid "You answered your nutritionist's questionnaire. You can update it any time."
+msgstr "Απαντήσατε στο ερωτηματολόγιο του διατροφολόγου σας. Μπορείτε να το ενημερώσετε οποιαδήποτε στιγμή."
+
+#: lib/mehungry_web/live/my_nutritionist_live/index.ex:0
+#, elixir-autogen, elixir-format
+msgid "%{answered} of %{total} answered"
+msgstr "%{answered} από %{total} απαντημένες"
+
+#: lib/mehungry_web/live/my_nutritionist_live/index.ex:0
+#, elixir-autogen, elixir-format
+msgid "Fill in the questionnaire"
+msgstr "Συμπληρώστε το ερωτηματολόγιο"
+
+#: lib/mehungry_web/live/my_nutritionist_live/index.ex:0
+#, elixir-autogen, elixir-format
+msgid "Review your answers"
+msgstr "Δείτε τις απαντήσεις σας"
+
+#: lib/mehungry_web/live/my_nutritionist_live/index.ex:0
+#, elixir-autogen, elixir-format
+msgid "Join video call"
+msgstr "Συμμετοχή στη βιντεοκλήση"
+
+#: lib/mehungry_web/live/nutritionist_live/appointment_calendar.ex:0
+#, elixir-autogen, elixir-format
+msgid "Invitation sent — they become your client once they accept."
+msgstr "Η πρόσκληση στάλθηκε — θα γίνει πελάτης σας μόλις την αποδεχτεί."
+
+#: lib/mehungry_web/live/nutritionist_live/appointment_calendar.ex:0
+#, elixir-autogen, elixir-format
+msgid "You have already invited them."
+msgstr "Έχετε ήδη στείλει πρόσκληση."
+
+#: lib/mehungry_web/live/nutritionist_live/appointment_calendar.ex:0
+#, elixir-autogen, elixir-format
+msgid "Could not send the invitation."
+msgstr "Δεν ήταν δυνατή η αποστολή της πρόσκλησης."
+
+#: lib/mehungry_web/live/nutritionist_live/appointment_calendar.ex:0
+#, elixir-autogen, elixir-format
+msgid "Appointment cancelled — the client has been notified."
+msgstr "Το ραντεβού ακυρώθηκε — ο πελάτης ειδοποιήθηκε."
+
+#: lib/mehungry_web/live/nutritionist_live/appointment_calendar.ex:0
+#, elixir-autogen, elixir-format
+msgid "Not yet your client"
+msgstr "Δεν είναι ακόμη πελάτης σας"
+
+#: lib/mehungry_web/live/nutritionist_live/appointment_calendar.ex:0
+#, elixir-autogen, elixir-format
+msgid "Booked through your public profile — not yet your client. Invite them to open a client file, message them and plan their meals."
+msgstr "Κλείστηκε μέσω του δημόσιου προφίλ σας — δεν είναι ακόμη πελάτης σας. Στείλτε πρόσκληση για να ανοίξετε φάκελο πελάτη, να επικοινωνείτε μαζί του και να σχεδιάζετε τα γεύματά του."
+
+#: lib/mehungry_web/live/nutritionist_live/appointment_calendar.ex:0
+#, elixir-autogen, elixir-format
+msgid "Invitation sent — waiting for them to accept."
+msgstr "Η πρόσκληση στάλθηκε — αναμένεται αποδοχή."
+
+#: lib/mehungry_web/live/nutritionist_live/appointment_calendar.ex:0
+#, elixir-autogen, elixir-format
+msgid "Invite as client"
+msgstr "Πρόσκληση ως πελάτη"
+
+#: lib/mehungry_web/live/nutritionist_live/appointment_calendar.ex:0
+#, elixir-autogen, elixir-format
+msgid "Open client file"
+msgstr "Άνοιγμα φακέλου πελάτη"

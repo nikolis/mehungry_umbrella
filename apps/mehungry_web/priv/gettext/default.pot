@@ -11003,3 +11003,123 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "Set timezone"
 msgstr ""
+
+#: lib/mehungry_web/components/clinical_consent.ex:0
+#, elixir-autogen, elixir-format
+msgid "Your consent for health data"
+msgstr ""
+
+#: lib/mehungry_web/components/clinical_consent.ex:0
+#, elixir-autogen, elixir-format
+msgid "Your answers to your nutritionist's questions and the body measurements they record for you are health data. We need your explicit consent to store them and show them to you and your nutritionist."
+msgstr ""
+
+#: lib/mehungry_web/components/clinical_consent.ex:0
+#, elixir-autogen, elixir-format
+msgid "They are used only for your dietary care. You can withdraw your consent at any time from your nutritionist page; withdrawing stops the sharing in the app but does not delete what your nutritionist already keeps in their own records."
+msgstr ""
+
+#: lib/mehungry_web/components/clinical_consent.ex:0
+#, elixir-autogen, elixir-format
+msgid "I agree"
+msgstr ""
+
+#: lib/mehungry_web/components/clinical_consent.ex:0
+#, elixir-autogen, elixir-format
+msgid "You agreed to share health data with your nutritionist."
+msgstr ""
+
+#: lib/mehungry_web/components/clinical_consent.ex:0
+#, elixir-autogen, elixir-format
+msgid "Withdraw your consent? Your questionnaire and recorded progress will be hidden in the app until you agree again."
+msgstr ""
+
+#: lib/mehungry_web/components/clinical_consent.ex:0
+#, elixir-autogen, elixir-format
+msgid "Withdraw consent"
+msgstr ""
+
+#: lib/mehungry_web/live/my_nutritionist_live/index.ex:0
+#, elixir-autogen, elixir-format
+msgid "Thank you — your consent is recorded."
+msgstr ""
+
+#: lib/mehungry_web/live/my_nutritionist_live/index.ex:0
+#, elixir-autogen, elixir-format
+msgid "Your consent is withdrawn."
+msgstr ""
+
+#: lib/mehungry_web/live/my_nutritionist_live/index.ex:0
+#, elixir-autogen, elixir-format
+msgid "Your nutritionist has a few questions for you before your session."
+msgstr ""
+
+#: lib/mehungry_web/live/my_nutritionist_live/index.ex:0
+#, elixir-autogen, elixir-format
+msgid "You answered your nutritionist's questionnaire. You can update it any time."
+msgstr ""
+
+#: lib/mehungry_web/live/my_nutritionist_live/index.ex:0
+#, elixir-autogen, elixir-format
+msgid "%{answered} of %{total} answered"
+msgstr ""
+
+#: lib/mehungry_web/live/my_nutritionist_live/index.ex:0
+#, elixir-autogen, elixir-format
+msgid "Fill in the questionnaire"
+msgstr ""
+
+#: lib/mehungry_web/live/my_nutritionist_live/index.ex:0
+#, elixir-autogen, elixir-format
+msgid "Review your answers"
+msgstr ""
+
+#: lib/mehungry_web/live/my_nutritionist_live/index.ex:0
+#, elixir-autogen, elixir-format
+msgid "Join video call"
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/appointment_calendar.ex:0
+#, elixir-autogen, elixir-format
+msgid "Invitation sent — they become your client once they accept."
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/appointment_calendar.ex:0
+#, elixir-autogen, elixir-format
+msgid "You have already invited them."
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/appointment_calendar.ex:0
+#, elixir-autogen, elixir-format
+msgid "Could not send the invitation."
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/appointment_calendar.ex:0
+#, elixir-autogen, elixir-format
+msgid "Appointment cancelled — the client has been notified."
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/appointment_calendar.ex:0
+#, elixir-autogen, elixir-format
+msgid "Not yet your client"
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/appointment_calendar.ex:0
+#, elixir-autogen, elixir-format
+msgid "Booked through your public profile — not yet your client. Invite them to open a client file, message them and plan their meals."
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/appointment_calendar.ex:0
+#, elixir-autogen, elixir-format
+msgid "Invitation sent — waiting for them to accept."
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/appointment_calendar.ex:0
+#, elixir-autogen, elixir-format
+msgid "Invite as client"
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/appointment_calendar.ex:0
+#, elixir-autogen, elixir-format
+msgid "Open client file"
+msgstr ""
