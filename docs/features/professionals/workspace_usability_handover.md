@@ -10,7 +10,7 @@
 | | |
 |---|---|
 | Worktree | `/home/nikolis/git/mehungry_umbrella-nutritionist-local-times` (the main checkout is used by other sessions; don't switch its branch) |
-| Branch | **`nutritionist-worklist`**, based on `origin/master` (`ac9319d0b`). **Not pushed, not merged, not deployed.** |
+| Branch | **`nutritionist-worklist`**, fast-forwarded into `master` (`e0c70fec5`) and **deployed to production as v167 on 2026-12-05** (migration `20261205120000` confirmed applied). New work: branch off `origin/master`. |
 | Discard | Local branch `nutritionist-p1-on-master`: another session copied the worklist + P1-02/03 onto master there; `nutritionist-worklist` has all of it and more. Also stale: `nutritionist-local-times`, `nutritionist-client-summary`, `nutritionist-connection-lost` (pre-rebase stack). |
 
 Commits on `nutritionist-worklist`, oldest first:
