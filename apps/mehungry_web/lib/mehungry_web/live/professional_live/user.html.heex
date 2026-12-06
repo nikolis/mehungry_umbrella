@@ -55,21 +55,21 @@
 
     <!-- Activity stats -->
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-      <.stat_card label="Recipes created" value={@stats.recipes_created} highlight="text-white" />
-      <.stat_card
+      <.user_stat_card label="Recipes created" value={@stats.recipes_created} highlight="text-white" />
+      <.user_stat_card
         label="Recipes liked"
         value={@stats.recipes_liked}
         highlight="text-paprika-soft"
       />
-      <.stat_card
+      <.user_stat_card
         label="Recipes saved"
         value={@stats.recipes_saved}
         highlight="text-paprika-soft"
       />
-      <.stat_card label="Comments" value={@stats.comments} highlight="text-white" />
-      <.stat_card label="Posts" value={@stats.posts} highlight="text-white" />
-      <.stat_card label="Followers" value={@stats.followers} highlight="text-emerald-400" />
-      <.stat_card label="Following" value={@stats.following} highlight="text-emerald-400" />
+      <.user_stat_card label="Comments" value={@stats.comments} highlight="text-white" />
+      <.user_stat_card label="Posts" value={@stats.posts} highlight="text-white" />
+      <.user_stat_card label="Followers" value={@stats.followers} highlight="text-emerald-400" />
+      <.user_stat_card label="Following" value={@stats.following} highlight="text-emerald-400" />
     </div>
 
     <!-- Details -->

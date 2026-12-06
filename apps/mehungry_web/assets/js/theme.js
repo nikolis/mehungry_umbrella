@@ -9,7 +9,10 @@
 // It uses document-level delegation, so it works in dead views, LiveViews and
 // after LiveView patches without hooks. Tokens: assets/css/theme.css.
 
-const KEY = "mh-theme"
+// The nutritionist workspace keeps its own choice, default light (worklist 3-B).
+const WORKSPACE = /^\/nutritionist(\/|$)/.test(window.location.pathname)
+const KEY = WORKSPACE ? "mh-theme-workspace" : "mh-theme"
+const DEFAULT = WORKSPACE ? "light" : "dark"
 const COLORS = { light: "#F4EEDD", dark: "#17140F" }
 const root = document.documentElement
 const media = window.matchMedia ? window.matchMedia("(prefers-color-scheme: light)") : null
@@ -20,9 +23,9 @@ function locked() {
 
 function readPref() {
   try {
-    return localStorage.getItem(KEY) || "dark"
+    return localStorage.getItem(KEY) || DEFAULT
   } catch (_e) {
-    return "dark"
+    return DEFAULT
   }
 }
 
@@ -59,6 +62,13 @@ function syncControls(pref, theme) {
   })
 }
 
+function syncDensity() {
+  const compact = root.getAttribute("data-density") === "compact"
+  document.querySelectorAll("[data-density-toggle]").forEach((el) => {
+    el.setAttribute("aria-pressed", compact ? "true" : "false")
+  })
+}
+
 export function setTheme(pref) {
   writePref(pref)
   apply(pref)
@@ -78,6 +88,22 @@ export function initTheme() {
     setTimeout(() => btn.classList.remove("is-switching"), 400)
   })
 
+  // Compact density in the workspace (worklist 3-B): "mh-density" = compact.
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-density-toggle]")
+    if (!btn) return
+    e.preventDefault()
+    const compact = root.getAttribute("data-density") !== "compact"
+    if (compact) root.setAttribute("data-density", "compact")
+    else root.removeAttribute("data-density")
+    try {
+      localStorage.setItem("mh-density", compact ? "compact" : "comfortable")
+    } catch (_e) {
+      // Blocked storage: applies to this page only.
+    }
+    syncDensity()
+  })
+
   document.addEventListener("change", (e) => {
     const el = e.target.closest("[data-theme-select]")
     if (el) setTheme(el.value)
@@ -94,6 +120,8 @@ export function initTheme() {
   // Controls rendered by a LiveView after load need their state painted.
   window.addEventListener("phx:page-loading-stop", () => {
     if (!locked()) syncControls(readPref(), root.getAttribute("data-theme"))
+    syncDensity()
   })
   syncControls(readPref(), root.getAttribute("data-theme"))
+  syncDensity()
 }

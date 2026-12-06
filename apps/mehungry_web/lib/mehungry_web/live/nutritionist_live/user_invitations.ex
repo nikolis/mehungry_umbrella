@@ -115,7 +115,7 @@ defmodule MehungryWeb.NutritionistLive.UserInvitations do
                 <img src={professional.profile_pic} class="w-10 h-10 rounded-full object-cover" />
               <% else %>
                 <div class="w-10 h-10 rounded-full bg-basil flex items-center justify-center text-ink font-bold text-sm">
-                  {String.first(professional.name || "?")}
+                  {MehungryWeb.CoreComponents.initial(professional.name, professional.email)}
                 </div>
               <% end %>
               <p class="text-parchment font-medium truncate">
@@ -164,7 +164,7 @@ defmodule MehungryWeb.NutritionistLive.UserInvitations do
                   />
                 <% else %>
                   <div class="w-10 h-10 rounded-full bg-ink-panel2 flex items-center justify-center text-parchment font-bold text-sm shrink-0">
-                    {String.first(professional.name || "?")}
+                    {MehungryWeb.CoreComponents.initial(professional.name, professional.email)}
                   </div>
                 <% end %>
                 <div class="flex-1">

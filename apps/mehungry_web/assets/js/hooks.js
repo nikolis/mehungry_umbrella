@@ -363,17 +363,24 @@ Hooks.AndroidAppBanner = {
   },
 }
 
+// Copy to the clipboard: `data-to` (a selector whose value is copied) or
+// `data-text` (the literal text). `data-copied-label` is the localized
+// "Copied!" (worklist 3-B: one copy pattern, `<.copy_button>`).
 Hooks.Copy = {
   mounted() {
-    let { to } = this.el.dataset;
     const showFeedback = () => {
       const span = this.el.querySelector("span") || this.el;
       const prev = span.textContent;
-      span.textContent = "Copied!";
+      span.textContent = this.el.dataset.copiedLabel || "Copied!";
       setTimeout(() => { span.textContent = prev; }, 2000);
     };
     this.el.addEventListener("click", (ev) => {
       ev.preventDefault();
+      const { to, text: literal } = this.el.dataset;
+      if (literal !== undefined) {
+        navigator.clipboard.writeText(literal).then(showFeedback).catch(() => {});
+        return;
+      }
       const target = document.querySelector(to);
       if (!target) return;
       const text = target.value;

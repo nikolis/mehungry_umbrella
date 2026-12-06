@@ -96,6 +96,13 @@ module.exports = {
           DEFAULT: 'rgb(var(--c-parchment) / <alpha-value>)',
           dim: 'rgb(var(--c-parchment-dim) / <alpha-value>)',
         },
+        // Status only, always with an icon or text (worklist 3-B).
+        status: {
+          ok: 'rgb(var(--c-ok) / <alpha-value>)',
+          warn: 'rgb(var(--c-warn) / <alpha-value>)',
+          crit: 'rgb(var(--c-crit) / <alpha-value>)',
+          info: 'rgb(var(--c-info) / <alpha-value>)',
+        },
       },
       fontFamily: {
         display: ['"Literata"', '"Iowan Old Style"', '"Palatino Linotype"', '"Book Antiqua"', 'Georgia', 'serif'],

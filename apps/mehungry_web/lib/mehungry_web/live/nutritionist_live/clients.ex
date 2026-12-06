@@ -469,13 +469,7 @@ defmodule MehungryWeb.NutritionistLive.Clients do
               onclick="this.select()"
               class="flex-1 rounded-lg bg-ink-panel2 border border-ink-panel2 text-parchment px-3 py-2 text-sm"
             />
-            <button
-              type="button"
-              onclick={"navigator.clipboard.writeText('#{@claim_link}')"}
-              class="text-sm py-2 px-4 rounded-lg bg-ink-panel2 hover:bg-ink border border-ink-panel2 text-parchment transition"
-            >
-              {gettext("Copy")}
-            </button>
+            <.copy_button id="copy-claim-link" text={@claim_link} />
           </div>
         </.panel_card>
       <% end %>
@@ -646,6 +640,7 @@ defmodule MehungryWeb.NutritionistLive.Clients do
       <.modal
         :if={@confirm_delete_file_id}
         id="confirm-delete-file"
+        size={:sm}
         show
         on_cancel={JS.push("cancel_delete_file")}
       >
@@ -676,6 +671,7 @@ defmodule MehungryWeb.NutritionistLive.Clients do
       <.modal
         :if={@confirm_remove_id}
         id="confirm-remove-client"
+        size={:sm}
         show
         on_cancel={JS.push("cancel_remove")}
       >
@@ -864,12 +860,7 @@ defmodule MehungryWeb.NutritionistLive.Clients do
       <%= if @row.client.profile_pic do %>
         <img src={@row.client.profile_pic} alt="" class="w-9 h-9 rounded-full object-cover shrink-0" />
       <% else %>
-        <span
-          aria-hidden="true"
-          class="w-9 h-9 rounded-full bg-basil flex items-center justify-center text-ink font-bold text-sm shrink-0"
-        >
-          {String.first(@row.client.name || "?")}
-        </span>
+        <.avatar name={@row.client.name} email={@row.client.email} size={:sm} />
       <% end %>
       <span class="min-w-0">
         <span class="block text-parchment font-medium truncate group-hover:underline">

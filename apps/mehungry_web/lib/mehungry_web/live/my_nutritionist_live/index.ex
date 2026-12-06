@@ -60,7 +60,9 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
      put_flash(
        socket,
        :info,
-       gettext("Your card is on hold — your nutritionist will confirm by email. You're only charged once they accept.")
+       gettext(
+         "Your card is on hold — your nutritionist will confirm by email. You're only charged once they accept."
+       )
      )}
   end
 
@@ -258,7 +260,10 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
     do: gettext("Appointment cancelled. No refund applies for this cancellation time.")
 
   defp cancel_message(cents),
-    do: gettext("Appointment cancelled. A refund of %{amount} is on its way to your card.", amount: euros(cents))
+    do:
+      gettext("Appointment cancelled. A refund of %{amount} is on its way to your card.",
+        amount: euros(cents)
+      )
 
   # ── Render ──────────────────────────────────────────────────────────────────
   @impl true
@@ -579,7 +584,7 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
               <div class="min-w-0">
                 <div class="flex items-center gap-2 flex-wrap">
                   <span class="text-parchment font-medium">{professional_name(appt)}</span>
-                  {status_badge(appt.status)}
+                  {appointment_status_badge(appt.status)}
                 </div>
                 <p class="text-parchment-dim text-sm mt-1">
                   {scheduled_line(appt)}
@@ -695,7 +700,7 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
   defp payment_line(%{status: "canceled"}), do: gettext("Hold released")
   defp payment_line(_), do: ""
 
-  defp status_badge(status) do
+  defp appointment_status_badge(status) do
     {label, classes} =
       case status do
         "requested" -> {gettext("Awaiting confirmation"), "text-amber-300 border-amber-400/40"}
@@ -714,5 +719,7 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
   end
 
   defp euros(nil), do: "€0.00"
-  defp euros(cents) when is_integer(cents), do: "€" <> :erlang.float_to_binary(cents / 100, decimals: 2)
+
+  defp euros(cents) when is_integer(cents),
+    do: "€" <> :erlang.float_to_binary(cents / 100, decimals: 2)
 end

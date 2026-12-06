@@ -36,11 +36,11 @@ defmodule MehungryWeb.ProfessionalLive.User do
   defp page_title(:show), do: "Show User"
   defp page_title(:edit), do: "Edit User"
 
-  attr :label, :string, required: true
-  attr :value, :any, required: true
-  attr :highlight, :string, default: "text-white"
+  attr(:label, :string, required: true)
+  attr(:value, :any, required: true)
+  attr(:highlight, :string, default: "text-white")
 
-  defp stat_card(assigns) do
+  defp user_stat_card(assigns) do
     ~H"""
     <div class="bg-ink-panel border border-ink-panel2 rounded-2xl p-4">
       <div class="text-xs font-semibold uppercase tracking-wider text-parchment-dim mb-1">
@@ -51,8 +51,8 @@ defmodule MehungryWeb.ProfessionalLive.User do
     """
   end
 
-  attr :label, :string, required: true
-  slot :inner_block, required: true
+  attr(:label, :string, required: true)
+  slot(:inner_block, required: true)
 
   defp detail_row(assigns) do
     ~H"""

@@ -123,6 +123,42 @@ has been used (`Phoenix.Component.used_input?/1`); the old `phx-feedback-for` /
 with a labelled close button; info hides itself after 5 s (`AutoDismissFlash` hook),
 errors stay until closed.
 
+**Workspace theme layer (2026-12-06, worklist 3-B).** The head script marks
+`/nutritionist…` pages with `<html data-workspace>` and reads their theme from their own
+key, `mh-theme-workspace` (default **light**; consumer pages keep `mh-theme`, default
+dark; `assets/js/theme.js` uses the same rule). `theme.css` then layers, without
+forking the token names:
+- `[data-theme="light"][data-workspace]` — the spec's "clinical paper" values (bg
+  `#F7F5F0`, surface `#FFF`, rule `#E2DDD1`, text `#1C1A16`, muted `#5E5849`, action
+  `#B8461A`, data `#17695D`);
+- `.workspace-nav` — re-declares the dark tokens so the sidebar stays dark in either theme;
+- status tokens `--c-ok/warn/crit/info` (both themes) → Tailwind `status-ok`,
+  `status-warn`, `status-crit`, `status-info` — for status only, always with an icon or word;
+- `[data-workspace][data-density="compact"]` — root font-size 14px, so every rem shrinks
+  (toggle `[data-density-toggle]`, key `mh-density`).
+
+**Workspace form layer.** `app.css` styles every input, select and textarea under
+`[data-workspace]` from the tokens (surface, rule, text, focus); its specificity beats
+the templates' colour utilities, so no `.profile-form` wrapper is needed. Fields use
+`<.field label hint errors for>` (core); without `for` the label wraps the control.
+
+**Confirm dialog.** `<.confirm_dialog />` (core, rendered once by the nutritionist
+layout) + `assets/js/confirm_dialog.js`: a window capture-phase click listener catches
+any `data-confirm` control before phoenix_html / LiveView, shows the dialog, and on
+confirm replays the click with the attribute removed. The red button takes the
+control's own text (or `aria-label`, or `data-confirm-verb`). Pages without the dialog
+keep the native `confirm()`. `<.action variant={:danger}>` is red by default.
+
+**Modals.** `<.modal size={:sm | :md | :lg} title={…}>` — `:md` keeps the old width;
+`title` renders the heading `aria-labelledby` points at (otherwise the caller's heading
+needs `id="<modal id>-title"`); on phones the modal is a full-screen sheet; no
+`min-h-64`.
+
+**Shared building blocks (core).** `<.avatar name email size>` (the email's initial
+before "?"), `<.status_badge tone icon>`, `<.stat_card label value unit delta good?>`,
+`<.data_table>` (a table from `md`, cards below), `<.copy_button text label>` (the
+`Copy` hook now takes `data-text` and a localized `data-copied-label`).
+
 **Minimum text size.** Nothing under 11px in the workspace (`text-[10px]` removed;
 dense calendar cells and count badges use 11px, everything else ≥12px).
 

@@ -84,7 +84,7 @@ defmodule MehungryWeb.PrivacyPolicyLive do
 
         <.section id="data-we-collect" title="2. What data we collect">
           <p>Depending on how you use M3Hungry, we may process:</p>
-          <.data_table rows={[
+          <.policy_table rows={[
             {"Account data",
              "Email, password (hashed), display name, and — if you sign in with Facebook, Google or Instagram — the basic profile fields that provider returns."},
             {"Profile & preferences",
@@ -110,7 +110,7 @@ defmodule MehungryWeb.PrivacyPolicyLive do
 
         <.section id="why-and-legal-basis" title="3. Why we use it & legal bases">
           <p>We only process personal data where we have a legal basis under GDPR Art. 6:</p>
-          <.data_table rows={[
+          <.policy_table rows={[
             {"Provide the service",
              "Performance of our contract with you (Art. 6(1)(b)) — accounts, recipes, meal plans, baskets, subscriptions."},
             {"Keep the service secure",
@@ -180,7 +180,7 @@ defmodule MehungryWeb.PrivacyPolicyLive do
             only with the service providers ("sub-processors") that run the platform, each under a
             data-processing agreement and only as needed to deliver the service:
           </p>
-          <.data_table rows={[
+          <.policy_table rows={[
             {"Stripe",
              "Payment processing for subscription billing and paid nutritionist consultations (Stripe Connect). For consultations, Stripe also collects nutritionists' identity and bank details directly to enable payouts, and processes clients' card payments — we never see or store full card numbers."},
             {"Supabase", "Object/media storage (images and uploads)."},
@@ -326,7 +326,7 @@ defmodule MehungryWeb.PrivacyPolicyLive do
 
   # --- view helpers --------------------------------------------------------
 
-  attr :entries, :list, required: true
+  attr(:entries, :list, required: true)
 
   defp toc(assigns) do
     ~H"""
@@ -346,9 +346,9 @@ defmodule MehungryWeb.PrivacyPolicyLive do
     """
   end
 
-  attr :id, :string, required: true
-  attr :title, :string, required: true
-  slot :inner_block, required: true
+  attr(:id, :string, required: true)
+  attr(:title, :string, required: true)
+  slot(:inner_block, required: true)
 
   defp section(assigns) do
     ~H"""
@@ -361,9 +361,9 @@ defmodule MehungryWeb.PrivacyPolicyLive do
     """
   end
 
-  attr :rows, :list, required: true
+  attr(:rows, :list, required: true)
 
-  defp data_table(assigns) do
+  defp policy_table(assigns) do
     ~H"""
     <div class="mt-3 overflow-x-auto">
       <table class="w-full border-collapse text-sm">

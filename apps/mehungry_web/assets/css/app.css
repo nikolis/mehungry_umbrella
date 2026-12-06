@@ -65,6 +65,51 @@
   border-color: rgb(var(--c-focus));
 }
 
+/* Workspace form layer (worklist 3-B): every input, select and textarea in the
+   nutritionist workspace takes its colours from the tokens, whatever utility
+   classes the template wrote — one look, light or dark, no `.profile-form`
+   wrapper needed. Size and spacing still come from the template. */
+[data-workspace] :is(input:not([type="hidden"], [type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="color"]), textarea, select) {
+  background-color: rgb(var(--c-ink-panel));
+  border-color: rgb(var(--c-line));
+  color: rgb(var(--c-parchment));
+  border-radius: 0.5rem;
+}
+[data-workspace] :is(input, textarea)::placeholder {
+  color: rgb(var(--c-parchment-dim));
+  opacity: 1;
+}
+[data-workspace] :is(input:not([type="hidden"], [type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="color"]), textarea, select):disabled {
+  background-color: rgb(var(--c-ink-panel2));
+  color: rgb(var(--c-parchment-dim));
+}
+[data-workspace] :is(input[type="checkbox"], input[type="radio"]) {
+  color: rgb(var(--c-paprika));
+  border-color: rgb(var(--c-line));
+}
+[data-workspace] :is(input, textarea, select):focus {
+  border-color: rgb(var(--c-focus));
+}
+[data-workspace] {
+  --sc-bg: rgb(var(--c-ink-panel));
+  --sc-border: rgb(var(--c-line));
+  --sc-dropdown-bg: rgb(var(--c-ink-panel));
+  --sc-option-bg: rgb(var(--c-ink-panel));
+  --sc-option-selected: rgb(var(--c-ink-panel2));
+  --sc-option-hover: rgb(var(--c-hover));
+}
+/* Literata is for page titles and the client name only (worklist 3-A); card
+   headings from shared components (e.g. Food & safety) use the sans face. */
+[data-workspace] main :is(h2, h3).font-display {
+  font-family: ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+  font-weight: 600;
+}
+
+/* The sidebar keeps its own dark surfaces. */
+[data-workspace] .workspace-nav :is(input, select) {
+  background-color: rgb(var(--c-ink-panel2));
+}
+
 /* Hide Alpine x-cloak elements until Alpine initializes (prevents dropdown flash). */
 [x-cloak] {
   display: none !important;

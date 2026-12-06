@@ -285,12 +285,12 @@ are rebuilt only once.
 - [x] *(native search input + one shared `<datalist>`; the separate paragraph Saves stay — each paragraph is its own form)* Article editor: the 713-entry Compound `<select>` becomes a searchable combobox; fix the overflow and the clipped "Ad"; one Save button; a visible cover-image control (N18).
 - [x] Remove the 14 `text-[10px]` uses (minimum 11–12px).
 
-### 3-B · Token layer and form foundation — L
-- [ ] Workspace CSS variables plus a Tailwind mapping; a dark variant through the same variables; a compact-density class.
-- [ ] One `<.field label hint errors>` plus a token-styled `<.input>`. Migrate the 62 hand-written inputs, remove the nested labels and the three copies of `labeled/1` (`client_detail_components.ex:1910`, `payments.ex:577`, `profile_edit.ex:586`). Remove the workspace's dependence on `.profile-form` and the floating-label CSS (`essentials.css:490`).
-- [ ] `<.confirm_dialog>` replacing the 16 `data-confirm` uses; make `:danger` red by default (`core_components.ex:850`).
-- [ ] `.modal` sizes plus a required title slot that sets `aria-labelledby`; remove `min-h-64` (`core_components.ex:586-592`).
-- [ ] Shared `<.avatar>` (show the email initial instead of "?"), `<.stat_card>`, `<.status_badge>`, `<.data_table>`, and one copy-to-clipboard pattern through the `Copy` hook.
+### 3-B · Token layer and form foundation — L *(built on branch `nutritionist-p3a`, ships with 3-A)*
+- [x] *(`[data-workspace]` light palette from the spec, status tokens `status-ok/warn/crit/info`, `.workspace-nav` dark sidebar, `data-density="compact"`; workspace defaults to light — user decision 2026-12-06)* Workspace CSS variables plus a Tailwind mapping; a dark variant through the same variables; a compact-density class.
+- [x] *(`<.field>` in core; the three `labeled/1` copies are gone; one `[data-workspace]` CSS layer styles every input/select/textarea from the tokens, so the hand-written inputs no longer need their colour classes or `.profile-form`; the empty floating `<label>` is no longer rendered. Per-input markup clean-up continues screen by screen in 3-C.)* One `<.field label hint errors>` plus a token-styled `<.input>`. Migrate the 62 hand-written inputs, remove the nested labels and the three copies of `labeled/1` (`client_detail_components.ex:1910`, `payments.ex:577`, `profile_edit.ex:586`). Remove the workspace's dependence on `.profile-form` and the floating-label CSS (`essentials.css:490`).
+- [x] *(one dialog in the workspace layout handles every `data-confirm`; the red button is named after the clicked control)* `<.confirm_dialog>` replacing the 16 `data-confirm` uses; make `:danger` red by default (`core_components.ex:850`).
+- [x] *(`size` :sm/:md/:lg, optional `title` — required in practice: workspace modals carry `<id>-title`; phone = full-screen sheet)* `.modal` sizes plus a required title slot that sets `aria-labelledby`; remove `min-h-64` (`core_components.ex:586-592`).
+- [x] *(all five in core; avatar + copy button in use, stat card / status badge / data table adopted screen by screen in 3-C)* Shared `<.avatar>` (show the email initial instead of "?"), `<.stat_card>`, `<.status_badge>`, `<.data_table>`, and one copy-to-clipboard pattern through the `Copy` hook.
 
 ### 3-C · Apply screen by screen (one PR each, in this order)
 - [ ] 1. Layout chrome: sidebar, top bar, flash messages, connection-lost bar.

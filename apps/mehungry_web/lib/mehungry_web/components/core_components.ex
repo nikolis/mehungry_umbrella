@@ -560,7 +560,18 @@ defmodule MehungryWeb.CoreComponents do
     """
   end
 
+  # Modal (worklist 3-B): sized to its content — `size` :sm | :md (default) |
+  # :lg — and a full-screen sheet on phones. Pass `title` to render the heading
+  # that `aria-labelledby` points at; without it the caller's own heading must
+  # carry id="<modal id>-title".
   def modal(assigns) do
+    assigns =
+      assigns
+      |> assign_new(:size, fn -> :md end)
+      |> assign_new(:title, fn -> nil end)
+      |> assign_new(:show, fn -> false end)
+      |> assign_new(:on_cancel, fn -> %JS{} end)
+
     ~H"""
     <div
       id={@id}
@@ -582,15 +593,22 @@ defmodule MehungryWeb.CoreComponents do
         aria-modal="true"
         tabindex="0"
       >
-        <div class="flex min-h-full items-center justify-center">
-          <div class="w-full max-w-3xl p-4 sm:p-6 lg:py-8">
+        <div class="flex min-h-full items-stretch sm:items-center justify-center">
+          <div class={["w-full sm:p-6 lg:py-8", modal_width(@size)]}>
             <.focus_wrap
               id={"#{@id}-container"}
               phx-window-keydown={JS.exec("data-cancel", to: "##{@id}")}
               phx-key="escape"
               phx-click-away={JS.exec("data-cancel", to: "##{@id}")}
-              class="relative hidden rounded-2xl bg-ink-panel p-6 min-h-64 shadow-2xl shadow-black/50 ring-1 ring-ink-panel2 transition"
+              class="relative hidden min-h-screen sm:min-h-0 sm:rounded-2xl bg-ink-panel p-5 sm:p-6 shadow-2xl shadow-black/50 ring-1 ring-ink-panel2 transition"
             >
+              <h2
+                :if={@title}
+                id={"#{@id}-title"}
+                class="pr-10 mb-4 text-lg font-semibold text-parchment"
+              >
+                {@title}
+              </h2>
               <div class="absolute top-4 right-4">
                 <button
                   phx-click={JS.exec("data-cancel", to: "##{@id}")}
@@ -611,6 +629,11 @@ defmodule MehungryWeb.CoreComponents do
     </div>
     """
   end
+
+  defp modal_width(:sm), do: "sm:max-w-md"
+  defp modal_width(:lg), do: "sm:max-w-5xl"
+  # :md keeps the old width so existing modals (consumer ones too) don't shrink.
+  defp modal_width(_), do: "sm:max-w-3xl"
 
   @doc """
   Renders flash notices.
@@ -848,7 +871,9 @@ defmodule MehungryWeb.CoreComponents do
     do: "border border-ink-panel2 text-parchment hover:border-paprika-soft bg-transparent"
 
   defp action_variant(:ghost), do: "text-parchment-dim hover:text-parchment bg-transparent"
-  defp action_variant(:danger), do: "text-parchment-dim hover:text-red-400 bg-transparent"
+  # Destructive actions are red by default (worklist 3-B), not grey-until-hover.
+  defp action_variant(:danger),
+    do: "border border-status-crit/40 text-status-crit hover:bg-status-crit/10 bg-transparent"
 
   @doc """
   A page/section header: a `font-display` title (optional subtitle) on the left,
@@ -1287,7 +1312,7 @@ defmodule MehungryWeb.CoreComponents do
         }
         {@rest}
       />
-      <.label for={@id} class="placeholder px-4">{@label}</.label>
+      <.label :if={@label} for={@id} class="placeholder px-4">{@label}</.label>
       <.error :for={msg <- @errors}>{msg}</.error>
     </div>
     """
@@ -1313,7 +1338,9 @@ defmodule MehungryWeb.CoreComponents do
         }
         {@rest}
       />
-      <.label for={@id} class="block text-md font-lg text-slate-100 mb-2 ">{@label}</.label>
+      <.label :if={@label} for={@id} class="block text-md font-lg text-slate-100 mb-2 ">
+        {@label}
+      </.label>
       <.error :for={msg <- @errors}>{msg}</.error>
     </div>
     """
@@ -1323,6 +1350,96 @@ defmodule MehungryWeb.CoreComponents do
     if Phoenix.Component.used_input?(field),
       do: Enum.map(field.errors, &translate_error(&1)),
       else: []
+  end
+
+  @doc """
+  The confirm dialog for destructive actions (worklist 3-B). Render it once in
+  a layout; every `data-confirm` control on the page then asks here instead of
+  the browser's `confirm()` (`assets/js/confirm_dialog.js`). The red button is
+  named after the control that was clicked.
+  """
+  def confirm_dialog(assigns) do
+    ~H"""
+    <dialog
+      id="confirm-dialog"
+      phx-update="ignore"
+      aria-labelledby="confirm-dialog-title"
+      class="w-[calc(100%-2rem)] max-w-md rounded-xl border border-line bg-ink-panel p-0 text-parchment shadow-2xl backdrop:bg-black/50"
+    >
+      <div class="p-5">
+        <h2 id="confirm-dialog-title" class="text-base font-semibold">
+          {gettext("Are you sure?")}
+        </h2>
+        <p data-confirm-message class="mt-2 text-sm text-parchment-dim"></p>
+        <div class="mt-5 flex justify-end gap-2">
+          <button
+            type="button"
+            data-confirm-cancel
+            class="rounded-lg border border-line px-4 py-2 text-sm font-medium text-parchment hover:bg-ink-panel2"
+          >
+            {gettext("Cancel")}
+          </button>
+          <button
+            type="button"
+            data-confirm-ok
+            data-default-label={gettext("Confirm")}
+            class="rounded-lg bg-status-crit px-4 py-2 text-sm font-semibold text-white hover:bg-status-crit/90"
+          >
+            {gettext("Confirm")}
+          </button>
+        </div>
+      </div>
+    </dialog>
+    """
+  end
+
+  @doc """
+  A form field: label, the control, an optional hint and errors (worklist 3-B).
+  Without `for`, the label wraps the control so they stay associated.
+
+      <.field label={gettext("Price")} hint={gettext("In euros")}>
+        <input type="number" name="price" />
+      </.field>
+  """
+  attr(:label, :string, required: true)
+  attr(:for, :string, default: nil)
+  attr(:hint, :string, default: nil)
+  attr(:errors, :list, default: [])
+  attr(:class, :string, default: nil)
+  slot(:inner_block, required: true)
+
+  def field(%{for: nil} = assigns) do
+    ~H"""
+    <div class={@class}>
+      <label class="block">
+        <span class="block text-sm font-medium text-parchment mb-1">{@label}</span>
+        {render_slot(@inner_block)}
+      </label>
+      <.field_notes hint={@hint} errors={@errors} />
+    </div>
+    """
+  end
+
+  def field(assigns) do
+    ~H"""
+    <div class={@class}>
+      <label for={@for} class="block text-sm font-medium text-parchment mb-1">{@label}</label>
+      {render_slot(@inner_block)}
+      <.field_notes hint={@hint} errors={@errors} />
+    </div>
+    """
+  end
+
+  attr(:hint, :string, default: nil)
+  attr(:errors, :list, default: [])
+
+  defp field_notes(assigns) do
+    ~H"""
+    <p :if={@hint} class="mt-1 text-xs text-parchment-dim">{@hint}</p>
+    <p :for={msg <- @errors} class="mt-1 flex items-center gap-1 text-xs text-status-crit">
+      <.icon name="hero-exclamation-circle" class="w-3.5 h-3.5 flex-none" /> {msg}
+    </p>
+    """
   end
 
   @doc """
@@ -1390,6 +1507,216 @@ defmodule MehungryWeb.CoreComponents do
       </div>
       <div class="flex-none">{render_slot(@actions)}</div>
     </header>
+    """
+  end
+
+  # ── Workspace building blocks (worklist 3-B) ─────────────────────────────────
+
+  @doc """
+  A person's initial in a circle — the name's first letter, else the email's,
+  never "?" for a person who has an email. Decorative (`aria-hidden`): the name
+  is always written next to it.
+  """
+  attr(:name, :string, default: nil)
+  attr(:email, :string, default: nil)
+  attr(:size, :atom, default: :md, values: [:sm, :md, :lg])
+  attr(:class, :string, default: nil)
+
+  def avatar(assigns) do
+    assigns = assign(assigns, :initial, initial(assigns.name, assigns.email))
+
+    ~H"""
+    <span
+      aria-hidden="true"
+      class={[
+        "inline-flex shrink-0 items-center justify-center rounded-full bg-basil font-bold uppercase text-ink",
+        avatar_size(@size),
+        @class
+      ]}
+    >
+      {@initial}
+    </span>
+    """
+  end
+
+  @doc false
+  def initial(name, email) do
+    [name, email]
+    |> Enum.find_value("?", fn
+      v when is_binary(v) -> v |> String.trim() |> String.first()
+      _ -> nil
+    end)
+  end
+
+  defp avatar_size(:sm), do: "h-9 w-9 text-sm"
+  defp avatar_size(:lg), do: "h-16 w-16 text-2xl"
+  defp avatar_size(_), do: "h-12 w-12 text-base"
+
+  @doc """
+  A status shown by icon and word, never colour alone. `tone` is one of
+  :ok, :warn, :crit, :info or :neutral.
+
+      <.status_badge tone={:ok} icon="hero-check-circle">Accepted</.status_badge>
+  """
+  attr(:tone, :atom, default: :neutral, values: [:ok, :warn, :crit, :info, :neutral])
+  attr(:icon, :string, default: nil)
+  attr(:class, :string, default: nil)
+  slot(:inner_block, required: true)
+
+  def status_badge(assigns) do
+    ~H"""
+    <span class={[
+      "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium",
+      status_tone(@tone),
+      @class
+    ]}>
+      <.icon :if={@icon} name={@icon} class="h-3.5 w-3.5 flex-none" />
+      {render_slot(@inner_block)}
+    </span>
+    """
+  end
+
+  defp status_tone(:ok), do: "bg-status-ok/10 text-status-ok"
+  defp status_tone(:warn), do: "bg-status-warn/10 text-status-warn"
+  defp status_tone(:crit), do: "bg-status-crit/10 text-status-crit"
+  defp status_tone(:info), do: "bg-status-info/10 text-status-info"
+  defp status_tone(_), do: "bg-ink-panel2 text-parchment-dim"
+
+  @doc """
+  One number with its label: data colour, tabular digits, the unit muted, and
+  an optional signed change coloured by whether it moves toward the goal
+  (`good?`: true / false / nil for "no judgement").
+  """
+  attr(:label, :string, required: true)
+  attr(:value, :any, required: true)
+  attr(:unit, :string, default: nil)
+  attr(:delta, :string, default: nil)
+  attr(:good?, :any, default: nil)
+  attr(:id, :string, default: nil)
+  attr(:class, :string, default: nil)
+
+  def stat_card(assigns) do
+    ~H"""
+    <div id={@id} class={["rounded-xl border border-line bg-ink-panel p-4", @class]}>
+      <p class="text-xs font-medium text-parchment-dim">{@label}</p>
+      <p class="mt-1 tabular-nums">
+        <span class="text-2xl font-semibold text-basil">{@value}</span>
+        <span :if={@unit} class="ml-0.5 text-sm text-parchment-dim">{@unit}</span>
+      </p>
+      <p
+        :if={@delta}
+        class={[
+          "mt-1 text-xs tabular-nums",
+          case @good? do
+            true -> "text-status-ok"
+            false -> "text-status-crit"
+            _ -> "text-parchment-dim"
+          end
+        ]}
+      >
+        {@delta}
+      </p>
+    </div>
+    """
+  end
+
+  @doc """
+  A table from `md` up and a stack of cards below it (worklist rule 3).
+
+      <.data_table id="clients" rows={@rows} row_id={&"client-\#{&1.id}"}>
+        <:col :let={c} label="Name">{c.name}</:col>
+        <:action :let={c}><.link navigate={...}>Open</.link></:action>
+      </.data_table>
+  """
+  attr(:id, :string, required: true)
+  attr(:rows, :list, required: true)
+  attr(:row_id, :any, default: nil)
+  attr(:empty, :string, default: nil)
+
+  slot :col, required: true do
+    attr(:label, :string, required: true)
+    attr(:class, :string)
+  end
+
+  slot(:action)
+
+  def data_table(assigns) do
+    ~H"""
+    <div id={@id}>
+      <p :if={@rows == [] and @empty} class="py-6 text-sm text-parchment-dim">{@empty}</p>
+      <table :if={@rows != []} class="hidden w-full text-sm md:table">
+        <thead class="bg-ink-panel2 text-left text-xs font-semibold text-parchment-dim">
+          <tr>
+            <th :for={col <- @col} scope="col" class={["px-3 py-2", col[:class]]}>
+              {col.label}
+            </th>
+            <th :if={@action != []} scope="col" class="px-3 py-2">
+              <span class="sr-only">{gettext("Actions")}</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-line">
+          <tr
+            :for={row <- @rows}
+            id={@row_id && @row_id.(row)}
+            class="h-10 hover:bg-ink-panel2/50"
+          >
+            <td :for={col <- @col} class={["px-3 py-2 text-parchment", col[:class]]}>
+              {render_slot(col, row)}
+            </td>
+            <td :if={@action != []} class="px-3 py-2 text-right whitespace-nowrap">
+              <span :for={action <- @action} class="ml-3 first:ml-0">
+                {render_slot(action, row)}
+              </span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <ul :if={@rows != []} class="space-y-2 md:hidden">
+        <li
+          :for={row <- @rows}
+          id={@row_id && "#{@row_id.(row)}-card"}
+          class="rounded-xl border border-line bg-ink-panel p-3 text-sm"
+        >
+          <dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+            <%= for col <- @col do %>
+              <dt class="text-parchment-dim">{col.label}</dt>
+              <dd class="text-parchment">{render_slot(col, row)}</dd>
+            <% end %>
+          </dl>
+          <div :if={@action != []} class="mt-2 flex gap-3">
+            <span :for={action <- @action}>{render_slot(action, row)}</span>
+          </div>
+        </li>
+      </ul>
+    </div>
+    """
+  end
+
+  @doc """
+  Copies `text` to the clipboard through the `Copy` hook, then says so.
+  """
+  attr(:id, :string, required: true)
+  attr(:text, :string, required: true)
+  attr(:label, :string, default: nil)
+  attr(:class, :string, default: nil)
+
+  def copy_button(assigns) do
+    ~H"""
+    <button
+      type="button"
+      id={@id}
+      phx-hook="Copy"
+      data-text={@text}
+      data-copied-label={gettext("Copied!")}
+      class={[
+        "inline-flex items-center gap-1.5 rounded-lg border border-line px-3 py-2 text-sm text-parchment transition-colors hover:bg-ink-panel2",
+        @class
+      ]}
+    >
+      <.icon name="hero-clipboard-document" class="h-4 w-4" />
+      <span>{@label || gettext("Copy")}</span>
+    </button>
     """
   end
 

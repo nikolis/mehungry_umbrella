@@ -42,12 +42,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
       <%= if @client.profile_pic do %>
         <img src={@client.profile_pic} alt="" class="w-12 h-12 rounded-full object-cover shrink-0" />
       <% else %>
-        <div
-          aria-hidden="true"
-          class="w-12 h-12 rounded-full bg-basil flex items-center justify-center text-ink font-bold shrink-0"
-        >
-          {String.first(@client.name || "?")}
-        </div>
+        <.avatar name={@client.name} email={@client.email} />
       <% end %>
 
       <div class="min-w-0">
@@ -1046,55 +1041,55 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
         {gettext("We restored what you typed before. Check it and save.")}
       </p>
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
-        <.labeled label={gettext("Assessed on")}>
+        <.field label={gettext("Assessed on")}>
           <.input field={f[:assessed_on]} type="date" />
-        </.labeled>
-        <.labeled label={gettext("Sex")}>
+        </.field>
+        <.field label={gettext("Sex")}>
           <.input
             field={f[:sex]}
             type="select"
             prompt="—"
             options={AnthropometricLabels.sex_options()}
           />
-        </.labeled>
-        <.labeled label={gettext("Age")}>
+        </.field>
+        <.field label={gettext("Age")}>
           <.input field={f[:age]} type="number" />
-        </.labeled>
-        <.labeled label={gettext("Activity level")}>
+        </.field>
+        <.field label={gettext("Activity level")}>
           <.input
             field={f[:activity_level]}
             type="select"
             prompt="—"
             options={AnthropometricLabels.activity_options()}
           />
-        </.labeled>
-        <.labeled label={gettext("Height (m)")}>
+        </.field>
+        <.field label={gettext("Height (m)")}>
           <.input field={f[:height_m]} type="text" inputmode="decimal" autocomplete="off" />
-        </.labeled>
-        <.labeled label={gettext("Weight (kg)")}>
+        </.field>
+        <.field label={gettext("Weight (kg)")}>
           <.input field={f[:weight_kg]} type="text" inputmode="decimal" autocomplete="off" />
-        </.labeled>
-        <.labeled label={gettext("BMI (auto)")}>
+        </.field>
+        <.field label={gettext("BMI (auto)")}>
           <.input field={f[:bmi]} type="text" inputmode="decimal" autocomplete="off" />
-        </.labeled>
-        <.labeled label={gettext("Usual wt (kg)")}>
+        </.field>
+        <.field label={gettext("Usual wt (kg)")}>
           <.input field={f[:usual_weight_kg]} type="text" inputmode="decimal" autocomplete="off" />
-        </.labeled>
-        <.labeled label={gettext("Ideal wt (kg)")}>
+        </.field>
+        <.field label={gettext("Ideal wt (kg)")}>
           <.input field={f[:ideal_weight_kg]} type="text" inputmode="decimal" autocomplete="off" />
-        </.labeled>
-        <.labeled label={gettext("Adjusted wt (kg)")}>
+        </.field>
+        <.field label={gettext("Adjusted wt (kg)")}>
           <.input field={f[:adjusted_weight_kg]} type="text" inputmode="decimal" autocomplete="off" />
-        </.labeled>
-        <.labeled label={gettext("BMR (auto, kcal)")}>
+        </.field>
+        <.field label={gettext("BMR (auto, kcal)")}>
           <.input field={f[:bmr_kcal]} type="number" />
-        </.labeled>
-        <.labeled label={gettext("TDEE (auto, kcal)")}>
+        </.field>
+        <.field label={gettext("TDEE (auto, kcal)")}>
           <.input field={f[:tdee_kcal]} type="number" />
-        </.labeled>
-        <.labeled label={gettext("Target (kcal)")}>
+        </.field>
+        <.field label={gettext("Target (kcal)")}>
           <.input field={f[:target_kcal]} type="number" />
-        </.labeled>
+        </.field>
       </div>
       <p class="text-parchment-dim text-xs -mt-2 mb-4">
         {gettext(
@@ -1107,18 +1102,18 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
 
       <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
         <div class="sm:col-span-3">
-          <.labeled label={gettext("Goal")}>
+          <.field label={gettext("Goal")}>
             <.input field={f[:goal]} type="text" />
-          </.labeled>
+          </.field>
         </div>
-        <.labeled label={gettext("Goal type")}>
+        <.field label={gettext("Goal type")}>
           <.input
             field={f[:goal_type]}
             type="select"
             prompt="—"
             options={AnthropometricLabels.goal_type_options()}
           />
-        </.labeled>
+        </.field>
       </div>
       <p class="text-parchment-dim text-xs mt-1">
         {gettext(
@@ -1134,13 +1129,13 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
           total={length(fields)}
         >
           <%= for {key, label} <- fields do %>
-            <.labeled label={Labels.translate(label)}>
+            <.field label={Labels.translate(label)}>
               <textarea
                 name={"intake[details][#{key}]"}
                 rows="2"
                 class="w-full bg-ink border border-ink-panel2 rounded-lg px-3 py-2 text-parchment text-sm"
               >{detail_value(@intake, key)}</textarea>
-            </.labeled>
+            </.field>
           <% end %>
         </.form_section>
 
@@ -1150,13 +1145,13 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
           total={length(Fields.recall_labels())}
         >
           <%= for {key, label} <- Fields.recall_labels() do %>
-            <.labeled label={Labels.translate(label)}>
+            <.field label={Labels.translate(label)}>
               <textarea
                 name={"intake[details][recall_24h][#{key}]"}
                 rows="2"
                 class="w-full bg-ink border border-ink-panel2 rounded-lg px-3 py-2 text-parchment text-sm"
               >{recall_value(@intake, key)}</textarea>
-            </.labeled>
+            </.field>
           <% end %>
         </.form_section>
       </div>
@@ -1464,7 +1459,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
   def visit_form_modal(assigns) do
     ~H"""
     <.modal id="new-visit-modal" show on_cancel={JS.push("cancel_visit")}>
-      <h2 class="text-lg font-bold text-parchment mb-4">
+      <h2 id="new-visit-modal-title" class="text-lg font-bold text-parchment mb-4">
         {if @editing, do: gettext("Edit visit"), else: gettext("New visit")}
       </h2>
       <div class={["grid grid-cols-1 gap-5", @reference_visit && "md:grid-cols-[1fr_14rem]"]}>
@@ -1493,17 +1488,17 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
               {gettext("Session")}
             </legend>
             <div class="grid grid-cols-2 sm:grid-cols-3 gap-4">
-              <.labeled label={gettext("Visit date")}>
+              <.field label={gettext("Visit date")}>
                 <.input
                   field={@visit_form[:visit_date]}
                   type="date"
                   max={Date.to_iso8601(Mehungry.Time.local_today(@tz))}
                 />
-              </.labeled>
-              <.labeled label={gettext("Visit #")}>
+              </.field>
+              <.field label={gettext("Visit #")}>
                 <.input field={@visit_form[:visit_number]} type="number" />
-              </.labeled>
-              <.labeled label={gettext("Modality")}>
+              </.field>
+              <.field label={gettext("Modality")}>
                 <.input
                   field={@visit_form[:modality]}
                   type="select"
@@ -1513,16 +1508,16 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
                     {gettext("Online"), "online"}
                   ]}
                 />
-              </.labeled>
+              </.field>
             </div>
-            <.labeled :if={@appointments != []} label={gettext("Linked appointment")}>
+            <.field :if={@appointments != []} label={gettext("Linked appointment")}>
               <.input
                 field={@visit_form[:appointment_id]}
                 type="select"
                 prompt={gettext("— none —")}
                 options={appointment_options(@appointments, @tz)}
               />
-            </.labeled>
+            </.field>
           </fieldset>
 
           <fieldset id="visit-measurements" class="pt-3 border-t border-ink-panel2">
@@ -1545,12 +1540,12 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
             <legend class="text-[11px] uppercase tracking-wide font-semibold text-parchment-dim mb-2">
               {gettext("Notes and plan")}
             </legend>
-            <.labeled label={gettext("Notes")}>
+            <.field label={gettext("Notes")}>
               <.input field={@visit_form[:body]} type="textarea" />
-            </.labeled>
-            <.labeled label={gettext("To do")}>
+            </.field>
+            <.field label={gettext("To do")}>
               <.input field={@visit_form[:todo]} type="textarea" />
-            </.labeled>
+            </.field>
           </fieldset>
           <div class="flex gap-2 pt-1">
             <.action variant={:primary} size={:sm} type="submit" phx-disable-with={gettext("Saving…")}>
@@ -1706,8 +1701,15 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
 
   def client_details_modal(assigns) do
     ~H"""
-    <.modal id="client-details-modal" show on_cancel={JS.push("cancel_client_details")}>
-      <h2 class="text-lg font-bold text-parchment mb-4">{gettext("Client details")}</h2>
+    <.modal
+      id="client-details-modal"
+      size={:sm}
+      show
+      on_cancel={JS.push("cancel_client_details")}
+    >
+      <h2 id="client-details-modal-title" class="text-lg font-bold text-parchment mb-4">
+        {gettext("Client details")}
+      </h2>
       <.form
         for={@client_form}
         id="client-details-form"
@@ -1715,29 +1717,29 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
         phx-submit="save_client_details"
         class="space-y-4"
       >
-        <.labeled label={gettext("Full name")}>
+        <.field label={gettext("Full name")}>
           <.input field={@client_form[:full_name]} type="text" />
-        </.labeled>
+        </.field>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <.labeled label={gettext("Date of birth")}>
+          <.field label={gettext("Date of birth")}>
             <.input field={@client_form[:date_of_birth]} type="date" />
-          </.labeled>
-          <.labeled label={gettext("Email")}>
+          </.field>
+          <.field label={gettext("Email")}>
             <.input field={@client_form[:email]} type="email" autocomplete="off" />
-          </.labeled>
-          <.labeled label={gettext("Phone")}>
+          </.field>
+          <.field label={gettext("Phone")}>
             <.input field={@client_form[:phone]} type="tel" autocomplete="off" />
-          </.labeled>
-          <.labeled label={gettext("Postal code")}>
+          </.field>
+          <.field label={gettext("Postal code")}>
             <.input field={@client_form[:postal_code]} type="text" />
-          </.labeled>
+          </.field>
         </div>
-        <.labeled label={gettext("Address")}>
+        <.field label={gettext("Address")}>
           <.input field={@client_form[:address]} type="text" />
-        </.labeled>
-        <.labeled label={gettext("Work / schedule")}>
+        </.field>
+        <.field label={gettext("Work / schedule")}>
           <.input field={@client_form[:work_schedule]} type="text" />
-        </.labeled>
+        </.field>
         <div class="flex gap-2 pt-1">
           <.action variant={:primary} size={:sm} type="submit" phx-disable-with={gettext("Saving…")}>
             {gettext("Save details")}
@@ -2534,20 +2536,6 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
         </div>
       <% end %>
     </.panel_card>
-    """
-  end
-
-  attr(:label, :string, required: true)
-  slot(:inner_block, required: true)
-
-  # The control is nested inside the <label> so it's programmatically labelled
-  # (screen readers / click-to-focus) without threading ids through call sites.
-  def labeled(assigns) do
-    ~H"""
-    <label class="block">
-      <span class="block text-sm text-parchment-dim mb-1">{@label}</span>
-      {render_slot(@inner_block)}
-    </label>
     """
   end
 

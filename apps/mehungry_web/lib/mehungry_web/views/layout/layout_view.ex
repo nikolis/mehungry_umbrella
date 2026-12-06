@@ -441,7 +441,7 @@ defmodule MehungryWeb.LayoutView do
     <nav
       id="nav_bar_nutritionist"
       aria-label={gettext("Workspace")}
-      class="fixed top-0 left-0 h-full w-64 bg-ink-panel border-r border-ink-panel2 z-50 flex flex-col shadow-2xl transition-transform duration-300 -translate-x-full md:translate-x-0"
+      class="workspace-nav fixed top-0 left-0 h-full w-64 bg-ink-panel text-parchment border-r border-ink-panel2 z-50 flex flex-col shadow-2xl transition-transform duration-300 -translate-x-full md:translate-x-0"
       phx-window-keydown={close_nutritionist_nav()}
       phx-key="Escape"
     >
@@ -486,6 +486,17 @@ defmodule MehungryWeb.LayoutView do
       <div class="px-5 py-4 border-t border-ink-panel2 space-y-3">
         <div class="flex items-center gap-2">
           <.theme_toggle />
+          <%!-- Compact density (worklist 3-B): assets/js/theme.js --%>
+          <button
+            type="button"
+            data-density-toggle
+            aria-pressed="false"
+            aria-label={gettext("Compact layout")}
+            title={gettext("Compact layout")}
+            class="inline-flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full text-parchment-dim transition-colors hover:bg-ink-panel2 hover:text-parchment aria-pressed:bg-ink-panel2 aria-pressed:text-parchment"
+          >
+            <.icon name="hero-bars-3" class="w-5 h-5" />
+          </button>
           <div class="flex-1 flex items-center justify-center gap-1 bg-ink-panel2 rounded-full p-0.5">
             <a
               href="/users/language/en"

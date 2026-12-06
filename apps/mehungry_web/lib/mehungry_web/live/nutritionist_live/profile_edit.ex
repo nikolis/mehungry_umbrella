@@ -210,10 +210,10 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
 
   # Initial letter for the empty-photo avatar, read live from the changeset so it
   # tracks the display-name field as it's typed.
-  defp display_initial(changeset) do
+  defp display_initial(changeset, email) do
     case Ecto.Changeset.get_field(changeset, :display_name) do
       name when is_binary(name) and name != "" -> String.first(name)
-      _ -> "?"
+      _ -> MehungryWeb.CoreComponents.initial(nil, email)
     end
   end
 
@@ -270,7 +270,7 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
         for={@changeset}
         phx-change="validate"
         phx-submit="save"
-        class="profile-form space-y-8"
+        class="space-y-8"
       >
         <!-- Public details -->
         <section class="bg-ink-panel border border-ink-panel2 rounded-xl p-6 space-y-4">
@@ -279,36 +279,36 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
           </h2>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <.labeled label={gettext("Display name")}>
+            <.field label={gettext("Display name")}>
               <.input
                 field={f[:display_name]}
                 type="text"
                 placeholder={gettext("e.g. Sarah Murphy")}
                 class="w-full"
               />
-            </.labeled>
-            <.labeled label={gettext("Specialization")}>
+            </.field>
+            <.field label={gettext("Specialization")}>
               <.input
                 field={f[:specialization]}
                 type="text"
                 placeholder={gettext("Clinical Dietitian")}
                 class="w-full"
               />
-            </.labeled>
+            </.field>
           </div>
 
-          <.labeled label={gettext("Short bio")}>
+          <.field label={gettext("Short bio")}>
             <.input field={f[:bio]} type="textarea" rows="3" class="w-full" />
-          </.labeled>
-          <.labeled label={gettext("Education")}>
+          </.field>
+          <.field label={gettext("Education")}>
             <.input field={f[:education]} type="textarea" rows="3" class="w-full" />
-          </.labeled>
-          <.labeled label={gettext("Scientific contributions")}>
+          </.field>
+          <.field label={gettext("Scientific contributions")}>
             <.input field={f[:scientific_contributions]} type="textarea" rows="3" class="w-full" />
-          </.labeled>
-          <.labeled label={gettext("Professional achievements")}>
+          </.field>
+          <.field label={gettext("Professional achievements")}>
             <.input field={f[:professional_achievements]} type="textarea" rows="3" class="w-full" />
-          </.labeled>
+          </.field>
 
           <div>
             <label class="block text-sm text-parchment-dim mb-1">{gettext("Profile photo")}</label>
@@ -338,7 +338,7 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
                   :if={@uploads.photo.entries == [] and (is_nil(@profile.photo_url) or @remove_photo)}
                   class="w-24 h-24 rounded-full bg-paprika/10 text-paprika flex items-center justify-center font-bold text-3xl"
                 >
-                  {display_initial(@changeset)}
+                  {display_initial(@changeset, @current_user.email)}
                 </div>
               </div>
 
@@ -475,30 +475,30 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
               )}
             </p>
           </div>
-          <.labeled label={gettext("Degree")}>
+          <.field label={gettext("Degree")}>
             <.input
               field={f[:degree]}
               type="text"
               placeholder={gettext("e.g. BSc Nutrition and Dietetics, Harokopio University")}
               class="w-full"
             />
-          </.labeled>
+          </.field>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <.labeled label={gettext("Licence to practise (number)")}>
+            <.field label={gettext("Licence to practise (number)")}>
               <.input field={f[:licence_number]} type="text" class="w-full" />
-            </.labeled>
+            </.field>
             <div></div>
-            <.labeled label={gettext("Professional association or register")}>
+            <.field label={gettext("Professional association or register")}>
               <.input
                 field={f[:registration_body]}
                 type="text"
                 placeholder={gettext("e.g. ΠΣΔΔ, HCPC, CORU")}
                 class="w-full"
               />
-            </.labeled>
-            <.labeled label={gettext("Membership or registration number")}>
+            </.field>
+            <.field label={gettext("Membership or registration number")}>
               <.input field={f[:registration_number]} type="text" class="w-full" />
-            </.labeled>
+            </.field>
           </div>
         </section>
 
@@ -512,25 +512,22 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
               "A short, memorable link to print on cards or drop in your social bios. It redirects visitors to your public profile."
             )}
           </p>
-          <.labeled label={gettext("Handle")}>
+          <.field label={gettext("Handle")}>
             <div class="flex items-center gap-2">
               <span class="text-parchment-dim text-sm whitespace-nowrap">{@short_link_host}/@</span>
               <.input field={f[:handle]} type="text" placeholder={gettext("yourname")} class="flex-1" />
             </div>
-          </.labeled>
+          </.field>
           <div :if={(f[:handle].value || "") != ""} class="flex items-center gap-3 flex-wrap">
             <code class="text-parchment text-sm break-all">
               {@short_link_base}/@{f[:handle].value}
             </code>
-            <button
-              type="button"
-              x-data
-              data-link={"#{@short_link_base}/@#{f[:handle].value}"}
-              @click={"navigator.clipboard.writeText($el.dataset.link); $el.textContent = '#{gettext("Copied!")}'"}
-              class="px-3 py-1.5 rounded-lg border border-paprika/40 text-paprika hover:bg-paprika/10 text-sm transition"
-            >
-              {gettext("Copy link")}
-            </button>
+            <.copy_button
+              id="copy-profile-link"
+              text={"#{@short_link_base}/@#{f[:handle].value}"}
+              label={gettext("Copy link")}
+              class="py-1.5"
+            />
           </div>
           <p
             :if={(f[:handle].value || "") != "" and not @profile.is_public}
@@ -551,34 +548,34 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
             )}
           </p>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <.labeled label={gettext("City")}>
+            <.field label={gettext("City")}>
               <.input
                 field={f[:city]}
                 type="text"
                 placeholder={gettext("e.g. Dublin")}
                 class="w-full"
               />
-            </.labeled>
-            <.labeled label={gettext("Region")}>
+            </.field>
+            <.field label={gettext("Region")}>
               <.input
                 field={f[:region]}
                 type="text"
                 placeholder={gettext("e.g. Leinster")}
                 class="w-full"
               />
-            </.labeled>
-            <.labeled label={gettext("Office address")}>
+            </.field>
+            <.field label={gettext("Office address")}>
               <.input field={f[:office_address]} type="text" class="w-full" />
-            </.labeled>
-            <.labeled label={gettext("Phone")}>
+            </.field>
+            <.field label={gettext("Phone")}>
               <.input field={f[:phone]} type="text" class="w-full" />
-            </.labeled>
-            <.labeled label={gettext("Contact email")}>
+            </.field>
+            <.field label={gettext("Contact email")}>
               <.input field={f[:contact_email]} type="text" class="w-full" />
-            </.labeled>
-            <.labeled label={gettext("Website")}>
+            </.field>
+            <.field label={gettext("Website")}>
               <.input field={f[:website_url]} type="text" placeholder="https://" class="w-full" />
-            </.labeled>
+            </.field>
           </div>
         </section>
 
@@ -593,7 +590,7 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
             )}
           </p>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <.labeled label={gettext("Timezone")}>
+            <.field label={gettext("Timezone")}>
               <%!-- TimezoneDefault pre-selects the browser's zone while nothing is
                    chosen yet; it never replaces a saved value. --%>
               <.input
@@ -612,8 +609,8 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
                   "No timezone saved yet, so your times are treated as UTC. Pick yours and save."
                 )}
               </p>
-            </.labeled>
-            <.labeled label={gettext("Default appointment length (minutes)")}>
+            </.field>
+            <.field label={gettext("Default appointment length (minutes)")}>
               <.input
                 field={f[:appointment_slot_minutes]}
                 type="number"
@@ -624,7 +621,7 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
               <p class="text-parchment-dim text-xs mt-1">
                 {gettext("When a client books a service, its own length is used instead.")}
               </p>
-            </.labeled>
+            </.field>
           </div>
           <WeeklyHours.grid model={@hours} errors={@hours_errors} />
         </section>
@@ -693,19 +690,19 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
           phx-submit="add_day_off"
           class="flex flex-wrap items-end gap-3"
         >
-          <.labeled label={gettext("From")}>
+          <.field label={gettext("From")}>
             <.input field={@day_off_form[:starts_on]} type="date" required />
-          </.labeled>
-          <.labeled label={gettext("To (optional)")}>
+          </.field>
+          <.field label={gettext("To (optional)")}>
             <.input field={@day_off_form[:ends_on]} type="date" />
-          </.labeled>
-          <.labeled label={gettext("Note (optional)")}>
+          </.field>
+          <.field label={gettext("Note (optional)")}>
             <.input
               field={@day_off_form[:reason]}
               type="text"
               placeholder={gettext("e.g. Summer holiday")}
             />
-          </.labeled>
+          </.field>
           <button
             type="submit"
             class="px-4 py-2 rounded-lg border border-paprika/40 text-paprika hover:bg-paprika/10 text-sm transition"
@@ -751,16 +748,4 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
 
   defp list_value(values) when is_list(values), do: values
   defp list_value(_), do: []
-
-  attr(:label, :string, required: true)
-  slot(:inner_block, required: true)
-
-  defp labeled(assigns) do
-    ~H"""
-    <div>
-      <label class="block text-sm text-parchment-dim mb-1">{@label}</label>
-      {render_slot(@inner_block)}
-    </div>
-    """
-  end
 end

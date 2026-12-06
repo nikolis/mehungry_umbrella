@@ -71,7 +71,7 @@ defmodule MehungryWeb.NutritionistLive.ProfileEditTest do
     assert html =~ "removed when you save"
 
     view
-    |> form("form.profile-form",
+    |> form("#profile-form",
       professional_profile: %{"display_name" => "Dr. Test", "specialization" => "Clinical"}
     )
     |> render_submit()
@@ -109,7 +109,7 @@ defmodule MehungryWeb.NutritionistLive.ProfileEditTest do
 
       html =
         view
-        |> form("form.profile-form",
+        |> form("#profile-form",
           professional_profile: %{
             "display_name" => "Dr. Test",
             "specialization" => "Clinical",
@@ -135,7 +135,7 @@ defmodule MehungryWeb.NutritionistLive.ProfileEditTest do
       assert html =~ "Credentials"
 
       view
-      |> form("form.profile-form",
+      |> form("#profile-form",
         professional_profile: %{
           "display_name" => "Dr. Test",
           "specialization" => "Clinical",
@@ -169,7 +169,7 @@ defmodule MehungryWeb.NutritionistLive.ProfileEditTest do
       {:ok, view, _html} = live(conn, "/nutritionist/profile")
 
       view
-      |> form("form.profile-form",
+      |> form("#profile-form",
         professional_profile: %{"display_name" => "Dr. Test", "specialties" => [""]}
       )
       |> render_submit()

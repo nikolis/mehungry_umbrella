@@ -1,6 +1,7 @@
 # Appearance: light and dark theme
 
-**Status:** shipped on branch `light-mode` (2026-12-04). Dark is the default.
+**Status:** shipped on branch `light-mode` (2026-12-04). Dark is the default for the
+consumer app; the **nutritionist workspace defaults to light** (2026-12-06, worklist 3-B).
 
 ## What the user gets
 
@@ -11,6 +12,13 @@
   computer setting and changes with it).
 - The choice is remembered in that browser and applied before the page is
   drawn, so pages never flash the wrong theme.
+- **The nutritionist workspace (`/nutritionist…`) has its own setting**, which
+  starts on **light** — the "clinical paper" look: white cards on a warm off-white
+  page, with the sidebar always dark. Switching it there doesn't change the
+  consumer app, and the other way round.
+- **Compact layout** (workspace only): the button next to the sun / moon makes
+  everything — text, spacing — about 12% smaller, for people who want more on
+  screen. Also remembered per browser.
 
 ## What stays the same
 

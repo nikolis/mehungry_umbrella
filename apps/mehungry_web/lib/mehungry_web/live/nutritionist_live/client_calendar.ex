@@ -388,7 +388,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
             aria-hidden="true"
             class="w-6 h-6 rounded-full bg-basil flex items-center justify-center text-ink text-xs font-bold"
           >
-            {String.first(@client.name || "?")}
+            {MehungryWeb.CoreComponents.initial(@client.name, @client.email)}
           </div>
         <% end %>
         <MehungryWeb.NutritionistNav.breadcrumbs

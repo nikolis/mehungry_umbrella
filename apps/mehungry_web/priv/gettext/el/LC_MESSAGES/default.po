@@ -13522,3 +13522,10 @@ msgstr "Επιλέξτε μια ουσία από τη λίστα."
 
 msgid "Remove reference"
 msgstr "Αφαίρεση παραπομπής"
+
+# Phase 3-B
+msgid "Compact layout"
+msgstr "Πυκνή διάταξη"
+
+msgid "Are you sure?"
+msgstr "Είστε σίγουροι;"

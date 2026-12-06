@@ -157,6 +157,7 @@ defmodule MehungryWeb.NutritionistLive.Invitations do
             id="copy-android-app-link"
             phx-hook="Copy"
             data-to="#android-app-link"
+            data-copied-label={gettext("Copied!")}
             class="px-3 py-2 rounded-lg border border-ink-panel2 text-parchment hover:bg-ink-panel2 text-sm transition"
           >
             <span>{gettext("Copy")}</span>
@@ -209,7 +210,7 @@ defmodule MehungryWeb.NutritionistLive.Invitations do
                         />
                       <% else %>
                         <div class="w-8 h-8 rounded-full bg-ink-panel flex-shrink-0 flex items-center justify-center text-parchment-dim text-xs">
-                          {String.first(user.name || "?")}
+                          {MehungryWeb.CoreComponents.initial(user.name, user.email)}
                         </div>
                       <% end %>
                       <div class="min-w-0">

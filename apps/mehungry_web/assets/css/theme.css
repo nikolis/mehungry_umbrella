@@ -53,6 +53,69 @@
   --c-focus: 43 95 158;         /* #2B5F9E — keyboard focus ring */
 }
 
+/* ── Status tokens (worklist 3-B) ──────────────────────────────────────────
+   ok / warn / crit / info carry meaning, always beside an icon or text —
+   never brand orange. Tailwind: text-status-ok, bg-status-crit/10, … */
+:root,
+[data-theme="dark"] {
+  --c-ok: 74 190 120;           /* #4ABE78 */
+  --c-warn: 230 170 70;         /* #E6AA46 */
+  --c-crit: 240 110 100;        /* #F06E64 */
+  --c-info: 122 167 224;        /* #7AA7E0 */
+}
+[data-theme="light"] {
+  --c-ok: 46 122 75;            /* #2E7A4B */
+  --c-warn: 154 100 16;         /* #9A6410 */
+  --c-crit: 180 35 24;          /* #B42318 */
+  --c-info: 43 95 158;          /* #2B5F9E */
+}
+
+/* ── Workspace "clinical paper" (worklist 3-B) ─────────────────────────────
+   A scoped layer, not a fork: the nutritionist workspace (<html data-workspace>,
+   set by the head script on /nutritionist…) gets the cooler, whiter light
+   palette from the spec; the consumer light theme above is unchanged. */
+[data-theme="light"][data-workspace] {
+  --c-ink: 247 245 240;         /* #F7F5F0 bg */
+  --c-ink-panel: 255 255 255;   /* #FFFFFF surface */
+  --c-ink-panel2: 241 238 230;  /* #F1EEE6 surface-2 */
+  --c-line: 226 221 209;        /* #E2DDD1 rule */
+  --c-hover: 234 230 220;       /* #EAE6DC */
+  --c-sunken: 241 238 230;      /* #F1EEE6 */
+  --c-paprika: 184 70 26;       /* #B8461A action (AA on white) */
+  --c-paprika-soft: 156 59 21;  /* #9C3B15 hover */
+  --c-basil: 23 105 93;         /* #17695D data */
+  --c-basil-soft: 17 84 74;     /* #11544A */
+  --c-parchment: 28 26 22;      /* #1C1A16 text */
+  --c-parchment-dim: 94 88 73;  /* #5E5849 muted */
+  --c-shade: 120 110 90;        /* /20 over white ≈ #E4E2DE */
+}
+
+/* The sidebar stays the one brand-dark element in either theme: it re-declares
+   the dark tokens for its own subtree. */
+.workspace-nav {
+  --c-ink: 23 20 15;
+  --c-ink-panel: 33 29 22;
+  --c-ink-panel2: 43 38 25;
+  --c-line: 58 51 35;
+  --c-hover: 69 57 42;
+  --c-sunken: 51 44 30;
+  --c-paprika: 232 98 44;
+  --c-paprika-soft: 240 144 107;
+  --c-basil: 69 196 174;
+  --c-basil-soft: 143 221 206;
+  --c-parchment: 244 238 221;
+  --c-parchment-dim: 169 160 140;
+  --c-shade: 0 0 0;
+  --c-focus: 122 167 224;
+  color-scheme: dark;
+}
+
+/* Compact density (a workspace setting, "mh-density" = compact): scales every
+   rem-based size — text, padding, gaps — to 14/16. */
+[data-workspace][data-density="compact"] {
+  font-size: 14px;
+}
+
 /* SelectComponent (--sc-*) fallbacks are slate (#334155) for unwrapped pages;
    in light mode give every page the token values. Page wrappers still win. */
 [data-theme="light"] {

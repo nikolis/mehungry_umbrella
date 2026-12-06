@@ -513,29 +513,29 @@ defmodule MehungryWeb.NutritionistLive.Payments do
         {form_heading(@kind, @editing_id)}
       </p>
 
-      <.labeled label={gettext("Name")}>
+      <.field label={gettext("Name")}>
         <.input
           field={f[:name]}
           type="text"
           placeholder={gettext("e.g. Initial consultation")}
           class="w-full"
         />
-      </.labeled>
+      </.field>
 
-      <.labeled label={gettext("Description")}>
+      <.field label={gettext("Description")}>
         <.input field={f[:description]} type="textarea" rows="2" class="w-full" />
-      </.labeled>
+      </.field>
 
       <div :if={@kind != "intro"} class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <.labeled label={gettext("Price (EUR)")}>
+        <.field label={gettext("Price (EUR)")}>
           <.input field={f[:price_eur]} type="number" min="0" step="0.01" class="w-full" />
-        </.labeled>
-        <.labeled :if={@kind == "session"} label={gettext("Duration (minutes)")}>
+        </.field>
+        <.field :if={@kind == "session"} label={gettext("Duration (minutes)")}>
           <.input field={f[:duration_minutes]} type="number" min="5" step="5" class="w-full" />
-        </.labeled>
-        <.labeled :if={@kind == "package"} label={gettext("Sessions included")}>
+        </.field>
+        <.field :if={@kind == "package"} label={gettext("Sessions included")}>
           <.input field={f[:session_count]} type="number" min="1" step="1" class="w-full" />
-        </.labeled>
+        </.field>
       </div>
 
       <p :if={@kind == "intro"} class="text-parchment-dim text-xs">
@@ -600,16 +600,4 @@ defmodule MehungryWeb.NutritionistLive.Payments do
   end
 
   defp euros(cents), do: MehungryWeb.NumFmt.euros(cents)
-
-  attr(:label, :string, required: true)
-  slot(:inner_block, required: true)
-
-  defp labeled(assigns) do
-    ~H"""
-    <div>
-      <label class="block text-sm text-parchment-dim mb-1">{@label}</label>
-      {render_slot(@inner_block)}
-    </div>
-    """
-  end
 end

@@ -1342,7 +1342,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
   @impl true
   def render(assigns) do
     ~H"""
-    <div class="profile-form max-w-6xl mx-auto">
+    <div class="max-w-6xl mx-auto">
       <!-- Header: title + compact Google Calendar status -->
       <div class="flex items-center justify-between gap-3 mb-6">
         <h1 class="text-2xl font-display font-bold text-parchment">{gettext("Appointments")}</h1>
