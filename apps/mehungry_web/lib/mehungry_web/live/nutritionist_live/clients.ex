@@ -544,13 +544,15 @@ defmodule MehungryWeb.NutritionistLive.Clients do
           <%!-- From md up: one row per client. --%>
           <div
             :if={rows != []}
-            class="hidden md:block bg-ink-panel border border-ink-panel2 rounded-xl"
+            class="hidden lg:block bg-ink-panel border border-ink-panel2 rounded-xl"
           >
             <table class="w-full text-sm">
               <thead>
                 <tr class="text-left text-xs uppercase tracking-wide text-parchment-dim border-b border-ink-panel2">
                   <th scope="col" class="px-4 py-3 font-semibold">{gettext("Client")}</th>
-                  <th scope="col" class="px-3 py-3 font-semibold">{gettext("Conditions")}</th>
+                  <th scope="col" class="hidden xl:table-cell px-3 py-3 font-semibold">
+                    {gettext("Conditions")}
+                  </th>
                   <th scope="col" class="px-3 py-3 font-semibold">{gettext("Last visit")}</th>
                   <th scope="col" class="px-3 py-3 font-semibold">{gettext("Next appointment")}</th>
                   <th scope="col" class="px-3 py-3 font-semibold">{gettext("Weight")}</th>
@@ -572,7 +574,9 @@ defmodule MehungryWeb.NutritionistLive.Clients do
                   <td class="px-4 py-3">
                     <.client_name row={row} />
                   </td>
-                  <td class="px-3 py-3"><.condition_chips names={row.conditions} /></td>
+                  <td class="hidden xl:table-cell px-3 py-3">
+                    <.condition_chips names={row.conditions} />
+                  </td>
                   <td class="px-3 py-3 whitespace-nowrap text-parchment-dim">
                     {MehungryWeb.DateFmt.strftime(row.last_visit, "%b %-d, %Y") || "—"}
                   </td>
@@ -591,8 +595,9 @@ defmodule MehungryWeb.NutritionistLive.Clients do
             </table>
           </div>
 
-          <%!-- Below md: one card per client. --%>
-          <ul :if={rows != []} class="md:hidden space-y-3">
+          <%!-- Below lg (the sidebar leaves too little room for the table): one card
+               per client. --%>
+          <ul :if={rows != []} class="lg:hidden space-y-3">
             <li
               :for={row <- rows}
               id={"client-card-#{row.client.id}"}
@@ -868,7 +873,7 @@ defmodule MehungryWeb.NutritionistLive.Clients do
         </span>
         <span
           :if={@row.unclaimed}
-          class="flex items-center gap-1 text-xs text-parchment-dim"
+          class="flex items-center gap-1 text-xs text-parchment-dim whitespace-nowrap"
         >
           <.icon name="hero-clock" class="w-3 h-3" /> {gettext("Pending claim")}
         </span>
