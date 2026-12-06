@@ -208,12 +208,13 @@ defmodule MehungryWeb.NutritionistLive.PlanDraftReview do
     ~H"""
     <section
       id="plan-draft-review"
-      class={["rounded-xl border border-paprika/40 bg-paprika/5 p-4", @class]}
+      class={["rounded-xl border border-status-warn/40 bg-status-warn/5 p-4", @class]}
       aria-labelledby="plan-draft-title"
     >
       <div class="flex flex-wrap items-start justify-between gap-3 mb-3">
         <div>
-          <p class="text-paprika text-[11px] font-semibold uppercase tracking-wider">
+          <p class="inline-flex items-center gap-1 text-status-warn text-[11px] font-semibold uppercase tracking-wider">
+            <.icon name="hero-eye-slash" class="w-3.5 h-3.5" />
             {gettext("Draft · not visible to the client")}
           </p>
           <h3 id="plan-draft-title" class="text-parchment text-base font-semibold mt-0.5">
@@ -361,12 +362,17 @@ defmodule MehungryWeb.NutritionistLive.PlanDraftReview do
     <p :if={@totals} class="text-xs tabular-nums text-parchment-dim">
       <span class={[
         "font-semibold",
-        @fit == :within && "text-basil",
-        @fit in [:below, :above] && "text-warning-500",
+        @fit == :within && "text-status-ok",
+        @fit in [:below, :above] && "text-status-warn",
         @fit == nil && "text-parchment"
       ]}>
         {gettext("%{kcal} kcal", kcal: @totals.energy_kcal)}
       </span>
+      <.icon
+        :if={@fit in [:below, :above]}
+        name="hero-exclamation-triangle"
+        class="w-3.5 h-3.5 text-status-warn align-text-bottom"
+      />
       <span :if={@fit == :below}>({gettext("below range")})</span>
       <span :if={@fit == :above}>({gettext("above range")})</span>
       · {gettext("P %{g} g", g: round(@totals.protein_g))} · {gettext("C %{g} g",
