@@ -1234,7 +1234,8 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
             </span>
           </button>
         </div>
-        <div class="overflow-y-auto pt-2" style="max-height: 70vh;">
+        <%!-- The whole 06:00–22:00 day, in the page — no scrolling box (rule 7). --%>
+        <div class="pt-2">
           <div class="grid grid-cols-[2.75rem_repeat(7,minmax(0,1fr))]">
             <div class="relative" style={"height: #{agenda_height_px()}px;"}>
               <span
@@ -1557,7 +1558,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
                     class={[
                       "aspect-square flex flex-col items-center justify-center rounded-lg text-xs transition",
                       not in_month && "opacity-40",
-                      day == @selected_date && "bg-paprika/20 ring-1 ring-paprika",
+                      day == @selected_date && "ring-2 ring-inset ring-parchment font-semibold",
                       day != @selected_date && "hover:bg-ink-panel2"
                     ]}
                   >
@@ -1593,7 +1594,8 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
                   type="button"
                   phx-hook="Copy"
                   data-to="#booking-link"
-                  class="flex-shrink-0 px-3 py-1.5 rounded-lg bg-ink-panel2 hover:bg-paprika hover:text-ink text-parchment-dim text-xs transition"
+                  data-copied-label={gettext("Copied!")}
+                  class="flex-shrink-0 px-3 py-1.5 rounded-lg border border-line text-parchment text-xs hover:bg-ink-panel2 transition"
                 >
                   <span>{gettext("Copy")}</span>
                 </button>
@@ -1709,7 +1711,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
                 />
               <% _ -> %>
                 <!-- Hourly agenda -->
-                <div id="day-view" class="overflow-y-auto" style="max-height: 70vh;">
+                <div id="day-view">
                   <div class="relative" style={"height: #{agenda_height_px()}px;"}>
                     <!-- Hour gridlines + labels + clickable empty slots -->
                     <%= for hour <- agenda_hours() do %>
@@ -1846,13 +1848,13 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
               <button
                 type="button"
                 x-on:click="clientType = 'internal'"
-                x-bind:class="clientType === 'internal' ? 'bg-paprika text-ink' : 'text-parchment-dim hover:text-parchment'"
+                x-bind:class="clientType === 'internal' ? 'bg-parchment text-ink' : 'text-parchment-dim hover:text-parchment'"
                 class="px-3 py-1 rounded-md text-xs font-medium transition"
               >{gettext("M3Hungry Client")}</button>
               <button
                 type="button"
                 x-on:click="clientType = 'external'"
-                x-bind:class="clientType === 'external' ? 'bg-paprika text-ink' : 'text-parchment-dim hover:text-parchment'"
+                x-bind:class="clientType === 'external' ? 'bg-parchment text-ink' : 'text-parchment-dim hover:text-parchment'"
                 class="px-3 py-1 rounded-md text-xs font-medium transition"
               >{gettext("External Client")}</button>
             </div>
@@ -2130,7 +2132,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
           <p
             id="measurement-draft-notice"
             phx-update="ignore"
-            class="hidden text-xs rounded-lg border border-paprika/40 bg-paprika/10 text-parchment px-3 py-2"
+            class="hidden text-xs rounded-lg border border-status-info/40 bg-status-info/10 text-parchment px-3 py-2"
             role="status"
           >
             {gettext("We restored what you typed before. Check it and save.")}

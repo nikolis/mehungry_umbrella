@@ -303,7 +303,7 @@ are rebuilt only once.
   - no nested scroll boxes (`:753, :1214, :1800, :1833`);
   - fix the tab-bar scrollbar (`:116`).
 - [x] 3. Dashboard ("Today" view from P1-07). *(Sessions as a table from `md` — `<.data_table>`, cards below; in person / online from the appointment itself; counts neutral, not orange; practice numbers via `<.stat_card>` in the data colour; the sidebar active marker is a left bar instead of an inset shadow that drew an orange outline.)*
-- [ ] 4. Appointments (P2-09).
+- [x] 4. Appointments (P2-09). *(Day and week timelines show the whole 06:00–22:00 day in the page — no 70vh scrolling box; the selected day is a ring, not orange; the client-type toggle and copy button off brand orange; the restored-draft notice on the info token.)*
 - [ ] 5. Client roster (P2-03).
 - [ ] 6. Printed record (P1-04 letterhead).
 - [ ] 7. AI draft review (P1-09).
