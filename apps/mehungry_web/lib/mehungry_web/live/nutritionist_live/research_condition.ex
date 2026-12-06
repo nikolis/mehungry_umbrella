@@ -274,7 +274,7 @@ defmodule MehungryWeb.NutritionistLive.ResearchCondition do
       <% has_data = @groups != [] or @free_publications != [] %>
 
       <header class="mb-4">
-        <h1 class="text-2xl font-semibold text-parchment">{@condition.name}</h1>
+        <h1 class="text-2xl font-display font-bold text-parchment">{@condition.name}</h1>
         <p class="text-sm text-parchment-dim mt-1">
           {ngettext(
             "%{count} publication with food-related facts.",
@@ -591,7 +591,7 @@ defmodule MehungryWeb.NutritionistLive.ResearchCondition do
             <li :for={fact <- @facts} class="pl-3 border-l-2 border-ink text-xs">
               <div class="text-parchment">
                 <.highlighted text={fact.text} query={@query} />
-                <span class={["ml-1", label_class(fact.label)]}>{label_text(fact.label)}</span>
+                <.verification_label label={fact.label} class="ml-1" />
                 <span
                   :if={@presentable or fact.certainty not in [nil, "very_low"]}
                   class="text-parchment-dim"

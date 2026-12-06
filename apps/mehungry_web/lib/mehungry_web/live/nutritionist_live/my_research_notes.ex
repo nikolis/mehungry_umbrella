@@ -78,7 +78,7 @@ defmodule MehungryWeb.NutritionistLive.MyResearchNotes do
     ~H"""
     <div class="max-w-3xl mx-auto">
       <header class="mb-6">
-        <h1 class="text-2xl font-semibold text-parchment">
+        <h1 class="text-2xl font-display font-bold text-parchment">
           {gettext("My research notes")}<span
             :if={@filter_condition}
             class="text-parchment-dim font-normal"
@@ -127,13 +127,12 @@ defmodule MehungryWeb.NutritionistLive.MyResearchNotes do
           class="mb-3 p-4 rounded-xl bg-ink-panel2 border border-ink-panel2"
         >
           <div class="flex items-start justify-between gap-3">
-            <span class={[
-              "text-xs px-2 py-0.5 rounded-full",
-              if(note.kind == "custom",
-                do: "bg-paprika/15 text-paprika-soft",
-                else: "bg-basil/15 text-basil"
-              )
-            ]}>
+            <%!-- What kind of note, by icon and word (not brand orange). --%>
+            <span class="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-ink-panel text-parchment-dim">
+              <.icon
+                name={if note.kind == "custom", do: "hero-pencil-square", else: "hero-bookmark"}
+                class="w-3.5 h-3.5"
+              />
               {if note.kind == "custom", do: gettext("My note"), else: gettext("Suggested")}
             </span>
             <button

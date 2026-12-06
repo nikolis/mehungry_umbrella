@@ -12,10 +12,27 @@ defmodule MehungryWeb.NutritionistLive.ResearchFormatting do
   def label_text("contradicted"), do: gettext("contradicted")
   def label_text(_unverified), do: gettext("unverified")
 
-  @doc "Colour class for a verification label (basil / paprika / dim)."
-  def label_class("verified"), do: "text-basil"
-  def label_class("contradicted"), do: "text-paprika"
+  @doc "Colour class for a verification label (status tokens: ok / crit / dim)."
+  def label_class("verified"), do: "text-status-ok"
+  def label_class("contradicted"), do: "text-status-crit"
   def label_class(_unverified), do: "text-parchment-dim"
+
+  @doc "Icon for a verification label — the state is never told by colour alone."
+  def label_icon("verified"), do: "hero-check-badge"
+  def label_icon("contradicted"), do: "hero-x-circle"
+  def label_icon(_unverified), do: "hero-question-mark-circle"
+
+  attr(:label, :string, required: true)
+  attr(:class, :any, default: nil)
+
+  @doc "A fact's verification state: icon + word in its status colour."
+  def verification_label(assigns) do
+    ~H"""
+    <span class={["inline-flex items-center gap-0.5", label_class(@label), @class]}>
+      <.icon name={label_icon(@label)} class="w-3.5 h-3.5 flex-none" />{label_text(@label)}
+    </span>
+    """
+  end
 
   @doc "A publication's PubMed URL (falls back to the PubMed home for a missing pmid)."
   def pubmed_url(%{pmid: pmid}) when is_binary(pmid) and pmid != "",
@@ -39,8 +56,8 @@ defmodule MehungryWeb.NutritionistLive.ResearchFormatting do
   query it renders the text verbatim, so it's safe to use on every title/finding
   unconditionally. Segment-based (not raw HTML) so interpolation stays escaped.
   """
-  attr :text, :string, required: true
-  attr :query, :any, default: nil
+  attr(:text, :string, required: true)
+  attr(:query, :any, default: nil)
 
   def highlighted(assigns) do
     assigns = assign(assigns, :segments, highlight_segments(assigns.text, assigns.query))

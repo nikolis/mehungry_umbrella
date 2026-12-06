@@ -100,7 +100,7 @@ defmodule MehungryWeb.NutritionistLive.ResearchSearch do
     <div class="max-w-3xl mx-auto">
       <header class="mb-5">
         <div class="flex items-start justify-between gap-3">
-          <h1 class="text-2xl font-semibold text-parchment">{gettext("Research")}</h1>
+          <h1 class="text-2xl font-display font-bold text-parchment">{gettext("Research")}</h1>
           <.link
             navigate={~p"/nutritionist/research/notes"}
             class="inline-flex items-center gap-1 text-sm text-parchment-dim hover:text-parchment shrink-0"
@@ -219,11 +219,13 @@ defmodule MehungryWeb.NutritionistLive.ResearchSearch do
           {gettext("No conditions available yet.")}
         </p>
 
-        <ul class="space-y-2">
-          <li :for={entry <- @catalog}>
+        <%!-- Compact rows in two columns (worklist 3-C 9): ~190 conditions as
+             cards made a 14,000px page. --%>
+        <ul id="condition-catalog" class="grid sm:grid-cols-2 gap-x-6 border-t border-line">
+          <li :for={entry <- @catalog} class="border-b border-line">
             <.link
               navigate={~p"/nutritionist/research/#{entry.condition.id}"}
-              class="flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-ink-panel2 hover:bg-ink-panel2/70 border border-transparent hover:border-basil/40 transition"
+              class="flex items-center justify-between gap-3 px-2 py-2.5 rounded-md hover:bg-ink-panel2 transition"
             >
               <span class="text-parchment font-medium">{entry.condition.name}</span>
               <span class="text-xs text-parchment-dim shrink-0">
@@ -359,7 +361,7 @@ defmodule MehungryWeb.NutritionistLive.ResearchSearch do
           >
             {c.condition_name}
           </.link>
-          <span class={label_class(c.label)}>{label_text(c.label)}</span>
+          <.verification_label label={c.label} />
           <span class="text-parchment-dim">·</span>
           <span class="text-parchment-dim min-w-0">
             <.highlighted text={c.finding_text} query={@query} />

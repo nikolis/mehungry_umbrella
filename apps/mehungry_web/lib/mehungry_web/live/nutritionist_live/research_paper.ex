@@ -172,7 +172,7 @@ defmodule MehungryWeb.NutritionistLive.ResearchPaper do
       />
 
       <header class="mb-6 pb-4 border-b border-ink-panel2">
-        <h1 class="text-2xl font-semibold text-parchment">{title(@study)}</h1>
+        <h1 class="text-2xl font-display font-bold text-parchment">{title(@study)}</h1>
 
         <p :if={authors_line(@study)} class="text-sm text-parchment-dim mt-1">
           {authors_line(@study)}
