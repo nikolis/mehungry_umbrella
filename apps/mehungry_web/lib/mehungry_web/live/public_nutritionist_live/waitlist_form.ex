@@ -14,12 +14,12 @@ defmodule MehungryWeb.PublicNutritionistLive.WaitlistForm do
 
   alias Mehungry.NutritionistWaitlist.Entry
 
-  attr :form, :any, required: true
-  attr :submitted, :boolean, default: false
-  attr :city, :string, default: nil
-  attr :filtered, :boolean, default: false
-  attr :locale, :string, default: "en"
-  attr :turnstile_site_key, :string, default: nil
+  attr(:form, :any, required: true)
+  attr(:submitted, :boolean, default: false)
+  attr(:city, :string, default: nil)
+  attr(:filtered, :boolean, default: false)
+  attr(:locale, :string, default: "en")
+  attr(:turnstile_site_key, :string, default: nil)
 
   def waitlist(assigns) do
     ~H"""
@@ -187,7 +187,7 @@ defmodule MehungryWeb.PublicNutritionistLive.WaitlistForm do
     """
   end
 
-  attr :field, Phoenix.HTML.FormField, required: true
+  attr(:field, Phoenix.HTML.FormField, required: true)
 
   defp field_errors(assigns) do
     ~H"""

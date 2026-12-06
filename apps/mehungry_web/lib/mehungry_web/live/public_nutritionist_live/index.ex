@@ -35,7 +35,7 @@ defmodule MehungryWeb.PublicNutritionistLive.Index do
      |> assign(:client_ip, client_ip(socket))
      |> assign(:turnstile_site_key, Turnstile.site_key())
      |> assign(:waitlist_submitted, false)
-     |> assign(:waitlist_form, nil)}
+     |> assign(:waitlist_form, nil), layout: {MehungryWeb.LayoutView, :directory_live}}
   end
 
   @impl true
@@ -356,8 +356,8 @@ defmodule MehungryWeb.PublicNutritionistLive.Index do
   # Shown only on the empty directory: a professional who lands here (from the
   # footer, the front door or a search) gets a way forward instead of a form
   # written for clients. Hidden from people who already have the Pro workspace.
-  attr :current_user, :any, default: nil
-  attr :locale, :string, default: "en"
+  attr(:current_user, :any, default: nil)
+  attr(:locale, :string, default: "en")
 
   defp first_profiles_invite(assigns) do
     assigns = assign(assigns, :pro?, pro?(assigns.current_user))

@@ -1,0 +1,132 @@
+<%!-- Public nutritionist pages (directory, profiles, articles — worklist 3-C 8):
+     a minimal layout of their own — logo, "Find a nutritionist", language, log
+     in — instead of the consumer app's sidebar. Set per LiveView in mount
+     (`layout: {MehungryWeb.LayoutView, :directory_live}`); the pages stay in the
+     :maybe live session, so auth, locale and the SEO render are unchanged. --%>
+<div class="min-h-screen bg-ink flex flex-col">
+  <div id="visit-engagement" phx-hook="VisitEngagement" class="hidden"></div>
+  <a
+    href="#main-content"
+    class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[70] focus:rounded-lg focus:bg-ink-panel focus:px-4 focus:py-2 focus:text-parchment focus:shadow-lg"
+  >
+    {gettext("Skip to content")}
+  </a>
+
+  <header class="border-b border-line bg-ink-panel">
+    <nav
+      aria-label={gettext("Site")}
+      class="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 sm:gap-5"
+    >
+      <.link
+        navigate="/"
+        aria-label={gettext("Home")}
+        class="block w-28 shrink-0 sm:w-32"
+        style="--logo-text-color: rgb(var(--c-parchment)); --logo-tagline-color: transparent;"
+      >
+        {MehungryWeb.SvgComponents.get_logo(%{id: "directory-nav"})}
+      </.link>
+      <.link
+        navigate={MehungryWeb.Locale.swap_path("/nutritionists", Gettext.get_locale(MehungryWeb.Gettext))}
+        class="hidden text-sm font-medium text-parchment hover:underline sm:inline"
+      >
+        {gettext("Find a nutritionist")}
+      </.link>
+      <div class="ml-auto flex items-center gap-1 sm:gap-2">
+        <a
+          :for={{code, label} <- [{"en", "EN"}, {"el", "ΕΛ"}]}
+          href={"/users/language/#{code}"}
+          onclick={"this.href = '/users/language/#{code}?return_to=' + encodeURIComponent(location.pathname + location.search)"}
+          lang={code}
+          aria-current={Gettext.get_locale(MehungryWeb.Gettext) == code && "true"}
+          class={[
+            "rounded-md px-2 py-1 text-xs font-semibold",
+            if(Gettext.get_locale(MehungryWeb.Gettext) == code,
+              do: "bg-ink-panel2 text-parchment",
+              else: "text-parchment-dim hover:text-parchment"
+            )
+          ]}
+        >
+          {label}
+        </a>
+        <.theme_toggle />
+        <%= if assigns[:current_user] do %>
+          <.link navigate="/home" class="text-sm font-medium text-parchment hover:underline">
+            {gettext("My account")}
+          </.link>
+        <% else %>
+          <a
+            href="/users/log_in"
+            class="rounded-lg border border-line px-3 py-1.5 text-sm font-medium text-parchment hover:bg-ink-panel2"
+          >
+            {gettext("Log in")}
+          </a>
+        <% end %>
+      </div>
+    </nav>
+  </header>
+
+  <div class="fixed bottom-4 right-4 left-4 sm:left-auto z-50 flex flex-col items-end gap-2 pointer-events-none">
+    <div
+      :if={msg = Phoenix.Flash.get(@flash, :info)}
+      id="flash-info"
+      phx-hook="AutoDismissFlash"
+      data-key="info"
+      role="status"
+      class="pointer-events-auto flex items-start gap-3 w-full sm:max-w-sm px-4 py-3 rounded-xl bg-ink-panel border border-line border-l-4 border-l-status-ok text-parchment text-sm shadow-lg"
+    >
+      <.icon name="hero-check-circle" class="w-5 h-5 flex-none text-status-ok" />
+      <p class="flex-1">{msg}</p>
+      <button
+        type="button"
+        phx-click="lv:clear-flash"
+        phx-value-key="info"
+        aria-label={gettext("Close")}
+        class="flex-none text-parchment-dim hover:text-parchment"
+      >
+        <.icon name="hero-x-mark" class="w-4 h-4" />
+      </button>
+    </div>
+    <div
+      :if={msg = Phoenix.Flash.get(@flash, :error)}
+      id="flash-error"
+      role="alert"
+      class="pointer-events-auto flex items-start gap-3 w-full sm:max-w-sm px-4 py-3 rounded-xl bg-ink-panel border border-line border-l-4 border-l-status-crit text-parchment text-sm shadow-lg"
+    >
+      <.icon name="hero-exclamation-circle" class="w-5 h-5 flex-none text-status-crit" />
+      <p class="flex-1">{msg}</p>
+      <button
+        type="button"
+        phx-click="lv:clear-flash"
+        phx-value-key="error"
+        aria-label={gettext("Close")}
+        class="flex-none text-parchment-dim hover:text-parchment"
+      >
+        <.icon name="hero-x-mark" class="w-4 h-4" />
+      </button>
+    </div>
+  </div>
+
+  <main id="main-content" tabindex="-1" class="flex-1 focus:outline-none">
+    {@inner_content}
+  </main>
+
+  <footer class="border-t border-line">
+    <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-5 gap-y-2 px-4 py-6 text-xs text-parchment-dim">
+      <span>© M3Hungry</span>
+      <.link navigate="/about" class="hover:text-parchment">{gettext("About")}</.link>
+      <.link navigate="/methodology" class="hover:text-parchment">{gettext("Methodology")}</.link>
+      <a href="/privacy_policy" class="hover:text-parchment">{gettext("Privacy")}</a>
+      <.link navigate="/for-nutritionists" class="hover:text-parchment">
+        {gettext("For nutritionists")}
+      </.link>
+    </div>
+  </footer>
+
+  <.language_chooser
+    current_user={assigns[:current_user]}
+    locale={assigns[:locale]}
+    locale_selected={assigns[:locale_selected] == true}
+    url_locale_present={assigns[:url_locale_present] == true}
+    offer_language_choice={assigns[:offer_language_choice] == true}
+  />
+</div>

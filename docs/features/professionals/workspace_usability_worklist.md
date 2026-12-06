@@ -307,7 +307,7 @@ are rebuilt only once.
 - [x] 5. Client roster (P2-03). *(The table starts at `lg`, not `md`: beside the 256px sidebar a 7-column table overflowed and scrolled the page sideways at 768–1023px; cards below `lg`. The Conditions column joins at `xl`. "Pending claim" is neutral with a clock icon and never wraps.)*
 - [x] 6. Printed record (P1-04 letterhead). *(One date format (dd/mm/yyyy) throughout; empty intake measurements take no space instead of printing "—"; BMI carries its WHO class; values tabular in the data colour. The print stylesheet from P1-04 is unchanged and still hides the new chrome — skip link, flash, connection bar.)*
 - [x] 7. AI draft review (P1-09). *(The draft panel and its "not visible to the client" label move from brand orange to the warn status with an eye-slash icon; day calories within / outside the client's range use the ok / warn tokens, outside also with a warning icon beside the "(below range)" words. Approve stays the one primary button.)*
-- [ ] 8. Public profile and directory in their **own minimal layout** (logo, "Find a nutritionist", log in, language):
+- [x] 8. Public profile and directory in their **own minimal layout** (logo, "Find a nutritionist", log in, language): *(`directory_live` layout set per LiveView in mount — directory, profile and article stay in the `:maybe` session, so auth, locale and the crawler render (200, one H1, canonical, JSON-LD) are unchanged; small footer; the recruit banner stays on the directory only; map-pin icon; the phone is plain text with a phone icon and a digits-only `tel:` link.)*
   - no consumer sidebar;
   - no "Are you a nutritionist?" banner on the practitioner's own page (`public_nutritionist_live/show.ex:334`);
   - `hero-map-pin` instead of 📍 (`show.ex:211`);

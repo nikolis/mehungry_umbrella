@@ -50,7 +50,7 @@ defmodule MehungryWeb.PublicNutritionistLive.Show do
          |> assign(:payments_enabled, Professionals.consultation_payments_enabled?())
          |> assign(:services, Professionals.list_active_services(profile.user_id))
          |> assign(:resume, nil)
-         |> assign_seo(profile)}
+         |> assign_seo(profile), layout: {MehungryWeb.LayoutView, :directory_live}}
     end
   end
 
@@ -275,8 +275,9 @@ defmodule MehungryWeb.PublicNutritionistLive.Show do
         <div class="flex-1">
           <h1 class="text-3xl font-display font-bold text-parchment">{display_name(@profile)}</h1>
           <p class="text-lg text-parchment-dim">{@profile.specialization}</p>
-          <p :if={@profile.city} class="text-parchment-dim mt-1">
-            📍 {[@profile.city, @profile.region] |> Enum.reject(&is_nil/1) |> Enum.join(", ")}
+          <p :if={@profile.city} class="flex items-center gap-1 text-parchment-dim mt-1">
+            <.icon name="hero-map-pin" class="w-4 h-4 flex-none" />
+            {[@profile.city, @profile.region] |> Enum.reject(&is_nil/1) |> Enum.join(", ")}
           </p>
           <p
             :if={PracticeLabels.modality_label(@profile) || @profile.languages != []}
@@ -304,11 +305,15 @@ defmodule MehungryWeb.PublicNutritionistLive.Show do
             </li>
           </ul>
           <div class="flex flex-wrap gap-4 mt-3 text-sm">
+            <%!-- The number as plain text (copyable, readable), dialable. --%>
             <a
               :if={@profile.phone}
-              href={"tel:#{@profile.phone}"}
-              class="text-paprika hover:underline"
-            >{@profile.phone}</a>
+              href={"tel:#{String.replace(@profile.phone, ~r/[^\d+]/, "")}"}
+              class="inline-flex items-center gap-1 text-parchment hover:underline tabular-nums"
+            >
+              <.icon name="hero-phone" class="w-4 h-4 flex-none text-parchment-dim" />
+              {@profile.phone}
+            </a>
             <a
               :if={@profile.contact_email}
               href={"mailto:#{@profile.contact_email}"}
@@ -481,13 +486,14 @@ defmodule MehungryWeb.PublicNutritionistLive.Show do
         />
       </.modal>
 
-      <.nutritionist_recruit_cta current_user={@current_user} variant={:banner} />
+      <%!-- No "Are you a nutritionist?" recruiting banner here: this is the
+           practitioner's own page (worklist 3-C 8). The directory keeps it. --%>
     </div>
     """
   end
 
-  attr :title, :string, required: true
-  slot :inner_block, required: true
+  attr(:title, :string, required: true)
+  slot(:inner_block, required: true)
 
   defp detail_section(assigns) do
     ~H"""

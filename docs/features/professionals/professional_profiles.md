@@ -100,6 +100,15 @@ initial.
 
 Both live in the public, localized `:maybe` live_session:
 
+**Their own minimal layout (2026-12-06, worklist 3-C 8).** The directory, profiles and articles
+render in `directory_live` (set per LiveView in `mount`, `layout: {MehungryWeb.LayoutView,
+:directory_live}`) instead of the consumer app's sidebar: a header with the logo, "Find a
+nutritionist", EN/ΕΛ (the `/users/language/:lang?return_to=` swap), the theme toggle and Log in /
+My account, and a small footer (About, Methodology, Privacy, For nutritionists). The crawler render
+is unchanged. The "Are you a nutritionist?" recruit banner shows on the directory only — never on a
+practitioner's own profile. The location carries a map-pin icon; the phone is plain text with a
+phone icon and a digits-only `tel:` link.
+
 - `/nutritionists` → `PublicNutritionistLive.Index` — lists published profiles; filters by
   **city**, free text, **topic** (`?topic=`, a specialty), **language** (`?language=el`) and
   **in person / online** (`?mode=in_person|online`). Filtered titles ("Nutritionists in

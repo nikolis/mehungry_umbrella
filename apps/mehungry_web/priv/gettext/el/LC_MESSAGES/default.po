@@ -13589,3 +13589,13 @@ msgstr[1] "Εμφάνιση %{count} ακόμη αξιολογήσεων"
 # Phase 3-C · dashboard
 msgid "Time"
 msgstr "Ώρα"
+
+# Phase 3-C · public directory layout
+msgid "My account"
+msgstr "Ο λογαριασμός μου"
+
+msgid "Methodology"
+msgstr "Μεθοδολογία"
+
+msgid "Site"
+msgstr "Ιστότοπος"

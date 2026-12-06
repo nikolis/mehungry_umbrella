@@ -21,7 +21,7 @@ defmodule MehungryWeb.PublicNutritionistLive.Article do
          |> assign(:profile, profile)
          |> assign(:article, article)
          |> assign(:references, numbered_references(article))
-         |> assign_seo(article, profile)}
+         |> assign_seo(article, profile), layout: {MehungryWeb.LayoutView, :directory_live}}
 
       _ ->
         # Real 404 for a missing article/profile, never a soft-404 redirect that
