@@ -255,6 +255,10 @@ The language is picked on the page (Ελληνικά / English, default the work
 plan prints from an English workspace; "Print / Save as PDF" uses the browser, with the same
 `#printable` print styles as the record. Only the nutritionist's own (current) clients.
 
+**Daily exchanges (2026-12-06, Phase 4).** The Planning tab has a "Daily exchanges" panel (how many
+exchanges of each group a day, with the kcal and macros they add up to); they print with the plan,
+followed by the food lists for those groups. See [`exchange_lists.md`](exchange_lists.md).
+
 ## The client file — tabbed by job
 
 The per-client file (`NutritionistLive.ClientDetail`, `/nutritionist/clients/:id`, keyed on the

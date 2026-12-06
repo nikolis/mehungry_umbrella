@@ -875,6 +875,16 @@ defmodule Mehungry.Professionals do
     end
   end
 
+  @doc """
+  Sets a client's daily exchanges per group (worklist Phase 4), normalized by
+  `Mehungry.Food.Exchanges.normalize_plan/1`. An empty plan clears it.
+  """
+  def set_exchange_plan(%ProfessionalClient{} = record, params) do
+    record
+    |> Ecto.Changeset.change(exchange_plan: Mehungry.Food.Exchanges.normalize_plan(params))
+    |> Repo.update()
+  end
+
   @doc "Whether a file belongs to someone who is no longer the nutritionist's client."
   def past_client?(%ProfessionalClient{professional_id: pid, user_id: uid}),
     do: is_nil(get_assignment(pid, uid))

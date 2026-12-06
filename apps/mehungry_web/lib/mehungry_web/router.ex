@@ -362,6 +362,7 @@ defmodule MehungryWeb.Router do
       # no AI wiring yet). See docs/implementation/food/snack_ingredients.md.
       live("/snack-nuts", ProfessionalLive.SnackNuts, :index)
       live("/preference-foods", ProfessionalLive.PreferenceFoods, :index)
+      live("/exchange-foods", ExchangeListsLive, :manage)
 
       # Science-pipeline *generation* UIs (species crawl, PubTator annotation,
       # compound/recommendation candidate derivation + review) were decommissioned
@@ -483,6 +484,7 @@ defmodule MehungryWeb.Router do
       # `/research/notes` must precede `/research/:condition_id` (else "notes"
       # matches as a condition id).
       live("/research/notes", NutritionistLive.MyResearchNotes, :index)
+      live("/exchange-lists", ExchangeListsLive, :show)
       live("/research/:condition_id", NutritionistLive.ResearchCondition, :show)
       live("/research/:condition_id/paper/:study_id", NutritionistLive.ResearchPaper, :show)
 

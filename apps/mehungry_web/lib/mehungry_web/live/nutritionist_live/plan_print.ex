@@ -48,6 +48,7 @@ defmodule MehungryWeb.NutritionistLive.PlanPrint do
      |> assign(:lang, lang)
      |> assign(:week, monday)
      |> assign(:days, History.week_plan(socket.assigns.client_id, monday, lang))
+     |> assign_exchanges(lang)
      |> assign(:today, MehungryWeb.LocalTime.today(socket.assigns[:tz]))
      |> assign(:page_title, gettext("Meal plan: %{name}", name: client_name(socket.assigns)))}
   end
@@ -117,7 +118,10 @@ defmodule MehungryWeb.NutritionistLive.PlanPrint do
         </div>
       </header>
 
-      <p :if={Enum.all?(@days, &(&1.slots == []))} class="text-parchment-dim text-sm">
+      <p
+        :if={Enum.all?(@days, &(&1.slots == [])) and @exchange_plan == %{}}
+        class="text-parchment-dim text-sm"
+      >
         {gettext("Nothing is planned for this week yet.")}
       </p>
 
@@ -150,8 +154,71 @@ defmodule MehungryWeb.NutritionistLive.PlanPrint do
           </tbody>
         </table>
       </section>
+
+      <%!-- Daily exchanges and their food lists (Phase 4), when the client has a plan. --%>
+      <section :if={@exchange_plan != %{}} id="plan-exchanges" class="mb-5">
+        <h2 class="text-base font-semibold text-parchment mb-2">{gettext("Daily exchanges")}</h2>
+        <table class="w-full text-sm mb-4">
+          <thead class="bg-ink-panel2 text-left text-xs font-semibold text-parchment-dim">
+            <tr>
+              <th scope="col" class="px-3 py-2">{gettext("Group")}</th>
+              <th scope="col" class="px-3 py-2 text-right">{gettext("Exchanges a day")}</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-ink-panel2">
+            <tr :for={{key, n} <- @exchange_rows}>
+              <td class="px-3 py-1.5 text-parchment">{MehungryWeb.ExchangeLabels.group_label(key)}</td>
+              <td class="px-3 py-1.5 text-right tabular-nums text-parchment">{count_text(n)}</td>
+            </tr>
+          </tbody>
+        </table>
+        <p class="text-xs text-parchment-dim tabular-nums mb-4">
+          {gettext("About %{kcal} kcal a day · C %{c} g · P %{p} g · F %{f} g",
+            kcal: round(@exchange_totals.kcal),
+            c: round(@exchange_totals.carbs),
+            p: round(@exchange_totals.protein),
+            f: round(@exchange_totals.fat)
+          )}
+        </p>
+
+        <div class="grid gap-4 sm:grid-cols-2">
+          <div :for={list <- @exchange_lists} class="break-inside-avoid">
+            <h3 class="text-sm font-semibold text-parchment mb-1">
+              {gettext("1 exchange of %{group} =", group: MehungryWeb.ExchangeLabels.group_label(list.group))}
+            </h3>
+            <ul class="text-sm text-parchment space-y-0.5">
+              <li :for={food <- list.foods}>
+                {food.name} — {portion_text(food)}
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
     </div>
     """
+  end
+
+  defp assign_exchanges(socket, lang) do
+    plan = (socket.assigns.record && socket.assigns.record.exchange_plan) || %{}
+    keys = Enum.filter(Mehungry.Food.Exchanges.group_keys(), &Map.has_key?(plan, &1))
+
+    socket
+    |> assign(:exchange_plan, plan)
+    |> assign(:exchange_rows, Enum.map(keys, &{&1, Map.fetch!(plan, &1)}))
+    |> assign(:exchange_totals, Mehungry.Food.Exchanges.totals(plan))
+    |> assign(:exchange_lists, Mehungry.Food.Exchanges.lists_for(keys, lang))
+  end
+
+  defp count_text(n) when is_number(n) and n == trunc(n), do: Integer.to_string(trunc(n))
+  defp count_text(n), do: MehungryWeb.NumFmt.num(n)
+
+  defp portion_text(food) do
+    grams = "#{trunc(food.portion_g)} g"
+
+    case MehungryWeb.ExchangeLabels.measure(food) do
+      m when is_binary(m) and m != "" -> "#{m} (#{grams})"
+      _ -> grams
+    end
   end
 
   # ── Wording ───────────────────────────────────────────────────────────────────

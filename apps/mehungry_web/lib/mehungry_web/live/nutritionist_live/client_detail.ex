@@ -125,6 +125,9 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
          # Where a research note was just put as a draft (P2-10): "message",
          # "plan" or nil — drives the "put it in your own words" reminder.
          |> assign(:note_inserted, nil)
+         # Daily exchanges (Phase 4): the plan being edited, and a saved tick.
+         |> assign(:exchange_plan, (record && record.exchange_plan) || %{})
+         |> assign(:exchange_saved?, false)
          |> assign(:unread_count, unread_count)
          |> assign(:messages_visible?, false)
          |> assign(:tab, "overview")
@@ -368,6 +371,28 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
   end
 
   # The client's dietary phase (P2-05): AI drafts leave out what it excludes.
+  # Daily exchanges (worklist Phase 4): totals follow the inputs as typed;
+  # saving stores them on the client file (created if needed).
+  def handle_event("preview_exchange_plan", %{"exchange" => params}, socket) do
+    {:noreply,
+     socket
+     |> assign(:exchange_plan, Mehungry.Food.Exchanges.normalize_plan(params))
+     |> assign(:exchange_saved?, false)}
+  end
+
+  def handle_event("save_exchange_plan", %{"exchange" => params}, socket) do
+    with {:ok, socket, record} <- ensure_record(socket),
+         {:ok, record} <- Professionals.set_exchange_plan(record, params) do
+      {:noreply,
+       socket
+       |> assign(:record, record)
+       |> assign(:exchange_plan, record.exchange_plan)
+       |> assign(:exchange_saved?, true)}
+    else
+      _ -> {:noreply, put_flash(socket, :error, gettext("Could not save the exchanges."))}
+    end
+  end
+
   def handle_event("set_dietary_phase", %{"phase" => phase}, socket) do
     phase = if phase == "", do: nil, else: phase
 
@@ -1693,6 +1718,11 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
             />
           </:ai>
         </.plan_panel>
+        <.exchange_plan_panel
+          plan={@exchange_plan}
+          target_kcal={@summary.intake && (@summary.intake.target_kcal || @summary.intake.tdee_kcal)}
+          saved?={@exchange_saved?}
+        />
         <%!-- Only when there is something to show (P1-09). --%>
         <.meal_plan_history :if={@meal_plans != []} meal_plans={@meal_plans} />
         <.ratings_panel :if={@ratings != []} ratings={@ratings} />

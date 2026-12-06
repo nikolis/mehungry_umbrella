@@ -1,0 +1,227 @@
+defmodule MehungryWeb.ExchangeListsLive do
+  @moduledoc """
+  The exchange lists (worklist Phase 4). Nutritionists read them at
+  `/nutritionist/exchange-lists` (`:show`); admins curate them at
+  `/professional/exchange-foods` (`:manage`): load the starter list, add an
+  ingredient to a group (its portion is computed from its USDA nutrients),
+  set household measures, remove. See `Mehungry.Food.Exchanges`.
+  """
+  use MehungryWeb, :live_view
+
+  alias Mehungry.Food.Exchanges
+  alias MehungryWeb.ExchangeLabels
+
+  @impl true
+  def mount(_params, _session, socket) do
+    {:ok,
+     socket
+     |> assign(:page_title, gettext("Exchange lists"))
+     |> assign(:results, [])
+     |> assign(:term, "")
+     |> assign(:add_group, "starch")
+     |> load()}
+  end
+
+  defp load(socket), do: assign(socket, :foods, Exchanges.foods_by_group())
+
+  defp manage?(socket), do: socket.assigns.live_action == :manage
+
+  @impl true
+  def handle_event("seed", _params, socket) do
+    if manage?(socket) do
+      {added, missing} = Exchanges.seed_starter()
+
+      message =
+        "Added #{added} food(s)." <>
+          if(missing == [], do: "", else: " Not found: " <> Enum.join(missing, "; "))
+
+      {:noreply, socket |> load() |> put_flash(:info, message)}
+    else
+      {:noreply, socket}
+    end
+  end
+
+  def handle_event("search", %{"term" => term, "group" => group}, socket) do
+    {:noreply,
+     socket
+     |> assign(:term, term)
+     |> assign(:add_group, group)
+     |> assign(:results, if(manage?(socket), do: Exchanges.search_ingredients(term), else: []))}
+  end
+
+  def handle_event("add", %{"id" => id}, socket) do
+    if manage?(socket) do
+      case Exchanges.add_food(String.to_integer(id), socket.assigns.add_group) do
+        {:ok, _} ->
+          {:noreply, socket |> load() |> assign(:results, []) |> assign(:term, "")}
+
+        {:error, :no_nutrients} ->
+          {:noreply,
+           put_flash(socket, :error, "That ingredient has no nutrient data for this group.")}
+
+        {:error, _} ->
+          {:noreply, put_flash(socket, :error, "Already in this group.")}
+      end
+    else
+      {:noreply, socket}
+    end
+  end
+
+  def handle_event("measure", %{"food_id" => id} = params, socket) do
+    with true <- manage?(socket),
+         food when not is_nil(food) <- Mehungry.Repo.get(Mehungry.Food.ExchangeFood, id) do
+      Exchanges.update_food(food, Map.take(params, ~w(name_en name_el measure_en measure_el)))
+      {:noreply, load(socket)}
+    else
+      _ -> {:noreply, socket}
+    end
+  end
+
+  def handle_event("remove", %{"id" => id}, socket) do
+    if manage?(socket), do: Exchanges.delete_food(id)
+    {:noreply, load(socket)}
+  end
+
+  @impl true
+  def render(assigns) do
+    ~H"""
+    <div class="max-w-5xl">
+      <h1 class="text-2xl font-display font-bold text-parchment">{gettext("Exchange lists")}</h1>
+      <p class="mt-1 mb-6 text-sm text-parchment-dim">
+        {gettext(
+          "One exchange of a group has about the same carbohydrate, protein and fat whichever food it is. Each food's portion is worked out from its own nutrient data."
+        )}
+      </p>
+
+      <div :if={@live_action == :manage} class="mb-6 rounded-xl border border-line bg-ink-panel p-4 space-y-3">
+        <div class="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            phx-click="seed"
+            class="rounded-lg border border-line px-3 py-1.5 text-sm text-parchment hover:bg-ink-panel2"
+          >
+            Load starter list
+          </button>
+          <span class="text-xs text-parchment-dim">Adds the standard foods that exist in the catalogue; skips ones already added.</span>
+        </div>
+        <form id="exchange-add" phx-change="search" phx-submit="search" class="flex flex-wrap items-end gap-2">
+          <label class="text-sm text-parchment">
+            Group
+            <select name="group" class="ml-1 rounded-lg border px-2 py-1.5 text-sm">
+              <option :for={g <- Exchanges.groups()} value={g.key} selected={g.key == @add_group}>
+                {ExchangeLabels.group_label(g.key)}
+              </option>
+            </select>
+          </label>
+          <input
+            type="search"
+            name="term"
+            value={@term}
+            placeholder="Search ingredients…"
+            phx-debounce="300"
+            class="flex-1 min-w-[12rem] rounded-lg border px-3 py-1.5 text-sm"
+          />
+        </form>
+        <ul :if={@results != []} id="exchange-results" class="divide-y divide-line rounded-lg border border-line">
+          <li :for={r <- @results} class="flex items-center justify-between gap-3 px-3 py-2 text-sm">
+            <span class="text-parchment">{r.name}</span>
+            <button type="button" phx-click="add" phx-value-id={r.id} class="text-paprika hover:underline">
+              Add
+            </button>
+          </li>
+        </ul>
+      </div>
+
+      <section
+        :for={g <- Exchanges.groups()}
+        id={"exchange-group-#{g.key}"}
+        class="mb-6 rounded-xl border border-line bg-ink-panel p-4"
+      >
+        <div class="mb-2 flex flex-wrap items-baseline justify-between gap-2">
+          <h2 class="text-base font-semibold text-parchment">{ExchangeLabels.group_label(g.key)}</h2>
+          <p class="text-xs text-parchment-dim tabular-nums">
+            {gettext("One exchange: %{kcal} kcal · C %{c} g · P %{p} g · F %{f} g",
+              kcal: g.kcal,
+              c: g.carbs,
+              p: g.protein,
+              f: g.fat
+            )}
+          </p>
+        </div>
+        <p :if={Map.get(@foods, g.key, []) == []} class="text-sm text-parchment-dim">
+          {gettext("No foods yet.")}
+        </p>
+        <table :if={Map.get(@foods, g.key, []) != []} class="w-full text-sm">
+          <thead class="text-left text-xs text-parchment-dim">
+            <tr>
+              <th scope="col" class="py-1 pr-3 font-medium">{gettext("Food")}</th>
+              <th scope="col" class="py-1 pr-3 font-medium">{gettext("One exchange")}</th>
+              <th :if={@live_action == :manage} scope="col" class="py-1 font-medium">
+                Name and measure (en / el)
+              </th>
+              <th :if={@live_action == :manage} scope="col"><span class="sr-only">Remove</span></th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-line">
+            <tr :for={f <- Map.get(@foods, g.key, [])} id={"exchange-food-#{f.id}"}>
+              <td class="py-1.5 pr-3 text-parchment">
+                {ExchangeLabels.food_name(f)}
+                <span
+                  :if={@live_action == :manage}
+                  class="block text-xs text-parchment-dim"
+                >
+                  {f.ingredient.name}
+                </span>
+              </td>
+              <td class="py-1.5 pr-3 tabular-nums text-parchment">
+                {portion_text(f)}
+              </td>
+              <td :if={@live_action == :manage} class="py-1.5">
+                <form phx-change="measure" class="grid grid-cols-2 gap-1">
+                  <input type="hidden" name="food_id" value={f.id} />
+                  <input
+                    name="name_en"
+                    value={f.name_en}
+                    phx-debounce="600"
+                    placeholder="Name (en)"
+                    class="w-full rounded border px-2 py-1 text-xs"
+                  />
+                  <input
+                    name="name_el"
+                    value={f.name_el}
+                    phx-debounce="600"
+                    placeholder="Όνομα (el)"
+                    class="w-full rounded border px-2 py-1 text-xs"
+                  />
+                  <input name="measure_en" value={f.measure_en} phx-debounce="600" class="w-28 rounded border px-2 py-1 text-xs" />
+                  <input name="measure_el" value={f.measure_el} phx-debounce="600" class="w-28 rounded border px-2 py-1 text-xs" />
+                </form>
+              </td>
+              <td :if={@live_action == :manage} class="py-1.5 text-right">
+                <button
+                  type="button"
+                  phx-click="remove"
+                  phx-value-id={f.id}
+                  aria-label={"Remove #{ExchangeLabels.food_name(f)}"}
+                  class="p-1 text-parchment-dim hover:text-status-crit"
+                >
+                  <.icon name="hero-x-mark" class="w-4 h-4" />
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+    </div>
+    """
+  end
+
+  defp portion_text(f) do
+    grams = "#{MehungryWeb.NumFmt.num(trunc(f.portion_g))} g"
+
+    case ExchangeLabels.measure(f) do
+      m when is_binary(m) and m != "" -> "#{m} (#{grams})"
+      _ -> grams
+    end
+  end
+end

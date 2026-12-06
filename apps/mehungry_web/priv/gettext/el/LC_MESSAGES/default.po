@@ -13708,3 +13708,70 @@ msgstr "Πλάνο γευμάτων: %{name}"
 
 msgid "Nothing is planned for this week yet."
 msgstr "Δεν υπάρχει ακόμη πλάνο για αυτή την εβδομάδα."
+
+# Phase 4 · exchange lists
+msgid "Exchange lists"
+msgstr "Ισοδύναμα"
+
+msgid "Daily exchanges"
+msgstr "Ισοδύναμα ημέρας"
+
+msgid "Fruit"
+msgstr "Φρούτα"
+
+msgid "Milk & yogurt"
+msgstr "Γάλα & γιαούρτι"
+
+msgid "Vegetables"
+msgstr "Λαχανικά"
+
+msgid "Lean meat & alternatives"
+msgstr "Άπαχο κρέας & υποκατάστατα"
+
+msgid "Medium-fat meat"
+msgstr "Μέτρια λιπαρό κρέας"
+
+msgid "High-fat meat & cheese"
+msgstr "Λιπαρό κρέας & τυριά"
+
+msgid "See the exchange lists"
+msgstr "Δείτε τους πίνακες ισοδυνάμων"
+
+msgid "How many exchanges of each group a day. They print with the meal plan, with the list of foods for each group."
+msgstr "Πόσα ισοδύναμα από κάθε ομάδα την ημέρα. Εκτυπώνονται μαζί με το πλάνο, με τη λίστα τροφίμων κάθε ομάδας."
+
+msgid "C %{c} g · P %{p} g · F %{f} g"
+msgstr "Υδατ. %{c} g · Πρωτ. %{p} g · Λίπος %{f} g"
+
+msgid "target %{kcal} kcal"
+msgstr "στόχος %{kcal} kcal"
+
+msgid "Save exchanges"
+msgstr "Αποθήκευση ισοδυνάμων"
+
+msgid "Could not save the exchanges."
+msgstr "Δεν ήταν δυνατή η αποθήκευση των ισοδυνάμων."
+
+msgid "Group"
+msgstr "Ομάδα"
+
+msgid "Exchanges a day"
+msgstr "Ισοδύναμα την ημέρα"
+
+msgid "About %{kcal} kcal a day · C %{c} g · P %{p} g · F %{f} g"
+msgstr "Περίπου %{kcal} kcal την ημέρα · Υδατ. %{c} g · Πρωτ. %{p} g · Λίπος %{f} g"
+
+msgid "1 exchange of %{group} ="
+msgstr "1 ισοδύναμο %{group} ="
+
+msgid "One exchange of a group has about the same carbohydrate, protein and fat whichever food it is. Each food's portion is worked out from its own nutrient data."
+msgstr "Ένα ισοδύναμο μιας ομάδας έχει περίπου τους ίδιους υδατάνθρακες, πρωτεΐνη και λίπος, όποιο τρόφιμο κι αν είναι. Η μερίδα κάθε τροφίμου υπολογίζεται από τα δικά του διατροφικά στοιχεία."
+
+msgid "One exchange: %{kcal} kcal · C %{c} g · P %{p} g · F %{f} g"
+msgstr "Ένα ισοδύναμο: %{kcal} kcal · Υδατ. %{c} g · Πρωτ. %{p} g · Λίπος %{f} g"
+
+msgid "One exchange"
+msgstr "Ένα ισοδύναμο"
+
+msgid "No foods yet."
+msgstr "Δεν υπάρχουν τρόφιμα ακόμη."

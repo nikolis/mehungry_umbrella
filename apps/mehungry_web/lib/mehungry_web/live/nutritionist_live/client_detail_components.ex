@@ -1861,6 +1861,84 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
     """
   end
 
+  # ── Daily exchanges (worklist Phase 4) ───────────────────────────────────────
+
+  attr(:plan, :map, required: true)
+  attr(:target_kcal, :any, default: nil)
+  attr(:saved?, :boolean, default: false)
+
+  @doc """
+  The client's daily exchanges per group, with what they add up to — set
+  here, printed with the meal plan.
+  """
+  def exchange_plan_panel(assigns) do
+    assigns = assign(assigns, :totals, Mehungry.Food.Exchanges.totals(assigns.plan))
+
+    ~H"""
+    <.panel_card id="exchange-plan" class="mb-6">
+      <div class="flex flex-wrap items-baseline justify-between gap-2 mb-1">
+        <h2 class="text-base font-semibold text-parchment inline-flex items-center gap-2">
+          <.icon name="hero-scale" class="w-4 h-4 text-basil" /> {gettext("Daily exchanges")}
+        </h2>
+        <.link
+          navigate={~p"/nutritionist/exchange-lists"}
+          class="text-xs text-paprika hover:underline"
+        >
+          {gettext("See the exchange lists")}
+        </.link>
+      </div>
+      <p class="text-xs text-parchment-dim mb-4">
+        {gettext(
+          "How many exchanges of each group a day. They print with the meal plan, with the list of foods for each group."
+        )}
+      </p>
+      <form id="exchange-plan-form" phx-change="preview_exchange_plan" phx-submit="save_exchange_plan">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <.field :for={g <- Mehungry.Food.Exchanges.groups()} label={MehungryWeb.ExchangeLabels.group_label(g.key)}>
+            <input
+              type="number"
+              name={"exchange[#{g.key}]"}
+              value={format_count(Map.get(@plan, g.key))}
+              min="0"
+              max="30"
+              step="0.5"
+              inputmode="decimal"
+              class="w-full rounded-lg border px-3 py-2 text-sm tabular-nums"
+            />
+          </.field>
+        </div>
+        <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
+          <p id="exchange-totals" class="text-sm tabular-nums">
+            <span class="font-semibold text-basil">{round(@totals.kcal)} kcal</span>
+            <span class="text-parchment-dim">
+              · {gettext("C %{c} g · P %{p} g · F %{f} g",
+                c: round(@totals.carbs),
+                p: round(@totals.protein),
+                f: round(@totals.fat)
+              )}
+            </span>
+            <span :if={@target_kcal} class="text-parchment-dim">
+              · {gettext("target %{kcal} kcal", kcal: round(@target_kcal))}
+            </span>
+          </p>
+          <div class="flex items-center gap-3">
+            <span :if={@saved?} class="inline-flex items-center gap-1 text-xs text-status-ok">
+              <.icon name="hero-check-circle" class="w-4 h-4" /> {gettext("Saved")}
+            </span>
+            <.action variant={:secondary} size={:sm} type="submit">
+              {gettext("Save exchanges")}
+            </.action>
+          </div>
+        </div>
+      </form>
+    </.panel_card>
+    """
+  end
+
+  defp format_count(nil), do: nil
+  defp format_count(n) when is_number(n) and n == trunc(n), do: trunc(n)
+  defp format_count(n), do: n
+
   # ── Research for this client (worklist P2-10) ─────────────────────────────────
 
   attr(:conditions, :list, required: true)
@@ -2059,7 +2137,6 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
         </div>
         <%!-- The week as a printable plan, in Greek or English (Phase 4). --%>
         <.action
-          :if={@meal_count > 0}
           id="print-plan"
           variant={:secondary}
           size={:sm}
