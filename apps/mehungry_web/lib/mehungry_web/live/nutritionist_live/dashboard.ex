@@ -188,21 +188,25 @@ defmodule MehungryWeb.NutritionistLive.Dashboard do
               <h3 class="text-[11px] uppercase tracking-wide font-semibold text-parchment-dim mt-3 mb-1">
                 {if day == :today, do: gettext("Today"), else: gettext("Tomorrow")}
               </h3>
-              <ul class="divide-y divide-ink-panel2">
-                <li :for={%{appointment: appt} <- sessions} class="flex items-center gap-3 py-2.5">
-                  <span class="text-parchment font-semibold tabular-nums w-12 flex-none">
+              <.data_table
+                id={"sessions-#{day}"}
+                rows={Enum.map(sessions, & &1.appointment)}
+                row_id={&"session-#{&1.id}"}
+              >
+                <:col :let={appt} label={gettext("Time")} class="w-16">
+                  <span class="font-semibold tabular-nums">
                     {MehungryWeb.LocalTime.strftime(appt.scheduled_at, @tz, "%H:%M")}
                   </span>
-                  <div class="min-w-0 flex-1">
-                    <p class="text-parchment text-sm font-medium truncate">
-                      {person_name(appt)}
-                    </p>
-                    <p class="text-parchment-dim text-xs truncate">
-                      {appt.title} · {if appt.meeting_url in [nil, ""],
-                        do: gettext("In person"),
-                        else: gettext("Online")}
-                    </p>
-                  </div>
+                </:col>
+                <:col :let={appt} label={gettext("Client")}>
+                  <span class="font-medium">{person_name(appt)}</span>
+                </:col>
+                <:col :let={appt} label={gettext("Session")}>
+                  <span class="text-parchment-dim">
+                    {appt.title}<span :if={modality_label(appt)}> · {modality_label(appt)}</span>
+                  </span>
+                </:col>
+                <:action :let={appt}>
                   <a
                     :if={appt.client_id && MapSet.member?(@client_ids, appt.client_id)}
                     href={"/nutritionist/clients/#{appt.client_id}"}
@@ -210,8 +214,8 @@ defmodule MehungryWeb.NutritionistLive.Dashboard do
                   >
                     {gettext("Open file")}
                   </a>
-                </li>
-              </ul>
+                </:action>
+              </.data_table>
             <% end %>
           <% end %>
           <p class="text-parchment-dim text-xs mt-3">
@@ -233,7 +237,7 @@ defmodule MehungryWeb.NutritionistLive.Dashboard do
               <div :if={@overview.requests != []}>
                 <a
                   href="/nutritionist/appointments"
-                  class="flex items-center justify-between text-sm text-parchment font-medium hover:text-paprika"
+                  class="flex items-center justify-between text-sm text-parchment font-medium hover:underline"
                 >
                   <span>{gettext("Booking requests to answer")}</span>
                   <.count_pill n={length(@overview.requests)} />
@@ -304,45 +308,49 @@ defmodule MehungryWeb.NutritionistLive.Dashboard do
 
       <!-- Practice at a glance -->
       <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
-        <a
-          href="/nutritionist/clients"
-          class="bg-ink-panel border border-ink-panel2 rounded-xl p-4 hover:border-paprika/40"
-        >
-          <p class="text-parchment-dim text-xs">{gettext("Active clients")}</p>
-          <p class="text-2xl font-semibold text-parchment tabular-nums">{@client_count}</p>
+        <a href="/nutritionist/clients" class="group rounded-xl">
+          <.stat_card
+            label={gettext("Active clients")}
+            value={@client_count}
+            class="group-hover:border-parchment-dim"
+          />
         </a>
-        <a
-          href="/nutritionist/invitations"
-          class="bg-ink-panel border border-ink-panel2 rounded-xl p-4 hover:border-paprika/40"
-        >
-          <p class="text-parchment-dim text-xs">{gettext("Pending invitations")}</p>
-          <p class="text-2xl font-semibold text-parchment tabular-nums">
-            {@pending_invitations_sent}
-          </p>
+        <a href="/nutritionist/invitations" class="group rounded-xl">
+          <.stat_card
+            label={gettext("Pending invitations")}
+            value={@pending_invitations_sent}
+            class="group-hover:border-parchment-dim"
+          />
         </a>
-        <a
-          :if={@payments_enabled}
-          href="/nutritionist/payments"
-          class="bg-ink-panel border border-ink-panel2 rounded-xl p-4 hover:border-paprika/40"
-        >
-          <p class="text-parchment-dim text-xs">{gettext("Net earnings")}</p>
-          <p class="text-2xl font-semibold text-parchment tabular-nums">
-            {euros(@net_earnings_cents)}
-          </p>
+        <a :if={@payments_enabled} href="/nutritionist/payments" class="group rounded-xl">
+          <.stat_card
+            label={gettext("Net earnings")}
+            value={euros(@net_earnings_cents)}
+            class="group-hover:border-parchment-dim"
+          />
         </a>
       </div>
     </div>
     """
   end
 
-  attr :n, :integer, required: true
+  attr(:n, :integer, required: true)
 
   defp count_pill(assigns) do
     ~H"""
-    <span class="min-w-[1.5rem] text-center px-2 py-0.5 rounded-full bg-paprika/15 text-paprika-soft text-xs font-semibold tabular-nums">
+    <span class="min-w-[1.5rem] text-center px-2 py-0.5 rounded-full bg-ink-panel2 text-parchment text-xs font-semibold tabular-nums">
       {@n}
     </span>
     """
+  end
+
+  # In person / online from the appointment itself (P2-09); nil when unknown.
+  defp modality_label(appt) do
+    case Mehungry.Professionals.Appointment.modality(appt) do
+      "in_person" -> gettext("In person")
+      "online" -> gettext("Online")
+      _ -> nil
+    end
   end
 
   defp attention_empty?(o),

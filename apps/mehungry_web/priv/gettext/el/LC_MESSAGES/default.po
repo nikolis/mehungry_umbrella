@@ -13585,3 +13585,7 @@ msgid "Show %{count} more rating"
 msgid_plural "Show %{count} more ratings"
 msgstr[0] "Εμφάνιση %{count} ακόμη αξιολόγησης"
 msgstr[1] "Εμφάνιση %{count} ακόμη αξιολογήσεων"
+
+# Phase 3-C · dashboard
+msgid "Time"
+msgstr "Ώρα"

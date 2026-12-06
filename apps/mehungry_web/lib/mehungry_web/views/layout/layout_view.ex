@@ -549,10 +549,10 @@ defmodule MehungryWeb.LayoutView do
       navigate={@href}
       aria-current={@active && "page"}
       class={[
-        "flex items-center gap-3 px-3 py-2 rounded-lg transition-colors text-sm font-medium",
+        "flex items-center gap-3 px-3 py-2 rounded-r-lg border-l-[3px] transition-colors text-sm font-medium",
         if(@active,
-          do: "bg-ink-panel2 text-parchment shadow-[inset_3px_0_0_rgb(var(--c-paprika))]",
-          else: "text-parchment-dim hover:text-parchment hover:bg-ink-panel2"
+          do: "bg-ink-panel2 text-parchment border-paprika",
+          else: "border-transparent text-parchment-dim hover:text-parchment hover:bg-ink-panel2"
         )
       ]}
     >

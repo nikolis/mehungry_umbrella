@@ -302,7 +302,7 @@ are rebuilt only once.
   - point tooltips and a "Show as table" toggle;
   - no nested scroll boxes (`:753, :1214, :1800, :1833`);
   - fix the tab-bar scrollbar (`:116`).
-- [ ] 3. Dashboard ("Today" view from P1-07).
+- [x] 3. Dashboard ("Today" view from P1-07). *(Sessions as a table from `md` — `<.data_table>`, cards below; in person / online from the appointment itself; counts neutral, not orange; practice numbers via `<.stat_card>` in the data colour; the sidebar active marker is a left bar instead of an inset shadow that drew an orange outline.)*
 - [ ] 4. Appointments (P2-09).
 - [ ] 5. Client roster (P2-03).
 - [ ] 6. Printed record (P1-04 letterhead).
