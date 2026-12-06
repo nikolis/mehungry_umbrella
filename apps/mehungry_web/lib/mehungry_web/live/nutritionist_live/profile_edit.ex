@@ -726,6 +726,30 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
             </.field>
           </div>
           <WeeklyHours.grid model={@hours} errors={@hours_errors} />
+
+          <%!-- Instant booking for returning clients (worklist Phase 4). --%>
+          <label id="instant-booking" class="flex items-start gap-3 pt-2 cursor-pointer">
+            <input type="hidden" name={f[:instant_booking_returning].name} value="false" />
+            <input
+              type="checkbox"
+              name={f[:instant_booking_returning].name}
+              value="true"
+              checked={
+                Phoenix.HTML.Form.normalize_value("checkbox", f[:instant_booking_returning].value)
+              }
+              class="mt-0.5 rounded"
+            />
+            <span>
+              <span class="block text-sm font-medium text-parchment">
+                {gettext("Returning clients book instantly")}
+              </span>
+              <span class="block text-xs text-parchment-dim">
+                {gettext(
+                  "Your clients, and anyone you have met before, get a confirmed appointment straight away instead of sending a request. New people still send a request, and paid sessions always wait for you."
+                )}
+              </span>
+            </span>
+          </label>
         </section>
 
         <%!-- Sticky save bar: always reachable, says whether anything is unsaved. --%>

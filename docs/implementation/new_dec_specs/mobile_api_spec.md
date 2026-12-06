@@ -1710,8 +1710,15 @@ the slot is still open (it re-derives `available_slots`).
   `success_url`/`cancel_url` are supplied; otherwise the booking is request-only.
 - `success_url`/`cancel_url` are the deep links Stripe redirects back to; the hub
   reads `?booking=success|cancelled`.
-- Nothing is confirmed on booking — the nutritionist still accepts/declines. A
-  `requested` email fires to the nutritionist (`AppointmentMailerWorker`).
+- Usually nothing is confirmed on booking — the nutritionist still accepts/declines,
+  and a `requested` email fires to the nutritionist (`AppointmentMailerWorker`).
+- **Instant booking (added 2026-12-06, Phase 4):** when the nutritionist has turned
+  on `instant_booking_returning` and the caller is a **returning client** (already
+  their client, or had an accepted appointment that has started), a booking with no
+  `checkout_url` comes back **already confirmed**: `"status": "accepted"` in the 201.
+  The client gets the `accepted` email with the `.ics`; the nutritionist a `booked`
+  email. Show "You're booked" instead of "Request sent" when `status == "accepted"`.
+  Paid bookings are never instant.
 
 #### `DELETE /api/v1/me/appointments/:id` 🔒 — cancel
 `cancel_appointment/1` with the **tiered client refund** (`≥24h → 100%`,

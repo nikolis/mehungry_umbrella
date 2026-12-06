@@ -2069,11 +2069,61 @@ defmodule Mehungry.Professionals do
             else: {:error, changeset}
 
         {:ok, appointment} ->
-          maybe_start_payment(appointment, profile, service, client_id, opts)
+          appointment
+          |> maybe_start_payment(profile, service, client_id, opts)
+          |> maybe_confirm_instantly(profile, client_id)
       end
     else
       {:error, :slot_unavailable}
     end
+  end
+
+  # Instant booking (worklist Phase 4, 7): when the nutritionist allows it, a
+  # returning client's booking that needs no payment is accepted at once —
+  # the same acceptance as the nutritionist's own (Google push included).
+  # A paid booking still waits for the card hold and the nutritionist.
+  defp maybe_confirm_instantly({:ok, %Appointment{} = appointment}, profile, client_id) do
+    if instant_booking?(profile, client_id) do
+      case do_accept(appointment, []) do
+        {:ok, accepted} -> {:ok, accepted}
+        _ -> {:ok, appointment}
+      end
+    else
+      {:ok, appointment}
+    end
+  end
+
+  defp maybe_confirm_instantly(other, _profile, _client_id), do: other
+
+  defp instant_booking?(
+         %ProfessionalProfile{instant_booking_returning: true} = profile,
+         client_id
+       )
+       when is_integer(client_id),
+       do: returning_client?(profile.user_id, client_id)
+
+  defp instant_booking?(_profile, _client_id), do: false
+
+  @doc """
+  Whether `client_id` is a returning client of the nutritionist: already their
+  client (an assignment), or someone they have met before (an accepted
+  appointment that has already started).
+  """
+  def returning_client?(professional_id, client_id) do
+    now = NaiveDateTime.utc_now()
+
+    Repo.exists?(
+      from(a in TutorClientAssignment,
+        where: a.professional_id == ^professional_id and a.client_id == ^client_id
+      )
+    ) or
+      Repo.exists?(
+        from(a in Appointment,
+          where:
+            a.professional_id == ^professional_id and a.client_id == ^client_id and
+              a.status == "accepted" and a.scheduled_at < ^now
+        )
+      )
   end
 
   @doc """

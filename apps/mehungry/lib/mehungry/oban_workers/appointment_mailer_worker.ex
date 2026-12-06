@@ -16,7 +16,8 @@ defmodule Mehungry.ObanWorkers.AppointmentMailerWorker do
   alias Mehungry.Repo
 
   @doc """
-  Enqueue an appointment email. `kind` is `"requested"` | `"accepted"` |
+  Enqueue an appointment email. `kind` is `"requested"` | `"booked"` (an instant
+  booking, → notifies the nutritionist) | `"accepted"` |
   `"declined"` | `"cancelled_by_client"` (→ notifies the nutritionist) |
   `"cancelled_by_professional"` (→ notifies the client, full-refund note) |
   `"rescheduled"` (→ notifies the client of the new time, with a fresh `.ics`) |
@@ -57,6 +58,11 @@ defmodule Mehungry.ObanWorkers.AppointmentMailerWorker do
         "requested" ->
           locale = user_locale(appointment.professional)
           UserNotifier.deliver_appointment_requested(appointment, client_name, cta_url, locale)
+
+        # Instant booking: the nutritionist learns of a confirmed booking.
+        "booked" ->
+          locale = user_locale(appointment.professional)
+          UserNotifier.deliver_appointment_booked(appointment, client_name, cta_url, locale)
 
         "accepted" ->
           locale = user_locale(appointment.client)

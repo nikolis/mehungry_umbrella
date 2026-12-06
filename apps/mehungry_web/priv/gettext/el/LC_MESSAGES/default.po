@@ -13646,3 +13646,46 @@ msgstr "Εμφανίζεται"
 
 msgid "shown"
 msgstr "εμφανίζεται"
+
+# Phase 4 · instant booking and drag to reschedule
+msgid "You're booked!"
+msgstr "Το ραντεβού κλείστηκε!"
+
+msgid "Your appointment with %{name} on %{when} is confirmed. The invite is on its way to your email."
+msgstr "Το ραντεβού σας με τον/την %{name} στις %{when} επιβεβαιώθηκε. Η πρόσκληση έρχεται στο email σας."
+
+msgid "Returning clients book instantly"
+msgstr "Οι υπάρχοντες πελάτες κλείνουν ραντεβού αμέσως"
+
+msgid "Your clients, and anyone you have met before, get a confirmed appointment straight away instead of sending a request. New people still send a request, and paid sessions always wait for you."
+msgstr "Οι πελάτες σας, και όποιος έχει ήδη συναντηθεί μαζί σας, παίρνουν επιβεβαιωμένο ραντεβού αμέσως αντί να στείλουν αίτημα. Οι νέοι εξακολουθούν να στέλνουν αίτημα και οι πληρωμένες συνεδρίες περιμένουν πάντα εσάς."
+
+msgid "Move this appointment?"
+msgstr "Μετακίνηση αυτού του ραντεβού;"
+
+msgid "%{who} — from %{from} to %{to}."
+msgstr "%{who} — από %{from} σε %{to}."
+
+msgid "The client gets an email with the new time and a fresh calendar invite."
+msgstr "Ο πελάτης λαμβάνει email με τη νέα ώρα και νέα πρόσκληση ημερολογίου."
+
+msgid "Keep the old time"
+msgstr "Διατήρηση της παλιάς ώρας"
+
+msgid "Move"
+msgstr "Μετακίνηση"
+
+msgid "Moved."
+msgstr "Μετακινήθηκε."
+
+msgid "Moved. The client has been told the new time."
+msgstr "Μετακινήθηκε. Ο πελάτης ενημερώθηκε για τη νέα ώρα."
+
+msgid "Pick a time that hasn't passed."
+msgstr "Επιλέξτε ώρα που δεν έχει περάσει."
+
+msgid "That time could not be used. Pick another."
+msgstr "Αυτή η ώρα δεν μπορεί να χρησιμοποιηθεί. Επιλέξτε άλλη."
+
+msgid "Drag to move, or click to edit"
+msgstr "Σύρετε για μετακίνηση ή πατήστε για επεξεργασία"

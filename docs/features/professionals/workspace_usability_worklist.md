@@ -326,7 +326,7 @@ are rebuilt only once.
 - [ ] Credential verification badge (admin checks `registration_number`); reviews from clients who completed an appointment.
 - [ ] A messages inbox across all clients (`/nutritionist/messages`), with attachments (lab PDFs).
 - [ ] Client reminders by SMS or Viber.
-- [ ] Drag-to-reschedule in the calendar; instant booking for returning clients.
+- [x] Drag-to-reschedule in the calendar; instant booking for returning clients. *(2026-12-06 — drag in day/week views with a confirm dialog; per-practice "Returning clients book instantly" setting, free bookings only. See `appointments_booking.md`.)*
 - [ ] Practice analytics: profile views, booking-widget opens, requests, acceptance rate, response time. Hide revenue panels while payments are off (`analytics_live.html.heex`).
 - [ ] Body-composition (InBody) import; consent records, GDPR export, an audit trail of who viewed or edited a file.
 - [ ] Encrypt the Google OAuth tokens (`appointments_booking.md` → Token storage).

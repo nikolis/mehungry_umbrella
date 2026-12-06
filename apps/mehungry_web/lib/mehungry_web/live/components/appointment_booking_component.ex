@@ -134,17 +134,16 @@ defmodule MehungryWeb.AppointmentBookingComponent do
             {:noreply, redirect(socket, external: checkout_url)}
 
           {:ok, appt} ->
-            AppointmentMailerWorker.enqueue("requested", appt.id, %{
-              professional_name: display_name(profile),
-              client_name: user.name || user.email,
-              cta_url: url(~p"/nutritionist/appointments")
-            })
+            notify_booking(appt, profile, user)
 
             send(self(), {:appointment_booked, appt})
 
             {:noreply,
              socket
              |> assign(:booking_status, :done)
+             # Instant booking (Phase 4): a returning client's booking may come
+             # back already confirmed.
+             |> assign(:booking_confirmed?, appt.status == "accepted")
              |> assign(:booked_slot, slot)
              |> assign(:booking_date, nil)
              |> assign(:booking_slot, nil)
@@ -167,6 +166,32 @@ defmodule MehungryWeb.AppointmentBookingComponent do
              )}
         end
     end
+  end
+
+  # A request tells the nutritionist to answer; an instantly confirmed booking
+  # sends the client their invite and tells the nutritionist it is booked.
+  defp notify_booking(%{status: "accepted"} = appt, profile, user) do
+    client_name = user.name || user.email
+
+    AppointmentMailerWorker.enqueue("accepted", appt.id, %{
+      professional_name: display_name(profile),
+      client_name: client_name,
+      cta_url: url(~p"/nutritionists/#{profile.slug}")
+    })
+
+    AppointmentMailerWorker.enqueue("booked", appt.id, %{
+      professional_name: display_name(profile),
+      client_name: client_name,
+      cta_url: url(~p"/nutritionist/appointments")
+    })
+  end
+
+  defp notify_booking(appt, profile, user) do
+    AppointmentMailerWorker.enqueue("requested", appt.id, %{
+      professional_name: display_name(profile),
+      client_name: user.name || user.email,
+      cta_url: url(~p"/nutritionist/appointments")
+    })
   end
 
   # ── State / loaders ────────────────────────────────────────────────────────────
@@ -388,16 +413,29 @@ defmodule MehungryWeb.AppointmentBookingComponent do
                 <div class="mx-auto w-14 h-14 rounded-full bg-basil/15 text-basil flex items-center justify-center mb-4">
                   <.icon name="hero-check-circle" class="w-8 h-8" />
                 </div>
-                <h3 class="text-lg font-display font-semibold text-parchment mb-1">
-                  {gettext("Request sent!")}
-                </h3>
-                <p class="text-sm text-parchment-dim">
-                  {gettext(
-                    "You asked to meet on %{when}. %{name} will confirm by email — nothing is charged or final until they accept.",
-                    when: local_when(@booked_slot, @tz, "%A %b %-d at %H:%M"),
-                    name: display_name(@profile)
-                  )}
-                </p>
+                <%= if assigns[:booking_confirmed?] do %>
+                  <h3 class="text-lg font-display font-semibold text-parchment mb-1">
+                    {gettext("You're booked!")}
+                  </h3>
+                  <p class="text-sm text-parchment-dim">
+                    {gettext(
+                      "Your appointment with %{name} on %{when} is confirmed. The invite is on its way to your email.",
+                      when: local_when(@booked_slot, @tz, "%A %b %-d at %H:%M"),
+                      name: display_name(@profile)
+                    )}
+                  </p>
+                <% else %>
+                  <h3 class="text-lg font-display font-semibold text-parchment mb-1">
+                    {gettext("Request sent!")}
+                  </h3>
+                  <p class="text-sm text-parchment-dim">
+                    {gettext(
+                      "You asked to meet on %{when}. %{name} will confirm by email — nothing is charged or final until they accept.",
+                      when: local_when(@booked_slot, @tz, "%A %b %-d at %H:%M"),
+                      name: display_name(@profile)
+                    )}
+                  </p>
+                <% end %>
                 <div class="flex items-center justify-center gap-3 mt-6">
                   <button
                     type="button"

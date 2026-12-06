@@ -76,6 +76,8 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
       |> assign(:public_url, public_url(profile))
       |> assign(:page_title, gettext("Appointments"))
       |> assign(:tz, tz)
+      # A dragged appointment waiting for "Move" / "Keep" (Phase 4).
+      |> assign(:pending_move, nil)
       |> assign(:today, today)
       |> assign(:current_month, today)
       |> assign(:selected_date, today)
@@ -176,6 +178,75 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
      |> assign(:editing_appointment, nil)
      |> assign(:appointment_changeset, changeset)}
   end
+
+  # ── Drag to reschedule (worklist Phase 4) ─────────────────────────────────────
+  # The DragReschedule hook proposes a new local start (snapped to 15 minutes);
+  # nothing moves until the nutritionist confirms. The appointment keeps its
+  # length. Moving goes through update_appointment/2, which re-arms the 24-hour
+  # reminder, re-pushes the Google event and emails the client the new time.
+  @impl true
+  def handle_event("propose_move", %{"id" => id, "date" => date, "time" => time}, socket) do
+    tz = socket.assigns.tz
+
+    with appt when not is_nil(appt) <- fetch_owned(socket, id),
+         true <- appt.status in ~w(requested accepted),
+         {:ok, date} <- Date.from_iso8601(date),
+         {:ok, time} <- Time.from_iso8601(time <> ":00"),
+         new_local = NaiveDateTime.new!(date, time),
+         old_local = Mehungry.Time.to_local(appt.scheduled_at, tz),
+         false <- NaiveDateTime.compare(new_local, old_local) == :eq do
+      appt = Mehungry.Repo.preload(appt, :client)
+      {:noreply, assign(socket, :pending_move, %{appt: appt, to: new_local})}
+    else
+      _ -> {:noreply, socket}
+    end
+  end
+
+  def handle_event("cancel_move", _params, socket),
+    do: {:noreply, assign(socket, :pending_move, nil)}
+
+  def handle_event("confirm_move", _params, %{assigns: %{pending_move: %{} = move}} = socket) do
+    %{appt: appt, to: to_local} = move
+    tz = socket.assigns.tz
+
+    length_s =
+      NaiveDateTime.diff(
+        appt.ends_at || NaiveDateTime.add(appt.scheduled_at, 3600),
+        appt.scheduled_at
+      )
+
+    new_start = Mehungry.Time.to_utc(to_local, tz)
+    new_end = NaiveDateTime.add(new_start, length_s, :second)
+    now = NaiveDateTime.utc_now()
+
+    socket = assign(socket, :pending_move, nil)
+
+    cond do
+      NaiveDateTime.compare(new_start, now) == :lt ->
+        {:noreply, put_flash(socket, :error, gettext("Pick a time that hasn't passed."))}
+
+      true ->
+        case Professionals.update_appointment(appt, %{scheduled_at: new_start, ends_at: new_end}) do
+          {:ok, _} ->
+            {:noreply,
+             socket
+             |> refresh()
+             |> put_flash(
+               :info,
+               if(appt.client_id,
+                 do: gettext("Moved. The client has been told the new time."),
+                 else: gettext("Moved.")
+               )
+             )}
+
+          {:error, _} ->
+            {:noreply,
+             put_flash(socket, :error, gettext("That time could not be used. Pick another."))}
+        end
+    end
+  end
+
+  def handle_event("confirm_move", _params, socket), do: {:noreply, socket}
 
   @impl true
   def handle_event("edit_appointment", %{"id" => id}, socket) do
@@ -1193,6 +1264,11 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
       phx-click="edit_appointment"
       phx-value-id={@appt.id}
       phx-stop-propagation
+      draggable={to_string(@appt.status in ~w(requested accepted))}
+      data-appt-id={@appt.id}
+      title={
+        @appt.status in ~w(requested accepted) && gettext("Drag to move, or click to edit")
+      }
     >
       <p class="flex items-center gap-1 text-[11px] font-semibold leading-tight">
         <.status_icon status={@appt.status} class="w-3 h-3" />
@@ -1235,8 +1311,15 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
             </span>
           </button>
         </div>
-        <%!-- The whole 06:00–22:00 day, in the page — no scrolling box (rule 7). --%>
-        <div class="pt-2">
+        <%!-- The whole 06:00–22:00 day, in the page — no scrolling box (rule 7).
+             Appointments can be dragged to another day or time (Phase 4). --%>
+        <div
+          id="week-drop"
+          class="pt-2"
+          phx-hook="DragReschedule"
+          data-start-hour="6"
+          data-hour-px="52"
+        >
           <div class="grid grid-cols-[2.75rem_repeat(7,minmax(0,1fr))]">
             <div class="relative" style={"height: #{agenda_height_px()}px;"}>
               <span
@@ -1250,6 +1333,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
             <div
               :for={day <- @days}
               id={"week-day-#{Date.to_iso8601(day)}"}
+              data-date={Date.to_iso8601(day)}
               class={["relative border-l border-ink-panel2/60", @closed[day] && "bg-ink-panel2/40"]}
               style={"height: #{agenda_height_px()}px;"}
             >
@@ -1712,8 +1796,17 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
                 />
               <% _ -> %>
                 <!-- Hourly agenda -->
-                <div id="day-view">
-                  <div class="relative" style={"height: #{agenda_height_px()}px;"}>
+                <div
+                  id="day-view"
+                  phx-hook="DragReschedule"
+                  data-start-hour="6"
+                  data-hour-px="52"
+                >
+                  <div
+                    class="relative"
+                    data-date={Date.to_iso8601(@selected_date)}
+                    style={"height: #{agenda_height_px()}px;"}
+                  >
                     <!-- Hour gridlines + labels + clickable empty slots -->
                     <%= for hour <- agenda_hours() do %>
                       <div
@@ -1791,6 +1884,35 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
       </div>
 
       <!-- Appointment modal -->
+      <.modal
+        :if={@pending_move}
+        id="move-modal"
+        size={:sm}
+        show
+        on_cancel={JS.push("cancel_move")}
+        title={gettext("Move this appointment?")}
+      >
+        <p class="text-sm text-parchment">
+          {gettext("%{who} — from %{from} to %{to}.",
+            who: appt_party_label(@pending_move.appt),
+            from:
+              @pending_move.appt.scheduled_at
+              |> Mehungry.Time.to_local(@tz)
+              |> MehungryWeb.DateFmt.strftime("%a %-d %b, %H:%M"),
+            to: MehungryWeb.DateFmt.strftime(@pending_move.to, "%a %-d %b, %H:%M")
+          )}
+        </p>
+        <p :if={@pending_move.appt.client_id} class="mt-1 text-xs text-parchment-dim">
+          {gettext("The client gets an email with the new time and a fresh calendar invite.")}
+        </p>
+        <div class="mt-5 flex justify-end gap-2">
+          <.action variant={:secondary} size={:sm} phx-click="cancel_move">
+            {gettext("Keep the old time")}
+          </.action>
+          <.action size={:sm} phx-click="confirm_move">{gettext("Move")}</.action>
+        </div>
+      </.modal>
+
       <.modal :if={@show_modal} id="appointment-modal" show on_cancel={JS.push("close_modal")}>
         <h3 id="appointment-modal-title" class="text-parchment font-semibold mb-4">
           {if @editing_appointment, do: gettext("Edit Appointment"), else: gettext("New Appointment")}

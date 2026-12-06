@@ -40,6 +40,7 @@ done, what's stubbed, what's next).
 - `20260902000003_add_status_and_meeting_url_to_professional_appointments.exs` — `status` + `meeting_url`
 - `20260903000001..003` — `professional_articles`, `professional_article_paragraphs`, `professional_article_references`
 - `20260904000001..003` — `professional_clients`, `client_intakes`, `consultation_notes`
+- `20261206200000_add_instant_booking_to_professional_profiles.exs` — `instant_booking_returning` boolean (default false): returning clients' free bookings are accepted at once (Phase 4)
 
 **Schemas** (`apps/mehungry/lib/mehungry/professionals/`):
 - `professional_profile.ex` — `changeset/2` (editable copy + slug gen + publish gate), `stripe_changeset/2`, `slugify/1`

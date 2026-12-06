@@ -837,6 +837,73 @@ defmodule Mehungry.Accounts.UserNotifier do
   # ── Appointment notifications ────────────────────────────────────────────────
 
   @doc """
+  Tells the nutritionist a returning client booked and the appointment was
+  confirmed automatically (instant booking, worklist Phase 4).
+  """
+  def deliver_appointment_booked(appointment, client_name, cta_url, locale \\ "en") do
+    prof = appointment.professional
+    when_str = format_dt(appointment.scheduled_at, appt_tz(appointment), locale)
+
+    text =
+      tr(
+        locale,
+        """
+        Hi,
+
+        #{client_name} booked an appointment with you on Mehungry. As a returning
+        client, the booking was confirmed straight away.
+
+        When: #{when_str}
+        Notes: #{appointment.notes || "—"}
+
+        See your appointments: #{cta_url}
+        """,
+        """
+        Γεια σας,
+
+        Ο/Η #{client_name} έκλεισε ραντεβού μαζί σας στο Mehungry. Ως υπάρχων
+        πελάτης, η κράτηση επιβεβαιώθηκε αμέσως.
+
+        Πότε: #{when_str}
+        Σημειώσεις: #{appointment.notes || "—"}
+
+        Δείτε τα ραντεβού σας: #{cta_url}
+        """
+      )
+
+    html =
+      html_layout(
+        tr(locale, "New booking", "Νέα κράτηση"),
+        tr(locale, "A returning client booked", "Ένας υπάρχων πελάτης έκλεισε ραντεβού"),
+        tr(locale, "Hi #{prof.email},", "Γεια σας #{prof.email},"),
+        tr(
+          locale,
+          "#{client_name} booked <strong>#{when_str}</strong>." <>
+            notes_fragment(appointment, locale) <>
+            " As a returning client, the booking was confirmed straight away and they have their invite.",
+          "Ο/Η #{client_name} έκλεισε ραντεβού για <strong>#{when_str}</strong>." <>
+            notes_fragment(appointment, locale) <>
+            " Ως υπάρχων πελάτης, η κράτηση επιβεβαιώθηκε αμέσως και έχει λάβει την πρόσκληση."
+        ),
+        tr(locale, "See appointments", "Προβολή ραντεβού"),
+        cta_url,
+        tr(
+          locale,
+          "You're receiving this because you offer consultations on Mehungry and allow returning clients to book instantly.",
+          "Λαμβάνετε αυτό το μήνυμα επειδή προσφέρετε συνεδρίες στο Mehungry και επιτρέπετε στους υπάρχοντες πελάτες να κλείνουν ραντεβού αμέσως."
+        ),
+        locale
+      )
+
+    deliver(
+      prof.email,
+      tr(locale, "New booking on Mehungry", "Νέα κράτηση στο Mehungry"),
+      text,
+      html
+    )
+  end
+
+  @doc """
   Notify the nutritionist that a client requested an appointment.
   `appointment` must have `:professional` and `:client` preloaded.
   `cta_url` links to their appointments dashboard.

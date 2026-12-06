@@ -327,6 +327,51 @@ defmodule MehungryWeb.PublicNutritionistLiveTest do
       assert appt.scheduled_at == slot
     end
 
+    test "a returning client is booked straight away when the practice allows it", %{
+      conn: conn,
+      profile: profile
+    } do
+      {:ok, _} =
+        Professionals.update_professional_profile(profile, %{instant_booking_returning: true})
+
+      client = Mehungry.AccountsFixtures.user_fixture()
+
+      Repo.insert!(%Professionals.TutorClientAssignment{
+        professional_id: profile.user_id,
+        client_id: client.id
+      })
+
+      conn = log_in_user(conn, client)
+      {:ok, view, _html} = live(conn, ~p"/nutritionists/#{profile.slug}")
+
+      today = Date.utc_today()
+      [slot | _] = Professionals.available_slots(profile.user_id, today, Date.add(today, 30))
+
+      select_date(view, slot)
+      select_slot(view, slot)
+      html = confirm_booking(view, "")
+
+      assert html =~ "You&#39;re booked!"
+
+      appt =
+        Repo.get_by(Professionals.Appointment,
+          professional_id: profile.user_id,
+          client_id: client.id
+        )
+
+      assert appt.status == "accepted"
+
+      Oban.Testing.assert_enqueued(Mehungry.Repo,
+        worker: Mehungry.ObanWorkers.AppointmentMailerWorker,
+        args: %{"kind" => "accepted", "appointment_id" => appt.id}
+      )
+
+      Oban.Testing.assert_enqueued(Mehungry.Repo,
+        worker: Mehungry.ObanWorkers.AppointmentMailerWorker,
+        args: %{"kind" => "booked", "appointment_id" => appt.id}
+      )
+    end
+
     test "the cancellation-policy notice shows at the paid-booking confirm step", %{
       conn: conn,
       profile: profile

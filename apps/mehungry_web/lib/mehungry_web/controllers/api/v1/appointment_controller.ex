@@ -102,6 +102,22 @@ defmodule MehungryWeb.Api.V1.AppointmentController do
     )
   end
 
+  # An instantly confirmed booking (Phase 4) sends the client their invite and
+  # tells the nutritionist; a request asks the nutritionist to answer.
+  defp notify_requested(%{status: "accepted"} = appt, profile, user) do
+    AppointmentMailerWorker.enqueue("accepted", appt.id, %{
+      professional_name: profile && profile.display_name,
+      client_name: user.name || user.email,
+      cta_url: url(~p"/nutritionists/#{profile.slug}")
+    })
+
+    AppointmentMailerWorker.enqueue("booked", appt.id, %{
+      professional_name: profile && profile.display_name,
+      client_name: user.name || user.email,
+      cta_url: url(~p"/nutritionist/appointments")
+    })
+  end
+
   defp notify_requested(appt, profile, user) do
     AppointmentMailerWorker.enqueue("requested", appt.id, %{
       professional_name: profile && profile.display_name,

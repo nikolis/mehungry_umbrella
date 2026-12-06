@@ -62,6 +62,47 @@ Hooks.AutoDismissFlash = {
   },
 }
 
+// Drag an appointment to another time or day (worklist Phase 4). The hook sits
+// on the timeline; each column carries data-date, blocks carry data-appt-id.
+// On drop the new start (the block's top edge, snapped to 15 minutes) goes to
+// the server as "propose_move", which asks the nutritionist to confirm.
+Hooks.DragReschedule = {
+  mounted() {
+    const startHour = parseInt(this.el.dataset.startHour || "6", 10)
+    const hourPx = parseFloat(this.el.dataset.hourPx || "52")
+    let dragging = null
+
+    this.el.addEventListener("dragstart", (e) => {
+      const block = e.target.closest && e.target.closest("[data-appt-id]")
+      if (!block || block.getAttribute("draggable") !== "true") return
+      const r = block.getBoundingClientRect()
+      dragging = { id: block.dataset.apptId, grabY: e.clientY - r.top }
+      e.dataTransfer.effectAllowed = "move"
+      e.dataTransfer.setData("text/plain", block.dataset.apptId)
+      block.classList.add("opacity-50")
+    })
+    this.el.addEventListener("dragend", (e) => {
+      const block = e.target.closest && e.target.closest("[data-appt-id]")
+      if (block) block.classList.remove("opacity-50")
+    })
+    this.el.addEventListener("dragover", (e) => {
+      if (dragging && e.target.closest("[data-date]")) e.preventDefault()
+    })
+    this.el.addEventListener("drop", (e) => {
+      const column = e.target.closest("[data-date]")
+      if (!dragging || !column) return
+      e.preventDefault()
+      const top = e.clientY - column.getBoundingClientRect().top - dragging.grabY
+      let minutes = startHour * 60 + Math.round(((top / hourPx) * 60) / 15) * 15
+      minutes = Math.max(startHour * 60, Math.min(minutes, 23 * 60 + 45))
+      const hh = String(Math.floor(minutes / 60)).padStart(2, "0")
+      const mm = String(minutes % 60).padStart(2, "0")
+      this.pushEvent("propose_move", { id: dragging.id, date: column.dataset.date, time: `${hh}:${mm}` })
+      dragging = null
+    })
+  },
+}
+
 Hooks.DraftKeeper = {
   mounted() {
     this.key = this.el.dataset.draftKey

@@ -3,64 +3,66 @@ defmodule Mehungry.Professionals.ProfessionalProfile do
   import Ecto.Changeset
 
   schema "professional_profiles" do
-    field :specialization, :string
-    field :bio, :string
+    field(:specialization, :string)
+    field(:bio, :string)
 
     # Identity / public
-    field :display_name, :string
-    field :slug, :string
+    field(:display_name, :string)
+    field(:slug, :string)
     # Short, user-chosen vanity handle powering the personal short link
     # `/@handle` (see `docs/features/professionals/personal_handle.md`). Distinct
     # from `slug`, which stays the stable, SEO-indexed canonical URL key.
-    field :handle, :string
-    field :photo_url, :string
-    field :is_public, :boolean, default: false
+    field(:handle, :string)
+    field(:photo_url, :string)
+    field(:is_public, :boolean, default: false)
 
     # Details
     # The professional register the nutritionist says they are on, and their
     # number on it. Self-declared — shown as such, never presented as verified.
-    field :registration_body, :string
-    field :registration_number, :string
-    field :education, :string
-    field :scientific_contributions, :string
-    field :professional_achievements, :string
+    field(:registration_body, :string)
+    field(:registration_number, :string)
+    field(:education, :string)
+    field(:scientific_contributions, :string)
+    field(:professional_achievements, :string)
     # Credentials a client looks for (P2-07): the degree and the state licence
     # to practise ("άδεια άσκησης επαγγέλματος" in Greece). Self-declared, like
     # the register fields.
-    field :degree, :string
-    field :licence_number, :string
+    field(:degree, :string)
+    field(:licence_number, :string)
 
     # Practice (P2-07). `specialties` uses the waitlist's topic vocabulary
     # (`specialties/0`) so directory filters and waitlist matching share one
     # list; `languages` are ISO 639-1 codes from `languages/0`.
-    field :specialties, {:array, :string}, default: []
-    field :languages, {:array, :string}, default: []
-    field :consults_in_person, :boolean, default: true
-    field :consults_online, :boolean, default: false
+    field(:specialties, {:array, :string}, default: [])
+    field(:languages, {:array, :string}, default: [])
+    field(:consults_in_person, :boolean, default: true)
+    field(:consults_online, :boolean, default: false)
+    # Returning clients' free bookings are confirmed without a request (Phase 4).
+    field(:instant_booking_returning, :boolean, default: false)
 
     # Contact / location
-    field :city, :string
-    field :region, :string
-    field :office_address, :string
-    field :phone, :string
-    field :contact_email, :string
-    field :website_url, :string
-    field :timezone, :string
+    field(:city, :string)
+    field(:region, :string)
+    field(:office_address, :string)
+    field(:phone, :string)
+    field(:contact_email, :string)
+    field(:website_url, :string)
+    field(:timezone, :string)
 
     # Scheduling
-    field :appointment_slot_minutes, :integer, default: 60
+    field(:appointment_slot_minutes, :integer, default: 60)
 
     # Payments (Stripe Connect — minimal slice). The fee is stored in cents but
     # entered/displayed in euros via the virtual `consultation_fee_eur` field,
     # which the changeset converts both directions (see `put_consultation_fee_cents/1`).
-    field :consultation_fee_cents, :integer
-    field :consultation_fee_eur, :decimal, virtual: true
-    field :stripe_connect_account_id, :string
-    field :stripe_charges_enabled, :boolean, default: false
+    field(:consultation_fee_cents, :integer)
+    field(:consultation_fee_eur, :decimal, virtual: true)
+    field(:stripe_connect_account_id, :string)
+    field(:stripe_charges_enabled, :boolean, default: false)
 
-    belongs_to :user, Mehungry.Accounts.User
+    belongs_to(:user, Mehungry.Accounts.User)
 
-    has_many :articles, Mehungry.Professionals.Article
+    has_many(:articles, Mehungry.Professionals.Article)
 
     timestamps()
   end
@@ -113,6 +115,7 @@ defmodule Mehungry.Professionals.ProfessionalProfile do
     :languages,
     :consults_in_person,
     :consults_online,
+    :instant_booking_returning,
     :city,
     :region,
     :office_address,

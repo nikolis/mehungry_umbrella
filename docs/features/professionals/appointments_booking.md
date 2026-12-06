@@ -107,6 +107,15 @@ exactly one note survives. These measurements feed the
 client-file **Progress trend** chart and the client's own **My progress** profile chart — see
 [`client_records.md`](client_records.md) §Progress tracking.
 
+**Drag to reschedule (2026-12-06, worklist Phase 4).** In the day and week views a requested or
+accepted appointment can be dragged to another time or day (`DragReschedule` hook on the timeline;
+each day column carries `data-date`, the new start is the block's top edge snapped to 15 minutes).
+Nothing moves on drop: a small **"Move this appointment?"** dialog shows who, from → to, and that the
+client will be emailed; **Move** keeps the appointment's length and goes through
+`Professionals.update_appointment/2` (fresh 24-hour reminder, Google event re-pushed, `rescheduled`
+email + new `.ics` to the client); **Keep the old time** does nothing. A time in the past is refused.
+Clicking a block still opens the edit form, which remains the keyboard-accessible way to change a time.
+
 ## Flow
 
 1. **Request** — logged-in visitor picks a **service** (the booking modal lists the active
@@ -125,7 +134,16 @@ client-file **Progress trend** chart and the client's own **My progress** profil
    only). Back on the profile, `?slot=` reopens the booking on that time if it is still free
    (`resume_choice/1`), so they only confirm. On success: an `AppointmentMailerWorker` "requested" email
    notifies the nutritionist.
-   The visitor sees "awaiting confirmation" — **nothing is confirmed yet**. For a **paid** service
+   **Instant booking for returning clients (2026-12-06, Phase 4):** when the nutritionist turns on
+   **"Returning clients book instantly"** (profile editor, availability section;
+   `professional_profiles.instant_booking_returning`, default off), a booking that needs no payment
+   from a **returning client** — already their client (`TutorClientAssignment`) or someone with an
+   accepted appointment that has started (`Professionals.returning_client?/2`) — is accepted on the
+   spot through the same acceptance as the nutritionist's own (Google push included). The client
+   sees **"You're booked!"** and gets the `accepted` email with the `.ics`; the nutritionist gets a
+   `booked` email. New people still send a request, and paid bookings always wait for the card hold
+   and the nutritionist.
+   Otherwise the visitor sees "awaiting confirmation" — **nothing is confirmed yet**. For a **paid** service
    (when the consultation-payments flag is on and the nutritionist is Stripe-Connect-onboarded) the
    request instead opens a manual-capture Stripe Checkout and redirects the client to **authorize**
    (hold) their card; the hold is only captured on acceptance. See the payments docs below.
