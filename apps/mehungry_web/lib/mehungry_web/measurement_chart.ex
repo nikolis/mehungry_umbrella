@@ -321,13 +321,15 @@ defmodule MehungryWeb.MeasurementChart do
 
     band = band(context, metric)
     goal = goal(context, metric)
-    extras = if(band, do: Tuple.to_list(band), else: []) ++ List.wrap(goal)
-    all = Enum.map(pts, &(&1.value * 1.0)) ++ extras
-    {lo0, hi0} = Enum.min_max(all)
-    pad = if hi0 - lo0 == 0, do: max(abs(hi0) * 0.05, 1.0), else: (hi0 - lo0) * 0.14
+    # The y-axis follows the readings (worklist 3-C 2): the healthy band and the
+    # goal are drawn where they fall inside it and noted at the edge when they
+    # fall outside, instead of stretching the axis until the trend is flat.
+    {lo0, hi0} = pts |> Enum.map(&(&1.value * 1.0)) |> Enum.min_max()
+    pad = if hi0 - lo0 == 0, do: max(abs(hi0) * 0.05, 1.0), else: (hi0 - lo0) * 0.18
     lo = lo0 - pad
     hi = hi0 + pad
     y_of = fn v -> @mt + (hi - v) / (hi - lo) * plot_h end
+    unit = metric_unit(metric)
 
     coords = Enum.map(pts, fn p -> {x_of.(p.date), y_of.(p.value * 1.0)} end)
 
@@ -339,11 +341,11 @@ defmodule MehungryWeb.MeasurementChart do
     svg =
       ~s(<svg viewBox="0 0 #{@w} #{@h}" class="mh-chart w-full h-auto block" font-family="ui-sans-serif, system-ui, sans-serif" role="img" aria-label="#{title} over time">) <>
         area_gradient_def() <>
-        band_svg(band, y_of, plot_w) <>
+        band_svg(band, {lo, hi}, y_of, plot_w, unit) <>
         gridlines_svg(lo, hi, y_of, plot_w) <>
-        goal_svg(goal, y_of, plot_w) <>
+        goal_svg(goal, {lo, hi}, y_of, plot_w) <>
         area_line_svg(coords, base) <>
-        points_svg(coords, pts) <>
+        points_svg(coords, pts, unit) <>
         x_labels_svg(pts, x_of, base) <>
         y_title_svg(title, plot_h) <>
         "</svg>"
@@ -357,16 +359,38 @@ defmodule MehungryWeb.MeasurementChart do
       ~s(<stop offset="100%" stop-color="#{@c_basil}" stop-opacity="0"/></linearGradient></defs>)
   end
 
-  defp band_svg(nil, _y_of, _plot_w), do: ""
+  defp band_svg(nil, _range, _y_of, _plot_w, _unit), do: ""
 
-  defp band_svg({blo, bhi}, y_of, plot_w) do
-    y1 = y_of.(bhi)
-    y2 = y_of.(blo)
+  defp band_svg({blo, bhi}, {lo, hi}, y_of, plot_w, unit) do
+    range_text =
+      gettext("healthy range %{low}–%{high}",
+        low: fmt_num(blo * 1.0),
+        high: fmt_num(bhi * 1.0)
+      ) <> maybe_unit(unit)
 
-    ~s(<rect x="#{@ml}" y="#{f(y1)}" width="#{plot_w}" height="#{f(y2 - y1)}" fill="#{@c_basil}" opacity="0.1"/>) <>
-      ~s(<text x="#{@ml + plot_w - 6}" y="#{f(y1 + 13)}" text-anchor="end" fill="#{@c_basil}" opacity="0.8" font-size="10.5">) <>
-      gettext("healthy range") <> "</text>"
+    cond do
+      # Wholly above or below the readings: say where it is, at that edge.
+      blo > hi ->
+        edge_note("▲ " <> range_text, @mt + 12, plot_w)
+
+      bhi < lo ->
+        edge_note("▼ " <> range_text, @h - @mb - 6, plot_w)
+
+      true ->
+        y1 = y_of.(min(bhi, hi))
+        y2 = y_of.(max(blo, lo))
+
+        ~s(<rect x="#{@ml}" y="#{f(y1)}" width="#{plot_w}" height="#{f(y2 - y1)}" fill="#{@c_basil}" opacity="0.1"/>) <>
+          edge_note(range_text, y1 + 13, plot_w)
+    end
   end
+
+  defp edge_note(text, y, plot_w) do
+    ~s(<text x="#{@ml + plot_w - 6}" y="#{f(y)}" text-anchor="end" fill="#{@c_basil}" font-size="11">) <>
+      esc(text) <> "</text>"
+  end
+
+  defp esc(text), do: text |> Phoenix.HTML.html_escape() |> Phoenix.HTML.safe_to_string()
 
   defp gridlines_svg(lo, hi, y_of, plot_w) do
     Enum.map_join(0..4, fn t ->
@@ -378,9 +402,18 @@ defmodule MehungryWeb.MeasurementChart do
     end)
   end
 
-  defp goal_svg(nil, _y_of, _plot_w), do: ""
+  defp goal_svg(nil, _range, _y_of, _plot_w), do: ""
 
-  defp goal_svg(goal, y_of, plot_w) do
+  # A goal outside the readings' range is noted at that edge, on the left.
+  defp goal_svg(goal, {lo, hi}, _y_of, _plot_w) when goal > hi or goal < lo do
+    {arrow, y} = if goal > hi, do: {"▲", @mt + 12}, else: {"▼", @h - @mb - 6}
+    label = gettext("goal %{value}", value: fmt_num(Float.round(goal * 1.0, 1)))
+
+    ~s(<text x="#{@ml + 4}" y="#{f(y)}" fill="#{@c_paprika}" font-size="11" font-weight="600">) <>
+      esc("#{arrow} #{label}") <> "</text>"
+  end
+
+  defp goal_svg(goal, _range, y_of, plot_w) do
     gy = y_of.(goal)
 
     ~s(<line x1="#{@ml}" y1="#{f(gy)}" x2="#{@ml + plot_w}" y2="#{f(gy)}" stroke="#{@c_paprika}" stroke-width="1.6" stroke-dasharray="5 4"/>) <>
@@ -408,45 +441,77 @@ defmodule MehungryWeb.MeasurementChart do
       ~s(<path d="#{line_d}" fill="none" stroke="#{@c_basil}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>)
   end
 
-  defp points_svg(coords, pts) do
+  # Each point carries a tooltip (<title>) on a larger invisible hit target.
+  defp points_svg(coords, pts, unit) do
     last_i = length(pts) - 1
 
     coords
     |> Enum.zip(pts)
     |> Enum.with_index()
     |> Enum.map_join(fn {{{x, y}, p}, i} ->
-      cond do
-        i == last_i ->
-          ~s(<circle cx="#{f(x)}" cy="#{f(y)}" r="8" fill="#{@c_paprika}" opacity="0.18"/>) <>
-            ~s(<circle cx="#{f(x)}" cy="#{f(y)}" r="4.3" fill="#{@c_paprika}" stroke="#{@c_panel}" stroke-width="1.5"/>)
-
-        p.source == :intake ->
-          ~s(<circle cx="#{f(x)}" cy="#{f(y)}" r="3.6" fill="#{@c_basil}"/>)
-
-        p.source == :self ->
-          ~s(<circle cx="#{f(x)}" cy="#{f(y)}" r="3.6" fill="#{@c_paprika}" opacity="0.75"/>)
-
-        true ->
-          ~s(<circle cx="#{f(x)}" cy="#{f(y)}" r="3.6" fill="#{@c_panel}" stroke="#{@c_basil}" stroke-width="1.8"/>)
-      end
+      ~s(<g><title>#{esc(point_title(p, unit))}</title>) <>
+        ~s(<circle cx="#{f(x)}" cy="#{f(y)}" r="11" fill="transparent"/>) <>
+        point_mark(x, y, p, i == last_i) <> "</g>"
     end)
   end
 
+  defp point_title(p, unit) do
+    "#{MehungryWeb.DateFmt.short(p.date)} · #{fmt_num(p.value * 1.0)}#{maybe_unit(unit)} · #{source_label(p.source)}"
+  end
+
+  @doc "How a reading was taken, for tooltips and the table view."
+  def source_label(:intake), do: gettext("intake")
+  def source_label(:self), do: gettext("logged by the client")
+  def source_label(_), do: gettext("visit")
+
+  defp point_mark(x, y, p, last?) do
+    cond do
+      last? ->
+        ~s(<circle cx="#{f(x)}" cy="#{f(y)}" r="8" fill="#{@c_paprika}" opacity="0.18"/>) <>
+          ~s(<circle cx="#{f(x)}" cy="#{f(y)}" r="4.3" fill="#{@c_paprika}" stroke="#{@c_panel}" stroke-width="1.5"/>)
+
+      p.source == :intake ->
+        ~s(<circle cx="#{f(x)}" cy="#{f(y)}" r="3.6" fill="#{@c_basil}"/>)
+
+      p.source == :self ->
+        ~s(<circle cx="#{f(x)}" cy="#{f(y)}" r="3.6" fill="#{@c_paprika}" opacity="0.75"/>)
+
+      true ->
+        ~s(<circle cx="#{f(x)}" cy="#{f(y)}" r="3.6" fill="#{@c_panel}" stroke="#{@c_basil}" stroke-width="1.8"/>)
+    end
+  end
+
+  # Horizontal date labels (worklist 3-C 2), thinned so two are never closer
+  # than @label_gap: the first and the last always show.
+  @label_gap 64
+
   defp x_labels_svg(pts, x_of, base) do
-    n = length(pts)
-    step = max(1, div(n - 1, 6))
-    y = base + 16
+    y = base + 18
+    xs = pts |> Enum.map(&x_of.(&1.date)) |> Enum.zip(pts)
+    {last_x, last_p} = List.last(xs)
 
-    pts
-    |> Enum.with_index()
-    |> Enum.map_join(fn {p, i} ->
-      if rem(i, step) == 0 or i == n - 1 do
-        x = x_of.(p.date)
+    kept =
+      xs
+      |> Enum.drop(-1)
+      |> Enum.reduce([], fn {x, p}, acc ->
+        case acc do
+          [{px, _} | _] when x - px < @label_gap -> acc
+          _ -> [{x, p} | acc]
+        end
+      end)
+      |> Enum.reject(fn {x, _} -> last_x - x < @label_gap end)
+      |> Enum.reverse()
 
-        ~s|<text x="#{f(x)}" y="#{y}" text-anchor="end" fill="#{@c_dim}" font-size="10.5" transform="rotate(-32 #{f(x)} #{y})">#{MehungryWeb.DateFmt.strftime(p.date, "%b %d")}</text>|
-      else
-        ""
-      end
+    (kept ++ [{last_x, last_p}])
+    |> Enum.map_join(fn {x, p} ->
+      anchor =
+        cond do
+          x <= @ml + 1 -> "start"
+          x >= @w - @mr - 1 -> "end"
+          true -> "middle"
+        end
+
+      ~s|<text x="#{f(x)}" y="#{y}" text-anchor="#{anchor}" fill="#{@c_dim}" font-size="11">#{MehungryWeb.DateFmt.strftime(p.date, "%b %d")}</text>|
     end)
   end
 
@@ -489,6 +554,27 @@ defmodule MehungryWeb.MeasurementChart do
 
   # ── shared internals ───────────────────────────────────────────────────────────
 
+  @doc """
+  The readings behind the chart as table rows (newest first): date, the
+  formatted value with its unit, and how it was taken.
+  """
+  def table_rows(_history, nil), do: []
+
+  def table_rows(history, key) do
+    unit = metric_unit(key)
+
+    history
+    |> present_points(key)
+    |> Enum.reverse()
+    |> Enum.map(fn p ->
+      %{
+        date: p.date,
+        value: fmt_num(p.value * 1.0) <> maybe_unit(unit),
+        source: source_label(p.source)
+      }
+    end)
+  end
+
   defp present_points(history, key) do
     atom = metric_atom(key)
 
@@ -528,10 +614,12 @@ defmodule MehungryWeb.MeasurementChart do
   for `selected`. Assumes `cards` is non-empty — the caller shows its own
   "not enough data" copy otherwise.
   """
-  attr :cards, :list, required: true
-  attr :selected, :string, default: nil
-  attr :chart, :any, default: nil
-  attr :legend, :list, default: []
+  attr(:cards, :list, required: true)
+  attr(:selected, :string, default: nil)
+  attr(:chart, :any, default: nil)
+  attr(:legend, :list, default: [])
+  attr(:table, :list, default: [], doc: "rows from table_rows/2 for the table view")
+  attr(:id, :string, default: "progress")
 
   def progress_dashboard(assigns) do
     assigns =
@@ -546,21 +634,21 @@ defmodule MehungryWeb.MeasurementChart do
         phx-value-metric={c.key}
         aria-pressed={to_string(c.key == @selected)}
         class={[
-          "text-left rounded-xl p-3 border transition flex flex-col gap-0.5 focus:outline-none focus:ring-2 focus:ring-paprika",
+          "text-left rounded-xl p-3 border transition flex flex-col gap-0.5",
           if(c.key == @selected,
-            do: "bg-paprika/[0.07] border-paprika",
-            else: "bg-ink-panel2 border-ink-panel2 hover:border-paprika-soft"
+            do: "bg-ink-panel border-parchment ring-1 ring-parchment",
+            else: "bg-ink-panel2 border-ink-panel2 hover:border-line"
           )
         ]}
       >
         <span class={[
           "text-[11px] uppercase tracking-wide font-semibold",
-          if(c.key == @selected, do: "text-paprika", else: "text-parchment-dim")
+          if(c.key == @selected, do: "text-parchment", else: "text-parchment-dim")
         ]}>
           {c.label}
         </span>
-        <span class="font-display text-xl text-parchment leading-tight tabular-nums">
-          {c.current}<span :if={c.unit != ""} class="text-xs text-parchment-dim ml-0.5 font-sans">{c.unit}</span>
+        <span class="text-xl font-semibold text-basil leading-tight tabular-nums">
+          {c.current}<span :if={c.unit != ""} class="text-xs text-parchment-dim ml-0.5 font-normal">{c.unit}</span>
         </span>
         <span class={["text-xs font-semibold tabular-nums", tone_text(c.tone)]}>
           {c.arrow} {c.delta_abs}
@@ -569,15 +657,11 @@ defmodule MehungryWeb.MeasurementChart do
       </button>
     </div>
 
-    <div :if={@selected_card} class="flex items-baseline gap-x-3 gap-y-1 flex-wrap mb-1">
-      <span class="font-display text-parchment font-semibold">{@selected_card.label}</span>
-      <span class="text-parchment-dim text-sm tabular-nums">{gettext("%{value} now",
-        value: @selected_card.current_display
-      )}</span>
-      <span class={["text-sm font-semibold tabular-nums", tone_text(@selected_card.tone)]}>
-        {@selected_card.arrow} {gettext("%{delta} since start", delta: @selected_card.delta_abs)}
-      </span>
-    </div>
+    <%!-- The selected card already shows the value and change; the chart
+         just names the metric (worklist 3-C 2: each number shown once). --%>
+    <h3 :if={@selected_card} class="text-sm font-semibold text-parchment mb-1">
+      {@selected_card.label}
+    </h3>
 
     <div class="w-full">{@chart}</div>
 
@@ -609,11 +693,35 @@ defmodule MehungryWeb.MeasurementChart do
         )}
       </span>
     </div>
+
+    <details :if={@table != []} id={"#{@id}-table"} class="mt-3 group">
+      <summary class="cursor-pointer select-none list-none text-sm text-paprika hover:underline w-fit">
+        <span class="group-open:hidden">{gettext("Show as table")}</span>
+        <span class="hidden group-open:inline">{gettext("Hide table")}</span>
+      </summary>
+      <table class="mt-2 w-full text-sm">
+        <caption class="sr-only">{@selected_card && @selected_card.label}</caption>
+        <thead class="bg-ink-panel2 text-left text-xs font-semibold text-parchment-dim">
+          <tr>
+            <th scope="col" class="px-3 py-2">{gettext("Date")}</th>
+            <th scope="col" class="px-3 py-2 text-right">{gettext("Value")}</th>
+            <th scope="col" class="px-3 py-2">{gettext("From")}</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-line">
+          <tr :for={row <- @table}>
+            <td class="px-3 py-2 text-parchment tabular-nums">{MehungryWeb.DateFmt.short(row.date)}</td>
+            <td class="px-3 py-2 text-right text-basil font-semibold tabular-nums">{row.value}</td>
+            <td class="px-3 py-2 text-parchment-dim">{row.source}</td>
+          </tr>
+        </tbody>
+      </table>
+    </details>
     """
   end
 
-  defp tone_text(:good), do: "text-basil"
-  defp tone_text(:bad), do: "text-error-500"
+  defp tone_text(:good), do: "text-status-ok"
+  defp tone_text(:bad), do: "text-status-crit"
   defp tone_text(_), do: "text-parchment-dim"
 
   # ── progress-photo strip (pinned under the trend chart's date axis) ────────────
@@ -625,9 +733,9 @@ defmodule MehungryWeb.MeasurementChart do
   Thumbnails emit `open_photo` (with `url`/`date`) for the host's lightbox.
   Renders nothing without markers.
   """
-  attr :markers, :list, required: true
-  attr :min_date, :any, required: true
-  attr :max_date, :any, required: true
+  attr(:markers, :list, required: true)
+  attr(:min_date, :any, required: true)
+  attr(:max_date, :any, required: true)
 
   def photo_strip(assigns) do
     ~H"""
@@ -673,7 +781,7 @@ defmodule MehungryWeb.MeasurementChart do
   `comparison` is `Mehungry.Progress.comparison/1`'s `%{before:, now:}` (or
   `nil` — renders nothing).
   """
-  attr :comparison, :any, default: nil
+  attr(:comparison, :any, default: nil)
 
   def before_now(assigns) do
     ~H"""

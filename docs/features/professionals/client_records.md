@@ -361,6 +361,16 @@ distinguished, latest reading emphasized) — **not VegaLite**; it draws a dashe
 universal 18.5–24.9 band). The dashboard is gated on ≥2 points for at least one metric; otherwise an
 empty state shows.
 
+**Readable chart (2026-12-06, worklist 3-C 2).** The y-axis follows the readings; a healthy band or
+goal that falls outside them is written at that edge ("▼ healthy range 51–68.6 kg") instead of
+stretching the axis flat. Date labels are horizontal and thinned so they never overlap; every point has a
+tooltip (date · value · intake/visit/client); **"Show as table"** lists the same readings newest first
+(`MeasurementChart.table_rows/2`). Each number appears once: the summary strip no longer has a Weight
+card (weight lives in the Progress cards) and the chart no longer repeats the selected card's value.
+The summary's **BMI** shows its **WHO class** as a badge — Underweight / Healthy weight / Overweight /
+Obesity I–III (`Anthropometrics.bmi_class/1`). Long lists (visits, past appointments, ratings) show the
+newest 5 with "Show N more" (`<.show_more>`) — no scrolling box inside the page.
+
 Measurements can be logged two ways, both writing a `ConsultationNote`:
 1. **From the client file** — the **+ New visit** form (above).
 2. **From the meeting** — a **"Log measurement"** button in the appointment detail modal on

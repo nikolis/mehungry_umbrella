@@ -294,7 +294,7 @@ are rebuilt only once.
 
 ### 3-C · Apply screen by screen (one PR each, in this order)
 - [x] 1. Layout chrome: sidebar, top bar, flash messages, connection-lost bar. *(Sidebar and the phone top bar are the one dark element, in both themes — user confirmed 2026-12-06; language switch and count badges off brand orange; compact toggle has its own icon; menu shadow only while open; skip-to-content link; content `max-w-7xl` aligned left; flash and connection-lost bar on status tokens.)*
-- [ ] 2. Client file (Overview, Record) and the visit modal:
+- [x] 2. Client file (Overview, Record) and the visit modal: *(done 2026-12-06 — weight only in the Progress cards; BMI with WHO class badge; axis from the readings, band/goal noted at the edge when outside; horizontal thinned dates; point tooltips + "Show as table"; `<.show_more>` instead of inner scroll boxes, message thread uncapped; tab bar `overflow-y-hidden`; visit date column widened.)*
   - weight shown once;
   - BMI with its WHO class ("Obesity I");
   - chart y-axis clamped to the data, with the healthy band shown as an annotation (`measurement_chart.ex`);

@@ -626,6 +626,10 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
        :progress_chart_svg,
        MeasurementChart.chart_svg(socket.assigns.measurement_history, metric, context)
      )
+     |> assign(
+       :progress_table,
+       MeasurementChart.table_rows(socket.assigns.measurement_history, metric)
+     )
      |> assign(:progress_legend, MeasurementChart.legend_items(context, metric))
      # One metric selection drives the page — the shared journal (when present)
      # follows it where its data allows.
@@ -1268,6 +1272,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
     |> assign(:selected_metric, selected)
     |> assign(:progress_cards, MeasurementChart.cards(history))
     |> assign(:progress_chart_svg, MeasurementChart.chart_svg(history, selected, context))
+    |> assign(:progress_table, MeasurementChart.table_rows(history, selected))
     |> assign(:progress_legend, MeasurementChart.legend_items(context, selected))
     |> load_shared_journal()
   end
@@ -1290,6 +1295,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
         |> assign(:shared_cards, [])
         |> assign(:shared_selected, nil)
         |> assign(:shared_chart_svg, nil)
+        |> assign(:shared_table, [])
         |> assign(:shared_legend, [])
 
       %{period: period, history: history, context: context} ->
@@ -1302,6 +1308,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
         |> assign(:shared_cards, MeasurementChart.cards(history))
         |> assign(:shared_selected, selected)
         |> assign(:shared_chart_svg, MeasurementChart.chart_svg(history, selected, context))
+        |> assign(:shared_table, MeasurementChart.table_rows(history, selected))
         |> assign(:shared_legend, MeasurementChart.legend_items(context, selected, sources))
     end
   end
@@ -1573,6 +1580,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
           progress_cards={@progress_cards}
           selected_metric={@selected_metric}
           progress_chart_svg={@progress_chart_svg}
+          progress_table={@progress_table}
           progress_legend={@progress_legend}
         />
 
@@ -1581,6 +1589,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
           shared_cards={@shared_cards}
           shared_selected={@shared_selected}
           shared_chart_svg={@shared_chart_svg}
+          shared_table={@shared_table}
           shared_legend={@shared_legend}
         />
 

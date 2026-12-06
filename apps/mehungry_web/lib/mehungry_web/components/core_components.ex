@@ -1694,6 +1694,45 @@ defmodule MehungryWeb.CoreComponents do
   end
 
   @doc """
+  The first `limit` items, then the rest behind a "Show N more" disclosure —
+  instead of a scrolling box inside the page (worklist rule 7).
+
+      <.show_more :let={visit} items={@visits} label={&ngettext("Show %{count} older visit", "Show %{count} older visits", &1)}>
+        <.visit_row visit={visit} />
+      </.show_more>
+  """
+  attr(:items, :list, required: true)
+  attr(:limit, :integer, default: 5)
+  attr(:label, :any, required: true, doc: "fn count -> the summary text")
+  attr(:class, :string, default: "space-y-2")
+  attr(:id, :string, default: nil)
+  slot(:inner_block, required: true)
+
+  def show_more(assigns) do
+    {shown, more} = Enum.split(assigns.items, assigns.limit)
+    assigns = assign(assigns, shown: shown, more: more)
+
+    ~H"""
+    <div id={@id} class={@class}>
+      <%= for item <- @shown do %>
+        {render_slot(@inner_block, item)}
+      <% end %>
+      <details :if={@more != []} class="group">
+        <summary class="cursor-pointer select-none list-none w-fit text-sm text-paprika hover:underline">
+          <span class="group-open:hidden">{@label.(length(@more))}</span>
+          <span class="hidden group-open:inline">{gettext("Show fewer")}</span>
+        </summary>
+        <div class={[@class, "mt-2"]}>
+          <%= for item <- @more do %>
+            {render_slot(@inner_block, item)}
+          <% end %>
+        </div>
+      </details>
+    </div>
+    """
+  end
+
+  @doc """
   Copies `text` to the clipboard through the `Copy` hook, then says so.
   """
   attr(:id, :string, required: true)

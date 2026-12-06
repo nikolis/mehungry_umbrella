@@ -133,7 +133,12 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
 
     ~H"""
     <div class="border-b border-ink-panel2 mb-6">
-      <nav class="flex gap-1 overflow-x-auto" aria-label={gettext("Client sections")}>
+      <%!-- overflow-y-hidden: overflow-x alone makes the y axis scroll too, which
+           showed a stray scrollbar beside the tabs (worklist 3-C 2). --%>
+      <nav
+        class="flex gap-1 overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        aria-label={gettext("Client sections")}
+      >
         <.link
           :for={{key, icon} <- @tabs}
           patch={~p"/nutritionist/clients/#{@client_id}?#{[tab: key]}"}
@@ -245,13 +250,12 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
   def client_summary(assigns) do
     assigns =
       assigns
-      |> assign(:bmi_dot, band_tone(assigns.summary.bmi, assigns.summary.bmi_band))
       |> assign(:reference_items, reference_items(assigns.summary.intake))
       |> assign_energy(assigns.summary.intake)
 
     ~H"""
     <div class="mb-6">
-      <div class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2.5">
+      <div class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-2.5">
         <!-- Goal — edits inline; one sentence shouldn't open the whole intake form -->
         <div class="bg-ink-panel border border-ink-panel2 rounded-xl p-3 flex flex-col gap-0.5">
           <span class="text-[11px] uppercase tracking-wide font-semibold text-parchment-dim inline-flex items-center gap-1">
@@ -311,44 +315,24 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
           <% end %>
         </div>
 
-        <!-- Weight → target -->
-        <div class="bg-ink-panel border border-ink-panel2 rounded-xl p-3 flex flex-col gap-0.5">
-          <span class="text-[11px] uppercase tracking-wide font-semibold text-parchment-dim">
-            {gettext("Weight")}
-          </span>
-          <%= if @summary.weight_card do %>
-            <span class="text-xl text-parchment leading-tight tabular-nums">
-              {@summary.weight_card.current_display}
-            </span>
-            <span class={["text-xs font-semibold tabular-nums", tone_text(@summary.weight_card.tone)]}>
-              {@summary.weight_card.arrow} {@summary.weight_card.delta_abs}
-              <span :if={@summary.ideal_weight_kg} class="text-parchment-dim font-normal">
-                {gettext("/ goal %{w} kg", w: MeasurementChart.fmt_num(@summary.ideal_weight_kg))}
-              </span>
-            </span>
-          <% else %>
-            <span class="text-parchment-dim text-sm">{gettext("No readings yet")}</span>
-          <% end %>
-        </div>
-
         <!-- BMI with healthy-band dot -->
         <div class="bg-ink-panel border border-ink-panel2 rounded-xl p-3 flex flex-col gap-0.5">
           <span class="text-[11px] uppercase tracking-wide font-semibold text-parchment-dim">
             {gettext("BMI")}
           </span>
           <%= if @summary.bmi do %>
-            <span class="text-xl text-parchment leading-tight tabular-nums inline-flex items-center gap-1.5">
+            <span class="text-xl font-semibold text-basil leading-tight tabular-nums">
               {MehungryWeb.NumFmt.num(@summary.bmi)}
-              <span
-                :if={@bmi_dot}
-                class={[
-                  "w-2 h-2 rounded-full",
-                  @bmi_dot == :good && "bg-basil",
-                  @bmi_dot == :warn && "bg-warning-500"
-                ]}
-                title={band_label(@bmi_dot)}
-              ></span>
             </span>
+            <% class = Mehungry.Professionals.Anthropometrics.bmi_class(@summary.bmi) %>
+            <.status_badge
+              :if={class}
+              tone={bmi_class_tone(class)}
+              icon={bmi_class_icon(class)}
+              class="self-start mt-0.5"
+            >
+              {bmi_class_label(class)}
+            </.status_badge>
           <% else %>
             <span class="text-parchment-dim text-sm">—</span>
           <% end %>
@@ -549,8 +533,6 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
       {gettext("Activity"),
        intake.activity_level && AnthropometricLabels.activity_label(intake.activity_level)},
       {gettext("Height"), intake.height_m && "#{MehungryWeb.NumFmt.num(intake.height_m)} m"},
-      {gettext("Weight at intake"),
-       intake.weight_kg && "#{MehungryWeb.NumFmt.num(intake.weight_kg)} kg"},
       {gettext("Ideal wt"),
        intake.ideal_weight_kg && "#{MehungryWeb.NumFmt.num(intake.ideal_weight_kg)} kg"},
       {gettext("Usual wt"),
@@ -566,6 +548,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
   attr(:progress_cards, :list, required: true)
   attr(:selected_metric, :string, default: nil)
   attr(:progress_chart_svg, :any, default: nil)
+  attr(:progress_table, :list, default: [])
   attr(:progress_legend, :list, default: [])
 
   def progress_panel(assigns) do
@@ -584,6 +567,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
           cards={@progress_cards}
           selected={@selected_metric}
           chart={@progress_chart_svg}
+          table={@progress_table}
           legend={@progress_legend}
         />
       <% else %>
@@ -603,6 +587,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
   attr(:shared_cards, :list, default: [])
   attr(:shared_selected, :string, default: nil)
   attr(:shared_chart_svg, :any, default: nil)
+  attr(:shared_table, :list, default: [])
   attr(:shared_legend, :list, default: [])
 
   def shared_journal_panel(assigns) do
@@ -624,7 +609,9 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
         <MeasurementChart.progress_dashboard
           cards={@shared_cards}
           selected={@shared_selected}
+          id="shared-progress"
           chart={@shared_chart_svg}
+          table={@shared_table}
           legend={@shared_legend}
         />
       <% else %>
@@ -788,7 +775,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
       <h3 class="text-[11px] uppercase tracking-wide font-semibold text-parchment-dim mb-3">
         {gettext("Client's onboarding answers")}
       </h3>
-      <dl class="space-y-3 max-h-[32rem] overflow-y-auto overscroll-contain pr-1">
+      <dl class="space-y-3">
         <div :for={{{q, a}, idx} <- Enum.with_index(@onboarding_answers)}>
           <dt class="text-xs text-parchment-dim">{onboarding_prompt(q, a, @onboarding_locale)}</dt>
           <dd class="flex items-start gap-2 mt-0.5">
@@ -1347,9 +1334,14 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
       <%= if Enum.empty?(@visits) do %>
         <p class="text-parchment-dim text-sm">{gettext("No visits recorded yet.")}</p>
       <% else %>
-        <div class="space-y-2 max-h-96 overflow-y-auto overscroll-contain pr-1">
-          <.visit_row :for={visit <- @visits} visit={visit} open={visit.id == @newest_id} />
-        </div>
+        <.show_more
+          :let={visit}
+          id="visit-list"
+          items={@visits}
+          label={&ngettext("Show %{count} older visit", "Show %{count} older visits", &1)}
+        >
+          <.visit_row visit={visit} open={visit.id == @newest_id} />
+        </.show_more>
       <% end %>
     </.panel_card>
     """
@@ -1487,8 +1479,9 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
             <legend class="text-[11px] uppercase tracking-wide font-semibold text-parchment-dim mb-2">
               {gettext("Session")}
             </legend>
-            <div class="grid grid-cols-2 sm:grid-cols-3 gap-4">
-              <.field label={gettext("Visit date")}>
+            <%!-- The date gets the widest column so it is never cut off. --%>
+            <div class="grid grid-cols-2 sm:grid-cols-[1.5fr_1fr_1fr] gap-4">
+              <.field label={gettext("Visit date")} class="col-span-2 sm:col-span-1">
                 <.input
                   field={@visit_form[:visit_date]}
                   type="date"
@@ -1860,7 +1853,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
         messages={@messages}
         current_user_id={@current_user_id}
         body={@message_body}
-        height_class="max-h-[32rem]"
+        height_class=""
         tz={@tz}
         placeholder={gettext("Message your client…")}
       />
@@ -2419,14 +2412,20 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
           <h3 class="text-[11px] uppercase tracking-wide font-semibold text-parchment-dim mb-2">
             {gettext("Past")}
           </h3>
-          <div class="space-y-3 max-h-64 overflow-y-auto overscroll-contain">
+          <.show_more
+            :let={appt}
+            items={@past}
+            class="space-y-3"
+            label={
+              &ngettext("Show %{count} earlier appointment", "Show %{count} earlier appointments", &1)
+            }
+          >
             <.appointment_line
-              :for={appt <- @past}
               appt={appt}
               tz={@tz}
               noted?={MapSet.member?(@noted_appointment_ids, appt.id)}
             />
-          </div>
+          </.show_more>
         </div>
       <% end %>
     </.panel_card>
@@ -2468,8 +2467,13 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
       <%= if Enum.empty?(@ratings) do %>
         <p class="text-parchment-dim text-sm">{gettext("No ratings submitted yet.")}</p>
       <% else %>
-        <div class="space-y-3 max-h-64 overflow-y-auto overscroll-contain">
-          <div :for={rating <- @ratings} class="border-b border-ink-panel2 pb-3 last:border-0">
+        <.show_more
+          :let={rating}
+          items={@ratings}
+          class="space-y-3"
+          label={&ngettext("Show %{count} more rating", "Show %{count} more ratings", &1)}
+        >
+          <div class="border-b border-ink-panel2 pb-3 last:border-0">
             <div class="flex items-center justify-between">
               <div class="flex items-center gap-1">
                 <.rating_stars score={rating.score} />
@@ -2488,7 +2492,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
               "{rating.comment}"
             </p>
           </div>
-        </div>
+        </.show_more>
       <% end %>
     </.panel_card>
     """
@@ -2596,10 +2600,6 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
 
   # ── tiny presentation utilities ───────────────────────────────────────────────────────
 
-  defp tone_text(:good), do: "text-basil"
-  defp tone_text(:bad), do: "text-error-500"
-  defp tone_text(_), do: "text-parchment-dim"
-
   # Precedence error > done > running > idle, so the three AI flags can never
   # render a contradictory combination.
   defp ai_state(%{ai_error: e}) when not is_nil(e), do: :error
@@ -2607,17 +2607,20 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
   defp ai_state(%{ai_running: true}), do: :running
   defp ai_state(_), do: :idle
 
-  # A value's standing against a `{low, high}` healthy band: :good inside, :warn
-  # outside, nil when either the value or the band is unknown.
-  defp band_tone(value, {lo, hi}) when is_number(value) and is_number(lo) and is_number(hi) do
-    if value >= lo and value <= hi, do: :good, else: :warn
-  end
+  # WHO adult BMI classes (worklist 3-C 2): named, with an icon, never colour alone.
+  defp bmi_class_label(:underweight), do: gettext("Underweight")
+  defp bmi_class_label(:normal), do: gettext("Healthy weight")
+  defp bmi_class_label(:overweight), do: gettext("Overweight")
+  defp bmi_class_label(:obese_1), do: gettext("Obesity I")
+  defp bmi_class_label(:obese_2), do: gettext("Obesity II")
+  defp bmi_class_label(:obese_3), do: gettext("Obesity III")
 
-  defp band_tone(_value, _band), do: nil
+  defp bmi_class_tone(:normal), do: :ok
+  defp bmi_class_tone(c) when c in [:underweight, :overweight], do: :warn
+  defp bmi_class_tone(_), do: :crit
 
-  defp band_label(:good), do: gettext("within healthy range")
-  defp band_label(:warn), do: gettext("outside healthy range")
-  defp band_label(_), do: nil
+  defp bmi_class_icon(:normal), do: "hero-check-circle"
+  defp bmi_class_icon(_), do: "hero-exclamation-triangle"
 
   defp newest_visit_id([]), do: nil
 

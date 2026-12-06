@@ -1571,6 +1571,11 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailTest do
     assert html =~ to_string(Professionals.Anthropometrics.bmi(1.70, 80.0))
     refute html =~ ">#{Professionals.Anthropometrics.bmi(1.70, 89.0)}<"
 
+    # 80 kg at 1.70 m is BMI 27.7: the WHO class is named next to it, and the
+    # readings behind the trend can be read as a table (worklist 3-C 2).
+    assert html =~ "Overweight"
+    assert html =~ "Show as table"
+
     # The "Last visit" card is the real last meeting; the future row stays in
     # the visit list but doesn't take its place.
     [_, card] = String.split(html, "Last visit", parts: 2)

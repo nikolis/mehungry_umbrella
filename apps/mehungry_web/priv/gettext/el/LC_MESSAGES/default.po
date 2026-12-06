@@ -13536,3 +13536,52 @@ msgstr "Μετάβαση στο περιεχόμενο"
 
 msgid "new"
 msgstr "νέα"
+
+# Phase 3-C · client file
+msgid "healthy range %{low}–%{high}"
+msgstr "υγιές εύρος %{low}–%{high}"
+
+msgid "logged by the client"
+msgstr "καταγραφή από τον πελάτη"
+
+msgid "Show as table"
+msgstr "Εμφάνιση ως πίνακας"
+
+msgid "Hide table"
+msgstr "Απόκρυψη πίνακα"
+
+msgid "Value"
+msgstr "Τιμή"
+
+msgid "Underweight"
+msgstr "Λιποβαρής"
+
+msgid "Healthy weight"
+msgstr "Φυσιολογικό βάρος"
+
+msgid "Overweight"
+msgstr "Υπέρβαρος"
+
+msgid "Obesity I"
+msgstr "Παχυσαρκία Ι"
+
+msgid "Obesity II"
+msgstr "Παχυσαρκία ΙΙ"
+
+msgid "Obesity III"
+msgstr "Παχυσαρκία ΙΙΙ"
+
+msgid "Show %{count} older visit"
+msgid_plural "Show %{count} older visits"
+msgstr[0] "Εμφάνιση %{count} παλαιότερης επίσκεψης"
+msgstr[1] "Εμφάνιση %{count} παλαιότερων επισκέψεων"
+
+msgid "Show %{count} earlier appointment"
+msgid_plural "Show %{count} earlier appointments"
+msgstr[0] "Εμφάνιση %{count} προηγούμενου ραντεβού"
+msgstr[1] "Εμφάνιση %{count} προηγούμενων ραντεβού"
+
+msgid "Show %{count} more rating"
+msgid_plural "Show %{count} more ratings"
+msgstr[0] "Εμφάνιση %{count} ακόμη αξιολόγησης"
+msgstr[1] "Εμφάνιση %{count} ακόμη αξιολογήσεων"

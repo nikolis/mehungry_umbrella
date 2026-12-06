@@ -61,6 +61,24 @@ defmodule Mehungry.Professionals.Anthropometrics do
   def bmi(_, _), do: nil
 
   @doc """
+  The WHO adult BMI class: `:underweight` (< 18.5), `:normal` (18.5–24.9),
+  `:overweight` (25–29.9), `:obese_1` (30–34.9), `:obese_2` (35–39.9),
+  `:obese_3` (≥ 40); nil without a BMI.
+  """
+  def bmi_class(bmi) when is_number(bmi) do
+    cond do
+      bmi < 18.5 -> :underweight
+      bmi < 25 -> :normal
+      bmi < 30 -> :overweight
+      bmi < 35 -> :obese_1
+      bmi < 40 -> :obese_2
+      true -> :obese_3
+    end
+  end
+
+  def bmi_class(_), do: nil
+
+  @doc """
   Waist-to-hip ratio (waist ÷ hip circumference, both cm), to two decimals; nil
   unless both are measured. Hip is the visit's `glutes_cm` (P2-06).
   """
