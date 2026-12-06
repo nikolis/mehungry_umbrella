@@ -163,7 +163,7 @@ defmodule MehungryWeb.NutritionistLive.ClientRecord do
             {gettext("Intake")}
             <%= if @intake.assessed_on do %>
               <span class="text-parchment-dim text-sm font-normal">
-                · {MehungryWeb.DateFmt.strftime(@intake.assessed_on, "%b %d, %Y")}
+                · {MehungryWeb.DateFmt.strftime(@intake.assessed_on, "%d/%m/%Y")}
               </span>
             <% end %>
           </h2>
@@ -182,7 +182,12 @@ defmodule MehungryWeb.NutritionistLive.ClientRecord do
             />
             <.metric label={gettext("Height")} value={@intake.height_m} unit="m" />
             <.metric label={gettext("Weight")} value={@intake.weight_kg} unit="kg" />
-            <.metric label={gettext("BMI")} value={@intake.bmi} unit="" />
+            <.metric
+              label={gettext("BMI")}
+              value={@intake.bmi}
+              unit=""
+              note={bmi_class_label(Mehungry.Professionals.Anthropometrics.bmi_class(@intake.bmi))}
+            />
             <.metric label={gettext("Ideal wt")} value={@intake.ideal_weight_kg} unit="kg" />
             <.metric label={gettext("Usual wt")} value={@intake.usual_weight_kg} unit="kg" />
             <.metric label={gettext("Adjusted wt")} value={@intake.adjusted_weight_kg} unit="kg" />
@@ -277,17 +282,34 @@ defmodule MehungryWeb.NutritionistLive.ClientRecord do
   attr(:label, :string, required: true)
   attr(:value, :any, required: true)
   attr(:unit, :string, default: "")
+  attr(:note, :string, default: nil)
+
+  # An empty measurement takes no space on the page (or the paper).
+  defp metric(%{value: nil} = assigns), do: ~H""
 
   defp metric(assigns) do
     ~H"""
     <div class="bg-ink rounded-lg p-2 text-center">
       <p class="text-parchment-dim text-xs">{@label}</p>
-      <p class="text-parchment font-semibold text-sm">
-        {if is_nil(@value), do: "—", else: "#{MehungryWeb.NumFmt.num(@value)} #{@unit}"}
+      <p class="text-basil font-semibold text-sm tabular-nums">
+        {MehungryWeb.NumFmt.num(@value)}<span
+          :if={@unit != ""}
+          class="text-parchment-dim font-normal"
+        > {@unit}</span>
       </p>
+      <p :if={@note} class="text-parchment-dim text-xs">{@note}</p>
     </div>
     """
   end
+
+  # WHO adult BMI class, written out (worklist 3-C 6).
+  defp bmi_class_label(:underweight), do: gettext("Underweight")
+  defp bmi_class_label(:normal), do: gettext("Healthy weight")
+  defp bmi_class_label(:overweight), do: gettext("Overweight")
+  defp bmi_class_label(:obese_1), do: gettext("Obesity I")
+  defp bmi_class_label(:obese_2), do: gettext("Obesity II")
+  defp bmi_class_label(:obese_3), do: gettext("Obesity III")
+  defp bmi_class_label(_), do: nil
 
   defp present?(val), do: is_binary(val) and String.trim(val) != ""
 

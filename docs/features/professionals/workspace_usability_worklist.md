@@ -166,7 +166,7 @@ In the agreed order. These are correctness, trust and workflow fixes, not looks.
 - [x] *(The My Clients header overflowing on a phone was fixed in P2-03.)*
 
 ### P2-03 · Client roster as a table — M *(done on branch `nutritionist-p2-01`)*
-- [x] From the `md` width up, a table with columns: name (avatar + status) · conditions · last visit · next appointment · weight trend sparkline · unread · a ⋯ menu. Cards below `md` (`clients.ex:446`). *(Data from `Professionals.roster_overview/1`; the sparkline is `MeasurementChart.trend/2`, so its colours match the client file's cards.)*
+- [x] From the `md` width up, a table with columns: name (avatar + status) · conditions · last visit · next appointment · weight trend sparkline · unread · a ⋯ menu. Cards below `md` (`clients.ex:446`). *(Data from `Professionals.roster_overview/1`; the sparkline is `MeasurementChart.trend/2`, so its colours match the client file's cards. Since 3-C 5 the table starts at `lg` and Conditions at `xl`.)*
 - [x] Search by name; sort by next appointment, last seen, or name. *("Last seen" is the last visit: we don't record when a client was last active.)*
 - [x] The main action is **Open file**; "View plan", "Get claim link" and "Remove" go in the menu. Remove goes through the confirm dialog, not the bare ✕ (`clients.ex:517-565`). *(Also "Printable record" in the menu. `page_header` actions now wrap on a phone, which fixes the cut-off "Invite client".)*
 - [ ] Not done: weight change is coloured by the client-file rule (loss green, gain red), which is wrong for a client who should gain; a per-client goal direction would fix both places.
@@ -305,7 +305,7 @@ are rebuilt only once.
 - [x] 3. Dashboard ("Today" view from P1-07). *(Sessions as a table from `md` — `<.data_table>`, cards below; in person / online from the appointment itself; counts neutral, not orange; practice numbers via `<.stat_card>` in the data colour; the sidebar active marker is a left bar instead of an inset shadow that drew an orange outline.)*
 - [x] 4. Appointments (P2-09). *(Day and week timelines show the whole 06:00–22:00 day in the page — no 70vh scrolling box; the selected day is a ring, not orange; the client-type toggle and copy button off brand orange; the restored-draft notice on the info token.)*
 - [x] 5. Client roster (P2-03). *(The table starts at `lg`, not `md`: beside the 256px sidebar a 7-column table overflowed and scrolled the page sideways at 768–1023px; cards below `lg`. The Conditions column joins at `xl`. "Pending claim" is neutral with a clock icon and never wraps.)*
-- [ ] 6. Printed record (P1-04 letterhead).
+- [x] 6. Printed record (P1-04 letterhead). *(One date format (dd/mm/yyyy) throughout; empty intake measurements take no space instead of printing "—"; BMI carries its WHO class; values tabular in the data colour. The print stylesheet from P1-04 is unchanged and still hides the new chrome — skip link, flash, connection bar.)*
 - [ ] 7. AI draft review (P1-09).
 - [ ] 8. Public profile and directory in their **own minimal layout** (logo, "Find a nutritionist", log in, language):
   - no consumer sidebar;
