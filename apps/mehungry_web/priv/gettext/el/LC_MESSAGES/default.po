@@ -12079,20 +12079,20 @@ msgid "What you'll actually work in."
 msgstr "Εδώ θα δουλεύετε πραγματικά."
 
 #, elixir-autogen, elixir-format
-msgid "A client's file in M3Hungry: next appointment, goal, weight, energy needs, next steps and a progress chart over six visits."
-msgstr "Ο φάκελος ενός πελάτη στο M3Hungry: επόμενο ραντεβού, στόχος, βάρος, ενεργειακές ανάγκες, επόμενα βήματα και διάγραμμα προόδου σε έξι επισκέψεις."
+msgid "A client's file in M3Hungry: goal, BMI with its WHO class, energy needs, last visit, next steps and a weight chart over eight visits."
+msgstr "Ο φάκελος ενός πελάτη στο M3Hungry: στόχος, ΔΜΣ με την κατηγορία του ΠΟΥ, ενεργειακές ανάγκες, τελευταία επίσκεψη, επόμενα βήματα και διάγραμμα βάρους σε οκτώ επισκέψεις."
 
 #, elixir-autogen, elixir-format
-msgid "The client file: today's visit, the numbers, and progress over time."
-msgstr "Ο φάκελος πελάτη: η σημερινή επίσκεψη, οι μετρήσεις και η πρόοδος στον χρόνο."
+msgid "The client file: the numbers, the next steps, and progress over time."
+msgstr "Ο φάκελος πελάτη: οι μετρήσεις, τα επόμενα βήματα και η πρόοδος στον χρόνο."
 
 #, elixir-autogen, elixir-format
-msgid "The appointments calendar in M3Hungry: a booking request waiting for an answer, the month, and the day's accepted appointments."
-msgstr "Το ημερολόγιο ραντεβού στο M3Hungry: ένα αίτημα κράτησης που περιμένει απάντηση, ο μήνας και τα αποδεκτά ραντεβού της ημέρας."
+msgid "The appointments calendar in M3Hungry: a booking request waiting for an answer, the month, and the week's accepted appointments."
+msgstr "Το ημερολόγιο ραντεβού στο M3Hungry: ένα αίτημα κράτησης που περιμένει απάντηση, ο μήνας και τα αποδεκτά ραντεβού της εβδομάδας."
 
 #, elixir-autogen, elixir-format
-msgid "Appointments: requests to answer, and the day at a glance."
-msgstr "Ραντεβού: αιτήματα προς απάντηση και η ημέρα με μια ματιά."
+msgid "Appointments: requests to answer, and the week at a glance."
+msgstr "Ραντεβού: αιτήματα προς απάντηση και η εβδομάδα με μια ματιά."
 
 #, elixir-autogen, elixir-format
 msgid "Screens from the product. The clients shown are fictional."

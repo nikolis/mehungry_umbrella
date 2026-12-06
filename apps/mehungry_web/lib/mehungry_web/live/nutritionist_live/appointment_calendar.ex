@@ -827,10 +827,11 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
   defp professional_name(_, %{name: name}) when is_binary(name) and name != "", do: name
   defp professional_name(_, _), do: gettext("Your nutritionist")
 
+  # The real address (never localhost), as on the profile editor.
   defp public_url(%{is_public: true, slug: slug}) when is_binary(slug),
-    do: url(~p"/nutritionists/#{slug}")
+    do: MehungryWeb.SeoUrls.base_url() <> ~p"/nutritionists/#{slug}"
 
-  defp public_url(_), do: url(~p"/home")
+  defp public_url(_), do: MehungryWeb.SeoUrls.base_url() <> ~p"/home"
 
   defp new_appointment_changeset(professional_id, client_id) do
     attrs =
@@ -1436,7 +1437,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
                   >
                     <input type="hidden" name="appointment_id" value={req.id} />
                     <p class="text-parchment text-sm font-medium truncate">
-                      {client_display(req.client)} · {req.title}
+                      {appt_party_label(req)} · {req.title}
                     </p>
                     <p
                       :if={non_client_booker?(req, @clients)}

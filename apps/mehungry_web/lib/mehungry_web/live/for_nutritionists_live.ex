@@ -156,8 +156,8 @@ defmodule MehungryWeb.ForNutritionistsLive do
 
   # ── Hero ────────────────────────────────────────────────────────────────────
 
-  attr :pro_trial_days, :integer, required: true
-  attr :pro_price, :string, required: true
+  attr(:pro_trial_days, :integer, required: true)
+  attr(:pro_price, :string, required: true)
 
   defp hero(assigns) do
     ~H"""
@@ -209,12 +209,12 @@ defmodule MehungryWeb.ForNutritionistsLive do
 
   # ── The practice — four benefits, pinned on desktop ─────────────────────────
 
-  attr :current_language, :string, required: true
-  attr :featured_professional, :any, required: true
-  attr :research_buckets, :list, required: true
-  attr :research_condition_count, :integer, required: true
-  attr :research_paper_count, :integer, required: true
-  attr :pro_limits, :map, required: true
+  attr(:current_language, :string, required: true)
+  attr(:featured_professional, :any, required: true)
+  attr(:research_buckets, :list, required: true)
+  attr(:research_condition_count, :integer, required: true)
+  attr(:research_paper_count, :integer, required: true)
+  attr(:pro_limits, :map, required: true)
 
   defp practice(assigns) do
     ~H"""
@@ -388,36 +388,36 @@ defmodule MehungryWeb.ForNutritionistsLive do
             <img
               src={~p"/images/landing/pro-client-file.webp"}
               width="1400"
-              height="1639"
+              height="1664"
               loading="lazy"
               decoding="async"
               alt={
                 gettext(
-                  "A client's file in M3Hungry: next appointment, goal, weight, energy needs, next steps and a progress chart over six visits."
+                  "A client's file in M3Hungry: goal, BMI with its WHO class, energy needs, last visit, next steps and a weight chart over eight visits."
                 )
               }
               class="h-auto w-full rounded-2xl border border-ink-panel2 shadow-2xl shadow-black/40"
             />
             <figcaption class="mt-3 text-sm text-parchment-dim">
-              {gettext("The client file: today's visit, the numbers, and progress over time.")}
+              {gettext("The client file: the numbers, the next steps, and progress over time.")}
             </figcaption>
           </figure>
           <figure>
             <img
               src={~p"/images/landing/pro-appointments.webp"}
               width="1400"
-              height="922"
+              height="1248"
               loading="lazy"
               decoding="async"
               alt={
                 gettext(
-                  "The appointments calendar in M3Hungry: a booking request waiting for an answer, the month, and the day's accepted appointments."
+                  "The appointments calendar in M3Hungry: a booking request waiting for an answer, the month, and the week's accepted appointments."
                 )
               }
               class="h-auto w-full rounded-2xl border border-ink-panel2 shadow-2xl shadow-black/40"
             />
             <figcaption class="mt-3 text-sm text-parchment-dim">
-              {gettext("Appointments: requests to answer, and the day at a glance.")}
+              {gettext("Appointments: requests to answer, and the week at a glance.")}
             </figcaption>
           </figure>
         </div>
@@ -431,7 +431,7 @@ defmodule MehungryWeb.ForNutritionistsLive do
 
   # ── Illustrations (labelled as examples where they show sample data) ───
 
-  attr :research_buckets, :list, required: true
+  attr(:research_buckets, :list, required: true)
 
   defp evidence_card(assigns) do
     ~H"""
@@ -574,7 +574,7 @@ defmodule MehungryWeb.ForNutritionistsLive do
     """
   end
 
-  attr :featured_professional, :any, required: true
+  attr(:featured_professional, :any, required: true)
 
   defp booking_card(assigns) do
     ~H"""
@@ -598,12 +598,12 @@ defmodule MehungryWeb.ForNutritionistsLive do
 
   # ── Pricing ─────────────────────────────────────────────────────────────────
 
-  attr :current_language, :string, required: true
-  attr :pro_trial_days, :integer, required: true
-  attr :pro_limits, :map, required: true
-  attr :pro_price, :string, required: true
-  attr :pro_yearly_price, :string, required: true
-  attr :currency, :string, required: true
+  attr(:current_language, :string, required: true)
+  attr(:pro_trial_days, :integer, required: true)
+  attr(:pro_limits, :map, required: true)
+  attr(:pro_price, :string, required: true)
+  attr(:pro_yearly_price, :string, required: true)
+  attr(:currency, :string, required: true)
 
   defp pricing(assigns) do
     ~H"""
@@ -701,7 +701,7 @@ defmodule MehungryWeb.ForNutritionistsLive do
   # here may promise more than they do (no hosting-region or certification
   # claims). Update it together with `PrivacyPolicyLive` and `/legal`.
 
-  attr :current_language, :string, required: true
+  attr(:current_language, :string, required: true)
 
   defp client_data(assigns) do
     ~H"""
@@ -810,8 +810,8 @@ defmodule MehungryWeb.ForNutritionistsLive do
 
   # ── Closing call to action ──────────────────────────────────────────────────
 
-  attr :pro_trial_days, :integer, required: true
-  attr :pro_price, :string, required: true
+  attr(:pro_trial_days, :integer, required: true)
+  attr(:pro_price, :string, required: true)
 
   defp closing(assigns) do
     ~H"""
