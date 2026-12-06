@@ -18,7 +18,7 @@
           class={[
             "px-3 py-1.5 rounded-lg text-sm font-medium transition-colors",
             if(@range == r,
-              do: "bg-basil/15 text-basil",
+              do: "bg-ink-panel2 text-parchment ring-1 ring-line",
               else: "text-parchment-dim hover:text-parchment"
             )
           ]}
@@ -135,7 +135,7 @@
               class={[
                 "px-2.5 py-1 rounded-md text-xs font-medium transition-colors",
                 if(@dimension == d,
-                  do: "bg-basil/15 text-basil",
+                  do: "bg-ink-panel2 text-parchment ring-1 ring-line",
                   else: "text-parchment-dim hover:text-parchment"
                 )
               ]}
@@ -187,7 +187,7 @@
         </div>
         <div>
           <p class="text-xs uppercase tracking-wider text-parchment-dim">{gettext("Refunded")}</p>
-          <p class="text-xl font-bold text-paprika [font-variant-numeric:tabular-nums] mt-0.5">
+          <p class="text-xl font-bold text-parchment [font-variant-numeric:tabular-nums] mt-0.5">
             {euros(@outcome.refunded_cents)}
           </p>
         </div>
@@ -195,7 +195,7 @@
           <p class="text-xs uppercase tracking-wider text-parchment-dim">
             {gettext("Released (declined/expired)")}
           </p>
-          <p class="text-xl font-bold text-paprika [font-variant-numeric:tabular-nums] mt-0.5">
+          <p class="text-xl font-bold text-parchment [font-variant-numeric:tabular-nums] mt-0.5">
             {euros(@outcome.released_cents)}
           </p>
         </div>

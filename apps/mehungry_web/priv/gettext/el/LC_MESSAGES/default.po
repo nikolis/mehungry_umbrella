@@ -13621,3 +13621,28 @@ msgstr "Προσθήκη επαγγελματικών διακρίσεων"
 
 msgid "Add a website"
 msgstr "Προσθήκη ιστότοπου"
+
+# Phase 3-C · articles, invitations, questionnaire
+msgid "Published"
+msgstr "Δημοσιευμένο"
+
+msgid "Pending"
+msgstr "Σε αναμονή"
+
+msgid "Order"
+msgstr "Σειρά"
+
+msgid "Question"
+msgstr "Ερώτηση"
+
+msgid "Answer"
+msgstr "Απάντηση"
+
+msgid "Required"
+msgstr "Υποχρεωτική"
+
+msgid "Shown"
+msgstr "Εμφανίζεται"
+
+msgid "shown"
+msgstr "εμφανίζεται"

@@ -14,12 +14,12 @@ defmodule MehungryWeb.OnboardingQuestionLive.Shared do
 
   def index(assigns) do
     ~H"""
-    <div class="max-w-3xl mx-auto">
+    <div class="max-w-5xl">
       <div class="flex items-center justify-between mb-2">
-        <h1 class="text-xl font-display font-medium text-parchment">{@heading}</h1>
+        <h1 class="text-2xl font-display font-bold text-parchment">{@heading}</h1>
         <button
           phx-click="new"
-          class="px-4 py-2 rounded-full bg-paprika hover:bg-paprika-soft text-ink text-sm font-semibold transition-colors"
+          class="px-4 py-2 rounded-lg bg-paprika hover:bg-paprika-soft text-ink text-sm font-semibold transition-colors"
         >
           {gettext("+ Add question")}
         </button>
@@ -32,60 +32,79 @@ defmodule MehungryWeb.OnboardingQuestionLive.Shared do
         {gettext("to create one.")}
       </div>
 
-      <ul class="space-y-2">
-        <li
-          :for={{q, idx} <- Enum.with_index(@questions)}
-          class="flex items-center gap-3 bg-ink-panel border border-ink-panel2 rounded-xl px-4 py-3"
-        >
-          <div class="flex flex-col">
+      <%!-- One dense table from md up (worklist 3-C 11), cards below. --%>
+      <.data_table
+        :if={@questions != []}
+        id="onboarding-questions"
+        rows={Enum.with_index(@questions)}
+        row_id={fn {q, _idx} -> "question-#{q.id}" end}
+      >
+        <:col :let={{q, idx}} label={gettext("Order")} class="w-16">
+          <span class="inline-flex items-center gap-0.5">
             <button
+              type="button"
               phx-click="move_up"
               aria-label={gettext("Move up")}
               phx-value-id={q.id}
               disabled={idx == 0}
-              class="text-parchment-dim hover:text-parchment disabled:opacity-20 disabled:hover:text-parchment-dim"
+              class="rounded p-0.5 text-parchment-dim hover:text-parchment disabled:opacity-20"
             >
               <.icon name="hero-chevron-up" class="w-4 h-4" />
             </button>
             <button
+              type="button"
               phx-click="move_down"
               aria-label={gettext("Move down")}
               phx-value-id={q.id}
               disabled={idx == length(@questions) - 1}
-              class="text-parchment-dim hover:text-parchment disabled:opacity-20 disabled:hover:text-parchment-dim"
+              class="rounded p-0.5 text-parchment-dim hover:text-parchment disabled:opacity-20"
             >
               <.icon name="hero-chevron-down" class="w-4 h-4" />
             </button>
-          </div>
-
-          <div class="flex-1 min-w-0">
-            <p class="text-parchment font-medium truncate">{q.prompt_en}</p>
-            <p class="text-xs text-parchment-dim flex items-center gap-2 mt-0.5">
-              <span>{type_label(q)}</span>
-              <span :if={q.required} class="text-parchment">• {gettext("required")}</span>
-              <span :if={!q.active} class="text-parchment-dim/60">• {gettext("hidden")}</span>
-            </p>
-          </div>
-
+          </span>
+        </:col>
+        <:col :let={{q, _idx}} label={gettext("Question")}>
+          <span class="font-medium">{q.prompt_en}</span>
+        </:col>
+        <:col :let={{q, _idx}} label={gettext("Answer")} class="whitespace-nowrap">
+          <span class="text-parchment-dim">{type_label(q)}</span>
+        </:col>
+        <:col :let={{q, _idx}} label={gettext("Required")} class="whitespace-nowrap">
+          <span :if={q.required} class="inline-flex items-center gap-1">
+            <.icon name="hero-check" class="w-4 h-4" />{gettext("required")}
+          </span>
+          <span :if={!q.required} class="text-parchment-dim">—</span>
+        </:col>
+        <:col :let={{q, _idx}} label={gettext("Shown")} class="whitespace-nowrap">
+          <span :if={q.active} class="inline-flex items-center gap-1 text-parchment">
+            <.icon name="hero-eye" class="w-4 h-4" />{gettext("shown")}
+          </span>
+          <span :if={!q.active} class="inline-flex items-center gap-1 text-parchment-dim">
+            <.icon name="hero-eye-slash" class="w-4 h-4" />{gettext("hidden")}
+          </span>
+        </:col>
+        <:action :let={{q, _idx}}>
           <button
+            type="button"
             phx-click="edit"
             aria-label={gettext("Edit question")}
             phx-value-id={q.id}
-            class="text-parchment-dim hover:text-parchment transition-colors p-1"
+            class="p-1 text-parchment-dim hover:text-parchment"
           >
             <.icon name="hero-pencil-square" class="w-4 h-4" />
           </button>
           <button
+            type="button"
             phx-click="delete"
             aria-label={gettext("Delete question")}
             phx-value-id={q.id}
             data-confirm={gettext("Delete this question? Existing answers to it will also be removed.")}
-            class="text-parchment-dim hover:text-red-400 transition-colors p-1"
+            class="p-1 text-parchment-dim hover:text-status-crit"
           >
             <.icon name="hero-trash" class="w-4 h-4" />
           </button>
-        </li>
-      </ul>
+        </:action>
+      </.data_table>
 
       <.modal :if={@editing} id="onboarding-question-modal" show on_cancel={JS.push("cancel")}>
         <.live_component

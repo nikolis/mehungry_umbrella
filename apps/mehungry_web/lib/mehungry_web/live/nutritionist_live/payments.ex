@@ -321,7 +321,7 @@ defmodule MehungryWeb.NutritionistLive.Payments do
           <div class="flex items-center gap-3">
             <%= cond do %>
               <% @profile.stripe_charges_enabled -> %>
-                <span class="inline-flex items-center gap-1 text-basil text-sm">
+                <span class="inline-flex items-center gap-1 text-status-ok text-sm">
                   <.icon name="hero-check-circle" class="w-5 h-5" /> {gettext("Accepting payments")}
                 </span>
               <% is_nil(@profile.stripe_connect_account_id) -> %>
@@ -570,14 +570,14 @@ defmodule MehungryWeb.NutritionistLive.Payments do
   defp kind_badge(%{kind: "intro"}),
     do:
       Phoenix.HTML.raw(
-        ~s(<span class="text-basil text-xs border border-basil/40 rounded px-1.5 py-0.5">) <>
+        ~s(<span class="text-parchment-dim text-xs border border-line rounded px-1.5 py-0.5">) <>
           gettext("Free intro") <> ~s(</span>)
       )
 
   defp kind_badge(%{kind: "package"}),
     do:
       Phoenix.HTML.raw(
-        ~s(<span class="text-paprika text-xs border border-paprika/40 rounded px-1.5 py-0.5">) <>
+        ~s(<span class="text-parchment-dim text-xs border border-line rounded px-1.5 py-0.5">) <>
           gettext("Package") <> ~s(</span>)
       )
 

@@ -276,7 +276,7 @@ defmodule MehungryWeb.NutritionistLive.Invitations do
             >{@invite_message}</textarea>
           </div>
           <%= if @invite_error do %>
-            <p class="text-red-400 text-sm">{@invite_error}</p>
+            <p class="text-status-crit text-sm">{@invite_error}</p>
           <% end %>
           <p class="text-parchment-dim text-xs">
             {gettext(
@@ -322,14 +322,12 @@ defmodule MehungryWeb.NutritionistLive.Invitations do
                   {if inv.client && inv.client.name, do: inv.client.name, else: gettext("Unknown")}
                 </p>
                 <div class="flex items-center gap-2 mt-1">
-                  <span class={[
-                    "text-xs px-2 py-0.5 rounded-full font-medium",
-                    inv.status == "pending" && "bg-yellow-500/20 text-yellow-400",
-                    inv.status == "accepted" && "bg-green-500/20 text-green-400",
-                    inv.status == "declined" && "bg-red-500/20 text-red-400"
-                  ]}>
-                    {String.capitalize(inv.status)}
-                  </span>
+                  <.status_badge
+                    tone={invitation_tone(inv.status)}
+                    icon={invitation_icon(inv.status)}
+                  >
+                    {invitation_status_label(inv.status)}
+                  </.status_badge>
                   <span class="text-parchment-dim text-xs">
                     {MehungryWeb.DateFmt.strftime(inv.inserted_at, "%b %d, %Y")}
                   </span>
@@ -352,4 +350,19 @@ defmodule MehungryWeb.NutritionistLive.Invitations do
     </div>
     """
   end
+
+  # An invitation's state by icon and word (worklist 3-C 11).
+  defp invitation_tone("accepted"), do: :ok
+  defp invitation_tone("declined"), do: :crit
+  defp invitation_tone("pending"), do: :warn
+  defp invitation_tone(_), do: :neutral
+
+  defp invitation_icon("accepted"), do: "hero-check-circle"
+  defp invitation_icon("declined"), do: "hero-x-circle"
+  defp invitation_icon(_), do: "hero-clock"
+
+  defp invitation_status_label("accepted"), do: gettext("Accepted")
+  defp invitation_status_label("declined"), do: gettext("Declined")
+  defp invitation_status_label("pending"), do: gettext("Pending")
+  defp invitation_status_label(other), do: other
 end

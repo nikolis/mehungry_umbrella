@@ -92,13 +92,16 @@ defmodule MehungryWeb.NutritionistLive.Articles do
           <div class="min-w-0">
             <div class="flex items-center gap-2">
               <span class="font-semibold text-parchment truncate">{article.title}</span>
-              <span class={[
-                "text-xs px-2 py-0.5 rounded-full",
-                article.status == "published" && "bg-basil/20 text-basil",
-                article.status == "draft" && "bg-ink-panel2 text-parchment-dim"
-              ]}>
-                {article.status}
-              </span>
+              <.status_badge
+                :if={article.status == "published"}
+                tone={:ok}
+                icon="hero-globe-alt"
+              >
+                {gettext("Published")}
+              </.status_badge>
+              <.status_badge :if={article.status != "published"} icon="hero-eye-slash">
+                {gettext("Draft")}
+              </.status_badge>
             </div>
             <p :if={article.summary} class="text-parchment-dim text-sm truncate mt-1">
               {article.summary}
