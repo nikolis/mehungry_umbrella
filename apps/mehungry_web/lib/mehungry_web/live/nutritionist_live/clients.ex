@@ -650,7 +650,7 @@ defmodule MehungryWeb.NutritionistLive.Clients do
         on_cancel={JS.push("cancel_delete_file")}
       >
         <% deleting = Enum.find(@past_clients, &(&1.id == @confirm_delete_file_id)) %>
-        <h2 id="confirm-delete-file-title" class="text-lg font-display font-bold mb-2">
+        <h2 id="confirm-delete-file-title" class="text-lg font-bold mb-2">
           {gettext("Delete %{name}'s file?", name: deleting && deleting.full_name)}
         </h2>
         <p id="confirm-delete-file-description" class="text-parchment-dim text-sm mb-6">
@@ -680,7 +680,7 @@ defmodule MehungryWeb.NutritionistLive.Clients do
         on_cancel={JS.push("cancel_remove")}
       >
         <% removing = Enum.find(@clients, &(&1.client.id == @confirm_remove_id)) %>
-        <h2 id="confirm-remove-client-title" class="text-lg font-display font-bold mb-2">
+        <h2 id="confirm-remove-client-title" class="text-lg font-bold mb-2">
           {gettext("Remove %{name} from your clients?",
             name: removing && (removing.client.name || removing.client.email)
           )}
@@ -708,10 +708,10 @@ defmodule MehungryWeb.NutritionistLive.Clients do
     """
   end
 
-  attr :view, :atom, required: true
-  attr :current_count, :integer, required: true
-  attr :past_count, :integer, required: true
-  attr :deletion_requests, :integer, required: true
+  attr(:view, :atom, required: true)
+  attr(:current_count, :integer, required: true)
+  attr(:past_count, :integer, required: true)
+  attr(:deletion_requests, :integer, required: true)
 
   defp view_switch(assigns) do
     ~H"""
@@ -736,7 +736,7 @@ defmodule MehungryWeb.NutritionistLive.Clients do
         {label} <span class="text-xs text-parchment-dim">{count}</span>
         <span
           :if={view == :past && @deletion_requests > 0}
-          class="inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-red-500 text-white text-[10px] font-bold"
+          class="inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-red-500 text-white text-[11px] font-bold"
           title={gettext("Deletion requests")}
         >
           {@deletion_requests}
@@ -746,8 +746,8 @@ defmodule MehungryWeb.NutritionistLive.Clients do
     """
   end
 
-  attr :past_clients, :list, required: true
-  attr :tz, :string, default: nil
+  attr(:past_clients, :list, required: true)
+  attr(:tz, :string, default: nil)
 
   # Files kept after a disconnect: read-only, printable, deletable (P2-04).
   defp past_clients(assigns) do
@@ -853,7 +853,7 @@ defmodule MehungryWeb.NutritionistLive.Clients do
     Enum.sort_by(booked, & &1.next_appointment.at, NaiveDateTime) ++ sort_rows(rest, "name")
   end
 
-  attr :row, :map, required: true
+  attr(:row, :map, required: true)
 
   defp client_name(assigns) do
     ~H"""
@@ -875,8 +875,11 @@ defmodule MehungryWeb.NutritionistLive.Clients do
         <span class="block text-parchment font-medium truncate group-hover:underline">
           {@row.name}
         </span>
-        <span :if={@row.unclaimed} class="block text-xs text-paprika-soft">
-          {gettext("Pending claim")}
+        <span
+          :if={@row.unclaimed}
+          class="flex items-center gap-1 text-xs text-parchment-dim"
+        >
+          <.icon name="hero-clock" class="w-3 h-3" /> {gettext("Pending claim")}
         </span>
         <span :if={!@row.unclaimed && is_nil(@row.record)} class="block text-xs text-parchment-dim">
           {gettext("No file yet")}
@@ -886,7 +889,7 @@ defmodule MehungryWeb.NutritionistLive.Clients do
     """
   end
 
-  attr :names, :list, required: true
+  attr(:names, :list, required: true)
 
   defp condition_chips(assigns) do
     assigns = assign(assigns, shown: Enum.take(assigns.names, 2), more: length(assigns.names) - 2)
@@ -905,8 +908,8 @@ defmodule MehungryWeb.NutritionistLive.Clients do
     """
   end
 
-  attr :appt, :map, default: nil
-  attr :tz, :string, default: nil
+  attr(:appt, :map, default: nil)
+  attr(:tz, :string, default: nil)
 
   defp next_appointment(assigns) do
     ~H"""
@@ -924,7 +927,7 @@ defmodule MehungryWeb.NutritionistLive.Clients do
     """
   end
 
-  attr :trend, :map, default: nil
+  attr(:trend, :map, default: nil)
 
   defp weight_trend(assigns) do
     ~H"""
@@ -947,8 +950,8 @@ defmodule MehungryWeb.NutritionistLive.Clients do
     """
   end
 
-  attr :count, :integer, required: true
-  attr :client_id, :integer, required: true
+  attr(:count, :integer, required: true)
+  attr(:client_id, :integer, required: true)
 
   defp unread_badge(assigns) do
     ~H"""
@@ -964,8 +967,8 @@ defmodule MehungryWeb.NutritionistLive.Clients do
     """
   end
 
-  attr :row, :map, required: true
-  attr :prefix, :string, required: true
+  attr(:row, :map, required: true)
+  attr(:prefix, :string, required: true)
 
   # The ⋯ menu: everything except opening the file, which is the row's own link.
   defp client_menu(assigns) do
@@ -1030,7 +1033,7 @@ defmodule MehungryWeb.NutritionistLive.Clients do
     ~H"""
     <.panel_card class="mb-6">
       <%= if @preview do %>
-        <h2 class="text-lg font-display font-bold text-parchment mb-3">
+        <h2 class="text-lg font-bold text-parchment mb-3">
           {gettext("Preview import")}
         </h2>
         <dl class="grid grid-cols-2 gap-y-2 text-sm mb-4">
@@ -1072,7 +1075,7 @@ defmodule MehungryWeb.NutritionistLive.Clients do
           </.action>
         </div>
       <% else %>
-        <h2 class="text-lg font-display font-bold text-parchment mb-3">
+        <h2 class="text-lg font-bold text-parchment mb-3">
           {gettext("Import dietary-history CSV")}
         </h2>
 

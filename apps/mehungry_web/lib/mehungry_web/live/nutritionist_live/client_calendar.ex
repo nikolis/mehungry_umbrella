@@ -426,7 +426,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
             id="nutri-ai-panel"
             class="hidden mt-2 bg-ink-panel border border-ink-panel2 rounded-xl p-4"
           >
-            <h3 class="font-display font-medium text-parchment text-sm mb-1">
+            <h3 class="font-medium text-parchment text-sm mb-1">
               {gettext("Draft %{name}'s week with AI", name: @client.name || @client.email)}
             </h3>
             <p class="text-parchment-dim/70 text-xs mb-3 max-w-prose">

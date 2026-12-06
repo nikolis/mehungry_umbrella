@@ -48,6 +48,20 @@ window.addEventListener("phx:draft:clear", (e) => {
   if (e.detail && e.detail.key) draftStore.remove(e.detail.key)
 })
 
+// A success flash hides itself after 5 s (worklist 3-A); errors stay until
+// closed. Re-arms when the message changes on the same element.
+Hooks.AutoDismissFlash = {
+  mounted() { this.arm() },
+  updated() { this.arm() },
+  destroyed() { clearTimeout(this.timer) },
+  arm() {
+    clearTimeout(this.timer)
+    this.timer = setTimeout(() => {
+      this.pushEvent("lv:clear-flash", { key: this.el.dataset.key })
+    }, 5000)
+  },
+}
+
 Hooks.DraftKeeper = {
   mounted() {
     this.key = this.el.dataset.draftKey

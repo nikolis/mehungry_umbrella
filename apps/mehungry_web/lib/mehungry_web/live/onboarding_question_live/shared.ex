@@ -40,6 +40,7 @@ defmodule MehungryWeb.OnboardingQuestionLive.Shared do
           <div class="flex flex-col">
             <button
               phx-click="move_up"
+              aria-label={gettext("Move up")}
               phx-value-id={q.id}
               disabled={idx == 0}
               class="text-parchment-dim hover:text-parchment disabled:opacity-20 disabled:hover:text-parchment-dim"
@@ -48,6 +49,7 @@ defmodule MehungryWeb.OnboardingQuestionLive.Shared do
             </button>
             <button
               phx-click="move_down"
+              aria-label={gettext("Move down")}
               phx-value-id={q.id}
               disabled={idx == length(@questions) - 1}
               class="text-parchment-dim hover:text-parchment disabled:opacity-20 disabled:hover:text-parchment-dim"
@@ -60,13 +62,14 @@ defmodule MehungryWeb.OnboardingQuestionLive.Shared do
             <p class="text-parchment font-medium truncate">{q.prompt_en}</p>
             <p class="text-xs text-parchment-dim flex items-center gap-2 mt-0.5">
               <span>{type_label(q)}</span>
-              <span :if={q.required} class="text-paprika">• {gettext("required")}</span>
+              <span :if={q.required} class="text-parchment">• {gettext("required")}</span>
               <span :if={!q.active} class="text-parchment-dim/60">• {gettext("hidden")}</span>
             </p>
           </div>
 
           <button
             phx-click="edit"
+            aria-label={gettext("Edit question")}
             phx-value-id={q.id}
             class="text-parchment-dim hover:text-parchment transition-colors p-1"
           >
@@ -74,6 +77,7 @@ defmodule MehungryWeb.OnboardingQuestionLive.Shared do
           </button>
           <button
             phx-click="delete"
+            aria-label={gettext("Delete question")}
             phx-value-id={q.id}
             data-confirm={gettext("Delete this question? Existing answers to it will also be removed.")}
             class="text-parchment-dim hover:text-red-400 transition-colors p-1"

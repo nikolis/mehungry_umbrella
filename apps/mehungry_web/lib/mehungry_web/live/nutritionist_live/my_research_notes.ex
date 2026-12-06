@@ -128,7 +128,7 @@ defmodule MehungryWeb.NutritionistLive.MyResearchNotes do
         >
           <div class="flex items-start justify-between gap-3">
             <span class={[
-              "text-[10px] px-2 py-0.5 rounded-full",
+              "text-xs px-2 py-0.5 rounded-full",
               if(note.kind == "custom",
                 do: "bg-paprika/15 text-paprika-soft",
                 else: "bg-basil/15 text-basil"

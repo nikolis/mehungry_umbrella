@@ -101,8 +101,30 @@ subset files — `priv/static/fonts/literata-{latin,greek}.woff2` (~86 KB + ~32 
 `assets/css/app.css`, `font-display: swap`, and a `<link rel="preload">` for the
 page's locale subset emitted by `head.html.heex` on `/welcome` only. `priv/static`
 is git-ignored, so the two font files must be **force-added** (`git add -f`), the
-same way `priv/static/images` is tracked. To adopt Literata everywhere, put
-`'Literata'` first in `fontFamily.display` and delete the scoping rule.
+same way `priv/static/images` is tracked.
+
+**Literata everywhere (2026-12-06, worklist 3-A).** `'Literata'` is now first in
+`fontFamily.display` and the `.landing-page` scoping rule is gone, so every
+`font-display` uses it (the font preload is still `/welcome`-only; other pages load it
+on demand with `swap`). In the nutritionist workspace the display face is kept for
+**H1s and the client name only** — card headings and KPI numbers use the sans face at
+600.
+
+**Focus ring (2026-12-06).** One `focus` token (`--c-focus`: `#7AA7E0` dark,
+`#2B5F9E` light, Tailwind `ring-focus` / `outline-focus`). `app.css` gives every
+`:focus-visible` a 2px outline offset 2, and overrides the blue ring/border of
+`@tailwindcss/forms` on inputs, selects and textareas. `<.action>` uses `ring-focus`.
+
+**Form errors (2026-12-06).** `<.input field={…}>` shows errors only once the field
+has been used (`Phoenix.Component.used_input?/1`); the old `phx-feedback-for` /
+`phx-no-feedback` classes do nothing on LiveView 1.x.
+
+**Workspace flash (2026-12-06).** In the nutritionist layout flashes sit bottom right,
+with a labelled close button; info hides itself after 5 s (`AutoDismissFlash` hook),
+errors stay until closed.
+
+**Minimum text size.** Nothing under 11px in the workspace (`text-[10px]` removed;
+dense calendar cells and count badges use 11px, everything else ≥12px).
 
 **Landing page motion (2026-11-30 redesign).** `MehungryWeb.LandingLive` is organised
 around three audiences (nutritionists, their clients, the self-guided) and its motion lives

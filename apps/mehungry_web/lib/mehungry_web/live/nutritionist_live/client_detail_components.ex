@@ -73,16 +73,16 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
           <.link
             :for={condition <- @conditions}
             patch={~p"/nutritionist/clients/#{@client_id}?tab=record"}
-            class="text-xs px-2 py-0.5 rounded-full bg-basil/15 text-basil hover:bg-basil/25"
+            class="text-xs px-2 py-0.5 rounded-full bg-ink-panel2 text-parchment hover:bg-ink-panel2/70"
           >
             {condition.name}
-            <span :if={condition.icd10_code} class="text-basil/70 tabular-nums">
+            <span :if={condition.icd10_code} class="text-parchment-dim tabular-nums">
               {condition.icd10_code}
             </span>
           </.link>
           <span
             :if={@dietary_phase}
-            class="text-xs px-2 py-0.5 rounded-full bg-paprika/15 text-paprika-soft"
+            class="text-xs px-2 py-0.5 rounded-full border border-ink-panel2 text-parchment-dim"
           >
             {dietary_phase_label(@dietary_phase)}
           </span>
@@ -322,7 +322,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
             {gettext("Weight")}
           </span>
           <%= if @summary.weight_card do %>
-            <span class="font-display text-xl text-parchment leading-tight tabular-nums">
+            <span class="text-xl text-parchment leading-tight tabular-nums">
               {@summary.weight_card.current_display}
             </span>
             <span class={["text-xs font-semibold tabular-nums", tone_text(@summary.weight_card.tone)]}>
@@ -342,7 +342,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
             {gettext("BMI")}
           </span>
           <%= if @summary.bmi do %>
-            <span class="font-display text-xl text-parchment leading-tight tabular-nums inline-flex items-center gap-1.5">
+            <span class="text-xl text-parchment leading-tight tabular-nums inline-flex items-center gap-1.5">
               {MehungryWeb.NumFmt.num(@summary.bmi)}
               <span
                 :if={@bmi_dot}
@@ -406,7 +406,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
                 title={gettext("Edit calorie target")}
                 class="text-left group/target"
               >
-                <span class="font-display text-xl text-parchment leading-tight tabular-nums">
+                <span class="text-xl text-parchment leading-tight tabular-nums">
                   {@target_kcal}
                   <span class="text-xs text-parchment-dim ml-0.5 font-sans">
                     {gettext("kcal target")}
@@ -425,7 +425,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
             <% true -> %>
               <span
                 :if={@tdee_kcal}
-                class="font-display text-xl text-parchment leading-tight tabular-nums"
+                class="text-xl text-parchment leading-tight tabular-nums"
               >
                 {@tdee_kcal}
                 <span class="text-xs text-parchment-dim ml-0.5 font-sans">
@@ -577,7 +577,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
     ~H"""
     <.panel_card class="mb-6">
       <div class="flex items-center justify-between mb-4 gap-4">
-        <h2 class="font-display text-base font-semibold text-parchment inline-flex items-center gap-2">
+        <h2 class="text-base font-semibold text-parchment inline-flex items-center gap-2">
           <.icon name="hero-chart-bar" class="w-4 h-4 text-basil" /> {gettext("Progress trend")}
         </h2>
         <span :if={@progress_cards != []} class="text-parchment-dim text-xs">
@@ -614,7 +614,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
     ~H"""
     <.panel_card :if={@shared_journal} class="mb-6">
       <div class="flex items-center justify-between mb-1 gap-4 flex-wrap">
-        <h2 class="font-display text-base font-semibold text-parchment inline-flex items-center gap-2">
+        <h2 class="text-base font-semibold text-parchment inline-flex items-center gap-2">
           <.icon name="hero-eye" class="w-4 h-4 text-basil" />
           {gettext("Client's own journal (shared with you)")}
         </h2>
@@ -680,7 +680,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
     <.panel_card class="mb-6">
       <div class="flex items-center justify-between mb-4 gap-3">
         <div>
-          <h2 class="font-display text-base font-semibold text-parchment inline-flex items-center gap-2">
+          <h2 class="text-base font-semibold text-parchment inline-flex items-center gap-2">
             <.icon name="hero-clipboard-document-list" class="w-4 h-4 text-basil" />
             {gettext("Dietary History")}
           </h2>
@@ -1200,9 +1200,9 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
           <span class="text-parchment-dim text-sm italic">{gettext("None recorded yet")}</span>
         <% else %>
           <%= for condition <- @conditions do %>
-            <span class="inline-flex items-center gap-2 pl-3 pr-2 py-1 rounded-full bg-basil/15 text-basil text-xs">
+            <span class="inline-flex items-center gap-2 pl-3 pr-2 py-1 rounded-full bg-ink-panel2 text-parchment text-xs">
               {condition.name}
-              <span :if={condition.icd10_code} class="text-basil/70 tabular-nums">
+              <span :if={condition.icd10_code} class="text-parchment-dim tabular-nums">
                 {condition.icd10_code}
               </span>
               <.link
@@ -1329,7 +1329,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
     <.panel_card class="mb-6">
       <div class="flex items-center justify-between mb-4">
         <div>
-          <h2 class="font-display text-base font-semibold text-parchment inline-flex items-center gap-2">
+          <h2 class="text-base font-semibold text-parchment inline-flex items-center gap-2">
             <.icon name="hero-document-text" class="w-4 h-4 text-basil" />
             {gettext("Client Record — Visits")}
           </h2>
@@ -1371,7 +1371,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
       <summary class="flex flex-wrap items-center gap-3 px-3 py-2.5 cursor-pointer select-none hover:bg-shade/20 list-none">
         <span
           :if={@visit.visit_number}
-          class="px-2 py-0.5 rounded-full bg-paprika/20 text-paprika text-xs shrink-0"
+          class="px-2 py-0.5 rounded-full bg-ink-panel2 text-parchment text-xs tabular-nums shrink-0"
         >
           {gettext("Visit %{number}", number: @visit.visit_number)}
         </span>
@@ -1464,7 +1464,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
   def visit_form_modal(assigns) do
     ~H"""
     <.modal id="new-visit-modal" show on_cancel={JS.push("cancel_visit")}>
-      <h2 class="text-lg font-display font-bold text-parchment mb-4">
+      <h2 class="text-lg font-bold text-parchment mb-4">
         {if @editing, do: gettext("Edit visit"), else: gettext("New visit")}
       </h2>
       <div class={["grid grid-cols-1 gap-5", @reference_visit && "md:grid-cols-[1fr_14rem]"]}>
@@ -1707,7 +1707,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
   def client_details_modal(assigns) do
     ~H"""
     <.modal id="client-details-modal" show on_cancel={JS.push("cancel_client_details")}>
-      <h2 class="text-lg font-display font-bold text-parchment mb-4">{gettext("Client details")}</h2>
+      <h2 class="text-lg font-bold text-parchment mb-4">{gettext("Client details")}</h2>
       <.form
         for={@client_form}
         id="client-details-form"
@@ -1798,7 +1798,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
             name="hero-chevron-right"
             class="w-4 h-4 text-parchment-dim transition-transform group-open:rotate-90"
           />
-          <h2 class="font-display text-base font-semibold text-parchment">
+          <h2 class="text-base font-semibold text-parchment">
             {gettext("Onboarding answers")}
           </h2>
         </summary>
@@ -1834,7 +1834,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
     ~H"""
     <.panel_card class="mb-6">
       <div class="flex items-center gap-2 mb-3">
-        <h2 class="font-display text-base font-semibold text-parchment inline-flex items-center gap-2">
+        <h2 class="text-base font-semibold text-parchment inline-flex items-center gap-2">
           <.icon name="hero-chat-bubble-left-right" class="w-4 h-4 text-basil" />
           {gettext("Messages with %{name}", name: @client_name)}
         </h2>
@@ -1885,7 +1885,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
 
     ~H"""
     <.panel_card id="client-research" class="mb-6">
-      <h2 class="font-display text-base font-semibold text-parchment inline-flex items-center gap-2 mb-1">
+      <h2 class="text-base font-semibold text-parchment inline-flex items-center gap-2 mb-1">
         <.icon name="hero-book-open" class="w-4 h-4 text-basil" />
         {gettext("Research for this client")}
       </h2>
@@ -2036,7 +2036,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
     ~H"""
     <.panel_card id="plan-panel" class="mb-6">
       <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-        <h2 class="font-display text-base font-semibold text-parchment inline-flex items-center gap-2">
+        <h2 class="text-base font-semibold text-parchment inline-flex items-center gap-2">
           <.icon name="hero-calendar-days" class="w-4 h-4 text-basil" />
           {gettext("Plan")}
         </h2>
@@ -2399,7 +2399,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
 
     ~H"""
     <.panel_card>
-      <h2 class="font-display text-base font-semibold text-parchment mb-4">
+      <h2 class="text-base font-semibold text-parchment mb-4">
         {gettext("Appointments")}
       </h2>
       <%= if Enum.empty?(@appointments) do %>
@@ -2460,7 +2460,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
   def ratings_panel(assigns) do
     ~H"""
     <.panel_card>
-      <h2 class="font-display text-base font-semibold text-parchment mb-4">
+      <h2 class="text-base font-semibold text-parchment mb-4">
         {gettext("Meal Plan Ratings")}
       </h2>
       <%= if Enum.empty?(@ratings) do %>
@@ -2473,8 +2473,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
                 <.rating_stars score={rating.score} />
                 <span class={[
                   "text-xs px-2 py-0.5 rounded-full ml-1",
-                  rating.rating_type == "daily" && "bg-basil/15 text-basil",
-                  rating.rating_type == "weekly" && "bg-paprika/15 text-paprika-soft"
+                  "bg-ink-panel2 text-parchment-dim"
                 ]}>
                   {String.capitalize(rating.rating_type)}
                 </span>
@@ -2513,7 +2512,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
   def meal_plan_history(assigns) do
     ~H"""
     <.panel_card class="mt-6">
-      <h2 class="font-display text-base font-semibold text-parchment mb-4">
+      <h2 class="text-base font-semibold text-parchment mb-4">
         {gettext("Meal Plan History")}
       </h2>
       <%= if Enum.empty?(@meal_plans) do %>

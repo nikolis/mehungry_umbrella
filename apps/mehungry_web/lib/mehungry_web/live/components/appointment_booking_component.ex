@@ -524,11 +524,11 @@ defmodule MehungryWeb.AppointmentBookingComponent do
                     )
                   ]}
                 >
-                  <span class="block text-[10px] uppercase tracking-wide">
+                  <span class="block text-xs uppercase tracking-wide">
                     {MehungryWeb.DateFmt.strftime(date, "%a")}
                   </span>
                   <span class="block text-sm font-semibold">{MehungryWeb.DateFmt.strftime(date, "%-d")}</span>
-                  <span class="block text-[10px] text-parchment-dim">
+                  <span class="block text-xs text-parchment-dim">
                     {MehungryWeb.DateFmt.strftime(date, "%b")}
                   </span>
                 </button>

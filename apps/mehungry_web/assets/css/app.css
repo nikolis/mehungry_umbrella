@@ -21,9 +21,8 @@
 
 /* Display face (headlines): Literata, self-hosted, Latin + Greek subsets only.
    Variable weight 400–700. Files live in priv/static/fonts (force-added to git —
-   priv/static is ignored). Rolled out to the landing page only so far (the
-   `.landing-page` rule below); to adopt it everywhere, put 'Literata' first in
-   `fontFamily.display` in tailwind.config.js and delete that rule.
+   priv/static is ignored). First in `fontFamily.display` (tailwind.config.js), so
+   every `font-display` heading uses it (worklist 3-A, 2026-12-06).
    See docs/implementation/infrastructure/design_system.md. */
 @font-face {
   font-family: "Literata";
@@ -42,14 +41,29 @@
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
-.landing-page .font-display {
-  font-family: "Literata", "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+.font-display {
   font-optical-sizing: auto;
 }
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Keyboard focus (worklist 3-A): one ring from the `focus` token everywhere,
+   replacing the blue default of @tailwindcss/forms. Same specificity as the
+   plugin's selectors and later in the file, so it wins. */
+:focus-visible {
+  outline: 2px solid rgb(var(--c-focus));
+  outline-offset: 2px;
+}
+[type='text']:focus, [type='email']:focus, [type='url']:focus, [type='password']:focus,
+[type='number']:focus, [type='date']:focus, [type='datetime-local']:focus,
+[type='month']:focus, [type='search']:focus, [type='tel']:focus, [type='time']:focus,
+[type='week']:focus, [multiple]:focus, textarea:focus, select:focus,
+[type='checkbox']:focus, [type='radio']:focus {
+  --tw-ring-color: rgb(var(--c-focus));
+  border-color: rgb(var(--c-focus));
+}
 
 /* Hide Alpine x-cloak elements until Alpine initializes (prevents dropdown flash). */
 [x-cloak] {

@@ -442,7 +442,7 @@ defmodule MehungryWeb.NutritionistLive.ResearchCondition do
             <.icon name="hero-chevron-right" class="w-3.5 h-3.5" />
           </span>
           {group.label}
-          <span class="text-[10px] px-2 py-0.5 rounded-full bg-ink-panel2 text-parchment-dim normal-case tracking-normal">
+          <span class="text-xs px-2 py-0.5 rounded-full bg-ink-panel2 text-parchment-dim normal-case tracking-normal">
             {length(group.publications)}
           </span>
         </button>
@@ -463,7 +463,7 @@ defmodule MehungryWeb.NutritionistLive.ResearchCondition do
       <section :if={@search == nil and visible_free != []} class="mb-8">
         <div class="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-parchment-dim">
           {gettext("Free claims")}
-          <span class="text-[10px] px-2 py-0.5 rounded-full bg-ink-panel2 text-parchment-dim normal-case tracking-normal">
+          <span class="text-xs px-2 py-0.5 rounded-full bg-ink-panel2 text-parchment-dim normal-case tracking-normal">
             {length(visible_free)}
           </span>
         </div>
@@ -488,15 +488,15 @@ defmodule MehungryWeb.NutritionistLive.ResearchCondition do
 
   # ── Publication card (shared by the presentable groups + the free-claims list) ─
 
-  attr :pub, :map, required: true
-  attr :presentable, :boolean, required: true
-  attr :selected_labels, :any, required: true
-  attr :saved_keys, :any, required: true
-  attr :composing_study_id, :any, required: true
+  attr(:pub, :map, required: true)
+  attr(:presentable, :boolean, required: true)
+  attr(:selected_labels, :any, required: true)
+  attr(:saved_keys, :any, required: true)
+  attr(:composing_study_id, :any, required: true)
   # Search-mode only (browse keeps the defaults): the active query for term
   # highlighting, and whether the match hit this paper's findings band.
-  attr :query, :any, default: nil
-  attr :matched_in_finding, :boolean, default: false
+  attr(:query, :any, default: nil)
+  attr(:matched_in_finding, :boolean, default: false)
 
   defp publication_card(assigns) do
     assigns = assign(assigns, :facts, visible_facts(assigns.pub, assigns.selected_labels))
@@ -522,7 +522,7 @@ defmodule MehungryWeb.NutritionistLive.ResearchCondition do
         {authors_line(@pub.authors)}
       </p>
 
-      <div class="flex flex-wrap items-center gap-1.5 mt-2 text-[10px]">
+      <div class="flex flex-wrap items-center gap-1.5 mt-2 text-xs">
         <%!-- Search self-explains its ranking: this paper rose because the term is
              a finding, not just body text. Relevance cue only — the per-fact
              verified/contradicted label still governs trust. --%>

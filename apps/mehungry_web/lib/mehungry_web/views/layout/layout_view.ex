@@ -3,8 +3,8 @@ defmodule MehungryWeb.LayoutView do
   alias Phoenix.LiveView.JS
   alias MehungryWeb.SvgComponents
 
-  embed_templates "templates/*"
-  embed_templates "templates/menu/*"
+  embed_templates("templates/*")
+  embed_templates("templates/menu/*")
 
   def get_main_content_container_class(_conn) do
     "main-content-container"
@@ -38,11 +38,11 @@ defmodule MehungryWeb.LayoutView do
   `localStorage` flag keeps a dismissed/chosen chooser from reappearing on
   subsequent bare navigations within the browser.
   """
-  attr :current_user, :any, default: nil
-  attr :locale, :string, default: nil
-  attr :locale_selected, :boolean, default: false
-  attr :url_locale_present, :boolean, default: false
-  attr :offer_language_choice, :boolean, default: false
+  attr(:current_user, :any, default: nil)
+  attr(:locale, :string, default: nil)
+  attr(:locale_selected, :boolean, default: false)
+  attr(:url_locale_present, :boolean, default: false)
+  attr(:offer_language_choice, :boolean, default: false)
 
   def language_chooser(assigns) do
     ~H"""
@@ -105,7 +105,7 @@ defmodule MehungryWeb.LayoutView do
       not String.starts_with?(conn.request_path, "/nutritionist")
   end
 
-  attr :conn, :any, required: true
+  attr(:conn, :any, required: true)
 
   @doc """
   Empty block as tall as the fixed cookie banner, placed after the page content
@@ -124,7 +124,7 @@ defmodule MehungryWeb.LayoutView do
     """
   end
 
-  attr :conn, :any, required: true
+  attr(:conn, :any, required: true)
 
   def cookie_consent_banner(assigns) do
     ~H"""
@@ -168,9 +168,9 @@ defmodule MehungryWeb.LayoutView do
     """
   end
 
-  attr :current_user, :any
-  attr :current_language, :string, default: "en"
-  attr :inner_content, :any, default: nil
+  attr(:current_user, :any)
+  attr(:current_language, :string, default: "en")
+  attr(:inner_content, :any, default: nil)
 
   def get_menu(assigns) do
     ~H"""
@@ -391,7 +391,7 @@ defmodule MehungryWeb.LayoutView do
     |> JS.set_attribute({"aria-expanded", "false"}, to: "#nutritionist_menu_button")
   end
 
-  attr :nav_path, :string, default: nil
+  attr(:nav_path, :string, default: nil)
 
   @doc """
   The phone's top app bar (below `md`): the menu button and the current
@@ -418,9 +418,9 @@ defmodule MehungryWeb.LayoutView do
     """
   end
 
-  attr :current_user, :any, default: nil
-  attr :current_language, :string, default: "en"
-  attr :nav_path, :string, default: nil
+  attr(:current_user, :any, default: nil)
+  attr(:current_language, :string, default: "en")
+  attr(:nav_path, :string, default: nil)
 
   def nutritionist_sidebar(assigns) do
     assigns =
@@ -526,11 +526,11 @@ defmodule MehungryWeb.LayoutView do
     }
   end
 
-  attr :href, :string, required: true
-  attr :icon, :string, required: true
-  attr :label, :string, required: true
-  attr :active, :boolean, default: false
-  attr :badge, :integer, default: 0
+  attr(:href, :string, required: true)
+  attr(:icon, :string, required: true)
+  attr(:label, :string, required: true)
+  attr(:active, :boolean, default: false)
+  attr(:badge, :integer, default: 0)
 
   defp nutritionist_link(assigns) do
     ~H"""
@@ -549,7 +549,7 @@ defmodule MehungryWeb.LayoutView do
       {@label}
       <span
         :if={@badge > 0}
-        class="ml-auto min-w-5 h-5 px-1.5 inline-flex items-center justify-center rounded-full bg-red-500 text-white text-[10px] font-bold"
+        class="ml-auto min-w-5 h-5 px-1.5 inline-flex items-center justify-center rounded-full bg-red-500 text-white text-[11px] font-bold"
       >
         {@badge}
       </span>
@@ -557,10 +557,10 @@ defmodule MehungryWeb.LayoutView do
     """
   end
 
-  attr :href, :string, required: true
-  attr :icon, :string, required: true
-  attr :label, :string, required: true
-  attr :badge, :integer, default: 0
+  attr(:href, :string, required: true)
+  attr(:icon, :string, required: true)
+  attr(:label, :string, required: true)
+  attr(:badge, :integer, default: 0)
 
   defp admin_link(assigns) do
     ~H"""

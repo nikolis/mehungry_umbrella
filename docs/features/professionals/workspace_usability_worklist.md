@@ -274,16 +274,16 @@ are rebuilt only once.
 - Re-theming shared components (e.g. `SelectComponent`) also reaches consumer pages.
 - The two workspace screenshots on `/for-nutritionists` (`priv/static/images/landing/pro-*.webp`) must be recaptured afterwards (`scripts/landing/seed_demo_practice.exs`).
 
-### 3-A · Cheap wins (any time) — S each
-- [ ] Put Literata first in `fontFamily.display` and remove the `.landing-page` scoping. Card headings use sans 600 (headings currently fall back to Times on Linux and Android).
-- [ ] One primary button per screen. "Visit N" chips, condition pills and the "Pending claim" badge stop using paprika (`client_detail_components.ex:1233`, `client_record.ex`). "Publish" in the article editor stops using basil.
-- [ ] Focus ring from the `focus` token, replacing the default blue from `@tailwindcss/forms` and the `.input` `focus:outline-none` (`core_components.ex:1299`).
-- [ ] Form errors show only after the field has been used, with `used_input?/1` (`core_components.ex:1240, 1288-1311, 1333`; see `waitlist_form.ex:196`).
-- [ ] Flash messages: bottom right, a labelled close button, info auto-hides after 5s, errors stay (`nutritionist_live.heex:11-45`).
-- [ ] Message bubble timestamp readable (≥12px, AA contrast) (`core_components.ex:1989-1993`).
-- [ ] Every workspace page sets its own title (onboarding questions shows "Discover & Analyze Recipes"; the article editor shows "My Articles"). Icon buttons get `aria-label`s.
-- [ ] Article editor: the 713-entry Compound `<select>` becomes a searchable combobox; fix the overflow and the clipped "Ad"; one Save button; a visible cover-image control (N18).
-- [ ] Remove the 14 `text-[10px]` uses (minimum 11–12px).
+### 3-A · Cheap wins (any time) — S each *(built on branch `nutritionist-p3a`)*
+- [x] Put Literata first in `fontFamily.display` and remove the `.landing-page` scoping. Card headings use sans 600 (headings currently fall back to Times on Linux and Android).
+- [x] *(chips, pills, badge and Publish done; "one primary per screen" is enforced screen by screen in 3-C)* One primary button per screen. "Visit N" chips, condition pills and the "Pending claim" badge stop using paprika (`client_detail_components.ex:1233`, `client_record.ex`). "Publish" in the article editor stops using basil.
+- [x] Focus ring from the `focus` token, replacing the default blue from `@tailwindcss/forms` and the `.input` `focus:outline-none` (`core_components.ex:1299`).
+- [x] Form errors show only after the field has been used, with `used_input?/1` (`core_components.ex:1240, 1288-1311, 1333`; see `waitlist_form.ex:196`).
+- [x] Flash messages: bottom right, a labelled close button, info auto-hides after 5s, errors stay (`nutritionist_live.heex:11-45`).
+- [x] Message bubble timestamp readable (≥12px, AA contrast) (`core_components.ex:1989-1993`).
+- [x] *(titles were already set; the questionnaire icon buttons got labels)* Every workspace page sets its own title (onboarding questions shows "Discover & Analyze Recipes"; the article editor shows "My Articles"). Icon buttons get `aria-label`s.
+- [x] *(native search input + one shared `<datalist>`; the separate paragraph Saves stay — each paragraph is its own form)* Article editor: the 713-entry Compound `<select>` becomes a searchable combobox; fix the overflow and the clipped "Ad"; one Save button; a visible cover-image control (N18).
+- [x] Remove the 14 `text-[10px]` uses (minimum 11–12px).
 
 ### 3-B · Token layer and form foundation — L
 - [ ] Workspace CSS variables plus a Tailwind mapping; a dark variant through the same variables; a compact-density class.

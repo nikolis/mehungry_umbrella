@@ -181,9 +181,20 @@ defmodule MehungryWeb.NutritionistLive.ArticleEditor do
   end
 
   @impl true
-  def handle_event("add_compound_ref", %{"_id" => pid, "compound_id" => cid}, socket)
-      when cid != "" do
-    {:noreply, add_ref(socket, pid, %{"reference_type" => "compound", "compound_id" => cid})}
+  def handle_event("add_compound_ref", %{"_id" => pid, "compound_name" => name}, socket) do
+    wanted = name |> String.trim() |> String.downcase()
+
+    case Enum.find(socket.assigns.compounds, &(String.downcase(&1.name) == wanted)) do
+      nil when wanted == "" ->
+        {:noreply, socket}
+
+      nil ->
+        {:noreply, put_flash(socket, :error, gettext("Pick a compound from the list."))}
+
+      compound ->
+        {:noreply,
+         add_ref(socket, pid, %{"reference_type" => "compound", "compound_id" => compound.id})}
+    end
   end
 
   @impl true
@@ -330,7 +341,7 @@ defmodule MehungryWeb.NutritionistLive.ArticleEditor do
           <button
             :if={@article.status == "draft"}
             phx-click="publish"
-            class="px-3 py-1.5 rounded-lg bg-basil hover:bg-basil/80 text-ink font-semibold text-sm transition"
+            class="px-3 py-1.5 rounded-lg border border-ink-panel2 hover:border-parchment-dim text-parchment font-semibold text-sm transition"
           >
             {gettext("Publish")}
           </button>
@@ -368,7 +379,11 @@ defmodule MehungryWeb.NutritionistLive.ArticleEditor do
             src={@article.cover_image_url}
             class="w-full max-h-48 object-cover rounded-lg mb-2"
           />
-          <.live_file_input upload={@uploads.cover} class="text-parchment-dim text-sm" />
+          <.live_file_input
+            upload={@uploads.cover}
+            aria-label={gettext("Cover image")}
+            class="block text-parchment-dim text-sm file:mr-3 file:px-3 file:py-1.5 file:rounded-lg file:border file:border-ink-panel2 file:bg-ink-panel2 file:text-parchment file:text-sm file:font-medium hover:file:border-parchment-dim"
+          />
         </div>
         <div class="flex justify-end">
           <button
@@ -380,8 +395,12 @@ defmodule MehungryWeb.NutritionistLive.ArticleEditor do
         </div>
       </.form>
 
+      <datalist id="compound-options">
+        <option :for={c <- @compounds} value={c.name} />
+      </datalist>
+
       <!-- Paragraphs -->
-      <h2 class="text-lg font-display font-semibold text-parchment mb-3">{gettext("Body")}</h2>
+      <h2 class="text-lg font-semibold text-parchment mb-3">{gettext("Body")}</h2>
 
       <div class="space-y-4">
         <div
@@ -523,9 +542,10 @@ defmodule MehungryWeb.NutritionistLive.ArticleEditor do
                 <button
                   phx-click="remove_reference"
                   phx-value-id={ref.id}
+                  aria-label={gettext("Remove reference")}
                   class="hover:text-red-400 px-1"
                 >
-                  ×
+                  <.icon name="hero-x-mark" class="w-3 h-3" />
                 </button>
               </span>
             </div>
@@ -539,26 +559,36 @@ defmodule MehungryWeb.NutritionistLive.ArticleEditor do
                   name="pmid"
                   inputmode="numeric"
                   placeholder={gettext("PubMed PMID")}
-                  class="flex-1 bg-ink border border-ink-panel2 rounded-lg text-parchment px-3 py-1.5 text-sm"
+                  aria-label={gettext("PubMed PMID")}
+                  class="flex-1 min-w-0 bg-ink border border-ink-panel2 rounded-lg text-parchment px-3 py-1.5 text-sm"
                 />
-                <button type="submit" class="text-sm text-paprika hover:text-paprika-soft">{gettext(
-                  "Add"
-                )}</button>
+                <button
+                  type="submit"
+                  class="shrink-0 px-2 text-sm text-paprika hover:text-paprika-soft"
+                >
+                  {gettext("Add")}
+                </button>
               </form>
 
               <!-- Compound -->
+              <%!-- Type to search the compound list (one shared datalist below). --%>
               <form phx-submit="add_compound_ref" class="flex gap-2">
                 <input type="hidden" name="_id" value={paragraph.id} />
-                <select
-                  name="compound_id"
-                  class="flex-1 bg-ink border border-ink-panel2 rounded-lg text-parchment px-3 py-1.5 text-sm"
+                <input
+                  type="text"
+                  name="compound_name"
+                  list="compound-options"
+                  autocomplete="off"
+                  aria-label={gettext("Compound")}
+                  placeholder={gettext("Search compounds…")}
+                  class="flex-1 min-w-0 bg-ink border border-ink-panel2 rounded-lg text-parchment px-3 py-1.5 text-sm"
+                />
+                <button
+                  type="submit"
+                  class="shrink-0 px-2 text-sm text-paprika hover:text-paprika-soft"
                 >
-                  <option value="">{gettext("Compound…")}</option>
-                  <option :for={c <- @compounds} value={c.id}>{c.name}</option>
-                </select>
-                <button type="submit" class="text-sm text-paprika hover:text-paprika-soft">{gettext(
-                  "Add"
-                )}</button>
+                  {gettext("Add")}
+                </button>
               </form>
 
               <!-- Condition -->
@@ -566,14 +596,18 @@ defmodule MehungryWeb.NutritionistLive.ArticleEditor do
                 <input type="hidden" name="_id" value={paragraph.id} />
                 <select
                   name="condition_id"
-                  class="flex-1 bg-ink border border-ink-panel2 rounded-lg text-parchment px-3 py-1.5 text-sm"
+                  aria-label={gettext("Disease")}
+                  class="flex-1 min-w-0 bg-ink border border-ink-panel2 rounded-lg text-parchment px-3 py-1.5 text-sm"
                 >
                   <option value="">{gettext("Disease…")}</option>
                   <option :for={c <- @conditions} value={c.id}>{c.name}</option>
                 </select>
-                <button type="submit" class="text-sm text-paprika hover:text-paprika-soft">{gettext(
-                  "Add"
-                )}</button>
+                <button
+                  type="submit"
+                  class="shrink-0 px-2 text-sm text-paprika hover:text-paprika-soft"
+                >
+                  {gettext("Add")}
+                </button>
               </form>
 
               <!-- Species -->

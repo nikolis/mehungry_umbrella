@@ -136,7 +136,7 @@ defmodule MehungryWeb.NutritionistLive.Invitations do
 
       <!-- The client app link, for the nutritionist to pass on -->
       <div class="bg-ink-panel border border-ink-panel2 rounded-xl p-6 mb-8">
-        <h2 class="text-parchment font-display font-semibold mb-1">
+        <h2 class="text-parchment font-semibold mb-1">
           {gettext("Share the Android app")}
         </h2>
         <p class="text-parchment-dim text-sm mb-3">
@@ -166,7 +166,7 @@ defmodule MehungryWeb.NutritionistLive.Invitations do
 
       <!-- Invite form -->
       <div class="bg-ink-panel border border-ink-panel2 rounded-xl p-6 mb-8">
-        <h2 class="text-parchment font-display font-semibold mb-4">{gettext("Invite a client")}</h2>
+        <h2 class="text-parchment font-semibold mb-4">{gettext("Invite a client")}</h2>
 
         <!-- Search existing users -->
         <div>
@@ -287,7 +287,7 @@ defmodule MehungryWeb.NutritionistLive.Invitations do
       </div>
 
       <!-- Sent invitations -->
-      <h2 class="text-parchment font-display font-semibold mb-3">{gettext("Sent Invitations")}</h2>
+      <h2 class="text-parchment font-semibold mb-3">{gettext("Sent Invitations")}</h2>
 
       <%= if @invitations == [] and @join_invitations == [] do %>
         <p class="text-parchment-dim text-sm">{gettext("No invitations sent yet.")}</p>

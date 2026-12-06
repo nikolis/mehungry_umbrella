@@ -34,44 +34,49 @@
       </span>
     </div>
 
-    <!-- Flash messages -->
-    <%= if Phoenix.Flash.get(@flash, :info) do %>
+    <!-- Flash messages (worklist 3-A): bottom right, a labelled close button;
+         info hides itself after 5 s (AutoDismissFlash hook), errors stay. -->
+    <div class="fixed bottom-4 right-4 left-4 sm:left-auto z-50 flex flex-col items-end gap-2 pointer-events-none">
       <div
-        class="fixed top-4 right-4 z-50 flex items-center gap-3 px-4 py-3 rounded-xl bg-basil/10 border border-basil/30 text-basil text-sm shadow-lg max-w-sm"
-        phx-click="lv:clear-flash"
-        phx-value-key="info"
-        role="alert"
+        :if={msg = Phoenix.Flash.get(@flash, :info)}
+        id="flash-info"
+        phx-hook="AutoDismissFlash"
+        data-key="info"
+        role="status"
+        aria-live="polite"
+        class="pointer-events-auto flex items-start gap-3 w-full sm:max-w-sm px-4 py-3 rounded-xl bg-ink-panel border border-basil/40 text-parchment text-sm shadow-lg"
       >
-        <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            d="M5 13l4 4L19 7"
-          />
-        </svg>
-        {Phoenix.Flash.get(@flash, :info)}
+        <.icon name="hero-check-circle" class="w-5 h-5 flex-none text-basil" />
+        <p class="flex-1">{msg}</p>
+        <button
+          type="button"
+          phx-click="lv:clear-flash"
+          phx-value-key="info"
+          aria-label={gettext("Close")}
+          class="flex-none text-parchment-dim hover:text-parchment"
+        >
+          <.icon name="hero-x-mark" class="w-4 h-4" />
+        </button>
       </div>
-    <% end %>
-
-    <%= if Phoenix.Flash.get(@flash, :error) do %>
       <div
-        class="fixed top-4 right-4 z-50 flex items-center gap-3 px-4 py-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-sm shadow-lg max-w-sm"
-        phx-click="lv:clear-flash"
-        phx-value-key="error"
+        :if={msg = Phoenix.Flash.get(@flash, :error)}
+        id="flash-error"
         role="alert"
+        class="pointer-events-auto flex items-start gap-3 w-full sm:max-w-sm px-4 py-3 rounded-xl bg-ink-panel border border-red-500/50 text-parchment text-sm shadow-lg"
       >
-        <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            d="M6 18L18 6M6 6l12 12"
-          />
-        </svg>
-        {Phoenix.Flash.get(@flash, :error)}
+        <.icon name="hero-exclamation-circle" class="w-5 h-5 flex-none text-red-400" />
+        <p class="flex-1">{msg}</p>
+        <button
+          type="button"
+          phx-click="lv:clear-flash"
+          phx-value-key="error"
+          aria-label={gettext("Close")}
+          class="flex-none text-parchment-dim hover:text-parchment"
+        >
+          <.icon name="hero-x-mark" class="w-4 h-4" />
+        </button>
       </div>
-    <% end %>
+    </div>
 
     <main class="flex-1 p-4 md:p-8">
       {@inner_content}

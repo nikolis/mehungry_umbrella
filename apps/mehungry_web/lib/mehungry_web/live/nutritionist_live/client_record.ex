@@ -159,7 +159,7 @@ defmodule MehungryWeb.NutritionistLive.ClientRecord do
 
       <%= if @intake do %>
         <section class="bg-ink-panel border border-ink-panel2 rounded-xl p-5 mb-6">
-          <h2 class="text-lg font-display font-bold text-parchment mb-3">
+          <h2 class="text-lg font-bold text-parchment mb-3">
             {gettext("Intake")}
             <%= if @intake.assessed_on do %>
               <span class="text-parchment-dim text-sm font-normal">
@@ -233,7 +233,7 @@ defmodule MehungryWeb.NutritionistLive.ClientRecord do
       <% end %>
 
       <section>
-        <h2 class="text-lg font-display font-bold text-parchment mb-3">
+        <h2 class="text-lg font-bold text-parchment mb-3">
           {gettext("Consultation notes (%{count})", count: length(@notes))}
         </h2>
 
@@ -274,9 +274,9 @@ defmodule MehungryWeb.NutritionistLive.ClientRecord do
     """
   end
 
-  attr :label, :string, required: true
-  attr :value, :any, required: true
-  attr :unit, :string, default: ""
+  attr(:label, :string, required: true)
+  attr(:value, :any, required: true)
+  attr(:unit, :string, default: "")
 
   defp metric(assigns) do
     ~H"""

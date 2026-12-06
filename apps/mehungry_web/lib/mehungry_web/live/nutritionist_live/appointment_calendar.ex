@@ -1199,7 +1199,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
         <span :if={not @compact} class="truncate">· {@appt.title}</span>
         <.modality_icon appointment={@appt} class="w-3 h-3 ml-auto" />
       </p>
-      <p class="text-[10px] leading-tight truncate opacity-90">{appt_party_label(@appt)}</p>
+      <p class="text-[11px] leading-tight truncate opacity-90">{appt_party_label(@appt)}</p>
     </div>
     """
   end
@@ -1229,7 +1229,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
             ]}
           >
             {MehungryWeb.DateFmt.strftime(day, "%a %-d")}
-            <span :if={@closed[day]} class="block text-[10px] text-parchment-dim font-normal">
+            <span :if={@closed[day]} class="block text-[11px] text-parchment-dim font-normal">
               {@closed[day]}
             </span>
           </button>
@@ -1239,7 +1239,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
             <div class="relative" style={"height: #{agenda_height_px()}px;"}>
               <span
                 :for={hour <- agenda_hours()}
-                class="absolute right-1 text-[10px] text-parchment-dim select-none -translate-y-2"
+                class="absolute right-1 text-[11px] text-parchment-dim select-none -translate-y-2"
                 style={"top: #{(hour - 6) * 52}px;"}
               >
                 {format_time(hour, 0)}
@@ -1384,7 +1384,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
             <h2 class="flex items-center gap-2 text-parchment font-semibold text-sm mb-3">
               {gettext("Needs you")}
               <span class={[
-                "min-w-5 h-5 px-1.5 inline-flex items-center justify-center rounded-full text-[10px] font-bold",
+                "min-w-5 h-5 px-1.5 inline-flex items-center justify-center rounded-full text-[11px] font-bold",
                 (@pending_requests != [] or @cancellations != []) && "bg-amber-500 text-ink",
                 (@pending_requests == [] and @cancellations == []) &&
                   "bg-ink-panel2 text-parchment-dim"
@@ -1524,7 +1524,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
               >
                 <.icon name="hero-chevron-left-solid" class="w-4 h-4" />
               </button>
-              <h2 class="text-parchment font-display font-semibold text-sm">
+              <h2 class="text-parchment font-semibold text-sm">
                 {MehungryWeb.DateFmt.strftime(@current_month, "%B %Y")}
               </h2>
               <button
@@ -1539,7 +1539,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
 
             <div class="grid grid-cols-7 mb-1">
               <%= for d <- [gettext("Mo"), gettext("Tu"), gettext("We"), gettext("Th"), gettext("Fr"), gettext("Sa"), gettext("Su")] do %>
-                <div class="text-center text-[10px] font-medium text-parchment-dim">{d}</div>
+                <div class="text-center text-[11px] font-medium text-parchment-dim">{d}</div>
               <% end %>
             </div>
 
@@ -1630,7 +1630,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
                   <.icon name="hero-chevron-right-solid" class="w-4 h-4" />
                 </button>
                 <div class="min-w-0 ml-1">
-                  <h3 class="text-parchment font-display font-semibold truncate">
+                  <h3 class="text-parchment font-semibold truncate">
                     {stage_title(@view, @selected_date)}
                   </h3>
                   <p :if={@view == "day"} class="text-parchment-dim text-xs mt-0.5">
@@ -1719,7 +1719,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
                         phx-click="new_appointment"
                         phx-value-hour={hour}
                       >
-                        <span class="absolute -top-2 left-0 w-12 text-right pr-2 text-[10px] text-parchment-dim select-none">
+                        <span class="absolute -top-2 left-0 w-12 text-right pr-2 text-[11px] text-parchment-dim select-none">
                           {format_time(hour, 0)}
                         </span>
                       </div>
@@ -1789,7 +1789,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
 
       <!-- Appointment modal -->
       <.modal :if={@show_modal} id="appointment-modal" show on_cancel={JS.push("close_modal")}>
-        <h3 id="appointment-modal-title" class="text-parchment font-display font-semibold mb-4">
+        <h3 id="appointment-modal-title" class="text-parchment font-semibold mb-4">
           {if @editing_appointment, do: gettext("Edit Appointment"), else: gettext("New Appointment")}
         </h3>
 
@@ -2100,7 +2100,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
         on_cancel={JS.push("close_measurement_modal")}
       >
         <div class="mb-4">
-          <h3 id="measurement-modal-title" class="text-parchment font-display font-semibold">
+          <h3 id="measurement-modal-title" class="text-parchment font-semibold">
             {gettext("Log measurement")}
           </h3>
           <%= if @measurement_context do %>

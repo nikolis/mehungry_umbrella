@@ -192,15 +192,15 @@ defmodule MehungryWeb.NutritionistLive.PlanDraftReview do
 
   # ── View ─────────────────────────────────────────────────────────────────────
 
-  attr :draft, :any, required: true
-  attr :preview, :list, default: []
-  attr :nutrition, :map, default: %{}, doc: "PlanDrafts.day_nutrition/1"
-  attr :band, :any, default: nil, doc: "the client's calorie band (CalorieBand), or nil"
-  attr :undo, :any, default: nil, doc: "the meal just removed, while it can be put back"
-  attr :client_name, :string, default: nil
-  attr :class, :string, default: nil
+  attr(:draft, :any, required: true)
+  attr(:preview, :list, default: [])
+  attr(:nutrition, :map, default: %{}, doc: "PlanDrafts.day_nutrition/1")
+  attr(:band, :any, default: nil, doc: "the client's calorie band (CalorieBand), or nil")
+  attr(:undo, :any, default: nil, doc: "the meal just removed, while it can be put back")
+  attr(:client_name, :string, default: nil)
+  attr(:class, :string, default: nil)
   # Approving is the clinical next step, so it is the primary action by default.
-  attr :approve_variant, :atom, default: :primary
+  attr(:approve_variant, :atom, default: :primary)
 
   def review(assigns) do
     assigns = assign(assigns, :locale, Gettext.get_locale(MehungryWeb.Gettext))
@@ -216,7 +216,7 @@ defmodule MehungryWeb.NutritionistLive.PlanDraftReview do
           <p class="text-paprika text-[11px] font-semibold uppercase tracking-wider">
             {gettext("Draft · not visible to the client")}
           </p>
-          <h3 id="plan-draft-title" class="font-display text-parchment text-base font-semibold mt-0.5">
+          <h3 id="plan-draft-title" class="text-parchment text-base font-semibold mt-0.5">
             <%= if @client_name do %>
               {gettext("Review the AI draft for %{name}", name: @client_name)}
             <% else %>
@@ -349,8 +349,8 @@ defmodule MehungryWeb.NutritionistLive.PlanDraftReview do
     """
   end
 
-  attr :totals, :any, default: nil
-  attr :band, :any, default: nil
+  attr(:totals, :any, default: nil)
+  attr(:band, :any, default: nil)
 
   # "1,850 kcal · P 95 g · C 210 g · F 60 g", flagged when the day falls outside
   # the client's calorie range.

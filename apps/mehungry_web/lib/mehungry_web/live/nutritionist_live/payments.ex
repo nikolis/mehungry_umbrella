@@ -291,7 +291,7 @@ defmodule MehungryWeb.NutritionistLive.Payments do
         id="payments-coming-soon"
         class="bg-ink-panel border border-ink-panel2 rounded-xl p-6 space-y-2 mb-6"
       >
-        <h2 class="text-lg font-display font-semibold text-parchment">
+        <h2 class="text-lg font-semibold text-parchment">
           {gettext("Online payment is coming soon")}
         </h2>
         <p class="text-parchment-dim text-sm">
@@ -306,7 +306,7 @@ defmodule MehungryWeb.NutritionistLive.Payments do
         :if={@payments_enabled}
         class="bg-ink-panel border border-ink-panel2 rounded-xl p-6 space-y-4 mb-6"
       >
-        <h2 class="text-lg font-display font-semibold text-parchment">
+        <h2 class="text-lg font-semibold text-parchment">
           {gettext("Get paid through M3Hungry")}
         </h2>
         <%= if is_nil(@profile.id) do %>
@@ -411,7 +411,7 @@ defmodule MehungryWeb.NutritionistLive.Payments do
       <!-- Services & pricing -->
       <section class="bg-ink-panel border border-ink-panel2 rounded-xl p-6 space-y-4">
         <div class="flex items-center justify-between">
-          <h2 class="text-lg font-display font-semibold text-parchment">
+          <h2 class="text-lg font-semibold text-parchment">
             {gettext("Services & pricing")}
           </h2>
           <div :if={is_nil(@service_form)} class="flex gap-2">
@@ -601,8 +601,8 @@ defmodule MehungryWeb.NutritionistLive.Payments do
 
   defp euros(cents), do: MehungryWeb.NumFmt.euros(cents)
 
-  attr :label, :string, required: true
-  slot :inner_block, required: true
+  attr(:label, :string, required: true)
+  slot(:inner_block, required: true)
 
   defp labeled(assigns) do
     ~H"""

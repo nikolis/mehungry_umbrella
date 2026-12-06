@@ -115,11 +115,11 @@ defmodule MehungryWeb.CoreComponents do
   with it. Publishing a copy to one's own social accounts is a separate,
   author-only action (`Mehungry.Social.share_recipe/4`).
   """
-  attr :id, :string, required: true
-  attr :url, :string, required: true, doc: "absolute canonical URL of the page"
-  attr :title, :string, required: true
-  attr :image, :string, default: nil
-  attr :class, :string, default: nil
+  attr(:id, :string, required: true)
+  attr(:url, :string, required: true, doc: "absolute canonical URL of the page")
+  attr(:title, :string, required: true)
+  attr(:image, :string, default: nil)
+  attr(:class, :string, default: nil)
 
   def share_links(assigns) do
     assigns = assign(assigns, :encoded_url, URI.encode_www_form(assigns.url))
@@ -170,7 +170,7 @@ defmodule MehungryWeb.CoreComponents do
   Renders a small pill badge for a user's subscription tier ("m3hungry_plus" / "pro").
   Renders nothing for the free tier.
   """
-  attr :tier, :string, required: true
+  attr(:tier, :string, required: true)
 
   def subscription_badge(assigns) do
     ~H"""
@@ -620,13 +620,13 @@ defmodule MehungryWeb.CoreComponents do
       <.flash kind={:info} flash={@flash} />
       <.flash kind={:info} phx-mounted={show("#flash")}>Welcome Back!</.flash>
   """
-  attr :id, :string, doc: "the optional id of flash container"
-  attr :flash, :map, default: %{}, doc: "the map of flash messages to display"
-  attr :title, :string, default: nil
-  attr :kind, :atom, values: [:info, :error], doc: "used for styling and flash lookup"
-  attr :rest, :global, doc: "the arbitrary HTML attributes to add to the flash container"
+  attr(:id, :string, doc: "the optional id of flash container")
+  attr(:flash, :map, default: %{}, doc: "the map of flash messages to display")
+  attr(:title, :string, default: nil)
+  attr(:kind, :atom, values: [:info, :error], doc: "used for styling and flash lookup")
+  attr(:rest, :global, doc: "the arbitrary HTML attributes to add to the flash container")
 
-  slot :inner_block, doc: "the optional inner block that renders the flash message"
+  slot(:inner_block, doc: "the optional inner block that renders the flash message")
 
   def flash(assigns) do
     assigns = assign_new(assigns, :id, fn -> "flash-#{assigns.kind}" end)
@@ -664,8 +664,8 @@ defmodule MehungryWeb.CoreComponents do
 
       <.flash_group flash={@flash} />
   """
-  attr :flash, :map, required: true, doc: "the map of flash messages"
-  attr :id, :string, default: "flash-group", doc: "the optional id of flash container"
+  attr(:flash, :map, required: true, doc: "the map of flash messages")
+  attr(:id, :string, default: "flash-group", doc: "the optional id of flash container")
 
   def flash_group(assigns) do
     ~H"""
@@ -711,15 +711,16 @@ defmodule MehungryWeb.CoreComponents do
         </:actions>
       </.simple_form>
   """
-  attr :for, :any, required: true, doc: "the datastructure for the form"
-  attr :as, :any, default: nil, doc: "the server side parameter to collect all input under"
+  attr(:for, :any, required: true, doc: "the datastructure for the form")
+  attr(:as, :any, default: nil, doc: "the server side parameter to collect all input under")
 
-  attr :rest, :global,
+  attr(:rest, :global,
     include: ~w(autocomplete name rel action enctype method novalidate target multipart),
     doc: "the arbitrary HTML attributes to apply to the form tag"
+  )
 
-  slot :inner_block, required: true
-  slot :actions, doc: "the slot for form actions, such as a submit button"
+  slot(:inner_block, required: true)
+  slot(:actions, doc: "the slot for form actions, such as a submit button")
 
   def simple_form(assigns) do
     ~H"""
@@ -740,10 +741,10 @@ defmodule MehungryWeb.CoreComponents do
       <.button>Send!</.button>
       <.button phx-click="go" class="ml-2">Send!</.button>
   """
-  attr :type, :string, default: nil
-  attr :class, :string, default: nil
-  attr :rest, :global, include: ~w(disabled form name value myself)
-  slot :inner_block, required: true
+  attr(:type, :string, default: nil)
+  attr(:class, :string, default: nil)
+  attr(:rest, :global, include: ~w(disabled form name value myself))
+  slot(:inner_block, required: true)
 
   def button(%{type: "primary"} = assigns) do
     ~H"""
@@ -792,14 +793,14 @@ defmodule MehungryWeb.CoreComponents do
       <.action variant={:secondary} patch={~p"/nutritionist/clients/import"}>Import CSV</.action>
       <.action variant={:danger} phx-click="delete" data-confirm="Delete this?">Delete</.action>
   """
-  attr :variant, :atom, default: :primary, values: [:primary, :secondary, :ghost, :danger]
-  attr :size, :atom, default: :md, values: [:sm, :md]
-  attr :navigate, :string, default: nil
-  attr :patch, :string, default: nil
-  attr :href, :string, default: nil
-  attr :class, :string, default: nil
-  attr :rest, :global, include: ~w(type disabled name value form onclick)
-  slot :inner_block, required: true
+  attr(:variant, :atom, default: :primary, values: [:primary, :secondary, :ghost, :danger])
+  attr(:size, :atom, default: :md, values: [:sm, :md])
+  attr(:navigate, :string, default: nil)
+  attr(:patch, :string, default: nil)
+  attr(:href, :string, default: nil)
+  attr(:class, :string, default: nil)
+  attr(:rest, :global, include: ~w(type disabled name value form onclick))
+  slot(:inner_block, required: true)
 
   def action(assigns) do
     assigns =
@@ -834,7 +835,7 @@ defmodule MehungryWeb.CoreComponents do
   defp action_base do
     "inline-flex items-center justify-center gap-1.5 rounded-lg font-medium " <>
       "transition-colors disabled:opacity-50 disabled:pointer-events-none " <>
-      "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-paprika-soft " <>
+      "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus " <>
       "focus-visible:ring-offset-2 focus-visible:ring-offset-ink"
   end
 
@@ -861,10 +862,10 @@ defmodule MehungryWeb.CoreComponents do
         </:actions>
       </.page_header>
   """
-  attr :title, :string, required: true
-  attr :subtitle, :string, default: nil
-  attr :class, :string, default: nil
-  slot :actions
+  attr(:title, :string, required: true)
+  attr(:subtitle, :string, default: nil)
+  attr(:class, :string, default: nil)
+  slot(:actions)
 
   def page_header(assigns) do
     ~H"""
@@ -889,9 +890,9 @@ defmodule MehungryWeb.CoreComponents do
       <.panel_card>…</.panel_card>
       <.panel_card class="mb-6">…</.panel_card>
   """
-  attr :class, :string, default: nil
-  attr :rest, :global
-  slot :inner_block, required: true
+  attr(:class, :string, default: nil)
+  attr(:rest, :global)
+  slot(:inner_block, required: true)
 
   def panel_card(assigns) do
     ~H"""
@@ -926,43 +927,49 @@ defmodule MehungryWeb.CoreComponents do
       <.input field={@form[:email]} type="email" />
       <.input name="my-input" errors={["oh no!"]} />
   """
-  attr :id, :any, default: nil
-  attr :name, :any
-  attr :label, :string, default: nil
-  attr :value, :any
+  attr(:id, :any, default: nil)
+  attr(:name, :any)
+  attr(:label, :string, default: nil)
+  attr(:value, :any)
 
-  attr :subscript, :string, default: nil
+  attr(:subscript, :string, default: nil)
 
-  attr :type, :string,
+  attr(:type, :string,
     default: "text",
     values:
       ~w(readonly checkbox color date datetime-local email file hidden month number password select_component
                range radio search select tel text textarea time url week full-text comment checkbox_covered number_subscript)
+  )
 
-  attr :field, Phoenix.HTML.FormField,
+  attr(:field, Phoenix.HTML.FormField,
     doc: "a form field struct retrieved from the form, for example: @form[:email]"
+  )
 
-  attr :errors, :list, default: []
+  attr(:errors, :list, default: [])
 
-  attr :index, :integer,
+  attr(:index, :integer,
     required: false,
     doc: "The index in case the input exists within form_for kind of setup"
+  )
 
-  attr :checked, :boolean, doc: "the checked flag for checkbox inputs"
-  attr :prompt, :string, default: nil, doc: "the prompt for select inputs"
-  attr :options, :list, doc: "the options to pass to Phoenix.HTML.Form.options_for_select/2"
-  attr :multiple, :boolean, default: false, doc: "the multiple flag for select inputs"
+  attr(:checked, :boolean, doc: "the checked flag for checkbox inputs")
+  attr(:prompt, :string, default: nil, doc: "the prompt for select inputs")
+  attr(:options, :list, doc: "the options to pass to Phoenix.HTML.Form.options_for_select/2")
+  attr(:multiple, :boolean, default: false, doc: "the multiple flag for select inputs")
 
-  attr :rest, :global,
+  attr(:rest, :global,
     include: ~w(accept autocomplete capture cols disabled form list max maxlength min minlength
                 multiple pattern placeholder readonly required rows size step myself)
+  )
 
-  slot :inner_block
+  slot(:inner_block)
 
   def input(%{field: %Phoenix.HTML.FormField{} = field} = assigns) do
     assigns
     |> assign(field: nil, id: assigns.id || field.id)
-    |> assign(:errors, Enum.map(field.errors, &translate_error(&1)))
+    # Errors only once the person has used the field (LiveView 1.x — the old
+    # phx-feedback-for / phx-no-feedback classes no longer do anything).
+    |> assign(:errors, field_errors(field))
     |> assign_new(:name, fn -> if assigns.multiple, do: field.name <> "[]", else: field.name end)
     |> assign_new(:value, fn -> field.value end)
     |> input()
@@ -1312,12 +1319,18 @@ defmodule MehungryWeb.CoreComponents do
     """
   end
 
+  defp field_errors(field) do
+    if Phoenix.Component.used_input?(field),
+      do: Enum.map(field.errors, &translate_error(&1)),
+      else: []
+  end
+
   @doc """
   Renders a label.
   """
-  attr :for, :string, default: nil
-  attr :class, :string, default: ""
-  slot :inner_block, required: true
+  attr(:for, :string, default: nil)
+  attr(:class, :string, default: "")
+  slot(:inner_block, required: true)
 
   def label(assigns) do
     ~H"""
@@ -1330,7 +1343,7 @@ defmodule MehungryWeb.CoreComponents do
   @doc """
   Generates a generic error message.
   """
-  slot :inner_block, required: true
+  slot(:inner_block, required: true)
 
   def error(assigns) do
     ~H"""
@@ -1352,11 +1365,11 @@ defmodule MehungryWeb.CoreComponents do
   @doc """
   Renders a header with title.
   """
-  attr :class, :string, default: nil
+  attr(:class, :string, default: nil)
 
-  slot :inner_block, required: true
-  slot :subtitle
-  slot :actions
+  slot(:inner_block, required: true)
+  slot(:subtitle)
+  slot(:actions)
 
   def header(assigns) do
     ~H"""
@@ -1390,20 +1403,21 @@ defmodule MehungryWeb.CoreComponents do
         <:col :let={user} label="username"><%= user.username %></:col>
       </.table>
   """
-  attr :id, :string, required: true
-  attr :rows, :list, required: true
-  attr :row_id, :any, default: nil, doc: "the function for generating the row id"
-  attr :row_click, :any, default: nil, doc: "the function for handling phx-click on each row"
+  attr(:id, :string, required: true)
+  attr(:rows, :list, required: true)
+  attr(:row_id, :any, default: nil, doc: "the function for generating the row id")
+  attr(:row_click, :any, default: nil, doc: "the function for handling phx-click on each row")
 
-  attr :row_item, :any,
+  attr(:row_item, :any,
     default: &Function.identity/1,
     doc: "the function for mapping each row before calling the :col and :action slots"
+  )
 
   slot :col, required: true do
-    attr :label, :string
+    attr(:label, :string)
   end
 
-  slot :action, doc: "the slot for showing user actions in the last table column"
+  slot(:action, doc: "the slot for showing user actions in the last table column")
 
   def table(assigns) do
     assigns =
@@ -1469,7 +1483,7 @@ defmodule MehungryWeb.CoreComponents do
       </.list>
   """
   slot :item, required: true do
-    attr :title, :string, required: true
+    attr(:title, :string, required: true)
   end
 
   def list(assigns) do
@@ -1492,8 +1506,8 @@ defmodule MehungryWeb.CoreComponents do
 
       <.back navigate={~p"/posts"}>Back to posts</.back>
   """
-  attr :navigate, :any, required: true
-  slot :inner_block, required: true
+  attr(:navigate, :any, required: true)
+  slot(:inner_block, required: true)
 
   def back(assigns) do
     ~H"""
@@ -1587,9 +1601,9 @@ defmodule MehungryWeb.CoreComponents do
 
   `placement` names the surface for install attribution.
   """
-  attr :placement, :string, required: true
-  attr :class, :string, default: "h-16"
-  attr :rest, :global
+  attr(:placement, :string, required: true)
+  attr(:class, :string, default: "h-16")
+  attr(:rest, :global)
 
   def google_play_badge(assigns) do
     locale = Gettext.get_locale(MehungryWeb.Gettext)
@@ -1616,7 +1630,7 @@ defmodule MehungryWeb.CoreComponents do
   end
 
   @doc "The attribution line Google requires wherever its badge is shown."
-  attr :class, :string, default: nil
+  attr(:class, :string, default: nil)
 
   def google_play_trademark(assigns) do
     ~H"""
@@ -1644,9 +1658,9 @@ defmodule MehungryWeb.CoreComponents do
       <.icon name="hero-x-mark-solid" />
       <.icon name="hero-arrow-path" class="ml-1 w-3 h-3 animate-spin" />
   """
-  attr :name, :string, required: true
-  attr :class, :string, default: nil
-  attr :rest, :global
+  attr(:name, :string, required: true)
+  attr(:class, :string, default: nil)
+  attr(:rest, :global)
 
   def icon(%{name: "hero-" <> _} = assigns) do
     ~H"""
@@ -1660,7 +1674,7 @@ defmodule MehungryWeb.CoreComponents do
   LiveViews alike. Shows a sun in dark mode and a moon in light mode
   (`assets/css/theme.css`).
   """
-  attr :class, :string, default: nil
+  attr(:class, :string, default: nil)
 
   def theme_toggle(assigns) do
     ~H"""
@@ -1713,7 +1727,7 @@ defmodule MehungryWeb.CoreComponents do
   applies and remembers the choice and paints the checked state, so the group is
   `phx-update="ignore"` to keep LiveView from resetting it.
   """
-  attr :id, :string, default: "theme-select"
+  attr(:id, :string, default: "theme-select")
 
   def theme_select(assigns) do
     ~H"""
@@ -1805,8 +1819,8 @@ defmodule MehungryWeb.CoreComponents do
 
       <.nutrient_interaction_panel interactions={@interactions} />
   """
-  attr :interactions, :list, required: true
-  attr :class, :string, default: ""
+  attr(:interactions, :list, required: true)
+  attr(:class, :string, default: "")
 
   def nutrient_interaction_panel(%{interactions: []} = assigns), do: ~H""
 
@@ -1826,7 +1840,7 @@ defmodule MehungryWeb.CoreComponents do
   - `:warning`  — amber, inhibiting interaction
   - `:tip`      — blue, missing helper nutrient
   """
-  attr :interaction, :map, required: true
+  attr(:interaction, :map, required: true)
 
   def nutrient_interaction_badge(assigns) do
     ~H"""
@@ -1909,9 +1923,9 @@ defmodule MehungryWeb.CoreComponents do
 
       <.nutritionist_recruit_cta current_user={@current_user} variant={:banner} />
   """
-  attr :current_user, :map, default: nil
-  attr :variant, :atom, default: :banner, values: [:banner, :inline]
-  attr :class, :string, default: ""
+  attr(:current_user, :map, default: nil)
+  attr(:variant, :atom, default: :banner, values: [:banner, :inline])
+  attr(:class, :string, default: "")
 
   def nutritionist_recruit_cta(assigns) do
     assigns =
@@ -1973,10 +1987,10 @@ defmodule MehungryWeb.CoreComponents do
 
   The avatar falls back to the display-name initial when `photo_url` is nil.
   """
-  attr :profile, :map, required: true
-  attr :variant, :atom, default: :directory_link, values: [:directory_link, :preview]
-  attr :class, :string, default: nil
-  slot :actions
+  attr(:profile, :map, required: true)
+  attr(:variant, :atom, default: :directory_link, values: [:directory_link, :preview])
+  attr(:class, :string, default: nil)
+  slot(:actions)
 
   def nutritionist_card(%{variant: :directory_link} = assigns) do
     ~H"""
@@ -2027,7 +2041,7 @@ defmodule MehungryWeb.CoreComponents do
     """
   end
 
-  attr :profile, :map, required: true
+  attr(:profile, :map, required: true)
 
   defp nutritionist_identity(assigns) do
     ~H"""
@@ -2070,19 +2084,21 @@ defmodule MehungryWeb.CoreComponents do
 
       <.message_thread messages={@messages} current_user_id={@current_user.id} body={@message_body} />
   """
-  attr :messages, :list, required: true
-  attr :current_user_id, :integer, required: true
-  attr :body, :string, default: ""
-  attr :placeholder, :string, default: nil
-  attr :height_class, :string, default: "max-h-96"
+  attr(:messages, :list, required: true)
+  attr(:current_user_id, :integer, required: true)
+  attr(:body, :string, default: "")
+  attr(:placeholder, :string, default: nil)
+  attr(:height_class, :string, default: "max-h-96")
 
-  attr :tz, :string,
+  attr(:tz, :string,
     default: nil,
     doc: "IANA zone the timestamps are shown in (the nutritionist's); nil → UTC"
+  )
 
-  attr :target, :any,
+  attr(:target, :any,
     default: nil,
     doc: "phx-target for `send_message` (e.g. a `@myself`); nil routes to the host LiveView"
+  )
 
   def message_thread(assigns) do
     ~H"""
@@ -2102,8 +2118,8 @@ defmodule MehungryWeb.CoreComponents do
               ]}>
                 <p class="text-sm whitespace-pre-line break-words">{message.body}</p>
                 <p class={[
-                  "text-[10px] mt-1",
-                  if(mine, do: "text-ink/70", else: "text-parchment-dim")
+                  "text-xs mt-1 tabular-nums",
+                  if(mine, do: "text-ink", else: "text-parchment-dim")
                 ]}>
                   {MehungryWeb.LocalTime.strftime(message.inserted_at, @tz, "%b %d, %H:%M")}
                 </p>

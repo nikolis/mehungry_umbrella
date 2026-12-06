@@ -274,7 +274,7 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
       >
         <!-- Public details -->
         <section class="bg-ink-panel border border-ink-panel2 rounded-xl p-6 space-y-4">
-          <h2 class="text-lg font-display font-semibold text-parchment">
+          <h2 class="text-lg font-semibold text-parchment">
             {gettext("Public details")}
           </h2>
 
@@ -407,7 +407,7 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
           class="bg-ink-panel border border-ink-panel2 rounded-xl p-6 space-y-5"
         >
           <div>
-            <h2 class="text-lg font-display font-semibold text-parchment">
+            <h2 class="text-lg font-semibold text-parchment">
               {gettext("Your practice")}
             </h2>
             <p class="text-parchment-dim text-sm mt-1">
@@ -466,7 +466,7 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
           class="bg-ink-panel border border-ink-panel2 rounded-xl p-6 space-y-4"
         >
           <div>
-            <h2 class="text-lg font-display font-semibold text-parchment">
+            <h2 class="text-lg font-semibold text-parchment">
               {gettext("Credentials")}
             </h2>
             <p class="text-parchment-dim text-sm mt-1">
@@ -504,7 +504,7 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
 
         <!-- Personal short link -->
         <section class="bg-ink-panel border border-ink-panel2 rounded-xl p-6 space-y-4">
-          <h2 class="text-lg font-display font-semibold text-parchment">
+          <h2 class="text-lg font-semibold text-parchment">
             {gettext("Personal short link")}
           </h2>
           <p class="text-parchment-dim text-sm">
@@ -542,7 +542,7 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
 
         <!-- Contact & location -->
         <section class="bg-ink-panel border border-ink-panel2 rounded-xl p-6 space-y-4">
-          <h2 class="text-lg font-display font-semibold text-parchment">
+          <h2 class="text-lg font-semibold text-parchment">
             {gettext("Contact & location")}
           </h2>
           <p class="text-parchment-dim text-sm">
@@ -584,7 +584,7 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
 
         <!-- Availability -->
         <section class="bg-ink-panel border border-ink-panel2 rounded-xl p-6 space-y-4">
-          <h2 class="text-lg font-display font-semibold text-parchment">
+          <h2 class="text-lg font-semibold text-parchment">
             {gettext("Weekly availability")}
           </h2>
           <p class="text-parchment-dim text-sm">
@@ -658,7 +658,7 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
         class="mt-8 bg-ink-panel border border-ink-panel2 rounded-xl p-6 space-y-4"
       >
         <div>
-          <h2 class="text-lg font-display font-semibold text-parchment">{gettext("Days off")}</h2>
+          <h2 class="text-lg font-semibold text-parchment">{gettext("Days off")}</h2>
           <p class="text-parchment-dim text-sm mt-1">
             {gettext(
               "Holidays, leave, a conference: no times are offered on these days. Public holidays are closed already. Saved as soon as you add them."
@@ -720,10 +720,10 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
 
   # A wrapping row of checkbox chips for a list field. The leading hidden ""
   # lets an all-unchecked group clear the list (the changeset drops blanks).
-  attr :legend, :string, required: true
-  attr :name, :string, required: true
-  attr :options, :list, required: true
-  attr :selected, :list, default: []
+  attr(:legend, :string, required: true)
+  attr(:name, :string, required: true)
+  attr(:options, :list, required: true)
+  attr(:selected, :list, default: [])
 
   defp check_group(assigns) do
     ~H"""
@@ -752,8 +752,8 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
   defp list_value(values) when is_list(values), do: values
   defp list_value(_), do: []
 
-  attr :label, :string, required: true
-  slot :inner_block, required: true
+  attr(:label, :string, required: true)
+  slot(:inner_block, required: true)
 
   defp labeled(assigns) do
     ~H"""

@@ -17,6 +17,8 @@ module.exports = {
         '120': '50rem',
       },
       colors: {
+        // Keyboard focus ring (worklist 3-A): one token, both themes.
+        focus: 'rgb(var(--c-focus) / <alpha-value>)',
         primary: {
           50: '#FFF7ED',
           100: '#FFEDD5',
@@ -96,7 +98,7 @@ module.exports = {
         },
       },
       fontFamily: {
-        display: ['"Iowan Old Style"', '"Palatino Linotype"', '"Book Antiqua"', 'Georgia', 'serif'],
+        display: ['"Literata"', '"Iowan Old Style"', '"Palatino Linotype"', '"Book Antiqua"', 'Georgia', 'serif'],
       },
       keyframes: {
         sweep: {

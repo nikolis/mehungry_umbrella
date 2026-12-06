@@ -178,7 +178,7 @@ defmodule MehungryWeb.NutritionistLive.ResearchPaper do
           {authors_line(@study)}
         </p>
 
-        <div class="flex flex-wrap items-center gap-1.5 mt-2 text-[10px]">
+        <div class="flex flex-wrap items-center gap-1.5 mt-2 text-xs">
           <span
             :if={JournalAuthority.label(@study)}
             class="px-2 py-0.5 rounded-full bg-basil/15 text-basil font-medium"

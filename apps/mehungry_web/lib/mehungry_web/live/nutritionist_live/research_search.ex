@@ -294,8 +294,8 @@ defmodule MehungryWeb.NutritionistLive.ResearchSearch do
 
   # One card per PMID: the paper, its match cue, and the per-condition rows it's
   # filed under — each row keeps its own verification label (never collapsed).
-  attr :card, :map, required: true
-  attr :query, :any, required: true
+  attr(:card, :map, required: true)
+  attr(:query, :any, required: true)
 
   defp global_result_card(assigns) do
     ~H"""
@@ -313,7 +313,7 @@ defmodule MehungryWeb.NutritionistLive.ResearchSearch do
         {authors_line(@card.authors)}
       </p>
 
-      <div class="flex flex-wrap items-center gap-1.5 mt-2 text-[10px]">
+      <div class="flex flex-wrap items-center gap-1.5 mt-2 text-xs">
         <span
           :if={@card.any_in_finding}
           class="px-2 py-0.5 rounded-full bg-basil/15 text-basil font-medium"
