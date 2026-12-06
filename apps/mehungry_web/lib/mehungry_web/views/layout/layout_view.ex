@@ -399,7 +399,7 @@ defmodule MehungryWeb.LayoutView do
   """
   def nutritionist_topbar(assigns) do
     ~H"""
-    <header class="md:hidden sticky top-0 z-30 flex items-center gap-3 px-3 h-14 bg-ink-panel border-b border-ink-panel2">
+    <header class="workspace-nav md:hidden sticky top-0 z-30 flex items-center gap-3 px-3 h-14 bg-ink-panel text-parchment border-b border-ink-panel2">
       <button
         id="nutritionist_menu_button"
         type="button"
@@ -411,7 +411,7 @@ defmodule MehungryWeb.LayoutView do
       >
         <.icon name="hero-bars-3" class="w-6 h-6" />
       </button>
-      <span class="flex-1 min-w-0 truncate font-display font-semibold text-parchment">
+      <span class="flex-1 min-w-0 truncate font-semibold text-parchment">
         {MehungryWeb.NutritionistNav.active_label(@nav_path)}
       </span>
     </header>
@@ -441,7 +441,7 @@ defmodule MehungryWeb.LayoutView do
     <nav
       id="nav_bar_nutritionist"
       aria-label={gettext("Workspace")}
-      class="workspace-nav fixed top-0 left-0 h-full w-64 bg-ink-panel text-parchment border-r border-ink-panel2 z-50 flex flex-col shadow-2xl transition-transform duration-300 -translate-x-full md:translate-x-0"
+      class="workspace-nav fixed top-0 left-0 h-full w-64 bg-ink-panel text-parchment border-r border-ink-panel2 z-50 flex flex-col [&.open]:shadow-2xl transition-transform duration-300 -translate-x-full md:translate-x-0"
       phx-window-keydown={close_nutritionist_nav()}
       phx-key="Escape"
     >
@@ -495,20 +495,20 @@ defmodule MehungryWeb.LayoutView do
             title={gettext("Compact layout")}
             class="inline-flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full text-parchment-dim transition-colors hover:bg-ink-panel2 hover:text-parchment aria-pressed:bg-ink-panel2 aria-pressed:text-parchment"
           >
-            <.icon name="hero-bars-3" class="w-5 h-5" />
+            <.icon name="hero-arrows-pointing-in" class="w-5 h-5" />
           </button>
           <div class="flex-1 flex items-center justify-center gap-1 bg-ink-panel2 rounded-full p-0.5">
             <a
               href="/users/language/en"
               onclick="this.href = '/users/language/en?return_to=' + encodeURIComponent(location.pathname + location.search)"
-              class={"flex-1 text-center px-2 py-2 rounded-full text-xs font-semibold transition-colors #{if @current_language == "en", do: "bg-paprika text-ink", else: "text-parchment-dim hover:text-parchment"}"}
+              class={"flex-1 text-center px-2 py-2 rounded-full text-xs font-semibold transition-colors #{if @current_language == "en", do: "bg-parchment text-ink", else: "text-parchment-dim hover:text-parchment"}"}
             >
               EN
             </a>
             <a
               href="/users/language/el"
               onclick="this.href = '/users/language/el?return_to=' + encodeURIComponent(location.pathname + location.search)"
-              class={"flex-1 text-center px-2 py-2 rounded-full text-xs font-semibold transition-colors #{if @current_language == "el", do: "bg-paprika text-ink", else: "text-parchment-dim hover:text-parchment"}"}
+              class={"flex-1 text-center px-2 py-2 rounded-full text-xs font-semibold transition-colors #{if @current_language == "el", do: "bg-parchment text-ink", else: "text-parchment-dim hover:text-parchment"}"}
             >
               ΕΛ
             </a>
@@ -560,9 +560,9 @@ defmodule MehungryWeb.LayoutView do
       {@label}
       <span
         :if={@badge > 0}
-        class="ml-auto min-w-5 h-5 px-1.5 inline-flex items-center justify-center rounded-full bg-red-500 text-white text-[11px] font-bold"
+        class="ml-auto min-w-5 h-5 px-1.5 inline-flex items-center justify-center rounded-full bg-status-crit text-white text-[11px] font-bold tabular-nums"
       >
-        {@badge}
+        {@badge}<span class="sr-only"> {gettext("new")}</span>
       </span>
     </.link>
     """

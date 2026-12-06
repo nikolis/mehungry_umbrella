@@ -293,7 +293,7 @@ are rebuilt only once.
 - [x] *(all five in core; avatar + copy button in use, stat card / status badge / data table adopted screen by screen in 3-C)* Shared `<.avatar>` (show the email initial instead of "?"), `<.stat_card>`, `<.status_badge>`, `<.data_table>`, and one copy-to-clipboard pattern through the `Copy` hook.
 
 ### 3-C · Apply screen by screen (one PR each, in this order)
-- [ ] 1. Layout chrome: sidebar, top bar, flash messages, connection-lost bar.
+- [x] 1. Layout chrome: sidebar, top bar, flash messages, connection-lost bar. *(Sidebar and the phone top bar are the one dark element, in both themes — user confirmed 2026-12-06; language switch and count badges off brand orange; compact toggle has its own icon; menu shadow only while open; skip-to-content link; content `max-w-7xl` aligned left; flash and connection-lost bar on status tokens.)*
 - [ ] 2. Client file (Overview, Record) and the visit modal:
   - weight shown once;
   - BMI with its WHO class ("Obesity I");

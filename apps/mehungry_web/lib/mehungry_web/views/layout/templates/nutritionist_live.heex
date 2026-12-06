@@ -1,5 +1,11 @@
 <div class="min-h-screen bg-ink flex">
   <div id="visit-engagement" phx-hook="VisitEngagement" class="hidden"></div>
+  <a
+    href="#main-content"
+    class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[70] focus:rounded-lg focus:bg-ink-panel focus:px-4 focus:py-2 focus:text-parchment focus:shadow-lg"
+  >
+    {gettext("Skip to content")}
+  </a>
   <!-- Nutritionist sidebar -->
   <.nutritionist_sidebar
     current_user={assigns[:current_user]}
@@ -24,9 +30,9 @@
         |> Phoenix.LiveView.JS.show(to: ".phx-server-error #connection-lost", display: "flex")
       }
       phx-connected={Phoenix.LiveView.JS.hide(to: "#connection-lost")}
-      class="sticky top-0 z-[60] items-center gap-2 px-4 py-2.5 bg-warning-500 text-ink text-sm font-medium shadow-lg"
+      class="sticky top-0 z-[60] items-center gap-2 px-4 py-2.5 bg-ink-panel border-b-2 border-status-warn text-parchment text-sm font-medium shadow-lg"
     >
-      <.icon name="hero-arrow-path" class="w-4 h-4 animate-spin flex-none" />
+      <.icon name="hero-arrow-path" class="w-4 h-4 animate-spin flex-none text-status-warn" />
       <span>
         {gettext(
           "Connection lost — reconnecting. Keep this page open; anything you were typing is kept."
@@ -44,9 +50,9 @@
         data-key="info"
         role="status"
         aria-live="polite"
-        class="pointer-events-auto flex items-start gap-3 w-full sm:max-w-sm px-4 py-3 rounded-xl bg-ink-panel border border-basil/40 text-parchment text-sm shadow-lg"
+        class="pointer-events-auto flex items-start gap-3 w-full sm:max-w-sm px-4 py-3 rounded-xl bg-ink-panel border border-line border-l-4 border-l-status-ok text-parchment text-sm shadow-lg"
       >
-        <.icon name="hero-check-circle" class="w-5 h-5 flex-none text-basil" />
+        <.icon name="hero-check-circle" class="w-5 h-5 flex-none text-status-ok" />
         <p class="flex-1">{msg}</p>
         <button
           type="button"
@@ -62,9 +68,9 @@
         :if={msg = Phoenix.Flash.get(@flash, :error)}
         id="flash-error"
         role="alert"
-        class="pointer-events-auto flex items-start gap-3 w-full sm:max-w-sm px-4 py-3 rounded-xl bg-ink-panel border border-red-500/50 text-parchment text-sm shadow-lg"
+        class="pointer-events-auto flex items-start gap-3 w-full sm:max-w-sm px-4 py-3 rounded-xl bg-ink-panel border border-line border-l-4 border-l-status-crit text-parchment text-sm shadow-lg"
       >
-        <.icon name="hero-exclamation-circle" class="w-5 h-5 flex-none text-red-400" />
+        <.icon name="hero-exclamation-circle" class="w-5 h-5 flex-none text-status-crit" />
         <p class="flex-1">{msg}</p>
         <button
           type="button"
@@ -80,7 +86,7 @@
 
     <.confirm_dialog />
 
-    <main class="flex-1 p-4 md:p-8">
+    <main id="main-content" tabindex="-1" class="flex-1 w-full max-w-7xl p-4 md:p-8 focus:outline-none">
       {@inner_content}
     </main>
   </div>

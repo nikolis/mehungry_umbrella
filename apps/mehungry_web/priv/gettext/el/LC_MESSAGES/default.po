@@ -13529,3 +13529,10 @@ msgstr "Πυκνή διάταξη"
 
 msgid "Are you sure?"
 msgstr "Είστε σίγουροι;"
+
+# Phase 3-C · layout chrome
+msgid "Skip to content"
+msgstr "Μετάβαση στο περιεχόμενο"
+
+msgid "new"
+msgstr "νέα"

@@ -131,7 +131,8 @@ forking the token names:
 - `[data-theme="light"][data-workspace]` — the spec's "clinical paper" values (bg
   `#F7F5F0`, surface `#FFF`, rule `#E2DDD1`, text `#1C1A16`, muted `#5E5849`, action
   `#B8461A`, data `#17695D`);
-- `.workspace-nav` — re-declares the dark tokens so the sidebar stays dark in either theme;
+- `.workspace-nav` — re-declares the dark tokens so the sidebar and the phone top bar
+  stay dark in either theme (the spec's one brand-dark element; confirmed 2026-12-06);
 - status tokens `--c-ok/warn/crit/info` (both themes) → Tailwind `status-ok`,
   `status-warn`, `status-crit`, `status-info` — for status only, always with an icon or word;
 - `[data-workspace][data-density="compact"]` — root font-size 14px, so every rem shrinks
