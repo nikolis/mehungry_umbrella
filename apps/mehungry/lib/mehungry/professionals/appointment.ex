@@ -10,17 +10,6 @@ defmodule Mehungry.Professionals.Appointment do
   @doc "Where an appointment happens: `\"in_person\"` (the office) or `\"online\"` (a video call)."
   def modalities, do: @modalities
 
-  @doc """
-  The appointment's modality: the stored one, else `"online"` when it carries a
-  meeting link (rows from before the field existed), else nil (unknown).
-  """
-  def modality(%__MODULE__{modality: m}) when m in @modalities, do: m
-
-  def modality(%__MODULE__{meeting_url: url}) when is_binary(url) and url != "",
-    do: "online"
-
-  def modality(_), do: nil
-
   schema "professional_appointments" do
     field(:scheduled_at, :naive_datetime)
     field(:ends_at, :naive_datetime)
@@ -46,6 +35,17 @@ defmodule Mehungry.Professionals.Appointment do
 
     timestamps()
   end
+
+  @doc """
+  The appointment's modality: the stored one, else `"online"` when it carries a
+  meeting link (rows from before the field existed), else nil (unknown).
+  """
+  def modality(%__MODULE__{modality: m}) when m in @modalities, do: m
+
+  def modality(%__MODULE__{meeting_url: url}) when is_binary(url) and url != "",
+    do: "online"
+
+  def modality(_), do: nil
 
   def changeset(appointment, attrs) do
     appointment
