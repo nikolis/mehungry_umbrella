@@ -115,23 +115,10 @@ defmodule MehungryWeb.NutritionistLive.ClientRecord do
 
       <%!-- Letterhead: who keeps this record, for whom, and when it was printed. --%>
       <header class="record-letterhead flex flex-wrap items-start justify-between gap-4 pb-4 mb-6 border-b border-ink-panel2">
-        <div :if={@profile} class="text-sm">
-          <p class="text-parchment font-semibold">
-            {@profile.display_name || @current_user.name}
-          </p>
-          <p :if={present?(@profile.specialization)} class="text-parchment-dim">
-            {@profile.specialization}
-          </p>
-          <p :if={present?(@profile.registration_number)} class="text-parchment-dim">
-            {registration_line(@profile)}
-          </p>
-          <p
-            :for={line <- practice_contact(@profile)}
-            class="text-parchment-dim"
-          >
-            {line}
-          </p>
-        </div>
+        <MehungryWeb.NutritionistLive.PracticeLetterhead.practice
+          profile={@profile}
+          fallback_name={@current_user.name}
+        />
         <div class="text-sm sm:text-right">
           <p class="text-parchment-dim text-xs uppercase tracking-wide">
             {gettext("Client record")}
@@ -312,25 +299,6 @@ defmodule MehungryWeb.NutritionistLive.ClientRecord do
   defp bmi_class_label(_), do: nil
 
   defp present?(val), do: is_binary(val) and String.trim(val) != ""
-
-  # "Registered with ΠΣΔΔ · 1234" — as the practitioner entered it.
-  defp registration_line(profile) do
-    case profile.registration_body do
-      body when is_binary(body) and body != "" ->
-        gettext("Registered with %{body} · %{number}",
-          body: body,
-          number: profile.registration_number
-        )
-
-      _ ->
-        gettext("Registration no. %{number}", number: profile.registration_number)
-    end
-  end
-
-  defp practice_contact(profile) do
-    [profile.office_address, profile.phone, profile.contact_email]
-    |> Enum.filter(&present?/1)
-  end
 
   # The client's own contact details — never the internal stand-in address a
   # login-less managed account carries.

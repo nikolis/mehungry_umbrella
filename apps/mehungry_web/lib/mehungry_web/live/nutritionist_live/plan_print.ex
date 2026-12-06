@@ -1,0 +1,244 @@
+defmodule MehungryWeb.NutritionistLive.PlanPrint do
+  @moduledoc """
+  The printable meal plan (worklist Phase 4): a client's week — each day's
+  meals in calendar order with portions, and the day's energy and macros —
+  under the practice letterhead, ready to "Print / Save as PDF". The language
+  is chosen on the page (`?lang=el|en`, default the nutritionist's own), so a
+  Greek plan can be printed from an English workspace. Data comes from
+  `History.week_plan/3` (the calendar's own view-model and nutrient pipeline).
+  Print styles: `#printable` in `assets/css/app.css`, shared with the record.
+  """
+  use MehungryWeb, :live_view
+
+  alias Mehungry.{Accounts, History, Professionals}
+  alias MehungryWeb.NutritionistLive.PracticeLetterhead
+
+  @langs ~w(el en)
+
+  @impl true
+  def mount(%{"id" => id}, _session, socket) do
+    professional_id = socket.assigns.current_user.id
+    client_id = parse_id(id)
+
+    if client_id && Professionals.get_assignment(professional_id, client_id) do
+      {:ok,
+       socket
+       |> assign(:client_id, client_id)
+       |> assign(:client, Accounts.get_user!(client_id))
+       |> assign(:record, Professionals.get_client_record_by_user(professional_id, client_id))
+       |> assign(:profile, Professionals.get_professional_profile(professional_id))
+       |> assign(:workspace_locale, Gettext.get_locale(MehungryWeb.Gettext))}
+    else
+      {:ok,
+       socket
+       |> put_flash(:error, gettext("Client not found."))
+       |> push_navigate(to: ~p"/nutritionist/clients")}
+    end
+  end
+
+  @impl true
+  def handle_params(params, _uri, socket) do
+    lang = if params["lang"] in @langs, do: params["lang"], else: socket.assigns.workspace_locale
+    # The page is printed in the chosen language: this LiveView process only.
+    Gettext.put_locale(MehungryWeb.Gettext, lang)
+    monday = week_param(params["week"])
+
+    {:noreply,
+     socket
+     |> assign(:lang, lang)
+     |> assign(:week, monday)
+     |> assign(:days, History.week_plan(socket.assigns.client_id, monday, lang))
+     |> assign(:today, MehungryWeb.LocalTime.today(socket.assigns[:tz]))
+     |> assign(:page_title, gettext("Meal plan: %{name}", name: client_name(socket.assigns)))}
+  end
+
+  @impl true
+  def render(assigns) do
+    ~H"""
+    <div id="printable" class="max-w-4xl mx-auto">
+      <div class="no-print mb-4 flex flex-wrap items-center justify-between gap-3">
+        <MehungryWeb.NutritionistNav.breadcrumbs items={[
+          {gettext("Clients"), ~p"/nutritionist/clients"},
+          {client_name(assigns), ~p"/nutritionist/clients/#{@client_id}?tab=planning"},
+          {gettext("Meal plan"), nil}
+        ]} />
+        <div class="flex flex-wrap items-center gap-2">
+          <.link
+            patch={plan_path(@client_id, Date.add(@week, -7), @lang)}
+            class="rounded-lg p-1.5 text-parchment-dim hover:bg-ink-panel2 hover:text-parchment"
+            aria-label={gettext("Previous week")}
+          >
+            <.icon name="hero-chevron-left" class="w-4 h-4" />
+          </.link>
+          <.link
+            patch={plan_path(@client_id, Date.add(@week, 7), @lang)}
+            class="rounded-lg p-1.5 text-parchment-dim hover:bg-ink-panel2 hover:text-parchment"
+            aria-label={gettext("Next week")}
+          >
+            <.icon name="hero-chevron-right" class="w-4 h-4" />
+          </.link>
+          <div id="plan-language" class="flex items-center gap-1 rounded-lg border border-line p-0.5">
+            <.link
+              :for={{code, label} <- [{"el", "Ελληνικά"}, {"en", "English"}]}
+              patch={plan_path(@client_id, @week, code)}
+              lang={code}
+              aria-current={@lang == code && "true"}
+              class={[
+                "rounded-md px-2 py-1 text-xs font-medium",
+                if(@lang == code,
+                  do: "bg-ink-panel2 text-parchment",
+                  else: "text-parchment-dim hover:text-parchment"
+                )
+              ]}
+            >
+              {label}
+            </.link>
+          </div>
+          <.action size={:sm} onclick="window.print()">
+            <.icon name="hero-printer" class="w-4 h-4" /> {gettext("Print / Save as PDF")}
+          </.action>
+        </div>
+      </div>
+
+      <header class="record-letterhead flex flex-wrap items-start justify-between gap-4 pb-4 mb-6 border-b border-ink-panel2">
+        <PracticeLetterhead.practice profile={@profile} fallback_name={@current_user.name} />
+        <div class="text-sm sm:text-right">
+          <p class="text-parchment-dim text-xs uppercase tracking-wide">{gettext("Meal plan")}</p>
+          <h1 class="text-2xl font-display font-bold text-parchment">{client_name(assigns)}</h1>
+          <p class="text-parchment">
+            {gettext("Week %{from} – %{to}",
+              from: MehungryWeb.DateFmt.strftime(@week, "%d/%m/%Y"),
+              to: MehungryWeb.DateFmt.strftime(Date.add(@week, 6), "%d/%m/%Y")
+            )}
+          </p>
+          <p class="text-parchment-dim text-xs mt-1">
+            {gettext("Printed on %{date}", date: MehungryWeb.DateFmt.strftime(@today, "%d/%m/%Y"))}
+          </p>
+        </div>
+      </header>
+
+      <p :if={Enum.all?(@days, &(&1.slots == []))} class="text-parchment-dim text-sm">
+        {gettext("Nothing is planned for this week yet.")}
+      </p>
+
+      <section
+        :for={day <- @days}
+        :if={day.slots != []}
+        id={"plan-day-#{day.date}"}
+        class="mb-5 rounded-xl border border-ink-panel2 bg-ink-panel p-4"
+      >
+        <div class="flex flex-wrap items-baseline justify-between gap-2 border-b border-ink-panel2 pb-2 mb-2">
+          <h2 class="text-base font-semibold text-parchment">
+            {MehungryWeb.DateFmt.strftime(day.date, "%A %-d %B")}
+          </h2>
+          <p :if={day.totals} class="text-xs text-parchment-dim tabular-nums">
+            {day_totals(day.totals)}
+          </p>
+        </div>
+        <table class="w-full text-sm">
+          <tbody class="divide-y divide-ink-panel2">
+            <tr :for={slot <- day.slots} class="align-top">
+              <th scope="row" class="w-36 py-2 pr-3 text-left font-medium text-parchment-dim">
+                {meal_label(slot.meal_type)}
+              </th>
+              <td class="py-2 text-parchment">
+                <ul class="space-y-0.5">
+                  <li :for={item <- slot.items}>{item_text(item)}</li>
+                </ul>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+    </div>
+    """
+  end
+
+  # ── Wording ───────────────────────────────────────────────────────────────────
+
+  defp item_text(%{kind: :recipe, title: title, servings: servings, leftover: leftover}) do
+    portion =
+      case servings do
+        n when is_number(n) and n > 0 ->
+          ngettext("%{count} serving", "%{count} servings", round_count(n),
+            count: MehungryWeb.NumFmt.num(n)
+          )
+
+        _ ->
+          nil
+      end
+
+    [title, portion, leftover && gettext("leftovers")]
+    |> Enum.reject(&(&1 in [nil, false, ""]))
+    |> Enum.join(" · ")
+  end
+
+  defp item_text(%{kind: :ingredient, title: title, quantity: q, unit: unit}) do
+    amount =
+      [q && MehungryWeb.NumFmt.num(q), unit] |> Enum.reject(&(&1 in [nil, ""])) |> Enum.join(" ")
+
+    if amount == "", do: title, else: "#{title} — #{amount}"
+  end
+
+  defp item_text(%{kind: :food, title: title} = food) do
+    amount =
+      cond do
+        is_binary(food.portion_name) and food.portion_name != "" and is_number(food.portions) ->
+          "#{MehungryWeb.NumFmt.num(food.portions)} × #{food.portion_name}"
+
+        is_number(food.grams) ->
+          "#{MehungryWeb.NumFmt.num(food.grams)} g"
+
+        true ->
+          nil
+      end
+
+    if amount, do: "#{title} — #{amount}", else: title || ""
+  end
+
+  defp round_count(n) when is_float(n), do: if(n == 1.0, do: 1, else: 2)
+  defp round_count(n), do: n
+
+  defp day_totals(t) do
+    gettext("%{kcal} kcal · P %{p} g · C %{c} g · F %{f} g",
+      kcal: round(t[:energy_kcal] || 0),
+      p: round(t[:protein_g] || 0),
+      c: round(t[:carbs_g] || 0),
+      f: round(t[:total_fat_g] || 0)
+    )
+  end
+
+  defp meal_label("breakfast"), do: gettext("Breakfast")
+  defp meal_label("morning_snack"), do: gettext("Morning Snack")
+  defp meal_label("lunch"), do: gettext("Lunch")
+  defp meal_label("afternoon_snack"), do: gettext("Afternoon Snack")
+  defp meal_label("dinner"), do: gettext("Dinner")
+  defp meal_label(_), do: gettext("Other")
+
+  # ── Helpers ───────────────────────────────────────────────────────────────────
+
+  defp client_name(%{record: %{full_name: name}}) when is_binary(name) and name != "", do: name
+  defp client_name(%{client: client}), do: client.name || gettext("Client")
+
+  defp plan_path(client_id, week, lang),
+    do:
+      ~p"/nutritionist/clients/#{client_id}/plan/print?#{[week: Date.to_iso8601(week), lang: lang]}"
+
+  # Monday of the given ISO date's week; this week when absent or invalid.
+  defp week_param(value) do
+    date =
+      case value && Date.from_iso8601(value) do
+        {:ok, d} -> d
+        _ -> Date.utc_today()
+      end
+
+    Date.add(date, 1 - Date.day_of_week(date))
+  end
+
+  defp parse_id(id) do
+    case Integer.parse(to_string(id)) do
+      {int, ""} -> int
+      _ -> nil
+    end
+  end
+end

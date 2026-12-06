@@ -13689,3 +13689,22 @@ msgstr "Αυτή η ώρα δεν μπορεί να χρησιμοποιηθεί
 
 msgid "Drag to move, or click to edit"
 msgstr "Σύρετε για μετακίνηση ή πατήστε για επεξεργασία"
+
+# Phase 4 · printable meal plan
+msgid "Week %{from} – %{to}"
+msgstr "Εβδομάδα %{from} – %{to}"
+
+msgid "%{kcal} kcal · P %{p} g · C %{c} g · F %{f} g"
+msgstr "%{kcal} kcal · Πρωτ. %{p} g · Υδατ. %{c} g · Λίπος %{f} g"
+
+msgid "leftovers"
+msgstr "από το προηγούμενο γεύμα"
+
+msgid "Print plan"
+msgstr "Εκτύπωση πλάνου"
+
+msgid "Meal plan: %{name}"
+msgstr "Πλάνο γευμάτων: %{name}"
+
+msgid "Nothing is planned for this week yet."
+msgstr "Δεν υπάρχει ακόμη πλάνο για αυτή την εβδομάδα."

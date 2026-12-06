@@ -68,7 +68,7 @@ defmodule Mehungry.History do
   # TODO use the date_time to only show incomplete meals to show user warning
   def list_incomplete_user_meals2(user_id, _date_time) do
     query =
-      from rum in RecipeUserMeal,
+      from(rum in RecipeUserMeal,
         join: um in UserMeal,
         on: um.id == rum.user_meal_id,
         left_join: cum in ConsumeRecipeUserMeal,
@@ -78,6 +78,7 @@ defmodule Mehungry.History do
           (is_nil(cum.consume_portions) and rum.consume_portions < rum.cooking_portions) or
             sum(cum.consume_portions) + rum.consume_portions < rum.cooking_portions,
         group_by: [cum.id, rum.id, um.id]
+      )
 
     Repo.all(query)
     |> Repo.preload([:user_meal, :recipe])
@@ -85,8 +86,9 @@ defmodule Mehungry.History do
 
   def list_history_user_meals_for_user(user_id) do
     query =
-      from meal in UserMeal,
+      from(meal in UserMeal,
         where: meal.user_id == ^user_id
+      )
 
     Repo.all(query)
     |> preload_calendar_meals()
@@ -112,10 +114,11 @@ defmodule Mehungry.History do
     range_end = NaiveDateTime.new!(end_date, ~T[23:59:59])
 
     query =
-      from meal in UserMeal,
+      from(meal in UserMeal,
         where:
           meal.user_id == ^user_id and meal.start_dt >= ^range_start and
             meal.start_dt <= ^range_end
+      )
 
     Repo.all(query)
     |> preload_calendar_meals()
@@ -384,10 +387,11 @@ defmodule Mehungry.History do
     day_end = NaiveDateTime.add(day_start, 1, :day)
 
     query =
-      from meal in UserMeal,
+      from(meal in UserMeal,
         where:
           meal.user_id == ^user_id and meal.start_dt >= ^day_start and
             meal.start_dt < ^day_end
+      )
 
     Repo.all(query)
     |> preload_calendar_meals()
@@ -397,10 +401,11 @@ defmodule Mehungry.History do
     end_dt = NaiveDateTime.add(end_dt, 24, :hour)
 
     query =
-      from meal in UserMeal,
+      from(meal in UserMeal,
         where:
           meal.user_id == ^user_id and ^start_dt <= meal.start_dt and
             (^end_dt >= meal.end_dt or is_nil(meal.end_dt))
+      )
 
     Repo.all(query)
     |> Repo.preload(
@@ -432,10 +437,11 @@ defmodule Mehungry.History do
     range_end = NaiveDateTime.new!(end_date, ~T[23:59:59])
 
     query =
-      from meal in UserMeal,
+      from(meal in UserMeal,
         where:
           meal.user_id == ^user_id and meal.start_dt >= ^range_start and
             meal.start_dt <= ^range_end
+      )
 
     Repo.all(query)
     |> Repo.preload(
@@ -729,6 +735,81 @@ defmodule Mehungry.History do
   end
 
   @doc """
+  A client's week as a printable plan (worklist Phase 4, the meal-plan PDF):
+  seven days from `monday`, each with its meals grouped by meal type in
+  calendar order and the day's totals. Built on the calendar's own view-model
+  (`list_calendar_user_meals/3` → `format_user_meals/2`, localized to `locale`)
+  and nutrient pipeline, so names and numbers match what the calendar shows.
+
+  Items are data, not text (the web layer words them):
+  `%{kind: :recipe, title, servings, leftover}`,
+  `%{kind: :ingredient, title, quantity, unit}`,
+  `%{kind: :food, title, grams, portion_name, portions}`.
+  Totals: `%{energy_kcal, protein_g, carbs_g, total_fat_g}` (nil for an empty day).
+  """
+  def week_plan(user_id, %Date{} = monday, locale \\ nil) do
+    meals =
+      user_id
+      |> list_calendar_user_meals(monday, Date.add(monday, 6))
+      |> format_user_meals(locale)
+      |> Enum.group_by(&NaiveDateTime.to_date(&1.start_dt))
+
+    order = Map.new(Enum.with_index(Mehungry.History.MealType.ordered()))
+
+    for offset <- 0..6 do
+      date = Date.add(monday, offset)
+      day_meals = Map.get(meals, date, [])
+
+      slots =
+        day_meals
+        |> Enum.group_by(& &1.meal_type)
+        |> Enum.sort_by(fn {type, _} -> Map.get(order, type, 99) end)
+        |> Enum.map(fn {type, ms} ->
+          %{meal_type: type, items: Enum.flat_map(ms, &plan_items/1)}
+        end)
+
+      %{date: date, slots: slots, totals: plan_totals(day_meals)}
+    end
+  end
+
+  defp plan_items(meal) do
+    recipes =
+      Enum.map(meal.recipe_user_meals, fn r ->
+        %{kind: :recipe, title: r.title, servings: r.consume_portions, leftover: r.leftover}
+      end)
+
+    ingredients =
+      Enum.map(meal.ingredient_user_meals, fn i ->
+        %{kind: :ingredient, title: i.title, quantity: i.portions, unit: i.measurement_unit}
+      end)
+
+    foods =
+      Enum.map(meal.free_food_user_meals, fn f ->
+        %{
+          kind: :food,
+          title: f.title,
+          grams: f.grams,
+          portion_name: f.portion_name,
+          portions: f.portions
+        }
+      end)
+
+    case recipes ++ ingredients ++ foods do
+      [] -> [%{kind: :food, title: meal.title, grams: nil, portion_name: nil, portions: nil}]
+      items -> items
+    end
+  end
+
+  defp plan_totals([]), do: nil
+
+  defp plan_totals(day_meals) do
+    day_meals
+    |> Mehungry.NutrientUtils.summarize_meals_nutrients()
+    |> Mehungry.NutrientUtils.nutrition_series_summary()
+    |> Map.take([:energy_kcal, :protein_g, :carbs_g, :total_fat_g])
+  end
+
+  @doc """
   A light summary of the 7 days starting `monday` for a quick read of a week:
   `[%{date: Date, items: [%{meal_type, title}]}]`, one entry per day. A meal's
   title is its recipes, else its ingredients, else its free foods, else the
@@ -896,7 +977,7 @@ defmodule Mehungry.History do
   calendar read path to the stored column.
   """
   def start_ingredient_nutrient_backfill do
-    ids = Repo.all(from ium in IngredientUserMeal, select: ium.id)
+    ids = Repo.all(from(ium in IngredientUserMeal, select: ium.id))
 
     Enum.each(ids, fn id ->
       %{ingredient_user_meal_id: id}
@@ -954,11 +1035,12 @@ defmodule Mehungry.History do
     range_end = NaiveDateTime.new!(end_date, ~T[23:59:59])
 
     ids_query =
-      from m in UserMeal,
+      from(m in UserMeal,
         where:
           m.user_id == ^user_id and m.start_dt >= ^range_start and
             m.start_dt <= ^range_end,
         select: m.id
+      )
 
     {:ok, count} =
       Repo.transaction(fn ->

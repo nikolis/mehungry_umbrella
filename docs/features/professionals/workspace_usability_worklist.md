@@ -321,7 +321,7 @@ are rebuilt only once.
 ## Phase 4 — Later
 
 - [ ] Structured lab results (HbA1c, glucose, lipids) and medications, with trends.
-- [ ] Greek PDF export of a meal plan; exchange lists.
+- [ ] Greek PDF export of a meal plan; exchange lists. *(PDF done 2026-12-06: `/nutritionist/clients/:id/plan/print?week=&lang=el|en` — "Print plan" on the Plan panel; exchange lists in progress: standard groups + per-client daily counts, portions computed from USDA nutrients — user decision 2026-12-06.)*
 - [ ] Invoices and receipts for Greek myDATA; packages; cancellation policy; no-show tracking.
 - [ ] Credential verification badge (admin checks `registration_number`); reviews from clients who completed an appointment.
 - [ ] A messages inbox across all clients (`/nutritionist/messages`), with attachments (lab PDFs).

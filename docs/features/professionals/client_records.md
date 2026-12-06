@@ -244,6 +244,17 @@ for ‹condition›"** link. A finding reaches the client only when the nutritio
 message"** or **"Use in the plan brief"** — it lands in the composer / AI brief as an editable draft
 with a "put it in your own words" reminder; nothing is sent automatically.
 
+**Printable meal plan (2026-12-06, worklist Phase 4).** "Print plan" on the Planning tab's Plan
+panel opens `/nutritionist/clients/:id/plan/print?week=YYYY-MM-DD&lang=el|en`
+(`NutritionistLive.PlanPrint`): the practice letterhead (shared with the printable record,
+`NutritionistLive.PracticeLetterhead`), the client's name and week, and each day's meals in calendar
+order with portions (recipe servings, ingredient quantity + unit, free-food grams) and the day's
+kcal / protein / carbs / fat. The data is `History.week_plan/3` — the calendar's own view-model
+(`format_user_meals/2`, localized) and nutrient pipeline, so names and numbers match the calendar.
+The language is picked on the page (Ελληνικά / English, default the workspace language) so a Greek
+plan prints from an English workspace; "Print / Save as PDF" uses the browser, with the same
+`#printable` print styles as the record. Only the nutritionist's own (current) clients.
+
 ## The client file — tabbed by job
 
 The per-client file (`NutritionistLive.ClientDetail`, `/nutritionist/clients/:id`, keyed on the

@@ -2057,6 +2057,18 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
             <.icon name="hero-chevron-right" class="w-4 h-4" />
           </.link>
         </div>
+        <%!-- The week as a printable plan, in Greek or English (Phase 4). --%>
+        <.action
+          :if={@meal_count > 0}
+          id="print-plan"
+          variant={:secondary}
+          size={:sm}
+          navigate={
+            ~p"/nutritionist/clients/#{@client_id}/plan/print?#{[week: Date.to_iso8601(@week)]}"
+          }
+        >
+          <.icon name="hero-printer" class="w-4 h-4" /> {gettext("Print plan")}
+        </.action>
         <.action
           variant={:secondary}
           size={:sm}

@@ -469,6 +469,7 @@ defmodule MehungryWeb.Router do
       live("/records", NutritionistLive.Clients, :legacy_redirect)
       live("/records/:id", NutritionistLive.ClientRecord, :show)
       live("/clients/:id", NutritionistLive.ClientDetail, :show)
+      live("/clients/:id/plan/print", NutritionistLive.PlanPrint, :show)
       live("/clients/:id/calendar", NutritionistLive.ClientCalendar, :index)
       live("/clients/:id/calendar/edit/:meal_id", NutritionistLive.ClientCalendar, :edit)
       live("/clients/:id/calendar/:date", NutritionistLive.ClientCalendar, :particular)
