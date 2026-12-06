@@ -21,6 +21,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
   alias Mehungry.ObanWorkers.NutritionistAgentWorker
   alias MehungryWeb.NutritionistLive.PlanDraftReview
   alias MehungryWeb.MeasurementChart
+  alias Mehungry.Professionals.ResearchNotes
 
   @impl true
   def mount(%{"id" => client_id}, _session, socket) do
@@ -107,7 +108,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
          )
          |> assign(:questionnaire_sent?, false)
          |> assign(:onboarding_locale, Gettext.get_locale(MehungryWeb.Gettext))
-         |> assign(:conditions, client_conditions(record))
+         |> assign_conditions(record)
          |> assign(:all_conditions, Health.list_client_conditions_options())
          |> assign(:show_visit_form, false)
          |> assign(:visit_form, nil)
@@ -121,6 +122,9 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
          |> assign(:assign_confirm_msg, nil)
          |> assign(:messages, messages)
          |> assign(:message_body, "")
+         # Where a research note was just put as a draft (P2-10): "message",
+         # "plan" or nil — drives the "put it in your own words" reminder.
+         |> assign(:note_inserted, nil)
          |> assign(:unread_count, unread_count)
          |> assign(:messages_visible?, false)
          |> assign(:tab, "overview")
@@ -355,7 +359,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
 
         {:noreply,
          socket
-         |> assign(:conditions, client_conditions(record))
+         |> assign_conditions(record)
          |> put_flash(:info, gettext("Condition added."))}
 
       {:error, _} ->
@@ -386,9 +390,37 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
 
       record ->
         Professionals.remove_client_condition(record.id, condition_id)
-        {:noreply, assign(socket, :conditions, client_conditions(record))}
+        {:noreply, assign_conditions(socket, record)}
     end
   end
+
+  # A saved research note goes into a message or the AI plan brief only when the
+  # nutritionist picks it (P2-10), and only as an editable draft — nothing is
+  # sent. The reminder asks them to put it in their own words first.
+  def handle_event("use_note", %{"id" => id, "to" => to}, socket)
+      when to in ["message", "plan"] do
+    case ResearchNotes.get_note(socket.assigns.current_user.id, id) do
+      nil ->
+        {:noreply, socket}
+
+      note ->
+        text = String.trim(note.body || "")
+
+        {field, tab} =
+          if to == "message", do: {:message_body, "messages"}, else: {:ai_preferences, "planning"}
+
+        {:noreply,
+         socket
+         |> assign(field, append_draft(socket.assigns[field], text, to))
+         |> assign(:note_inserted, to)
+         # The brief lives under "Draft with AI" — open that method.
+         |> then(&if(to == "plan", do: assign(&1, :plan_method, "ai"), else: &1))
+         |> push_patch(to: ~p"/nutritionist/clients/#{socket.assigns.client_id}?tab=#{tab}")}
+    end
+  end
+
+  def handle_event("dismiss_note_hint", _params, socket),
+    do: {:noreply, assign(socket, :note_inserted, nil)}
 
   # ── Client details (record PII) ─────────────────────────────────────────────────
 
@@ -1000,6 +1032,33 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
   defp client_conditions(nil), do: []
   defp client_conditions(record), do: Professionals.list_client_conditions(record.id)
 
+  # The client's conditions plus the nutritionist's own saved findings for
+  # them (P2-10).
+  defp assign_conditions(socket, record) do
+    conditions = client_conditions(record)
+
+    notes =
+      ResearchNotes.list_for_user_and_conditions(
+        socket.assigns.current_user.id,
+        Enum.map(conditions, & &1.id)
+      )
+
+    socket
+    |> assign(:conditions, conditions)
+    |> assign(:research_notes, notes)
+  end
+
+  # The message is a textarea; the plan brief is a one-line input.
+  defp append_draft(current, text, to) do
+    text = if to == "plan", do: String.replace(text, ~r/\s+/, " "), else: text
+    separator = if to == "plan", do: " ", else: "\n\n"
+
+    case String.trim(current || "") do
+      "" -> text
+      existing -> existing <> separator <> text
+    end
+  end
+
   defp load_visits(socket) do
     visits =
       case socket.assigns.record do
@@ -1525,6 +1584,12 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
           shared_legend={@shared_legend}
         />
 
+        <.research_panel
+          conditions={@conditions}
+          notes={@research_notes}
+          client_id={@client_id}
+        />
+
         <.visits_panel visits={@visits} record={@record} />
 
         <.appointment_history
@@ -1563,6 +1628,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
 
       <!-- ── Messages ──────────────────────────────────────────────────────── -->
       <div :if={@tab == "messages"}>
+        <.note_draft_hint :if={@note_inserted == "message"} id="note-hint-message" />
         <.messages_panel
           messages={@messages}
           current_user_id={@current_user.id}
@@ -1576,6 +1642,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
 
       <!-- ── Planning: plans, AI, ratings ──────────────────────────────────── -->
       <div :if={@tab == "planning"}>
+        <.note_draft_hint :if={@note_inserted == "plan"} id="note-hint-plan" />
         <PlanDraftReview.review
           :if={@plan_draft}
           draft={@plan_draft}

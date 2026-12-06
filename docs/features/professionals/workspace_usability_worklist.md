@@ -216,9 +216,9 @@ In the agreed order. These are correctness, trust and workflow fixes, not looks.
 - [x] "Connect Google Calendar" becomes a secondary button.
 - [x] *(Added:)* days off (P2-08) and public holidays are marked on the Day and Week views ("Day off · no times are offered to clients"; the week column is greyed and its availability not shaded).
 
-### P2-10 · Research notes connected to clients — M
-- [ ] On the client file: "Your saved findings for ‹condition›" plus an "Open research for ‹condition›" link.
-- [ ] Insert a note into a message or plan **only when the nutritionist chooses to**, rewritten in the nutritionist's own words.
+### P2-10 · Research notes connected to clients — M *(built on branch `nutritionist-p2-10`)*
+- [x] On the client file: "Your saved findings for ‹condition›" plus an "Open research for ‹condition›" link. *(Overview → "Research for this client" card.)*
+- [x] Insert a note into a message or plan **only when the nutritionist chooses to**, rewritten in the nutritionist's own words. *("Use in a message" / "Use in the plan brief" put it in as an editable draft with a reminder; nothing is sent.)*
 
 ---
 

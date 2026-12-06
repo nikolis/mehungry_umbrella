@@ -1866,6 +1866,150 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
     """
   end
 
+  # ── Research for this client (worklist P2-10) ─────────────────────────────────
+
+  attr(:conditions, :list, required: true)
+  attr(:notes, :map, required: true)
+  attr(:client_id, :any, required: true)
+
+  @per_condition 3
+
+  @doc """
+  The nutritionist's own saved findings for each of the client's conditions,
+  with a link into the research for that condition. A note reaches the client
+  only when the nutritionist puts it into a message or the plan brief, as a
+  draft they rewrite first.
+  """
+  def research_panel(assigns) do
+    assigns = assign(assigns, :per_condition, @per_condition)
+
+    ~H"""
+    <.panel_card id="client-research" class="mb-6">
+      <h2 class="font-display text-base font-semibold text-parchment inline-flex items-center gap-2 mb-1">
+        <.icon name="hero-book-open" class="w-4 h-4 text-basil" />
+        {gettext("Research for this client")}
+      </h2>
+
+      <p :if={@conditions == []} class="text-sm text-parchment-dim">
+        {gettext("Add the client's health conditions to see your saved findings for them here.")}
+        <.link
+          patch={~p"/nutritionist/clients/#{@client_id}?tab=record"}
+          class="text-basil hover:underline"
+        >
+          {gettext("Add a condition")}
+        </.link>
+      </p>
+
+      <div :if={@conditions != []} class="space-y-5 mt-3">
+        <section
+          :for={condition <- @conditions}
+          id={"client-research-#{condition.id}"}
+          class="border-t border-ink-panel2 pt-3 first:border-t-0 first:pt-0"
+        >
+          <% notes = Map.get(@notes, condition.id, []) %>
+          <div class="flex flex-wrap items-baseline justify-between gap-2 mb-2">
+            <h3 class="text-sm font-semibold text-parchment">
+              {gettext("Your saved findings for %{name}", name: condition.name)}
+            </h3>
+            <.link
+              navigate={~p"/nutritionist/research/#{condition.id}"}
+              class="text-xs text-basil hover:underline inline-flex items-center gap-1"
+            >
+              {gettext("Open research for %{name}", name: condition.name)}
+              <.icon name="hero-arrow-right" class="w-3 h-3" />
+            </.link>
+          </div>
+
+          <p :if={notes == []} class="text-sm text-parchment-dim italic">
+            {gettext("Nothing saved yet. Save findings from the research to see them here.")}
+          </p>
+
+          <ul :if={notes != []} class="space-y-2">
+            <li
+              :for={note <- Enum.take(notes, @per_condition)}
+              id={"research-note-#{note.id}"}
+              class="rounded-lg border border-ink-panel2 bg-ink-panel2/30 px-3 py-2"
+            >
+              <p class="text-sm text-parchment whitespace-pre-line line-clamp-4">{note.body}</p>
+              <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+                <a
+                  :if={note_source_url(note)}
+                  href={note_source_url(note)}
+                  target="_blank"
+                  rel="noopener"
+                  class="text-parchment-dim hover:text-parchment hover:underline"
+                >
+                  {gettext("Source")}
+                </a>
+                <span :if={note.kind == "custom"} class="text-parchment-dim">
+                  {gettext("Your note")}
+                </span>
+                <button
+                  type="button"
+                  phx-click="use_note"
+                  phx-value-id={note.id}
+                  phx-value-to="message"
+                  class="text-basil hover:underline"
+                >
+                  {gettext("Use in a message")}
+                </button>
+                <button
+                  type="button"
+                  phx-click="use_note"
+                  phx-value-id={note.id}
+                  phx-value-to="plan"
+                  class="text-basil hover:underline"
+                >
+                  {gettext("Use in the plan brief")}
+                </button>
+              </div>
+            </li>
+          </ul>
+
+          <.link
+            :if={length(notes) > @per_condition}
+            navigate={~p"/nutritionist/research/notes?condition_id=#{condition.id}"}
+            class="mt-2 inline-block text-xs text-basil hover:underline"
+          >
+            {gettext("All %{count} saved findings", count: length(notes))}
+          </.link>
+        </section>
+      </div>
+    </.panel_card>
+    """
+  end
+
+  defp note_source_url(%{study: %{pmid: pmid}}) when is_integer(pmid),
+    do: "https://pubmed.ncbi.nlm.nih.gov/#{pmid}/"
+
+  defp note_source_url(_), do: nil
+
+  attr(:id, :string, required: true)
+
+  @doc "Reminder shown after a research note was put into a draft (P2-10)."
+  def note_draft_hint(assigns) do
+    ~H"""
+    <div
+      id={@id}
+      class="mb-3 flex items-start justify-between gap-3 rounded-lg border border-basil/40 bg-basil/10 px-3 py-2 text-sm text-parchment"
+    >
+      <p>
+        {gettext(
+          "Added from your research notes. Put it in your own words before you send it — nothing has been sent."
+        )}
+      </p>
+      <button
+        type="button"
+        phx-click="dismiss_note_hint"
+        aria-label={gettext("Dismiss")}
+        class="text-parchment-dim hover:text-parchment"
+      >
+        <.icon name="hero-x-mark" class="w-4 h-4" />
+      </button>
+    </div>
+    """
+  end
+
   # ── Planning: one Plan panel (worklist P2-05) ─────────────────────────────────
 
   attr(:week, Date, required: true)

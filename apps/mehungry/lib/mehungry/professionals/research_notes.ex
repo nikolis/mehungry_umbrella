@@ -132,6 +132,30 @@ defmodule Mehungry.Professionals.ResearchNotes do
   end
 
   @doc """
+  A user's notes for a client's conditions (worklist P2-10), as a map of
+  `condition_id => notes` (newest first, study preloaded). Conditions with no
+  notes are absent from the map. Only the owner's notes are ever returned.
+  """
+  def list_for_user_and_conditions(_user_id, []), do: %{}
+
+  def list_for_user_and_conditions(user_id, condition_ids) when is_list(condition_ids) do
+    ResearchNote
+    |> where([n], n.user_id == ^user_id and n.condition_id in ^condition_ids)
+    |> order_by([n], desc: n.inserted_at, desc: n.id)
+    |> preload(:study)
+    |> Repo.all()
+    |> Enum.group_by(& &1.condition_id)
+  end
+
+  @doc "One of the user's notes by id, or nil (ownership-scoped)."
+  def get_note(user_id, id) do
+    case Integer.parse(to_string(id)) do
+      {int, ""} -> Repo.get_by(ResearchNote, id: int, user_id: user_id)
+      _ -> nil
+    end
+  end
+
+  @doc """
   The `{study_id, claim_id}` pairs the user has already saved under `condition_id`
   — a `MapSet` so a results card can cheaply show per-claim "Saved" state.
   """

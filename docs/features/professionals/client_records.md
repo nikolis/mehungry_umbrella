@@ -238,6 +238,12 @@ condition's research when nothing is saved yet. This is the Phase 3 payoff of th
 **Suggested Notes** feature, which was blocked on exactly this structured link (see
 [`research_notes.md`](research_notes.md) §6).
 
+**Research for this client (P2-10).** The Overview also shows a **"Research for this client"** card:
+for each linked condition, the nutritionist's own saved findings (newest 3) and an **"Open research
+for ‹condition›"** link. A finding reaches the client only when the nutritionist picks **"Use in a
+message"** or **"Use in the plan brief"** — it lands in the composer / AI brief as an editable draft
+with a "put it in your own words" reminder; nothing is sent automatically.
+
 ## The client file — tabbed by job
 
 The per-client file (`NutritionistLive.ClientDetail`, `/nutritionist/clients/:id`, keyed on the

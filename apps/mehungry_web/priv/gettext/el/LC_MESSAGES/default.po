@@ -13463,3 +13463,37 @@ msgstr "Επίσημη αργία"
 
 msgid "no times are offered to clients"
 msgstr "δεν προσφέρονται ώρες στους πελάτες"
+
+# P2-10 — research notes connected to clients
+msgid "Research for this client"
+msgstr "Έρευνα για αυτόν τον πελάτη"
+
+msgid "Add the client's health conditions to see your saved findings for them here."
+msgstr "Προσθέστε τις παθήσεις του πελάτη για να βλέπετε εδώ τα ευρήματα που έχετε αποθηκεύσει γι' αυτές."
+
+msgid "Add a condition"
+msgstr "Προσθήκη πάθησης"
+
+msgid "Your saved findings for %{name}"
+msgstr "Τα αποθηκευμένα σας ευρήματα για: %{name}"
+
+msgid "Open research for %{name}"
+msgstr "Άνοιγμα έρευνας για: %{name}"
+
+msgid "Nothing saved yet. Save findings from the research to see them here."
+msgstr "Δεν έχετε αποθηκεύσει τίποτα ακόμη. Αποθηκεύστε ευρήματα από την έρευνα για να εμφανίζονται εδώ."
+
+msgid "Your note"
+msgstr "Δική σας σημείωση"
+
+msgid "Use in a message"
+msgstr "Χρήση σε μήνυμα"
+
+msgid "Use in the plan brief"
+msgstr "Χρήση στις οδηγίες του πλάνου"
+
+msgid "All %{count} saved findings"
+msgstr "Και τα %{count} αποθηκευμένα ευρήματα"
+
+msgid "Added from your research notes. Put it in your own words before you send it — nothing has been sent."
+msgstr "Προστέθηκε από τις σημειώσεις έρευνάς σας. Διατυπώστε το με δικά σας λόγια πριν το στείλετε — δεν έχει σταλεί τίποτα."

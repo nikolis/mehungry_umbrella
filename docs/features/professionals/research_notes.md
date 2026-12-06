@@ -159,8 +159,16 @@ condition." Two things to resolve before building this:
    card) carries a **"Notes"** deep-link to `/nutritionist/research/notes?condition_id=<id>`, which
    scopes the standalone "My notes" page (§3c) to that condition. This reuses the always-available
    page rather than building a bespoke inline panel — the lightest honest version of "present the
-   notes when a client has this condition." Still-open richer surfaces (not built):
-   - an **inline** "Relevant research notes" panel on the overview (vs. the current deep-link);
+   notes when a client has this condition."
+3. **Inline on the client file — ✅ SHIPPED 2026-12-06 (worklist P2-10).** The client Overview has a
+   **"Research for this client"** card (`ClientDetailComponents.research_panel/1`): per linked
+   condition, "Your saved findings for ‹condition›" (the newest 3 of the nutritionist's own notes,
+   `ResearchNotes.list_for_user_and_conditions/2`, with a PubMed "Source" link), an
+   **"Open research for ‹condition›"** link to `/nutritionist/research/:condition_id`, and "All N saved
+   findings" when there are more. Each note offers **"Use in a message"** and **"Use in the plan
+   brief"**: the note's text is put into the Messages composer or the "Draft with AI" brief as an
+   **editable draft** (nothing is sent), with a reminder to put it in their own words first. The
+   note is looked up by id **scoped to the owner** (`ResearchNotes.get_note/2`). Still open:
    - the **consultation-note composer** (`ConsultationNote`) — suggested notes offered as the
      nutritionist writes up a visit.
 
