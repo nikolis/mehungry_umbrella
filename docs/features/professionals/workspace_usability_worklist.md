@@ -313,7 +313,7 @@ are rebuilt only once.
   - `hero-map-pin` instead of 📍 (`show.ex:211`);
   - the phone number as plain text with a `tel:` link.
 - [x] 9. Research. *(The ~190-condition catalog is compact rows in two columns (the page went from >16,000px to ~6,000px); research H1s in the display face; a fact's verified / contradicted / unverified state is icon + word on the ok / crit / dim tokens (`ResearchFormatting.verification_label/1`), not basil / paprika; My notes kind badge neutral with an icon.)*
-- [ ] 10. Profile editor: sticky save bar showing unsaved changes, Draft/Public toggle in the header, handle prefix from the canonical host (not `localhost/@`), optional fields collapsed into "Add…" rows.
+- [x] 10. Profile editor: sticky save bar showing unsaved changes, Draft/Public toggle in the header, handle prefix from the canonical host (not `localhost/@`), optional fields collapsed into "Add…" rows. *(Sticky bar: "Unsaved changes" / "All changes saved" + Save; the header (inside the form) carries the Draft / Public switch with icon and word; the handle link is `SeoUrls.base_url()/@handle`; Education, Scientific contributions, Professional achievements and Website are "+ Add …" rows while empty — opening one is remembered server-side, and the input stays in the form either way.)*
 - [ ] 11. The rest: articles, onboarding questions (one dense table instead of 25 cards), invitations, payments, analytics.
 
 ---

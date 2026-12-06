@@ -85,6 +85,12 @@ subscription-gated `:nutritionist` live_session). One form covers all fields, th
 toggle, the weekly availability grid, photo upload, and Stripe payout onboarding. The old inline
 profile form on the Dashboard was removed; the Dashboard now links here.
 
+**Editor layout (2026-12-06, worklist 3-C 10).** The header holds the **Draft / Public** switch
+(icon + word); a **sticky save bar** at the bottom says "Unsaved changes" or "All changes saved"
+next to Save. The handle preview is the real address (`SeoUrls.base_url()/@handle`, never
+localhost). Optional long fields (Education, Scientific contributions, Professional
+achievements) and Website show as "+ Add …" rows until they have a value or are opened.
+
 **Profile photo.** The nutritionist chooses and uploads a professional headshot (JPG/PNG/WebP,
 ≤5 MB) that renders on the public profile header, the directory cards, and the OG/JSON-LD `image`
 metadata. Uploads go direct-to-storage via the external presign path (`MehungryWeb.Uploads.meta/3`

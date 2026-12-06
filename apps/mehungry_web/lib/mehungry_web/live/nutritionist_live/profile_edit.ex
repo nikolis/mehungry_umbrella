@@ -29,7 +29,10 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
       socket
       |> assign(:page_title, gettext("My Professional Profile"))
       |> assign(:profile, profile)
-      |> assign(:short_link_base, MehungryWeb.Endpoint.url())
+      # The real address, never localhost (worklist 3-C 10).
+      |> assign(:short_link_base, MehungryWeb.SeoUrls.base_url())
+      |> assign(:dirty?, false)
+      |> assign(:expanded, MapSet.new())
       |> assign(:short_link_host, URI.parse(MehungryWeb.Endpoint.url()).host)
       |> assign(
         :changeset,
@@ -69,15 +72,22 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
      socket
      |> assign(:changeset, changeset)
      |> assign(:just_saved, false)
+     |> assign(:dirty?, true)
      |> put_hours(WeeklyHours.merge_params(socket.assigns.hours, all["availability"]))}
   end
 
-  def handle_event("add_window", %{"dow" => dow}, socket),
-    do: {:noreply, put_hours(socket, WeeklyHours.add_window(socket.assigns.hours, to_int(dow)))}
+  # An "Add …" row was opened: keep it open across re-renders while empty.
+  def handle_event("expand_field", %{"field" => field}, socket),
+    do: {:noreply, update(socket, :expanded, &MapSet.put(&1, field))}
+
+  def handle_event("add_window", %{"dow" => dow}, socket) do
+    hours = WeeklyHours.add_window(socket.assigns.hours, to_int(dow))
+    {:noreply, socket |> assign(:dirty?, true) |> put_hours(hours)}
+  end
 
   def handle_event("remove_window", %{"dow" => dow, "index" => index}, socket) do
     hours = WeeklyHours.remove_window(socket.assigns.hours, to_int(dow), to_int(index))
-    {:noreply, put_hours(socket, hours)}
+    {:noreply, socket |> assign(:dirty?, true) |> put_hours(hours)}
   end
 
   def handle_event("add_day_off", %{"blocked_date" => params}, socket) do
@@ -166,6 +176,7 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
          |> assign(:changeset, Professionals.change_professional_profile(profile))
          |> assign_hours(user.id)
          |> assign(:just_saved, true)
+         |> assign(:dirty?, false)
          |> put_flash(:info, profile_saved_flash(profile))}
 
       {:error, changeset} ->
@@ -210,6 +221,48 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
 
   # Initial letter for the empty-photo avatar, read live from the changeset so it
   # tracks the display-name field as it's typed.
+  attr(:field, Phoenix.HTML.FormField, required: true)
+  attr(:label, :string, required: true)
+  attr(:add_label, :string, required: true)
+  attr(:expanded, :any, required: true)
+  slot(:inner_block, required: true)
+
+  # An optional field shown as a quiet "+ Add …" row until it has a value or
+  # the nutritionist opens it (worklist 3-C 10). The input stays in the DOM
+  # either way, so saving never drops it.
+  defp optional_field(assigns) do
+    assigns =
+      assign(
+        assigns,
+        :open?,
+        present?(assigns.field.value) or
+          MapSet.member?(assigns.expanded, assigns.field.field |> to_string())
+      )
+
+    ~H"""
+    <div id={"optional-#{@field.field}"}>
+      <.field :if={@open?} label={@label}>
+        {render_slot(@inner_block)}
+      </.field>
+      <%!-- Closed: the input stays in the form (hidden) so a save never drops
+           it; the row asks the server to open it. --%>
+      <div :if={not @open?}>
+        <button
+          type="button"
+          phx-click="expand_field"
+          phx-value-field={@field.field}
+          class="text-sm text-paprika hover:underline"
+        >
+          + {@add_label}
+        </button>
+        <div class="hidden">{render_slot(@inner_block)}</div>
+      </div>
+    </div>
+    """
+  end
+
+  defp present?(value), do: is_binary(value) and String.trim(value) != ""
+
   defp display_initial(changeset, email) do
     case Ecto.Changeset.get_field(changeset, :display_name) do
       name when is_binary(name) and name != "" -> String.first(name)
@@ -234,20 +287,7 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
   @impl true
   def render(assigns) do
     ~H"""
-    <div class="max-w-3xl mx-auto pb-16">
-      <div class="flex items-center justify-between mb-6">
-        <h1 class="text-2xl font-display font-bold text-parchment">
-          {gettext("My Professional Profile")}
-        </h1>
-        <a
-          :if={@profile.slug && @profile.is_public}
-          href={~p"/nutritionists/#{@profile.slug}"}
-          target="_blank"
-          class="text-sm text-paprika hover:text-paprika-soft"
-        >
-          {gettext("View public page →")}
-        </a>
-      </div>
+    <div class="max-w-3xl mx-auto">
 
       <div
         :if={@just_saved and @profile.is_public and @profile.slug}
@@ -272,6 +312,48 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
         phx-submit="save"
         class="space-y-8"
       >
+        <%!-- Header: the title and the Draft / Public switch (worklist 3-C 10). --%>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <h1 class="text-2xl font-display font-bold text-parchment">
+            {gettext("My Professional Profile")}
+          </h1>
+          <div class="flex items-center gap-3">
+            <a
+              :if={@profile.slug && @profile.is_public}
+              href={~p"/nutritionists/#{@profile.slug}"}
+              target="_blank"
+              class="text-sm text-paprika hover:text-paprika-soft"
+            >
+              {gettext("View public page →")}
+            </a>
+            <label
+              id="publish-switch"
+              class="inline-flex items-center gap-2 rounded-full border border-line bg-ink-panel px-3 py-1.5 text-sm cursor-pointer"
+            >
+              <input type="hidden" name={f[:is_public].name} value="false" />
+              <input
+                type="checkbox"
+                name={f[:is_public].name}
+                value="true"
+                checked={Phoenix.HTML.Form.normalize_value("checkbox", f[:is_public].value)}
+                class="rounded"
+              />
+              <%= if Phoenix.HTML.Form.normalize_value("checkbox", f[:is_public].value) do %>
+                <.icon name="hero-globe-alt" class="w-4 h-4 text-status-ok" />
+                <span class="font-medium text-parchment">{gettext("Public")}</span>
+              <% else %>
+                <.icon name="hero-eye-slash" class="w-4 h-4 text-parchment-dim" />
+                <span class="font-medium text-parchment">{gettext("Draft")}</span>
+              <% end %>
+            </label>
+          </div>
+          <p class="basis-full text-parchment-dim text-xs">
+            {gettext(
+              "A display name, city and short bio are required to publish. Public profiles appear in the nutritionist directory and search engines."
+            )}
+          </p>
+        </div>
+
         <!-- Public details -->
         <section class="bg-ink-panel border border-ink-panel2 rounded-xl p-6 space-y-4">
           <h2 class="text-lg font-semibold text-parchment">
@@ -300,15 +382,30 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
           <.field label={gettext("Short bio")}>
             <.input field={f[:bio]} type="textarea" rows="3" class="w-full" />
           </.field>
-          <.field label={gettext("Education")}>
+          <.optional_field
+            field={f[:education]}
+            label={gettext("Education")}
+            add_label={gettext("Add education")}
+            expanded={@expanded}
+          >
             <.input field={f[:education]} type="textarea" rows="3" class="w-full" />
-          </.field>
-          <.field label={gettext("Scientific contributions")}>
+          </.optional_field>
+          <.optional_field
+            field={f[:scientific_contributions]}
+            label={gettext("Scientific contributions")}
+            add_label={gettext("Add scientific contributions")}
+            expanded={@expanded}
+          >
             <.input field={f[:scientific_contributions]} type="textarea" rows="3" class="w-full" />
-          </.field>
-          <.field label={gettext("Professional achievements")}>
+          </.optional_field>
+          <.optional_field
+            field={f[:professional_achievements]}
+            label={gettext("Professional achievements")}
+            add_label={gettext("Add professional achievements")}
+            expanded={@expanded}
+          >
             <.input field={f[:professional_achievements]} type="textarea" rows="3" class="w-full" />
-          </.field>
+          </.optional_field>
 
           <div>
             <label class="block text-sm text-parchment-dim mb-1">{gettext("Profile photo")}</label>
@@ -573,9 +670,14 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
             <.field label={gettext("Contact email")}>
               <.input field={f[:contact_email]} type="text" class="w-full" />
             </.field>
-            <.field label={gettext("Website")}>
+            <.optional_field
+              field={f[:website_url]}
+              label={gettext("Website")}
+              add_label={gettext("Add a website")}
+              expanded={@expanded}
+            >
               <.input field={f[:website_url]} type="text" placeholder="https://" class="w-full" />
-            </.field>
+            </.optional_field>
           </div>
         </section>
 
@@ -626,22 +728,23 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
           <WeeklyHours.grid model={@hours} errors={@hours_errors} />
         </section>
 
-        <!-- Publish -->
-        <section class="bg-ink-panel border border-ink-panel2 rounded-xl p-6 space-y-3">
-          <label class="flex items-center gap-3 text-parchment">
-            <.input field={f[:is_public]} type="checkbox" />
-            <span class="font-medium">{gettext("Make my profile public")}</span>
-          </label>
-          <p class="text-parchment-dim text-sm">
-            {gettext(
-              "A display name, city and short bio are required to publish. Public profiles appear in the nutritionist directory and search engines."
-            )}
+        <%!-- Sticky save bar: always reachable, says whether anything is unsaved. --%>
+        <div
+          id="save-bar"
+          class="sticky bottom-0 z-20 -mx-4 md:-mx-8 flex items-center justify-end gap-4 border-t border-line bg-ink-panel/95 px-4 md:px-8 py-3 backdrop-blur"
+        >
+          <p id="save-state" role="status" class="mr-auto flex items-center gap-1.5 text-sm">
+            <%= if @dirty? do %>
+              <.icon name="hero-pencil-square" class="w-4 h-4 text-status-warn" />
+              <span class="text-parchment">{gettext("Unsaved changes")}</span>
+            <% else %>
+              <.icon name="hero-check-circle" class="w-4 h-4 text-status-ok" />
+              <span class="text-parchment-dim">{gettext("All changes saved")}</span>
+            <% end %>
           </p>
-        </section>
-
-        <div class="flex justify-end">
           <button
             type="submit"
+            phx-disable-with={gettext("Saving…")}
             class="px-5 py-2.5 rounded-lg bg-paprika hover:bg-paprika-soft text-ink font-medium text-sm transition"
           >
             {gettext("Save profile")}

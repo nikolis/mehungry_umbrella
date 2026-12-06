@@ -13599,3 +13599,25 @@ msgstr "Μεθοδολογία"
 
 msgid "Site"
 msgstr "Ιστότοπος"
+
+# Phase 3-C · profile editor
+msgid "Public"
+msgstr "Δημόσιο"
+
+msgid "Unsaved changes"
+msgstr "Μη αποθηκευμένες αλλαγές"
+
+msgid "All changes saved"
+msgstr "Όλες οι αλλαγές αποθηκεύτηκαν"
+
+msgid "Add education"
+msgstr "Προσθήκη σπουδών"
+
+msgid "Add scientific contributions"
+msgstr "Προσθήκη επιστημονικού έργου"
+
+msgid "Add professional achievements"
+msgstr "Προσθήκη επαγγελματικών διακρίσεων"
+
+msgid "Add a website"
+msgstr "Προσθήκη ιστότοπου"
