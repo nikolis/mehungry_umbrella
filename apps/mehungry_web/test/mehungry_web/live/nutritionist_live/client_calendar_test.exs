@@ -161,6 +161,39 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
     end
   end
 
+  describe "week grid" do
+    test "with no calorie target the totals link to the client file", %{
+      conn: conn,
+      client: client
+    } do
+      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}/calendar")
+
+      assert has_element?(
+               view,
+               ~s(a[href="/nutritionist/clients/#{client.id}?tab=overview"]),
+               "Set a calorie target"
+             )
+    end
+
+    test "a week that is over is read-only and offers a way back", %{
+      conn: conn,
+      client: client
+    } do
+      past = Date.utc_today() |> Date.beginning_of_week() |> Date.add(-14)
+      {:ok, view, html} = live(conn, "/nutritionist/clients/#{client.id}/calendar/#{past}")
+
+      refute html =~ "AI draft week"
+      refute has_element?(view, ~s(button[phx-click="add_cell"]))
+      assert html =~ "This week is over"
+
+      view |> element("button", "This week") |> render_click()
+
+      this_week = Date.utc_today() |> Date.beginning_of_week()
+      assert_patch(view, "/nutritionist/clients/#{client.id}/calendar/#{this_week}")
+      assert render(view) =~ "AI draft week"
+    end
+  end
+
   describe "AI draft" do
     test "the client calendar exposes the client-aware AI draft trigger", %{
       conn: conn,

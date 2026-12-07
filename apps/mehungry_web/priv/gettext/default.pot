@@ -11355,3 +11355,19 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "This meal has no valid date. Close it and add it from the calendar again."
 msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Set a calorie target"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Target %{kcal} kcal"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "This week is over — its meals are read-only."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Click a slot to add a meal · click a meal to edit it · past days are read-only"
+msgstr ""

@@ -62,6 +62,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
          |> assign(:calorie_target, calorie_target)
          |> assign(:pending_meal_type, nil)
          |> assign(:ai_plan_generating, ai_running?)
+         |> assign(:week_open?, true)
          |> assign(:ai_plan_pending, nil)
          |> assign(:ai_plan_result, nil)
          |> assign(:ai_quota_exceeded, false)
@@ -83,7 +84,10 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
   # With an AI draft waiting for review, open on the draft's week so the
   # calendar below the review shows the days it would fill (P1-09).
   defp apply_action(socket, :index, _params) do
-    socket = assign(socket, :page_title, calendar_title(socket.assigns.client))
+    socket =
+      socket
+      |> assign(:page_title, calendar_title(socket.assigns.client))
+      |> assign_week_open()
 
     case socket.assigns[:plan_draft] do
       %{start_date: %Date{} = start} ->
@@ -107,6 +111,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
       socket
       |> assign(:particular_date, date)
       |> assign(:page_title, calendar_title(socket.assigns.client))
+      |> assign_week_open()
 
     socket
     |> push_event("go_to_date", %{date: date})
@@ -556,9 +561,9 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
       </div>
 
       <!-- Week-grid plan editor -->
-      <div style="height: calc(100vh - 48px); overflow-y: auto;" class="bg-ink">
+      <div class="bg-ink">
         <!-- AI draft (tailored to the client's recorded profile) -->
-        <div class="px-3 sm:px-4 pt-3">
+        <div :if={@week_open?} class="px-3 sm:px-4 pt-3">
           <div class="flex justify-end">
             <button
               type="button"
@@ -656,6 +661,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
           calendar_view={@calendar_view}
           user={@client}
           calorie_target={@calorie_target}
+          target_href={~p"/nutritionist/clients/#{@client_id}?tab=overview"}
           device_width={@device_width}
           current_language={@current_language}
         />
@@ -736,6 +742,13 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
       date when is_binary(date) -> "#{base}/#{date}"
       _ -> base
     end
+  end
+
+  # The AI draft only fills today onward, so a week that is over gets no
+  # "AI draft week" button (the worker would refuse it anyway).
+  defp assign_week_open(socket) do
+    week_start = socket |> current_calendar_date() |> Date.beginning_of_week()
+    assign(socket, :week_open?, PlanDrafts.week_open?(week_start))
   end
 
   defp calendar_title(client),

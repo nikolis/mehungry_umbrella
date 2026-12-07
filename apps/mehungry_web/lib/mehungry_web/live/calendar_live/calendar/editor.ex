@@ -51,6 +51,9 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
        day_macros: Map.new(days, fn d -> {d, day_macro(meals, d)} end),
        today: Date.utc_today(),
        calorie_target: Map.get(assigns, :calorie_target),
+       target_href: Map.get(assigns, :target_href),
+       this_week?: first == Date.beginning_of_week(Date.utc_today()),
+       week_past?: Date.compare(last, Date.utc_today()) == :lt,
        device_width: Map.get(assigns, :device_width),
        current_language: language
      )}
@@ -87,12 +90,26 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
             phx-target={@myself}
             phx-click="prev-week"
           >
-            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="size-5">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M18.75 19.5 11.25 12l7.5-7.5m-6 15L5.25 12l7.5-7.5" />
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke-width="2.5"
+              stroke="currentColor"
+              class="size-5"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M18.75 19.5 11.25 12l7.5-7.5m-6 15L5.25 12l7.5-7.5"
+              />
             </svg>
           </button>
           <h3 class="text-center text-base font-display font-medium text-parchment [font-variant-numeric:tabular-nums]">
-            {gettext("Week of")} {Calendar.strftime(@first, "%d")} {month_short(@first, @current_language)} – {Calendar.strftime(@last, "%d")} {month_short(@last, @current_language)}
+            {gettext("Week of")} {Calendar.strftime(@first, "%d")} {month_short(
+              @first,
+              @current_language
+            )} – {Calendar.strftime(@last, "%d")} {month_short(@last, @current_language)}
           </h3>
           <button
             type="button"
@@ -102,11 +119,31 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
             phx-target={@myself}
             phx-click="next-week"
           >
-            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="size-5">
-              <path stroke-linecap="round" stroke-linejoin="round" d="m5.25 4.5 7.5 7.5-7.5 7.5m6-15 7.5 7.5-7.5 7.5" />
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke-width="2.5"
+              stroke="currentColor"
+              class="size-5"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="m5.25 4.5 7.5 7.5-7.5 7.5m6-15 7.5 7.5-7.5 7.5"
+              />
             </svg>
           </button>
         </div>
+        <button
+          :if={not @this_week?}
+          type="button"
+          phx-target={@myself}
+          phx-click="this-week"
+          class="ml-2 rounded-full border border-ink-panel2 bg-ink-panel px-3 py-2 text-xs font-semibold text-parchment-dim hover:text-parchment hover:border-paprika/40 transition-colors"
+        >
+          {gettext("This week")}
+        </button>
       </div>
 
       <!-- Full week grid (tablet / desktop) -->
@@ -147,8 +184,11 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
           <% end %>
 
           <!-- Totals row -->
-          <div class="bg-ink-panel flex items-center px-2 py-2 text-[0.62rem] uppercase tracking-wide text-basil-soft">
-            {gettext("Totals")}
+          <div class="bg-ink-panel flex flex-col justify-center gap-0.5 px-2 py-2">
+            <span class="text-[0.62rem] uppercase tracking-wide text-basil-soft">
+              {gettext("Totals")}
+            </span>
+            <.target_note target={@calorie_target} href={@target_href} />
           </div>
           <.totals
             :for={day <- @days}
@@ -188,14 +228,16 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
             <span class={[
               "inline-block w-1 h-1 rounded-full mt-0.5",
               if(@day_macros[day], do: "bg-basil", else: "bg-ink-panel2")
-            ]}>
-            </span>
+            ]}></span>
           </button>
         </div>
 
         <!-- Focus day: meal-type sections stacked -->
         <div class="mt-3 space-y-2">
-          <div :for={type <- @rows} class="rounded-xl border border-ink-panel2 bg-ink-panel overflow-hidden">
+          <div
+            :for={type <- @rows}
+            class="rounded-xl border border-ink-panel2 bg-ink-panel overflow-hidden"
+          >
             <div class="flex items-center justify-between gap-2 px-3 py-2 bg-shade/20">
               <span class="text-[0.66rem] uppercase tracking-wide text-parchment-dim">
                 {meal_type_label(type, @current_language)}
@@ -245,18 +287,23 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
                 {@focus_macro.energy_kcal}
               </span>
               <span :if={@calorie_target} class="text-parchment-dim text-sm">/ {@calorie_target} kcal</span>
-              <span class="text-parchment-dim text-xs ml-2">
-                P {@focus_macro.protein_g} · C {@focus_macro.carbs_g} · F {@focus_macro.fat_g}
-              </span>
+              <span class="text-parchment-dim text-xs ml-2">{macro_line(@focus_macro)}</span>
             </span>
           <% else %>
             <span class="text-parchment-dim/50 text-sm">{gettext("No meals")}</span>
           <% end %>
         </div>
+        <div :if={is_nil(@calorie_target) and @target_href} class="mt-1 px-1">
+          <.target_note target={nil} href={@target_href} />
+        </div>
       </div>
 
       <p class="hidden md:block px-4 pt-2 text-parchment-dim/60 text-xs">
-        {gettext("Tap a cell to add a meal · tap a chip to edit · past days are locked")}
+        <%= if @week_past? do %>
+          {gettext("This week is over — its meals are read-only.")}
+        <% else %>
+          {gettext("Click a slot to add a meal · click a meal to edit it · past days are read-only")}
+        <% end %>
       </p>
     </div>
     """
@@ -272,7 +319,7 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
 
   defp cell(assigns) do
     ~H"""
-    <div class={["bg-ink p-1 min-h-[3.2rem] flex flex-col gap-1", @past && "bg-shade/30"]}>
+    <div class={["group bg-ink p-1 min-h-[3.2rem] flex flex-col gap-1", @past && "bg-shade/30"]}>
       <%= for item <- @items do %>
         <%= if @past do %>
           <span class="block truncate rounded px-1.5 py-1 text-[0.72rem] bg-ink-panel2/60 text-parchment-dim/70">
@@ -300,7 +347,7 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
             phx-value-date={@date_str}
             phx-value-type={@type_str}
             aria-label={gettext("Add a meal")}
-            class="flex-1 min-h-[2.2rem] rounded border border-dashed border-ink-panel2 text-parchment-dim/50 hover:text-paprika-soft hover:border-paprika/40 text-xs transition-colors"
+            class="flex-1 min-h-[2.2rem] rounded border border-dashed border-ink-panel2 text-parchment-dim hover:text-paprika-soft hover:border-paprika/40 focus-visible:opacity-100 text-xs transition [@media(hover:hover)]:opacity-0 group-hover:opacity-100"
           >
             + {gettext("add")}
           </button>
@@ -311,7 +358,7 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
             phx-value-date={@date_str}
             phx-value-type={@type_str}
             aria-label={gettext("Add another meal")}
-            class="self-start rounded px-1.5 text-parchment-dim/50 hover:text-paprika-soft text-sm leading-none transition-colors"
+            class="self-start rounded px-1.5 text-parchment-dim hover:text-paprika-soft focus-visible:opacity-100 text-sm leading-none transition [@media(hover:hover)]:opacity-0 group-hover:opacity-100"
           >
             +
           </button>
@@ -331,15 +378,41 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
         <div class={["text-sm font-bold", kcal_class(@macro.energy_kcal, @target)]}>
           {@macro.energy_kcal}<span :if={@target && @macro.energy_kcal > @target * 1.05}>▲</span>
         </div>
-        <div class="text-parchment-dim text-[0.58rem]">
-          {@macro.protein_g}/{@macro.carbs_g}/{@macro.fat_g}
-        </div>
+        <div class="text-parchment-dim text-[0.62rem] leading-tight">{macro_line(@macro)}</div>
       <% else %>
         <div class="text-parchment-dim/40 text-sm">—</div>
       <% end %>
     </div>
     """
   end
+
+  # Under "Totals": the daily target the totals are coloured against, or — when
+  # the client has none — a link to set one on the client file.
+  attr :target, :any, default: nil
+  attr :href, :string, default: nil
+
+  defp target_note(assigns) do
+    ~H"""
+    <%= cond do %>
+      <% @target -> %>
+        <span class="text-[0.62rem] text-parchment-dim [font-variant-numeric:tabular-nums]">
+          {gettext("Target %{kcal} kcal", kcal: @target)}
+        </span>
+      <% @href -> %>
+        <.link
+          navigate={@href}
+          class="text-[0.66rem] leading-tight text-paprika-soft hover:text-paprika underline underline-offset-2"
+        >
+          {gettext("Set a calorie target")}
+        </.link>
+      <% true -> %>
+    <% end %>
+    """
+  end
+
+  # "P 11 · C 28 · F 7" — grams, rounded; the same on the grid and on phones.
+  defp macro_line(m),
+    do: "P #{round(m.protein_g)} · C #{round(m.carbs_g)} · F #{round(m.fat_g)}"
 
   ## ------------------------------------ Event handlers ------------------------
 
@@ -349,6 +422,9 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
 
   def handle_event("next-week", _, socket),
     do: {:noreply, go_to_week(socket, Date.add(socket.assigns.first, 7))}
+
+  def handle_event("this-week", _, socket),
+    do: {:noreply, go_to_week(socket, Date.utc_today())}
 
   # Mobile day picker: focus a specific day within the viewed week (hands the date
   # to the parent, which reloads that week's meals and re-renders).
@@ -369,7 +445,8 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
       items =
         meals
         |> Enum.filter(fn m ->
-          NaiveDateTime.to_date(m.start_dt) == day and normalize_type(Map.get(m, :meal_type)) == type
+          NaiveDateTime.to_date(m.start_dt) == day and
+            normalize_type(Map.get(m, :meal_type)) == type
         end)
         |> Enum.flat_map(&meal_chips/1)
 

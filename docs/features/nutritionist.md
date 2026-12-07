@@ -105,7 +105,14 @@ Booking/ICS flow: [`professionals/appointments_booking.md`](professionals/appoin
   saving or deleting a meal closes the dialog with a confirmation ("Meal
   saved." / "Meal deleted.", delete asks first) and pokes the client's open apps;
   an edit link to a meal that no longer exists returns to the calendar with
-  "Meal not found." instead of an error page. From the `md` width up the roster is a
+  "Meal not found." instead of an error page. The week grid
+  (`CalendarLive.Calendar.Editor`) totals each day as kcal plus rounded
+  "P · C · F" grams; under "Totals" it shows the client's daily target, or a
+  "Set a calorie target" link to the client file's Overview when there is
+  none. Empty slots show "+ add" on hover or keyboard focus (always on touch
+  screens). Away from the current week a "This week" button returns to it; a
+  week that is over is read-only and has no "AI draft week". The page scrolls
+  as one (no inner scroll area). From the `md` width up the roster is a
   table (worklist P2-03): client (avatar, "Pending claim" / "No file yet") ·
   conditions · last visit · next appointment (clock = requested, check =
   confirmed, in the nutritionist's timezone) · weight with change and sparkline ·

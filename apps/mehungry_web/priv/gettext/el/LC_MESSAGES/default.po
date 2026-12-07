@@ -13975,3 +13975,15 @@ msgstr "Επιλέξτε συνταγή"
 
 msgid "This meal has no valid date. Close it and add it from the calendar again."
 msgstr "Αυτό το γεύμα δεν έχει έγκυρη ημερομηνία. Κλείστε το και προσθέστε το ξανά από το ημερολόγιο."
+
+msgid "Set a calorie target"
+msgstr "Ορίστε στόχο θερμίδων"
+
+msgid "Target %{kcal} kcal"
+msgstr "Στόχος %{kcal} kcal"
+
+msgid "This week is over — its meals are read-only."
+msgstr "Αυτή η εβδομάδα έχει περάσει — τα γεύματά της είναι μόνο για ανάγνωση."
+
+msgid "Click a slot to add a meal · click a meal to edit it · past days are read-only"
+msgstr "Κάντε κλικ σε μια θέση για να προσθέσετε γεύμα · σε ένα γεύμα για να το αλλάξετε · οι περασμένες μέρες δεν αλλάζουν"
