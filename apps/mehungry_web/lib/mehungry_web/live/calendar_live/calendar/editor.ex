@@ -51,6 +51,7 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
        client_logged?:
          Enum.any?(meals, &(Map.get(&1, :added_by_id) == (assigns.user && assigns.user.id))),
        day_macros: Map.new(days, fn d -> {d, day_macro(meals, d)} end),
+       groups: groups_by_type(meals, language),
        today: Date.utc_today(),
        calorie_target: Map.get(assigns, :calorie_target),
        target_href: Map.get(assigns, :target_href),
@@ -189,8 +190,50 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
 
           <!-- Meal-type rows -->
           <%= for type <- @rows do %>
-            <div class="group bg-ink-panel flex items-center justify-between gap-1 px-2 py-2 text-[0.62rem] uppercase tracking-wide text-parchment-dim">
-              <span>{meal_type_label(type, @current_language)}</span>
+            <div class="group relative bg-ink-panel flex items-center justify-between gap-1 px-2 py-2 text-[0.62rem] uppercase tracking-wide text-parchment-dim">
+              <span class="flex flex-col items-start gap-1">
+                <span>{meal_type_label(type, @current_language)}</span>
+                <%!-- The slot's groups this week (meals set on several days),
+                     each changed only through here or a click on its days. --%>
+                <button
+                  :if={@groups[type]}
+                  type="button"
+                  phx-click={JS.toggle(to: "#groups-#{type}")}
+                  aria-controls={"groups-#{type}"}
+                  title={gettext("Meals on several days")}
+                  aria-label={
+                    ngettext(
+                      "%{count} meal on several days in %{meal}",
+                      "%{count} meals on several days in %{meal}",
+                      length(@groups[type]),
+                      meal: meal_type_label(type, @current_language)
+                    )
+                  }
+                  class="inline-flex items-center gap-0.5 rounded-full border border-basil/40 bg-basil/10 px-1.5 py-0.5 normal-case tracking-normal text-basil hover:bg-basil/20"
+                >
+                  <.icon name="hero-link" class="w-3 h-3" />{length(@groups[type])}
+                </button>
+              </span>
+              <div
+                :if={@groups[type]}
+                id={"groups-#{type}"}
+                phx-click-away={JS.hide(to: "#groups-#{type}")}
+                class="hidden absolute left-full top-1 z-20 ml-1 w-60 rounded-lg border border-ink-panel2 bg-ink-panel p-1 normal-case tracking-normal shadow-lg"
+              >
+                <button
+                  :for={g <- @groups[type]}
+                  type="button"
+                  phx-click="edit_group"
+                  phx-value-group={g.id}
+                  class="block w-full rounded px-2 py-1.5 text-left hover:bg-ink-panel2"
+                >
+                  <span class="flex items-center gap-1 text-xs text-parchment">
+                    <.icon name="hero-link" class="w-3 h-3 shrink-0 text-basil" />
+                    <span class="truncate">{g.title}</span>
+                  </span>
+                  <span class="block text-[0.68rem] text-parchment-dim">{g.days}</span>
+                </button>
+              </div>
               <%!-- Add one meal to this slot on several days of the week. --%>
               <button
                 :if={type && not @week_past?}
@@ -307,6 +350,19 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
                 + {gettext("add")}
               </button>
             </div>
+            <div :if={@groups[type]} class="flex flex-wrap gap-1.5 px-3 pt-2">
+              <button
+                :for={g <- @groups[type]}
+                type="button"
+                phx-click="edit_group"
+                phx-value-group={g.id}
+                aria-label={gettext("%{meal} on %{days}", meal: g.title, days: g.days)}
+                class="inline-flex max-w-full items-center gap-1 rounded-full border border-basil/40 bg-basil/10 px-2 py-0.5 text-xs text-basil hover:bg-basil/20"
+              >
+                <.icon name="hero-link" class="w-3 h-3 shrink-0" />
+                <span class="truncate">{g.title} · {g.days}</span>
+              </button>
+            </div>
             <div class="p-2 space-y-1.5">
               <%= for item <- @cells[{@focus, type}] do %>
                 <%= if @focus_past do %>
@@ -410,6 +466,7 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
     ~H"""
     <span class="flex items-center gap-1">
       <.icon :if={@item.by_client} name="hero-user" class="w-3 h-3 shrink-0 opacity-70" />
+      <.icon :if={@item[:group_id]} name="hero-link" class="w-3 h-3 shrink-0 opacity-70" />
       <span class="truncate">{@item.title}</span>
     </span>
     <span
@@ -659,8 +716,17 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
     # Screen readers get the amount too (the chip's aria-label replaces its text).
     label = if detail == "", do: title, else: "#{title} (#{detail})"
     label = if by_client, do: gettext("%{meal}, logged by the client", meal: label), else: label
+    group_id = Map.get(meal, :meal_group_id)
+    label = if group_id, do: gettext("%{meal}, part of a group", meal: label), else: label
 
-    %{meal_id: meal.id, title: title, detail: detail, label: label, by_client: by_client}
+    %{
+      meal_id: meal.id,
+      title: title,
+      detail: detail,
+      label: label,
+      by_client: by_client,
+      group_id: group_id
+    }
   end
 
   defp recipe_amount(%{leftover: true}), do: gettext("leftovers")
@@ -683,6 +749,42 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
 
   defp grams_amount(g) when is_number(g), do: "#{round(g)} g"
   defp grams_amount(_), do: nil
+
+  # The week's groups per meal slot that still have a day to change: %{type =>
+  # [%{id, title, days: "Mon, Wed, Fri"}]} — listed on the meal-row label.
+  defp groups_by_type(meals, lang) do
+    today = Date.utc_today()
+
+    meals
+    |> Enum.filter(&Map.get(&1, :meal_group_id))
+    |> Enum.group_by(& &1.meal_group_id)
+    |> Enum.map(fn {id, ms} ->
+      ms = Enum.sort_by(ms, & &1.start_dt, NaiveDateTime)
+      dates = Enum.map(ms, &NaiveDateTime.to_date(&1.start_dt))
+
+      %{
+        id: id,
+        type: normalize_type(hd(ms).meal_type),
+        open?: Enum.any?(dates, &(Date.compare(&1, today) != :lt)),
+        title: group_title(ms),
+        days: Enum.map_join(dates, ", ", &day_name_short(&1, lang))
+      }
+    end)
+    |> Enum.filter(& &1.open?)
+    |> Enum.sort_by(& &1.title)
+    |> Enum.group_by(& &1.type)
+  end
+
+  defp group_title(meals) do
+    meal =
+      Enum.find(meals, &(not past?(NaiveDateTime.to_date(&1.start_dt), Date.utc_today()))) ||
+        hd(meals)
+
+    (Enum.map(meal.recipe_user_meals, & &1.title) ++
+       Enum.map(meal.ingredient_user_meals, & &1.title) ++
+       Enum.map(Map.get(meal, :free_food_user_meals, []), & &1.title))
+    |> Enum.join(" + ")
+  end
 
   defp day_macro(meals, day) do
     case Enum.filter(meals, fn m -> NaiveDateTime.to_date(m.start_dt) == day end) do

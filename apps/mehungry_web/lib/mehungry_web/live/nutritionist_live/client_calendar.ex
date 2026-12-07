@@ -6,6 +6,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
   alias Mehungry.Accounts
   alias Mehungry.History
   alias Mehungry.History.UserMeal
+  alias Mehungry.History.MealGroups
   alias Mehungry.Food
   alias Mehungry.Food.MacroAdapter
   alias Mehungry.AI.MealPlanGenerator
@@ -183,6 +184,54 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
     end
   end
 
+  # A group ("Chicken Salad, Lunch, Mon Wed Fri"): the days mode of the meal
+  # dialog, filled with the group's meal and days. The only way to change it.
+  defp apply_action(socket, :edit_group, %{"group_id" => group_id}) do
+    client_id = socket.assigns.client_id
+
+    case MealGroups.get(client_id, group_id) do
+      nil ->
+        socket
+        |> put_flash(:error, gettext("Meal not found."))
+        |> push_patch(to: "/nutritionist/clients/#{client_id}/calendar")
+
+      group ->
+        week = Date.beginning_of_week(hd(group.dates))
+        days = Enum.map(0..6, &Date.add(week, &1))
+
+        open =
+          Enum.reject(
+            days,
+            &(Date.compare(&1, Date.utc_today()) == :lt or MapSet.member?(group.locked, &1))
+          )
+
+        socket =
+          socket
+          |> assign(:particular_date, Date.to_iso8601(week))
+          |> assign_week_open()
+
+        socket
+        |> assign(:user_meals, load_and_format_user_meals(client_id, week))
+        |> assign(:page_title, gettext("Edit group"))
+        |> assign(:read_only, false)
+        |> assign(:user_meal, group.template)
+        |> assign(:title, group.template.title)
+        |> assign(:pending_meal_type, group.meal_type)
+        |> assign(:dates, %{start: group.template.start_dt, end: group.template.end_dt})
+        |> assign(:add_days, %{
+          meal_type: group.meal_type,
+          days: days,
+          open: open,
+          taken:
+            client_id
+            |> taken_days(group.meal_type, week)
+            |> MapSet.difference(MapSet.new(group.dates)),
+          group: %{id: group.id, locked: group.locked},
+          selected: Enum.reject(group.dates, &MapSet.member?(group.locked, &1))
+        })
+    end
+  end
+
   defp apply_action(socket, :edit, %{"meal_id" => meal_id}) do
     # Scoped to the assigned client, and a missing meal (deleted, or a stale
     # link) is a flash, not a crash.
@@ -193,6 +242,13 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
         socket
         |> put_flash(:error, gettext("Meal not found."))
         |> push_patch(to: "/nutritionist/clients/#{socket.assigns.client_id}/calendar")
+
+      user_meal.meal_group_id && not past_date?(user_meal.start_dt) ->
+        # A day of a group is changed only through its group.
+        push_patch(socket,
+          to:
+            "/nutritionist/clients/#{socket.assigns.client_id}/calendar/group/#{user_meal.meal_group_id}"
+        )
 
       true ->
         # A past day's meal opens read-only: the nutritionist can see what
@@ -210,6 +266,13 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
   # read-only. Both the widget's add/edit affordances route through the `:new`
   # and `:edit` actions, so guarding here covers every entry point (including
   # direct URL navigation).
+  # The meal dialog's component id: one per open meal / new meal / group, so
+  # each opens fresh.
+  defp form_id(:edit_group, _meal, %{group: %{id: id}}), do: "group-" <> id
+  defp form_id(:add_days, _meal, _add_days), do: :add_days
+  defp form_id(_action, %{id: id}, _add_days) when not is_nil(id), do: id
+  defp form_id(_action, _meal, _add_days), do: :new
+
   # Days of `week` that already have a meal in `meal_type` (marked in the day
   # picker: the new item goes alongside, nothing is replaced).
   defp taken_days(client_id, meal_type, week) do
@@ -398,6 +461,14 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
         past_date?(meal.start_dt) ->
           {:noreply, deny_past_date(socket)}
 
+        meal.meal_group_id ->
+          {:noreply,
+           put_flash(
+             socket,
+             :error,
+             gettext("This meal is part of a group — change it through the group.")
+           )}
+
         true ->
           History.delete_user_meal(meal)
           History.broadcast_meals_changed(client_id)
@@ -537,6 +608,13 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
   end
 
   @impl true
+  def handle_event("edit_group", %{"group" => group_id}, socket) do
+    {:noreply,
+     push_patch(socket,
+       to: "/nutritionist/clients/#{socket.assigns.client_id}/calendar/group/#{group_id}"
+     )}
+  end
+
   def handle_event("edit_modal", %{"id" => id}, socket) do
     client_id = socket.assigns.client_id
 
@@ -625,7 +703,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
     ~H"""
     <div class="bg-ink min-h-screen">
       <.modal
-        :if={@live_action in [:new, :edit, :add_days]}
+        :if={@live_action in [:new, :edit, :add_days, :edit_group]}
         on_cancel={JS.patch("/nutritionist/clients/#{@client_id}/calendar")}
         id="client_calendar_modal"
         show
@@ -633,7 +711,8 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
         <div class="w-full h-full">
           <.live_component
             module={MehungryWeb.CalendarLive.MealFormComponent}
-            id={@user_meal.id || if(@live_action == :add_days, do: :add_days, else: :new)}
+            id={form_id(@live_action, @user_meal, @add_days)}
+            base_meal={@live_action == :edit_group && @user_meal}
             title={@user_meal.title || @title}
             meal_type={@user_meal.meal_type || @pending_meal_type}
             live_action={@live_action}
@@ -644,7 +723,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
             current_language={@current_language}
             return_to={"/nutritionist/clients/#{@client_id}/calendar"}
             adapt_meal_id={@live_action == :edit && !@read_only && @user_meal.id}
-            add_days={@live_action == :add_days && @add_days}
+            add_days={@live_action in [:add_days, :edit_group] && @add_days}
             read_only={@read_only}
             title_id="client_calendar_modal-title"
           />
@@ -989,6 +1068,8 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
     with %{} = user_meal <- Mehungry.Repo.get(UserMeal, meal_id),
          true <- user_meal.user_id == client_id,
          false <- past_date?(user_meal.start_dt),
+         # A day of a group changes only through its group.
+         nil <- user_meal.meal_group_id,
          %{} = recipe <- Mehungry.Repo.get(Mehungry.Food.Recipe, recipe_id) do
       socket
       |> assign(

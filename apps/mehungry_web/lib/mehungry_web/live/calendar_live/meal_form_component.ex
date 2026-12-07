@@ -8,6 +8,7 @@ defmodule MehungryWeb.CalendarLive.MealFormComponent do
 
   alias Mehungry.Food
   alias Mehungry.History
+  alias Mehungry.History.MealGroups
   alias MehungryWeb.CalendarLive.Components
 
   # Sent (via `send_update/2` from the ingredient picker's `select_function`)
@@ -78,12 +79,16 @@ defmodule MehungryWeb.CalendarLive.MealFormComponent do
     }
 
     base_user_meal =
-      case id do
+      case {id, assigns[:base_meal]} do
+        # A group (client calendar): its meal, loaded by the page.
+        {_id, %UserMeal{} = meal} ->
+          seed_ingredient_unit_selections(meal)
+
         # `:add_days`: a new meal for several days (client calendar).
-        new when new in [:new, :add_days] ->
+        {new, _} when new in [:new, :add_days] ->
           struct(UserMeal)
 
-        id ->
+        {id, _} ->
           user.id
           |> History.get_user_meal_raw!(id)
           |> seed_ingredient_unit_selections()
@@ -140,7 +145,7 @@ defmodule MehungryWeb.CalendarLive.MealFormComponent do
       # "Add to several days" (client calendar): %{meal_type, days, open, taken}
       # or nil. The chosen days start empty.
       |> assign(:add_days, Map.get(assigns, :add_days) || nil)
-      |> assign(:selected_days, MapSet.new())
+      |> assign(:selected_days, MapSet.new((assigns[:add_days] || %{})[:selected] || []))
       # Marks the form as initialized for this meal so subsequent parent
       # re-renders preserve it (see update/2) instead of rebuilding from base.
       |> assign(:init_id, id)
@@ -374,6 +379,48 @@ defmodule MehungryWeb.CalendarLive.MealFormComponent do
     end
   end
 
+  # The group dialog's other two actions.
+  def handle_event("ungroup", _params, socket) do
+    with %{group: %{id: group_id}, meal_type: meal_type} <- socket.assigns.add_days do
+      {:ok, _} = MealGroups.ungroup(socket.assigns.current_user.id, group_id)
+
+      send(
+        self(),
+        {:meal_saved,
+         %{
+           added:
+             gettext("The %{meal} days are separate meals now.",
+               meal: meal_label(meal_type)
+             )
+         }}
+      )
+    end
+
+    {:noreply, socket}
+  end
+
+  def handle_event("delete_group", _params, socket) do
+    with %{group: %{id: group_id}, meal_type: meal_type} <- socket.assigns.add_days do
+      {:ok, n} = MealGroups.delete(socket.assigns.current_user.id, group_id)
+
+      send(
+        self(),
+        {:meal_saved,
+         %{
+           added:
+             ngettext(
+               "Removed %{meal} from %{count} day.",
+               "Removed %{meal} from %{count} days.",
+               n,
+               meal: meal_label(meal_type)
+             )
+         }}
+      )
+    end
+
+    {:noreply, socket}
+  end
+
   def handle_event("set_mode", %{"mode" => mode}, socket) do
     socket = assign(socket, :mode, mode)
     {:noreply, socket}
@@ -497,6 +544,31 @@ defmodule MehungryWeb.CalendarLive.MealFormComponent do
     end
   end
 
+  # A group's days are rewritten from the dialog's rows: rows the person
+  # removed go, and no row keeps the id of the meal it was read from.
+  defp fresh_rows(params) do
+    Enum.reduce(
+      ~w(recipe_user_meals ingredient_user_meals free_food_user_meals),
+      params,
+      fn key, acc ->
+        case acc[key] do
+          rows when is_map(rows) ->
+            kept =
+              rows
+              |> Enum.reject(fn {_i, row} -> to_string(row["delete"]) == "true" end)
+              |> Map.new(fn {i, row} ->
+                {i, Map.drop(row, ["id", "user_meal_id", "delete", "consume_recipe_user_meals"])}
+              end)
+
+            Map.put(acc, key, kept)
+
+          _ ->
+            acc
+        end
+      end
+    )
+  end
+
   defp save_user_meal(socket, :edit, user_meal_params) do
     case History.update_user_meal(socket.assigns.user_meal, user_meal_params) do
       {:ok, %{id: meal_id}} when is_integer(socket.assigns.then_adapt) ->
@@ -524,25 +596,42 @@ defmodule MehungryWeb.CalendarLive.MealFormComponent do
     end
   end
 
-  # One meal on each chosen day (History.create_user_meal_on_days/3): the slot
-  # is fixed by the page, the days come from the picker.
-  defp save_user_meal(socket, :add_days, user_meal_params) do
-    %{meal_type: meal_type} = socket.assigns.add_days
+  # Several days (client calendar): a new group on two or more days (one day is
+  # an ordinary meal), or an edit of an existing group (`History.MealGroups`).
+  # The slot is fixed by the page, the days come from the picker.
+  defp save_user_meal(socket, action, user_meal_params)
+       when action in [:add_days, :edit_group] do
+    %{meal_type: meal_type} = add_days = socket.assigns.add_days
     days = socket.assigns.selected_days |> MapSet.to_list() |> Enum.sort(Date)
+    user_id = socket.assigns.current_user.id
+    added_by = socket.assigns[:actor_id] || user_id
 
     attrs =
       user_meal_params
-      |> Map.drop(["start_dt", "end_dt"])
+      |> Map.drop(["start_dt", "end_dt", "id"])
       |> Map.put("meal_type", meal_type)
+      |> fresh_rows()
 
     result =
-      History.create_user_meal_on_days(attrs, days,
-        added_by: socket.assigns[:actor_id] || socket.assigns.current_user.id
-      )
+      case add_days do
+        %{group: %{id: group_id}} ->
+          MealGroups.update(user_id, group_id, attrs, days, added_by: added_by)
+
+        _ when length(days) >= 2 ->
+          MealGroups.create(attrs, days, added_by: added_by)
+
+        _ ->
+          History.create_user_meal_on_days(attrs, days, added_by: added_by)
+      end
 
     case result do
       {:ok, _meals} ->
-        send(self(), {:meal_saved, %{added: added_message(meal_type, days)}})
+        message =
+          if add_days[:group],
+            do: updated_message(meal_type, days),
+            else: added_message(meal_type, days)
+
+        send(self(), {:meal_saved, %{added: message}})
         {:noreply, socket}
 
       {:error, :no_days} ->
@@ -556,6 +645,13 @@ defmodule MehungryWeb.CalendarLive.MealFormComponent do
         {:noreply,
          assign(socket,
            save_error: gettext("Past days can't be changed."),
+           save_error_kind: :details
+         )}
+
+      {:error, :not_found} ->
+        {:noreply,
+         assign(socket,
+           save_error: gettext("This group no longer exists."),
            save_error_kind: :details
          )}
 
@@ -752,6 +848,10 @@ defmodule MehungryWeb.CalendarLive.MealFormComponent do
           <% open = day in @add_days.open %>
           <% on = MapSet.member?(@selected, day) %>
           <% taken = MapSet.member?(@add_days.taken, day) %>
+          <% locked =
+            match?(%{group: %{locked: _}}, @add_days) and
+              MapSet.member?(@add_days.group.locked, day) and
+              Date.compare(day, Date.utc_today()) != :lt %>
           <button
             type="button"
             phx-click="toggle_day"
@@ -759,7 +859,7 @@ defmodule MehungryWeb.CalendarLive.MealFormComponent do
             phx-target={@myself}
             disabled={!open}
             aria-pressed={to_string(on)}
-            aria-label={day_aria(day, taken, open)}
+            aria-label={day_aria(day, taken, open, locked)}
             title={taken && gettext("Already has a meal here — this one is added alongside")}
             class={[
               "relative min-w-[3.2rem] px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all text-center",
@@ -777,6 +877,11 @@ defmodule MehungryWeb.CalendarLive.MealFormComponent do
               aria-hidden="true"
               class="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-basil"
             ></span>
+            <.icon
+              :if={locked}
+              name="hero-check-circle"
+              class="absolute right-0.5 top-0.5 w-3 h-3 text-basil"
+            />
           </button>
         <% end %>
       </div>
@@ -822,10 +927,11 @@ defmodule MehungryWeb.CalendarLive.MealFormComponent do
     """
   end
 
-  defp day_aria(day, taken, open) do
+  defp day_aria(day, taken, open, locked) do
     name = MehungryWeb.DateFmt.strftime(day, "%A, %B %-d")
 
     cond do
+      locked -> gettext("%{day} (already eaten — kept as it is)", day: name)
       not open -> gettext("%{day} (past)", day: name)
       taken -> gettext("%{day} (already has a meal)", day: name)
       true -> name
@@ -841,6 +947,19 @@ defmodule MehungryWeb.CalendarLive.MealFormComponent do
       days: Enum.map_join(days, ", ", &short_day(&1, lang))
     )
   end
+
+  # "Updated Lunch on Mon, Wed, Fri."
+  defp updated_message(meal_type, days) do
+    lang = Gettext.get_locale(MehungryWeb.Gettext)
+
+    gettext("Updated %{meal} on %{days}.",
+      meal: meal_label(meal_type),
+      days: Enum.map_join(days, ", ", &short_day(&1, lang))
+    )
+  end
+
+  defp meal_label(meal_type),
+    do: MehungryWeb.MealTypeLabels.label(meal_type, Gettext.get_locale(MehungryWeb.Gettext))
 
   @doc false
   def short_day(%Date{} = day, lang),

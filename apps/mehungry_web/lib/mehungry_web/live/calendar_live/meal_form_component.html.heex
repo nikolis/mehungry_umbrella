@@ -27,13 +27,19 @@
         phx-mounted={JS.focus()}
         class="font-display text-lg font-medium text-parchment mb-3 pr-8 focus:outline-none"
       >
-        {gettext("Add to %{meal}",
-          meal:
-            MehungryWeb.MealTypeLabels.label(
-              @add_days.meal_type,
-              assigns[:current_language] || "en"
-            )
-        )}
+        <% meal_label =
+          MehungryWeb.MealTypeLabels.label(
+            @add_days.meal_type,
+            assigns[:current_language] || "en"
+          ) %>
+        <%= if @add_days[:group] do %>
+          <span class="inline-flex items-center gap-1.5">
+            <.icon name="hero-link" class="w-4 h-4 text-basil" />
+            {gettext("%{meal} on several days", meal: meal_label)}
+          </span>
+        <% else %>
+          {gettext("Add to %{meal}", meal: meal_label)}
+        <% end %>
         <span class="block text-xs font-sans font-normal text-parchment-dim mt-0.5">
           {gettext("Week of %{from} – %{to}",
             from: MehungryWeb.DateFmt.strftime(hd(@add_days.days), "%b %-d"),
@@ -224,6 +230,31 @@
       :if={not @read_only}
       class="sticky bottom-0 bg-ink border-t border-ink-panel2 px-4 py-3 flex items-center justify-between gap-2"
     >
+      <%= if @add_days[:group] do %>
+        <%!-- A group changes only as a whole: ungroup to change one day. --%>
+        <div class="flex items-center gap-1">
+          <button
+            type="button"
+            phx-click="delete_group"
+            phx-target={@myself}
+            data-confirm={
+              gettext("Remove this meal from every day of the group that hasn't happened yet?")
+            }
+            class="px-2 py-2 text-red-500/70 hover:text-red-400 text-sm font-medium transition-colors"
+          >
+            {gettext("Delete group")}
+          </button>
+          <button
+            type="button"
+            phx-click="ungroup"
+            phx-target={@myself}
+            data-confirm={gettext("Make each day a separate meal you can change on its own?")}
+            class="px-2 py-2 text-parchment-dim hover:text-parchment text-sm font-medium transition-colors"
+          >
+            {gettext("Ungroup")}
+          </button>
+        </div>
+      <% end %>
       <%= if @live_action in [:edit] do %>
         <button
           type="button"
@@ -235,7 +266,7 @@
           {gettext("Delete")}
         </button>
       <% else %>
-        <div />
+        <div :if={!@add_days[:group]} />
       <% end %>
       <button
         type="submit"
@@ -247,6 +278,8 @@
             {gettext("Save")}
           <% MapSet.size(@selected_days) == 0 -> %>
             {gettext("Add")}
+          <% @add_days[:group] -> %>
+            {ngettext("Update %{count} day", "Update %{count} days", MapSet.size(@selected_days))}
           <% true -> %>
             {ngettext("Add to %{count} day", "Add to %{count} days", MapSet.size(@selected_days))}
         <% end %>

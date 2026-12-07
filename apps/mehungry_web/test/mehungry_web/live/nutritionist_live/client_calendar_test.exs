@@ -590,6 +590,140 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
     end
   end
 
+  describe "meal groups (one meal on several days)" do
+    alias Mehungry.History.MealGroups
+
+    setup %{client: client, nutritionist: nutritionist} do
+      today = Date.utc_today()
+      week = Date.beginning_of_week(today)
+      open = Enum.filter(Enum.map(0..6, &Date.add(week, &1)), &(Date.compare(&1, today) != :lt))
+      recipe = recipe_fixture(client)
+
+      attrs = %{
+        "user_id" => client.id,
+        "meal_type" => "lunch",
+        "title" => "Lunch",
+        "recipe_user_meals" => %{
+          "0" => %{"recipe_id" => recipe.id, "cooking_portions" => "1", "consume_portions" => "1"}
+        }
+      }
+
+      # Two open days when possible (one on a Sunday).
+      days = Enum.take(open, 2)
+      {:ok, [meal | _] = meals} = MealGroups.create(attrs, days, added_by: nutritionist.id)
+
+      %{group_id: meal.meal_group_id, meals: meals, days: days, recipe: recipe}
+    end
+
+    test "the days show a link and the meal label lists the group", ctx do
+      {:ok, view, _html} = live(ctx.conn, "/nutritionist/clients/#{ctx.client.id}/calendar")
+
+      assert has_element?(view, ~s(button[aria-label*="part of a group"]))
+
+      assert has_element?(
+               view,
+               ~s(button[phx-click="edit_group"][phx-value-group="#{ctx.group_id}"])
+             )
+    end
+
+    test "a day of the group opens the group, not the single meal", ctx do
+      [meal | _] = ctx.meals
+      group_path = "/nutritionist/clients/#{ctx.client.id}/calendar/group/#{ctx.group_id}"
+
+      assert {:error, {:live_redirect, %{to: ^group_path}}} =
+               live(ctx.conn, "/nutritionist/clients/#{ctx.client.id}/calendar/edit/#{meal.id}")
+
+      {:ok, view, _html} = live(ctx.conn, group_path)
+      assert has_element?(view, "#client_calendar_modal", "on several days")
+
+      for day <- ctx.days do
+        assert has_element?(view, ~s(button[phx-value-date="#{day}"][aria-pressed="true"]))
+      end
+
+      assert has_element?(view, ~s(button[phx-click="ungroup"]))
+      assert has_element?(view, ~s(button[phx-click="delete_group"]))
+    end
+
+    test "saving the group rewrites its days; an unticked day loses the meal", ctx do
+      {:ok, view, _html} =
+        live(ctx.conn, "/nutritionist/clients/#{ctx.client.id}/calendar/group/#{ctx.group_id}")
+
+      [first | rest] = ctx.days
+
+      if rest != [] do
+        view
+        |> element(~s(button[phx-click="toggle_day"][phx-value-date="#{first}"]))
+        |> render_click()
+      end
+
+      view
+      |> form("#client_calendar_modal form")
+      |> render_submit(%{
+        "user_meal" => %{
+          "recipe_user_meals" => %{
+            "0" => %{"recipe_id" => ctx.recipe.id, "consume_portions" => "0.5"}
+          }
+        }
+      })
+
+      kept = if rest == [], do: ctx.days, else: rest
+
+      for day <- kept do
+        assert [%{meal_group_id: gid} = meal] =
+                 History.list_user_meals_in_range(ctx.client.id, day, day)
+
+        assert gid == ctx.group_id
+
+        assert [%{consume_portions: 0.5}] =
+                 Repo.preload(meal, :recipe_user_meals).recipe_user_meals
+      end
+
+      if rest != [],
+        do: assert(History.list_user_meals_in_range(ctx.client.id, first, first) == [])
+    end
+
+    test "ungroup and delete group", ctx do
+      {:ok, view, _html} =
+        live(ctx.conn, "/nutritionist/clients/#{ctx.client.id}/calendar/group/#{ctx.group_id}")
+
+      view |> element(~s(button[phx-click="ungroup"])) |> render_click()
+      assert MealGroups.get(ctx.client.id, ctx.group_id) == nil
+
+      assert length(
+               History.list_user_meals_in_range(ctx.client.id, hd(ctx.days), List.last(ctx.days))
+             ) == length(ctx.days)
+
+      {:ok, [m | _]} =
+        MealGroups.create(
+          %{
+            "user_id" => ctx.client.id,
+            "meal_type" => "dinner",
+            "title" => "Dinner",
+            "free_food_user_meals" => %{
+              "0" => %{"name" => "Soup", "grams" => "300", "nutrients_per_100g" => %{}}
+            }
+          },
+          ctx.days
+        )
+
+      {:ok, view, _html} =
+        live(ctx.conn, "/nutritionist/clients/#{ctx.client.id}/calendar/group/#{m.meal_group_id}")
+
+      view |> element(~s(button[phx-click="delete_group"])) |> render_click()
+      assert MealGroups.get(ctx.client.id, m.meal_group_id) == nil
+    end
+
+    test "a single day of a group can't be deleted on its own", ctx do
+      [meal | _] = ctx.meals
+      {:ok, view, _html} = live(ctx.conn, "/nutritionist/clients/#{ctx.client.id}/calendar")
+
+      html = render_hook(view, "delete_user_meal", %{"id" => to_string(meal.id)})
+
+      assert html =~ "part of a group"
+      assert Repo.get(History.UserMeal, meal.id)
+    end
+  end
+
   describe "copying meals" do
     test "copy day puts a day's meals onto the chosen day", %{conn: conn, client: client} do
       meal = client_meal(client)

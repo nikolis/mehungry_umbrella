@@ -477,6 +477,8 @@ defmodule MehungryWeb.Router do
       live("/clients/:id/plan/print", NutritionistLive.PlanPrint, :show)
       live("/clients/:id/calendar", NutritionistLive.ClientCalendar, :index)
       live("/clients/:id/calendar/edit/:meal_id", NutritionistLive.ClientCalendar, :edit)
+      # A meal set on several days, edited as one (`History.MealGroups`).
+      live("/clients/:id/calendar/group/:group_id", NutritionistLive.ClientCalendar, :edit_group)
       live("/clients/:id/calendar/:date", NutritionistLive.ClientCalendar, :particular)
       live("/clients/:id/calendar/:date/:title", NutritionistLive.ClientCalendar, :new)
       # One meal added to several days of a week (`:date` is that week's Monday).
