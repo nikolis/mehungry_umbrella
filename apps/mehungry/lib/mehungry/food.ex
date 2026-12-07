@@ -67,7 +67,7 @@ defmodule Mehungry.Food do
   defdelegate save_adapted_copy(recipe_or_id, target_params, user_id, opts \\ []),
     to: Mehungry.Food.MacroAdapter
 
-  defdelegate adapted_from_title(recipe), to: Mehungry.Food.MacroAdapter
+  defdelegate adapted_from_title(recipe, viewer \\ nil), to: Mehungry.Food.MacroAdapter
 
   defdelegate macro_target_suggestion(recipe),
     to: Mehungry.Food.MacroAdapter,
@@ -90,6 +90,7 @@ defmodule Mehungry.Food do
 
   defdelegate delete_recipe(id), to: Recipes
   defdelegate delete_unused_meal_copies(recipe_ids, owner_id), to: Recipes
+  defdelegate sweep_unused_meal_copies(min_age_hours \\ 24), to: Recipes
   defdelegate delete_user_recipe(user, id), to: Recipes
   defdelegate count_recipes_without_ingredients(), to: Recipes
   defdelegate invalidate_recipe_cache(recipe_id), to: Recipes

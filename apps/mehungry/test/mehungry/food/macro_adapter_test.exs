@@ -301,6 +301,18 @@ defmodule Mehungry.Food.MacroAdapterTest do
     end
   end
 
+  test "adapted_from_title hides a private original from viewers who can't see it", %{
+    recipe: recipe,
+    user: user
+  } do
+    recipe = recipe |> Ecto.Changeset.change(private: true) |> Repo.update!()
+    copy = %Recipe{adapted_from_recipe_id: recipe.id}
+
+    assert MacroAdapter.adapted_from_title(copy, user) == recipe.title
+    assert MacroAdapter.adapted_from_title(copy, AccountsFixtures.user_fixture()) == nil
+    assert MacroAdapter.adapted_from_title(copy, nil) == nil
+  end
+
   describe "adapted_from_recipe_id" do
     test "is set by the adapter only, never from recipe params", %{recipe: recipe, user: user} do
       changeset = Recipe.changeset(%Recipe{}, %{"adapted_from_recipe_id" => recipe.id})

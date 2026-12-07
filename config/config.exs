@@ -285,6 +285,8 @@ config :mehungry, Oban,
        {"40 * * * *", Mehungry.ObanWorkers.AppointmentRequestExpiryWorker},
        # every 20 min — import connected nutritionists' Google Calendar busy times
        {"*/20 * * * *", Mehungry.ObanWorkers.GoogleCalendarBusyImportWorker},
+       # 3:05am UTC daily — delete adapted meal-only recipe copies nothing uses
+       {"5 3 * * *", Mehungry.ObanWorkers.MealCopySweepWorker},
        # 3:15am UTC daily — delete moderation reports resolved over 12 months ago
        {"15 3 * * *", Mehungry.ObanWorkers.ModerationPurgeWorker},
        # 3:30am UTC daily — delete nutritionist-waitlist entries past 12-month retention

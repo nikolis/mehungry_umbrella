@@ -259,9 +259,16 @@ defmodule Mehungry.Professionals.PlanDrafts do
               entry
           end)
 
-        with {:ok, updated} <- draft |> PlanDraft.changeset(%{entries: entries}) |> Repo.update() do
-          delete_unused_adapted_copies(draft, updated)
-          {:ok, updated}
+        # Nothing matched (the draft changed meanwhile): say so, so the caller
+        # drops the copy instead of reporting it as used.
+        if entries == draft.entries do
+          {:error, :not_found}
+        else
+          with {:ok, updated} <-
+                 draft |> PlanDraft.changeset(%{entries: entries}) |> Repo.update() do
+            delete_unused_adapted_copies(draft, updated)
+            {:ok, updated}
+          end
         end
     end
   end
@@ -271,13 +278,11 @@ defmodule Mehungry.Professionals.PlanDrafts do
   @doc "Removes the entry at `index` from a pending draft."
   def remove_entry(%PlanDraft{status: "pending"} = draft, index) when is_integer(index) do
     if index >= 0 and index < length(draft.entries) do
-      with {:ok, updated} <-
-             draft
-             |> PlanDraft.changeset(%{entries: List.delete_at(draft.entries, index)})
-             |> Repo.update() do
-        delete_unused_adapted_copies(draft, updated)
-        {:ok, updated}
-      end
+      # Its adapted copies stay: the review offers Undo (`restore_entry`), and
+      # approving or discarding the draft cleans up whatever is left unused.
+      draft
+      |> PlanDraft.changeset(%{entries: List.delete_at(draft.entries, index)})
+      |> Repo.update()
     else
       {:error, :not_found}
     end

@@ -604,13 +604,24 @@ defmodule Mehungry.Food.MacroAdapter do
   end
 
   @doc """
-  The title of the recipe an adapted copy came from, or nil (not a copy, or
-  the original was deleted). For the "Adapted from …" note on the copy.
+  The title of the recipe an adapted copy came from, or nil (not a copy, the
+  original was deleted, or `viewer` may not see the original — a private
+  recipe's title is not shown on a copy someone made public). For the
+  "Adapted from …" note on the copy.
   """
-  def adapted_from_title(%{adapted_from_recipe_id: id}) when is_integer(id),
-    do: Repo.one(from r in Recipe, where: r.id == ^id, select: r.title)
+  def adapted_from_title(recipe, viewer \\ nil)
 
-  def adapted_from_title(_recipe), do: nil
+  def adapted_from_title(%{adapted_from_recipe_id: id}, viewer) when is_integer(id) do
+    case Repo.get(Recipe, id) do
+      %Recipe{} = original ->
+        if Recipes.can_view_recipe?(original, viewer), do: original.title, else: nil
+
+      nil ->
+        nil
+    end
+  end
+
+  def adapted_from_title(_recipe, _viewer), do: nil
 
   # Adapting a copy again starts from the original name, so the suffix never
   # stacks ("Pizza (adapted) (adapted)") — and strips every trailing suffix,

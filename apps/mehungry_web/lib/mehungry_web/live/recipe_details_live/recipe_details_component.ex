@@ -785,7 +785,10 @@ defmodule MehungryWeb.RecipeDetailsComponent do
       else
         socket
         |> assign(:adapted_from_key, assigns.recipe.id)
-        |> assign(:adapted_from_title, Food.adapted_from_title(assigns.recipe))
+        |> assign(
+          :adapted_from_title,
+          Food.adapted_from_title(assigns.recipe, Map.get(assigns, :current_user))
+        )
       end
 
     user_follows =

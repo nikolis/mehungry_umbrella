@@ -671,7 +671,15 @@ defmodule Mehungry.Food.Recipes do
           where(listable(Recipe), [r], coalesce(r.private, false) == false)
 
         id ->
-          where(listable(Recipe), [r], coalesce(r.private, false) == false or r.user_id == ^id)
+          # Their own and their recipe partners' private recipes too (the same
+          # people `can_view_recipe?/2` lets them see).
+          owners = Mehungry.Accounts.RecipePartners.shared_user_ids(id)
+
+          where(
+            listable(Recipe),
+            [r],
+            coalesce(r.private, false) == false or r.user_id in ^owners
+          )
       end
 
     query
@@ -921,6 +929,43 @@ defmodule Mehungry.Food.Recipes do
     |> Repo.all()
     |> Enum.each(&delete_recipe/1)
     |> then(fn _ -> :ok end)
+  end
+
+  @doc """
+  The daily safety net for `delete_unused_meal_copies/2`: deletes every
+  `meal_only` copy older than `min_age_hours` that no calendar meal and no
+  pending nutritionist draft uses. Copies can lose their last meal in many
+  ways (a group edit, deleting or copying over the meal, swapping its recipe,
+  approving a draft in replace mode), and none of them should leave a hidden
+  recipe behind. The age gap leaves a copy alone while the adapter is still
+  placing it. Returns how many were deleted.
+  """
+  def sweep_unused_meal_copies(min_age_hours \\ 24) do
+    cutoff = NaiveDateTime.add(NaiveDateTime.utc_now(), -min_age_hours * 3600)
+
+    in_pending_drafts =
+      from(d in "nutritionist_plan_drafts", where: d.status == "pending", select: d.entries)
+      |> Repo.all()
+      |> List.flatten()
+      |> Enum.flat_map(&(Map.get(&1, "items") || []))
+      |> Enum.map(& &1["recipe_id"])
+      |> Enum.reject(&is_nil/1)
+
+    ids =
+      from(r in Recipe,
+        as: :r,
+        where: r.meal_only == true and r.inserted_at < ^cutoff and r.id not in ^in_pending_drafts,
+        where:
+          not exists(
+            from rum in Mehungry.History.RecipeUserMeal,
+              where: rum.recipe_id == parent_as(:r).id
+          ),
+        select: r.id
+      )
+      |> Repo.all()
+
+    Enum.each(ids, &delete_recipe/1)
+    length(ids)
   end
 
   def create_recipe(attrs \\ %{}, opts \\ []) do
