@@ -140,9 +140,10 @@
           type="button"
           phx-value-id={@user_meal.id}
           phx-click="delete_user_meal"
+          data-confirm={gettext("Delete this meal?")}
           class="px-2 py-2 text-red-500/70 hover:text-red-400 text-sm font-medium transition-colors"
         >
-          Delete
+          {gettext("Delete")}
         </button>
       <% else %>
         <div />

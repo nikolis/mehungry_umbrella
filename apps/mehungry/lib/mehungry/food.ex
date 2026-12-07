@@ -123,6 +123,7 @@ defmodule Mehungry.Food do
   defdelegate list_recipes_page(query, page, per_page, language_name \\ nil), to: Recipes
   defdelegate list_user_recipes(user_id), to: Recipes
   defdelegate list_user_recipes_for_selection(user_id), to: Recipes
+  defdelegate list_recipes_for_selection_by_ids(ids), to: Recipes
 
   # ── Ingredients ────────────────────────────────────────────────────────
 

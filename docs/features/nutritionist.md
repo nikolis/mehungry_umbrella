@@ -101,7 +101,11 @@ Booking/ICS flow: [`professionals/appointments_booking.md`](professionals/appoin
   nutritionist-owned "patient file" (`ProfessionalClient` + `ClientIntake` +
   `ConsultationNote`) **always linked to a platform `User`**, created by CSV
   import (`DietaryHistory.{CsvParser,Importer}`) or by hand. Per-client calendar
-  at `/nutritionist/clients/:id/calendar`. From the `md` width up the roster is a
+  at `/nutritionist/clients/:id/calendar` (`NutritionistLive.ClientCalendar`):
+  saving or deleting a meal closes the dialog with a confirmation ("Meal
+  saved." / "Meal deleted.", delete asks first) and pokes the client's open apps;
+  an edit link to a meal that no longer exists returns to the calendar with
+  "Meal not found." instead of an error page. From the `md` width up the roster is a
   table (worklist P2-03): client (avatar, "Pending claim" / "No file yet") ·
   conditions · last visit · next appointment (clock = requested, check =
   confirmed, in the nutritionist's timezone) · weight with change and sparkline ·

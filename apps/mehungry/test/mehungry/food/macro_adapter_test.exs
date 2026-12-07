@@ -162,6 +162,33 @@ defmodule Mehungry.Food.MacroAdapterTest do
       assert second.title == "#{recipe.title} (adapted 2)"
       _ = user
     end
+
+    test "adapting a copy again does not stack the suffix", %{recipe: recipe} do
+      client = AccountsFixtures.user_fixture()
+      target = %{"kcal" => "500", "protein_pct" => "45", "carbs_pct" => "30", "fat_pct" => "25"}
+
+      {:ok, copy, _} = Food.save_adapted_copy(recipe.id, target, client.id, meal_only: true)
+      {:ok, again, _} = Food.save_adapted_copy(copy.id, target, client.id, meal_only: true)
+
+      assert copy.title == "#{recipe.title} (adapted)"
+      assert again.title == "#{recipe.title} (adapted 2)"
+    end
+  end
+
+  describe "meal_kcal/2" do
+    test "splits the daily target by meal type" do
+      assert MacroAdapter.meal_kcal(2000, "breakfast") == 500
+      assert MacroAdapter.meal_kcal(2000, "morning_snack") == 200
+      assert MacroAdapter.meal_kcal(2000, "lunch") == 600
+      assert MacroAdapter.meal_kcal(2000, "afternoon_snack") == 200
+      assert MacroAdapter.meal_kcal(2000, "dinner") == 500
+      assert MacroAdapter.meal_kcal(2000, nil) == 670
+    end
+
+    test "is nil without a daily target" do
+      assert MacroAdapter.meal_kcal(nil, "lunch") == nil
+      assert MacroAdapter.meal_kcal(0, "lunch") == nil
+    end
   end
 
   describe "save_adapted_copy/4 with meal_only" do

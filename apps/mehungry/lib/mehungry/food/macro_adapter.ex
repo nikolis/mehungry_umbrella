@@ -125,6 +125,27 @@ defmodule Mehungry.Food.MacroAdapter do
     }
   end
 
+  # A standard five-meal split of the day's energy; an unsorted meal gets a third.
+  @meal_shares %{
+    "breakfast" => 0.25,
+    "morning_snack" => 0.10,
+    "lunch" => 0.30,
+    "afternoon_snack" => 0.10,
+    "dinner" => 0.25
+  }
+
+  @doc """
+  The kcal one meal should carry out of a `daily` target, by meal type
+  (breakfast 25%, snacks 10% each, lunch 30%, dinner 25%; unknown → a third),
+  rounded to 10 kcal. Nil when there is no daily target.
+  """
+  def meal_kcal(daily, meal_type) when is_number(daily) and daily > 0 do
+    share = Map.get(@meal_shares, meal_type, 1 / 3)
+    round(daily * share / 10) * 10
+  end
+
+  def meal_kcal(_daily, _meal_type), do: nil
+
   @doc """
   The target that describes a recipe as it is — its kcal per serving and its
   energy split — used to prefill the adapter's inputs. Falls back to
@@ -525,7 +546,10 @@ defmodule Mehungry.Food.MacroAdapter do
 
   def adapted_from_title(_recipe), do: nil
 
+  # Adapting a copy again starts from the original name, so the suffix never
+  # stacks ("Pizza (adapted) (adapted)").
   defp copy_title(title, user_id) do
+    title = String.replace(title, ~r/ \(adapted(?: \d+)?\)$/, "")
     base = "#{title} (adapted)"
 
     Stream.iterate(1, &(&1 + 1))

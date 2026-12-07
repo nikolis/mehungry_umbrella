@@ -679,6 +679,20 @@ defmodule Mehungry.Food.Recipes do
     result
   end
 
+  @doc """
+  The recipes with these ids, loaded like `list_user_recipes_for_selection/1`
+  but **including `meal_only` copies**. The meal dialog adds these to its picker
+  so a meal that uses an adapted copy still shows (and keeps) that recipe.
+  """
+  def list_recipes_for_selection_by_ids([]), do: []
+
+  def list_recipes_for_selection_by_ids(ids) when is_list(ids) do
+    from(r in Recipe, where: r.id in ^ids)
+    |> Repo.all()
+    |> Repo.preload([:recipe_ingredients, :user])
+    |> Enum.map(&Localization.translate_recipe_if_needed/1)
+  end
+
   def list_recipes(%Ecto.Query{} = query), do: list_recipes(query, nil)
 
   def list_recipes(cursor_after), do: list_recipes(cursor_after, nil, nil)

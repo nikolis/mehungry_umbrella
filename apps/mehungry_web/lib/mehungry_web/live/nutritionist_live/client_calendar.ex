@@ -7,6 +7,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
   alias Mehungry.History
   alias Mehungry.History.UserMeal
   alias Mehungry.Food
+  alias Mehungry.Food.MacroAdapter
   alias Mehungry.AI.MealPlanGenerator
   alias Mehungry.AI.Agents.MealPlanCore
   alias Mehungry.ObanWorkers.NutritionistAgentWorker
@@ -70,7 +71,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
          # or {:meal, user_meal_id, recipe_id}; nil when the panel is closed.
          |> assign(:adapting, nil)
          |> PlanDraftReview.assign_draft()
-         |> assign(:page_title, gettext("%{name}'s Meal Plan", name: client.name || client.email))}
+         |> assign(:page_title, calendar_title(client))}
     end
   end
 
@@ -82,6 +83,8 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
   # With an AI draft waiting for review, open on the draft's week so the
   # calendar below the review shows the days it would fill (P1-09).
   defp apply_action(socket, :index, _params) do
+    socket = assign(socket, :page_title, calendar_title(socket.assigns.client))
+
     case socket.assigns[:plan_draft] do
       %{start_date: %Date{} = start} ->
         if Date.beginning_of_week(start) == Date.beginning_of_week(Date.utc_today()),
@@ -100,7 +103,10 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
   defp apply_action(socket, :particular, %{"date" => date}) do
     # Week navigation patches here with no reload of its own, so load the
     # newly-viewed week's meals (the calendar only ever shows one week).
-    socket = assign(socket, :particular_date, date)
+    socket =
+      socket
+      |> assign(:particular_date, date)
+      |> assign(:page_title, calendar_title(socket.assigns.client))
 
     socket
     |> push_event("go_to_date", %{date: date})
@@ -123,13 +129,14 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
   end
 
   defp apply_action(socket, :edit, %{"meal_id" => meal_id}) do
-    user_meal = History.get_user_meal!(meal_id)
+    # Scoped to the assigned client, and a missing meal (deleted, or a stale
+    # link) is a flash, not a crash.
+    user_meal = find_client_meal(socket.assigns.client_id, meal_id)
 
     cond do
-      # Guard: nutritionists may only edit meals belonging to their assigned client.
-      user_meal.user_id != socket.assigns.client_id ->
+      is_nil(user_meal) ->
         socket
-        |> put_flash(:error, gettext("Not authorized."))
+        |> put_flash(:error, gettext("Meal not found."))
         |> push_patch(to: "/nutritionist/clients/#{socket.assigns.client_id}/calendar")
 
       past_date?(user_meal.start_dt) ->
@@ -173,6 +180,21 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
 
     {:noreply,
      push_patch(socket, to: "/nutritionist/clients/#{client_id}/calendar/#{start_date}/#{title}")}
+  end
+
+  # The meal dialog (`CalendarLive.MealFormComponent`) saved a new or edited
+  # meal: reload the week, tell the client's open apps, close the dialog on the
+  # viewed week.
+  @impl true
+  def handle_info({:meal_saved, _info}, socket) do
+    client_id = socket.assigns.client_id
+    History.broadcast_meals_changed(client_id)
+
+    {:noreply,
+     socket
+     |> reload_meals()
+     |> put_flash(:info, gettext("Meal saved."))
+     |> push_patch(to: week_path(socket), replace: true)}
   end
 
   @impl true
@@ -220,13 +242,10 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
 
     case result do
       {:ok, _} ->
-        user_meals = load_and_format_user_meals(client_id, current_calendar_date(socket))
-
         {:noreply,
          socket
          |> PlanDraftReview.assign_draft()
-         |> assign(:user_meals, user_meals)
-         |> push_event("create_meals", %{meals: user_meals})
+         |> reload_meals()
          |> put_flash(:info, gettext("“%{title}” is now used for this meal.", title: copy.title))}
 
       _ ->
@@ -290,12 +309,14 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
       if meal.user_id == client_id do
         History.delete_user_meal(meal)
         History.broadcast_meals_changed(client_id)
-        user_meals = load_and_format_user_meals(client_id, current_calendar_date(socket))
 
+        # Close the dialog too: it would otherwise keep showing the deleted
+        # meal, and saving it then crashes on the missing row.
         {:noreply,
          socket
-         |> assign(:user_meals, user_meals)
-         |> push_event("create_meals", %{meals: user_meals})}
+         |> reload_meals()
+         |> put_flash(:info, gettext("Meal deleted."))
+         |> push_patch(to: week_path(socket), replace: true)}
       else
         {:noreply, put_flash(socket, :error, gettext("Not authorized."))}
       end
@@ -337,8 +358,14 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
          %{} = draft <- PlanDrafts.get_pending_for(socket.assigns.current_user.id, draft_id),
          true <- draft.client_id == socket.assigns.client_id,
          %{} = recipe <- Mehungry.Repo.get(Mehungry.Food.Recipe, recipe_id) do
+      meal_type = draft.entries |> Enum.at(index, %{}) |> Map.get("meal_type")
+
       {:noreply,
-       assign(socket, :adapting, %{recipe: recipe, context: {:draft, draft_id, index, recipe_id}})}
+       assign(socket, :adapting, %{
+         recipe: recipe,
+         context: {:draft, draft_id, index, recipe_id},
+         meal_kcal: MacroAdapter.meal_kcal(socket.assigns.calorie_target, meal_type)
+       })}
     else
       _ ->
         {:noreply, put_flash(socket, :error, gettext("This draft is no longer awaiting review."))}
@@ -357,7 +384,11 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
          %{} = recipe <- Mehungry.Repo.get(Mehungry.Food.Recipe, recipe_id) do
       {:noreply,
        socket
-       |> assign(:adapting, %{recipe: recipe, context: {:meal, meal_id, recipe_id}})
+       |> assign(:adapting, %{
+         recipe: recipe,
+         context: {:meal, meal_id, recipe_id},
+         meal_kcal: MacroAdapter.meal_kcal(socket.assigns.calorie_target, user_meal.meal_type)
+       })
        |> push_patch(to: "/nutritionist/clients/#{client_id}/calendar")}
     else
       _ -> {:noreply, put_flash(socket, :error, gettext("Not authorized."))}
@@ -492,11 +523,12 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
           current_user={@current_user}
           start_open={true}
           save_for={{:notify, @client_id, @adapting.context}}
-          my_target={@calorie_target && %{kcal: round(@calorie_target / 3 / 10) * 10}}
+          title={gettext("Adapt to the client's macros")}
+          my_target={@adapting.meal_kcal && %{kcal: @adapting.meal_kcal}}
           my_target_label={
-            @calorie_target &&
-              gettext("Use the client's target (%{kcal} kcal)",
-                kcal: round(@calorie_target / 3 / 10) * 10
+            @adapting.meal_kcal &&
+              gettext("Use the client's target for this meal (%{kcal} kcal)",
+                kcal: @adapting.meal_kcal
               )
           }
         />
@@ -676,6 +708,38 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
         put_flash(socket, :error, gettext("Could not start the AI draft. Please try again."))
     end
   end
+
+  defp find_client_meal(client_id, meal_id) do
+    with {id, ""} <- Integer.parse(to_string(meal_id)) do
+      History.get_user_meal!(client_id, id)
+    else
+      _ -> nil
+    end
+  rescue
+    Ecto.NoResultsError -> nil
+  end
+
+  defp reload_meals(socket) do
+    user_meals =
+      load_and_format_user_meals(socket.assigns.client_id, current_calendar_date(socket))
+
+    socket
+    |> assign(:user_meals, user_meals)
+    |> push_event("create_meals", %{meals: user_meals})
+  end
+
+  # Back to the calendar on the week being viewed.
+  defp week_path(socket) do
+    base = "/nutritionist/clients/#{socket.assigns.client_id}/calendar"
+
+    case socket.assigns[:particular_date] do
+      date when is_binary(date) -> "#{base}/#{date}"
+      _ -> base
+    end
+  end
+
+  defp calendar_title(client),
+    do: gettext("%{name}'s Meal Plan", name: client.name || client.email)
 
   defp current_calendar_date(socket) do
     case socket.assigns[:particular_date] do

@@ -31,9 +31,15 @@ nutritionist, from …"; the client's current nutritionist can open it too. A
 person's own "Save as my copy" is an ordinary recipe of theirs.
 
 The original recipe is **never changed**. A copy is titled "<title> (adapted)"
-(then "(adapted 2)" …), keeps the steps, photo, times, cuisine, servings and any
-source/licence credit, and points back at the original
+(then "(adapted 2)" …; adapting a copy again starts from the original name, so
+the suffix never stacks), keeps the steps, photo, times, cuisine, servings and
+any source/licence credit, and points back at the recipe it came from
 (`recipes.adapted_from_recipe_id`).
+
+Because a `meal_only` copy is in no recipe list, the meal dialog
+(`CalendarLive.MealFormComponent`) adds the meal's own recipes to its picker
+(`Food.list_recipes_for_selection_by_ids/1`) — otherwise a meal using a copy
+would open with an empty recipe field.
 
 ## The input
 
@@ -41,10 +47,14 @@ source/licence credit, and points back at the original
 - **Protein % / Carbs % / Fat %** of those calories, prefilled with the recipe's
   own split (or 30/40/30 when it has none). They must add up to 100; the form
   shows the running total.
-- A shortcut fills the calories from a daily target divided over three meals:
-  the person's own `daily_calorie_target`, or — for a nutritionist — the
-  client's target (`Professionals.client_calorie_target/2`: prescribed, else
-  intake TDEE, else the client's own).
+- A shortcut fills the calories from a daily target
+  (`MacroAdapter.meal_kcal/2`): the person's own `daily_calorie_target` over
+  three meals on the recipe page, or — for a nutritionist, who knows which meal
+  it is — the client's target (`Professionals.client_calorie_target/2`:
+  prescribed, else intake TDEE, else the client's own) split by meal type:
+  breakfast 25%, each snack 10%, lunch 30%, dinner 25% (an unsorted meal a
+  third). On the nutritionist screens the panel is headed "Adapt to the
+  client's macros".
 
 ## How the quantities are chosen
 

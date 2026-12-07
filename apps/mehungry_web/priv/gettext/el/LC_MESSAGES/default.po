@@ -13892,8 +13892,8 @@ msgstr "Χρήση σε αυτό το γεύμα"
 msgid "Use my targets (%{kcal} kcal)"
 msgstr "Οι στόχοι μου (%{kcal} kcal)"
 
-msgid "Use the client's target (%{kcal} kcal)"
-msgstr "Ο στόχος του πελάτη (%{kcal} kcal)"
+msgid "Use the client's target for this meal (%{kcal} kcal)"
+msgstr "Ο στόχος του πελάτη για αυτό το γεύμα (%{kcal} kcal)"
 
 msgid "it must add up to 100%"
 msgstr "πρέπει να αθροίζει στο 100%"
@@ -13909,3 +13909,15 @@ msgstr "Προσαρμόστηκε στα μακροθρεπτικά αυτού 
 
 msgid "Adapted to your macros from “%{title}”."
 msgstr "Προσαρμοσμένη στα μακροθρεπτικά σας από τη συνταγή «%{title}»."
+
+msgid "Meal saved."
+msgstr "Το γεύμα αποθηκεύτηκε."
+
+msgid "Meal deleted."
+msgstr "Το γεύμα διαγράφηκε."
+
+msgid "Delete this meal?"
+msgstr "Διαγραφή αυτού του γεύματος;"
+
+msgid "Adapt to the client's macros"
+msgstr "Προσαρμογή στα μακροθρεπτικά του πελάτη"

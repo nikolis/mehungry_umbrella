@@ -58,7 +58,9 @@ defmodule MehungryWeb.CalendarLive.MealFormComponent do
       # Already initialized for this meal — keep the in-progress form; only
       # refresh display-only assigns (never the component `:id`, which the
       # `<.form>` uses as a stable DOM id).
-      {:ok, assign(socket, Map.drop(assigns, [:id]))}
+      # `:recipes` too: the component's own list carries the meal's
+      # `meal_only` recipes (see `with_meal_recipes/2`), the parent's does not.
+      {:ok, assign(socket, Map.drop(assigns, [:id, :recipes]))}
     else
       init_form(assigns, socket, id, title, dates, user)
     end
@@ -83,7 +85,11 @@ defmodule MehungryWeb.CalendarLive.MealFormComponent do
           |> seed_ingredient_unit_selections()
       end
 
-    recipes = Food.list_user_recipes_for_selection(assigns.current_user)
+    recipes =
+      assigns.current_user
+      |> Food.list_user_recipes_for_selection()
+      |> with_meal_recipes(base_user_meal)
+
     incomplete_user_meals = list_recipe_incomplete_user_meals(assigns.current_user)
     # Ingredient rows now pick an ingredient *portion* ("1 cup", "1 medium")
     # rather than only grams. Each row's dropdown is scoped to its ingredient's
@@ -91,6 +97,7 @@ defmodule MehungryWeb.CalendarLive.MealFormComponent do
     # row with no ingredient chosen yet, and `unit_options_by_index` caches the
     # per-row option lists so we don't re-query on every render.
     gram_options = gram_options()
+
     unit_options_by_index =
       build_unit_options_by_index(base_user_meal, assigns[:current_language] || "en")
 
@@ -138,10 +145,28 @@ defmodule MehungryWeb.CalendarLive.MealFormComponent do
 
   defp seed_ingredient_unit_selections(meal), do: meal
 
+  # A meal can use a recipe the picker list leaves out — an adapted copy made
+  # for this one meal (`meal_only`). Add those, or the dialog shows the recipe
+  # field empty and the meal looks like it has no recipe.
+  defp with_meal_recipes(recipes, %UserMeal{recipe_user_meals: rums}) when is_list(rums) do
+    listed = MapSet.new(recipes, & &1.id)
+
+    missing =
+      rums
+      |> Enum.map(& &1.recipe_id)
+      |> Enum.reject(&(is_nil(&1) or MapSet.member?(listed, &1)))
+      |> Enum.uniq()
+
+    recipes ++ Food.list_recipes_for_selection_by_ids(missing)
+  end
+
+  defp with_meal_recipes(recipes, _meal), do: recipes
+
   # Precomputes the per-row unit dropdown options keyed by the row's `inputs_for`
   # index (its position in the ingredient list). New meals have no persisted rows
   # yet, so the map starts empty and rows fall back to `gram_options`.
-  defp build_unit_options_by_index(%UserMeal{ingredient_user_meals: iums}, locale) when is_list(iums) do
+  defp build_unit_options_by_index(%UserMeal{ingredient_user_meals: iums}, locale)
+       when is_list(iums) do
     iums
     |> Enum.with_index()
     |> Map.new(fn {ium, idx} -> {idx, unit_options(ium.ingredient_id, locale)} end)

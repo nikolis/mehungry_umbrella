@@ -150,7 +150,41 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
                live(conn, "/nutritionist/clients/#{client.id}/calendar/edit/#{foreign_meal.id}")
 
       assert to == "/nutritionist/clients/#{client.id}/calendar"
-      assert flash["error"] =~ "Not authorized"
+      assert flash["error"] =~ "Meal not found"
+    end
+
+    test "saving closes the dialog and confirms", %{conn: conn, client: client} do
+      meal = client_meal(client)
+
+      {:ok, view, _html} =
+        live(conn, "/nutritionist/clients/#{client.id}/calendar/edit/#{meal.id}")
+
+      # What `CalendarLive.MealFormComponent` sends after a successful save;
+      # with no handler the LiveView crashed and reopened the dialog.
+      send(view.pid, {:meal_saved, %{return_to: "/ignored", flash: nil}})
+
+      assert_patch(view, "/nutritionist/clients/#{client.id}/calendar")
+      refute has_element?(view, "#client_calendar_modal")
+      assert render(view) =~ "Meal saved."
+    end
+
+    test "deleting closes the dialog, and the old edit link no longer crashes", %{
+      conn: conn,
+      client: client
+    } do
+      meal = client_meal(client)
+      path = "/nutritionist/clients/#{client.id}/calendar/edit/#{meal.id}"
+
+      {:ok, view, _html} = live(conn, path)
+      view |> element(~s(button[phx-click="delete_user_meal"])) |> render_click()
+
+      assert_patch(view, "/nutritionist/clients/#{client.id}/calendar")
+      refute has_element?(view, "#client_calendar_modal")
+      assert render(view) =~ "Meal deleted."
+      assert Repo.get(Mehungry.History.UserMeal, meal.id) == nil
+
+      assert {:error, {:live_redirect, %{flash: flash}}} = live(conn, path)
+      assert flash["error"] =~ "Meal not found"
     end
   end
 
@@ -204,6 +238,16 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
       [rum] = Repo.preload(History.get_user_meal!(meal.id), :recipe_user_meals).recipe_user_meals
       assert rum.recipe_id == copy.id
       refute has_element?(view, "#client_recipe_adapter_modal")
+
+      # Re-opening the meal shows the adapted copy, although it is left out of
+      # every recipe list (it used to come up empty).
+      {:ok, view, _html} =
+        live(conn, "/nutritionist/clients/#{client.id}/calendar/edit/#{meal.id}")
+
+      assert has_element?(
+               view,
+               ~s(input[name="user_meal[recipe_user_meals][0][recipe_id]"][value="#{copy.id}"])
+             )
     end
 
     test "a drafted recipe is replaced in the pending draft", %{

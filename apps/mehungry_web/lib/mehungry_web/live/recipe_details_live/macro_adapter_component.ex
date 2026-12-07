@@ -20,6 +20,8 @@ defmodule MehungryWeb.MacroAdapterComponent do
     * `:start_open` — render the form open (default false)
     * `:my_target` / `:my_target_label` — optional `%{kcal: n}` shortcut and its
       button label (default: the viewer's own daily target ÷ 3 meals)
+    * `:title` — the panel heading (default "Adapt to my macros"; the
+      nutritionist screens say whose macros it is)
   """
   use MehungryWeb, :live_component
 
@@ -40,14 +42,14 @@ defmodule MehungryWeb.MacroAdapterComponent do
         class="inline-flex items-center gap-1.5 rounded-full border border-basil/50 px-3 py-1.5 text-xs font-semibold text-basil hover:bg-basil/10 transition-colors"
       >
         <.icon name="hero-adjustments-horizontal" class="w-4 h-4" />
-        {gettext("Adapt to my macros")}
+        {@title || gettext("Adapt to my macros")}
       </button>
 
       <div :if={@open} class="rounded-xl border border-ink-panel2 bg-ink-panel2/40 p-4 space-y-4">
         <div class="flex items-start justify-between gap-3">
           <div>
             <p class="font-mono text-[0.7rem] tracking-[0.14em] uppercase text-basil">
-              {gettext("Adapt to my macros")}
+              {@title || gettext("Adapt to my macros")}
             </p>
             <p class="text-xs text-parchment-dim mt-1">
               {gettext(
@@ -270,6 +272,7 @@ defmodule MehungryWeb.MacroAdapterComponent do
       |> assign_new(:save_for, fn -> :self end)
       |> assign_new(:start_open, fn -> false end)
       |> assign_new(:my_target_label, fn -> nil end)
+      |> assign_new(:title, fn -> nil end)
       |> assign_new(:my_target, fn -> my_target(assigns[:current_user]) end)
 
     socket =
@@ -373,7 +376,7 @@ defmodule MehungryWeb.MacroAdapterComponent do
   defp my_target(user) do
     case Mehungry.Accounts.get_user_profile_by_user_id(user.id) do
       %{daily_calorie_target: daily} when is_integer(daily) and daily > 0 ->
-        %{kcal: round(daily / 3 / 10) * 10}
+        %{kcal: MacroAdapter.meal_kcal(daily, nil)}
 
       _ ->
         nil

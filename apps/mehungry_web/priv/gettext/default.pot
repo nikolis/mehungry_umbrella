@@ -11245,7 +11245,7 @@ msgid "Use my targets (%{kcal} kcal)"
 msgstr ""
 
 #, elixir-autogen, elixir-format
-msgid "Use the client's target (%{kcal} kcal)"
+msgid "Use the client's target for this meal (%{kcal} kcal)"
 msgstr ""
 
 #, elixir-autogen, elixir-format
@@ -11266,4 +11266,20 @@ msgstr ""
 
 #, elixir-autogen, elixir-format
 msgid "Adapted to your macros from “%{title}”."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Meal saved."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Meal deleted."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Delete this meal?"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Adapt to the client's macros"
 msgstr ""
