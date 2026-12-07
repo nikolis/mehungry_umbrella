@@ -11682,3 +11682,23 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "Enter amounts between 0 and 100000."
 msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Set the calories eaten in this meal (%{portions}) and how they split. The ingredients that carry the protein, carbs and fat are rescaled; the rest stay as they are."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "kcal eaten"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Eaten (%{portions})"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "1 portion"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "%{count} portions"
+msgstr ""

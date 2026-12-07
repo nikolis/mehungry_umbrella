@@ -14230,3 +14230,18 @@ msgstr "Διατήρηση αυτής της ποσότητας στην επό�
 
 msgid "Enter amounts between 0 and 100000."
 msgstr "Εισαγάγετε ποσότητες από 0 έως 100000."
+
+msgid "Set the calories eaten in this meal (%{portions}) and how they split. The ingredients that carry the protein, carbs and fat are rescaled; the rest stay as they are."
+msgstr "Ορίστε τις θερμίδες που τρώγονται σε αυτό το γεύμα (%{portions}) και πώς μοιράζονται. Τα υλικά που δίνουν την πρωτεΐνη, τους υδατάνθρακες και το λίπος αλλάζουν αναλογικά· τα υπόλοιπα μένουν ως έχουν."
+
+msgid "kcal eaten"
+msgstr "kcal που τρώγονται"
+
+msgid "Eaten (%{portions})"
+msgstr "Τρώγεται (%{portions})"
+
+msgid "1 portion"
+msgstr "1 μερίδα"
+
+msgid "%{count} portions"
+msgstr "%{count} μερίδες"

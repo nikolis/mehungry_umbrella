@@ -87,17 +87,29 @@ meal's edit dialog, now showing the adapted recipe.
   prescribed, else intake TDEE, else the client's own) split by meal type:
   breakfast 25%, each snack 10%, lunch 30%, dinner 25% (an unsorted meal a
   third). On the nutritionist screens the panel is headed "Adapt to the
-  client's macros". That meal target is for the **whole meal**, while the
-  adapter's calories are per serving, so on the client calendar (calendar meals
-  and AI-draft items) it is divided by the portions the client eats
-  (`MacroAdapter.per_serving_kcal/2`, rounded to the kcal) and the button says
-  so: "Use the client's target for this meal (500 kcal ÷ 2 portions = 250 kcal
-  per serving)". Before 2026-12-07 a meal eaten twice was adapted to the full
-  meal target per serving, i.e. doubled.
+  client's macros".
+
+**On the client calendar everything is in what the client eats.** A
+nutritionist judges a meal by what is on the client's plate — the recipe's
+serving × the meal's **Eat** portions (`consume_portions` on a calendar meal,
+`servings` on an AI-draft item) — so the panel there takes `portions` and
+works in eaten amounts (since 2026-12-07): the kcal typed is for the meal
+("kcal eaten"), the client's meal target is offered as it is ("Use the
+client's target for this meal (500 kcal)"), the Original / Target / Adapted
+columns are headed "Eaten (2 portions)" and show those portions' macros, and
+the ingredient amounts and grams are what the portions hold (whole-recipe
+amount × portions ÷ servings). The core stays per serving: the panel divides
+the typed kcal by the portions (unrounded, so 500 over 3 portions shows 500
+again) and converts a typed amount back to the whole recipe before solving or
+saving, so the saved copy is an ordinary per-serving recipe and the meal keeps
+its Eat portions — the calendar shows exactly what the panel showed. The
+shortcut is offered only while target ÷ portions stays within the 50–5000 kcal
+per serving the core accepts (`MacroAdapter.per_serving_kcal/2`). The recipe
+page has no Eat, so it stays per serving with whole-recipe amounts.
 
 ## The result
 
-A per-serving table (original / target / adapted kcal, protein, carbs, fat) and
+(On the client calendar: for the eaten portions — see above.) A per-serving table (original / target / adapted kcal, protein, carbs, fat) and
 the ingredient list. The list's quantities are the **whole recipe's** (headed
 "Whole recipe (N servings)", changed rows show the old amount struck through),
 and each row also shows the grams **one serving** holds after the change

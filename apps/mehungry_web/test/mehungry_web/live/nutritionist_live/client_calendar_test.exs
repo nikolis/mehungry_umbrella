@@ -1023,7 +1023,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
   describe "adapting a recipe to macros" do
     @target %{"kcal" => "500", "protein_pct" => "45", "carbs_pct" => "30", "fat_pct" => "25"}
 
-    test "the client's meal target is split over the portions eaten", %{
+    test "the adapter works in what the client eats (the meal's Eat portions)", %{
       conn: conn,
       client: client
     } do
@@ -1051,13 +1051,76 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
 
       view |> form("#client_calendar_modal form") |> render_submit(%{"then_adapt" => "0"})
 
-      # Breakfast is 25% of 2000 = 500 kcal for the meal; eaten twice, each
-      # serving must carry 250 (it used to offer 500 per serving: a 1000 kcal meal).
+      # Breakfast is 25% of 2000 = 500 kcal: offered as it is, for the meal.
       assert has_element?(
                view,
                "#client-macro-adapter button",
-               "500 kcal ÷ 2 portions = 250 kcal per serving"
+               "Use the client's target for this meal (500 kcal)"
              )
+
+      html =
+        view
+        |> element("#client-macro-adapter button", "Use the client's target")
+        |> render_click()
+
+      # The numbers shown are what is eaten (2 portions)...
+      assert html =~ "Eaten (2 portions)"
+
+      assert view |> element("#client-macro-adapter-result tbody tr", "Calories") |> render() =~
+               "500 kcal"
+
+      view |> element("#client-macro-adapter button", "Use for this meal") |> render_click()
+
+      # ...and the copy is stored per serving: 2 servings of it carry the meal.
+      copy = Repo.get_by!(Mehungry.Food.Recipe, adapted_from_recipe_id: recipe.id)
+      per_serving = Mehungry.Food.MacroAdapter.per_serving_macros(copy).kcal
+      assert_in_delta per_serving * 2, 500, 500 * 0.15
+    end
+
+    test "typing an eaten amount stores the whole-recipe amount", %{conn: conn, client: client} do
+      {recipe, _ids} = macro_recipe_fixture(client)
+      servings = max(recipe.servings || 1, 1)
+
+      {:ok, meal} =
+        History.create_user_meal(%{
+          start_dt: NaiveDateTime.utc_now(),
+          end_dt: NaiveDateTime.utc_now(),
+          user_id: client.id,
+          title: "Client lunch",
+          meal_type: "lunch",
+          recipe_user_meals: [
+            %{recipe_id: recipe.id, consume_portions: 2, cooking: true, cooking_portions: 2}
+          ]
+        })
+
+      {:ok, view, _html} =
+        live(conn, "/nutritionist/clients/#{client.id}/calendar/edit/#{meal.id}")
+
+      view |> form("#client_calendar_modal form") |> render_submit(%{"then_adapt" => "0"})
+      view |> form("#client-macro-adapter form", target: @target) |> render_submit()
+
+      ri =
+        Repo.preload(recipe, :recipe_ingredients).recipe_ingredients
+        |> Enum.filter(&(&1.quantity && &1.quantity > 0))
+        |> Enum.min_by(& &1.id)
+
+      # 2 portions eaten of a recipe of `servings`: typing 30 on the plate is
+      # 30 × servings ÷ 2 for the whole recipe.
+      view
+      |> form("#client-macro-adapter-quantities")
+      |> render_change(%{"_target" => ["qty", to_string(ri.id)], "qty" => %{ri.id => "30"}})
+
+      assert view |> element("#client-macro-adapter-qty-#{ri.id}") |> render() =~ ~s(value="30")
+
+      view |> element("#client-macro-adapter button", "Use for this meal") |> render_click()
+
+      copy =
+        Mehungry.Food.Recipe
+        |> Repo.get_by!(adapted_from_recipe_id: recipe.id)
+        |> Repo.preload(:recipe_ingredients)
+
+      typed = Enum.find(copy.recipe_ingredients, &(&1.ingredient_id == ri.ingredient_id))
+      assert_in_delta typed.quantity, 30 * servings / 2, 0.001
     end
 
     test "half a portion can be saved, even from the other tab", %{conn: conn, client: client} do
