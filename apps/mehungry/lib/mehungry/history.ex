@@ -754,14 +754,17 @@ defmodule Mehungry.History do
       result =
         Repo.transaction(fn ->
           Enum.map(dates, fn date ->
-            case create_user_meal(put_start_dt(attrs, date), opts) do
+            case create_user_meal(put_start_dt(attrs, date), Keyword.delete(opts, :broadcast)) do
               {:ok, meal} -> meal
               {:error, changeset} -> Repo.rollback(changeset)
             end
           end)
         end)
 
-      with {:ok, [%UserMeal{user_id: user_id} | _]} <- result,
+      # Not when part of a bigger transaction (`MealGroups.update/5`): that
+      # caller tells the apps once, after it commits.
+      with true <- Keyword.get(opts, :broadcast, true),
+           {:ok, [%UserMeal{user_id: user_id} | _]} <- result,
            do: broadcast_meals_changed(user_id)
 
       result

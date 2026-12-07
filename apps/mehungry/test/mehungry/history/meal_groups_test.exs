@@ -57,7 +57,9 @@ defmodule Mehungry.History.MealGroupsTest do
         ctx.user.id,
         gid,
         food(ctx.user, "Soup"),
-        [Date.add(d0, 1), Date.add(d0, 2)], added_by: ctx.pro.id)
+        [Date.add(d0, 1), Date.add(d0, 2)],
+        added_by: ctx.pro.id
+      )
 
     meals = group_meals(ctx.user, gid)
 
@@ -66,6 +68,18 @@ defmodule Mehungry.History.MealGroupsTest do
 
     assert Enum.all?(meals, &(names(&1) == ["Soup"] and &1.added_by_id == ctx.pro.id))
     assert History.list_user_meals_in_range(ctx.user.id, d0, d0) == []
+  end
+
+  test "an update tells the client's apps once, after it is saved", ctx do
+    {:ok, [m | _]} = MealGroups.create(food(ctx.user, "Salad"), [ctx.today])
+    Phoenix.PubSub.subscribe(Mehungry.PubSub, History.meals_topic(ctx.user.id))
+
+    {:ok, _} =
+      MealGroups.update(ctx.user.id, m.meal_group_id, food(ctx.user, "Soup"), [ctx.today])
+
+    user_id = ctx.user.id
+    assert_received {:meals_changed, ^user_id}
+    refute_received {:meals_changed, _}
   end
 
   test "a day the client marked as eaten is locked: kept as it was", ctx do

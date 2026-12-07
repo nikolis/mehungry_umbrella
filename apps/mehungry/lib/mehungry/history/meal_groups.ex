@@ -94,7 +94,9 @@ defmodule Mehungry.History.MealGroups do
               case History.create_user_meal_on_days(
                      Map.put(attrs, "user_id", user_id),
                      new_dates,
-                     Keyword.put(opts, :meal_group_id, group_id)
+                     opts
+                     |> Keyword.put(:meal_group_id, group_id)
+                     |> Keyword.put(:broadcast, false)
                    ) do
                 {:ok, created} -> created
                 {:error, reason} -> Repo.rollback(reason)
