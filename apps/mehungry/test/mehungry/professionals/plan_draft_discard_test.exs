@@ -56,4 +56,35 @@ defmodule Mehungry.Professionals.PlanDraftDiscardTest do
     refute Repo.get(Recipe, unused.id)
     assert Repo.get(Recipe, used.id)
   end
+
+  test "removing a draft meal deletes its copy, unless another meal of the draft uses it" do
+    pro = user_fixture()
+    client = user_fixture()
+
+    copy = fn ->
+      client |> recipe_fixture() |> Ecto.Changeset.change(meal_only: true) |> Repo.update!()
+    end
+
+    only_here = copy.()
+    shared = copy.()
+
+    item = fn r -> %{recipe_id: r.id, part: "main", cooking_portions: 1, servings: 1} end
+
+    {:ok, draft} =
+      PlanDrafts.save_pending(%{
+        professional_id: pro.id,
+        client_id: client.id,
+        start_date: Date.beginning_of_week(Date.utc_today()),
+        mode: :fill_gaps,
+        entries: [
+          %{day_index: 7, meal_type: "lunch", items: [item.(only_here), item.(shared)]},
+          %{day_index: 7, meal_type: "dinner", items: [item.(shared)]}
+        ]
+      })
+
+    {:ok, _} = PlanDrafts.remove_entry(draft, 0)
+
+    refute Repo.get(Recipe, only_here.id)
+    assert Repo.get(Recipe, shared.id)
+  end
 end

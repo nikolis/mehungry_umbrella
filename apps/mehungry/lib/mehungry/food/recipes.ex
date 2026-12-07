@@ -897,6 +897,31 @@ defmodule Mehungry.Food.Recipes do
     |> validate_ingredient_units_in_changeset()
   end
 
+  @doc """
+  Deletes the macro-adapted copies among `recipe_ids` that exist for one meal
+  only (`meal_only`, owned by `owner_id`) and that no calendar meal uses any
+  more — after the meal or draft item they were made for moved on (re-adapted,
+  removed, discarded, skipped). Callers leave out ids a pending draft still
+  uses. Returns how many were deleted.
+  """
+  def delete_unused_meal_copies([], _owner_id), do: 0
+
+  def delete_unused_meal_copies(recipe_ids, owner_id) when is_list(recipe_ids) do
+    from(r in Recipe,
+      as: :r,
+      where: r.id in ^Enum.uniq(recipe_ids) and r.meal_only == true and r.user_id == ^owner_id,
+      where:
+        not exists(
+          from rum in Mehungry.History.RecipeUserMeal,
+            where: rum.recipe_id == parent_as(:r).id
+        ),
+      select: r.id
+    )
+    |> Repo.all()
+    |> Enum.each(&delete_recipe/1)
+    |> then(fn _ -> :ok end)
+  end
+
   def create_recipe(attrs \\ %{}, opts \\ []) do
     recipe_hashtags = get_recipe_hashtags(attrs)
     attrs = Mehungry.Utils.put_map(attrs, :recipe_hashtags, recipe_hashtags)

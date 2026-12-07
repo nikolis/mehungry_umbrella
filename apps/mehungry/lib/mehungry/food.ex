@@ -89,6 +89,7 @@ defmodule Mehungry.Food do
   defdelegate listable_recipes(query), to: Recipes, as: :listable
 
   defdelegate delete_recipe(id), to: Recipes
+  defdelegate delete_unused_meal_copies(recipe_ids, owner_id), to: Recipes
   defdelegate delete_user_recipe(user, id), to: Recipes
   defdelegate count_recipes_without_ingredients(), to: Recipes
   defdelegate invalidate_recipe_cache(recipe_id), to: Recipes

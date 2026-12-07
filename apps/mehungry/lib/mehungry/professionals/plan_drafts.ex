@@ -259,9 +259,10 @@ defmodule Mehungry.Professionals.PlanDrafts do
               entry
           end)
 
-        draft
-        |> PlanDraft.changeset(%{entries: entries})
-        |> Repo.update()
+        with {:ok, updated} <- draft |> PlanDraft.changeset(%{entries: entries}) |> Repo.update() do
+          delete_unused_adapted_copies(draft, updated)
+          {:ok, updated}
+        end
     end
   end
 
@@ -270,9 +271,13 @@ defmodule Mehungry.Professionals.PlanDrafts do
   @doc "Removes the entry at `index` from a pending draft."
   def remove_entry(%PlanDraft{status: "pending"} = draft, index) when is_integer(index) do
     if index >= 0 and index < length(draft.entries) do
-      draft
-      |> PlanDraft.changeset(%{entries: List.delete_at(draft.entries, index)})
-      |> Repo.update()
+      with {:ok, updated} <-
+             draft
+             |> PlanDraft.changeset(%{entries: List.delete_at(draft.entries, index)})
+             |> Repo.update() do
+        delete_unused_adapted_copies(draft, updated)
+        {:ok, updated}
+      end
     else
       {:error, :not_found}
     end
@@ -298,6 +303,9 @@ defmodule Mehungry.Professionals.PlanDrafts do
       {:ok, draft} ->
         Mehungry.History.broadcast_meals_changed(draft.client_id)
         notify_published(draft)
+        # Copies made for meals that were skipped (days already over, or taken
+        # in fill-gaps mode) are not on the calendar: drop them.
+        delete_unused_adapted_copies(draft)
 
       _ ->
         :ok
@@ -364,29 +372,23 @@ defmodule Mehungry.Professionals.PlanDrafts do
 
   def discard(_draft), do: {:error, :not_pending}
 
-  # Recipes the nutritionist adapted for this draft's meals (`meal_only` copies
-  # owned by the client) exist for the draft alone: once it is discarded, the
-  # ones no calendar meal uses are deleted instead of piling up unseen.
-  defp delete_unused_adapted_copies(draft) do
-    ids =
-      draft
-      |> entries()
-      |> Enum.flat_map(& &1.items)
-      |> Enum.map(&Map.get(&1, :recipe_id))
-      |> Enum.reject(&is_nil/1)
-      |> Enum.uniq()
+  # Adapted copies (`meal_only`) made for this draft's meals that nothing uses
+  # any more — not the draft as it now stands, not a calendar meal — are
+  # deleted instead of piling up unseen in the client's account.
+  defp delete_unused_adapted_copies(draft_before, draft_after \\ nil) do
+    still_used = if draft_after, do: recipe_ids(draft_after), else: []
 
-    from(r in Mehungry.Food.Recipe,
-      as: :r,
-      where: r.id in ^ids and r.meal_only == true and r.user_id == ^draft.client_id,
-      where:
-        not exists(
-          from rum in Mehungry.History.RecipeUserMeal, where: rum.recipe_id == parent_as(:r).id
-        ),
-      select: r.id
-    )
-    |> Repo.all()
-    |> Enum.each(&Mehungry.Food.delete_recipe/1)
+    (recipe_ids(draft_before) -- still_used)
+    |> Mehungry.Food.delete_unused_meal_copies(draft_before.client_id)
+  end
+
+  defp recipe_ids(%PlanDraft{} = draft) do
+    draft
+    |> entries()
+    |> Enum.flat_map(& &1.items)
+    |> Enum.map(&Map.get(&1, :recipe_id))
+    |> Enum.reject(&is_nil/1)
+    |> Enum.uniq()
   end
 
   @doc "Can meals still be added for the week starting `start_date`?"

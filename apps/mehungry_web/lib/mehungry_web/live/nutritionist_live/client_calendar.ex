@@ -384,7 +384,12 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
           end
 
         {:meal, meal_id, old_recipe_id} ->
-          History.replace_meal_recipe(client_id, meal_id, old_recipe_id, copy.id)
+          with {:ok, _} = ok <-
+                 History.replace_meal_recipe(client_id, meal_id, old_recipe_id, copy.id) do
+            # Re-adapting an adapted meal: the copy it replaced is unused now.
+            Food.delete_unused_meal_copies([old_recipe_id], client_id)
+            ok
+          end
       end
 
     case result do
