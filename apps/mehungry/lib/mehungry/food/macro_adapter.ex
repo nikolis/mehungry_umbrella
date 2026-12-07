@@ -150,11 +150,18 @@ defmodule Mehungry.Food.MacroAdapter do
   The kcal per serving that makes a meal hit `meal_kcal` when `portions`
   servings of the recipe are eaten (the adapter's target is per serving),
   rounded to the kcal (shown as "450 ÷ 2 = 225", so it must divide exactly). Nil without a meal target; one serving when `portions`
-  is missing or not positive.
+  is missing or not positive. Nil too when that is below the adapter's minimum
+  (50 kcal).
   """
   def per_serving_kcal(meal_kcal, portions) when is_number(meal_kcal) do
     portions = if is_number(portions) and portions > 0, do: portions, else: 1
-    round(meal_kcal / portions)
+
+    # Below what the adapter accepts there is no usable target (a 120 kcal
+    # snack eaten as 3 portions): nil, so the shortcut isn't offered.
+    case round(meal_kcal / portions) do
+      kcal when kcal < @min_kcal -> nil
+      kcal -> kcal
+    end
   end
 
   def per_serving_kcal(_meal_kcal, _portions), do: nil

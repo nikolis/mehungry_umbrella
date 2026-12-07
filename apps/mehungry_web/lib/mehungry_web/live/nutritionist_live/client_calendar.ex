@@ -1195,6 +1195,8 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
   end
 
   defp target_label(%{meal_kcal: nil}), do: nil
+  # No usable per-serving target (see `MacroAdapter.per_serving_kcal/2`).
+  defp target_label(%{serving_kcal: nil}), do: nil
 
   defp target_label(%{meal_kcal: meal, serving_kcal: serving, portions: p})
        when is_number(p) and p != 1 do

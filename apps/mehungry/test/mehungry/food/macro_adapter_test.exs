@@ -295,6 +295,10 @@ defmodule Mehungry.Food.MacroAdapterTest do
     test "is nil without a meal target" do
       assert MacroAdapter.per_serving_kcal(nil, 2) == nil
     end
+
+    test "is nil when a serving would be below the adapter's minimum" do
+      assert MacroAdapter.per_serving_kcal(120, 3) == nil
+    end
   end
 
   describe "adapted_from_recipe_id" do
