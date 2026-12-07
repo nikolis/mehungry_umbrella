@@ -13,6 +13,8 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
   import Mehungry.FoodFixtures
   import Phoenix.LiveViewTest
 
+  import Ecto.Query
+
   alias Mehungry.History
   alias Mehungry.Professionals.TutorClientAssignment
   alias Mehungry.Repo
@@ -860,6 +862,49 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
 
       assert html =~ "Copied 1 meal from last week."
       assert [%{meal_type: "dinner"}] = History.list_user_meals_in_range(client.id, today, today)
+    end
+
+    test "copy last week keeps a group as a new group", %{conn: conn, client: client} do
+      today = Date.utc_today()
+      last = [Date.add(today, -7), Date.add(today, -6)]
+
+      {:ok, [old | _]} =
+        Mehungry.History.MealGroups.create(
+          %{
+            "user_id" => client.id,
+            "meal_type" => "dinner",
+            "title" => "Dinner",
+            "free_food_user_meals" => %{
+              "0" => %{"name" => "Soup", "grams" => "300", "nutrients_per_100g" => %{}}
+            }
+          },
+          [today]
+        )
+
+      Repo.update_all(
+        from(m in History.UserMeal, where: m.meal_group_id == ^old.meal_group_id),
+        set: [start_dt: NaiveDateTime.new!(hd(last), ~T[00:00:00])]
+      )
+
+      {:ok, _} =
+        History.create_user_meal(
+          %{
+            "user_id" => client.id,
+            "meal_type" => "dinner",
+            "title" => "Dinner",
+            "start_dt" => NaiveDateTime.new!(List.last(last), ~T[00:00:00]),
+            "free_food_user_meals" => %{
+              "0" => %{"name" => "Soup", "grams" => "300", "nutrients_per_100g" => %{}}
+            }
+          },
+          meal_group_id: old.meal_group_id
+        )
+
+      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}/calendar")
+      view |> element("#copy-last-week") |> render_click()
+
+      [copy] = History.list_user_meals_in_range(client.id, today, today)
+      assert is_binary(copy.meal_group_id) and copy.meal_group_id != old.meal_group_id
     end
 
     test "copy day refuses the same day", %{conn: conn, client: client} do

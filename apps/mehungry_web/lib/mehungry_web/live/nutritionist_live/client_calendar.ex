@@ -1113,8 +1113,11 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
   end
 
   defp run_copy(socket, %{from: from, to: to, days: days} = copying, mode) do
+    # A copied week keeps its groups (as new groups), like the client file's
+    # copy; a single copied day is an ordinary meal.
     case History.copy_days(socket.assigns.client_id, from, to, days, mode,
-           added_by: socket.assigns.current_user.id
+           added_by: socket.assigns.current_user.id,
+           keep_groups: copying.span == :week
          ) do
       {:ok, %{copied: copied}} ->
         copied_flash(socket, copying, to, copied)
