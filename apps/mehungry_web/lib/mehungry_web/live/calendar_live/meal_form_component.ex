@@ -79,7 +79,8 @@ defmodule MehungryWeb.CalendarLive.MealFormComponent do
 
     base_user_meal =
       case id do
-        :new ->
+        # `:add_days`: a new meal for several days (client calendar).
+        new when new in [:new, :add_days] ->
           struct(UserMeal)
 
         id ->
@@ -136,6 +137,10 @@ defmodule MehungryWeb.CalendarLive.MealFormComponent do
       |> assign(:save_error, nil)
       |> assign(:save_error_kind, nil)
       |> assign(:read_only, Map.get(assigns, :read_only, false))
+      # "Add to several days" (client calendar): %{meal_type, days, open, taken}
+      # or nil. The chosen days start empty.
+      |> assign(:add_days, Map.get(assigns, :add_days) || nil)
+      |> assign(:selected_days, MapSet.new())
       # Marks the form as initialized for this meal so subsequent parent
       # re-renders preserve it (see update/2) instead of rebuilding from base.
       |> assign(:init_id, id)
@@ -272,7 +277,7 @@ defmodule MehungryWeb.CalendarLive.MealFormComponent do
 
   # New meals open on the recipe tab; when editing, open on whichever tab has the
   # meal's content so it's visible without hunting for the right tab.
-  defp initial_mode(:new, _base), do: "recipe"
+  defp initial_mode(new, _base) when new in [:new, :add_days], do: "recipe"
 
   defp initial_mode(_id, base) do
     if Enum.empty?(base.recipe_user_meals) and not Enum.empty?(base.ingredient_user_meals) do
@@ -331,6 +336,41 @@ defmodule MehungryWeb.CalendarLive.MealFormComponent do
          save_error: gettext("Pick a recipe or an ingredient first."),
          save_error_kind: :nothing_picked
        )}
+    end
+  end
+
+  # Day picker ("Add to several days"): toggle one day, or a shortcut.
+  def handle_event("toggle_day", %{"date" => date}, socket) do
+    with %{open: open} <- socket.assigns.add_days,
+         {:ok, day} <- Date.from_iso8601(date),
+         true <- day in open do
+      selected = socket.assigns.selected_days
+
+      selected =
+        if MapSet.member?(selected, day),
+          do: MapSet.delete(selected, day),
+          else: MapSet.put(selected, day)
+
+      {:noreply, socket |> assign(:selected_days, selected) |> clear_day_error()}
+    else
+      _ -> {:noreply, socket}
+    end
+  end
+
+  def handle_event("pick_days", %{"which" => which}, socket) do
+    case socket.assigns.add_days do
+      %{open: open} ->
+        days =
+          case which do
+            "weekdays" -> Enum.filter(open, &(Date.day_of_week(&1) <= 5))
+            "all" -> open
+            _ -> []
+          end
+
+        {:noreply, socket |> assign(:selected_days, MapSet.new(days)) |> clear_day_error()}
+
+      nil ->
+        {:noreply, socket}
     end
   end
 
@@ -478,6 +518,46 @@ defmodule MehungryWeb.CalendarLive.MealFormComponent do
         )
 
         {:noreply, socket}
+
+      {:error, %Ecto.Changeset{} = changeset} ->
+        {:noreply, show_save_error(socket, changeset)}
+    end
+  end
+
+  # One meal on each chosen day (History.create_user_meal_on_days/3): the slot
+  # is fixed by the page, the days come from the picker.
+  defp save_user_meal(socket, :add_days, user_meal_params) do
+    %{meal_type: meal_type} = socket.assigns.add_days
+    days = socket.assigns.selected_days |> MapSet.to_list() |> Enum.sort(Date)
+
+    attrs =
+      user_meal_params
+      |> Map.drop(["start_dt", "end_dt"])
+      |> Map.put("meal_type", meal_type)
+
+    result =
+      History.create_user_meal_on_days(attrs, days,
+        added_by: socket.assigns[:actor_id] || socket.assigns.current_user.id
+      )
+
+    case result do
+      {:ok, _meals} ->
+        send(self(), {:meal_saved, %{added: added_message(meal_type, days)}})
+        {:noreply, socket}
+
+      {:error, :no_days} ->
+        {:noreply,
+         assign(socket,
+           save_error: gettext("Choose at least one day."),
+           save_error_kind: :no_days
+         )}
+
+      {:error, :past_day} ->
+        {:noreply,
+         assign(socket,
+           save_error: gettext("Past days can't be changed."),
+           save_error_kind: :details
+         )}
 
       {:error, %Ecto.Changeset{} = changeset} ->
         {:noreply, show_save_error(socket, changeset)}
@@ -653,6 +733,125 @@ defmodule MehungryWeb.CalendarLive.MealFormComponent do
   defp new_ingredient_row, do: %{quantity: 1}
 
   # "Tuesday, December 8" / "Τρίτη 8 Δεκεμβρίου" — the day this meal is on.
+  # The "Add to several days" picker: Mon–Sun toggles (past days disabled, a
+  # dot on days that already have this meal) and Weekdays / Every day shortcuts
+  # over the days still open.
+  attr :add_days, :map, required: true
+  attr :selected, :any, required: true
+  attr :myself, :any, required: true
+  attr :lang, :string, required: true
+
+  def day_picker(assigns) do
+    ~H"""
+    <fieldset class="mb-3">
+      <legend class="text-xs font-semibold text-parchment-dim uppercase tracking-wider mb-2">
+        {gettext("Days")}
+      </legend>
+      <div class="flex flex-wrap gap-1.5">
+        <%= for day <- @add_days.days do %>
+          <% open = day in @add_days.open %>
+          <% on = MapSet.member?(@selected, day) %>
+          <% taken = MapSet.member?(@add_days.taken, day) %>
+          <button
+            type="button"
+            phx-click="toggle_day"
+            phx-value-date={Date.to_iso8601(day)}
+            phx-target={@myself}
+            disabled={!open}
+            aria-pressed={to_string(on)}
+            aria-label={day_aria(day, taken, open)}
+            title={taken && gettext("Already has a meal here — this one is added alongside")}
+            class={[
+              "relative min-w-[3.2rem] px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all text-center",
+              cond do
+                not open -> "bg-ink-panel2/40 text-parchment-dim/40 cursor-not-allowed"
+                on -> "bg-paprika text-ink shadow"
+                true -> "bg-ink-panel2 text-parchment-dim hover:text-parchment"
+              end
+            ]}
+          >
+            <span class="block">{short_day(day, @lang)}</span>
+            <span class="block text-[0.65rem] opacity-80 tabular-nums">{day.day}</span>
+            <span
+              :if={taken}
+              aria-hidden="true"
+              class="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-basil"
+            ></span>
+          </button>
+        <% end %>
+      </div>
+      <div class="mt-2 flex flex-wrap items-center gap-2 text-xs">
+        <button
+          :if={Enum.any?(@add_days.open, &(Date.day_of_week(&1) <= 5))}
+          type="button"
+          phx-click="pick_days"
+          phx-value-which="weekdays"
+          phx-target={@myself}
+          class="rounded-full border border-ink-panel2 px-2.5 py-1 text-parchment-dim hover:text-parchment"
+        >
+          {gettext("Weekdays")}
+        </button>
+        <button
+          type="button"
+          phx-click="pick_days"
+          phx-value-which="all"
+          phx-target={@myself}
+          class="rounded-full border border-ink-panel2 px-2.5 py-1 text-parchment-dim hover:text-parchment"
+        >
+          {gettext("Every day")}
+        </button>
+        <button
+          :if={MapSet.size(@selected) > 0}
+          type="button"
+          phx-click="pick_days"
+          phx-value-which="none"
+          phx-target={@myself}
+          class="px-1 text-parchment-dim hover:text-parchment underline underline-offset-2"
+        >
+          {gettext("Clear")}
+        </button>
+        <span
+          :if={MapSet.size(@add_days.taken) > 0}
+          class="inline-flex items-center gap-1 text-parchment-dim"
+        >
+          <span aria-hidden="true" class="h-1.5 w-1.5 rounded-full bg-basil"></span>
+          {gettext("already has a meal — this one is added alongside")}
+        </span>
+      </div>
+    </fieldset>
+    """
+  end
+
+  defp day_aria(day, taken, open) do
+    name = MehungryWeb.DateFmt.strftime(day, "%A, %B %-d")
+
+    cond do
+      not open -> gettext("%{day} (past)", day: name)
+      taken -> gettext("%{day} (already has a meal)", day: name)
+      true -> name
+    end
+  end
+
+  # "Added to Lunch on Mon, Wed, Fri."
+  defp added_message(meal_type, days) do
+    lang = Gettext.get_locale(MehungryWeb.Gettext)
+
+    gettext("Added to %{meal} on %{days}.",
+      meal: MehungryWeb.MealTypeLabels.label(meal_type, lang),
+      days: Enum.map_join(days, ", ", &short_day(&1, lang))
+    )
+  end
+
+  @doc false
+  def short_day(%Date{} = day, lang),
+    do: day |> MehungryWeb.CalendarLive.Calendar.Locale.day_name(lang) |> String.slice(0, 3)
+
+  defp clear_day_error(socket) do
+    if socket.assigns[:save_error_kind] == :no_days,
+      do: assign(socket, save_error: nil, save_error_kind: nil),
+      else: socket
+  end
+
   defp day_label(start) do
     case meal_date(start) do
       %Date{} = date -> MehungryWeb.DateFmt.strftime(date, "%A, %B %-d")

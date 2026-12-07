@@ -119,7 +119,18 @@ Booking/ICS flow: [`professionals/appointments_booking.md`](professionals/appoin
   meals has a "Copy day" button that asks which day to copy onto (today or
   later); onto days that already have meals both ask "fill the gaps" or
   "replace" (the shared `MealPlanModePrompt`, with day wording for a day).
-  Both run `History.copy_days/5`. Empty slots show "+ add" on hover or keyboard focus (always on touch
+  Both run `History.copy_days/5`. Each meal-row label (Breakfast … Dinner, not
+  "Unsorted") has an "Add to several days" button (on phones: "several days" in
+  each meal section's header) that opens the meal dialog with the slot fixed and
+  a Mon–Sun day picker instead of the slot buttons — past days disabled,
+  "Weekdays" / "Every day" shortcuts over the days still open, a dot on days
+  that already have that meal. Saving ("Add to 3 days") puts the same meal on
+  each chosen day as its own independent entry next to what is there (nothing
+  merged or replaced; the copies are not linked, so later edits are per day),
+  recorded as the nutritionist's, in one transaction
+  (`History.create_user_meal_on_days/3`), and says "Added to Lunch on Mon, Wed,
+  Fri." Route `/nutritionist/clients/:id/calendar/:monday/add/:meal_type`
+  (`:add_days`), so a reload keeps the slot. Empty slots show "+ add" on hover or keyboard focus (always on touch
   screens). Away from the current week a "This week" button returns to it; a
   week that is over has no "AI draft week" and no add buttons, but its meals
   open in a read-only dialog (a note says the day has passed; no Save, Delete

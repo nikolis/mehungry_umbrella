@@ -456,6 +456,140 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
     end
   end
 
+  describe "add to several days" do
+    setup %{client: client} do
+      %{recipe: recipe_fixture(client), today: Date.utc_today()}
+    end
+
+    defp open_days_dialog(conn, client, type \\ "lunch") do
+      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}/calendar")
+
+      view
+      |> element(
+        ~s([style*="grid-template-columns"] button[phx-click="add_days_open"][phx-value-type="#{type}"])
+      )
+      |> render_click()
+
+      view
+    end
+
+    defp open_days(today) do
+      week = Date.beginning_of_week(today)
+      Enum.filter(Enum.map(0..6, &Date.add(week, &1)), &(Date.compare(&1, today) != :lt))
+    end
+
+    test "the row label opens the dialog with a day picker instead of slot buttons", ctx do
+      view = open_days_dialog(ctx.conn, ctx.client)
+
+      assert_patch(view)
+      assert has_element?(view, "#client_calendar_modal", "Add to Lunch")
+      assert has_element?(view, ~s(button[phx-click="toggle_day"]))
+      refute has_element?(view, ~s(button[phx-click="set_meal_type"]))
+    end
+
+    test "a recipe on the chosen days lands on each, recorded as the nutritionist's", ctx do
+      days = ctx.today |> open_days() |> Enum.take(2)
+      view = open_days_dialog(ctx.conn, ctx.client)
+
+      for day <- days do
+        view
+        |> element(~s(button[phx-click="toggle_day"][phx-value-date="#{day}"]))
+        |> render_click()
+      end
+
+      # Two open days, or one when today is Sunday.
+      assert render(view) =~ if(length(days) == 2, do: "Add to 2 days", else: "Add to 1 day")
+
+      view
+      |> form("#client_calendar_modal form")
+      |> render_submit(%{
+        "user_meal" => %{"recipe_user_meals" => %{"0" => %{"recipe_id" => ctx.recipe.id}}}
+      })
+
+      assert render(view) =~ "Added to Lunch on"
+
+      for day <- days do
+        assert [%{meal_type: "lunch", added_by_id: by}] =
+                 History.list_user_meals_in_range(ctx.client.id, day, day)
+
+        assert by == ctx.nutritionist.id
+      end
+    end
+
+    test "without a day it says so and adds nothing", ctx do
+      view = open_days_dialog(ctx.conn, ctx.client)
+
+      html =
+        view
+        |> form("#client_calendar_modal form")
+        |> render_submit(%{
+          "user_meal" => %{"recipe_user_meals" => %{"0" => %{"recipe_id" => ctx.recipe.id}}}
+        })
+
+      assert html =~ "Choose at least one day."
+
+      week = Date.beginning_of_week(ctx.today)
+      assert History.list_user_meals_in_range(ctx.client.id, week, Date.add(week, 6)) == []
+    end
+
+    test "a day that already has that meal keeps it; the new one goes alongside", ctx do
+      existing = client_meal(ctx.client)
+      day = NaiveDateTime.to_date(existing.start_dt)
+      {:ok, _} = History.update_user_meal(existing, %{meal_type: "lunch"})
+
+      view = open_days_dialog(ctx.conn, ctx.client)
+
+      assert has_element?(
+               view,
+               ~s(button[phx-value-date="#{day}"][aria-label*="already has a meal"])
+             )
+
+      view
+      |> element(~s(button[phx-click="toggle_day"][phx-value-date="#{day}"]))
+      |> render_click()
+
+      view
+      |> form("#client_calendar_modal form")
+      |> render_submit(%{
+        "user_meal" => %{"recipe_user_meals" => %{"0" => %{"recipe_id" => ctx.recipe.id}}}
+      })
+
+      meals = History.list_user_meals_in_range(ctx.client.id, day, day)
+      assert length(meals) == 2
+      assert Enum.any?(meals, &(&1.id == existing.id))
+    end
+
+    test "past days can't be picked and the slot survives a reload", ctx do
+      week = Date.beginning_of_week(ctx.today)
+
+      {:ok, view, _html} =
+        live(ctx.conn, "/nutritionist/clients/#{ctx.client.id}/calendar/#{week}/add/dinner")
+
+      assert has_element?(view, "#client_calendar_modal", "Add to Dinner")
+
+      for day <- Enum.map(0..6, &Date.add(week, &1)), Date.compare(day, ctx.today) == :lt do
+        assert has_element?(view, ~s(button[phx-value-date="#{day}"][disabled]))
+      end
+    end
+
+    test "an unknown slot or a past week is refused", ctx do
+      week = Date.beginning_of_week(ctx.today)
+
+      assert {:error, {_, %{to: to}}} =
+               live(
+                 ctx.conn,
+                 "/nutritionist/clients/#{ctx.client.id}/calendar/#{week}/add/brunch"
+               )
+
+      assert to == "/nutritionist/clients/#{ctx.client.id}/calendar"
+
+      past = Date.add(week, -7)
+
+      assert {:error, {_, %{to: _}}} =
+               live(ctx.conn, "/nutritionist/clients/#{ctx.client.id}/calendar/#{past}/add/lunch")
+    end
+  end
+
   describe "copying meals" do
     test "copy day puts a day's meals onto the chosen day", %{conn: conn, client: client} do
       meal = client_meal(client)

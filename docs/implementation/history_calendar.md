@@ -151,7 +151,9 @@ in-memory sum rather than an N-recipe recomputation. See memory *Calendar Perfor
   `copy_week/4` (a whole week onto another, fill-gaps or replace — the nutritionist's "Copy
   last week", P2-05) over `copy_days/5` (any number of days; one transaction, so a copy
   cut short never leaves half a day copied or, in replace mode, the old meals deleted),
-  `change_user_meal/_`.
+  `create_user_meal_on_days/3` (one meal on several dates in one transaction —
+  every day or none; refuses past dates and an empty list; the client calendar's
+  "Add to several days"), `change_user_meal/_`.
 - **Week summary:** `week_summary/2` — seven days of `%{meal_type, title}` for a quick read of a
   week (the nutritionist's Plan panel).
 - **Nutrition helpers:** `put_ingredient_user_meal_nutrients/_`,
@@ -162,7 +164,13 @@ in-memory sum rather than an N-recipe recomputation. See memory *Calendar Perfor
 ## Calendar LiveView features (`CalendarLive`, `/calendar`)
 
 The add/edit/delete meal form is `CalendarLive.MealFormComponent`, shared by
-`/calendar` and the nutritionist's `/nutritionist/clients/:id/calendar`. It is
+`/calendar` and the nutritionist's `/nutritionist/clients/:id/calendar`. On the
+client calendar it also has a **days mode** (component id `:add_days`, live
+action `:add_days`, an `add_days` assign `%{meal_type, days, open, taken}`): the
+heading reads "Add to Lunch · Week of …", the slot buttons are replaced by a
+day picker (`day_picker/1`, toggles kept in `selected_days`), "Adapt to macros"
+is not offered (nothing is saved yet), and Save calls
+`History.create_user_meal_on_days/3`. It is
 headed with the meal's day ("Tuesday, December 8", `DateFmt`); new recipe rows
 start at 1 portion cooked / 1 eaten ("Cook (portions)" / "Eat (portions)"),
 ingredient rows at quantity 1. Portions **eaten** may be fractional

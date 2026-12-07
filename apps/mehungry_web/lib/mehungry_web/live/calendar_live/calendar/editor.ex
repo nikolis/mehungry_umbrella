@@ -189,8 +189,24 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
 
           <!-- Meal-type rows -->
           <%= for type <- @rows do %>
-            <div class="bg-ink-panel flex items-center px-2 py-2 text-[0.62rem] uppercase tracking-wide text-parchment-dim">
-              {meal_type_label(type, @current_language)}
+            <div class="group bg-ink-panel flex items-center justify-between gap-1 px-2 py-2 text-[0.62rem] uppercase tracking-wide text-parchment-dim">
+              <span>{meal_type_label(type, @current_language)}</span>
+              <%!-- Add one meal to this slot on several days of the week. --%>
+              <button
+                :if={type && not @week_past?}
+                type="button"
+                phx-click="add_days_open"
+                phx-value-type={type}
+                title={gettext("Add to several days")}
+                aria-label={
+                  gettext("Add to %{meal} on several days",
+                    meal: meal_type_label(type, @current_language)
+                  )
+                }
+                class="shrink-0 rounded p-0.5 text-parchment-dim hover:text-paprika-soft focus-visible:opacity-100 transition [@media(hover:hover)]:opacity-0 group-hover:opacity-100"
+              >
+                <.icon name="hero-squares-plus" class="w-4 h-4" />
+              </button>
             </div>
             <.cell
               :for={day <- @days}
@@ -261,6 +277,20 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
               <span class="text-[0.66rem] uppercase tracking-wide text-parchment-dim">
                 {meal_type_label(type, @current_language)}
               </span>
+              <button
+                :if={type && not @week_past?}
+                type="button"
+                phx-click="add_days_open"
+                phx-value-type={type}
+                aria-label={
+                  gettext("Add to %{meal} on several days",
+                    meal: meal_type_label(type, @current_language)
+                  )
+                }
+                class="ml-auto shrink-0 rounded-full px-2.5 py-1 text-parchment-dim hover:text-paprika-soft border border-ink-panel2 hover:border-paprika/40 text-xs transition-colors"
+              >
+                {gettext("several days")}
+              </button>
               <button
                 :if={not @focus_past}
                 type="button"

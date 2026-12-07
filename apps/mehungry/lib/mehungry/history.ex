@@ -717,6 +717,57 @@ defmodule Mehungry.History do
   end
 
   @doc """
+  Creates the same meal (`attrs`, as for `create_user_meal/2`) on each of
+  `dates`, at midnight — the nutritionist's "add to Lunch on Mon, Wed, Fri".
+  Each day gets its own independent meal next to whatever is already there;
+  nothing is merged or replaced. One transaction: every day or none.
+
+  Refuses an empty list and any date before today (past days are read-only).
+  `opts[:added_by]` is recorded on every meal. Tells the person's connected
+  apps once.
+
+  Returns `{:ok, [%UserMeal{}]}`, `{:error, :no_days}`, `{:error, :past_day}`
+  or `{:error, %Ecto.Changeset{}}` (the first day's failure — the same attrs
+  fail the same way on every day).
+  """
+  def create_user_meal_on_days(attrs, dates, opts \\ [])
+
+  def create_user_meal_on_days(_attrs, [], _opts), do: {:error, :no_days}
+
+  def create_user_meal_on_days(attrs, dates, opts) when is_list(dates) do
+    dates = dates |> Enum.uniq() |> Enum.sort(Date)
+    today = Date.utc_today()
+
+    if Enum.any?(dates, &(Date.compare(&1, today) == :lt)) do
+      {:error, :past_day}
+    else
+      result =
+        Repo.transaction(fn ->
+          Enum.map(dates, fn date ->
+            case create_user_meal(put_start_dt(attrs, date), opts) do
+              {:ok, meal} -> meal
+              {:error, changeset} -> Repo.rollback(changeset)
+            end
+          end)
+        end)
+
+      with {:ok, [%UserMeal{user_id: user_id} | _]} <- result,
+           do: broadcast_meals_changed(user_id)
+
+      result
+    end
+  end
+
+  # Same key style as the caller's attrs (form params are string-keyed).
+  defp put_start_dt(attrs, date) do
+    dt = NaiveDateTime.new!(date, ~T[00:00:00])
+
+    if Enum.any?(Map.keys(attrs), &is_binary/1),
+      do: Map.put(attrs, "start_dt", dt),
+      else: Map.put(attrs, :start_dt, dt)
+  end
+
+  @doc """
   Clones an existing meal (owned by `user_id`) onto `target_date`, copying its
   recipe / ingredient / free-food children verbatim and keeping the same
   `meal_type`, `title`, and time-of-day. The "log again" shortcut for repetitive

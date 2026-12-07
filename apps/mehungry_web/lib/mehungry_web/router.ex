@@ -479,6 +479,13 @@ defmodule MehungryWeb.Router do
       live("/clients/:id/calendar/edit/:meal_id", NutritionistLive.ClientCalendar, :edit)
       live("/clients/:id/calendar/:date", NutritionistLive.ClientCalendar, :particular)
       live("/clients/:id/calendar/:date/:title", NutritionistLive.ClientCalendar, :new)
+      # One meal added to several days of a week (`:date` is that week's Monday).
+      live(
+        "/clients/:id/calendar/:date/add/:meal_type",
+        NutritionistLive.ClientCalendar,
+        :add_days
+      )
+
       live("/appointments", NutritionistLive.AppointmentCalendar, :index)
       live("/articles", NutritionistLive.Articles, :index)
       live("/articles/:id/edit", NutritionistLive.ArticleEditor, :edit)

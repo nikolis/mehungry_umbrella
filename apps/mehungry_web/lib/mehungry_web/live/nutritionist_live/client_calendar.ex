@@ -75,6 +75,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
          # :pick (choose the target day) or :mode (fill gaps or replace); nil
          # when no copy is under way.
          |> assign(:copying, nil)
+         |> assign(:add_days, nil)
          |> assign(:read_only, false)
          |> PlanDraftReview.assign_draft()
          |> assign(:page_title, calendar_title(client))}
@@ -139,6 +140,49 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
     end
   end
 
+  # "Add to Lunch on several days": the meal dialog with a fixed slot and a
+  # day picker. The slot is in the URL so a reload keeps it.
+  defp apply_action(socket, :add_days, %{"date" => date, "meal_type" => meal_type}) do
+    with {:ok, day} <- Date.from_iso8601(date),
+         true <- meal_type != "" and History.MealType.valid?(meal_type) do
+      week = Date.beginning_of_week(day)
+      days = Enum.map(0..6, &Date.add(week, &1))
+      open = Enum.reject(days, &(Date.compare(&1, Date.utc_today()) == :lt))
+
+      if open == [] do
+        deny_past_date(socket)
+      else
+        socket =
+          socket
+          |> assign(:particular_date, Date.to_iso8601(week))
+          |> assign_week_open()
+
+        socket
+        |> assign(
+          :user_meals,
+          load_and_format_user_meals(socket.assigns.client_id, week)
+        )
+        |> assign(:page_title, gettext("Add to several days"))
+        |> assign(:read_only, false)
+        |> assign(:user_meal, struct(UserMeal))
+        |> assign(:title, History.MealType.label(meal_type))
+        |> assign(:pending_meal_type, meal_type)
+        |> assign(:dates, %{start: Date.to_iso8601(hd(open))})
+        |> assign(:add_days, %{
+          meal_type: meal_type,
+          days: days,
+          open: open,
+          taken: taken_days(socket.assigns.client_id, meal_type, week)
+        })
+      end
+    else
+      _ ->
+        socket
+        |> put_flash(:error, gettext("Meal not found."))
+        |> push_patch(to: "/nutritionist/clients/#{socket.assigns.client_id}/calendar")
+    end
+  end
+
   defp apply_action(socket, :edit, %{"meal_id" => meal_id}) do
     # Scoped to the assigned client, and a missing meal (deleted, or a stale
     # link) is a flash, not a crash.
@@ -166,6 +210,15 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
   # read-only. Both the widget's add/edit affordances route through the `:new`
   # and `:edit` actions, so guarding here covers every entry point (including
   # direct URL navigation).
+  # Days of `week` that already have a meal in `meal_type` (marked in the day
+  # picker: the new item goes alongside, nothing is replaced).
+  defp taken_days(client_id, meal_type, week) do
+    client_id
+    |> History.list_user_meals_in_range(week, Date.add(week, 6))
+    |> Enum.filter(&(&1.meal_type == meal_type))
+    |> MapSet.new(&NaiveDateTime.to_date(&1.start_dt))
+  end
+
   defp past_date?(%NaiveDateTime{} = dt),
     do: Date.compare(NaiveDateTime.to_date(dt), Date.utc_today()) == :lt
 
@@ -197,6 +250,15 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
   # meal: reload the week, tell the client's open apps, close the dialog on the
   # viewed week.
   @impl true
+  # Added to several days: say where.
+  def handle_info({:meal_saved, %{added: message}}, socket) do
+    {:noreply,
+     socket
+     |> reload_meals()
+     |> put_flash(:info, message)
+     |> push_patch(to: week_path(socket), replace: true)}
+  end
+
   def handle_info({:meal_saved, _info}, socket) do
     client_id = socket.assigns.client_id
     History.broadcast_meals_changed(client_id)
@@ -485,6 +547,18 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
   # and meal type. Past dates are read-only (the grid hides the affordance, but
   # guard here too for direct events).
   @impl true
+  # A meal-row label on the grid: add one meal to that slot on several days of
+  # the week being viewed.
+  def handle_event("add_days_open", %{"type" => meal_type}, socket) do
+    week = socket |> current_calendar_date() |> Date.beginning_of_week()
+
+    {:noreply,
+     push_patch(socket,
+       to:
+         "/nutritionist/clients/#{socket.assigns.client_id}/calendar/#{Date.to_iso8601(week)}/add/#{meal_type}"
+     )}
+  end
+
   def handle_event("add_cell", %{"date" => date} = params, socket) do
     client_id = socket.assigns.client_id
 
@@ -551,7 +625,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
     ~H"""
     <div class="bg-ink min-h-screen">
       <.modal
-        :if={@live_action in [:new, :edit]}
+        :if={@live_action in [:new, :edit, :add_days]}
         on_cancel={JS.patch("/nutritionist/clients/#{@client_id}/calendar")}
         id="client_calendar_modal"
         show
@@ -559,7 +633,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
         <div class="w-full h-full">
           <.live_component
             module={MehungryWeb.CalendarLive.MealFormComponent}
-            id={@user_meal.id || :new}
+            id={@user_meal.id || if(@live_action == :add_days, do: :add_days, else: :new)}
             title={@user_meal.title || @title}
             meal_type={@user_meal.meal_type || @pending_meal_type}
             live_action={@live_action}
@@ -570,6 +644,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
             current_language={@current_language}
             return_to={"/nutritionist/clients/#{@client_id}/calendar"}
             adapt_meal_id={@live_action == :edit && !@read_only && @user_meal.id}
+            add_days={@live_action == :add_days && @add_days}
             read_only={@read_only}
             title_id="client_calendar_modal-title"
           />

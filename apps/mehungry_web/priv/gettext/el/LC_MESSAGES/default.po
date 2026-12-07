@@ -14106,3 +14106,53 @@ msgstr "Π %{p} g · Υ %{c} g · Λ %{f} g"
 
 msgid "100 g"
 msgstr "100 g"
+
+msgid "Add to several days"
+msgstr "Προσθήκη σε πολλές ημέρες"
+
+msgid "Add to %{meal} on several days"
+msgstr "Προσθήκη στο %{meal} σε πολλές ημέρες"
+
+msgid "several days"
+msgstr "πολλές ημέρες"
+
+msgid "Add to %{meal}"
+msgstr "Προσθήκη στο %{meal}"
+
+msgid "Week of %{from} – %{to}"
+msgstr "Εβδομάδα %{from} – %{to}"
+
+msgid "Days"
+msgstr "Ημέρες"
+
+msgid "Weekdays"
+msgstr "Καθημερινές"
+
+msgid "Every day"
+msgstr "Κάθε μέρα"
+
+msgid "already has a meal — this one is added alongside"
+msgstr "έχει ήδη γεύμα — αυτό προστίθεται δίπλα"
+
+msgid "Already has a meal here — this one is added alongside"
+msgstr "Υπάρχει ήδη γεύμα εδώ — αυτό προστίθεται δίπλα"
+
+msgid "%{day} (past)"
+msgstr "%{day} (παρελθόν)"
+
+msgid "%{day} (already has a meal)"
+msgstr "%{day} (έχει ήδη γεύμα)"
+
+msgid "Added to %{meal} on %{days}."
+msgstr "Προστέθηκε στο %{meal}: %{days}."
+
+msgid "Choose at least one day."
+msgstr "Επιλέξτε τουλάχιστον μία ημέρα."
+
+msgid "Past days can't be changed."
+msgstr "Οι περασμένες ημέρες δεν αλλάζουν."
+
+msgid "Add to %{count} day"
+msgid_plural "Add to %{count} days"
+msgstr[0] "Προσθήκη σε %{count} ημέρα"
+msgstr[1] "Προσθήκη σε %{count} ημέρες"

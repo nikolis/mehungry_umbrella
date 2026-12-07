@@ -11520,3 +11520,69 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "100 g"
 msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Add to several days"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Add to %{meal} on several days"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "several days"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Add to %{meal}"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Week of %{from} – %{to}"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Days"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Weekdays"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Every day"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "already has a meal — this one is added alongside"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Already has a meal here — this one is added alongside"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "%{day} (past)"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "%{day} (already has a meal)"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Added to %{meal} on %{days}."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Choose at least one day."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Past days can't be changed."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Add to %{count} day"
+msgid_plural "Add to %{count} days"
+msgstr[0] ""
+msgstr[1] ""
