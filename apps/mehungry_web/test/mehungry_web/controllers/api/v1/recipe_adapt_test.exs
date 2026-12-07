@@ -47,6 +47,56 @@ defmodule MehungryWeb.Api.V1.RecipeAdaptTest do
     assert chicken.quantity > 200
   end
 
+  test "locked and quantities hold rows; save stores those amounts", %{
+    conn: conn,
+    recipe: recipe,
+    ids: ids
+  } do
+    ri = fn ingredient_id ->
+      Repo.get_by!(Mehungry.Food.RecipeIngredient,
+        recipe_id: recipe.id,
+        ingredient_id: ingredient_id
+      ).id
+    end
+
+    body =
+      Map.merge(@target, %{
+        "locked" => [ri.(ids.oil)],
+        "quantities" => %{"#{ri.(ids.chicken)}" => 250}
+      })
+
+    assert %{"data" => data} =
+             conn |> post(~p"/api/v1/recipes/#{recipe.id}/adapt", body) |> json_response(200)
+
+    row = fn id -> Enum.find(data["ingredients"], &(&1["ingredient_id"] == id)) end
+    assert row.(ids.chicken)["new_quantity"] == 250.0
+    assert row.(ids.chicken)["locked"]
+    assert row.(ids.oil)["new_quantity"] == 20.0
+    assert row.(ids.oil)["locked"]
+    refute row.(ids.rice)["locked"]
+    assert is_integer(row.(ids.chicken)["new_grams_per_serving"])
+
+    assert %{"data" => saved} =
+             conn |> post(~p"/api/v1/recipes/#{recipe.id}/adapt/save", body) |> json_response(201)
+
+    copy = Repo.get!(Recipe, saved["id"]) |> Repo.preload(:recipe_ingredients)
+
+    assert Enum.find(copy.recipe_ingredients, &(&1.ingredient_id == ids.chicken)).quantity ==
+             250.0
+  end
+
+  test "a bad amount is a 422", %{conn: conn, recipe: recipe} do
+    body =
+      conn
+      |> post(
+        ~p"/api/v1/recipes/#{recipe.id}/adapt",
+        Map.put(@target, "quantities", %{"1" => -3})
+      )
+      |> json_response(422)
+
+    assert inspect(body) =~ "invalid_quantity"
+  end
+
   test "an invalid target is a 422", %{conn: conn, recipe: recipe} do
     body =
       conn

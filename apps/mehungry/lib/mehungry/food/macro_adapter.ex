@@ -28,9 +28,19 @@ defmodule Mehungry.Food.MacroAdapter do
       (exact one-dimensional steps, clamped to the bounds) — deterministic,
       no AI, no external solver.
 
-  Quantities are then rounded to something a cook can measure, and the
+  Quantities are then rounded to something a cook can measure — and pulled
+  back inside the 0.25×–3× bounds if rounding pushed them out — and the
   adapted macros are **recomputed from the rounded quantities** through the
   real pipeline, so the preview equals what a saved copy stores.
+
+  ## Locked and edited amounts
+
+  Some ingredients must not move (a pizza's dough), and a person may want an
+  amount of their own. `adapt_recipe/3` takes `locked: [recipe_ingredient_id]`
+  (kept at the original amount) and `quantities: %{recipe_ingredient_id =>
+  amount}` (kept at that amount, 0 = leave it out). Those rows are fixed; the
+  solver moves only the remaining drivers. Fixing every row solves nothing and
+  just recalculates the macros — the live "edit an amount" path.
 
   `fit` tells how close the result is (every macro within 5% → `:exact`,
   within 15% → `:close`, otherwise `:partial` — e.g. a recipe with no protein
@@ -60,6 +70,7 @@ defmodule Mehungry.Food.MacroAdapter do
 
   @min_kcal 50
   @max_kcal 5000
+  @max_quantity 100_000
 
   @type target :: %{kcal: number, protein_pct: number, carbs_pct: number, fat_pct: number}
   @type macros :: %{kcal: integer, protein_g: float, carbs_g: float, fat_g: float}
@@ -205,6 +216,11 @@ defmodule Mehungry.Food.MacroAdapter do
   Computes the adapted quantities for `recipe` (a `%Recipe{}` or an id) and a
   target (raw params, validated by `parse_target/1`). Read-only.
 
+  Options (see `parse_fixed/1`):
+    * `:locked` — recipe-ingredient ids kept at their original amount
+    * `:quantities` — `%{recipe_ingredient_id => amount}` kept at that amount
+      (wins over `:locked`)
+
   Returns
 
       {:ok, %{recipe_id, servings, target, target_macros,
@@ -213,12 +229,15 @@ defmodule Mehungry.Food.MacroAdapter do
                               measurement_unit_id, ingredient_portion_id,
                               component_name, old_quantity, new_quantity,
                               factor, old_grams_per_serving,
-                              new_grams_per_serving, adjustable, changed}],
+                              new_grams_per_serving, adjustable, locked,
+                              changed}],
               fit: :exact | :close | :partial,
               notes: [:bounded_by_limits | :low_nutrient_coverage],
               nutrients: adapted_nutrient_tree}}
 
-  or `{:error, :invalid_target | :no_nutrient_data | :no_adjustable_ingredients}`.
+  or `{:error, :invalid_target | :invalid_quantity | :no_nutrient_data |
+  :no_adjustable_ingredients}`. `adjustable` marks a macro driver (judged on
+  the original amounts, locked or not); `locked` a row held by the options.
   """
   def adapt_recipe(recipe_or_id, target_params, opts \\ [])
 
@@ -229,11 +248,12 @@ defmodule Mehungry.Food.MacroAdapter do
     end
   end
 
-  def adapt_recipe(%Recipe{} = recipe, target_params, _opts) do
-    with {:ok, target} <- parse_target(target_params) do
+  def adapt_recipe(%Recipe{} = recipe, target_params, opts) do
+    with {:ok, target} <- parse_target(target_params),
+         {:ok, fixed} <- parse_fixed(opts) do
       recipe = load(recipe)
       servings = max(recipe.servings || 1, 1)
-      rows = build_rows(recipe)
+      rows = recipe |> build_rows() |> fix_rows(fixed)
 
       cond do
         rows == [] or Enum.all?(rows, &(&1.nutrients == [])) ->
@@ -273,7 +293,7 @@ defmodule Mehungry.Food.MacroAdapter do
       adapted: adapted,
       ingredients: Enum.map(adapted_rows, &ingredient_view(&1, servings)),
       fit: fit(adapted, target_macros),
-      notes: notes(rows, factors),
+      notes: notes(adapted_rows, factors),
       nutrients: adapted_tree
     }
   end
@@ -300,17 +320,7 @@ defmodule Mehungry.Food.MacroAdapter do
     if ris == [] do
       []
     else
-      structured =
-        ris
-        |> Enum.map(fn ri ->
-          %{
-            ingredient_id: ri.ingredient_id,
-            measurement_unit_id: ri.measurement_unit_id,
-            ingredient_portion_id: ri.ingredient_portion_id,
-            quantity: ri.quantity
-          }
-        end)
-        |> NutrientCalculation.map_ingredients_to_structured_form()
+      structured = structured(Enum.map(ris, &{&1, &1.quantity}))
 
       rows =
         Enum.zip_with(ris, structured, fn ri, entry ->
@@ -328,6 +338,129 @@ defmodule Mehungry.Food.MacroAdapter do
       Enum.map(rows, &Map.put(&1, :adjustable, adjustable?(&1, totals)))
     end
   end
+
+  # Each recipe ingredient at `quantity`: its grams and scaled nutrients
+  # through the real pipeline (one batched query).
+  defp structured(ri_quantities) do
+    ri_quantities
+    |> Enum.map(fn {ri, quantity} ->
+      %{
+        ingredient_id: ri.ingredient_id,
+        measurement_unit_id: ri.measurement_unit_id,
+        ingredient_portion_id: ri.ingredient_portion_id,
+        quantity: quantity
+      }
+    end)
+    |> NutrientCalculation.map_ingredients_to_structured_form()
+  end
+
+  # ── Locked and edited rows ────────────────────────────────────────────────
+
+  @doc """
+  Reads the `:locked` and `:quantities` options into `%{recipe_ingredient_id
+  => :original | amount}`. Ids and amounts may be integers, floats or numeric
+  strings; an amount must be 0–#{@max_quantity}. `{:error, :invalid_quantity}`
+  otherwise.
+  """
+  def parse_fixed(opts) do
+    quantities = Keyword.get(opts, :quantities) || %{}
+    locked = Keyword.get(opts, :locked) || []
+
+    with true <- is_map(quantities) and is_list(locked),
+         {:ok, ids} <- collect(locked, &parse_id/1),
+         {:ok, amounts} <-
+           collect(quantities, fn {k, v} ->
+             with {:ok, id} <- parse_id(k), {:ok, q} <- parse_quantity(v), do: {:ok, {id, q}}
+           end) do
+      {:ok, Map.merge(Map.new(ids, &{&1, :original}), Map.new(amounts))}
+    else
+      _ -> {:error, :invalid_quantity}
+    end
+  end
+
+  defp collect(enum, fun) do
+    Enum.reduce_while(enum, {:ok, []}, fn x, {:ok, acc} ->
+      case fun.(x) do
+        {:ok, v} -> {:cont, {:ok, [v | acc]}}
+        _ -> {:halt, :error}
+      end
+    end)
+  end
+
+  defp parse_id(id) when is_integer(id), do: {:ok, id}
+
+  defp parse_id(id) when is_binary(id) do
+    case Integer.parse(String.trim(id)) do
+      {n, ""} -> {:ok, n}
+      _ -> :error
+    end
+  end
+
+  defp parse_id(_), do: :error
+
+  defp parse_quantity(q) when is_number(q) and q >= 0 and q <= @max_quantity, do: {:ok, q * 1.0}
+
+  defp parse_quantity(q) when is_binary(q) do
+    case Float.parse(String.trim(q)) do
+      {n, ""} -> parse_quantity(n)
+      _ -> :error
+    end
+  end
+
+  defp parse_quantity(_), do: :error
+
+  # Marks each row `fixed: nil` (the solver may move it) or `fixed: %{quantity,
+  # grams, nutrients, contrib}` — computed at the fixed amount through the
+  # pipeline, not scaled from the original (which may be 0).
+  defp fix_rows(rows, fixed) do
+    amounts =
+      for row <- rows, Map.has_key?(fixed, row.ri.id), into: %{} do
+        case fixed[row.ri.id] do
+          :original -> {row.ri.id, row.quantity}
+          q -> {row.ri.id, q}
+        end
+      end
+
+    recompute =
+      Enum.filter(rows, &(Map.has_key?(amounts, &1.ri.id) and amounts[&1.ri.id] != &1.quantity))
+
+    entries =
+      if recompute == [],
+        do: %{},
+        else:
+          recompute
+          |> Enum.map(&{&1.ri, amounts[&1.ri.id]})
+          |> structured()
+          |> Enum.zip(recompute)
+          |> Map.new(fn {entry, row} -> {row.ri.id, entry} end)
+
+    Enum.map(rows, fn row ->
+      fixed_row =
+        case {Map.fetch(amounts, row.ri.id), Map.fetch(entries, row.ri.id)} do
+          {:error, _} ->
+            nil
+
+          {{:ok, q}, {:ok, entry}} ->
+            %{
+              quantity: q,
+              grams: entry.gram_weight * 1.0,
+              nutrients: entry.nutrients,
+              contrib: contribution(entry.nutrients)
+            }
+
+          {{:ok, q}, :error} ->
+            %{quantity: q, grams: row.grams, nutrients: row.nutrients, contrib: row.contrib}
+        end
+
+      Map.put(row, :fixed, fixed_row)
+    end)
+  end
+
+  # A row the solver may move: a driver nobody locked.
+  defp variable?(row), do: row.adjustable and is_nil(row.fixed)
+
+  defp start_contrib(%{fixed: %{contrib: contrib}}), do: contrib
+  defp start_contrib(row), do: row.contrib
 
   defp contribution([]), do: Map.new(@macros, &{&1, 0.0})
 
@@ -366,7 +499,10 @@ defmodule Mehungry.Food.MacroAdapter do
 
   defp solve(rows, targets, denoms) do
     factors = Enum.map(rows, fn _ -> 1.0 end)
-    totals = sum_contrib(rows)
+
+    totals =
+      Map.new(@macros, fn m -> {m, rows |> Enum.map(&start_contrib(&1)[m]) |> Enum.sum()} end)
+
     sweep(rows, factors, totals, targets, denoms, 0)
   end
 
@@ -376,11 +512,10 @@ defmodule Mehungry.Food.MacroAdapter do
     {factors, {totals, max_delta}} =
       rows
       |> Enum.zip(factors)
-      |> Enum.map_reduce({totals, 0.0}, fn
-        {%{adjustable: false}, s}, acc ->
-          {s, acc}
-
-        {row, s}, {totals, max_delta} ->
+      |> Enum.map_reduce({totals, 0.0}, fn {row, s}, {totals, max_delta} ->
+        if not variable?(row) do
+          {s, {totals, max_delta}}
+        else
           {g, h} =
             Enum.reduce(@macros, {2 * @regularization * (s - 1), 2 * @regularization}, fn m,
                                                                                           {g, h} ->
@@ -393,6 +528,7 @@ defmodule Mehungry.Food.MacroAdapter do
           delta = new_s - s
           totals = Map.new(totals, fn {m, t} -> {m, t + row.contrib[m] * delta} end)
           {new_s, {totals, max(max_delta, abs(delta))}}
+        end
       end)
 
     if max_delta < @tolerance,
@@ -402,23 +538,56 @@ defmodule Mehungry.Food.MacroAdapter do
 
   # ── Rounding + recompute ──────────────────────────────────────────────────
 
+  defp apply_factor(%{fixed: %{} = fixed} = row, _factor) do
+    Map.merge(row, %{
+      new_quantity: fixed.quantity,
+      new_grams: fixed.grams,
+      new_nutrients: fixed.nutrients
+    })
+  end
+
   defp apply_factor(%{adjustable: false} = row, _factor) do
-    Map.merge(row, %{new_quantity: row.quantity, new_nutrients: row.nutrients})
+    Map.merge(row, %{
+      new_quantity: row.quantity,
+      new_grams: row.grams,
+      new_nutrients: row.nutrients
+    })
   end
 
   defp apply_factor(row, factor) do
-    new_quantity = round_quantity(row.quantity * factor, row.ri)
+    new_quantity = bounded_round(row.quantity * factor, row)
+    new_grams = row.grams * new_quantity / row.quantity
 
     new_nutrients =
       if new_quantity == row.quantity,
         do: row.nutrients,
-        else:
-          NutrientCalculation.build_nutrient_list(
-            row.ingredient,
-            row.grams * new_quantity / row.quantity
-          )
+        else: NutrientCalculation.build_nutrient_list(row.ingredient, new_grams)
 
-    Map.merge(row, %{new_quantity: new_quantity, new_nutrients: new_nutrients})
+    Map.merge(row, %{
+      new_quantity: new_quantity,
+      new_grams: new_grams,
+      new_nutrients: new_nutrients
+    })
+  end
+
+  # Rounding can push a quantity past the bounds (0.25 slice × 3 = 0.75 rounds
+  # to 1.0 in half steps — ×4). Pull it back to the nearest step inside them,
+  # or keep the original amount when no step fits.
+  defp bounded_round(q, row) do
+    step = step_for(q, row.ri)
+    rounded = step_round(q, step)
+    lo = row.quantity * @min_factor
+    hi = row.quantity * @max_factor
+
+    cond do
+      rounded > hi + 1.0e-9 -> inside(Float.floor(hi / step) * step, lo, hi, row)
+      rounded < lo - 1.0e-9 -> inside(Float.ceil(lo / step) * step, lo, hi, row)
+      true -> rounded
+    end
+  end
+
+  defp inside(q, lo, hi, row) do
+    if q > 0 and q >= lo - 1.0e-9 and q <= hi + 1.0e-9, do: q, else: row.quantity
   end
 
   @doc """
@@ -426,13 +595,14 @@ defmodule Mehungry.Food.MacroAdapter do
   20 up (grams, ml), whole numbers from 5, quarters below that — and halves for
   a counted portion with no unit ("1 medium banana"). Never rounds to zero.
   """
-  def round_quantity(q, %{measurement_unit_id: nil, ingredient_portion_id: pid})
-      when not is_nil(pid),
-      do: step_round(q, 0.5)
+  def round_quantity(q, ri), do: step_round(q, step_for(q, ri))
 
-  def round_quantity(q, _ri) when q >= 20, do: step_round(q, 5.0)
-  def round_quantity(q, _ri) when q >= 5, do: step_round(q, 1.0)
-  def round_quantity(q, _ri), do: step_round(q, 0.25)
+  defp step_for(_q, %{measurement_unit_id: nil, ingredient_portion_id: pid}) when not is_nil(pid),
+    do: 0.5
+
+  defp step_for(q, _ri) when q >= 20, do: 5.0
+  defp step_for(q, _ri) when q >= 5, do: 1.0
+  defp step_for(_q, _ri), do: 0.25
 
   defp step_round(q, step), do: max(Float.round(q / step) * step, step)
 
@@ -465,10 +635,10 @@ defmodule Mehungry.Food.MacroAdapter do
       rows
       |> Enum.zip(factors)
       |> Enum.any?(fn {row, s} ->
-        row.adjustable and (abs(s - @min_factor) < 1.0e-6 or abs(s - @max_factor) < 1.0e-6)
+        variable?(row) and (abs(s - @min_factor) < 1.0e-6 or abs(s - @max_factor) < 1.0e-6)
       end)
 
-    structured = Enum.map(rows, &%{gram_weight: &1.grams, nutrients: &1.nutrients})
+    structured = Enum.map(rows, &%{gram_weight: &1.new_grams, nutrients: &1.new_nutrients})
     low_coverage? = NutrientCalculation.nutrient_data_coverage(structured) < 0.8
 
     Enum.reject(
@@ -491,20 +661,22 @@ defmodule Mehungry.Food.MacroAdapter do
       ingredient_allias: ri.ingredient_allias,
       old_quantity: row.quantity,
       new_quantity: row.new_quantity,
-      factor: Float.round(scale(row), 2),
+      factor: Float.round(ratio(row.new_quantity, row.quantity), 2),
       # Grams one serving holds, before and after (nil without a gram weight):
       # the quantities above are for the whole recipe, a nutritionist reads grams.
       old_grams_per_serving: grams_per_serving(row.grams, servings),
-      new_grams_per_serving: grams_per_serving(row.grams * scale(row), servings),
+      new_grams_per_serving: grams_per_serving(row.new_grams, servings),
       adjustable: row.adjustable,
+      locked: not is_nil(row.fixed),
       changed: row.new_quantity != row.quantity
     }
   end
 
-  # How much an ingredient changed. A quantity of 0 ("salt to taste") never
-  # changes (it is not adjustable) — and dividing by it crashed the adapter.
-  defp scale(%{quantity: q, new_quantity: nq}) when is_number(q) and q > 0, do: nq / q
-  defp scale(_row), do: 1.0
+  # A row with no quantity (0 is allowed by the ingredient changeset) is never
+  # adjustable, so it keeps its quantity: treat its factor as 1 instead of
+  # dividing by zero.
+  defp ratio(_new, old) when old == 0, do: 1.0
+  defp ratio(new, old), do: new / old
 
   defp grams_per_serving(grams, servings) when is_number(grams) and grams > 0,
     do: round(grams / servings)
@@ -517,8 +689,11 @@ defmodule Mehungry.Food.MacroAdapter do
 
   @doc """
   Saves the adapted recipe as a **private copy owned by `user_id`**. The
-  adaptation is recomputed from `target_params` (it is deterministic, so it is
-  the same one the preview showed); the original recipe is never changed.
+  adaptation is recomputed from `target_params` and the `:locked` /
+  `:quantities` options (deterministic, so it is the one the preview showed —
+  pass every row's amount in `:quantities` to store exactly what was on
+  screen); the original recipe is never changed. An ingredient set to 0 is left
+  out of the copy.
 
   The copy keeps the title (suffixed "(adapted)"), steps, photo, times,
   cuisine, servings and any licence/source credit, points back at the
@@ -590,7 +765,10 @@ defmodule Mehungry.Food.MacroAdapter do
           %{"title" => step.title, "description" => step.description, "index" => step.index}
         end),
       "recipe_ingredients" =>
-        Enum.map(adaptation.ingredients, fn i ->
+        adaptation.ingredients
+        # Set to 0 by the person: "leave it out", not "0 g of it".
+        |> Enum.reject(&(&1.new_quantity == 0 and &1.old_quantity > 0))
+        |> Enum.map(fn i ->
           %{
             "ingredient_id" => i.ingredient_id,
             "measurement_unit_id" => i.measurement_unit_id,

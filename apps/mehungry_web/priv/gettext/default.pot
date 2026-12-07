@@ -538,7 +538,6 @@ msgstr ""
 msgid "Pricing"
 msgstr ""
 
-
 #: lib/mehungry_web/live/landing_live.ex:1183
 #, elixir-autogen, elixir-format
 msgid "Privacy"
@@ -11660,3 +11659,26 @@ msgid "%{count} meal on several days in %{meal}"
 msgid_plural "%{count} meals on several days in %{meal}"
 msgstr[0] ""
 msgstr[1] ""
+
+msgid "Unlock all"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Locked amounts stay as they are when you adapt again."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Change any amount to see its effect; a changed amount is locked so it stays when you adapt again."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Keep the amount of %{name}"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Keep this amount when adapting again"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Enter amounts between 0 and 100000."
+msgstr ""

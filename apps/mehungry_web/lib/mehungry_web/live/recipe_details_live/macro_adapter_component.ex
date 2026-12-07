@@ -7,6 +7,11 @@ defmodule MehungryWeb.MacroAdapterComponent do
   `Mehungry.Food.MacroAdapter` — this component only collects the target and
   shows the result.
 
+  Every amount in the result is editable: typing recalculates the macros at
+  once (nothing else moves) and locks that row. A lock keeps a row's amount
+  when the person adapts again (a pizza's dough). Saving stores exactly the
+  amounts on screen.
+
   Assigns:
     * `:recipe` — the recipe (with `:servings` and `:nutrients`)
     * `:current_user` — nil for a visitor (preview works, saving asks to log in)
@@ -105,7 +110,20 @@ defmodule MehungryWeb.MacroAdapterComponent do
             >
               {@my_target_label || gettext("Use my targets (%{kcal} kcal)", kcal: @my_target.kcal)}
             </button>
+            <button
+              :if={MapSet.size(@locked) > 0}
+              type="button"
+              phx-click="reset_locks"
+              phx-target={@myself}
+              class="rounded-full border border-ink-panel2 px-3 py-1.5 text-xs text-parchment hover:bg-ink-panel2"
+            >
+              <.icon name="hero-lock-open" class="w-3.5 h-3.5 -mt-0.5" />
+              {gettext("Unlock all")}
+            </button>
           </div>
+          <p :if={MapSet.size(@locked) > 0} class="text-xs text-parchment-dim">
+            {gettext("Locked amounts stay as they are when you adapt again.")}
+          </p>
         </.form>
 
         <p :if={@error} id={@id <> "-error"} class="text-sm text-amber-300">{@error}</p>
@@ -150,36 +168,101 @@ defmodule MehungryWeb.MacroAdapterComponent do
             </span>
             <span>{gettext("per serving")}</span>
           </div>
-          <ul class="space-y-1 text-sm" id={@id <> "-ingredients"}>
-            <li
-              :for={i <- @result.ingredients}
-              class={[
-                "flex items-baseline justify-between gap-3 rounded-lg px-2 py-1",
-                i.changed && "bg-basil/10"
-              ]}
-            >
-              <span class={[(i.changed && "text-parchment") || "text-parchment-dim"]}>
-                {Map.get(@ingredient_display_names, i.ingredient_id) || i.name}
-              </span>
-              <span class="whitespace-nowrap">
-                <span :if={i.changed} class="text-parchment-dim line-through mr-1">
-                  {fmt(i.old_quantity)} {i.unit}
-                </span>
-                <span class={[(i.changed && "font-semibold text-basil") || "text-parchment-dim"]}>
-                  {fmt(i.new_quantity)} {i.unit}
-                </span>
-                <span
-                  :if={i.new_grams_per_serving}
-                  class="ml-2 inline-block min-w-[4.5rem] text-right tabular-nums text-parchment-dim"
+          <.form
+            for={%{}}
+            as={:qty}
+            id={@id <> "-quantities"}
+            phx-change="edit_quantities"
+            phx-submit="edit_quantities"
+            phx-target={@myself}
+          >
+            <p class="px-2 pb-1 text-xs text-parchment-dim">
+              {gettext(
+                "Change any amount to see its effect; a changed amount is locked so it stays when you adapt again."
+              )}
+            </p>
+            <ul class="space-y-1 text-sm" id={@id <> "-ingredients"}>
+              <li
+                :for={i <- @result.ingredients}
+                id={"#{@id}-row-#{i.recipe_ingredient_id}"}
+                class={[
+                  "flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-lg px-2 py-1",
+                  i.changed && "bg-basil/10"
+                ]}
+              >
+                <label
+                  for={"#{@id}-qty-#{i.recipe_ingredient_id}"}
+                  class={["min-w-0 flex-1", (i.changed && "text-parchment") || "text-parchment-dim"]}
                 >
-                  <span :if={i.changed and i.old_grams_per_serving} class="sr-only">
-                    {gettext("was %{grams} g", grams: i.old_grams_per_serving)}
+                  {Map.get(@ingredient_display_names, i.ingredient_id) || i.name}
+                </label>
+                <span class="flex items-center gap-1.5 whitespace-nowrap">
+                  <span :if={i.changed} class="text-xs text-parchment-dim line-through">
+                    {fmt(i.old_quantity)}
                   </span>
-                  {gettext("%{grams} g", grams: i.new_grams_per_serving)}
+                  <input
+                    type="number"
+                    id={"#{@id}-qty-#{i.recipe_ingredient_id}"}
+                    name={"qty[#{i.recipe_ingredient_id}]"}
+                    value={Map.get(@quantities, i.recipe_ingredient_id)}
+                    min="0"
+                    step="any"
+                    inputmode="decimal"
+                    phx-debounce="300"
+                    aria-invalid={MapSet.member?(@qty_errors, i.recipe_ingredient_id) && "true"}
+                    class={[
+                      "w-20 rounded-md border bg-ink px-1.5 py-0.5 text-right text-sm tabular-nums",
+                      (MapSet.member?(@qty_errors, i.recipe_ingredient_id) &&
+                         "border-amber-400 text-amber-300") ||
+                        (i.changed && "border-basil/50 font-semibold text-basil") ||
+                        "border-ink-panel2 text-parchment"
+                    ]}
+                  />
+                  <span class="text-xs text-parchment-dim">{i.unit}</span>
+                  <span class="ml-1 inline-block min-w-[4rem] text-right text-xs tabular-nums text-parchment-dim">
+                    <span :if={i.new_grams_per_serving}>
+                      <span :if={i.changed and i.old_grams_per_serving} class="sr-only">
+                        {gettext("was %{grams} g", grams: i.old_grams_per_serving)}
+                      </span>
+                      {gettext("%{grams} g", grams: i.new_grams_per_serving)}
+                    </span>
+                  </span>
+                  <button
+                    :if={i.adjustable or MapSet.member?(@locked, i.recipe_ingredient_id)}
+                    type="button"
+                    phx-click="toggle_lock"
+                    phx-value-id={i.recipe_ingredient_id}
+                    phx-target={@myself}
+                    aria-pressed={to_string(MapSet.member?(@locked, i.recipe_ingredient_id))}
+                    aria-label={
+                      gettext("Keep the amount of %{name}",
+                        name: Map.get(@ingredient_display_names, i.ingredient_id) || i.name
+                      )
+                    }
+                    title={gettext("Keep this amount when adapting again")}
+                    class={[
+                      "rounded p-0.5",
+                      (MapSet.member?(@locked, i.recipe_ingredient_id) && "text-paprika") ||
+                        "text-parchment-dim hover:text-parchment"
+                    ]}
+                  >
+                    <.icon
+                      name={
+                        if MapSet.member?(@locked, i.recipe_ingredient_id),
+                          do: "hero-lock-closed",
+                          else: "hero-lock-open"
+                      }
+                      class="w-4 h-4"
+                    />
+                  </button>
+                  <span
+                    :if={!(i.adjustable or MapSet.member?(@locked, i.recipe_ingredient_id))}
+                    class="inline-block w-5"
+                  ></span>
                 </span>
-              </span>
-            </li>
-          </ul>
+              </li>
+            </ul>
+          </.form>
 
           <ul :if={@result.notes != []} class="text-xs text-parchment-dim space-y-1">
             <li :for={note <- @result.notes}>{note_text(note)}</li>
@@ -306,6 +389,10 @@ defmodule MehungryWeb.MacroAdapterComponent do
         |> assign(:open, socket.assigns.start_open)
         |> assign(:result, nil)
         |> assign(:error, nil)
+        |> assign(:applied_target, nil)
+        |> assign(:quantities, %{})
+        |> assign(:locked, MapSet.new())
+        |> assign(:qty_errors, MapSet.new())
         |> assign_target(stringify(target))
       else
         socket
@@ -331,16 +418,73 @@ defmodule MehungryWeb.MacroAdapterComponent do
     {:noreply, socket |> assign_target(params) |> run_adapt(params)}
   end
 
+  # Typing an amount: recalculate with every row held where it is (nothing
+  # else moves), and lock the row being typed in.
+  def handle_event("edit_quantities", %{"qty" => qty} = params, socket) do
+    known = known_ids(socket)
+
+    typed =
+      for {k, v} <- qty, {id, ""} <- [Integer.parse(k)], id in known, into: %{}, do: {id, v}
+
+    locked =
+      case params["_target"] do
+        ["qty", key] ->
+          case Integer.parse(key) do
+            {id, ""} -> if id in known, do: MapSet.put(socket.assigns.locked, id)
+            _ -> nil
+          end
+
+        _ ->
+          nil
+      end || socket.assigns.locked
+
+    socket =
+      assign(socket, quantities: Map.merge(socket.assigns.quantities, typed), locked: locked)
+
+    {values, errors} = current_quantities(socket)
+
+    case Food.adapt_recipe(socket.assigns.recipe, socket.assigns.applied_target,
+           quantities: values
+         ) do
+      {:ok, result} -> {:noreply, assign(socket, result: result, qty_errors: errors, error: nil)}
+      error -> {:noreply, assign(socket, :error, error_text(error))}
+    end
+  end
+
+  def handle_event("toggle_lock", %{"id" => id}, socket) do
+    with {id, ""} <- Integer.parse(to_string(id)),
+         true <- id in known_ids(socket) do
+      locked = socket.assigns.locked
+
+      locked =
+        if MapSet.member?(locked, id), do: MapSet.delete(locked, id), else: MapSet.put(locked, id)
+
+      {:noreply, assign(socket, :locked, locked)}
+    else
+      _ -> {:noreply, socket}
+    end
+  end
+
+  def handle_event("reset_locks", _params, socket) do
+    socket = assign(socket, :locked, MapSet.new())
+    {:noreply, run_adapt(socket, socket.assigns.applied_target || socket.assigns.form.params)}
+  end
+
   def handle_event("save", _params, socket) do
     %{recipe: recipe, current_user: user, save_for: save_for} = socket.assigns
-    params = socket.assigns.form.params
+    params = socket.assigns.applied_target || socket.assigns.form.params
+    # Exactly the amounts on screen — never a fresh solve.
+    {quantities, _errors} = current_quantities(socket)
 
     case {save_for, user} do
       {_, nil} ->
         {:noreply, assign(socket, :error, gettext("Log in to save your adapted copy."))}
 
       {{:notify, owner_id, context}, _user} ->
-        case Food.save_adapted_copy(recipe.id, params, owner_id, meal_only: true) do
+        case Food.save_adapted_copy(recipe.id, params, owner_id,
+               meal_only: true,
+               quantities: quantities
+             ) do
           {:ok, copy, _adaptation} ->
             send(self(), {__MODULE__, :saved, copy, context})
             # The parent closes the modal; collapsing here first flashed the
@@ -352,7 +496,7 @@ defmodule MehungryWeb.MacroAdapterComponent do
         end
 
       {:self, user} ->
-        case Food.save_adapted_copy(recipe.id, params, user.id) do
+        case Food.save_adapted_copy(recipe.id, params, user.id, quantities: quantities) do
           {:ok, copy, _adaptation} ->
             {:noreply,
              socket
@@ -365,10 +509,55 @@ defmodule MehungryWeb.MacroAdapterComponent do
     end
   end
 
+  # Solve for the target; locked rows keep their current amount.
   defp run_adapt(socket, params) do
-    case Food.adapt_recipe(socket.assigns.recipe, params) do
-      {:ok, result} -> assign(socket, result: result, error: nil)
-      error -> assign(socket, result: nil, error: error_text(error))
+    {values, _errors} = current_quantities(socket)
+    held = Map.take(values, MapSet.to_list(socket.assigns.locked))
+
+    case Food.adapt_recipe(socket.assigns.recipe, params, quantities: held) do
+      {:ok, result} ->
+        assign(socket,
+          result: result,
+          error: nil,
+          applied_target: Map.take(params, ~w(kcal protein_pct carbs_pct fat_pct)),
+          quantities:
+            Map.new(result.ingredients, &{&1.recipe_ingredient_id, fmt(&1.new_quantity)}),
+          qty_errors: MapSet.new()
+        )
+
+      error ->
+        assign(socket, result: nil, error: error_text(error))
+    end
+  end
+
+  defp known_ids(%{assigns: %{result: %{ingredients: ingredients}}}),
+    do: Enum.map(ingredients, & &1.recipe_ingredient_id)
+
+  defp known_ids(_socket), do: []
+
+  # Every row's amount as typed; a blank or invalid entry keeps the row's last
+  # amount and is reported in `errors`.
+  defp current_quantities(%{assigns: %{result: nil}}), do: {%{}, MapSet.new()}
+
+  defp current_quantities(socket) do
+    Enum.reduce(socket.assigns.result.ingredients, {%{}, MapSet.new()}, fn i, {values, errors} ->
+      case parse_amount(Map.get(socket.assigns.quantities, i.recipe_ingredient_id)) do
+        {:ok, q} ->
+          {Map.put(values, i.recipe_ingredient_id, q), errors}
+
+        :error ->
+          {Map.put(values, i.recipe_ingredient_id, i.new_quantity),
+           MapSet.put(errors, i.recipe_ingredient_id)}
+      end
+    end)
+  end
+
+  defp parse_amount(nil), do: :error
+
+  defp parse_amount(value) do
+    case Float.parse(String.trim(to_string(value))) do
+      {n, ""} when n >= 0 and n <= 100_000 -> {:ok, n}
+      _ -> :error
     end
   end
 
@@ -407,6 +596,9 @@ defmodule MehungryWeb.MacroAdapterComponent do
         nil
     end
   end
+
+  defp error_text({:error, :invalid_quantity}),
+    do: gettext("Enter amounts between 0 and 100000.")
 
   defp error_text({:error, :invalid_target}),
     do: gettext("Enter calories between 50 and 5000 and a split that adds up to 100%.")

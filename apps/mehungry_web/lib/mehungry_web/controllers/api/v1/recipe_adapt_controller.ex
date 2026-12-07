@@ -18,7 +18,7 @@ defmodule MehungryWeb.Api.V1.RecipeAdaptController do
     user = conn.assigns.current_user
 
     with {:ok, recipe} <- fetch_viewable(id, user),
-         {:ok, adaptation} <- Food.adapt_recipe(recipe, params) do
+         {:ok, adaptation} <- Food.adapt_recipe(recipe, params, fixed_opts(params)) do
       json(conn, %{data: RecipeAdaptJSON.adaptation(adaptation)})
     end
   end
@@ -29,7 +29,8 @@ defmodule MehungryWeb.Api.V1.RecipeAdaptController do
     user = conn.assigns.current_user
 
     with {:ok, recipe} <- fetch_viewable(id, user),
-         {:ok, copy, adaptation} <- Food.save_adapted_copy(recipe, params, user.id) do
+         {:ok, copy, adaptation} <-
+           Food.save_adapted_copy(recipe, params, user.id, fixed_opts(params)) do
       copy = Food.get_recipe!(copy.id)
 
       conn
@@ -43,6 +44,13 @@ defmodule MehungryWeb.Api.V1.RecipeAdaptController do
         |> Map.update!(:data, &Map.put(&1, :adaptation, RecipeAdaptJSON.adaptation(adaptation)))
       )
     end
+  end
+
+  # Optional `locked` (recipe-ingredient ids kept at their original amount) and
+  # `quantities` (`{"<recipe_ingredient_id>": amount}` kept at that amount).
+  # Validated by `MacroAdapter.parse_fixed/1` (`invalid_quantity` → 422).
+  defp fixed_opts(params) do
+    [locked: Map.get(params, "locked"), quantities: Map.get(params, "quantities")]
   end
 
   # Same visibility rule as GET /recipes/:id: a recipe you can't see is a 404.

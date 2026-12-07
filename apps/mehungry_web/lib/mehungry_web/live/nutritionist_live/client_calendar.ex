@@ -527,12 +527,12 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
          {recipe_id, ""} <- Integer.parse(recipe),
          %{} = draft <- PlanDrafts.get_pending_for(socket.assigns.current_user.id, draft_id),
          true <- draft.client_id == socket.assigns.client_id,
-         entry = draft |> PlanDrafts.entries() |> Enum.at(index, %{}),
-         # Only a recipe that is on this draft meal (the id comes from the
-         # page; any other id could open someone's private recipe).
+         %{} = entry <- draft |> PlanDrafts.entries() |> Enum.at(index),
+         # Only a recipe that is in this drafted meal (the id comes from the client).
          %{} = item <-
            Enum.find(Map.get(entry, :items, []), &(Map.get(&1, :recipe_id) == recipe_id)),
-         %{} = recipe <- Mehungry.Repo.get(Mehungry.Food.Recipe, recipe_id) do
+         %{} = recipe <- Mehungry.Repo.get(Mehungry.Food.Recipe, recipe_id),
+         true <- may_adapt?(recipe, socket) do
       portions = Map.get(item, :servings)
 
       {:noreply,
@@ -1178,6 +1178,16 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
 
   defp copied_message(0, _message), do: gettext("Nothing to copy: those days have no meals.")
   defp copied_message(_copied, message), do: message
+
+  # The adapter shows a recipe's ingredients and copies it into the client's
+  # account, so it opens only on a recipe the nutritionist may see or one the
+  # client owns (their own recipes, and copies adapted for their meals). The
+  # recipe id comes from the browser, so a forged id must not reveal someone
+  # else's private recipe.
+  defp may_adapt?(recipe, socket) do
+    recipe.user_id == socket.assigns.client_id or
+      Food.can_view_recipe?(recipe, socket.assigns.current_user)
+  end
 
   # The adapter's target is kcal per serving, but the client's target is for
   # the whole meal: when the client eats 2 portions, each must carry half of it
