@@ -94,6 +94,15 @@ defmodule Mehungry.Food.MacroAdapterTest do
       end
     end
 
+    test "gives each ingredient's grams per serving, before and after", %{recipe: recipe} do
+      {:ok, a} = Food.adapt_recipe(recipe, @high_protein)
+      # Quantities are in grams for the whole 2-serving recipe.
+      for i <- a.ingredients do
+        assert i.old_grams_per_serving == round(i.old_quantity / 2)
+        assert_in_delta i.new_grams_per_serving, i.new_quantity / 2, 1
+      end
+    end
+
     test "reports the original macros per serving", %{recipe: recipe} do
       {:ok, a} = Food.adapt_recipe(recipe, @high_protein)
       # (200 g chicken + 300 g rice + 20 g oil + 80 g onion) / 2 servings

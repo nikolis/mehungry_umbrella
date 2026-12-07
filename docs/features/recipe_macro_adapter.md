@@ -70,6 +70,17 @@ meal's edit dialog, now showing the adapted recipe.
   per serving)". Before 2026-12-07 a meal eaten twice was adapted to the full
   meal target per serving, i.e. doubled.
 
+## The result
+
+A per-serving table (original / target / adapted kcal, protein, carbs, fat) and
+the ingredient list. The list's quantities are the **whole recipe's** (headed
+"Whole recipe (N servings)", changed rows show the old amount struck through),
+and each row also shows the grams **one serving** holds after the change
+(`old_grams_per_serving` / `new_grams_per_serving` on each result ingredient,
+from the ingredient's gram weight ÷ servings; nil without a gram weight) — a
+nutritionist reasons in grams per serving, not in "7.5 cups for the pot". These
+two fields are not in the `/api/v1` adapt response yet.
+
 ## How the quantities are chosen
 
 `Mehungry.Food.MacroAdapter` — deterministic maths, no AI, no quota:

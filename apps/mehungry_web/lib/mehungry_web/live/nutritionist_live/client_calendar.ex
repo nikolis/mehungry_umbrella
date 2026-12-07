@@ -525,8 +525,10 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
         show
         on_cancel={JS.push("close_adapter")}
       >
-        <h2 class="text-parchment text-lg font-semibold">{@adapting.recipe.title}</h2>
-        <p class="text-parchment-dim text-xs mt-1">
+        <h2 id="client_recipe_adapter_modal-title" class="text-parchment text-lg font-semibold">
+          {@adapting.recipe.title}
+        </h2>
+        <p id="client_recipe_adapter_modal-description" class="text-parchment-dim text-xs mt-1">
           {gettext(
             "The adapted recipe is saved as a private copy in %{name}'s recipes and used for this meal. The original is not changed.",
             name: @client.name || @client.email

@@ -11424,3 +11424,17 @@ msgstr ""
 
 msgid "This day has passed — the meal is shown as it was planned and can't be changed."
 msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "%{grams} g"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "was %{grams} g"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Whole recipe (%{count} serving)"
+msgid_plural "Whole recipe (%{count} servings)"
+msgstr[0] ""
+msgstr[1] ""

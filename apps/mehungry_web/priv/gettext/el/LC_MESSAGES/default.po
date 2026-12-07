@@ -14031,3 +14031,14 @@ msgstr "Αυτή η εβδομάδα πέρασε — πατήστε ένα γε
 
 msgid "This day has passed — the meal is shown as it was planned and can't be changed."
 msgstr "Αυτή η μέρα πέρασε — το γεύμα φαίνεται όπως είχε προγραμματιστεί και δεν μπορεί να αλλάξει."
+
+msgid "%{grams} g"
+msgstr "%{grams} g"
+
+msgid "was %{grams} g"
+msgstr "πριν %{grams} g"
+
+msgid "Whole recipe (%{count} serving)"
+msgid_plural "Whole recipe (%{count} servings)"
+msgstr[0] "Όλη η συνταγή (%{count} μερίδα)"
+msgstr[1] "Όλη η συνταγή (%{count} μερίδες)"

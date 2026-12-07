@@ -193,7 +193,8 @@ defmodule Mehungry.Food.MacroAdapter do
               ingredients: [%{recipe_ingredient_id, ingredient_id, name, unit,
                               measurement_unit_id, ingredient_portion_id,
                               component_name, old_quantity, new_quantity,
-                              factor, adjustable, changed}],
+                              factor, old_grams_per_serving,
+                              new_grams_per_serving, adjustable, changed}],
               fit: :exact | :close | :partial,
               notes: [:bounded_by_limits | :low_nutrient_coverage],
               nutrients: adapted_nutrient_tree}}
@@ -251,7 +252,7 @@ defmodule Mehungry.Food.MacroAdapter do
       target_macros: target_macros,
       original: per_serving(original_tree, servings),
       adapted: adapted,
-      ingredients: Enum.map(adapted_rows, &ingredient_view/1),
+      ingredients: Enum.map(adapted_rows, &ingredient_view(&1, servings)),
       fit: fit(adapted, target_macros),
       notes: notes(rows, factors),
       nutrients: adapted_tree
@@ -457,7 +458,7 @@ defmodule Mehungry.Food.MacroAdapter do
     )
   end
 
-  defp ingredient_view(row) do
+  defp ingredient_view(row, servings) do
     ri = row.ri
 
     %{
@@ -472,10 +473,20 @@ defmodule Mehungry.Food.MacroAdapter do
       old_quantity: row.quantity,
       new_quantity: row.new_quantity,
       factor: Float.round(row.new_quantity / row.quantity, 2),
+      # Grams one serving holds, before and after (nil without a gram weight):
+      # the quantities above are for the whole recipe, a nutritionist reads grams.
+      old_grams_per_serving: grams_per_serving(row.grams, servings),
+      new_grams_per_serving:
+        grams_per_serving(row.grams * row.new_quantity / row.quantity, servings),
       adjustable: row.adjustable,
       changed: row.new_quantity != row.quantity
     }
   end
+
+  defp grams_per_serving(grams, servings) when is_number(grams) and grams > 0,
+    do: round(grams / servings)
+
+  defp grams_per_serving(_grams, _servings), do: nil
 
   # ═════════════════════════════════════════════════════════════════════════
   # Save as a copy

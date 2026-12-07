@@ -140,6 +140,16 @@ defmodule MehungryWeb.MacroAdapterComponent do
             </table>
           </div>
 
+          <div class="flex items-baseline justify-between gap-3 px-2 text-xs text-parchment-dim">
+            <span>
+              {ngettext(
+                "Whole recipe (%{count} serving)",
+                "Whole recipe (%{count} servings)",
+                @result.servings
+              )}
+            </span>
+            <span>{gettext("per serving")}</span>
+          </div>
           <ul class="space-y-1 text-sm" id={@id <> "-ingredients"}>
             <li
               :for={i <- @result.ingredients}
@@ -157,6 +167,15 @@ defmodule MehungryWeb.MacroAdapterComponent do
                 </span>
                 <span class={[(i.changed && "font-semibold text-basil") || "text-parchment-dim"]}>
                   {fmt(i.new_quantity)} {i.unit}
+                </span>
+                <span
+                  :if={i.new_grams_per_serving}
+                  class="ml-2 inline-block min-w-[4.5rem] text-right tabular-nums text-parchment-dim"
+                >
+                  <span :if={i.changed and i.old_grams_per_serving} class="sr-only">
+                    {gettext("was %{grams} g", grams: i.old_grams_per_serving)}
+                  </span>
+                  {gettext("%{grams} g", grams: i.new_grams_per_serving)}
                 </span>
               </span>
             </li>
@@ -324,7 +343,9 @@ defmodule MehungryWeb.MacroAdapterComponent do
         case Food.save_adapted_copy(recipe.id, params, owner_id, meal_only: true) do
           {:ok, copy, _adaptation} ->
             send(self(), {__MODULE__, :saved, copy, context})
-            {:noreply, assign(socket, open: false, result: nil)}
+            # The parent closes the modal; collapsing here first flashed the
+            # empty "Adapt…" card while the modal faded out.
+            {:noreply, socket}
 
           error ->
             {:noreply, assign(socket, :error, error_text(error))}
