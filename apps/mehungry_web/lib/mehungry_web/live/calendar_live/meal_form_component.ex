@@ -256,19 +256,13 @@ defmodule MehungryWeb.CalendarLive.MealFormComponent do
     if current && Enum.any?(picker.options, &(&1.unit_selection == current)) do
       row_cs
     else
+      # The unit changed, so the old amount means nothing (100 g of rice must
+      # not become 100 bananas): start at 100 g, or at one portion.
       row_cs
       |> Ecto.Changeset.put_change(:unit_selection, picker.default)
-      |> maybe_start_at_100g(picker.default_grams?)
+      |> Ecto.Changeset.put_change(:quantity, if(picker.default_grams?, do: 100.0, else: 1.0))
     end
   end
-
-  defp maybe_start_at_100g(row_cs, true) do
-    if Ecto.Changeset.get_field(row_cs, :quantity) in [nil, 1, 1.0],
-      do: Ecto.Changeset.put_change(row_cs, :quantity, 100.0),
-      else: row_cs
-  end
-
-  defp maybe_start_at_100g(row_cs, false), do: row_cs
 
   defp gram_options do
     Food.gram_unit_options() |> to_select_options()

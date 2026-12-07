@@ -726,6 +726,61 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
     end
   end
 
+  describe "changing an ingredient row's food" do
+    test "grams stay grams; a portion amount restarts at one portion of the new food",
+         %{conn: conn, client: client} do
+      gram = Mehungry.FoodFixtures.measurement_unit_fixture(%{name: "gram"})
+      rice = Mehungry.FoodFixtures.ingredient_fixture(%{name: "Rice, cooked"})
+      banana = Mehungry.FoodFixtures.ingredient_fixture(%{name: "Bananas, raw"})
+
+      cup =
+        Repo.insert!(%Mehungry.Food.IngredientPortion{
+          ingredient_id: rice.id,
+          description: "cup",
+          gram_weight: 158.0
+        })
+
+      Repo.insert!(%Mehungry.Food.IngredientPortion{
+        ingredient_id: banana.id,
+        description: "medium",
+        gram_weight: 118.0
+      })
+
+      {:ok, meal} =
+        History.create_user_meal(%{
+          start_dt: NaiveDateTime.new!(Date.utc_today(), ~T[00:00:00]),
+          user_id: client.id,
+          title: "Lunch",
+          meal_type: "lunch",
+          ingredient_user_meals: [
+            %{ingredient_id: rice.id, quantity: 100.0, measurement_unit_id: gram.id},
+            %{ingredient_id: rice.id, quantity: 2.0, ingredient_portion_id: cup.id}
+          ]
+        })
+
+      {:ok, view, _html} =
+        live(conn, "/nutritionist/clients/#{client.id}/calendar/edit/#{meal.id}")
+
+      for index <- [0, 1] do
+        Phoenix.LiveView.send_update(view.pid, MehungryWeb.CalendarLive.MealFormComponent,
+          id: meal.id,
+          ingredient_selected: {index, banana.id}
+        )
+      end
+
+      quantity = fn index ->
+        view
+        |> element(~s(input[name="user_meal[ingredient_user_meals][#{index}][quantity]"]))
+        |> render()
+      end
+
+      # 100 g of rice → 100 g of banana (grams exist for every food).
+      assert quantity.(0) =~ ~s(value="100")
+      # 2 cups of rice → 1 medium banana, not 2.
+      assert quantity.(1) =~ ~s(value="1")
+    end
+  end
+
   describe "whose calendar" do
     test "a meal can't be saved with someone else's private recipe", %{
       conn: conn,
