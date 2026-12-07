@@ -47,10 +47,12 @@ defmodule MehungryWeb.Api.V1.SearchController do
     basket item (`{fdc_id, description, data_type, brand}`).
   - `source=local` — the app's **existing** ingredients (mirrors the calendar
     meal form's picker, `Food.IngredientSearch.search/3`), each carrying its
-    `units` list (`Food.ingredient_unit_options/1`) so the client can build an
-    `IngredientUserMeal` the same way the LiveView does.
+    `units` list and `default_unit_selection` (`Food.unit_pickers/2`, the meal
+    dialog's own picker) so the client builds an `IngredientUserMeal` the same
+    way the LiveView does.
   """
-  def ingredients(conn, %{"q" => q, "source" => "local"} = params) when is_binary(q) and q != "" do
+  def ingredients(conn, %{"q" => q, "source" => "local"} = params)
+      when is_binary(q) and q != "" do
     owner_id = conn.assigns.current_user && conn.assigns.current_user.id
     # Exactly like the LiveView ingredient pickers (`IngredientSearchFns`): the
     # term is matched in whichever language it is typed in (Greek letters →
@@ -97,15 +99,11 @@ defmodule MehungryWeb.Api.V1.SearchController do
 
   def ingredients(conn, _params), do: json(conn, data([]))
 
-  # Batch the portion lookup across all hits (one query) and append the shared
-  # grams option once, so building N ingredients' unit lists is 2 queries, not 2N.
+  # The meal dialog's own unit picker, batched (`Food.unit_pickers/2`): the same
+  # options (USDA's meaningless "Quantity not specified" hidden) and the same
+  # starting unit, so an ingredient logs the same on web and mobile.
   defp unit_options_by_id(ingredients, locale) do
-    ids = Enum.map(ingredients, & &1.id)
-    portions_by_id = Food.get_measurement_unit_portions_for_ingredients(ids)
-
-    Map.new(ids, fn id ->
-      {id, Food.build_unit_options(Map.get(portions_by_id, id, []), locale)}
-    end)
+    ingredients |> Enum.map(& &1.id) |> Food.unit_pickers(locale)
   end
 
   defp local_ingredient(ingredient, unit_options_by_id, icons_by_id, blueprint_match) do
@@ -113,7 +111,12 @@ defmodule MehungryWeb.Api.V1.SearchController do
       id: ingredient.id,
       name: ingredient.name,
       icon: Map.get(icons_by_id, ingredient.id),
-      units: Enum.map(Map.get(unit_options_by_id, ingredient.id, []), &unit_option/1)
+      units:
+        Enum.map(
+          (Map.get(unit_options_by_id, ingredient.id) || %{options: []}).options,
+          &unit_option/1
+        ),
+      default_unit_selection: (Map.get(unit_options_by_id, ingredient.id) || %{})[:default]
     }
     |> maybe_blueprint_match(blueprint_match)
   end

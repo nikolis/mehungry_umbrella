@@ -74,4 +74,35 @@ defmodule Mehungry.Food.UnitPickerTest do
     gram = Enum.find(picker.options, &(&1.label == "gram"))
     assert picker.default == gram.unit_selection
   end
+
+  test "plural food names find their one-item portion (tomatoes, cherries, peaches)" do
+    for {name, portion_name} <- [
+          {"Tomatoes, red, raw", "1 tomato"},
+          {"Cherries, sweet, raw", "1 cherry"},
+          {"Peaches, yellow, raw", "1 peach"}
+        ] do
+      food =
+        FoodFixtures.ingredient_fixture(%{name: "#{name} #{System.unique_integer([:positive])}"})
+
+      portion(food, "large", 200)
+      one = portion(food, portion_name, 120)
+
+      assert Food.unit_picker(food.id, "en").default == -one.id, name
+    end
+  end
+
+  test "unit_pickers/2 gives each ingredient the same picker as unit_picker/3", %{
+    ingredient: ingredient
+  } do
+    portion(ingredient, "medium", 200)
+    portion(ingredient, "Quantity not specified", 200)
+    banana = FoodFixtures.ingredient_fixture(%{name: "Bananas, raw"})
+    portion(banana, "1 banana", 126)
+
+    batch = Food.unit_pickers([ingredient.id, banana.id], "en")
+
+    for id <- [ingredient.id, banana.id] do
+      assert batch[id] == Food.unit_picker(id, "en")
+    end
+  end
 end

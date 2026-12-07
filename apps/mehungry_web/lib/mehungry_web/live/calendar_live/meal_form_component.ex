@@ -240,9 +240,10 @@ defmodule MehungryWeb.CalendarLive.MealFormComponent do
 
   defp build_unit_options_by_index(_meal, _locale), do: %{}
 
-  # The unit dropdown options for an ingredient. The option list itself is built
-  # in the core `Food` context (`Food.ingredient_unit_options/1`) so this form
-  # and the `/api/v1/ingredients/search?source=local` endpoint stay in lockstep;
+  # The unit dropdown options for an ingredient. The picker is built in the core
+  # `Food` context (`Food.unit_picker/3`; the `/api/v1/ingredients/search?source=
+  # local` endpoint uses its batched twin `Food.unit_pickers/2`) so the two stay
+  # in lockstep;
   # here we only project each option onto the `{value_string, label}` tuple the
   # `SelectComponent` expects, where the value is the signed `unit_selection`.
   defp unit_options(ingredient_id, locale, keep) do

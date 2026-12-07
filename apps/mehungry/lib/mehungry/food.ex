@@ -272,6 +272,7 @@ defmodule Mehungry.Food do
   defdelegate ingredient_unit_options(ingredient_id), to: Measurements
   defdelegate ingredient_unit_options(ingredient_id, locale), to: Measurements
   defdelegate unit_picker(ingredient_id, locale, keep \\ nil), to: Measurements
+  defdelegate unit_pickers(ingredient_ids, locale), to: Measurements
   defdelegate build_unit_options(portions), to: Measurements
   defdelegate build_unit_options(portions, locale), to: Measurements
   defdelegate gram_unit_options(), to: Measurements

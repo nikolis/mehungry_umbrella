@@ -205,11 +205,46 @@ defmodule Mehungry.Food.Measurements do
 
   def unit_picker(nil, locale, _keep) do
     options = build_unit_options([], locale)
-    %{options: options, default: gram_selection(options), default_grams?: true}
+    grams = MapSet.new(get_measurement_unit_by_name("gram"), & &1.id)
+    %{options: options, default: gram_selection(options, grams), default_grams?: true}
   end
 
   def unit_picker(ingredient_id, locale, keep) do
-    portions = get_measurement_unit_portions_for_ingredient(ingredient_id)
+    unit_picker_for(
+      get_measurement_unit_portions_for_ingredient(ingredient_id),
+      english_name(ingredient_id),
+      locale,
+      keep: keep
+    )
+  end
+
+  @doc """
+  `unit_picker/3` for many ingredients at once (no `keep`): `%{id => picker}`,
+  in a few queries. The `/api/v1` ingredient search uses it so the app offers
+  the same units and starting unit as the meal dialog.
+  """
+  def unit_pickers([], _locale), do: %{}
+
+  def unit_pickers(ingredient_ids, locale) when is_list(ingredient_ids) do
+    portions_by_id = get_measurement_unit_portions_for_ingredients(ingredient_ids)
+
+    names =
+      from(i in Ingredient, where: i.id in ^ingredient_ids, select: {i.id, i.name})
+      |> Repo.all()
+      |> Map.new()
+
+    grams = MapSet.new(get_measurement_unit_by_name("gram"), & &1.id)
+
+    Map.new(ingredient_ids, fn id ->
+      {id,
+       unit_picker_for(Map.get(portions_by_id, id, []), Map.get(names, id), locale, grams: grams)}
+    end)
+  end
+
+  # The picker's rules over already-loaded portions and the ingredient's
+  # English name (`opts`: `:keep`, a precomputed `:grams` id set).
+  defp unit_picker_for(portions, english_name, locale, opts) do
+    keep = Keyword.get(opts, :keep)
     options = build_unit_options(portions, locale)
 
     hidden =
@@ -225,8 +260,13 @@ defmodule Mehungry.Food.Measurements do
         &(MapSet.member?(hidden, &1.unit_selection) and &1.unit_selection != keep)
       )
 
-    case natural_portion(portions, food_word(ingredient_id)) do
-      nil -> %{options: options, default: gram_selection(options), default_grams?: true}
+    grams =
+      Keyword.get_lazy(opts, :grams, fn ->
+        MapSet.new(get_measurement_unit_by_name("gram"), & &1.id)
+      end)
+
+    case natural_portion(portions, food_word(english_name)) do
+      nil -> %{options: options, default: gram_selection(options, grams), default_grams?: true}
       portion -> %{options: options, default: -portion.id, default_grams?: false}
     end
   end
@@ -250,19 +290,45 @@ defmodule Mehungry.Food.Measurements do
 
   defp starts_with_word?(_name, _word), do: false
 
-  # "Bananas, raw" → "banana": the food's own name, for a "1 banana" portion.
-  defp food_word(ingredient_id) do
+  defp english_name(ingredient_id) do
     case Repo.get(Ingredient, ingredient_id) do
-      %Ingredient{name: name} when is_binary(name) ->
-        name
-        |> String.split(",")
-        |> hd()
-        |> String.trim()
-        |> String.downcase()
-        |> String.replace(~r/s$/, "")
+      %Ingredient{name: name} -> name
+      _ -> nil
+    end
+  end
 
-      _ ->
-        nil
+  # "Bananas, raw" → "banana": the food's own name, for a "1 banana" portion.
+  # Plurals: tomatoes → tomato, cherries → cherry, peaches → peach.
+  defp food_word(name) when is_binary(name) do
+    name
+    |> String.split(",")
+    |> hd()
+    |> String.trim()
+    |> String.downcase()
+    |> singular()
+  end
+
+  defp food_word(_), do: nil
+
+  defp singular(word) do
+    cond do
+      String.ends_with?(word, "ies") ->
+        String.replace_suffix(word, "ies", "y")
+
+      String.ends_with?(word, "oes") ->
+        String.replace_suffix(word, "es", "")
+
+      String.ends_with?(word, ["ches", "shes", "sses", "xes"]) ->
+        String.replace_suffix(word, "es", "")
+
+      String.ends_with?(word, "ss") ->
+        word
+
+      String.ends_with?(word, "s") ->
+        String.replace_suffix(word, "s", "")
+
+      true ->
+        word
     end
   end
 
@@ -273,9 +339,7 @@ defmodule Mehungry.Food.Measurements do
 
   defp portion_word(_), do: nil
 
-  defp gram_selection(options) do
-    grams = MapSet.new(get_measurement_unit_by_name("gram"), & &1.id)
-
+  defp gram_selection(options, grams) do
     case Enum.find(options, &MapSet.member?(grams, &1.unit_selection)) do
       %{unit_selection: sel} -> sel
       nil -> nil

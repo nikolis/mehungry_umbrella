@@ -36,6 +36,10 @@ defmodule MehungryWeb.Api.V1.IngredientMealTest do
 
       units = hit["units"]
 
+      # The same starting unit as the web meal dialog (`Food.unit_picker/3`).
+      assert hit["default_unit_selection"] ==
+               Mehungry.Food.unit_picker(ingredient.id, "en").default
+
       # The description-only portion encodes as the negative picker value and
       # carries its ingredient_portion_id (measurement_unit_id null).
       assert Enum.any?(units, fn u ->

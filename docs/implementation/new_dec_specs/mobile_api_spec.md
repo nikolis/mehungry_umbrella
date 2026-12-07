@@ -1323,8 +1323,14 @@ used, revoked or expired invitation (either accept path) → `404`; a full list 
          {"unit_selection": -88, "measurement_unit_id": null, "ingredient_portion_id": 88, "label": "medium banana"},
          {"unit_selection": 5,   "measurement_unit_id": 5,    "ingredient_portion_id": null, "label": "cup, sliced"},
          {"unit_selection": 1,   "measurement_unit_id": 1,    "ingredient_portion_id": null, "label": "gram"}
-       ] } ] }
+       ],
+       "default_unit_selection": -88 } ] }
      ```
+     `default_unit_selection` is the unit to start the row on — the same one the
+     web meal dialog picks: a natural portion named after the food ("1 banana"),
+     else a size ("medium") or count portion, else grams (then start the quantity
+     at 100). USDA's meaningless "Quantity not specified" portion is no longer
+     listed in `units` (an existing meal that uses it still saves).
      `icon` is a single emoji for the ingredient (curator species `icon` override
      → else derived from the English base name — `Food.ingredient_icons`), and is
      **locale-independent** (identical whether `name` is English or Greek).
