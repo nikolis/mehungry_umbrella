@@ -704,6 +704,23 @@ defmodule MehungryWeb.ProfileLive.Index do
   defp plural(1, word), do: word
   defp plural(_, word), do: word <> "s"
 
+  # "Make video": the render service answered, so the job is queued; otherwise
+  # nothing is queued and the row says why.
+  def handle_async({:video_check, recipe_id}, {:ok, :ok}, socket) do
+    socket = watch_video(socket, recipe_id)
+    {:ok, _job} = InsightVideo.enqueue(recipe_id)
+    {:noreply, put_video_state(socket, recipe_id, :making)}
+  end
+
+  def handle_async({:video_check, recipe_id}, _not_answering, socket) do
+    message = gettext("The video maker isn't answering right now. Try again in a while.")
+
+    {:noreply,
+     socket
+     |> put_video_state(recipe_id, {:failed, message})
+     |> put_flash(:error, message)}
+  end
+
   def handle_event("grant_clinical_consent", _params, socket) do
     {:ok, _consent} = MehungryWeb.ClinicalConsent.grant(socket.assigns.current_user.id)
 
@@ -1081,18 +1098,13 @@ defmodule MehungryWeb.ProfileLive.Index do
           not Mehungry.Accounts.RecipePartners.partner?(recipe.user_id, user) ->
         {:noreply, socket}
 
-      InsightVideo.reachable?() != :ok ->
-        {:noreply,
-         put_flash(
-           socket,
-           :error,
-           gettext("The video maker isn't answering right now. Try again in a while.")
-         )}
-
       true ->
-        socket = watch_video(socket, recipe.id)
-        {:ok, _job} = InsightVideo.enqueue(recipe.id)
-        {:noreply, put_video_state(socket, recipe.id, :making)}
+        # The service is on a home line and can take seconds to answer, so it
+        # is asked in the background; the row says "Making the video…" at once.
+        {:noreply,
+         socket
+         |> put_video_state(recipe.id, :making)
+         |> start_async({:video_check, recipe.id}, fn -> InsightVideo.reachable?() end)}
     end
   end
 

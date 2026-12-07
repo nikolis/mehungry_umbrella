@@ -86,33 +86,17 @@ defmodule MehungryWeb.ProfessionalLive.Recipes do
   # Mehungry.InsightVideo). Refuse up front when the service does not answer,
   # instead of queueing a job that can only fail.
   @impl true
+  # The check runs in the background (the service is on a home line and can take
+  # seconds to answer); the page shows the video as running meanwhile.
   def handle_event("generate_video", %{"id" => id}, socket) do
     recipe_id = String.to_integer(id)
 
-    case InsightVideo.reachable?() do
-      :ok ->
-        if connected?(socket) do
-          Phoenix.PubSub.subscribe(Mehungry.PubSub, InsightVideo.topic(recipe_id))
-        end
-
-        InsightVideo.enqueue(recipe_id)
-
-        {:noreply,
-         socket
-         |> assign(:video_running_id, recipe_id)
-         |> assign(:video_result, nil)
-         |> assign(:video_error, nil)}
-
-      {:error, reason} ->
-        {base_url, _token} = InsightVideo.connection()
-
-        {:noreply,
-         assign(
-           socket,
-           :video_error,
-           "the render service at #{base_url} is not answering (#{inspect(reason)})"
-         )}
-    end
+    {:noreply,
+     socket
+     |> assign(:video_running_id, recipe_id)
+     |> assign(:video_result, nil)
+     |> assign(:video_error, nil)
+     |> start_async({:video_check, recipe_id}, fn -> InsightVideo.reachable?() end)}
   end
 
   @impl true
@@ -362,6 +346,33 @@ defmodule MehungryWeb.ProfessionalLive.Recipes do
   end
 
   @impl true
+  def handle_async({:video_check, recipe_id}, {:ok, :ok}, socket) do
+    if connected?(socket) do
+      Phoenix.PubSub.subscribe(Mehungry.PubSub, InsightVideo.topic(recipe_id))
+    end
+
+    InsightVideo.enqueue(recipe_id)
+    {:noreply, socket}
+  end
+
+  def handle_async({:video_check, _recipe_id}, result, socket) do
+    {base_url, _token} = InsightVideo.connection()
+
+    reason =
+      case result do
+        {:ok, {:error, reason}} -> reason
+        {:exit, reason} -> reason
+      end
+
+    {:noreply,
+     socket
+     |> assign(:video_running_id, nil)
+     |> assign(
+       :video_error,
+       "the render service at #{base_url} is not answering (#{inspect(reason)})"
+     )}
+  end
+
   def handle_async(:reconcile_portions, {:ok, report}, socket) do
     verb = if report.dry_run, do: "Assessed", else: "Reconciled"
 

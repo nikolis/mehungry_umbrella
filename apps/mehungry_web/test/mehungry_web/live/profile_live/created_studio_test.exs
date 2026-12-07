@@ -256,6 +256,8 @@ defmodule MehungryWeb.ProfileLive.CreatedStudioTest do
 
       assert has_element?(view, "#video-#{theirs.id}[data-state=none]")
       view |> element("#make-video-#{theirs.id}") |> render_click()
+      assert has_element?(view, "#video-#{theirs.id}[data-state=making]")
+      render_async(view)
 
       assert_enqueued(
         worker: Mehungry.ObanWorkers.RecipeInsightVideoWorker,
@@ -371,7 +373,8 @@ defmodule MehungryWeb.ProfileLive.CreatedStudioTest do
       mine = with_cover(recipe_fixture(user))
       {:ok, view, _html} = live(conn, ~p"/profile")
 
-      html = view |> element("#make-video-#{mine.id}") |> render_click()
+      view |> element("#make-video-#{mine.id}") |> render_click()
+      html = render_async(view)
       assert html =~ "video maker isn"
       refute_enqueued(worker: Mehungry.ObanWorkers.RecipeInsightVideoWorker)
     end

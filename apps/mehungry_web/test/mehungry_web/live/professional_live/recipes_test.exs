@@ -163,6 +163,7 @@ defmodule MehungryWeb.ProfessionalLive.RecipesTest do
       |> render_click()
 
       assert has_element?(view, "#insight-video-running", "recipe ##{recipe.id}")
+      render_async(view)
 
       assert_enqueued(
         worker: Mehungry.ObanWorkers.RecipeInsightVideoWorker,
@@ -182,11 +183,11 @@ defmodule MehungryWeb.ProfessionalLive.RecipesTest do
 
       {:ok, view, _html} = live(conn, ~p"/professional/recipes")
 
-      html =
-        view
-        |> element(~s|button[phx-click="generate_video"][phx-value-id="#{recipe.id}"]|)
-        |> render_click()
+      view
+      |> element(~s|button[phx-click="generate_video"][phx-value-id="#{recipe.id}"]|)
+      |> render_click()
 
+      html = render_async(view)
       assert html =~ "is not answering"
       refute_enqueued(worker: Mehungry.ObanWorkers.RecipeInsightVideoWorker)
     end

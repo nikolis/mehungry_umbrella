@@ -14,7 +14,9 @@ defmodule Mehungry.InsightVideo.Client do
   @behaviour Mehungry.InsightVideo.ClientBehaviour
 
   @default_timeout_ms 600_000
-  @reachability_timeout_ms 5_000
+  # The service runs on a home line: even when up, a fresh connection can take
+  # several seconds, so the up-front check waits longer than a LAN service would.
+  @reachability_timeout_ms 15_000
   @default_retry_after_s 60
   @min_retry_after_s 5
 
