@@ -547,9 +547,10 @@ defmodule Mehungry.Food.MacroAdapter do
   def adapted_from_title(_recipe), do: nil
 
   # Adapting a copy again starts from the original name, so the suffix never
-  # stacks ("Pizza (adapted) (adapted)").
+  # stacks ("Pizza (adapted) (adapted)") — and strips every trailing suffix,
+  # so names that already stacked before this rule heal on the next adapt.
   defp copy_title(title, user_id) do
-    title = String.replace(title, ~r/ \(adapted(?: \d+)?\)$/, "")
+    title = String.replace(title, ~r/(?: \(adapted(?: \d+)?\))+$/, "")
     base = "#{title} (adapted)"
 
     Stream.iterate(1, &(&1 + 1))

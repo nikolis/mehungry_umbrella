@@ -553,7 +553,19 @@ Hooks.ScrolledIntoEndOfScreen = {
 
 
 Hooks.SelectComponent = {
+  // Keeps the keyboard-highlighted option (data-active) in view.
+  updated() {
+    const active = this.el.querySelector('[role="option"][data-active="true"]')
+    if (active) active.scrollIntoView({block: "nearest"})
+  },
   mounted() {
+    // Enter/arrows in the search box drive the option list (handled on keyup
+    // by the component). Without this, Enter would submit the surrounding form
+    // and the arrows would move the caret.
+    this.el.addEventListener("keydown", (e) => {
+      if (!e.target.matches('input[type="text"]')) return
+      if (e.key === "Enter" || e.key === "ArrowDown" || e.key === "ArrowUp") e.preventDefault()
+    })
     this.ref = this.el;
     const refAt = this.ref.getAttribute("data-reference-id")
 

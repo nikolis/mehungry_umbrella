@@ -107,11 +107,21 @@ defmodule MehungryWeb.SelectComponent do
         {x, Mehungry.Food.NutrientMapper.humanize_nutrient_name(y)}
       end)
 
-    presenting_items = Enum.slice(items, 0..10)
+    # Keep an in-progress search across parent re-renders. The form's
+    # `phx-change="validate"` re-renders this component on every keystroke; if
+    # `:items` were reset to the full list here, whichever of `search` and that
+    # re-render landed last decided what the dropdown showed, so typing
+    # "chicken" could list "Beef Soup Stock".
+    query = Map.get(socket.assigns, :query, "")
+    shown_items = if query == "", do: items, else: search_items(query, items)
+
+    presenting_items = Enum.slice(shown_items, 0..10)
 
     socket =
       socket
-      |> assign(:items, items)
+      |> assign(:items, shown_items)
+      |> assign(:query, query)
+      |> assign(:active, Map.get(socket.assigns, :active))
       # The full, unfiltered option list. `:items` gets overwritten with the
       # filtered subset while searching, so searches must run against this stable
       # copy — otherwise each keystroke narrows an already-narrowed list (and a
@@ -164,41 +174,44 @@ defmodule MehungryWeb.SelectComponent do
     {:ok, socket}
   end
 
-  def handle_event("search", %{"key" => _key, "value" => value}, socket) do
-    items = search_items(value, socket.assigns.all_items)
+  # Keyboard: arrows move the highlighted option, Enter picks it (the hook
+  # stops Enter from submitting the surrounding form), Escape closes the list.
+  def handle_event("search", %{"key" => "ArrowDown"}, socket),
+    do: {:noreply, move_active(socket, 1)}
 
-    socket =
-      socket
-      |> assign(:presenting_items, items)
-      |> assign(:items, items)
-      |> assign(:listing_open, true)
+  def handle_event("search", %{"key" => "ArrowUp"}, socket),
+    do: {:noreply, move_active(socket, -1)}
 
-    {:noreply, socket}
+  def handle_event("search", %{"key" => "Escape"}, socket),
+    do: {:noreply, assign(socket, listing_open: false, active: nil)}
+
+  def handle_event("search", %{"key" => "Enter"}, socket) do
+    case active_item(socket) do
+      nil -> {:noreply, socket}
+      {id, _label} -> select_item(socket, id)
+    end
   end
 
-  def handle_event("handle-item-click", %{"id" => id}, socket) do
-    selected_item = Enum.find(socket.assigns.items, fn x -> elem(x, 0) == id end)
-    selected_items = socket.assigns.selected_items ++ [selected_item]
+  def handle_event("search", %{"value" => value}, socket) do
+    if value == socket.assigns[:query] do
+      # A non-text key (Shift, Tab, arrows on some layouts): nothing to re-run.
+      {:noreply, socket}
+    else
+      items = search_items(value, socket.assigns.all_items)
 
-    socket =
-      socket
-      |> assign(:listing_open, false)
-      |> assign(:selected_items, selected_items)
-      # A real selection ends any sticky-clear state (see update/2).
-      |> assign(:user_cleared, false)
+      socket =
+        socket
+        |> assign(:query, value)
+        |> assign(:presenting_items, items)
+        |> assign(:items, items)
+        |> assign(:active, if(String.trim(value) != "" and items != [], do: 0))
+        |> assign(:listing_open, true)
 
-    # Pushes the message that the SelectComponent Hook is waiting for int he JS side
-    selected_items =
-      Enum.map(selected_items, fn x -> elem(x, 0) end)
-      |> Enum.uniq()
-
-    {:noreply,
-     push_event(
-       socket,
-       "selected_id" <> socket.assigns.sc_id <> Atom.to_string(socket.assigns.input_variable),
-       %{id: selected_items}
-     )}
+      {:noreply, socket}
+    end
   end
+
+  def handle_event("handle-item-click", %{"id" => id}, socket), do: select_item(socket, id)
 
   def handle_event("handle-selected-item-click", %{"id" => id}, socket) do
     selected_items =
@@ -307,16 +320,25 @@ defmodule MehungryWeb.SelectComponent do
             cond do
               String.starts_with?(nt, nq) -> 3.0
               String.contains?(nt, nq) -> 2.0
-              true -> String.jaro_distance(nt, nq)
+              true -> best_word_score(nt, nq)
             end
 
           {item, score}
         end)
-        |> Enum.filter(fn {_item, score} -> score >= 0.40 end)
+        # Typo tolerance per word ("chiken" → "Chicken Creole"). Comparing the
+        # query with the whole title at a 0.40 cut-off let almost anything in.
+        |> Enum.filter(fn {_item, score} -> score >= 0.84 end)
         |> Enum.sort_by(fn {_item, score} -> -score end)
         |> Enum.map(fn {item, _score} -> item end)
         |> Enum.slice(0..10)
     end
+  end
+
+  defp best_word_score(normalized_term, normalized_query) do
+    normalized_term
+    |> String.split(~r/[^[:alnum:]]+/u, trim: true)
+    |> Enum.map(&String.jaro_distance(&1, normalized_query))
+    |> Enum.max(fn -> 0.0 end)
   end
 
   def fuzzy_match(query, terms, threshold \\ 0.40) do
@@ -400,6 +422,9 @@ defmodule MehungryWeb.SelectComponent do
             selected_items={@selected_items}
             mode={@mode}
             item_meta={@item_meta}
+            active={@active}
+            query={@query}
+            sc_id={@sc_id}
           />
         </div>
         <!-- End Component -->
@@ -557,17 +582,29 @@ defmodule MehungryWeb.SelectComponent do
 
     ~H"""
     <div class="max-h-50 overflow-y-auto pr-2 w-fit">
-      <ul class="text-parchment absolute left-0 right-0 bg-[var(--sc-dropdown-bg,#334155)] rounded-lg shadow-lg max-h-60 overflow-y-auto min-w-52 z-50">
+      <ul
+        role="listbox"
+        id={"select-options_" <> @sc_id}
+        class="text-parchment absolute left-0 right-0 bg-[var(--sc-dropdown-bg,#334155)] rounded-lg shadow-lg max-h-60 overflow-y-auto min-w-52 z-50"
+      >
         <%= if @listing_open do %>
-          <%= for x <- @items do %>
+          <%= for {x, i} <- Enum.with_index(@items) do %>
             <.option_item
               myself={@myself}
               x={x}
               selected={MapSet.member?(@selected_ids, elem(x, 0))}
+              active={i == @active}
+              option_id={"select-option_#{@sc_id}_#{i}"}
               mode={@mode}
               meta={Map.get(@item_meta, elem(x, 0))}
             />
           <% end %>
+          <li
+            :if={@items == [] and String.trim(@query || "") != ""}
+            class="px-3 py-2 text-sm text-parchment-dim bg-[var(--sc-option-bg,#334155)]"
+          >
+            {gettext("No matches for “%{query}”", query: String.trim(@query))}
+          </li>
         <% end %>
       </ul>
     </div>
@@ -577,7 +614,14 @@ defmodule MehungryWeb.SelectComponent do
   defp option_item(%{selected: true} = assigns) do
     ~H"""
     <li
-      class="flex items-center gap-2 cursor-pointer px-3 py-2 bg-[var(--sc-option-selected,#475569)] text-primary-300 hover:bg-[var(--sc-option-hover,#64748b)] relative z-50"
+      id={@option_id}
+      role="option"
+      aria-selected="true"
+      data-active={to_string(@active)}
+      class={
+        "flex items-center gap-2 cursor-pointer px-3 py-2 bg-[var(--sc-option-selected,#475569)] text-primary-300 hover:bg-[var(--sc-option-hover,#64748b)] relative z-50 " <>
+          if(@active, do: "ring-2 ring-inset ring-paprika", else: "")
+      }
       phx-click="handle-selected-item-click"
       phx-value-id={elem(@x, 0)}
       phx-target={@myself}
@@ -591,9 +635,17 @@ defmodule MehungryWeb.SelectComponent do
   defp option_item(%{selected: false} = assigns) do
     ~H"""
     <li
+      id={@option_id}
+      role="option"
+      aria-selected="false"
+      data-active={to_string(@active)}
       class={
-        "flex items-center gap-2 cursor-pointer px-3 py-2 bg-[var(--sc-option-bg,#334155)] hover:bg-[var(--sc-option-hover,#64748b)] relative z-50 " <>
-          if(is_nil(@meta), do: "pl-9", else: "")
+        "flex items-center gap-2 cursor-pointer px-3 py-2 hover:bg-[var(--sc-option-hover,#64748b)] relative z-50 " <>
+          if(is_nil(@meta), do: "pl-9 ", else: "") <>
+          if(@active,
+            do: "bg-[var(--sc-option-hover,#64748b)] ring-2 ring-inset ring-paprika",
+            else: "bg-[var(--sc-option-bg,#334155)]"
+          )
       }
       phx-click="handle-item-click"
       phx-value-id={elem(@x, 0)}
@@ -661,5 +713,51 @@ defmodule MehungryWeb.SelectComponent do
       <path d="M12 17.414 3.293 8.707l1.414-1.414L12 14.586l7.293-7.293 1.414 1.414L12 17.414z" />
     </svg>
     """
+  end
+
+  defp move_active(socket, step) do
+    count = length(socket.assigns.items)
+
+    active =
+      cond do
+        count == 0 -> nil
+        is_nil(socket.assigns[:active]) -> if step > 0, do: 0, else: count - 1
+        true -> rem(socket.assigns.active + step + count, count)
+      end
+
+    assign(socket, active: active, listing_open: true)
+  end
+
+  defp active_item(%{assigns: %{active: i, items: items}}) when is_integer(i),
+    do: Enum.at(items, i)
+
+  defp active_item(_socket), do: nil
+
+  defp select_item(socket, id) do
+    selected_item = Enum.find(socket.assigns.items, fn x -> elem(x, 0) == id end)
+    selected_items = socket.assigns.selected_items ++ [selected_item]
+
+    socket =
+      socket
+      |> assign(:listing_open, false)
+      |> assign(:selected_items, selected_items)
+      # A real selection ends any sticky-clear state (see update/2).
+      |> assign(:user_cleared, false)
+      # The search is done: the next open starts from the full list.
+      |> assign(:query, "")
+      |> assign(:active, nil)
+      |> assign(:items, socket.assigns.all_items)
+
+    # Pushes the message that the SelectComponent Hook is waiting for int he JS side
+    selected_items =
+      Enum.map(selected_items, fn x -> elem(x, 0) end)
+      |> Enum.uniq()
+
+    {:noreply,
+     push_event(
+       socket,
+       "selected_id" <> socket.assigns.sc_id <> Atom.to_string(socket.assigns.input_variable),
+       %{id: selected_items}
+     )}
   end
 end

@@ -31,8 +31,9 @@ nutritionist, from …"; the client's current nutritionist can open it too. A
 person's own "Save as my copy" is an ordinary recipe of theirs.
 
 The original recipe is **never changed**. A copy is titled "<title> (adapted)"
-(then "(adapted 2)" …; adapting a copy again starts from the original name, so
-the suffix never stacks), keeps the steps, photo, times, cuisine, servings and
+(then "(adapted 2)" …; adapting a copy again starts from the original name —
+every trailing "(adapted …)" is stripped, so the suffix never stacks and a
+name that stacked before this rule heals on the next adapt), keeps the steps, photo, times, cuisine, servings and
 any source/licence credit, and points back at the recipe it came from
 (`recipes.adapted_from_recipe_id`).
 
@@ -41,9 +42,14 @@ Because a `meal_only` copy is in no recipe list, the meal dialog
 (`Food.list_recipes_for_selection_by_ids/1`) — otherwise a meal using a copy
 would open with an empty recipe field.
 
+On the client calendar, finishing ("Use for this meal") or closing the adapt
+panel returns to that meal's edit dialog, now showing the adapted recipe.
+Unsaved changes made in the dialog before opening the panel are not kept.
+
 ## The input
 
-- **kcal per serving** (50–5000), prefilled with the recipe's own.
+- **kcal per serving** (50–5000, any whole number), prefilled with the
+  recipe's own.
 - **Protein % / Carbs % / Fat %** of those calories, prefilled with the recipe's
   own split (or 30/40/30 when it has none). They must add up to 100; the form
   shows the running total.

@@ -80,7 +80,7 @@ defmodule MehungryWeb.MacroAdapterComponent do
           class="space-y-3"
         >
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <.target_input field={@form[:kcal]} label={gettext("kcal / serving")} step="10" />
+            <.target_input field={@form[:kcal]} label={gettext("kcal / serving")} step="1" />
             <.target_input field={@form[:protein_pct]} label={gettext("Protein %")} step="1" />
             <.target_input field={@form[:carbs_pct]} label={gettext("Carbs %")} step="1" />
             <.target_input field={@form[:fat_pct]} label={gettext("Fat %")} step="1" />

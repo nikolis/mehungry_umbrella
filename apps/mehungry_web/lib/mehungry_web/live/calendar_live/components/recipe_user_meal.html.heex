@@ -17,7 +17,11 @@
           aria_label={gettext("Recipe")}
           id={"recipe_search_component" <> Integer.to_string(@f.index)}
         />
-        <.error :if={@f[:recipe_id].errors != []}>{gettext("Choose a recipe")}</.error>
+        <%!-- Not <.error>: its absolute positioning (essentials.css .input-error)
+             placed the message outside the dialog. --%>
+        <p :if={@f[:recipe_id].errors != []} class="mt-1 text-xs text-rose-600">
+          {gettext("Choose a recipe")}
+        </p>
       </div>
       <%!-- Nutritionist client calendar only (MealFormComponent `adapt_meal_id`):
            adapt this saved recipe to macros for this meal (Food.MacroAdapter).

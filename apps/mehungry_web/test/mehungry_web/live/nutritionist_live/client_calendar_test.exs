@@ -175,7 +175,8 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
       html = view |> form("#client_calendar_modal form") |> render_submit()
 
       assert html =~ "Pick a recipe or an ingredient first."
-      assert html =~ "Choose a recipe"
+      # One message for the whole dialog, not a second one on the empty picker.
+      refute html =~ "Choose a recipe"
       assert has_element?(view, "#client_calendar_modal")
 
       # Saving again still reads the date (the re-rendered field used to carry

@@ -14013,3 +14013,6 @@ msgstr "Προσθήκη κι άλλου γεύματος — %{where}"
 
 msgid "Edit %{title} — %{where}"
 msgstr "Επεξεργασία: %{title} — %{where}"
+
+msgid "No matches for “%{query}”"
+msgstr "Δεν βρέθηκε τίποτα για «%{query}»"

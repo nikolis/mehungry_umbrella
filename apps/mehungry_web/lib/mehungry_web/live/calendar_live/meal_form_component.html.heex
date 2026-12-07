@@ -72,6 +72,10 @@
           }
         >
           {gettext("Recipe")}
+          <span
+            :if={picked_count(@form, :recipe_user_meals, :recipe_id) > 0}
+            class="ml-1 tabular-nums opacity-80"
+          >({picked_count(@form, :recipe_user_meals, :recipe_id)})</span>
         </button>
         <button
           type="button"
@@ -89,6 +93,12 @@
           }
         >
           {gettext("Ingredient")}
+          <span
+            :if={picked_count(@form, :ingredient_user_meals, :ingredient_id) > 0}
+            class="ml-1 tabular-nums opacity-80"
+          >
+            ({picked_count(@form, :ingredient_user_meals, :ingredient_id)})
+          </span>
         </button>
       </div>
     </div>
@@ -96,58 +106,65 @@
     <%!-- No overflow here: the modal itself scrolls, and an own scroll area
          would cut off the recipe/unit picker lists. --%>
     <div class="flex-1 px-4 py-4 space-y-6">
-      <div>
+      <%!-- Both tabs stay in the form (the closed one only hidden), so a recipe
+           and an ingredient picked on different tabs are both saved. Removing
+           the closed tab from the DOM dropped its rows from the submit. --%>
+      <div class={@mode != "recipe" && "hidden"}>
         <p class="text-xs font-semibold text-parchment-dim uppercase tracking-wider mb-3">
-          {if @mode == "recipe", do: gettext("Recipes"), else: gettext("Ingredients")}
+          {gettext("Recipes")}
         </p>
         <div class="space-y-2">
-          <%= if @mode == "recipe" do %>
-            <.inputs_for :let={f_recipe_user_meal} field={@form[:recipe_user_meals]}>
-              <Components.recipe_user_meal_render
-                f={f_recipe_user_meal}
-                parent_component={@myself}
-                recipes={@recipes}
-                recipe_items={@recipe_items}
-                recipe_meta={@recipe_meta}
-                mode={@mode}
-                myself={@myself}
-                recipe_ids={@recipe_ids}
-                adapt_meal_id={assigns[:adapt_meal_id]}
-              />
-            </.inputs_for>
-            <button
-              type="button"
-              phx-click="new_recipe"
-              phx-target={@myself}
-              class="w-full py-2 rounded-lg border border-dashed border-ink-panel2 text-parchment-dim hover:border-basil/40 hover:text-parchment text-sm transition-colors"
-            >
-              + {gettext("Add recipe")}
-            </button>
-          <% else %>
-            <.inputs_for :let={f_ingredient_user_meal} field={@form[:ingredient_user_meals]}>
-              <Components.ingredient_user_meal_render
-                f={f_ingredient_user_meal}
-                parent_component={@myself}
-                recipes={@recipes}
-                mode={@mode}
-                current_user_id={@current_user.id}
-                current_language={assigns[:current_language] || "en"}
-                unit_options={
-                  Map.get(@unit_options_by_index, f_ingredient_user_meal.index, @gram_options)
-                }
-                myself={@myself}
-                recipe_ids={@recipe_ids}
-              />
-            </.inputs_for>
-            <button
-              type="button"
-              phx-click="new_ingredient"
-              phx-target={@myself}
-              class="w-full py-2 rounded-lg border border-dashed border-ink-panel2 text-parchment-dim hover:border-basil/40 hover:text-parchment text-sm transition-colors"
-            >
-              + {gettext("Add ingredient")}
-            </button>
-          <% end %>
+          <.inputs_for :let={f_recipe_user_meal} field={@form[:recipe_user_meals]}>
+            <Components.recipe_user_meal_render
+              f={f_recipe_user_meal}
+              parent_component={@myself}
+              recipes={@recipes}
+              recipe_items={@recipe_items}
+              recipe_meta={@recipe_meta}
+              mode={@mode}
+              myself={@myself}
+              recipe_ids={@recipe_ids}
+              adapt_meal_id={assigns[:adapt_meal_id]}
+            />
+          </.inputs_for>
+          <button
+            type="button"
+            phx-click="new_recipe"
+            phx-target={@myself}
+            class="w-full py-2 rounded-lg border border-dashed border-ink-panel2 text-parchment-dim hover:border-basil/40 hover:text-parchment text-sm transition-colors"
+          >
+            + {gettext("Add recipe")}
+          </button>
+        </div>
+      </div>
+      <div class={@mode != "ingredient" && "hidden"}>
+        <p class="text-xs font-semibold text-parchment-dim uppercase tracking-wider mb-3">
+          {gettext("Ingredients")}
+        </p>
+        <div class="space-y-2">
+          <.inputs_for :let={f_ingredient_user_meal} field={@form[:ingredient_user_meals]}>
+            <Components.ingredient_user_meal_render
+              f={f_ingredient_user_meal}
+              parent_component={@myself}
+              recipes={@recipes}
+              mode={@mode}
+              current_user_id={@current_user.id}
+              current_language={assigns[:current_language] || "en"}
+              unit_options={
+                Map.get(@unit_options_by_index, f_ingredient_user_meal.index, @gram_options)
+              }
+              myself={@myself}
+              recipe_ids={@recipe_ids}
+            />
+          </.inputs_for>
+          <button
+            type="button"
+            phx-click="new_ingredient"
+            phx-target={@myself}
+            class="w-full py-2 rounded-lg border border-dashed border-ink-panel2 text-parchment-dim hover:border-basil/40 hover:text-parchment text-sm transition-colors"
+          >
+            + {gettext("Add ingredient")}
+          </button>
         </div>
       </div>
     </div>

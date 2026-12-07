@@ -134,6 +134,7 @@ defmodule MehungryWeb.CalendarLive.MealFormComponent do
       # Errors show only once a save was tried (see "validate").
       |> assign(:submitted, false)
       |> assign(:save_error, nil)
+      |> assign(:save_error_kind, nil)
       # Marks the form as initialized for this meal so subsequent parent
       # re-renders preserve it (see update/2) instead of rebuilding from base.
       |> assign(:init_id, id)
@@ -269,10 +270,20 @@ defmodule MehungryWeb.CalendarLive.MealFormComponent do
   end
 
   def handle_event("submit", %{"user_meal" => user_meal_params}, socket) do
-    socket
-    |> assign(:submitted, true)
-    |> assign(:params, user_meal_params)
-    |> save_user_meal(socket.assigns.live_action, user_meal_params)
+    # Both tabs are submitted; the empty starter row each tab carries is not
+    # part of the meal.
+    user_meal_params = drop_blank_rows(user_meal_params)
+    socket = socket |> assign(:submitted, true) |> assign(:params, user_meal_params)
+
+    if has_item?(user_meal_params) do
+      save_user_meal(socket, socket.assigns.live_action, user_meal_params)
+    else
+      {:noreply,
+       assign(socket,
+         save_error: gettext("Pick a recipe or an ingredient first."),
+         save_error_kind: :nothing_picked
+       )}
+    end
   end
 
   def handle_event("set_mode", %{"mode" => mode}, socket) do
@@ -333,7 +344,10 @@ defmodule MehungryWeb.CalendarLive.MealFormComponent do
       |> Map.put(:action, if(socket.assigns[:submitted], do: :validate))
       |> with_starter_rows()
 
-    socket = assign(socket, :form, to_form(changeset))
+    socket =
+      socket
+      |> assign(:form, to_form(changeset))
+      |> clear_resolved_error(user_meal_params)
 
     {:noreply, assign(socket, :changeset, changeset)}
   end
@@ -467,7 +481,54 @@ defmodule MehungryWeb.CalendarLive.MealFormComponent do
         do: gettext("Some details are missing — see the highlighted fields."),
         else: gettext("Pick a recipe or an ingredient first.")
 
-    assign(socket, changeset: changeset, form: to_form(changeset), save_error: message)
+    assign(socket,
+      changeset: changeset,
+      form: to_form(changeset),
+      save_error: message,
+      save_error_kind:
+        if(has_item?(socket.assigns[:params] || %{}), do: :details, else: :nothing_picked)
+    )
+  end
+
+  # "Pick a recipe or an ingredient first." stops applying the moment one is
+  # picked; leaving it up looked like the pick had failed.
+  defp clear_resolved_error(socket, params) do
+    if socket.assigns[:save_error_kind] == :nothing_picked and has_item?(params),
+      do: assign(socket, save_error: nil, save_error_kind: nil),
+      else: socket
+  end
+
+  # Unsaved rows with nothing chosen (each tab's starter row) are dropped
+  # before saving. Saved rows always stay, so their own errors still show.
+  defp drop_blank_rows(params) do
+    params
+    |> drop_blank("recipe_user_meals", "recipe_id")
+    |> drop_blank("ingredient_user_meals", "ingredient_id")
+  end
+
+  defp drop_blank(params, assoc, key) do
+    case params[assoc] do
+      rows when is_map(rows) ->
+        kept =
+          Map.reject(rows, fn {_i, row} -> row["id"] in [nil, ""] and row[key] in [nil, ""] end)
+
+        Map.put(params, assoc, kept)
+
+      _ ->
+        params
+    end
+  end
+
+  @doc false
+  # Rows with something chosen, for the tab labels ("Recipe (1)").
+  def picked_count(form, assoc, key) do
+    form.source
+    |> Ecto.Changeset.get_assoc(assoc)
+    |> Enum.count(fn row_cs ->
+      row_cs.action not in [:replace, :delete] and
+        Ecto.Changeset.get_field(row_cs, :delete) != true and
+        not is_nil(Ecto.Changeset.get_field(row_cs, key))
+    end)
   end
 
   defp has_item?(params) do

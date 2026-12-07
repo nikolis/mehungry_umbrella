@@ -173,6 +173,20 @@ defmodule Mehungry.Food.MacroAdapterTest do
       assert copy.title == "#{recipe.title} (adapted)"
       assert again.title == "#{recipe.title} (adapted 2)"
     end
+
+    test "a title that already stacked suffixes is healed", %{recipe: recipe} do
+      client = AccountsFixtures.user_fixture()
+      target = %{"kcal" => "500", "protein_pct" => "45", "carbs_pct" => "30", "fat_pct" => "25"}
+
+      {:ok, copy, _} = Food.save_adapted_copy(recipe.id, target, client.id, meal_only: true)
+      # A copy named before the suffix stopped stacking.
+      copy
+      |> Ecto.Changeset.change(title: "#{recipe.title} (adapted) (adapted)")
+      |> Repo.update!()
+
+      {:ok, again, _} = Food.save_adapted_copy(copy.id, target, client.id, meal_only: true)
+      assert again.title == "#{recipe.title} (adapted)"
+    end
   end
 
   describe "meal_kcal/2" do

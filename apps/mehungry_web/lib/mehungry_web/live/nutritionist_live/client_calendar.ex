@@ -251,7 +251,8 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
          socket
          |> PlanDraftReview.assign_draft()
          |> reload_meals()
-         |> put_flash(:info, gettext("“%{title}” is now used for this meal.", title: copy.title))}
+         |> put_flash(:info, gettext("“%{title}” is now used for this meal.", title: copy.title))
+         |> back_to_meal(context)}
 
       _ ->
         {:noreply,
@@ -401,8 +402,21 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
   end
 
   @impl true
-  def handle_event("close_adapter", _params, socket),
-    do: {:noreply, assign(socket, :adapting, nil)}
+  def handle_event("close_adapter", _params, socket) do
+    context = socket.assigns.adapting && socket.assigns.adapting.context
+    {:noreply, socket |> assign(:adapting, nil) |> back_to_meal(context)}
+  end
+
+  # Adapting a calendar meal's recipe is opened from that meal's dialog, so
+  # finishing or closing it returns there (showing the adapted recipe) instead
+  # of dropping the nutritionist back on the bare week.
+  defp back_to_meal(socket, {:meal, meal_id, _old_recipe_id}),
+    do:
+      push_patch(socket,
+        to: "/nutritionist/clients/#{socket.assigns.client_id}/calendar/edit/#{meal_id}"
+      )
+
+  defp back_to_meal(socket, _context), do: socket
 
   @impl true
   def handle_event("go_to_date", %{"date" => date}, socket) do

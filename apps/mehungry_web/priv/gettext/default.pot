@@ -11405,3 +11405,6 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "Edit %{title} — %{where}"
 msgstr ""
+
+msgid "No matches for “%{query}”"
+msgstr ""
