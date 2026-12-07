@@ -308,7 +308,11 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
               <span class={["font-bold", kcal_class(@focus_macro.energy_kcal, @calorie_target)]}>
                 {@focus_macro.energy_kcal}
               </span>
-              <span :if={@calorie_target} class="text-parchment-dim text-sm">/ {@calorie_target} kcal</span>
+              <span :if={@calorie_target} class="text-parchment-dim text-sm">
+                / {@calorie_target} kcal · {gettext("%{pct}% of target",
+                  pct: round(@focus_macro.energy_kcal / @calorie_target * 100)
+                )}
+              </span>
               <span class="text-parchment-dim text-xs ml-2">{macro_line(@focus_macro)}</span>
             </span>
           <% else %>
@@ -354,10 +358,16 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
             phx-click="edit_modal"
             phx-value-id={item.meal_id}
             title={item.title}
-            aria-label={gettext("View %{title} — %{where}", title: item.title, where: @where)}
-            class="block w-full text-left truncate rounded px-1.5 py-1 text-[0.72rem] bg-ink-panel2/70 text-parchment-dim hover:text-parchment transition-colors"
+            aria-label={gettext("View %{title} — %{where}", title: item.label, where: @where)}
+            class="block w-full text-left rounded px-1.5 py-1 text-[0.72rem] bg-ink-panel2/70 text-parchment-dim hover:text-parchment transition-colors"
           >
-            {item.title}
+            <span class="block truncate">{item.title}</span>
+            <span
+              :if={item.detail != ""}
+              class="block truncate text-[0.62rem] opacity-75 [font-variant-numeric:tabular-nums]"
+            >
+              {item.detail}
+            </span>
           </button>
         <% else %>
           <button
@@ -365,10 +375,16 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
             phx-click="edit_modal"
             phx-value-id={item.meal_id}
             title={item.title}
-            aria-label={gettext("Edit %{title} — %{where}", title: item.title, where: @where)}
-            class="block w-full text-left truncate rounded px-1.5 py-1 text-[0.72rem] bg-basil/12 border border-basil/30 text-basil-soft hover:bg-basil/20 transition-colors"
+            aria-label={gettext("Edit %{title} — %{where}", title: item.label, where: @where)}
+            class="block w-full text-left rounded px-1.5 py-1 text-[0.72rem] bg-basil/12 border border-basil/30 text-basil-soft hover:bg-basil/20 transition-colors"
           >
-            {item.title}
+            <span class="block truncate">{item.title}</span>
+            <span
+              :if={item.detail != ""}
+              class="block truncate text-[0.62rem] opacity-75 [font-variant-numeric:tabular-nums]"
+            >
+              {item.detail}
+            </span>
           </button>
         <% end %>
       <% end %>
@@ -412,10 +428,42 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
         <div class={["text-sm font-bold", kcal_class(@macro.energy_kcal, @target)]}>
           {@macro.energy_kcal}<span :if={@target && @macro.energy_kcal > @target * 1.05}>▲</span>
         </div>
+        <.target_meter :if={@target} kcal={@macro.energy_kcal} target={@target} />
         <div class="text-parchment-dim text-[0.62rem] leading-tight">{macro_line(@macro)}</div>
       <% else %>
         <div class="text-parchment-dim/40 text-sm">—</div>
       <% end %>
+    </div>
+    """
+  end
+
+  # "27% of target" with a thin bar: how far the day is from the client's
+  # target, so an almost empty day no longer reads as "on target".
+  attr :kcal, :integer, required: true
+  attr :target, :integer, required: true
+
+  defp target_meter(assigns) do
+    assigns = assign(assigns, :pct, round(assigns.kcal / assigns.target * 100))
+
+    ~H"""
+    <div class="mx-auto my-1 w-full max-w-[5.5rem]">
+      <div
+        class="h-1 rounded-full bg-ink-panel2 overflow-hidden"
+        role="meter"
+        aria-valuemin="0"
+        aria-valuemax={@target}
+        aria-valuenow={@kcal}
+        aria-label={gettext("%{pct}% of the %{target} kcal target", pct: @pct, target: @target)}
+      >
+        <div
+          class={["h-full rounded-full", meter_class(@kcal, @target)]}
+          style={"width: #{min(@pct, 100)}%"}
+        >
+        </div>
+      </div>
+      <div class={["mt-0.5 text-[0.62rem] leading-tight", kcal_class(@kcal, @target)]}>
+        {gettext("%{pct}% of target", pct: @pct)}
+      </div>
     </div>
     """
   end
@@ -488,11 +536,64 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
     end
   end
 
+  # One chip per item on the meal, with what is eaten ("½ portion", "30 g") and
+  # its kcal. The kcal runs the item alone through the day totals' own
+  # summariser, so a day's chips add up to its total.
   defp meal_chips(meal) do
-    Enum.map(meal.recipe_user_meals, &%{meal_id: meal.id, title: &1.title}) ++
-      Enum.map(meal.ingredient_user_meals, &%{meal_id: meal.id, title: &1.title}) ++
-      Enum.map(Map.get(meal, :free_food_user_meals, []), &%{meal_id: meal.id, title: &1.title})
+    only = fn kind, item ->
+      %{meal | recipe_user_meals: [], ingredient_user_meals: [], free_food_user_meals: []}
+      |> Map.put(kind, [item])
+    end
+
+    Enum.map(meal.recipe_user_meals, fn r ->
+      chip(meal, r.title, recipe_amount(r), only.(:recipe_user_meals, r))
+    end) ++
+      Enum.map(meal.ingredient_user_meals, fn i ->
+        chip(meal, i.title, ingredient_amount(i), only.(:ingredient_user_meals, i))
+      end) ++
+      Enum.map(Map.get(meal, :free_food_user_meals, []), fn f ->
+        chip(meal, f.title, grams_amount(f.grams), only.(:free_food_user_meals, f))
+      end)
   end
+
+  defp chip(meal, title, amount, alone) do
+    kcal =
+      case Nu.macro_summary(Nu.summarize_meals_nutrients([alone])) do
+        %{energy_kcal: k} when is_number(k) and k > 0 -> round(k)
+        _ -> nil
+      end
+
+    detail =
+      [amount, kcal && gettext("%{kcal} kcal", kcal: kcal)]
+      |> Enum.reject(&is_nil/1)
+      |> Enum.join(" · ")
+
+    # Screen readers get the amount too (the chip's aria-label replaces its text).
+    label = if detail == "", do: title, else: "#{title} (#{detail})"
+
+    %{meal_id: meal.id, title: title, detail: detail, label: label}
+  end
+
+  defp recipe_amount(%{leftover: true}), do: gettext("leftovers")
+
+  defp recipe_amount(%{consume_portions: n}) when is_number(n) and n > 0,
+    do:
+      ngettext("%{n} portion", "%{n} portions", if(n == 1, do: 1, else: 2),
+        n: MehungryWeb.NumFmt.num(Mehungry.History.RecipeUserMeal.normalize_portions(n))
+      )
+
+  defp recipe_amount(_), do: nil
+
+  defp ingredient_amount(%{portions: q, measurement_unit: unit}) when is_number(q),
+    do:
+      String.trim(
+        "#{MehungryWeb.NumFmt.num(Mehungry.History.RecipeUserMeal.normalize_portions(q))} #{unit}"
+      )
+
+  defp ingredient_amount(_), do: nil
+
+  defp grams_amount(g) when is_number(g), do: "#{round(g)} g"
+  defp grams_amount(_), do: nil
 
   defp day_macro(meals, day) do
     case Enum.filter(meals, fn m -> NaiveDateTime.to_date(m.start_dt) == day end) do
@@ -519,10 +620,16 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
   defp slot_and_day(type, day, lang),
     do: "#{meal_type_label(type, lang)}, #{MehungryWeb.DateFmt.strftime(day, "%A, %B %-d")}"
 
-  # Over target (5% grace) reads paprika; at/under basil; no target → neutral.
+  # Over target (5% grace) reads paprika, on target (90–105%) basil, under it
+  # neutral — an under-planned day is not "good". No target → neutral.
   defp kcal_class(_kcal, nil), do: "text-parchment"
   defp kcal_class(kcal, target) when kcal > target * 1.05, do: "text-paprika-soft"
-  defp kcal_class(_kcal, _target), do: "text-basil"
+  defp kcal_class(kcal, target) when kcal >= target * 0.9, do: "text-basil"
+  defp kcal_class(_kcal, _target), do: "text-parchment"
+
+  defp meter_class(kcal, target) when kcal > target * 1.05, do: "bg-paprika"
+  defp meter_class(kcal, target) when kcal >= target * 0.9, do: "bg-basil"
+  defp meter_class(_kcal, _target), do: "bg-parchment-dim"
 
   defp parse_date(s) do
     case Date.from_iso8601(s) do

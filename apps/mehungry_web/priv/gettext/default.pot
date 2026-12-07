@@ -11438,3 +11438,17 @@ msgid "Whole recipe (%{count} serving)"
 msgid_plural "Whole recipe (%{count} servings)"
 msgstr[0] ""
 msgstr[1] ""
+
+#, elixir-autogen, elixir-format
+msgid "%{n} portion"
+msgid_plural "%{n} portions"
+msgstr[0] ""
+msgstr[1] ""
+
+#, elixir-autogen, elixir-format
+msgid "%{pct}% of target"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "%{pct}% of the %{target} kcal target"
+msgstr ""

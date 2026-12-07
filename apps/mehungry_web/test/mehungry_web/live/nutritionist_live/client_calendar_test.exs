@@ -73,6 +73,36 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
       assert has_element?(view, ~s(button[phx-click="add_cell"]))
     end
 
+    test "meal cards show what is eaten and its kcal; totals show % of target", %{
+      conn: conn,
+      client: client
+    } do
+      {:ok, _} =
+        client.id
+        |> Mehungry.Accounts.get_user_profile_by_user_id()
+        |> Mehungry.Accounts.update_user_profile(%{daily_calorie_target: 2000})
+
+      {recipe, _ids} = macro_recipe_fixture(client)
+
+      {:ok, _meal} =
+        History.create_user_meal(%{
+          start_dt: NaiveDateTime.utc_now(),
+          end_dt: NaiveDateTime.utc_now(),
+          user_id: client.id,
+          title: "Client lunch",
+          meal_type: "lunch",
+          recipe_user_meals: [
+            %{recipe_id: recipe.id, consume_portions: 0.5, cooking: true, cooking_portions: 1}
+          ]
+        })
+
+      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}/calendar")
+      grid = view |> element(~s([style*="grid-template-columns"])) |> render()
+
+      assert grid =~ ~r/0\.5 portions · \d+ kcal/
+      assert grid =~ ~r/\d+% of target/
+    end
+
     test "clicking an empty cell opens the meal form modal pre-set to that day/type", %{
       conn: conn,
       client: client

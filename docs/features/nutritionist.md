@@ -106,8 +106,13 @@ Booking/ICS flow: [`professionals/appointments_booking.md`](professionals/appoin
   saved." / "Meal deleted.", delete asks first) and pokes the client's open apps;
   an edit link to a meal that no longer exists returns to the calendar with
   "Meal not found." instead of an error page. The week grid
-  (`CalendarLive.Calendar.Editor`) totals each day as kcal plus rounded
-  "P · C · F" grams; under "Totals" it shows the client's daily target, or a
+  (`CalendarLive.Calendar.Editor`) shows on every meal card what is eaten and
+  its kcal ("0.5 portions · 454 kcal", "30 g · 219 kcal", "leftovers") — each
+  item run alone through the day totals' summariser, so a day's cards add up to
+  its total — and totals each day as kcal, "% of target" with a thin bar (on
+  target 90–105% basil, over paprika ▲, under neutral: an under-planned day no
+  longer reads as "on target") plus rounded "P · C · F" grams; under "Totals"
+  it shows the client's daily target, or a
   "Set a calorie target" link to the client file's Overview when there is
   none. Empty slots show "+ add" on hover or keyboard focus (always on touch
   screens). Away from the current week a "This week" button returns to it; a

@@ -14042,3 +14042,14 @@ msgid "Whole recipe (%{count} serving)"
 msgid_plural "Whole recipe (%{count} servings)"
 msgstr[0] "Όλη η συνταγή (%{count} μερίδα)"
 msgstr[1] "Όλη η συνταγή (%{count} μερίδες)"
+
+msgid "%{n} portion"
+msgid_plural "%{n} portions"
+msgstr[0] "%{n} μερίδα"
+msgstr[1] "%{n} μερίδες"
+
+msgid "%{pct}% of target"
+msgstr "%{pct}% του στόχου"
+
+msgid "%{pct}% of the %{target} kcal target"
+msgstr "%{pct}% του στόχου των %{target} kcal"
