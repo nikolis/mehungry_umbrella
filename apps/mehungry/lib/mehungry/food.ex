@@ -76,6 +76,16 @@ defmodule Mehungry.Food do
   defdelegate meal_kcal(daily, meal_type), to: Mehungry.Food.MacroAdapter
   defdelegate per_serving_kcal(meal_kcal, portions), to: Mehungry.Food.MacroAdapter
   defdelegate per_serving_macros(recipe), to: Mehungry.Food.MacroAdapter
+  defdelegate parse_macro_target(params), to: Mehungry.Food.MacroAdapter, as: :parse_target
+  defdelegate target_macros(target), to: Mehungry.Food.MacroAdapter
+  defdelegate default_macro_split(), to: Mehungry.Food.MacroAdapter, as: :default_split
+  defdelegate macro_adapter_min_factor(), to: Mehungry.Food.MacroAdapter, as: :min_factor
+  defdelegate macro_adapter_max_factor(), to: Mehungry.Food.MacroAdapter, as: :max_factor
+
+  defdelegate round_adapted_quantity(quantity, recipe_ingredient),
+    to: Mehungry.Food.MacroAdapter,
+    as: :round_quantity
+
   defdelegate listable_recipes(query), to: Recipes, as: :listable
 
   defdelegate delete_recipe(id), to: Recipes
