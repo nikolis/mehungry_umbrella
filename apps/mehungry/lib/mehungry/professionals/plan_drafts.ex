@@ -356,10 +356,38 @@ defmodule Mehungry.Professionals.PlanDrafts do
 
   @doc "Discards a pending draft. The calendar is untouched."
   def discard(%PlanDraft{status: "pending"} = draft) do
-    draft |> PlanDraft.changeset(%{status: "discarded"}) |> Repo.update()
+    with {:ok, discarded} <- draft |> PlanDraft.changeset(%{status: "discarded"}) |> Repo.update() do
+      delete_unused_adapted_copies(draft)
+      {:ok, discarded}
+    end
   end
 
   def discard(_draft), do: {:error, :not_pending}
+
+  # Recipes the nutritionist adapted for this draft's meals (`meal_only` copies
+  # owned by the client) exist for the draft alone: once it is discarded, the
+  # ones no calendar meal uses are deleted instead of piling up unseen.
+  defp delete_unused_adapted_copies(draft) do
+    ids =
+      draft
+      |> entries()
+      |> Enum.flat_map(& &1.items)
+      |> Enum.map(&Map.get(&1, :recipe_id))
+      |> Enum.reject(&is_nil/1)
+      |> Enum.uniq()
+
+    from(r in Mehungry.Food.Recipe,
+      as: :r,
+      where: r.id in ^ids and r.meal_only == true and r.user_id == ^draft.client_id,
+      where:
+        not exists(
+          from rum in Mehungry.History.RecipeUserMeal, where: rum.recipe_id == parent_as(:r).id
+        ),
+      select: r.id
+    )
+    |> Repo.all()
+    |> Enum.each(&Mehungry.Food.delete_recipe/1)
+  end
 
   @doc "Can meals still be added for the week starting `start_date`?"
   def week_open?(%Date{} = start_date),

@@ -397,11 +397,15 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
          |> back_to_meal(context)}
 
       _ ->
+        # The meal or draft is gone (or no longer pending): the copy exists for
+        # it alone (`meal_only`), so it is removed rather than left unseen.
+        Food.delete_recipe(copy.id)
+
         {:noreply,
          put_flash(
            socket,
            :error,
-           gettext("The adapted recipe was saved but could not be placed on this meal.")
+           gettext("The meal changed in the meantime, so the adapted recipe was not used.")
          )}
     end
   end
