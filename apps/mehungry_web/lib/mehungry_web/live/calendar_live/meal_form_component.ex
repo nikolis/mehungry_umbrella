@@ -274,11 +274,18 @@ defmodule MehungryWeb.CalendarLive.MealFormComponent do
   def handle_event("submit", _params, %{assigns: %{read_only: true}} = socket),
     do: {:noreply, socket}
 
-  def handle_event("submit", %{"user_meal" => user_meal_params}, socket) do
+  def handle_event("submit", %{"user_meal" => user_meal_params} = params, socket) do
     # Both tabs are submitted; the empty starter row each tab carries is not
     # part of the meal.
     user_meal_params = drop_blank_rows(user_meal_params)
-    socket = socket |> assign(:submitted, true) |> assign(:params, user_meal_params)
+
+    socket =
+      socket
+      |> assign(:submitted, true)
+      |> assign(:params, user_meal_params)
+      # "Adapt to macros" on a recipe row submits the form with the row index:
+      # save first, then the page opens the adapter for that row's recipe.
+      |> assign(:then_adapt, adapt_recipe_id(params["then_adapt"], user_meal_params))
 
     if has_item?(user_meal_params) do
       save_user_meal(socket, socket.assigns.live_action, user_meal_params)
@@ -415,6 +422,14 @@ defmodule MehungryWeb.CalendarLive.MealFormComponent do
 
   defp save_user_meal(socket, :edit, user_meal_params) do
     case History.update_user_meal(socket.assigns.user_meal, user_meal_params) do
+      {:ok, %{id: meal_id}} when is_integer(socket.assigns.then_adapt) ->
+        send(
+          self(),
+          {:meal_saved_then_adapt, %{meal_id: meal_id, recipe_id: socket.assigns.then_adapt}}
+        )
+
+        {:noreply, socket}
+
       {:ok, _user_meal} ->
         # Notify the parent to reload meals + close the modal via push_patch,
         # instead of push_navigate — a full remount would reset the calendar's
@@ -494,6 +509,19 @@ defmodule MehungryWeb.CalendarLive.MealFormComponent do
         if(has_item?(socket.assigns[:params] || %{}), do: :details, else: :nothing_picked)
     )
   end
+
+  # The recipe on the row whose "Adapt to macros" was pressed, as submitted
+  # (the row's recipe may have been swapped before saving).
+  defp adapt_recipe_id(index, params) when is_binary(index) do
+    with %{} = row <- get_in(params, ["recipe_user_meals", index]),
+         {id, ""} <- Integer.parse(to_string(row["recipe_id"])) do
+      id
+    else
+      _ -> nil
+    end
+  end
+
+  defp adapt_recipe_id(_index, _params), do: nil
 
   # "Pick a recipe or an ingredient first." stops applying the moment one is
   # picked; leaving it up looked like the pick had failed.

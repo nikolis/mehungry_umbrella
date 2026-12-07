@@ -25,18 +25,19 @@
       </div>
       <%!-- Nutritionist client calendar only (MealFormComponent `adapt_meal_id`):
            adapt this saved recipe to macros for this meal (Food.MacroAdapter).
-           The event goes to the hosting LiveView (ClientCalendar). Leftover
-           rows (cooking: false) follow their lunch, so they get no button. --%>
+           It submits the meal form, so the meal is saved first (nothing typed
+           in the dialog is lost) and the hosting LiveView then opens the
+           adapter for this row's recipe. Leftover rows (cooking: false) follow
+           their lunch, so they get no button. --%>
       <button
         :if={
           @adapt_meal_id && @f.data.id && @f.data.recipe_id && @f.data.cooking != false &&
             not @deleted
         }
-        type="button"
-        phx-click="meal_adapt_recipe"
-        phx-value-meal={@adapt_meal_id}
-        phx-value-recipe={@f.data.recipe_id}
-        title={gettext("Adapt to macros")}
+        type="submit"
+        name="then_adapt"
+        value={@f.index}
+        title={gettext("Save the meal, then adapt this recipe to macros")}
         class="mt-1 inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-semibold text-basil border border-basil/40 hover:bg-basil/10 transition-colors flex-shrink-0"
       >
         <.icon name="hero-adjustments-horizontal" class="w-4 h-4" />

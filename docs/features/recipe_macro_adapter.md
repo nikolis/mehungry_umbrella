@@ -42,9 +42,11 @@ Because a `meal_only` copy is in no recipe list, the meal dialog
 (`Food.list_recipes_for_selection_by_ids/1`) — otherwise a meal using a copy
 would open with an empty recipe field.
 
-On the client calendar, finishing ("Use for this meal") or closing the adapt
-panel returns to that meal's edit dialog, now showing the adapted recipe.
-Unsaved changes made in the dialog before opening the panel are not kept.
+On the client calendar, "Adapt to macros" first saves the meal (it submits the
+dialog's form, so nothing typed there is lost; if the save fails the dialog
+shows why and the panel does not open), then opens the panel for that row's
+recipe. Finishing ("Use for this meal") or closing the panel returns to that
+meal's edit dialog, now showing the adapted recipe.
 
 ## The input
 

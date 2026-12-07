@@ -259,7 +259,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
       assert has_element?(view, "#client_calendar_modal")
       refute has_element?(view, "#client_calendar_modal button[type=submit]")
       refute has_element?(view, ~s(#client_calendar_modal button[phx-click="delete_user_meal"]))
-      refute has_element?(view, ~s(button[phx-click="meal_adapt_recipe"]))
+      refute has_element?(view, ~s(button[name="then_adapt"]))
     end
 
     test "the grid lets you open them", %{conn: conn, client: client, meal: meal} do
@@ -380,8 +380,17 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
       {:ok, view, _html} =
         live(conn, "/nutritionist/clients/#{client.id}/calendar/edit/#{meal.id}")
 
-      view |> element(~s(button[phx-click="meal_adapt_recipe"])) |> render_click()
+      # "Adapt to macros" submits the meal (saving what was typed) first.
+      view
+      |> form("#client_calendar_modal form", %{
+        "user_meal" => %{"recipe_user_meals" => %{"0" => %{"cooking_portions" => "3"}}}
+      })
+      |> render_submit(%{"then_adapt" => "0"})
+
       assert has_element?(view, "#client_recipe_adapter_modal")
+
+      assert [%{cooking_portions: 3}] =
+               Repo.preload(Repo.reload!(meal), :recipe_user_meals).recipe_user_meals
 
       view |> form("#client-macro-adapter form", target: @target) |> render_submit()
       view |> element("#client-macro-adapter button", "Use for this meal") |> render_click()

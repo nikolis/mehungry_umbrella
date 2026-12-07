@@ -204,6 +204,17 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
      |> push_patch(to: week_path(socket), replace: true)}
   end
 
+  # "Adapt to macros" in the meal dialog: the meal is saved, now adapt the
+  # chosen recipe (finishing or closing the adapter returns to the meal).
+  def handle_info({:meal_saved_then_adapt, %{meal_id: meal_id, recipe_id: recipe_id}}, socket) do
+    History.broadcast_meals_changed(socket.assigns.client_id)
+
+    {:noreply,
+     socket
+     |> reload_meals()
+     |> open_adapter(meal_id, recipe_id)}
+  end
+
   @impl true
   def handle_info({:particular_date, %{"date" => date}}, socket) do
     client_id = socket.assigns.client_id
@@ -382,30 +393,6 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
     else
       _ ->
         {:noreply, put_flash(socket, :error, gettext("This draft is no longer awaiting review."))}
-    end
-  end
-
-  # Adapt a recipe on one of the client's calendar meals (from the edit modal).
-  @impl true
-  def handle_event("meal_adapt_recipe", %{"meal" => meal, "recipe" => recipe}, socket) do
-    client_id = socket.assigns.client_id
-
-    with {meal_id, ""} <- Integer.parse(meal),
-         {recipe_id, ""} <- Integer.parse(recipe),
-         %{} = user_meal <- Mehungry.Repo.get(UserMeal, meal_id),
-         true <- user_meal.user_id == client_id,
-         false <- past_date?(user_meal.start_dt),
-         %{} = recipe <- Mehungry.Repo.get(Mehungry.Food.Recipe, recipe_id) do
-      {:noreply,
-       socket
-       |> assign(:adapting, %{
-         recipe: recipe,
-         context: {:meal, meal_id, recipe_id},
-         meal_kcal: MacroAdapter.meal_kcal(socket.assigns.calorie_target, user_meal.meal_type)
-       })
-       |> push_patch(to: "/nutritionist/clients/#{client_id}/calendar")}
-    else
-      _ -> {:noreply, put_flash(socket, :error, gettext("Not authorized."))}
     end
   end
 
@@ -801,4 +788,26 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
       )
 
   defp back_to_meal(socket, _context), do: socket
+
+  # Adapt a recipe on one of the client's calendar meals. Reached from the
+  # meal dialog's "Adapt to macros", which saves the meal first (see
+  # `{:meal_saved_then_adapt, _}`), so nothing typed in the dialog is lost.
+  defp open_adapter(socket, meal_id, recipe_id) do
+    client_id = socket.assigns.client_id
+
+    with %{} = user_meal <- Mehungry.Repo.get(UserMeal, meal_id),
+         true <- user_meal.user_id == client_id,
+         false <- past_date?(user_meal.start_dt),
+         %{} = recipe <- Mehungry.Repo.get(Mehungry.Food.Recipe, recipe_id) do
+      socket
+      |> assign(:adapting, %{
+        recipe: recipe,
+        context: {:meal, meal_id, recipe_id},
+        meal_kcal: MacroAdapter.meal_kcal(socket.assigns.calorie_target, user_meal.meal_type)
+      })
+      |> push_patch(to: "/nutritionist/clients/#{client_id}/calendar")
+    else
+      _ -> put_flash(socket, :error, gettext("Not authorized."))
+    end
+  end
 end
