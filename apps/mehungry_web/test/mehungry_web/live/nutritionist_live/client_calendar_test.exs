@@ -725,6 +725,27 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
   end
 
   describe "whose calendar" do
+    test "a meal can't be saved with someone else's private recipe", %{
+      conn: conn,
+      client: client
+    } do
+      secret = recipe_fixture(Mehungry.AccountsFixtures.user_fixture(), %{private: true})
+      today = Date.utc_today()
+
+      {:ok, view, _html} =
+        live(conn, "/nutritionist/clients/#{client.id}/calendar/#{today}/Meal")
+
+      html =
+        view
+        |> form("#client_calendar_modal form")
+        |> render_submit(%{
+          "user_meal" => %{"recipe_user_meals" => %{"0" => %{"recipe_id" => secret.id}}}
+        })
+
+      assert html =~ "That recipe isn"
+      assert History.list_user_meals_in_range(client.id, today, today) == []
+    end
+
     test "a forged user_id in the meal form is ignored: the meal goes to the client", %{
       conn: conn,
       client: client

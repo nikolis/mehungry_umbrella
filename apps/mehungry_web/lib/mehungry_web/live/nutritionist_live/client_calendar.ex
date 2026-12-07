@@ -1077,7 +1077,9 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
          false <- past_date?(user_meal.start_dt),
          # A day of a group changes only through its group.
          nil <- user_meal.meal_group_id,
-         %{} = recipe <- Mehungry.Repo.get(Mehungry.Food.Recipe, recipe_id) do
+         %{} = recipe <- Mehungry.Repo.get(Mehungry.Food.Recipe, recipe_id),
+         # Never open someone's private recipe (the id comes from the page).
+         true <- Food.can_view_recipe?(recipe, socket.assigns.current_user) do
       socket
       |> assign(
         :adapting,

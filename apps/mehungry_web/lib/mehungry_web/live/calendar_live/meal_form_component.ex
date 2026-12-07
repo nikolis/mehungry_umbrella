@@ -339,15 +339,41 @@ defmodule MehungryWeb.CalendarLive.MealFormComponent do
       # save first, then the page opens the adapter for that row's recipe.
       |> assign(:then_adapt, adapt_recipe_id(params["then_adapt"], user_meal_params))
 
-    if has_item?(user_meal_params) do
-      save_user_meal(socket, socket.assigns.live_action, user_meal_params)
-    else
-      {:noreply,
-       assign(socket,
-         save_error: gettext("Pick a recipe or an ingredient first."),
-         save_error_kind: :nothing_picked
-       )}
+    cond do
+      not has_item?(user_meal_params) ->
+        {:noreply,
+         assign(socket,
+           save_error: gettext("Pick a recipe or an ingredient first."),
+           save_error_kind: :nothing_picked
+         )}
+
+      # The recipe id comes from the page: one the calendar's owner can't see
+      # (someone's private recipe) is never put on the meal.
+      unviewable_recipe?(user_meal_params, socket.assigns.current_user) ->
+        {:noreply,
+         assign(socket,
+           save_error: gettext("That recipe isn't available."),
+           save_error_kind: :details
+         )}
+
+      true ->
+        save_user_meal(socket, socket.assigns.live_action, user_meal_params)
     end
+  end
+
+  defp unviewable_recipe?(params, user) do
+    params
+    |> Map.get("recipe_user_meals", %{})
+    |> Map.values()
+    |> Enum.any?(fn row ->
+      case Integer.parse(to_string(row["recipe_id"])) do
+        {id, ""} ->
+          not Food.can_view_recipe?(Mehungry.Repo.get(Mehungry.Food.Recipe, id), user)
+
+        _ ->
+          false
+      end
+    end)
   end
 
   # Day picker ("Add to several days"): toggle one day, or a shortcut.
