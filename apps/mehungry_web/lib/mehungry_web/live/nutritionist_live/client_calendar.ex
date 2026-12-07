@@ -518,13 +518,13 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
          {recipe_id, ""} <- Integer.parse(recipe),
          %{} = draft <- PlanDrafts.get_pending_for(socket.assigns.current_user.id, draft_id),
          true <- draft.client_id == socket.assigns.client_id,
+         entry = draft |> PlanDrafts.entries() |> Enum.at(index, %{}),
+         # Only a recipe that is on this draft meal (the id comes from the
+         # page; any other id could open someone's private recipe).
+         %{} = item <-
+           Enum.find(Map.get(entry, :items, []), &(Map.get(&1, :recipe_id) == recipe_id)),
          %{} = recipe <- Mehungry.Repo.get(Mehungry.Food.Recipe, recipe_id) do
-      entry = draft |> PlanDrafts.entries() |> Enum.at(index, %{})
-
-      portions =
-        entry
-        |> Map.get(:items, [])
-        |> Enum.find_value(&(Map.get(&1, :recipe_id) == recipe_id && Map.get(&1, :servings)))
+      portions = Map.get(item, :servings)
 
       {:noreply,
        assign(

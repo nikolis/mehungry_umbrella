@@ -1013,6 +1013,42 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
              )
     end
 
+    test "adapting refuses a recipe that is not on the draft meal", %{
+      conn: conn,
+      client: client,
+      nutritionist: nutritionist
+    } do
+      alias Mehungry.Professionals.PlanDrafts
+      {recipe, _ids} = macro_recipe_fixture(client)
+      {secret, _} = macro_recipe_fixture(Mehungry.AccountsFixtures.user_fixture())
+
+      {:ok, draft} =
+        PlanDrafts.save_pending(%{
+          professional_id: nutritionist.id,
+          client_id: client.id,
+          start_date: Date.beginning_of_week(Date.utc_today()),
+          mode: :fill_gaps,
+          entries: [
+            %{
+              day_index: 7,
+              meal_type: "lunch",
+              items: [%{recipe_id: recipe.id, part: "main", cooking_portions: 1, servings: 1}]
+            }
+          ]
+        })
+
+      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}/calendar")
+
+      render_hook(view, "draft_adapt_item", %{
+        "id" => to_string(draft.id),
+        "index" => "0",
+        "recipe" => to_string(secret.id)
+      })
+
+      refute has_element?(view, "#client_recipe_adapter_modal")
+      refute render(view) =~ secret.title
+    end
+
     test "a drafted recipe is replaced in the pending draft", %{
       conn: conn,
       client: client,
