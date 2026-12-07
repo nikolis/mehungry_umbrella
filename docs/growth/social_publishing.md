@@ -216,10 +216,10 @@ The text is built for what each network does with it
 | First line | Title · strongest attribute · time | same | Pin title: `Title – Attribute, 20 min` |
 | Second line | Up to two more attributes · kcal per serving | same | Opening of the description: the recipe's description, the attributes, where the recipe lives |
 | Ingredients | yes | yes | yes |
-| Method | yes, numbered, one line a step | no — the link leads to it | yes |
+| Method | yes, numbered, one line a step | no — the link in the first comment leads to it | yes |
 | Nutrition | one line per serving | one line | one line |
-| Closing | save / send prompt, onboarding sentence, credit | `Full method: <link>`, onboarding sentence, credit | credit |
-| Link | none (not clickable): the site is named in the text | locale page + `utm_source=facebook` | locale page + `utm_source=pinterest` |
+| Closing | save / send prompt, onboarding sentence, credit | "Full method in the first comment 👇", onboarding sentence, credit | credit |
+| Link | none (not clickable): the site is named in the text | in the **first comment**, not the text: locale page + `utm_source=facebook` (see *The link in the first comment*) | locale page + `utm_source=pinterest` |
 | Hashtags | up to 5, brand tag last | up to 2 | none |
 
 ```
@@ -248,7 +248,7 @@ Rules:
   a save or a share, and the recipes are not hidden. A caption link cannot be
   clicked on Instagram, so a complete recipe is what earns the save; on Facebook
   the link works, so the post gives the ingredients and sends people to the
-  method.
+  method through the link in the first comment.
 - **Only earned attributes.** "High in protein" / "High in fibre" follow the EU
   conditions (`Food.NutritionTags`), diet words come from the recipe's linked
   (earned) diet tags. The vitamin and mineral badges (`recipes.badges`) are
@@ -273,6 +273,42 @@ Rules:
   the method, then the ingredients.
 
 Hashtag selection is described in [`hashtags.md`](hashtags.md) → *Social captions*.
+
+### The link in the first comment (Facebook)
+
+A Facebook photo post never shows a preview card for a link in its own text, and
+posts with a link in the text tend to reach fewer people. So the Facebook text
+carries no link — it ends with "Full method in the first comment 👇" ("Όλη η
+συνταγή στο πρώτο σχόλιο 👇") — and right after the post the Page comments the
+link itself, where Facebook shows the full card (the recipe page's `og:image`,
+`og:title`, `og:description`):
+
+```
+Full recipe and nutrition 👉 https://www.m3hungry.com/en/browse/42?utm_source=facebook&utm_medium=social&utm_campaign=recipe
+```
+
+(`RecipeCaption.link_comment/2`; Greek: "Όλη η συνταγή και η διατροφική της αξία 👉 …".)
+
+`Mehungry.ObanWorkers.FacebookLinkCommentWorker` (`:default`, one job per post,
+unique on the post id) does it for **every** Facebook post of a recipe — the
+share dialog's photo posts (`Social.share_recipe/4`), its Reels
+(`Social.VideoPosts`) and the AI bot's posts (`Social.Publisher`). It comments as
+the Page (`Facebook.comment/3`, `POST /{post-id}/comments`), which needs
+`pages_manage_engagement` — already in the connect scope, so nobody has to
+reconnect. The comment's id is not stored; the Oban job is the record.
+
+**Why a comment link sometimes shows no card, and what the job does about it:**
+
+| Cause | What the job does |
+|---|---|
+| Facebook has not read the page yet — it reads a new URL and fetches its `og:image` in the background, after the comment is up, so the first share shows a bare link or a card without the picture (Facebook says so explicitly when `og:image:width/height` are missing, which ours are) | Asks Facebook to read the URL **first** (`Facebook.scrape_url/2`, `POST /?id=<url>&scrape=true`), then comments. If that reading has no picture yet it waits a minute and asks again (twice), then comments anyway. A failed reading never stops the comment. |
+| The page cannot be read — a private recipe's page is not public | A private or deleted recipe gets no comment (the job cancels). |
+| The post is not ready — a Reel keeps processing after it is published | Photo posts are commented ~20 s after posting, Reels ~2 min after; a failed comment is retried (5 attempts). |
+| The Page was disconnected, or its token expired | The job cancels — retrying cannot help. |
+
+A card can also come out **small** (thumbnail beside the text) rather than
+large: Facebook shows the large card for a ~1.91:1 image, and recipe covers are
+square. Not addressed yet; a 1200×630 `og:image` variant per recipe would fix it.
 
 **Mobile hand-off.** Screenshots of every state, the design tokens and the
 endpoints the app still needs are in

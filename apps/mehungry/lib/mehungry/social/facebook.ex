@@ -232,6 +232,42 @@ defmodule Mehungry.Social.Facebook do
     end
   end
 
+  @doc """
+  Asks Facebook to read `url` now (`POST /?id=<url>&scrape=true`), so that a
+  comment carrying the link afterwards shows the full preview card. Without it
+  the first share of a URL Facebook has never seen often shows a bare link or
+  a card without the picture: Facebook reads the page and fetches its
+  `og:image` in the background, after the comment is already up.
+
+  Returns `{:ok, %{image?: boolean}}` — whether Facebook's reading of the page
+  already includes the picture — or the errors of `post_recipe_container/4`.
+  """
+  def scrape_url(page, url) do
+    params = %{id: url, scrape: true, access_token: Map.get(page, "access_token", "")}
+
+    with {:ok, scraped} <- graph_post(@api_base <> @api_version <> "/", [], params) do
+      {:ok, %{image?: is_map(scraped) and match?([_ | _], scraped["image"])}}
+    end
+  end
+
+  @doc """
+  Comments `message` on the Page's own post `post_id` (a photo post's
+  `<page>_<post>` id, or a Reel's video id), as the Page. Needs the
+  `pages_manage_engagement` permission, which the connect flow asks for.
+
+  Returns `{:ok, comment_id}`, or the errors of `post_recipe_container/4`.
+  """
+  def comment(page, post_id, message) do
+    url = @api_base <> @api_version <> "/" <> to_string(post_id) <> "/comments"
+    params = %{message: message, access_token: Map.get(page, "access_token", "")}
+
+    case graph_post(url, [], params) do
+      {:ok, %{"id" => id}} -> {:ok, to_string(id)}
+      {:ok, _other} -> {:error, :no_comment_id}
+      error -> error
+    end
+  end
+
   # Graph API error code for an access token that is expired, revoked or
   # otherwise no longer valid.
   @invalid_token_code 190
@@ -389,8 +425,10 @@ defmodule Mehungry.Social.Facebook do
 
   @doc """
   The text of a recipe post: `Mehungry.Social.RecipeCaption` in its Facebook
-  form (ingredients, nutrition per serving and a link to the method), uncut —
-  Facebook has no practical length limit. `post_recipe_container/3` sends
+  form (ingredients and nutrition per serving), uncut — Facebook has no
+  practical length limit. The link to the method is not in the text: it goes
+  in the first comment (`Mehungry.ObanWorkers.FacebookLinkCommentWorker`),
+  where Facebook shows it as a full preview card, and the text points there. `post_recipe_container/3` sends
   exactly this, and `Mehungry.Social.PostPreview` shows it before posting.
   `opts[:language]` sets the post language (default: the recipe's own).
   """

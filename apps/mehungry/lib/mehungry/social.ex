@@ -236,6 +236,13 @@ defmodule Mehungry.Social do
     with {:ok, response} <-
            Mehungry.Social.Facebook.post_recipe_container(user, recipe, page, caption: text),
          {:ok, remote_id} <- facebook_post_id(response) do
+      Mehungry.ObanWorkers.FacebookLinkCommentWorker.enqueue(
+        user.id,
+        page["id"],
+        remote_id,
+        recipe.id
+      )
+
       record(user, recipe, "facebook", remote_id, page["id"], page["name"])
     end
   end

@@ -26,7 +26,13 @@ defmodule Mehungry.Social.VideoPosts do
   alias Mehungry.Accounts
   alias Mehungry.Food
   alias Mehungry.InsightVideo.Video
-  alias Mehungry.ObanWorkers.{SocialPostStatsWorker, SocialVideoPostWorker}
+
+  alias Mehungry.ObanWorkers.{
+    FacebookLinkCommentWorker,
+    SocialPostStatsWorker,
+    SocialVideoPostWorker
+  }
+
   alias Mehungry.Repo
   alias Mehungry.Social
 
@@ -296,6 +302,15 @@ defmodule Mehungry.Social.VideoPosts do
              {:error, :not_connected},
          description = attempt.text || Facebook.caption(recipe),
          {:ok, posted} <- Facebook.post_reel(page, video_url, description) do
+      # A Reel goes on processing after it is published; comment once it settles.
+      FacebookLinkCommentWorker.enqueue(
+        user.id,
+        page["id"],
+        posted.post_id || posted.video_id,
+        recipe.id,
+        delay: 120
+      )
+
       {:ok,
        %{
          remote_id: posted.post_id || posted.video_id,

@@ -25,9 +25,10 @@ defmodule Mehungry.Social.RecipeCaption do
       #vegan #greeksalad #m3hungry
 
   Facebook (`network: :facebook`, the default) — the same without the method;
-  the link can be clicked, so it leads to the method:
+  the link to the method goes in the first comment (`link_comment/2`), where
+  Facebook shows it as a full preview card, and the post points there:
 
-      Full method: https://www.m3hungry.com/en/browse/42?utm_source=facebook&…
+      Full method in the first comment 👇
 
   ## Rules
 
@@ -70,6 +71,8 @@ defmodule Mehungry.Social.RecipeCaption do
       carbs: "carbs",
       fiber: "fibre",
       full_method: "Full method",
+      first_comment: "Full method in the first comment 👇",
+      link_comment: "Full recipe and nutrition 👉",
       method_pointer: "Full method at m3hungry.com",
       high_protein: "High in protein",
       high_fiber: "High in fibre",
@@ -97,6 +100,8 @@ defmodule Mehungry.Social.RecipeCaption do
       carbs: "υδατάνθρακες",
       fiber: "φυτικές ίνες",
       full_method: "Όλη η συνταγή",
+      first_comment: "Όλη η συνταγή στο πρώτο σχόλιο 👇",
+      link_comment: "Όλη η συνταγή και η διατροφική της αξία 👉",
       method_pointer: "Όλη η εκτέλεση στο m3hungry.com",
       high_protein: "Πλούσιο σε πρωτεΐνη",
       high_fiber: "Πλούσιο σε φυτικές ίνες",
@@ -113,6 +118,20 @@ defmodule Mehungry.Social.RecipeCaption do
         "Όλη η συνταγή και η διατροφική της αξία στο m3hungry.com, όπου φτιάχνεις και δικές σου συνταγές και προγράμματα διατροφής."
     }
   }
+
+  @doc """
+  The first comment under a Facebook post of the recipe: a short line and the
+  recipe's link, which Facebook shows as a full preview card. `nil` when the
+  recipe has no public address. `opts[:language]` as in `build/2`.
+  """
+  def link_comment(recipe, opts \\ []) do
+    facts = %{language: RecipeFacts.language(recipe, opts)}
+
+    case RecipeFacts.url(recipe, :facebook, facts.language) do
+      nil -> nil
+      url -> "#{t(facts, :link_comment)} #{url}"
+    end
+  end
 
   @doc """
   Builds the caption.
@@ -351,6 +370,12 @@ defmodule Mehungry.Social.RecipeCaption do
 
   defp call_to_action(recipe, facts, network) when network in @no_link_networks,
     do: rotate(t(facts, :save), seed(recipe))
+
+  # On Facebook the link goes in the first comment (see `link_comment/2`), where
+  # it shows as a full preview card; the post itself points there.
+  defp call_to_action(recipe, facts, :facebook) do
+    if RecipeFacts.url(recipe, :facebook, facts.language), do: t(facts, :first_comment)
+  end
 
   defp call_to_action(recipe, facts, network) do
     case RecipeFacts.url(recipe, network, facts.language) do

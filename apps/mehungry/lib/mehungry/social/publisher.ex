@@ -9,6 +9,7 @@ defmodule Mehungry.Social.Publisher do
 
   require Logger
 
+  alias Mehungry.ObanWorkers.FacebookLinkCommentWorker
   alias Mehungry.Social.Facebook
   alias Mehungry.Social.Instagram
   alias Mehungry.Social.Pinterest
@@ -174,7 +175,8 @@ defmodule Mehungry.Social.Publisher do
 
         result =
           case Facebook.post_recipe_container(bot_user, recipe, page, language: language_name) do
-            {:ok, _response} ->
+            {:ok, response} ->
+              comment_link(bot_user, page_id, response, recipe, language_name)
               :ok
 
             {:error, {:http_error, status, body}} ->
@@ -214,6 +216,21 @@ defmodule Mehungry.Social.Publisher do
       end
     else
       {:skipped, nil, nil}
+    end
+  end
+
+  # The recipe's link goes in the first comment, where Facebook shows it as a
+  # full preview card (`FacebookLinkCommentWorker`). `/photos` answers
+  # `%{"id" => photo_id, "post_id" => "<page>_<post>"}`.
+  defp comment_link(bot_user, page_id, response, recipe, language_name) do
+    case is_map(response) && (response["post_id"] || response["id"]) do
+      post_id when is_binary(post_id) and post_id != "" ->
+        FacebookLinkCommentWorker.enqueue(bot_user.id, page_id, post_id, recipe.id,
+          language: language_name
+        )
+
+      _no_id ->
+        Logger.warning("[SocialMediaPublisher] Facebook answered without a post id")
     end
   end
 
