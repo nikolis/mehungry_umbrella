@@ -654,29 +654,30 @@ defmodule Mehungry.Food.Recipes do
     {query, list_recipes(query, language_name)}
   end
 
-  def list_user_recipes_for_selection(nil) do
-    entries = Repo.all(listable(Recipe))
+  # The recipes a person can pick for a meal: public ones and their own. It used
+  # to load every recipe, other people's private ones included (titles, photos
+  # and macros shown in the picker).
+  def list_user_recipes_for_selection(user) do
+    user_id =
+      case user do
+        %{id: id} -> id
+        id when is_integer(id) -> id
+        _ -> nil
+      end
 
-    results = Repo.preload(entries, [:recipe_ingredients, :user])
+    query =
+      case user_id do
+        nil ->
+          where(listable(Recipe), [r], coalesce(r.private, false) == false)
 
-    result =
-      Enum.map(results, fn rec ->
-        Localization.translate_recipe_if_needed(rec)
-      end)
+        id ->
+          where(listable(Recipe), [r], coalesce(r.private, false) == false or r.user_id == ^id)
+      end
 
-    result
-  end
-
-  def list_user_recipes_for_selection(_user_id) do
-    entries = Repo.all(listable(Recipe))
-    results = Repo.preload(entries, [:recipe_ingredients, :user])
-
-    result =
-      Enum.map(results, fn rec ->
-        Localization.translate_recipe_if_needed(rec)
-      end)
-
-    result
+    query
+    |> Repo.all()
+    |> Repo.preload([:recipe_ingredients, :user])
+    |> Enum.map(&Localization.translate_recipe_if_needed/1)
   end
 
   @doc """
