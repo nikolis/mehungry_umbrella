@@ -12,6 +12,11 @@ defmodule MehungryWeb.ProfileLive.CreatedStudio do
   `make_video` events), so it can be posted as the plain photo, the insight
   graphic or the video.
 
+  Every row also has "Post text" (`show_post_text`: the caption, ready to copy)
+  and a ready video has "Download" / "No logo" links
+  (`MehungryWeb.RecipeVideoDownloadController`), so a recipe can be posted by
+  hand to a network that is not connected, such as TikTok.
+
   Function components only — the state (recipes, posts, filter) lives in
   `MehungryWeb.ProfileLive.Index`, which also handles the events used here
   (`set_created_filter`, `refresh_post_stats`, `open_share`, and the existing `edit-recipe`,
@@ -253,6 +258,15 @@ defmodule MehungryWeb.ProfileLive.CreatedStudio do
           >
             New image
           </button>
+          <button
+            id={"post-text-#{@recipe.id}"}
+            type="button"
+            phx-click="show_post_text"
+            phx-value-id={@recipe.id}
+            class="min-h-[44px] px-2 text-parchment-dim hover:text-parchment transition-colors motion-reduce:transition-none"
+          >
+            {gettext("Post text")}
+          </button>
           <.media_control
             :if={@graphic && makeable?(@recipe)}
             kind={:graphic}
@@ -327,6 +341,27 @@ defmodule MehungryWeb.ProfileLive.CreatedStudio do
           <span class="min-h-[44px] inline-flex items-center pl-2 text-basil">
             {@labels.ready}
           </span>
+          <%!-- Download it to post by hand where no account is connected
+                (e.g. TikTok): with the m3hungry mark, or without it. --%>
+          <a
+            :if={@kind == :video}
+            id={"download-video-#{@recipe.id}"}
+            href={~p"/profile/recipes/#{@recipe.id}/video/download"}
+            download
+            class="min-h-[44px] inline-flex items-center px-2 text-parchment-dim hover:text-parchment underline underline-offset-4 transition-colors motion-reduce:transition-none"
+          >
+            {gettext("Download")}
+          </a>
+          <a
+            :if={@kind == :video}
+            id={"download-plain-video-#{@recipe.id}"}
+            href={~p"/profile/recipes/#{@recipe.id}/video/download?plain=1"}
+            download
+            title={gettext("The video without the m3hungry logo")}
+            class="min-h-[44px] inline-flex items-center px-2 text-parchment-dim hover:text-parchment underline underline-offset-4 transition-colors motion-reduce:transition-none"
+          >
+            {gettext("No logo")}
+          </a>
           <button
             id={"make-#{@kind}-#{@recipe.id}"}
             type="button"

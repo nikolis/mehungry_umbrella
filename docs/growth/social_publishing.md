@@ -641,6 +641,20 @@ partner's row has no Delete. `/api/v1/me/social/posts` returns the same shared
 set, and the API share endpoints accept a partner's recipe too. The feed's
 "Post to my …" menu stays author-only.
 
+**Posting by hand.** For networks that are not connected (TikTok while it is
+unaudited, or any other app), every ledger row has **Post text**
+(`show_post_text` in `ProfileLive.Index`): a dialog with the caption in its
+Instagram form (`Social.Instagram.Caption.build/1` — the whole recipe, no links,
+≤ 2,200 characters), a character count and a **Copy text** button (the `Copy`
+JS hook). A ready video (`Video ready`) has **Download** and **No logo** links to
+`GET /profile/recipes/:id/video/download[?plain=1]`
+(`MehungryWeb.RecipeVideoDownloadController`): it checks
+`Social.video_posting_enabled?/1` and `RecipePartners.partner?/2`, then
+redirects to the stored MP4 of the current video (`video_url`, or
+`plain_video_url` without the m3hungry mark) with Supabase's `?download=<name>`
+so the browser saves it as `<recipe-title>.mp4` instead of playing it. Same
+people, same recipes as the ledger; nothing is proxied through the app.
+
 ## Rollout switches
 
 | Setting | Values | Now |

@@ -61,6 +61,8 @@ defmodule MehungryWeb.ProfileLive.Index do
      |> assign(:created_filter, "all")
      # %{recipe:, network:} while the share dialog is open on the Created tab.
      |> assign(:share, nil)
+     # The ledger's "Post text" dialog: %{recipe_id, title, text} while open.
+     |> assign(:post_text, nil)
      |> assign(:user_recipes, [])
      |> assign(:user_ingredients, [])
      |> assign(:user_meal_plans, [])
@@ -1014,6 +1016,32 @@ defmodule MehungryWeb.ProfileLive.Index do
     else
       _ -> {:noreply, socket}
     end
+  end
+
+  # The caption of a ledger recipe, to copy and post by hand where no account is
+  # connected (e.g. TikTok). Instagram's form: the whole recipe, no links, within
+  # 2,200 characters. Same rule as posting: the author or a recipe partner.
+  def handle_event("show_post_text", %{"id" => id}, socket) do
+    user = socket.assigns.current_user
+    recipe = Enum.find(socket.assigns.user_created_recipes, &(to_string(&1.id) == id))
+
+    if user && recipe && socket.assigns[:tracking_enabled] &&
+         Mehungry.Accounts.RecipePartners.partner?(recipe.user_id, user) do
+      full = Food.get_recipe!(recipe.id)
+
+      {:noreply,
+       assign(socket, :post_text, %{
+         recipe_id: full.id,
+         title: full.title,
+         text: Mehungry.Social.Instagram.Caption.build(full)
+       })}
+    else
+      {:noreply, socket}
+    end
+  end
+
+  def handle_event("close_post_text", _params, socket) do
+    {:noreply, assign(socket, :post_text, nil)}
   end
 
   def handle_event("close_share", _params, socket) do

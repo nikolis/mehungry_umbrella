@@ -1270,4 +1270,75 @@ defmodule MehungryWeb.ProfileLive.CreatedStudioTest do
       assert flash["error"] =~ "only post your own recipes"
     end
   end
+
+  describe "posting by hand (networks that aren't connected)" do
+    defp stored_video(recipe) do
+      base = "https://proj.supabase.co/storage/v1/object/public/media/videos"
+
+      Mehungry.Repo.insert!(%Mehungry.InsightVideo.Video{
+        recipe_id: recipe.id,
+        video_url: "#{base}/#{recipe.id}.mp4",
+        plain_video_url: "#{base}/#{recipe.id}-plain.mp4",
+        source_image_url: recipe.image_url,
+        headline: "A headline"
+      })
+    end
+
+    test "Post text opens the caption, ready to copy", %{conn: conn, recipe: recipe} do
+      track(true)
+      {:ok, view, _html} = live(conn, ~p"/profile")
+
+      refute has_element?(view, "#post_text_modal")
+      view |> element("#post-text-#{recipe.id}") |> render_click()
+
+      assert has_element?(view, "#post_text_modal")
+      assert view |> element("#post-text-area-#{recipe.id}") |> render() =~ recipe.title
+      assert has_element?(view, "#copy-post-text[phx-hook=Copy]")
+    end
+
+    test "a ready video can be downloaded, with or without the logo", %{
+      conn: conn,
+      recipe: recipe
+    } do
+      track(true)
+      video_posting(true)
+      recipe = with_cover(recipe)
+      stored_video(recipe)
+
+      {:ok, view, _html} = live(conn, ~p"/profile")
+      assert has_element?(view, "#video-#{recipe.id}[data-state=ready]")
+      assert has_element?(view, "#download-video-#{recipe.id}")
+      assert has_element?(view, "#download-plain-video-#{recipe.id}")
+
+      to = conn |> get(~p"/profile/recipes/#{recipe.id}/video/download") |> redirected_to()
+      assert to =~ "/#{recipe.id}.mp4?download="
+      assert to =~ ".mp4"
+
+      plain =
+        conn |> get(~p"/profile/recipes/#{recipe.id}/video/download?plain=1") |> redirected_to()
+
+      assert plain =~ "/#{recipe.id}-plain.mp4?download="
+      assert plain =~ "no-logo.mp4"
+    end
+
+    test "no download of someone else's video, or while video posting is off", %{
+      conn: conn,
+      recipe: recipe
+    } do
+      track(true)
+      video_posting(true)
+      other = with_cover(recipe_fixture(Mehungry.AccountsFixtures.user_fixture()))
+      stored_video(other)
+
+      assert conn |> get(~p"/profile/recipes/#{other.id}/video/download") |> redirected_to() ==
+               "/profile?tab=created"
+
+      mine = with_cover(recipe)
+      stored_video(mine)
+      video_posting(false)
+
+      assert conn |> get(~p"/profile/recipes/#{mine.id}/video/download") |> redirected_to() ==
+               "/profile?tab=created"
+    end
+  end
 end

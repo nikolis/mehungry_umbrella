@@ -13775,3 +13775,28 @@ msgstr "Ένα ισοδύναμο"
 
 msgid "No foods yet."
 msgstr "Δεν υπάρχουν τρόφιμα ακόμη."
+
+#, elixir-autogen, elixir-format
+msgid "No logo"
+msgstr "Χωρίς λογότυπο"
+
+#, elixir-autogen, elixir-format
+msgid "The video without the m3hungry logo"
+msgstr "Το βίντεο χωρίς το λογότυπο του m3hungry"
+
+#, elixir-autogen, elixir-format
+msgid "Post text"
+msgstr "Κείμενο ανάρτησης"
+
+#, elixir-autogen, elixir-format
+msgid "Copy text"
+msgstr "Αντιγραφή κειμένου"
+
+#, elixir-autogen, elixir-format
+msgid "%{count} characters"
+msgstr "%{count} χαρακτήρες"
+
+#, elixir-autogen, elixir-format
+msgid "There is no video to download for this recipe."
+msgstr "Δεν υπάρχει βίντεο για λήψη για αυτή τη συνταγή."
+

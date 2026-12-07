@@ -274,4 +274,42 @@
       />
     </div>
   </MehungryWeb.CoreComponents.modal>
+
+  <%!-- "Post text" from the Created tab's ledger: the caption, to copy and
+        post by hand next to the downloaded video (e.g. on TikTok). --%>
+  <MehungryWeb.CoreComponents.modal
+    :if={@post_text}
+    id="post_text_modal"
+    on_cancel={JS.push("close_post_text")}
+    show
+  >
+    <h2 id="post_text_modal-title" class="font-display text-xl text-parchment pr-10 mb-1">
+      {gettext("Post text")}
+    </h2>
+    <p id="post_text_modal-description" class="text-sm text-parchment-dim mb-4">
+      {@post_text.title}
+    </p>
+    <textarea
+      id={"post-text-area-#{@post_text.recipe_id}"}
+      readonly
+      rows="14"
+      class="w-full rounded-xl bg-ink border border-ink-panel2 text-parchment text-sm p-3 font-sans"
+    >{@post_text.text}</textarea>
+    <div class="mt-3 flex items-center justify-between gap-3">
+      <span class="text-xs text-parchment-dim [font-variant-numeric:tabular-nums]">
+        {gettext("%{count} characters", count: String.length(@post_text.text))}
+      </span>
+      <button
+        id="copy-post-text"
+        type="button"
+        phx-hook="Copy"
+        data-to={"#post-text-area-#{@post_text.recipe_id}"}
+        data-copied-label={gettext("Copied!")}
+        class="inline-flex items-center gap-1.5 px-4 min-h-[44px] rounded-full bg-paprika hover:bg-paprika-soft text-ink font-bold text-sm transition-colors motion-reduce:transition-none"
+      >
+        <.icon name="hero-clipboard-document" class="w-4 h-4 flex-none" />
+        <span>{gettext("Copy text")}</span>
+      </button>
+    </div>
+  </MehungryWeb.CoreComponents.modal>
 </div>

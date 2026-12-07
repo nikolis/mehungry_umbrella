@@ -511,6 +511,10 @@ defmodule MehungryWeb.Router do
     # A copy of a file a past nutritionist keeps about the signed-in user (P2-04).
     get("/my-nutritionist/files/:id/download", ClientFileDownloadController, :show)
 
+    # A recipe's insight video, from the Created tab's posting ledger — posted
+    # by hand to networks that aren't connected.
+    get("/profile/recipes/:id/video/download", RecipeVideoDownloadController, :show)
+
     live_session :default,
       on_mount: [MehungryWeb.RestoreLocale, MehungryWeb.UserAuthLive, MehungryWeb.SessionMetrics] do
       localized_live("/notifications/invitations", NutritionistLive.UserInvitations, :index)
