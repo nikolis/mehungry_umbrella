@@ -33,6 +33,28 @@ defmodule MehungryWeb.Api.V1.MealTest do
     assert conn |> delete(~p"/api/v1/meals/#{meal_id}") |> response(204)
   end
 
+  test "half a portion round-trips: servings 0.5 on create and on update", %{
+    conn: conn,
+    user: user
+  } do
+    recipe = FoodFixtures.recipe_fixture(user)
+
+    body = %{
+      "date" => "2026-08-12",
+      "meal_type" => "lunch",
+      "recipe_user_meals" => [%{"recipe_id" => recipe.id, "servings" => 0.5}]
+    }
+
+    %{"data" => %{"id" => id, "recipes" => [%{"servings" => 0.5}]}} =
+      conn |> post(~p"/api/v1/meals", body) |> json_response(201)
+
+    # The app sends back what it read (no cooking_portions): must not 422.
+    update = %{"recipe_user_meals" => [%{"recipe_id" => recipe.id, "servings" => 1.5}]}
+
+    assert %{"data" => %{"recipes" => [%{"servings" => 1.5}]}} =
+             conn |> put(~p"/api/v1/meals/#{id}", update) |> json_response(200)
+  end
+
   test "a leftover dinner (an AI plan's cooking: false row) is flagged leftover", %{
     conn: conn,
     user: user

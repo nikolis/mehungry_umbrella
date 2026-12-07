@@ -192,7 +192,11 @@ defmodule MehungryWeb.Api.V1.MealController do
           %{
             "recipe_id" => rum["recipe_id"],
             "consume_portions" => servings,
-            "cooking_portions" => rum["cooking_portions"] || servings
+            # Cooked portions are whole; `servings` may be half a portion. Keep
+            # what the meal already cooks, else round the eaten amount up.
+            "cooking_portions" =>
+              rum["cooking_portions"] || (matched && matched.cooking_portions) ||
+                whole_portions(servings)
           }
           |> maybe_put_id(matched)
 
@@ -204,6 +208,17 @@ defmodule MehungryWeb.Api.V1.MealController do
 
   # Pop the first existing recipe_user_meal matching `recipe_id` (so duplicates of
   # the same recipe each bind to a distinct existing row), returning it + the rest.
+  defp whole_portions(n) when is_number(n), do: (n * 1.0) |> Float.ceil() |> trunc() |> max(0)
+
+  defp whole_portions(n) when is_binary(n) do
+    case Float.parse(n) do
+      {f, _} -> whole_portions(f)
+      :error -> 1
+    end
+  end
+
+  defp whole_portions(_), do: 1
+
   defp pop_by_recipe(existing, recipe_id) do
     case Enum.find_index(existing, &(&1.recipe_id == recipe_id)) do
       nil -> {nil, existing}
