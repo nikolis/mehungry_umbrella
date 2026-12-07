@@ -5,6 +5,7 @@ defmodule Mehungry.History.CopyWeekTest do
   import Mehungry.AccountsFixtures
 
   alias Mehungry.History
+  alias Mehungry.Repo
 
   @last_monday ~D[2027-01-04]
   @monday ~D[2027-01-11]
@@ -80,6 +81,18 @@ defmodule Mehungry.History.CopyWeekTest do
 
       assert {:error, :overlap} = History.copy_days(user.id, day, day, 1, :replace_week)
       assert [_] = History.list_user_meals_in_range(user.id, day, day)
+    end
+
+    test "replace keeps a meal already marked as eaten today", %{user: user} do
+      today = Date.utc_today()
+      eaten = meal(user, today, "lunch")
+      Repo.insert!(%History.ConsumeRecipeUserMeal{user_meal_id: eaten.id, consume_portions: 1.0})
+      meal(user, Date.add(today, -7), "dinner")
+
+      assert {:ok, _} = History.copy_days(user.id, Date.add(today, -7), today, 1, :replace_week)
+
+      ids = Enum.map(History.list_user_meals_in_range(user.id, today, today), & &1.id)
+      assert eaten.id in ids
     end
 
     test "never changes a target day before today", %{user: user} do

@@ -910,7 +910,7 @@ defmodule Mehungry.History do
 
           deleted =
             if mode == :replace_week,
-              do: delete_user_meals_in_date_range(user_id, first_open, to_end),
+              do: delete_user_meals_in_date_range(user_id, first_open, to_end, keep_eaten: true),
               else: 0
 
           taken =
@@ -1289,17 +1289,36 @@ defmodule Mehungry.History do
   cascade at the DB level; `consume_recipe_user_meals` have no FK cascade, so they
   are removed first inside the same transaction. Returns the number of meals deleted.
   """
-  def delete_user_meals_in_date_range(user_id, %Date{} = start_date, %Date{} = end_date) do
+  def delete_user_meals_in_date_range(
+        user_id,
+        %Date{} = start_date,
+        %Date{} = end_date,
+        opts \\ []
+      ) do
     range_start = NaiveDateTime.new!(start_date, ~T[00:00:00])
     range_end = NaiveDateTime.new!(end_date, ~T[23:59:59])
 
     ids_query =
       from(m in UserMeal,
+        as: :m,
         where:
           m.user_id == ^user_id and m.start_dt >= ^range_start and
             m.start_dt <= ^range_end,
         select: m.id
       )
+
+    # `keep_eaten: true`: meals the person already marked as eaten are a record
+    # and stay (with their consumption rows).
+    ids_query =
+      if Keyword.get(opts, :keep_eaten, false),
+        do:
+          from(m in ids_query,
+            where:
+              not exists(
+                from c in ConsumeRecipeUserMeal, where: c.user_meal_id == parent_as(:m).id
+              )
+          ),
+        else: ids_query
 
     {:ok, count} =
       Repo.transaction(fn ->
