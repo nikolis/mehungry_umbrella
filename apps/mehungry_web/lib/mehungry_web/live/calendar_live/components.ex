@@ -16,6 +16,7 @@ defmodule MehungryWeb.CalendarLive.Components do
       myself={@myself}
       parent_component={assigns.parent_component}
       deleted={assigns.deleted}
+      adapt_meal_id={assigns[:adapt_meal_id]}
     />
     """
   end

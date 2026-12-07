@@ -19,7 +19,7 @@ client's prescription without hunting for a different recipe.
 | Surface | Who | What saving does |
 |---|---|---|
 | Recipe page → **"Adapt to my macros"** (under the ingredient list, on any recipe with nutrition) | anyone can preview; saving needs an account | a private copy in the viewer's recipes, then opens it |
-| Nutritionist client calendar (`/nutritionist/clients/:id/calendar`) → the **adapt icon** next to each recipe of a pending AI draft, and **"Adapt a recipe to macros"** in a calendar meal's edit dialog (click a meal from today on) | the client's nutritionist | a **meal-only** version owned by the client, and that one draft item / calendar entry now uses it ("Use for this meal") |
+| Nutritionist client calendar (`/nutritionist/clients/:id/calendar`) → the **adapt icon** next to each recipe of a pending AI draft, and the **"Adapt to macros"** button on the recipe card in a calendar meal's edit dialog (click a meal from today on → **Adapt to macros** beside the recipe) | the client's nutritionist | a **meal-only** version owned by the client, and that one draft item / calendar entry now uses it ("Use for this meal") |
 | Mobile API `POST /api/v1/recipes/:id/adapt` (preview) and `…/adapt/save` | signed-in users | a private copy owned by the caller — see the mobile API spec §4 |
 
 **Meal-only versions.** What a nutritionist makes for a client's meal belongs to

@@ -468,27 +468,8 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
             current_user={@client}
             current_language={@current_language}
             return_to={"/nutritionist/clients/#{@client_id}/calendar"}
+            adapt_meal_id={@live_action == :edit && @user_meal.id}
           />
-          <div
-            :if={@live_action == :edit and adaptable_recipes(@user_meal) != []}
-            id="meal-adapt-recipes"
-            class="mt-4 border-t border-ink-panel2 pt-3"
-          >
-            <p class="text-parchment-dim text-xs mb-2">{gettext("Adapt a recipe to macros")}</p>
-            <div class="flex flex-wrap gap-2">
-              <button
-                :for={recipe <- adaptable_recipes(@user_meal)}
-                type="button"
-                phx-click="meal_adapt_recipe"
-                phx-value-meal={@user_meal.id}
-                phx-value-recipe={recipe.id}
-                class="inline-flex items-center gap-1 rounded-full border border-basil/40 px-3 py-1 text-xs text-basil hover:bg-basil/10"
-              >
-                <.icon name="hero-adjustments-horizontal" class="w-3.5 h-3.5" />
-                {recipe.title}
-              </button>
-            </div>
-          </div>
         </div>
       </.modal>
       <.modal
@@ -650,18 +631,6 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
     </div>
     """
   end
-
-  # The recipes on a calendar meal the nutritionist can adapt (leftover rows,
-  # `cooking: false`, follow their lunch and are adapted there).
-  defp adaptable_recipes(%UserMeal{recipe_user_meals: rums}) when is_list(rums) do
-    rums
-    |> Enum.reject(&(&1.cooking == false))
-    |> Enum.map(& &1.recipe)
-    |> Enum.filter(&match?(%Mehungry.Food.Recipe{}, &1))
-    |> Enum.uniq_by(& &1.id)
-  end
-
-  defp adaptable_recipes(_), do: []
 
   # Loads only the meals for the week the given date falls in, rather than the
   # client's entire history (the calendar only ever shows one week).

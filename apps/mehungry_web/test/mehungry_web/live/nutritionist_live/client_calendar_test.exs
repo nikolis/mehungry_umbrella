@@ -178,7 +178,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
       {:ok, view, _html} =
         live(conn, "/nutritionist/clients/#{client.id}/calendar/edit/#{meal.id}")
 
-      view |> element("#meal-adapt-recipes button") |> render_click()
+      view |> element(~s(button[phx-click="meal_adapt_recipe"])) |> render_click()
       assert has_element?(view, "#client_recipe_adapter_modal")
 
       view |> form("#client-macro-adapter form", target: @target) |> render_submit()
