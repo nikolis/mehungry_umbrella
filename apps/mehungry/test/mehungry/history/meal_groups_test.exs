@@ -178,4 +178,35 @@ defmodule Mehungry.History.MealGroupsTest do
     {:ok, %{copied: 1}} = History.copy_days(ctx.user.id, monday, day, 1)
     assert [%{meal_group_id: nil}] = History.list_user_meals_in_range(ctx.user.id, day, day)
   end
+
+  describe "replace_meal_recipe/4" do
+    test "refuses a past day and a meal already marked as eaten", ctx do
+      r1 = Mehungry.FoodFixtures.recipe_fixture(ctx.user)
+      r2 = Mehungry.FoodFixtures.recipe_fixture(ctx.user)
+
+      meal_on = fn date ->
+        {:ok, m} =
+          History.create_user_meal(%{
+            user_id: ctx.user.id,
+            title: "Lunch",
+            start_dt: NaiveDateTime.new!(date, ~T[00:00:00]),
+            recipe_user_meals: [
+              %{recipe_id: r1.id, cooking: true, cooking_portions: 1, consume_portions: 1}
+            ]
+          })
+
+        m
+      end
+
+      past = meal_on.(Date.add(ctx.today, -1))
+      assert {:error, :past_day} = History.replace_meal_recipe(ctx.user.id, past.id, r1.id, r2.id)
+
+      eaten = meal_on.(ctx.today)
+      Repo.insert!(%History.ConsumeRecipeUserMeal{user_meal_id: eaten.id, consume_portions: 1.0})
+      assert {:error, :eaten} = History.replace_meal_recipe(ctx.user.id, eaten.id, r1.id, r2.id)
+
+      open = meal_on.(Date.add(ctx.today, 1))
+      assert {:ok, 1} = History.replace_meal_recipe(ctx.user.id, open.id, r1.id, r2.id)
+    end
+  end
 end

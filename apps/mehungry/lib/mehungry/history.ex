@@ -666,30 +666,41 @@ defmodule Mehungry.History do
   Points a calendar meal's recipe at another recipe — used when a recipe is
   adapted to the person's macros (`Food.MacroAdapter`) and the adapted copy
   should be what this meal serves. Portions are kept. Scoped to `user_id`'s
-  meal; returns `{:ok, rows_updated}` or `{:error, :not_found}`.
+  meal; refuses a past day and a meal already marked as eaten. Returns
+  `{:ok, rows_updated}` or `{:error, :not_found | :past_day | :eaten}`.
   """
   def replace_meal_recipe(user_id, user_meal_id, old_recipe_id, new_recipe_id) do
-    {count, _} =
-      from(rum in Mehungry.History.RecipeUserMeal,
-        join: m in UserMeal,
-        on: m.id == rum.user_meal_id,
-        where:
-          rum.user_meal_id == ^user_meal_id and m.user_id == ^user_id and
-            rum.recipe_id == ^old_recipe_id
-      )
-      |> Repo.update_all(set: [recipe_id: new_recipe_id])
+    meal = Repo.one(from m in UserMeal, where: m.id == ^user_meal_id and m.user_id == ^user_id)
 
-    # Changed on its own: the day leaves its group (see `update_user_meal/2`).
-    if count > 0,
-      do:
-        from(m in UserMeal, where: m.id == ^user_meal_id and m.user_id == ^user_id)
-        |> Repo.update_all(set: [meal_group_id: nil])
+    cond do
+      is_nil(meal) ->
+        {:error, :not_found}
 
-    if count > 0 do
-      broadcast_meals_changed(user_id)
-      {:ok, count}
-    else
-      {:error, :not_found}
+      # Past days are read-only, and a meal the person already marked as eaten
+      # is a record (the adapter may have been opened before either happened).
+      Date.compare(NaiveDateTime.to_date(meal.start_dt), Date.utc_today()) == :lt ->
+        {:error, :past_day}
+
+      Repo.exists?(from c in ConsumeRecipeUserMeal, where: c.user_meal_id == ^meal.id) ->
+        {:error, :eaten}
+
+      true ->
+        {count, _} =
+          from(rum in RecipeUserMeal,
+            where: rum.user_meal_id == ^meal.id and rum.recipe_id == ^old_recipe_id
+          )
+          |> Repo.update_all(set: [recipe_id: new_recipe_id])
+
+        if count > 0 do
+          # Changed on its own: the day leaves its group (see `update_user_meal/2`).
+          from(m in UserMeal, where: m.id == ^meal.id)
+          |> Repo.update_all(set: [meal_group_id: nil])
+
+          broadcast_meals_changed(user_id)
+          {:ok, count}
+        else
+          {:error, :not_found}
+        end
     end
   end
 
