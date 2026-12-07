@@ -14,8 +14,9 @@
 // Env: PORT (default 8822), HOST (default 127.0.0.1), INSIGHT_VIDEO_TOKEN
 // (when set, every /render must send `Authorization: Bearer <token>`).
 //
-// One render at a time: a render keeps Chrome and ffmpeg busy for a couple of
-// minutes, so a second request is turned away with 429 instead of queued.
+// One render at a time: a render keeps Chrome and ffmpeg busy for a few minutes
+// (longer for a recipe with many steps), so a second request is turned away with
+// 429 instead of queued.
 
 import { createServer } from "node:http";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
@@ -94,7 +95,18 @@ function validate(card) {
   const m = card.macros;
   const numbers = m && ["calories", "protein_g", "carbs_g", "fat_g"].every((k) => Number.isFinite(Number(m[k])));
   if (!numbers) throw new Error("`macros` needs calories, protein_g, carbs_g and fat_g");
+  lines(card.ingredients, "ingredients", 40);
+  lines(card.steps, "steps", 30);
+  if (card.servings != null && !Number.isFinite(Number(card.servings))) throw new Error("`servings` must be a number");
   return card;
+}
+
+// Optional list of strings, at most `max` items of at most 800 characters.
+function lines(list, key, max) {
+  if (list == null) return;
+  if (!Array.isArray(list) || !list.every((x) => typeof x === "string")) throw new Error(`\`${key}\` must be a list of strings`);
+  if (list.length > max) throw new Error(`at most ${max} \`${key}\``);
+  if (list.some((x) => x.length > 800)) throw new Error(`each of \`${key}\` must be at most 800 characters`);
 }
 
 function readBody(req) {

@@ -45,7 +45,7 @@ export async function render(card, { out, still, fps = 30, baseDir = process.cwd
 
     if (still !== undefined) {
       await page.eval(`seek(${Number(still)})`);
-      await writeFile(out, await page.screenshot());
+      await writeFile(out, await page.screenshot("png"));
       return { still: Number(still) };
     }
     await record(page, duration, fps, out, log);
@@ -77,7 +77,7 @@ async function record(page, duration, fps, out, log) {
     "ffmpeg",
     [
       "-y", "-loglevel", "error",
-      "-f", "image2pipe", "-framerate", String(fps), "-c:v", "png", "-i", "-",
+      "-f", "image2pipe", "-framerate", String(fps), "-c:v", "mjpeg", "-i", "-",
       // A silent stereo track: some networks refuse or mishandle a video with
       // no audio stream at all. `-shortest` ends it with the last frame.
       "-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=48000",
@@ -92,14 +92,21 @@ async function record(page, duration, fps, out, log) {
     ffmpeg.on("close", (code) => (code === 0 ? ok() : fail(new Error(`ffmpeg exited with ${code}`))));
   });
 
+  // A frame the template reports as still (nothing moved since the previous
+  // one: the holds between animations) reuses the previous screenshot.
   const frames = Math.round(duration * fps);
+  let frame = null, shots = 0;
   for (let i = 0; i < frames; i++) {
-    await page.eval(`seek(${i / fps})`);
-    const png = await page.screenshot();
-    if (!ffmpeg.stdin.write(png)) await new Promise((r) => ffmpeg.stdin.once("drain", r));
+    const prev = i === 0 ? "undefined" : String((i - 1) / fps);
+    const { still } = await page.eval(`seek(${i / fps}, ${prev})`);
+    if (!still || !frame) {
+      frame = await page.screenshot();
+      shots++;
+    }
+    if (!ffmpeg.stdin.write(frame)) await new Promise((r) => ffmpeg.stdin.once("drain", r));
     if (i % fps === 0) log(`frame ${i}/${frames}`);
   }
-  log(`frame ${frames}/${frames}`);
+  log(`frame ${frames}/${frames} (${duration.toFixed(1)} s, ${shots} screenshots)`);
   ffmpeg.stdin.end();
   await finished;
 }
@@ -215,8 +222,11 @@ async function openPage(wsUrl, url) {
       }
       return result.value;
     },
-    async screenshot() {
-      const { data } = await cmd("Page.captureScreenshot", { format: "png" });
+    // Video frames are JPEG (much cheaper to encode than PNG, and x264 re-encodes
+    // them anyway); a single still is PNG.
+    async screenshot(format = "jpeg") {
+      const params = format === "jpeg" ? { format, quality: 92 } : { format };
+      const { data } = await cmd("Page.captureScreenshot", params);
       return Buffer.from(data, "base64");
     },
   };

@@ -4,7 +4,8 @@ defmodule Mehungry.InsightVideo.Client do
   `scripts/insight_video/server.mjs`). The URL and optional bearer token come
   from `Mehungry.InsightVideo.connection/0`.
 
-  A render is synchronous and takes a couple of minutes, so the timeout is long.
+  A render is synchronous and takes a few minutes (longer for a recipe with many
+  steps), so the timeout is long.
   It must stay above the service's real render time: giving up early does not
   stop the render, it only frees the job to ask again while the service is still
   busy (which the service answers with 429).

@@ -109,6 +109,33 @@ defmodule Mehungry.InsightVideoTest do
       assert card.claims == ["Phosphorus", "Selenium", "Vitamin B12"]
     end
 
+    test "carries the recipe for the ingredients and method scenes", %{recipe: recipe} do
+      recipe =
+        recipe
+        |> Ecto.Changeset.change()
+        |> Ecto.Changeset.put_embed(:steps, [
+          %Mehungry.Food.Step{index: 1, description: "Boil the eggs.\n\nPeel them."},
+          %Mehungry.Food.Step{index: 2, description: String.duplicate("a", 900)}
+        ])
+        |> Repo.update!()
+        |> Map.get(:id)
+        |> Food.get_recipe_no_caching!()
+
+      assert {:ok, card} = InsightVideo.card(recipe)
+      assert card.servings == 2
+      assert [line] = card.ingredients
+      assert line =~ ~r/^5 /
+      # Whitespace collapsed; a step longer than the service takes is cut to 800.
+      assert [first, second] = card.steps
+      assert first == "Boil the eggs. Peel them."
+      assert String.length(second) == 800
+    end
+
+    test "a recipe without steps has an empty method", %{recipe: recipe} do
+      assert {:ok, card} = InsightVideo.card(Food.get_recipe_no_caching!(recipe.id))
+      assert card.steps == []
+    end
+
     test "a recipe without a cover photo has no card", %{recipe: recipe} do
       assert {:error, :no_image} = InsightVideo.card(%{recipe | image_url: nil})
     end

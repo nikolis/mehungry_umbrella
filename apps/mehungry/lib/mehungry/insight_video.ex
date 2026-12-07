@@ -28,7 +28,7 @@ defmodule Mehungry.InsightVideo do
   alias Mehungry.AI.{InsightCaptioner, RecipeInsight}
   alias Mehungry.InsightVideo.Video
   alias Mehungry.ObanWorkers.RecipeInsightVideoWorker
-  alias Mehungry.Social.RecipeCredit
+  alias Mehungry.Social.{RecipeCaption, RecipeCredit}
 
   @default_base_url "http://127.0.0.1:8822"
   @base_url_key "insight_video_base_url"
@@ -38,6 +38,10 @@ defmodule Mehungry.InsightVideo do
   # as a data error and left off the video.
   @max_plausible_percent_nrv 300
   @max_claims 3
+  # The render service's limits for the recipe scenes (it answers 422 beyond them).
+  @max_ingredients 40
+  @max_steps 30
+  @max_line_length 800
 
   # ── connection ──────────────────────────────────────────────────────────────
 
@@ -93,7 +97,10 @@ defmodule Mehungry.InsightVideo do
 
   Everything is the recipe's own data: per-serving macros from
   `RecipeInsight.macros/1` (the numbers the static graphic shows), "high in"
-  claims from `recipes.badges`. The headline is the one on the recipe's newest
+  claims from `recipes.badges`, and the recipe itself for the video's
+  ingredients and method scenes — `ingredients` and `steps` are the lines the
+  captions use (`RecipeCaption.ingredient_lines/1` / `step_lines/1`, whole-recipe
+  quantities for `servings`). The headline is the one on the recipe's newest
   insight graphic, or the top insight candidate when there is none. When the only
   thing to say is the "balanced" fallback, the recipe title is the headline
   instead, because a "balanced" headline above a lopsided chart reads as wrong.
@@ -126,6 +133,9 @@ defmodule Mehungry.InsightVideo do
        standout: standout(candidates),
        claims: claims(recipe),
        credit: RecipeCredit.short(recipe),
+       servings: recipe.servings,
+       ingredients: recipe |> RecipeCaption.ingredient_lines() |> limit_lines(@max_ingredients),
+       steps: recipe |> RecipeCaption.step_lines() |> limit_lines(@max_steps),
        brand: Keyword.get(opts, :brand, true)
      }}
   end
@@ -161,6 +171,9 @@ defmodule Mehungry.InsightVideo do
     |> Enum.take(@max_claims)
     |> Enum.map(&short_nutrient_name(&1["nutrient"]))
   end
+
+  defp limit_lines(lines, max),
+    do: lines |> Enum.take(max) |> Enum.map(&String.slice(&1, 0, @max_line_length))
 
   # "Vitamin B2 (Riboflavin)" → "Vitamin B2"
   defp short_nutrient_name(name),
