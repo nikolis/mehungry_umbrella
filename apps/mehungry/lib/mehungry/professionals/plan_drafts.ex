@@ -228,6 +228,45 @@ defmodule Mehungry.Professionals.PlanDrafts do
   def raw_entry(%PlanDraft{entries: entries}, index) when is_integer(index),
     do: Enum.at(entries, index)
 
+  @doc """
+  Swaps `old_recipe_id` for `new_recipe_id` in the entry at `index` of a
+  pending draft and in the rest of that day — a recipe appears twice in a day
+  only as a lunch and its leftover dinner, which are the same cooked dish.
+  Used when the nutritionist adapts a drafted recipe to the client's macros
+  (`Food.MacroAdapter`).
+  """
+  def replace_recipe(%PlanDraft{status: "pending"} = draft, index, old_recipe_id, new_recipe_id)
+      when is_integer(index) do
+    case Enum.at(draft.entries, index) do
+      nil ->
+        {:error, :not_found}
+
+      %{"day_index" => day} ->
+        entries =
+          Enum.map(draft.entries, fn
+            %{"day_index" => ^day} = entry ->
+              Map.update(entry, "items", [], fn items ->
+                Enum.map(items, fn
+                  %{"recipe_id" => ^old_recipe_id} = item ->
+                    Map.put(item, "recipe_id", new_recipe_id)
+
+                  item ->
+                    item
+                end)
+              end)
+
+            entry ->
+              entry
+          end)
+
+        draft
+        |> PlanDraft.changeset(%{entries: entries})
+        |> Repo.update()
+    end
+  end
+
+  def replace_recipe(_draft, _index, _old, _new), do: {:error, :not_pending}
+
   @doc "Removes the entry at `index` from a pending draft."
   def remove_entry(%PlanDraft{status: "pending"} = draft, index) when is_integer(index) do
     if index >= 0 and index < length(draft.entries) do

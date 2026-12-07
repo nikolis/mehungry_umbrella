@@ -120,7 +120,10 @@ defmodule Mehungry.Search.RecipeVectorSearch do
     end)
   end
 
-  defp own_scope(user_id), do: from(r in Recipe, where: r.user_id == ^user_id)
+  # A nutritionist's meal-only adapted copy (Food.MacroAdapter) belongs to one
+  # calendar meal, never to the person's catalog.
+  defp own_scope(user_id),
+    do: from(r in Recipe, where: r.user_id == ^user_id and r.meal_only == false)
 
   defp saved_scope(user_id) do
     saved_ids = from(ur in UserRecipe, where: ur.user_id == ^user_id, select: ur.recipe_id)

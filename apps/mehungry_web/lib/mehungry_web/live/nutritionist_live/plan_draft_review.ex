@@ -201,6 +201,9 @@ defmodule MehungryWeb.NutritionistLive.PlanDraftReview do
   attr(:class, :string, default: nil)
   # Approving is the clinical next step, so it is the primary action by default.
   attr(:approve_variant, :atom, default: :primary)
+  # When set, each drafted recipe gets an "adapt to macros" button sending this
+  # event with the draft id, entry index and recipe id (the client calendar).
+  attr(:adapt_event, :string, default: nil)
 
   def review(assigns) do
     assigns = assign(assigns, :locale, Gettext.get_locale(MehungryWeb.Gettext))
@@ -292,6 +295,19 @@ defmodule MehungryWeb.NutritionistLive.PlanDraftReview do
                       rel="noopener"
                       class="hover:text-paprika underline decoration-ink-panel2 underline-offset-2"
                     >{label}</a>
+                    <button
+                      :if={@adapt_event}
+                      type="button"
+                      phx-click={@adapt_event}
+                      phx-value-id={@draft.id}
+                      phx-value-index={meal.index}
+                      phx-value-recipe={recipe_id}
+                      class="ml-0.5 align-middle text-parchment-dim hover:text-basil"
+                      title={gettext("Adapt to macros")}
+                      aria-label={gettext("Adapt %{recipe} to macros", recipe: label)}
+                    >
+                      <.icon name="hero-adjustments-horizontal" class="w-3.5 h-3.5" />
+                    </button>
                   <% else %>
                     {label}
                   <% end %>

@@ -168,6 +168,85 @@ defmodule Mehungry.FoodFixtures do
     mu
   end
 
+  @doc """
+  A 2-serving chicken / rice / olive oil / onion / salt recipe whose ingredients
+  carry real-looking macro data per 100 g (energy, protein, carbs, fat and the
+  saturated fat that makes the hierarchy emit "Total Fat") — for the macro
+  adapter (`Food.MacroAdapter`). Salt has no data. Returns
+  `{recipe, %{chicken:, rice:, oil:, onion:, salt:}}` (ingredient ids).
+  """
+  def macro_recipe_fixture(%Accounts.User{} = user, attrs \\ %{}) do
+    alias Mehungry.Food.{IngredientNutrient, Nutrient}
+    alias Mehungry.Repo
+
+    gram = measurement_unit_fixture(%{name: "g"})
+    kcal_unit = measurement_unit_fixture(%{name: "kcal"})
+
+    # The test database may already hold these rows (unique on name + unit).
+    nutrient = fn name, number, unit ->
+      Repo.get_by(Nutrient, name: name, measurement_unit_id: unit.id) ||
+        Repo.insert!(%Nutrient{name: name, number: number, measurement_unit_id: unit.id})
+    end
+
+    nutrients = %{
+      kcal: nutrient.("Energy", "208", kcal_unit),
+      protein: nutrient.("Protein", "203", gram),
+      carbs: nutrient.("Carbohydrate, by difference", "205", gram),
+      fat: nutrient.("Total lipid (fat)", "204", gram),
+      sat: nutrient.("Fatty acids, total saturated", "606", gram)
+    }
+
+    # {kcal, protein, carbs, fat, saturated fat} per 100 g
+    with_macros = fn {kcal, p, c, f, sat} ->
+      ingredient = ingredient_fixture()
+
+      for {key, amount} <- [kcal: kcal, protein: p, carbs: c, fat: f, sat: sat] do
+        Repo.insert!(%IngredientNutrient{
+          ingredient_id: ingredient.id,
+          nutrient_id: nutrients[key].id,
+          amount: amount * 1.0
+        })
+      end
+
+      ingredient
+    end
+
+    ids = %{
+      chicken: with_macros.({165, 31.0, 0.0, 3.6, 1.0}).id,
+      rice: with_macros.({130, 2.7, 28.0, 0.3, 0.08}).id,
+      oil: with_macros.({884, 0.0, 0.0, 100.0, 14.0}).id,
+      onion: with_macros.({40, 1.1, 9.3, 0.1, 0.04}).id,
+      salt: ingredient_fixture().id
+    }
+
+    {:ok, recipe} =
+      Enum.into(attrs, %{
+        title: "Chicken rice #{System.unique_integer([:positive])}",
+        user_id: user.id,
+        language_name: "En",
+        servings: 2,
+        cooking_time_lower_limit: 20,
+        preperation_time_lower_limit: 10,
+        steps: [
+          %{index: 1, description: "Cook the rice, grill the chicken, toss with oil and onion."}
+        ],
+        recipe_ingredients:
+          for {key, grams} <- [chicken: 200, rice: 300, oil: 20, onion: 80, salt: 3] do
+            %{ingredient_id: ids[key], measurement_unit_id: gram.id, quantity: grams}
+          end
+      })
+      |> Food.create_recipe()
+
+    # create_recipe leaves the nutrient totals to a background job; run it now
+    # so pages that read recipe.nutrients see the macros.
+    {:ok, _} =
+      Mehungry.RecipePutNutrientsWorker.perform(%Oban.Job{args: %{"recipe_id" => recipe.id}})
+
+    recipe = Mehungry.Repo.get!(Mehungry.Food.Recipe, recipe.id)
+
+    {recipe, ids}
+  end
+
   def recipe_fixture(%Accounts.User{} = user, attrs \\ %{}) do
     ingredient = ingredient_fixture()
     mu = measurement_unit_fixture()

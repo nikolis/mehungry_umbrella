@@ -59,6 +59,20 @@ defmodule Mehungry.Food do
   defdelegate get_recipe!(id), to: Recipes
   defdelegate get_recipe!(id, language_name), to: Recipes
   defdelegate can_view_recipe?(recipe, user), to: Recipes
+
+  # ── Macro adapter (Food.MacroAdapter) ──────────────────────────────────
+  defdelegate adapt_recipe(recipe_or_id, target_params, opts \\ []),
+    to: Mehungry.Food.MacroAdapter
+
+  defdelegate save_adapted_copy(recipe_or_id, target_params, user_id, opts \\ []),
+    to: Mehungry.Food.MacroAdapter
+
+  defdelegate adapted_from_title(recipe), to: Mehungry.Food.MacroAdapter
+
+  defdelegate macro_target_suggestion(recipe),
+    to: Mehungry.Food.MacroAdapter,
+    as: :suggested_target
+
   defdelegate delete_recipe(id), to: Recipes
   defdelegate delete_user_recipe(user, id), to: Recipes
   defdelegate count_recipes_without_ingredients(), to: Recipes

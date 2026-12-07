@@ -11123,3 +11123,147 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "Open client file"
 msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Adapt"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Adapt %{recipe} to macros"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Adapt a recipe to macros"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Adapt to macros"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Adapt to my macros"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Adapted"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "As close as this recipe gets — its ingredients can't reach this split"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Carbs %"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Close to target (within 15%)"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Could not save the adapted recipe. Please try again."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Enter calories between 50 and 5000 and a split that adds up to 100%."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Fat %"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Log in to save your adapted copy."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "None of this recipe's ingredients carries enough protein, carbs or fat to adapt."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "On target (within 5%)"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Original"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Per serving"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Protein %"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Save as my copy"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Saved “%{title}” to your recipes."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Set calories per serving and how they split. The ingredients that carry the protein, carbs and fat are rescaled; the rest stay as they are."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Some ingredients have no nutrition data, so the numbers are approximate."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Some ingredients hit the limit of how far they can change (¼× to 3×)."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Split total: %{sum}%"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "The adapted recipe is saved as a private copy in %{name}'s recipes and used for this meal. The original is not changed."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "The adapted recipe was saved but could not be placed on this meal."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "The original recipe is not changed."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "This recipe has no nutrition data to adapt."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Use for this meal"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Use my targets (%{kcal} kcal)"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Use the client's target (%{kcal} kcal)"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "it must add up to 100%"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "kcal / serving"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "“%{title}” is now used for this meal."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Adapted to this meal's macros by your nutritionist, from “%{title}”. It belongs to this meal only."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Adapted to your macros from “%{title}”."
+msgstr ""

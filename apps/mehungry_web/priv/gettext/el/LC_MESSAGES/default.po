@@ -13800,3 +13800,112 @@ msgstr "%{count} χαρακτήρες"
 msgid "There is no video to download for this recipe."
 msgstr "Δεν υπάρχει βίντεο για λήψη για αυτή τη συνταγή."
 
+# Macro adapter (MehungryWeb.MacroAdapterComponent)
+
+msgid "Adapt"
+msgstr "Προσαρμογή"
+
+msgid "Adapt %{recipe} to macros"
+msgstr "Προσαρμογή της συνταγής %{recipe} στα μακροθρεπτικά"
+
+msgid "Adapt a recipe to macros"
+msgstr "Προσαρμογή συνταγής στα μακροθρεπτικά"
+
+msgid "Adapt to macros"
+msgstr "Προσαρμογή στα μακροθρεπτικά"
+
+msgid "Adapt to my macros"
+msgstr "Προσαρμογή στα μακροθρεπτικά μου"
+
+msgid "Adapted"
+msgstr "Προσαρμοσμένη"
+
+msgid "As close as this recipe gets — its ingredients can't reach this split"
+msgstr "Όσο πιο κοντά φτάνει αυτή η συνταγή — τα υλικά της δεν μπορούν να πετύχουν αυτή την κατανομή"
+
+msgid "Carbs %"
+msgstr "Υδατάνθρακες %"
+
+msgid "Close to target (within 15%)"
+msgstr "Κοντά στον στόχο (έως 15%)"
+
+msgid "Could not save the adapted recipe. Please try again."
+msgstr "Δεν ήταν δυνατή η αποθήκευση της προσαρμοσμένης συνταγής. Δοκιμάστε ξανά."
+
+msgid "Enter calories between 50 and 5000 and a split that adds up to 100%."
+msgstr "Βάλτε θερμίδες από 50 έως 5000 και κατανομή που αθροίζει στο 100%."
+
+msgid "Fat %"
+msgstr "Λιπαρά %"
+
+msgid "Log in to save your adapted copy."
+msgstr "Συνδεθείτε για να αποθηκεύσετε το προσαρμοσμένο αντίγραφο."
+
+msgid "None of this recipe's ingredients carries enough protein, carbs or fat to adapt."
+msgstr "Κανένα υλικό αυτής της συνταγής δεν έχει αρκετή πρωτεΐνη, υδατάνθρακες ή λιπαρά για να προσαρμοστεί."
+
+msgid "On target (within 5%)"
+msgstr "Στον στόχο (έως 5%)"
+
+msgid "Original"
+msgstr "Αρχική"
+
+msgid "Per serving"
+msgstr "Ανά μερίδα"
+
+msgid "Protein %"
+msgstr "Πρωτεΐνη %"
+
+msgid "Save as my copy"
+msgstr "Αποθήκευση ως δικό μου αντίγραφο"
+
+msgid "Saved “%{title}” to your recipes."
+msgstr "Η συνταγή «%{title}» αποθηκεύτηκε στις συνταγές σας."
+
+msgid "Set calories per serving and how they split. The ingredients that carry the protein, carbs and fat are rescaled; the rest stay as they are."
+msgstr "Ορίστε θερμίδες ανά μερίδα και την κατανομή τους. Αλλάζουν οι ποσότητες των υλικών που δίνουν την πρωτεΐνη, τους υδατάνθρακες και τα λιπαρά· τα υπόλοιπα μένουν ίδια."
+
+msgid "Some ingredients have no nutrition data, so the numbers are approximate."
+msgstr "Κάποια υλικά δεν έχουν διατροφικά στοιχεία, οπότε οι αριθμοί είναι κατά προσέγγιση."
+
+msgid "Some ingredients hit the limit of how far they can change (¼× to 3×)."
+msgstr "Κάποια υλικά έφτασαν στο όριο του πόσο μπορούν να αλλάξουν (¼× έως 3×)."
+
+msgid "Split total: %{sum}%"
+msgstr "Σύνολο κατανομής: %{sum}%"
+
+msgid "The adapted recipe is saved as a private copy in %{name}'s recipes and used for this meal. The original is not changed."
+msgstr "Η προσαρμοσμένη συνταγή αποθηκεύεται ως ιδιωτικό αντίγραφο στις συνταγές του/της %{name} και χρησιμοποιείται σε αυτό το γεύμα. Η αρχική δεν αλλάζει."
+
+msgid "The adapted recipe was saved but could not be placed on this meal."
+msgstr "Η προσαρμοσμένη συνταγή αποθηκεύτηκε, αλλά δεν μπόρεσε να μπει σε αυτό το γεύμα."
+
+msgid "The original recipe is not changed."
+msgstr "Η αρχική συνταγή δεν αλλάζει."
+
+msgid "This recipe has no nutrition data to adapt."
+msgstr "Αυτή η συνταγή δεν έχει διατροφικά στοιχεία για προσαρμογή."
+
+msgid "Use for this meal"
+msgstr "Χρήση σε αυτό το γεύμα"
+
+msgid "Use my targets (%{kcal} kcal)"
+msgstr "Οι στόχοι μου (%{kcal} kcal)"
+
+msgid "Use the client's target (%{kcal} kcal)"
+msgstr "Ο στόχος του πελάτη (%{kcal} kcal)"
+
+msgid "it must add up to 100%"
+msgstr "πρέπει να αθροίζει στο 100%"
+
+msgid "kcal / serving"
+msgstr "kcal / μερίδα"
+
+msgid "“%{title}” is now used for this meal."
+msgstr "Η συνταγή «%{title}» χρησιμοποιείται πλέον σε αυτό το γεύμα."
+
+msgid "Adapted to this meal's macros by your nutritionist, from “%{title}”. It belongs to this meal only."
+msgstr "Προσαρμόστηκε στα μακροθρεπτικά αυτού του γεύματος από τον διατροφολόγο σας, από τη συνταγή «%{title}». Ανήκει μόνο σε αυτό το γεύμα."
+
+msgid "Adapted to your macros from “%{title}”."
+msgstr "Προσαρμοσμένη στα μακροθρεπτικά σας από τη συνταγή «%{title}»."

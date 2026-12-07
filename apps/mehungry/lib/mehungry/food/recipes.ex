@@ -80,11 +80,19 @@ defmodule Mehungry.Food.Recipes do
       when not is_nil(user_id) do
     recipe.user_id == user_id or Mehungry.Accounts.admin?(user) or
       Mehungry.Accounts.RecipePartners.partner?(recipe.user_id, user_id) or
-      on_calendar?(recipe.id, user_id)
+      on_calendar?(recipe.id, user_id) or meal_copy_of_my_client?(recipe, user_id)
   end
 
   def can_view_recipe?(%{private: true}, _user), do: false
   def can_view_recipe?(_recipe, _user), do: true
+
+  # A copy the nutritionist adapted for a client's meal (`meal_only`) stays
+  # visible to that client's current nutritionist.
+  defp meal_copy_of_my_client?(%{meal_only: true, user_id: client_id}, user_id)
+       when not is_nil(client_id),
+       do: not is_nil(Mehungry.Professionals.get_assignment(user_id, client_id))
+
+  defp meal_copy_of_my_client?(_recipe, _user_id), do: false
 
   defp on_calendar?(recipe_id, user_id) do
     from(rum in Mehungry.History.RecipeUserMeal,
@@ -100,6 +108,15 @@ defmodule Mehungry.Food.Recipes do
   """
   def public_only(query) do
     from(r in query, where: coalesce(r.private, false) == false)
+  end
+
+  @doc """
+  Leaves out recipes that exist only for one calendar meal (`meal_only` — a
+  nutritionist's macro-adapted copy for a client, see `Food.MacroAdapter`).
+  Every list of someone's own recipes goes through this.
+  """
+  def listable(query) do
+    from(r in query, where: r.meal_only == false)
   end
 
   def get_recipe!(id) do
@@ -527,6 +544,7 @@ defmodule Mehungry.Food.Recipes do
       group_by: rec.user_id,
       select: {rec.user_id, count(rec.id)}
     )
+    |> listable()
     |> Repo.all()
     |> Map.new()
   end
@@ -538,6 +556,7 @@ defmodule Mehungry.Food.Recipes do
       where: rec.user_id == ^user_id,
       select: count(rec.id)
     )
+    |> listable()
     |> Repo.one()
   end
 
@@ -551,6 +570,7 @@ defmodule Mehungry.Food.Recipes do
     ids = Mehungry.Accounts.RecipePartners.shared_user_ids(user_id)
 
     from(rec in Recipe, where: rec.user_id in ^ids, select: count(rec.id))
+    |> listable()
     |> Repo.one()
   end
 
@@ -560,6 +580,7 @@ defmodule Mehungry.Food.Recipes do
       group_by: rec.user_id,
       select: {rec.user_id, count(rec.id)}
     )
+    |> listable()
     |> Repo.all()
     |> Map.new()
   end
@@ -634,7 +655,7 @@ defmodule Mehungry.Food.Recipes do
   end
 
   def list_user_recipes_for_selection(nil) do
-    entries = Repo.all(Recipe)
+    entries = Repo.all(listable(Recipe))
 
     results = Repo.preload(entries, [:recipe_ingredients, :user])
 
@@ -647,7 +668,7 @@ defmodule Mehungry.Food.Recipes do
   end
 
   def list_user_recipes_for_selection(_user_id) do
-    entries = Repo.all(Recipe)
+    entries = Repo.all(listable(Recipe))
     results = Repo.preload(entries, [:recipe_ingredients, :user])
 
     result =
@@ -716,7 +737,7 @@ defmodule Mehungry.Food.Recipes do
 
   def list_user_recipes(user_id) do
     query = from recipe in Recipe, where: recipe.user_id == ^user_id
-    results = Repo.all(query)
+    results = Repo.all(listable(query))
     results = Repo.preload(results, [:recipe_ingredients, :user])
 
     result =

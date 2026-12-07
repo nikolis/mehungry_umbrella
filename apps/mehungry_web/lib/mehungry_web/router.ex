@@ -178,6 +178,10 @@ defmodule MehungryWeb.Router do
     put("/me/social/instagram/account", SocialShareController, :select_instagram_account)
     get("/me/social/posts", SocialShareController, :posts)
 
+    # Macro adapter (spec §4, Adapt a recipe to macros): preview, then save as a private copy.
+    post("/recipes/:id/adapt", RecipeAdaptController, :create)
+    post("/recipes/:id/adapt/save", RecipeAdaptController, :save)
+
     post("/recipes", RecipeController, :create)
     put("/recipes/:id", RecipeController, :update)
     delete("/recipes/:id", RecipeController, :delete)

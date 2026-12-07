@@ -1,0 +1,83 @@
+# Recipe macro adapter
+
+*Shipped 2026-12-07.*
+
+## What it does for the user
+
+A person who watches their diet often finds a recipe they like whose numbers
+are wrong for them — too many carbs, not enough protein. The macro adapter lets
+them say **how many calories a serving should have and how those calories split
+between protein, carbs and fat**, and rewrites the recipe's quantities to fit:
+more chicken and less rice, less oil, the same spices.
+
+It serves the product foundation directly: the diet-watcher gets a recipe they
+can actually eat, and a nutritionist can fit a client's planned meals to the
+client's prescription without hunting for a different recipe.
+
+## Where it lives
+
+| Surface | Who | What saving does |
+|---|---|---|
+| Recipe page → **"Adapt to my macros"** (under the ingredient list, on any recipe with nutrition) | anyone can preview; saving needs an account | a private copy in the viewer's recipes, then opens it |
+| Nutritionist client calendar (`/nutritionist/clients/:id/calendar`) → the **adapt icon** next to each recipe of a pending AI draft, and **"Adapt a recipe to macros"** in a calendar meal's edit dialog (click a meal from today on) | the client's nutritionist | a **meal-only** version owned by the client, and that one draft item / calendar entry now uses it ("Use for this meal") |
+| Mobile API `POST /api/v1/recipes/:id/adapt` (preview) and `…/adapt/save` | signed-in users | a private copy owned by the caller — see the mobile API spec §4 |
+
+**Meal-only versions.** What a nutritionist makes for a client's meal belongs to
+that calendar entry only (`recipes.meal_only`): it is left out of every recipe
+list — the client's Created tab and counts, the meal picker, the AI planner's
+search of the person's own recipes (`Recipes.listable/1`). The client opens it
+from the meal, where the recipe page says "Adapted to this meal's macros by your
+nutritionist, from …"; the client's current nutritionist can open it too. A
+person's own "Save as my copy" is an ordinary recipe of theirs.
+
+The original recipe is **never changed**. A copy is titled "<title> (adapted)"
+(then "(adapted 2)" …), keeps the steps, photo, times, cuisine, servings and any
+source/licence credit, and points back at the original
+(`recipes.adapted_from_recipe_id`).
+
+## The input
+
+- **kcal per serving** (50–5000), prefilled with the recipe's own.
+- **Protein % / Carbs % / Fat %** of those calories, prefilled with the recipe's
+  own split (or 30/40/30 when it has none). They must add up to 100; the form
+  shows the running total.
+- A shortcut fills the calories from a daily target divided over three meals:
+  the person's own `daily_calorie_target`, or — for a nutritionist — the
+  client's target (`Professionals.client_calorie_target/2`: prescribed, else
+  intake TDEE, else the client's own).
+
+## How the quantities are chosen
+
+`Mehungry.Food.MacroAdapter` — deterministic maths, no AI, no quota:
+
+1. Each ingredient's kcal / protein / carbs / fat at its current quantity is
+   computed through the same nutrient pipeline that writes `recipes.nutrients`.
+   Because nutrients are linear in grams, that is the ingredient's coefficient.
+2. **Drivers** are the ingredients worth changing: at least 5 g, with nutrient
+   data, and supplying ≥ 10% of the recipe's protein, carbs or fat. Everything
+   else keeps its quantity.
+3. One scale factor per driver, bounded to **¼× – 3×**, minimises the weighted
+   relative error on kcal (weighted double), protein, carbs and fat, with a small
+   pull towards the original quantities so the smallest change wins and the
+   answer is unique (convex; solved by cyclic coordinate descent).
+4. Quantities are rounded to something measurable (steps of 5 from 20 up, whole
+   numbers from 5, quarters below, halves for counted portions like
+   "1 medium banana"), then the macros are **recomputed from the rounded
+   quantities** — the preview is exactly what the saved copy shows.
+
+## How honest the result is
+
+- **On target** — every macro within 5%; **Close** — within 15%;
+  **As close as this recipe gets** — the ingredients can't reach the split
+  (a salad has no protein to scale up). We show the numbers either way.
+- "Some ingredients hit the limit" when a driver reached ¼× or 3×.
+- "Numbers are approximate" when under 80% of the recipe's grams have nutrient
+  data.
+
+## Not in scope (yet)
+
+- Changing servings, or swapping/adding ingredients (e.g. adding a protein
+  source to a salad) — the adapter only rescales what the recipe has.
+- Per-ingredient locks ("keep the oil as is").
+- Leftover dinners on the calendar are not offered separately — they follow
+  their lunch; in a draft, adapting a lunch also switches its leftover dinner.
