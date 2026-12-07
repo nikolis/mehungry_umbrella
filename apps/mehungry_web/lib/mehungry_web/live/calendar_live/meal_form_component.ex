@@ -323,7 +323,13 @@ defmodule MehungryWeb.CalendarLive.MealFormComponent do
   def handle_event("submit", %{"user_meal" => user_meal_params} = params, socket) do
     # Both tabs are submitted; the empty starter row each tab carries is not
     # part of the meal.
-    user_meal_params = drop_blank_rows(user_meal_params)
+    user_meal_params =
+      user_meal_params
+      |> drop_blank_rows()
+      # Whose calendar this is comes from the page (the signed-in person, or the
+      # client the nutritionist was authorized for), never from the form: the
+      # hidden `user_id` field could be edited to write onto anyone's calendar.
+      |> Map.put("user_id", socket.assigns.current_user.id)
 
     socket =
       socket

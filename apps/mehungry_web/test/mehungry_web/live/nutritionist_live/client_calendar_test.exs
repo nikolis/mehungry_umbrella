@@ -724,6 +724,53 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
     end
   end
 
+  describe "whose calendar" do
+    test "a forged user_id in the meal form is ignored: the meal goes to the client", %{
+      conn: conn,
+      client: client
+    } do
+      victim = Mehungry.AccountsFixtures.user_fixture()
+      recipe = recipe_fixture(client)
+      today = Date.utc_today()
+
+      {:ok, view, _html} =
+        live(conn, "/nutritionist/clients/#{client.id}/calendar/#{today}/Meal")
+
+      view
+      |> form("#client_calendar_modal form")
+      |> render_submit(%{
+        "user_meal" => %{
+          "user_id" => to_string(victim.id),
+          "recipe_user_meals" => %{"0" => %{"recipe_id" => recipe.id}}
+        }
+      })
+
+      assert History.list_user_meals_in_range(victim.id, today, today) == []
+      assert [_] = History.list_user_meals_in_range(client.id, today, today)
+
+      {:ok, view, _html} =
+        live(
+          conn,
+          "/nutritionist/clients/#{client.id}/calendar/#{Date.beginning_of_week(today)}/add/dinner"
+        )
+
+      view
+      |> element(~s(button[phx-click="toggle_day"][phx-value-date="#{today}"]))
+      |> render_click()
+
+      view
+      |> form("#client_calendar_modal form")
+      |> render_submit(%{
+        "user_meal" => %{
+          "user_id" => to_string(victim.id),
+          "recipe_user_meals" => %{"0" => %{"recipe_id" => recipe.id}}
+        }
+      })
+
+      assert History.list_user_meals_in_range(victim.id, today, today) == []
+    end
+  end
+
   describe "copying meals" do
     test "copy day puts a day's meals onto the chosen day", %{conn: conn, client: client} do
       meal = client_meal(client)
