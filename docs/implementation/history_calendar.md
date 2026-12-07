@@ -152,7 +152,10 @@ in-memory sum rather than an N-recipe recomputation. See memory *Calendar Perfor
   `delete_user_meals_in_date_range/_`, `duplicate_user_meal/_` ("copy a meal to today"),
   `copy_week/4` (a whole week onto another, fill-gaps or replace — the nutritionist's "Copy
   last week", P2-05) over `copy_days/5` (any number of days; one transaction, so a copy
-  cut short never leaves half a day copied or, in replace mode, the old meals deleted),
+  cut short never leaves half a day copied or, in replace mode, the old meals deleted;
+  a database error returns `{:error, :copy_failed}` with nothing changed; it refuses
+  copying onto an overlapping range (`:overlap`) and never deletes or writes a target
+  day before today — `:past_day` when every target day is over),
   `create_user_meal_on_days/3` (one meal on several dates in one transaction —
   every day or none; refuses past dates and an empty list; the client calendar's
   "Add to several days"), `change_user_meal/_`.
