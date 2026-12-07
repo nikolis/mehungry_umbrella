@@ -146,7 +146,11 @@ the insights timing is in `seek`, the recipe scenes' in `buildRecipeScenes`.
 **Safe area.** The file is 9:16, but Instagram shows only the centre 4:5 of a Reel in
 the feed (and roughly the centre 3:4 on the profile grid). Everything that must be read
 therefore sits between y=285 and y=1635; above and below is photo and plain background.
-The lower-right corner is also kept clear, where Instagram and TikTok draw their buttons.
+The lower-right corner is also kept clear, where Instagram and TikTok draw their buttons. The
+ingredient and method lists are the exception: they run down to y=1760, because a
+full-screen Reel (checked on Instagram) shows that band above the caption, and a list
+that fits one screen reads better than one that pages. Their column ends at x=960, left
+of the buttons.
 
 **Cover.** When posted, the cover is the frame at **3.3 s** (`InsightVideo.cover_ms/0`):
 the complete nutrition card — headline, donut, macros, claims. Instagram gets it as
