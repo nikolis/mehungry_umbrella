@@ -160,7 +160,15 @@ failed save says what is missing ("Pick a recipe or an ingredient first." or
 pickers. Only the open tab (Recipe / Ingredient) is submitted, so each rebuild
 of the form re-adds a starter row to the other tab. The ingredient search
 (`SelectComponentDeep`) puts the cursor in its search box on open and says
-"Type a food name to search." until something is typed.
+"Type a food name to search." until something is typed. Recipe picker rows read
+"320 kcal/serving · 25 min · 4 servings" (`MealPlanCore.per_serving_calories/1`,
+`Food.total_time_minutes/1`; unknown parts are left out), built once per dialog.
+A picked ingredient's units come from `Food.unit_picker/3`: USDA's "Quantity not
+specified" portion is hidden (kept on a row that already uses it), and the row
+starts on a natural portion — "medium", else large/small/whole/piece/each/slice/
+serving, matched on the English portion description — or on 100 g when there is
+none. The dialog body has no scroll area of its own (the modal scrolls), so the
+picker lists open in full.
 
 Beyond the grid + meal form, the self-tracker shipped (see memory
 *Calendar Self-Tracker Roadmap*):

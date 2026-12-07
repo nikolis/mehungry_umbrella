@@ -529,6 +529,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
           start_open={true}
           save_for={{:notify, @client_id, @adapting.context}}
           title={gettext("Adapt to the client's macros")}
+          closable={false}
           my_target={@adapting.meal_kcal && %{kcal: @adapting.meal_kcal}}
           my_target_label={
             @adapting.meal_kcal &&

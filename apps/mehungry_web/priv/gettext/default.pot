@@ -11371,3 +11371,17 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "Click a slot to add a meal · click a meal to edit it · past days are read-only"
 msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "%{kcal} kcal/serving"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "%{min} min"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "1 serving"
+msgid_plural "%{count} servings"
+msgstr[0] ""
+msgstr[1] ""

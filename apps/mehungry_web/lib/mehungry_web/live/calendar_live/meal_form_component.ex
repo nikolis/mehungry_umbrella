@@ -19,7 +19,8 @@ defmodule MehungryWeb.CalendarLive.MealFormComponent do
   # blank the selection.
   @impl true
   def update(%{ingredient_selected: {index, ingredient_id}}, socket) do
-    options = unit_options(ingredient_id, socket.assigns[:current_language] || "en")
+    picker = Food.unit_picker(ingredient_id, socket.assigns[:current_language] || "en")
+    options = to_select_options(picker.options)
 
     socket =
       socket
@@ -32,7 +33,9 @@ defmodule MehungryWeb.CalendarLive.MealFormComponent do
 
         updated =
           List.update_at(existing, index, fn row_cs ->
-            Ecto.Changeset.put_change(row_cs, :ingredient_id, ingredient_id)
+            row_cs
+            |> Ecto.Changeset.put_change(:ingredient_id, ingredient_id)
+            |> start_on_default_unit(picker)
           end)
 
         changeset
@@ -118,6 +121,10 @@ defmodule MehungryWeb.CalendarLive.MealFormComponent do
       |> assign(:recipe_user_meal_ids, recipe_user_meal_ids)
       |> assign(:recipe_user_meals, incomplete_user_meals)
       |> assign(:recipes, recipes)
+      |> then(fn s ->
+        {items, meta} = Components.recipe_picker(recipes)
+        assign(s, recipe_items: items, recipe_meta: meta)
+      end)
       |> assign(:gram_options, gram_options)
       |> assign(:unit_options_by_index, unit_options_by_index)
       |> assign(:user_meal, base_user_meal)
@@ -173,7 +180,9 @@ defmodule MehungryWeb.CalendarLive.MealFormComponent do
        when is_list(iums) do
     iums
     |> Enum.with_index()
-    |> Map.new(fn {ium, idx} -> {idx, unit_options(ium.ingredient_id, locale)} end)
+    |> Map.new(fn {ium, idx} ->
+      {idx, unit_options(ium.ingredient_id, locale, IngredientUserMeal.unit_selection_value(ium))}
+    end)
   end
 
   defp build_unit_options_by_index(_meal, _locale), do: %{}
@@ -183,11 +192,35 @@ defmodule MehungryWeb.CalendarLive.MealFormComponent do
   # and the `/api/v1/ingredients/search?source=local` endpoint stay in lockstep;
   # here we only project each option onto the `{value_string, label}` tuple the
   # `SelectComponent` expects, where the value is the signed `unit_selection`.
-  defp unit_options(ingredient_id, locale) do
+  defp unit_options(ingredient_id, locale, keep) do
     ingredient_id
-    |> Food.ingredient_unit_options(locale)
+    |> Food.unit_picker(locale, keep)
+    |> Map.fetch!(:options)
     |> to_select_options()
   end
+
+  # A newly picked ingredient starts on its natural portion ("1 medium"), or on
+  # 100 g when it has none — unless the row already holds a unit this
+  # ingredient offers.
+  defp start_on_default_unit(row_cs, picker) do
+    current = Ecto.Changeset.get_field(row_cs, :unit_selection)
+
+    if current && Enum.any?(picker.options, &(&1.unit_selection == current)) do
+      row_cs
+    else
+      row_cs
+      |> Ecto.Changeset.put_change(:unit_selection, picker.default)
+      |> maybe_start_at_100g(picker.default_grams?)
+    end
+  end
+
+  defp maybe_start_at_100g(row_cs, true) do
+    if Ecto.Changeset.get_field(row_cs, :quantity) in [nil, 1, 1.0],
+      do: Ecto.Changeset.put_change(row_cs, :quantity, 100.0),
+      else: row_cs
+  end
+
+  defp maybe_start_at_100g(row_cs, false), do: row_cs
 
   defp gram_options do
     Food.gram_unit_options() |> to_select_options()

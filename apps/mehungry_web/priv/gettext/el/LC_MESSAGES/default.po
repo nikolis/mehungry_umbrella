@@ -13987,3 +13987,14 @@ msgstr "Αυτή η εβδομάδα έχει περάσει — τα γεύμα
 
 msgid "Click a slot to add a meal · click a meal to edit it · past days are read-only"
 msgstr "Κάντε κλικ σε μια θέση για να προσθέσετε γεύμα · σε ένα γεύμα για να το αλλάξετε · οι περασμένες μέρες δεν αλλάζουν"
+
+msgid "%{kcal} kcal/serving"
+msgstr "%{kcal} kcal/μερίδα"
+
+msgid "%{min} min"
+msgstr "%{min} λεπτά"
+
+msgid "1 serving"
+msgid_plural "%{count} servings"
+msgstr[0] "1 μερίδα"
+msgstr[1] "%{count} μερίδες"

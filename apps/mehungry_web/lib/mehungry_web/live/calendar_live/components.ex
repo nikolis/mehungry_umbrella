@@ -12,6 +12,8 @@ defmodule MehungryWeb.CalendarLive.Components do
       f={assigns.f}
       recipe_ids={assigns.recipe_ids}
       recipes={assigns.recipes}
+      recipe_items={assigns.recipe_items}
+      recipe_meta={assigns.recipe_meta}
       mode={@mode}
       myself={@myself}
       parent_component={assigns.parent_component}
@@ -40,27 +42,43 @@ defmodule MehungryWeb.CalendarLive.Components do
     """
   end
 
-  # Compact one-line summary shown under a recipe's title in the meal-plan recipe
-  # picker (cooking time · servings · cuisine). Each part is dropped when absent.
+  # Compact one-line summary under a recipe's title in the meal dialog's recipe
+  # picker: kcal per serving · total time · servings · cuisine. Each part is
+  # dropped when unknown (a missing time is never shown as "0 min").
   def recipe_subtitle(recipe) do
-    [recipe_time(recipe), recipe_servings(recipe), recipe_cuisine(recipe)]
+    [recipe_kcal(recipe), recipe_time(recipe), recipe_servings(recipe), recipe_cuisine(recipe)]
     |> Enum.reject(&(&1 in [nil, ""]))
     |> Enum.join(" · ")
   end
 
-  defp recipe_time(%{cooking_time_lower_limit: lo, cooking_time_upper_limit: hi}) do
-    case {lo, hi} do
-      {nil, nil} -> nil
-      {lo, nil} -> "#{lo} min"
-      {nil, hi} -> "#{hi} min"
-      {lo, hi} when lo == hi -> "#{lo} min"
-      {lo, hi} -> "#{lo}–#{hi} min"
+  # The picker's items and their thumbnails/subtitles, built once per dialog.
+  def recipe_picker(recipes) do
+    {
+      Enum.map(recipes, &{Integer.to_string(&1.id), &1.title}),
+      Map.new(recipes, fn r ->
+        {Integer.to_string(r.id),
+         %{image_url: r.list_image_url || r.image_url, subtitle: recipe_subtitle(r)}}
+      end)
+    }
+  end
+
+  defp recipe_kcal(recipe) do
+    case Mehungry.AI.Agents.MealPlanCore.per_serving_calories(recipe) do
+      nil -> nil
+      kcal -> gettext("%{kcal} kcal/serving", kcal: kcal)
     end
   end
 
-  defp recipe_time(_), do: nil
+  defp recipe_time(recipe) do
+    case Mehungry.Food.total_time_minutes(recipe) do
+      nil -> nil
+      min -> gettext("%{min} min", min: min)
+    end
+  end
 
-  defp recipe_servings(%{servings: n}) when is_integer(n) and n > 0, do: "#{n} servings"
+  defp recipe_servings(%{servings: n}) when is_integer(n) and n > 0,
+    do: ngettext("1 serving", "%{count} servings", n)
+
   defp recipe_servings(_), do: nil
 
   defp recipe_cuisine(%{cousine: c}) when is_binary(c) and c != "", do: c

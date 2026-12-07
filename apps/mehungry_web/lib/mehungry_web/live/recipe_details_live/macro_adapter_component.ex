@@ -20,6 +20,8 @@ defmodule MehungryWeb.MacroAdapterComponent do
     * `:start_open` — render the form open (default false)
     * `:my_target` / `:my_target_label` — optional `%{kcal: n}` shortcut and its
       button label (default: the viewer's own daily target ÷ 3 meals)
+    * `:closable` — show the panel's own close button (default true; false
+      when the panel sits in a dialog that has its own)
     * `:title` — the panel heading (default "Adapt to my macros"; the
       nutritionist screens say whose macros it is)
   """
@@ -58,6 +60,7 @@ defmodule MehungryWeb.MacroAdapterComponent do
             </p>
           </div>
           <button
+            :if={@closable}
             type="button"
             phx-click="close"
             phx-target={@myself}
@@ -150,7 +153,7 @@ defmodule MehungryWeb.MacroAdapterComponent do
               </span>
               <span class="whitespace-nowrap">
                 <span :if={i.changed} class="text-parchment-dim line-through mr-1">
-                  {fmt(i.old_quantity)}
+                  {fmt(i.old_quantity)} {i.unit}
                 </span>
                 <span class={[(i.changed && "font-semibold text-basil") || "text-parchment-dim"]}>
                   {fmt(i.new_quantity)} {i.unit}
@@ -273,6 +276,7 @@ defmodule MehungryWeb.MacroAdapterComponent do
       |> assign_new(:start_open, fn -> false end)
       |> assign_new(:my_target_label, fn -> nil end)
       |> assign_new(:title, fn -> nil end)
+      |> assign_new(:closable, fn -> true end)
       |> assign_new(:my_target, fn -> my_target(assigns[:current_user]) end)
 
     socket =

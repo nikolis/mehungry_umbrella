@@ -186,6 +186,77 @@ defmodule Mehungry.Food.Measurements do
       gram_unit_options(grams, unit_names)
   end
 
+  # Natural portions, in the order we would rather start someone on.
+  @natural_portions ["medium", "large", "small", "whole", "piece", "each", "slice", "serving"]
+
+  @doc """
+  The unit picker for someone logging an ingredient: the options of
+  `ingredient_unit_options/2` without USDA's meaningless "Quantity not
+  specified" portion (kept when it is `keep`, the row's current selection, so
+  an existing entry never loses its unit), and the selection to start on.
+
+  The default is a natural portion — "medium", else another size or count
+  portion such as "large" or "slice" — matched on the stored English
+  description so it works in every language; else grams (`default_grams?`
+  true, so the caller can start at 100 g rather than 1 g).
+  """
+  def unit_picker(ingredient_id, locale, keep \\ nil)
+
+  def unit_picker(nil, locale, _keep) do
+    options = build_unit_options([], locale)
+    %{options: options, default: gram_selection(options), default_grams?: true}
+  end
+
+  def unit_picker(ingredient_id, locale, keep) do
+    portions = get_measurement_unit_portions_for_ingredient(ingredient_id)
+    options = build_unit_options(portions, locale)
+
+    hidden =
+      for p <- portions,
+          is_nil(p.measurement_unit_id),
+          unspecified?(p),
+          into: MapSet.new(),
+          do: -p.id
+
+    options =
+      Enum.reject(
+        options,
+        &(MapSet.member?(hidden, &1.unit_selection) and &1.unit_selection != keep)
+      )
+
+    case natural_portion(portions) do
+      nil -> %{options: options, default: gram_selection(options), default_grams?: true}
+      portion -> %{options: options, default: -portion.id, default_grams?: false}
+    end
+  end
+
+  defp natural_portion(portions) do
+    by_name =
+      for p <- portions,
+          is_nil(p.measurement_unit_id),
+          not unspecified?(p),
+          into: %{},
+          do: {portion_word(p), p}
+
+    Enum.find_value(@natural_portions, &Map.get(by_name, &1))
+  end
+
+  defp unspecified?(portion), do: portion_word(portion) == "quantity not specified"
+
+  defp portion_word(%IngredientPortion{description: d}) when is_binary(d),
+    do: d |> IngredientPortion.strip_amount() |> String.downcase() |> String.trim()
+
+  defp portion_word(_), do: nil
+
+  defp gram_selection(options) do
+    grams = MapSet.new(get_measurement_unit_by_name("gram"), & &1.id)
+
+    case Enum.find(options, &MapSet.member?(grams, &1.unit_selection)) do
+      %{unit_selection: sel} -> sel
+      nil -> nil
+    end
+  end
+
   @doc "The grams-family unit option(s), in `ingredient_unit_options/1` shape."
   def gram_unit_options do
     gram_unit_options(get_measurement_unit_by_name("gram"), %{})
@@ -227,7 +298,11 @@ defmodule Mehungry.Food.Measurements do
   # measurement-unit name when one exists (falling back to the English
   # unit-derived label); a unit-less portion takes its translated free-text
   # description when one exists.
-  defp portion_unit_option(%IngredientPortion{measurement_unit_id: mu_id} = portion, unit_names, _descrs)
+  defp portion_unit_option(
+         %IngredientPortion{measurement_unit_id: mu_id} = portion,
+         unit_names,
+         _descrs
+       )
        when not is_nil(mu_id) do
     label = Map.get(unit_names, mu_id) || IngredientPortion.display_name(portion) || "portion"
 
@@ -573,7 +648,12 @@ defmodule Mehungry.Food.Measurements do
   def generate_portions_for_ingredient(ingredient_id) do
     mass_created =
       Enum.reduce(PortionConversion.target_mass(), 0, fn token, acc ->
-        acc + ensure_derived_portion(ingredient_id, token, PortionConversion.mass_grams_per_unit(token))
+        acc +
+          ensure_derived_portion(
+            ingredient_id,
+            token,
+            PortionConversion.mass_grams_per_unit(token)
+          )
       end)
 
     volume_created =
