@@ -525,21 +525,35 @@ defmodule Mehungry.Food.MacroAdapter do
   def save_adapted_copy(recipe_or_id, target_params, user_id, opts \\ []) do
     with {:ok, adaptation} <- adapt_recipe(recipe_or_id, target_params, opts),
          recipe = Repo.get!(Recipe, adaptation.recipe_id),
-         {:ok, copy} <- Recipes.create_recipe(copy_attrs(recipe, adaptation, user_id)) do
-      copy =
-        if Keyword.get(opts, :meal_only, false),
-          do: copy |> Ecto.Changeset.change(meal_only: true) |> Repo.update!(),
-          else: copy
-
+         {:ok, copy} <- create_copy(recipe, adaptation, user_id, opts) do
       {:ok, copy, adaptation}
     end
+  end
+
+  # `adapted_from_recipe_id` and `meal_only` are set here, server-side only
+  # (never cast from params: a forged "adapted from" would show another
+  # person's private recipe title), together with the copy in one transaction.
+  defp create_copy(recipe, adaptation, user_id, opts) do
+    Repo.transaction(fn ->
+      case Recipes.create_recipe(copy_attrs(recipe, adaptation, user_id)) do
+        {:ok, copy} ->
+          copy
+          |> Ecto.Changeset.change(
+            adapted_from_recipe_id: recipe.id,
+            meal_only: Keyword.get(opts, :meal_only, false)
+          )
+          |> Repo.update!()
+
+        {:error, reason} ->
+          Repo.rollback(reason)
+      end
+    end)
   end
 
   defp copy_attrs(recipe, adaptation, user_id) do
     %{
       "title" => copy_title(recipe.title, user_id),
       "user_id" => user_id,
-      "adapted_from_recipe_id" => recipe.id,
       "private" => true,
       "language_name" => recipe.language_name || "En",
       "author" => recipe.author,

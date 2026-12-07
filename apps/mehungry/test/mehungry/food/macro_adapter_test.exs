@@ -266,6 +266,17 @@ defmodule Mehungry.Food.MacroAdapterTest do
     end
   end
 
+  describe "adapted_from_recipe_id" do
+    test "is set by the adapter only, never from recipe params", %{recipe: recipe, user: user} do
+      changeset = Recipe.changeset(%Recipe{}, %{"adapted_from_recipe_id" => recipe.id})
+      assert Ecto.Changeset.get_change(changeset, :adapted_from_recipe_id) == nil
+
+      target = %{kcal: 500, protein_pct: 45, carbs_pct: 30, fat_pct: 25}
+      {:ok, copy, _} = Food.save_adapted_copy(recipe.id, target, user.id)
+      assert copy.adapted_from_recipe_id == recipe.id
+    end
+  end
+
   describe "save_adapted_copy/4 with meal_only" do
     test "the copy stays out of the owner's recipe lists", %{recipe: recipe} do
       client = AccountsFixtures.user_fixture()

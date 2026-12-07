@@ -150,8 +150,7 @@ defmodule Mehungry.Food.Recipe do
       :detail_image_url,
       :user_id,
       :language_name,
-      :difficulty,
-      :adapted_from_recipe_id
+      :difficulty
     ])
     |> unique_constraint(:title,
       name: :title_user_index,
