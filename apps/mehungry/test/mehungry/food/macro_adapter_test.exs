@@ -1,6 +1,8 @@
 defmodule Mehungry.Food.MacroAdapterTest do
   use Mehungry.DataCase, async: true
 
+  import Ecto.Query
+
   alias Mehungry.{Food, Repo}
   alias Mehungry.Food.{MacroAdapter, Recipe}
   alias Mehungry.{AccountsFixtures, FoodFixtures}
@@ -101,6 +103,20 @@ defmodule Mehungry.Food.MacroAdapterTest do
         assert i.old_grams_per_serving == round(i.old_quantity / 2)
         assert_in_delta i.new_grams_per_serving, i.new_quantity / 2, 1
       end
+    end
+
+    test "an ingredient with quantity 0 ('to taste') doesn't crash; it stays as it is",
+         %{recipe: recipe, ids: ids} do
+      Mehungry.Repo.update_all(
+        from(ri in Mehungry.Food.RecipeIngredient,
+          where: ri.recipe_id == ^recipe.id and ri.ingredient_id == ^ids.salt
+        ),
+        set: [quantity: 0.0]
+      )
+
+      {:ok, a} = Food.adapt_recipe(Mehungry.Repo.reload!(recipe), @high_protein)
+      salt = Enum.find(a.ingredients, &(&1.ingredient_id == ids.salt))
+      assert salt.factor == 1.0 and salt.new_quantity == 0.0
     end
 
     test "reports the original macros per serving", %{recipe: recipe} do

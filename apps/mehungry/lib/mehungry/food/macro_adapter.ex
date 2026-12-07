@@ -481,16 +481,20 @@ defmodule Mehungry.Food.MacroAdapter do
       ingredient_allias: ri.ingredient_allias,
       old_quantity: row.quantity,
       new_quantity: row.new_quantity,
-      factor: Float.round(row.new_quantity / row.quantity, 2),
+      factor: Float.round(scale(row), 2),
       # Grams one serving holds, before and after (nil without a gram weight):
       # the quantities above are for the whole recipe, a nutritionist reads grams.
       old_grams_per_serving: grams_per_serving(row.grams, servings),
-      new_grams_per_serving:
-        grams_per_serving(row.grams * row.new_quantity / row.quantity, servings),
+      new_grams_per_serving: grams_per_serving(row.grams * scale(row), servings),
       adjustable: row.adjustable,
       changed: row.new_quantity != row.quantity
     }
   end
+
+  # How much an ingredient changed. A quantity of 0 ("salt to taste") never
+  # changes (it is not adjustable) — and dividing by it crashed the adapter.
+  defp scale(%{quantity: q, new_quantity: nq}) when is_number(q) and q > 0, do: nq / q
+  defp scale(_row), do: 1.0
 
   defp grams_per_serving(grams, servings) when is_number(grams) and grams > 0,
     do: round(grams / servings)
