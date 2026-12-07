@@ -154,6 +154,17 @@ in-memory sum rather than an N-recipe recomputation. See memory *Calendar Perfor
   `create_user_meal_on_days/3` (one meal on several dates in one transaction —
   every day or none; refuses past dates and an empty list; the client calendar's
   "Add to several days"), `change_user_meal/_`.
+- **Meal groups** (`History.MealGroups`, 2026-12-07): the days of a meal set on
+  several days share `user_meals.meal_group_id` (a UUID; no group table — slot,
+  week and days are read from the meals). `create/3`, `get/2` (`%{id,
+  meal_type, dates, locked, template}`), `update/5` (deletes the changeable days
+  and recreates the meal on the chosen ones, in one transaction), `ungroup/2`,
+  `delete/2`. **Locked** days — before today, or with a consumption record (the
+  client ticked "I ate this") — are never touched. `update_user_meal/2` and
+  `replace_meal_recipe/4` clear `meal_group_id` (a day changed on its own leaves
+  its group). `copy_week/5` maps each source group to a new UUID; a single
+  copied day (`copy_days/6` with one day) is ungrouped. `/api/v1` meals carry a
+  read-only `group_id`.
 - **Week summary:** `week_summary/2` — seven days of `%{meal_type, title}` for a quick read of a
   week (the nutritionist's Plan panel).
 - **Nutrition helpers:** `put_ingredient_user_meal_nutrients/_`,

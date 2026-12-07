@@ -124,13 +124,23 @@ Booking/ICS flow: [`professionals/appointments_booking.md`](professionals/appoin
   each meal section's header) that opens the meal dialog with the slot fixed and
   a Mon–Sun day picker instead of the slot buttons — past days disabled,
   "Weekdays" / "Every day" shortcuts over the days still open, a dot on days
-  that already have that meal. Saving ("Add to 3 days") puts the same meal on
-  each chosen day as its own independent entry next to what is there (nothing
-  merged or replaced; the copies are not linked, so later edits are per day),
-  recorded as the nutritionist's, in one transaction
-  (`History.create_user_meal_on_days/3`), and says "Added to Lunch on Mon, Wed,
-  Fri." Route `/nutritionist/clients/:id/calendar/:monday/add/:meal_type`
-  (`:add_days`), so a reload keeps the slot. Empty slots show "+ add" on hover or keyboard focus (always on touch
+  that already have that meal. Saving ("Add to 3 days") puts the meal on
+  each chosen day next to what is there, recorded as the nutritionist's. On two
+  or more days the days form a **group** (`History.MealGroups`,
+  `user_meals.meal_group_id`): each day shows a link icon, the meal-row label
+  shows "🔗 N" with a list of the slot's groups that week (on phones: chips
+  under the section header), and a grouped day opens its group
+  (`/nutritionist/clients/:id/calendar/group/:id`, `:edit_group`) — the same
+  dialog filled with the group's meal and days, "Update N days", "Delete group"
+  (removes the days that haven't happened) and "Ungroup" (back to separate
+  meals). A grouped day is changed **only** through its group on this screen
+  (single edit, delete and adapt are refused). Past days and days the client
+  already marked as eaten are locked (shown with a check) and never rewritten.
+  If the client changes a grouped day on their own calendar or in the app, that
+  day leaves the group (it becomes their change). "Copy last week" gives copied
+  groups a new group of their own; "Copy day" copies an ordinary meal. Route
+  `/nutritionist/clients/:id/calendar/:monday/add/:meal_type` (`:add_days`), so
+  a reload keeps the slot. Empty slots show "+ add" on hover or keyboard focus (always on touch
   screens). Away from the current week a "This week" button returns to it; a
   week that is over has no "AI draft week" and no add buttons, but its meals
   open in a read-only dialog (a note says the day has passed; no Save, Delete

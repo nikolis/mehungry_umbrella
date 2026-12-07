@@ -11586,3 +11586,77 @@ msgid "Add to %{count} day"
 msgid_plural "Add to %{count} days"
 msgstr[0] ""
 msgstr[1] ""
+
+#, elixir-autogen, elixir-format
+msgid "Edit group"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "This meal is part of a group — change it through the group."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "%{meal} on several days"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Delete group"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Ungroup"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Remove this meal from every day of the group that hasn't happened yet?"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Make each day a separate meal you can change on its own?"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "This group no longer exists."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "The %{meal} days are separate meals now."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Updated %{meal} on %{days}."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "%{day} (already eaten — kept as it is)"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "%{meal}, part of a group"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Meals on several days"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "%{meal} on %{days}"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Update %{count} day"
+msgid_plural "Update %{count} days"
+msgstr[0] ""
+msgstr[1] ""
+
+#, elixir-autogen, elixir-format
+msgid "Removed %{meal} from %{count} day."
+msgid_plural "Removed %{meal} from %{count} days."
+msgstr[0] ""
+msgstr[1] ""
+
+#, elixir-autogen, elixir-format
+msgid "%{count} meal on several days in %{meal}"
+msgid_plural "%{count} meals on several days in %{meal}"
+msgstr[0] ""
+msgstr[1] ""

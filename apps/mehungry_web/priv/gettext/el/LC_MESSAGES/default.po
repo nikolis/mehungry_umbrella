@@ -14156,3 +14156,60 @@ msgid "Add to %{count} day"
 msgid_plural "Add to %{count} days"
 msgstr[0] "Προσθήκη σε %{count} ημέρα"
 msgstr[1] "Προσθήκη σε %{count} ημέρες"
+
+msgid "Edit group"
+msgstr "Επεξεργασία ομάδας"
+
+msgid "This meal is part of a group — change it through the group."
+msgstr "Αυτό το γεύμα ανήκει σε ομάδα — αλλάξτε το μέσω της ομάδας."
+
+msgid "%{meal} on several days"
+msgstr "%{meal} σε πολλές ημέρες"
+
+msgid "Delete group"
+msgstr "Διαγραφή ομάδας"
+
+msgid "Ungroup"
+msgstr "Κατάργηση ομάδας"
+
+msgid "Remove this meal from every day of the group that hasn't happened yet?"
+msgstr "Αφαίρεση αυτού του γεύματος από κάθε ημέρα της ομάδας που δεν έχει περάσει;"
+
+msgid "Make each day a separate meal you can change on its own?"
+msgstr "Να γίνει κάθε ημέρα ξεχωριστό γεύμα που αλλάζει μόνο του;"
+
+msgid "This group no longer exists."
+msgstr "Αυτή η ομάδα δεν υπάρχει πια."
+
+msgid "The %{meal} days are separate meals now."
+msgstr "Οι ημέρες του %{meal} είναι πλέον ξεχωριστά γεύματα."
+
+msgid "Updated %{meal} on %{days}."
+msgstr "Ενημερώθηκε το %{meal}: %{days}."
+
+msgid "%{day} (already eaten — kept as it is)"
+msgstr "%{day} (έχει ήδη φαγωθεί — μένει ως έχει)"
+
+msgid "%{meal}, part of a group"
+msgstr "%{meal}, μέρος ομάδας"
+
+msgid "Meals on several days"
+msgstr "Γεύματα σε πολλές ημέρες"
+
+msgid "%{meal} on %{days}"
+msgstr "%{meal}: %{days}"
+
+msgid "Update %{count} day"
+msgid_plural "Update %{count} days"
+msgstr[0] "Ενημέρωση %{count} ημέρας"
+msgstr[1] "Ενημέρωση %{count} ημερών"
+
+msgid "Removed %{meal} from %{count} day."
+msgid_plural "Removed %{meal} from %{count} days."
+msgstr[0] "Αφαιρέθηκε το %{meal} από %{count} ημέρα."
+msgstr[1] "Αφαιρέθηκε το %{meal} από %{count} ημέρες."
+
+msgid "%{count} meal on several days in %{meal}"
+msgid_plural "%{count} meals on several days in %{meal}"
+msgstr[0] "%{count} γεύμα σε πολλές ημέρες στο %{meal}"
+msgstr[1] "%{count} γεύματα σε πολλές ημέρες στο %{meal}"
