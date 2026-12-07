@@ -130,6 +130,9 @@ defmodule MehungryWeb.SelectComponent do
         Map.get(socket.assigns, :listing_open, Map.get(assigns, :initial_open, false))
       )
       |> assign(:selected_items, selected_items)
+      # Optional accessible name for the search box (callers without a visible
+      # label, e.g. the meal dialog's recipe and unit pickers).
+      |> assign(:aria_label, Map.get(assigns, :aria_label))
       # The submitted hidden value, derived from the authoritative local selection.
       # Computed here (not with `Map.put` in `render/1`) so it lands in
       # `__changed__` and LiveView's diff actually patches the hidden `<input>`'s
@@ -360,7 +363,9 @@ defmodule MehungryWeb.SelectComponent do
           end
       end
 
-    assigns = Map.put(assigns, :index, index)
+    assigns =
+      assigns
+      |> Map.put(:index, index)
 
     ~H"""
     <div
@@ -386,6 +391,7 @@ defmodule MehungryWeb.SelectComponent do
             form={@form}
             input_variable={@input_variable}
             item_meta={@item_meta}
+            aria_label={@aria_label}
           />
           <.list_search_result
             myself={@myself}
@@ -418,6 +424,7 @@ defmodule MehungryWeb.SelectComponent do
           selected_items={@selected_items}
           mode={@mode}
           input_variable={@input_variable}
+          aria_label={@aria_label}
           class="h-full text-2xl bg-black"
         />
       <% end %>
@@ -448,6 +455,7 @@ defmodule MehungryWeb.SelectComponent do
           selected_items={@selected_items}
           mode={@mode}
           input_variable={@input_variable}
+          aria_label={@aria_label}
           class="h-full text-sm"
         />
       <% end %>
@@ -477,7 +485,11 @@ defmodule MehungryWeb.SelectComponent do
         phx-click="handle-selected-item-click"
         phx-value-id={@id}
         phx-target={@myself}
+        phx-keydown="handle-selected-item-click"
+        phx-key="Enter"
         tabindex="0"
+        role="button"
+        aria-label={gettext("%{name} — choose another", name: @name)}
         class="rounded-lg px-2 py-2 h-full text-left cursor-pointer flex items-center gap-2 pr-7 text-parchment"
       >
         <.item_content name={@name} meta={@meta} />
@@ -497,6 +509,7 @@ defmodule MehungryWeb.SelectComponent do
         phx-focus="search_input_focus"
         phx-target={@myself}
         phx-keyup="search"
+        aria-label={@aria_label}
         field={
           @form[
             String.to_atom("search_input" <> Atom.to_string(@input_variable))
@@ -522,6 +535,7 @@ defmodule MehungryWeb.SelectComponent do
         phx-focus="search_input_focus"
         phx-target={@myself}
         phx-keyup="search"
+        aria-label={@aria_label}
         field={
           @form[
             String.to_atom("search_input" <> Atom.to_string(@input_variable))

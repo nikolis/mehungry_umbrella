@@ -505,6 +505,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
             current_language={@current_language}
             return_to={"/nutritionist/clients/#{@client_id}/calendar"}
             adapt_meal_id={@live_action == :edit && @user_meal.id}
+            title_id="client_calendar_modal-title"
           />
         </div>
       </.modal>

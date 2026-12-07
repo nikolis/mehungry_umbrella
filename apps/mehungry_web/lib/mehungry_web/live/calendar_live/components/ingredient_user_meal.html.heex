@@ -37,6 +37,8 @@
         phx-click="delete_ingredient_record"
         phx-value-index={@f.index}
         phx-target={@parent_component}
+        aria-label={gettext("Remove ingredient")}
+        title={gettext("Remove ingredient")}
         class="mt-1 p-1.5 rounded-lg text-parchment-dim hover:text-red-400 hover:bg-red-500/10 transition-colors flex-shrink-0"
       >
         <svg width="1.1rem" height="1.1rem" viewBox="0 0 24 24" fill="none">
@@ -62,6 +64,7 @@
           form={@f}
           id={"measurement_unit_search_component" <> Integer.to_string(@f.index)}
           input_variable={:unit_selection}
+          aria_label={gettext("Unit")}
         />
         <.error :if={@f[:measurement_unit_id].errors != []}>{gettext("Choose a unit")}</.error>
       </div>

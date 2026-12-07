@@ -11385,3 +11385,23 @@ msgid "1 serving"
 msgid_plural "%{count} servings"
 msgstr[0] ""
 msgstr[1] ""
+
+#, elixir-autogen, elixir-format
+msgid "Remove recipe"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "%{name} — choose another"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Add a meal — %{where}"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Add another meal — %{where}"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Edit %{title} — %{where}"
+msgstr ""

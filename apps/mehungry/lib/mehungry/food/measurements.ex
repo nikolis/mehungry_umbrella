@@ -195,10 +195,11 @@ defmodule Mehungry.Food.Measurements do
   specified" portion (kept when it is `keep`, the row's current selection, so
   an existing entry never loses its unit), and the selection to start on.
 
-  The default is a natural portion — "medium", else another size or count
-  portion such as "large" or "slice" — matched on the stored English
-  description so it works in every language; else grams (`default_grams?`
-  true, so the caller can start at 100 g rather than 1 g).
+  The default is a natural portion — one named after the food itself ("1
+  banana", "1 egg"), else "medium" (also "medium (7\" to 7-7/8\" long)"), else
+  another size or count portion such as "large" or "slice" — matched on the
+  stored English description so it works in every language; else grams
+  (`default_grams?` true, so the caller can start at 100 g rather than 1 g).
   """
   def unit_picker(ingredient_id, locale, keep \\ nil)
 
@@ -224,21 +225,45 @@ defmodule Mehungry.Food.Measurements do
         &(MapSet.member?(hidden, &1.unit_selection) and &1.unit_selection != keep)
       )
 
-    case natural_portion(portions) do
+    case natural_portion(portions, food_word(ingredient_id)) do
       nil -> %{options: options, default: gram_selection(options), default_grams?: true}
       portion -> %{options: options, default: -portion.id, default_grams?: false}
     end
   end
 
-  defp natural_portion(portions) do
-    by_name =
+  defp natural_portion(portions, food) do
+    candidates =
       for p <- portions,
           is_nil(p.measurement_unit_id),
           not unspecified?(p),
-          into: %{},
           do: {portion_word(p), p}
 
-    Enum.find_value(@natural_portions, &Map.get(by_name, &1))
+    Enum.find_value([food | @natural_portions], fn word ->
+      Enum.find_value(candidates, fn {name, p} -> if starts_with_word?(name, word), do: p end)
+    end)
+  end
+
+  # "medium (7\" to 7-7/8\" long)" starts with the word "medium"; "medium-sized"
+  # and "mediums" do not count.
+  defp starts_with_word?(name, word) when is_binary(name) and is_binary(word),
+    do: name == word or String.starts_with?(name, [word <> " ", word <> ","])
+
+  defp starts_with_word?(_name, _word), do: false
+
+  # "Bananas, raw" → "banana": the food's own name, for a "1 banana" portion.
+  defp food_word(ingredient_id) do
+    case Repo.get(Ingredient, ingredient_id) do
+      %Ingredient{name: name} when is_binary(name) ->
+        name
+        |> String.split(",")
+        |> hd()
+        |> String.trim()
+        |> String.downcase()
+        |> String.replace(~r/s$/, "")
+
+      _ ->
+        nil
+    end
   end
 
   defp unspecified?(portion), do: portion_word(portion) == "quantity not specified"

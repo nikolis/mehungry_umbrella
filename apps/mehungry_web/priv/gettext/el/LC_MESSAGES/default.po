@@ -13998,3 +13998,18 @@ msgid "1 serving"
 msgid_plural "%{count} servings"
 msgstr[0] "1 μερίδα"
 msgstr[1] "%{count} μερίδες"
+
+msgid "Remove recipe"
+msgstr "Αφαίρεση συνταγής"
+
+msgid "%{name} — choose another"
+msgstr "%{name} — επιλέξτε άλλο"
+
+msgid "Add a meal — %{where}"
+msgstr "Προσθήκη γεύματος — %{where}"
+
+msgid "Add another meal — %{where}"
+msgstr "Προσθήκη κι άλλου γεύματος — %{where}"
+
+msgid "Edit %{title} — %{where}"
+msgstr "Επεξεργασία: %{title} — %{where}"

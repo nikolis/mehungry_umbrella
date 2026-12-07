@@ -50,6 +50,21 @@ defmodule Mehungry.Food.UnitPickerTest do
     assert Food.unit_picker(ingredient.id, "en").default == -slice.id
   end
 
+  test "a size word followed by a note still counts", %{ingredient: ingredient} do
+    portion(ingredient, "cup, sliced", 150)
+    medium = portion(ingredient, ~s|medium (7" to 7-7/8" long)|, 118)
+
+    assert Food.unit_picker(ingredient.id, "en").default == -medium.id
+  end
+
+  test "a portion named after the food comes first" do
+    banana = FoodFixtures.ingredient_fixture(%{name: "Bananas, raw"})
+    portion(banana, "medium", 118)
+    one = portion(banana, "1 banana", 126)
+
+    assert Food.unit_picker(banana.id, "en").default == -one.id
+  end
+
   test "grams when there is no natural portion", %{ingredient: ingredient} do
     portion(ingredient, "cup", 125)
 

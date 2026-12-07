@@ -165,10 +165,19 @@ of the form re-adds a starter row to the other tab. The ingredient search
 `Food.total_time_minutes/1`; unknown parts are left out), built once per dialog.
 A picked ingredient's units come from `Food.unit_picker/3`: USDA's "Quantity not
 specified" portion is hidden (kept on a row that already uses it), and the row
-starts on a natural portion — "medium", else large/small/whole/piece/each/slice/
-serving, matched on the English portion description — or on 100 g when there is
-none. The dialog body has no scroll area of its own (the modal scrolls), so the
-picker lists open in full.
+starts on a natural portion — one named after the food ("1 banana"), else
+"medium", else large/small/whole/piece/each/slice/serving (a leading word, so
+"medium (7\" to 7-7/8\" long)" counts), matched on the English portion
+description — or on 100 g when there is none. The dialog body has no scroll area
+of its own (the modal scrolls), so the picker lists open in full.
+
+Accessibility: the day heading is the dialog's name (each page passes the
+modal's `<id>-title` as `title_id`) and takes first focus; meal-type and
+Recipe/Ingredient toggles carry `aria-pressed`; the pickers, unit, clear and
+remove controls are labelled (`SelectComponent` takes an optional `aria_label`,
+`SelectComponentDeep`'s trigger is a real button). In the nutritionist week grid
+every add button and meal chip names its slot and day ("Add a meal — Lunch,
+Tuesday, December 8").
 
 Beyond the grid + meal form, the self-tracker shipped (see memory
 *Calendar Self-Tracker Roadmap*):

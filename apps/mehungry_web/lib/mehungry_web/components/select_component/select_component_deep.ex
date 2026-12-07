@@ -18,27 +18,39 @@ defmodule MehungryWeb.SelectComponentDeep do
         value={@selected_id}
       />
 
-      <!-- Trigger Button / Selected Item Display -->
-      <div phx-click="open_modal" phx-target={@myself} class="w-full cursor-pointer h-full">
+      <!-- Trigger: a real button (keyboard + screen readers); clear sits beside it -->
+      <div class="w-full h-full">
         <%= if @selected_item do %>
-          <div class="bg-ink-panel2 border border-line rounded-lg text-parchment px-4 py-2 min-h-10 flex justify-between items-center h-full transition-colors hover:border-paprika">
-            <span class="font-semibold text-sm truncate pr-2 flex items-center gap-1">
+          <div class="bg-ink-panel2 border border-line rounded-lg text-parchment min-h-10 flex justify-between items-center h-full transition-colors hover:border-paprika">
+            <button
+              type="button"
+              phx-click="open_modal"
+              phx-target={@myself}
+              aria-label={gettext("%{name} — choose another", name: @selected_item.label)}
+              class="flex-1 min-w-0 h-full px-4 py-2 text-left font-semibold text-sm truncate flex items-center gap-1"
+            >
               <span :if={@selected_item[:icon]} aria-hidden="true">{@selected_item[:icon]}</span>
               <.display_label label={@selected_item.label} />
-            </span>
+            </button>
             <button
+              type="button"
               phx-click="clear_selection"
               phx-target={@myself}
-              phx-stop-propagation
-              class="text-parchment-dim hover:text-red-400 shrink-0 transition-colors"
+              aria-label={gettext("Clear")}
+              class="px-3 py-2 text-parchment-dim hover:text-red-400 shrink-0 transition-colors"
             >
               <.icon name="hero-x-mark" class="h-4 w-4" />
             </button>
           </div>
         <% else %>
-          <div class="h-full min-h-10 bg-ink-panel2 border border-line rounded-lg px-4 py-2 text-parchment-dim text-sm flex items-center transition-colors hover:border-paprika">
+          <button
+            type="button"
+            phx-click="open_modal"
+            phx-target={@myself}
+            class="w-full h-full min-h-10 bg-ink-panel2 border border-line rounded-lg px-4 py-2 text-left text-parchment-dim text-sm flex items-center transition-colors hover:border-paprika"
+          >
             {@placeholder || gettext("Select an option…")}
-          </div>
+          </button>
         <% end %>
       </div>
 

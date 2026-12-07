@@ -14,10 +14,14 @@
     <.input field={@form[:user_id]} type="hidden" />
 
     <div class="px-4 pt-4 pb-3 border-b border-ink-panel2">
+      <%!-- Names the dialog (the modal's aria-labelledby) and takes the first
+           focus, so the day is announced before the meal-type buttons. --%>
       <h2
         :if={@day_label}
-        id={"#{@id}-title"}
-        class="font-display text-lg font-medium text-parchment mb-3 pr-8"
+        id={assigns[:title_id] || "#{@id}-title"}
+        tabindex="-1"
+        phx-mounted={JS.focus()}
+        class="font-display text-lg font-medium text-parchment mb-3 pr-8 focus:outline-none"
       >
         {@day_label}
       </h2>
@@ -34,6 +38,7 @@
             phx-click="set_meal_type"
             phx-value-meal_type={meal_type || "unsorted"}
             phx-target={@myself}
+            aria-pressed={to_string(selected)}
             class={
               "px-3 py-1.5 text-xs font-medium rounded-full transition-all " <>
               if selected do
@@ -56,6 +61,7 @@
           phx-click="set_mode"
           phx-value-mode="recipe"
           phx-target={@myself}
+          aria-pressed={to_string(@mode == "recipe")}
           class={
             "flex-1 py-2 text-sm font-medium rounded-lg transition-all " <>
             if @mode == "recipe" do
@@ -72,6 +78,7 @@
           phx-click="set_mode"
           phx-value-mode="ingredient"
           phx-target={@myself}
+          aria-pressed={to_string(@mode == "ingredient")}
           class={
             "flex-1 py-2 text-sm font-medium rounded-lg transition-all " <>
             if @mode == "ingredient" do

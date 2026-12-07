@@ -137,6 +137,38 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
              )
     end
 
+    test "is named by its day and says which meal type is chosen", %{
+      conn: conn,
+      client: client
+    } do
+      # Today: always on the week the grid opens on, and never locked.
+      date = Date.utc_today()
+      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}/calendar")
+
+      # (Today's add button is on both the desktop grid and the phone day view.)
+      render_click(view, "add_cell", %{"date" => Date.to_iso8601(date), "type" => "lunch"})
+
+      # The modal is aria-labelledby "<id>-title": the day heading carries it.
+      assert has_element?(view, "#client_calendar_modal-title[tabindex='-1']")
+      assert has_element?(view, ~s(button[phx-value-meal_type="lunch"][aria-pressed="true"]))
+      assert has_element?(view, ~s(button[phx-value-meal_type="dinner"][aria-pressed="false"]))
+    end
+
+    test "grid controls say which slot and day they belong to", %{
+      conn: conn,
+      client: client
+    } do
+      date = Date.utc_today()
+      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}/calendar")
+
+      label = "Add a meal — Lunch, " <> Calendar.strftime(date, "%A, %B %-d")
+
+      assert has_element?(
+               view,
+               ~s(button[phx-value-date="#{date}"][phx-value-type="lunch"][aria-label="#{label}"])
+             )
+    end
+
     test "saving with nothing picked says what is missing", %{conn: conn, path: path} do
       {:ok, view, _html} = live(conn, path)
 

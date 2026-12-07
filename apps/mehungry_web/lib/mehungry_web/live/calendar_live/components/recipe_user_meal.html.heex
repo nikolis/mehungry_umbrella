@@ -14,6 +14,7 @@
           items={@recipe_items}
           item_meta={@recipe_meta}
           input_variable={:recipe_id}
+          aria_label={gettext("Recipe")}
           id={"recipe_search_component" <> Integer.to_string(@f.index)}
         />
         <.error :if={@f[:recipe_id].errors != []}>{gettext("Choose a recipe")}</.error>
@@ -42,6 +43,8 @@
         phx-click="delete_recipe_record"
         phx-value-index={@f.index}
         phx-target={@parent_component}
+        aria-label={gettext("Remove recipe")}
+        title={gettext("Remove recipe")}
         class="mt-1 p-1.5 rounded-lg text-parchment-dim hover:text-red-400 hover:bg-red-500/10 transition-colors flex-shrink-0"
       >
         <svg width="1.1rem" height="1.1rem" viewBox="0 0 24 24" fill="none">

@@ -180,6 +180,7 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
               date_str={Calendar.strftime(day, "%Y-%m-%d")}
               type_str={type || ""}
               past={past?(day, @today)}
+              where={slot_and_day(type, day, @current_language)}
             />
           <% end %>
 
@@ -248,7 +249,11 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
                 phx-click="add_cell"
                 phx-value-date={Calendar.strftime(@focus, "%Y-%m-%d")}
                 phx-value-type={type || ""}
-                aria-label={gettext("Add a meal")}
+                aria-label={
+                  gettext("Add a meal — %{where}",
+                    where: slot_and_day(type, @focus, @current_language)
+                  )
+                }
                 class="shrink-0 rounded-full px-2.5 py-1 text-paprika-soft hover:text-paprika border border-ink-panel2 hover:border-paprika/40 text-xs transition-colors"
               >
                 + {gettext("add")}
@@ -265,6 +270,12 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
                     type="button"
                     phx-click="edit_modal"
                     phx-value-id={item.meal_id}
+                    aria-label={
+                      gettext("Edit %{title} — %{where}",
+                        title: item.title,
+                        where: slot_and_day(type, @focus, @current_language)
+                      )
+                    }
                     class="block w-full text-left truncate rounded px-2 py-1.5 text-sm bg-basil/12 border border-basil/30 text-basil-soft hover:bg-basil/20 transition-colors"
                   >
                     {item.title}
@@ -316,6 +327,7 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
   attr :date_str, :string, required: true
   attr :type_str, :string, required: true
   attr :past, :boolean, required: true
+  attr :where, :string, required: true, doc: "slot and day, for screen readers"
 
   defp cell(assigns) do
     ~H"""
@@ -331,6 +343,7 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
             phx-click="edit_modal"
             phx-value-id={item.meal_id}
             title={item.title}
+            aria-label={gettext("Edit %{title} — %{where}", title: item.title, where: @where)}
             class="block w-full text-left truncate rounded px-1.5 py-1 text-[0.72rem] bg-basil/12 border border-basil/30 text-basil-soft hover:bg-basil/20 transition-colors"
           >
             {item.title}
@@ -346,7 +359,7 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
             phx-click="add_cell"
             phx-value-date={@date_str}
             phx-value-type={@type_str}
-            aria-label={gettext("Add a meal")}
+            aria-label={gettext("Add a meal — %{where}", where: @where)}
             class="flex-1 min-h-[2.2rem] rounded border border-dashed border-ink-panel2 text-parchment-dim hover:text-paprika-soft hover:border-paprika/40 focus-visible:opacity-100 text-xs transition [@media(hover:hover)]:opacity-0 group-hover:opacity-100"
           >
             + {gettext("add")}
@@ -357,7 +370,7 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
             phx-click="add_cell"
             phx-value-date={@date_str}
             phx-value-type={@type_str}
-            aria-label={gettext("Add another meal")}
+            aria-label={gettext("Add another meal — %{where}", where: @where)}
             class="self-start rounded px-1.5 text-parchment-dim hover:text-paprika-soft focus-visible:opacity-100 text-sm leading-none transition [@media(hover:hover)]:opacity-0 group-hover:opacity-100"
           >
             +
@@ -479,6 +492,10 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
   defp meal_type_label(type, lang), do: MehungryWeb.MealTypeLabels.label(type, lang)
 
   defp past?(day, today), do: Date.compare(day, today) == :lt
+
+  # "Lunch, Tuesday, December 8" — the slot a control belongs to, for its label.
+  defp slot_and_day(type, day, lang),
+    do: "#{meal_type_label(type, lang)}, #{MehungryWeb.DateFmt.strftime(day, "%A, %B %-d")}"
 
   # Over target (5% grace) reads paprika; at/under basil; no target → neutral.
   defp kcal_class(_kcal, nil), do: "text-parchment"
