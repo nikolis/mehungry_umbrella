@@ -771,34 +771,52 @@ defmodule Mehungry.History do
   Returns `{:ok, %{copied: n, skipped: n, deleted: n}}` and tells the user's
   connected apps once (`broadcast_meals_changed/1`).
   """
-  def copy_week(user_id, %Date{} = from, %Date{} = to, mode \\ :fill_gaps) do
+  def copy_week(user_id, %Date{} = from, %Date{} = to, mode \\ :fill_gaps),
+    do: copy_days(user_id, from, to, 7, mode)
+
+  @doc """
+  Copies the `days` days starting `from` onto the `days` days starting `to`,
+  meal by meal — `copy_week/4` with any length (`1` is the client calendar's
+  "Copy day"). `mode` as in `copy_week/4` (`:replace_week` clears only the
+  target days). Same return value.
+  """
+  def copy_days(user_id, %Date{} = from, %Date{} = to, days, mode \\ :fill_gaps)
+      when is_integer(days) and days > 0 do
     offset = Date.diff(to, from)
-    source = meals_in_range(user_id, from, Date.add(from, 6))
 
-    deleted =
-      if mode == :replace_week,
-        do: delete_user_meals_in_date_range(user_id, to, Date.add(to, 6)),
-        else: 0
+    # One transaction: a copy cut short (a crash, a deploy) used to leave half
+    # a day copied — and, in replace mode, the old meals already deleted.
+    {:ok, {copied, skipped, deleted}} =
+      Repo.transaction(fn ->
+        source = meals_in_range(user_id, from, Date.add(from, days - 1))
 
-    taken =
-      user_id
-      |> meals_in_range(to, Date.add(to, 6))
-      |> MapSet.new(&{NaiveDateTime.to_date(&1.start_dt), &1.meal_type})
+        deleted =
+          if mode == :replace_week,
+            do: delete_user_meals_in_date_range(user_id, to, Date.add(to, days - 1)),
+            else: 0
 
-    {copied, skipped} =
-      Enum.reduce(source, {0, 0}, fn meal, {copied, skipped} ->
-        date = meal.start_dt |> NaiveDateTime.to_date() |> Date.add(offset)
+        taken =
+          user_id
+          |> meals_in_range(to, Date.add(to, days - 1))
+          |> MapSet.new(&{NaiveDateTime.to_date(&1.start_dt), &1.meal_type})
 
-        cond do
-          MapSet.member?(taken, {date, meal.meal_type}) ->
-            {copied, skipped + 1}
+        {copied, skipped} =
+          Enum.reduce(source, {0, 0}, fn meal, {copied, skipped} ->
+            date = meal.start_dt |> NaiveDateTime.to_date() |> Date.add(offset)
 
-          match?({:ok, _}, duplicate_user_meal(user_id, meal.id, date)) ->
-            {copied + 1, skipped}
+            cond do
+              MapSet.member?(taken, {date, meal.meal_type}) ->
+                {copied, skipped + 1}
 
-          true ->
-            {copied, skipped + 1}
-        end
+              match?({:ok, _}, duplicate_user_meal(user_id, meal.id, date)) ->
+                {copied + 1, skipped}
+
+              true ->
+                {copied, skipped + 1}
+            end
+          end)
+
+        {copied, skipped, deleted}
       end)
 
     if copied + deleted > 0, do: broadcast_meals_changed(user_id)

@@ -114,7 +114,12 @@ Booking/ICS flow: [`professionals/appointments_booking.md`](professionals/appoin
   longer reads as "on target") plus rounded "P · C · F" grams; under "Totals"
   it shows the client's daily target, or a
   "Set a calorie target" link to the client file's Overview when there is
-  none. Empty slots show "+ add" on hover or keyboard focus (always on touch
+  none. "Copy last week" (beside "AI draft week") copies the previous week onto
+  this one from today on (past days stay read-only), and each day header with
+  meals has a "Copy day" button that asks which day to copy onto (today or
+  later); onto days that already have meals both ask "fill the gaps" or
+  "replace" (the shared `MealPlanModePrompt`, with day wording for a day).
+  Both run `History.copy_days/5`. Empty slots show "+ add" on hover or keyboard focus (always on touch
   screens). Away from the current week a "This week" button returns to it; a
   week that is over has no "AI draft week" and no add buttons, but its meals
   open in a read-only dialog (a note says the day has passed; no Save, Delete

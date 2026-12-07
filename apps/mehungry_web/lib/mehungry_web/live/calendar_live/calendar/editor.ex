@@ -157,7 +157,7 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
           <div
             :for={day <- @days}
             class={[
-              "bg-ink-panel2 px-1 py-1.5 text-center",
+              "group relative bg-ink-panel2 px-1 py-1.5 text-center",
               day == @today && "bg-paprika/20"
             ]}
           >
@@ -167,6 +167,22 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
             <div class="text-sm font-bold text-parchment [font-variant-numeric:tabular-nums]">
               {Calendar.strftime(day, "%d")}
             </div>
+            <%!-- Copy this day's meals onto another day (the page asks which). --%>
+            <button
+              :if={@day_macros[day]}
+              type="button"
+              phx-click="copy_day_open"
+              phx-value-date={Calendar.strftime(day, "%Y-%m-%d")}
+              title={gettext("Copy day")}
+              aria-label={
+                gettext("Copy the meals of %{day}",
+                  day: MehungryWeb.DateFmt.strftime(day, "%A, %B %-d")
+                )
+              }
+              class="absolute right-1 top-1 rounded p-0.5 text-parchment-dim hover:text-parchment focus-visible:opacity-100 transition [@media(hover:hover)]:opacity-0 group-hover:opacity-100"
+            >
+              <.icon name="hero-document-duplicate" class="w-3.5 h-3.5" />
+            </button>
           </div>
 
           <!-- Meal-type rows -->

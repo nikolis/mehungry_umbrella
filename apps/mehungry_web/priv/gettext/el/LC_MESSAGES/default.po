@@ -14053,3 +14053,44 @@ msgstr "%{pct}% του στόχου"
 
 msgid "%{pct}% of the %{target} kcal target"
 msgstr "%{pct}% του στόχου των %{target} kcal"
+
+msgid "Copy day"
+msgstr "Αντιγραφή ημέρας"
+
+msgid "Copy onto"
+msgstr "Αντιγραφή στην"
+
+msgid "Copy %{day}"
+msgstr "Αντιγραφή: %{day}"
+
+msgid "Each meal keeps its recipes, portions and meal slot."
+msgstr "Κάθε γεύμα κρατά τις συνταγές, τις μερίδες και τη θέση του στην ημέρα."
+
+msgid "Copy the meals of %{day}"
+msgstr "Αντιγραφή των γευμάτων της %{day}"
+
+msgid "Nothing to copy: those days have no meals."
+msgstr "Δεν υπάρχει τίποτα για αντιγραφή: αυτές οι ημέρες δεν έχουν γεύματα."
+
+msgid "Replace the day"
+msgstr "Αντικατάσταση της ημέρας"
+
+msgid "Copied %{count} meal onto %{day}."
+msgid_plural "Copied %{count} meals onto %{day}."
+msgstr[0] "Αντιγράφηκε %{count} γεύμα στην %{day}."
+msgstr[1] "Αντιγράφηκαν %{count} γεύματα στην %{day}."
+
+msgid "Copied %{count} meal from last week."
+msgid_plural "Copied %{count} meals from last week."
+msgstr[0] "Αντιγράφηκε %{count} γεύμα από την προηγούμενη εβδομάδα."
+msgstr[1] "Αντιγράφηκαν %{count} γεύματα από την προηγούμενη εβδομάδα."
+
+msgid "That day already has %{count} meal."
+msgid_plural "That day already has %{count} meals."
+msgstr[0] "Η ημέρα έχει ήδη %{count} γεύμα."
+msgstr[1] "Η ημέρα έχει ήδη %{count} γεύματα."
+
+msgid "This permanently deletes the %{count} meal on that day and puts the copied meals in its place. Continue?"
+msgid_plural "This permanently deletes all %{count} meals on that day and puts the copied meals in their place. Continue?"
+msgstr[0] "Θα διαγραφεί οριστικά το %{count} γεύμα της ημέρας και στη θέση του θα μπουν τα αντιγραμμένα. Συνέχεια;"
+msgstr[1] "Θα διαγραφούν οριστικά και τα %{count} γεύματα της ημέρας και στη θέση τους θα μπουν τα αντιγραμμένα. Συνέχεια;"

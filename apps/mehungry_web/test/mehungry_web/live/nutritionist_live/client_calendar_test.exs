@@ -386,6 +386,99 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
     end
   end
 
+  describe "copying meals" do
+    test "copy day puts a day's meals onto the chosen day", %{conn: conn, client: client} do
+      meal = client_meal(client)
+      from = NaiveDateTime.to_date(meal.start_dt)
+      to = Date.add(from, 3)
+
+      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}/calendar")
+
+      view
+      |> element(~s(button[phx-click="copy_day_open"][phx-value-date="#{from}"]))
+      |> render_click()
+
+      assert has_element?(view, "#client_copy_modal")
+
+      html = view |> form("#copy-day-form", %{"to" => Date.to_iso8601(to)}) |> render_submit()
+
+      assert html =~ "Copied 1 meal onto"
+      refute has_element?(view, "#client_copy_modal")
+      assert [_] = History.list_user_meals_in_range(client.id, to, to)
+    end
+
+    test "onto a day with meals it asks fill gaps or replace", %{conn: conn, client: client} do
+      meal = client_meal(client)
+      from = NaiveDateTime.to_date(meal.start_dt)
+      to = Date.add(from, 2)
+
+      {:ok, _} =
+        History.create_user_meal(%{
+          start_dt: NaiveDateTime.new!(to, ~T[00:00:00]),
+          user_id: client.id,
+          title: "Breakfast",
+          meal_type: "breakfast",
+          free_food_user_meals: [%{name: "Toast", grams: 50.0, nutrients_per_100g: %{}}]
+        })
+
+      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}/calendar")
+
+      view
+      |> element(~s(button[phx-click="copy_day_open"][phx-value-date="#{from}"]))
+      |> render_click()
+
+      view |> form("#copy-day-form", %{"to" => Date.to_iso8601(to)}) |> render_submit()
+      assert render(view) =~ "That day already has 1 meal."
+
+      view
+      |> element(~s(#meal-plan-mode-prompt button[phx-value-mode="replace_week"]))
+      |> render_click()
+
+      assert [%{title: "Client lunch"}] = History.list_user_meals_in_range(client.id, to, to)
+    end
+
+    test "copy last week fills this week from today on", %{conn: conn, client: client} do
+      today = Date.utc_today()
+
+      {:ok, _} =
+        History.create_user_meal(%{
+          start_dt: NaiveDateTime.new!(Date.add(today, -7), ~T[00:00:00]),
+          user_id: client.id,
+          title: "Dinner",
+          meal_type: "dinner",
+          free_food_user_meals: [%{name: "Soup", grams: 300.0, nutrients_per_100g: %{}}]
+        })
+
+      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}/calendar")
+      html = view |> element("#copy-last-week") |> render_click()
+
+      assert html =~ "Copied 1 meal from last week."
+      assert [%{meal_type: "dinner"}] = History.list_user_meals_in_range(client.id, today, today)
+    end
+
+    test "copy day refuses a past day", %{conn: conn, client: client} do
+      meal = client_meal(client)
+      from = NaiveDateTime.to_date(meal.start_dt)
+
+      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}/calendar")
+
+      view
+      |> element(~s(button[phx-click="copy_day_open"][phx-value-date="#{from}"]))
+      |> render_click()
+
+      view
+      |> form("#copy-day-form", %{"to" => Date.to_iso8601(Date.add(Date.utc_today(), -1))})
+      |> render_submit()
+
+      assert [] =
+               History.list_user_meals_in_range(
+                 client.id,
+                 Date.add(Date.utc_today(), -1),
+                 Date.add(Date.utc_today(), -1)
+               )
+    end
+  end
+
   describe "adapting a recipe to macros" do
     @target %{"kcal" => "500", "protein_pct" => "45", "carbs_pct" => "30", "fat_pct" => "25"}
 

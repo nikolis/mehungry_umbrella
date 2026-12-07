@@ -71,6 +71,10 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
          # %{recipe, context} with context {:draft, draft_id, index, recipe_id}
          # or {:meal, user_meal_id, recipe_id}; nil when the panel is closed.
          |> assign(:adapting, nil)
+         # Copy day / copy last week: %{from, to, days, step} where step is
+         # :pick (choose the target day) or :mode (fill gaps or replace); nil
+         # when no copy is under way.
+         |> assign(:copying, nil)
          |> assign(:read_only, false)
          |> PlanDraftReview.assign_draft()
          |> assign(:page_title, calendar_title(client))}
@@ -407,6 +411,57 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
     end
   end
 
+  # "Copy last week": the previous week onto this one. Past days are
+  # read-only, so only the days from today on are filled.
+  @impl true
+  def handle_event("copy_week_open", _params, socket) do
+    week = Date.beginning_of_week(current_calendar_date(socket))
+    skip = week |> Date.diff(Date.utc_today()) |> Kernel.*(-1) |> max(0)
+
+    if skip >= 7 do
+      {:noreply, deny_past_date(socket)}
+    else
+      from = Date.add(week, skip - 7)
+      to = Date.add(week, skip)
+      {:noreply, start_copy(socket, %{from: from, to: to, days: 7 - skip, span: :week})}
+    end
+  end
+
+  # "Copy day": pick the day to copy onto (tomorrow by default, never a past day).
+  def handle_event("copy_day_open", %{"date" => date}, socket) do
+    case Date.from_iso8601(date) do
+      {:ok, from} ->
+        to = Enum.max([Date.add(from, 1), Date.utc_today()], Date)
+
+        {:noreply,
+         assign(socket, :copying, %{from: from, to: to, days: 1, span: :day, step: :pick})}
+
+      _ ->
+        {:noreply, socket}
+    end
+  end
+
+  def handle_event("copy_day_submit", %{"to" => to}, socket) do
+    with %{span: :day} = copying <- socket.assigns.copying,
+         {:ok, to} <- Date.from_iso8601(to),
+         false <- Date.compare(to, Date.utc_today()) == :lt do
+      {:noreply, start_copy(socket, %{copying | to: to})}
+    else
+      true -> {:noreply, deny_past_date(socket)}
+      _ -> {:noreply, socket}
+    end
+  end
+
+  def handle_event("copy_mode", %{"mode" => mode}, socket) do
+    case socket.assigns.copying do
+      %{} = copying -> {:noreply, run_copy(socket, copying, MealPlanGenerator.parse_mode(mode))}
+      nil -> {:noreply, socket}
+    end
+  end
+
+  def handle_event("copy_cancel", _params, socket),
+    do: {:noreply, assign(socket, :copying, nil)}
+
   @impl true
   def handle_event("close_adapter", _params, socket) do
     context = socket.assigns.adapting && socket.assigns.adapting.context
@@ -519,6 +574,49 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
           />
         </div>
       </.modal>
+      <.modal :if={@copying} id="client_copy_modal" show on_cancel={JS.push("copy_cancel")}>
+        <h2 id="client_copy_modal-title" class="text-parchment text-lg font-semibold">
+          <%= if @copying.span == :day do %>
+            {gettext("Copy %{day}", day: MehungryWeb.DateFmt.strftime(@copying.from, "%A, %B %-d"))}
+          <% else %>
+            {gettext("Copy last week")}
+          <% end %>
+        </h2>
+        <p id="client_copy_modal-description" class="text-parchment-dim text-xs mt-1">
+          {gettext("Each meal keeps its recipes, portions and meal slot.")}
+        </p>
+        <form
+          :if={@copying.step == :pick}
+          id="copy-day-form"
+          phx-submit="copy_day_submit"
+          class="mt-4 flex flex-wrap items-end gap-3"
+        >
+          <label class="block">
+            <span class="block text-xs text-parchment-dim mb-1">{gettext("Copy onto")}</span>
+            <input
+              type="date"
+              name="to"
+              value={Date.to_iso8601(@copying.to)}
+              min={Date.to_iso8601(Date.utc_today())}
+              class="rounded-lg border border-ink-panel2 bg-ink px-3 py-2 text-parchment text-sm"
+            />
+          </label>
+          <button
+            type="submit"
+            class="px-4 py-2 rounded-lg bg-basil text-ink text-sm font-semibold hover:bg-basil-soft transition"
+          >
+            {gettext("Copy")}
+          </button>
+        </form>
+        <MehungryWeb.MealPlanModePrompt.mode_prompt
+          :if={@copying.step == :mode}
+          existing={@copying.existing}
+          whose={:client}
+          span={@copying.span}
+          mode_event="copy_mode"
+          cancel_event="copy_cancel"
+        />
+      </.modal>
       <.modal
         :if={@adapting}
         id="client_recipe_adapter_modal"
@@ -573,7 +671,16 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
       <div class="bg-ink">
         <!-- AI draft (tailored to the client's recorded profile) -->
         <div :if={@week_open?} class="px-3 sm:px-4 pt-3">
-          <div class="flex justify-end">
+          <div class="flex justify-end gap-2">
+            <button
+              type="button"
+              id="copy-last-week"
+              phx-click="copy_week_open"
+              class="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-ink-panel2 text-parchment-dim hover:text-parchment hover:border-basil/40 text-sm font-medium transition-colors"
+            >
+              <.icon name="hero-document-duplicate" class="w-4 h-4" />
+              {gettext("Copy last week")}
+            </button>
             <button
               type="button"
               id="nutri-ai-toggle"
@@ -823,6 +930,53 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
       _ -> put_flash(socket, :error, gettext("Not authorized."))
     end
   end
+
+  # Copies straight away onto empty days; onto days with meals only after the
+  # nutritionist picks fill gaps or replace (the same choice as the AI draft).
+  defp start_copy(socket, copying) do
+    existing =
+      History.count_user_meals_in_date_range(
+        socket.assigns.client_id,
+        copying.to,
+        Date.add(copying.to, copying.days - 1)
+      )
+
+    if existing > 0,
+      do: assign(socket, :copying, Map.merge(copying, %{step: :mode, existing: existing})),
+      else: run_copy(socket, copying, :fill_gaps)
+  end
+
+  defp run_copy(socket, %{from: from, to: to, days: days} = copying, mode) do
+    {:ok, %{copied: copied}} = History.copy_days(socket.assigns.client_id, from, to, days, mode)
+
+    message =
+      case copying.span do
+        :day ->
+          ngettext(
+            "Copied %{count} meal onto %{day}.",
+            "Copied %{count} meals onto %{day}.",
+            copied,
+            count: copied,
+            day: MehungryWeb.DateFmt.strftime(to, "%A, %B %-d")
+          )
+
+        :week ->
+          ngettext(
+            "Copied %{count} meal from last week.",
+            "Copied %{count} meals from last week.",
+            copied,
+            count: copied
+          )
+      end
+
+    socket
+    |> assign(:copying, nil)
+    |> reload_meals()
+    |> put_flash(if(copied > 0, do: :info, else: :error), copied_message(copied, message))
+  end
+
+  defp copied_message(0, _message), do: gettext("Nothing to copy: those days have no meals.")
+  defp copied_message(_copied, message), do: message
 
   # The adapter's target is kcal per serving, but the client's target is for
   # the whole meal: when the client eats 2 portions, each must carry half of it

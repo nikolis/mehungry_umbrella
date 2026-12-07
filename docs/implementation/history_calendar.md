@@ -140,7 +140,9 @@ in-memory sum rather than an N-recipe recomputation. See memory *Calendar Perfor
 - **Write:** `create_user_meal/1`, `update_user_meal/2`, `delete_user_meal/1`,
   `delete_user_meals_in_date_range/_`, `duplicate_user_meal/_` ("copy a meal to today"),
   `copy_week/4` (a whole week onto another, fill-gaps or replace — the nutritionist's "Copy
-  last week", P2-05), `change_user_meal/_`.
+  last week", P2-05) over `copy_days/5` (any number of days; one transaction, so a copy
+  cut short never leaves half a day copied or, in replace mode, the old meals deleted),
+  `change_user_meal/_`.
 - **Week summary:** `week_summary/2` — seven days of `%{meal_type, title}` for a quick read of a
   week (the nutritionist's Plan panel).
 - **Nutrition helpers:** `put_ingredient_user_meal_nutrients/_`,

@@ -11452,3 +11452,55 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "%{pct}% of the %{target} kcal target"
 msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Copy day"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Copy onto"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Copy %{day}"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Each meal keeps its recipes, portions and meal slot."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Copy the meals of %{day}"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Nothing to copy: those days have no meals."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Replace the day"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Copied %{count} meal onto %{day}."
+msgid_plural "Copied %{count} meals onto %{day}."
+msgstr[0] ""
+msgstr[1] ""
+
+#, elixir-autogen, elixir-format
+msgid "Copied %{count} meal from last week."
+msgid_plural "Copied %{count} meals from last week."
+msgstr[0] ""
+msgstr[1] ""
+
+#, elixir-autogen, elixir-format
+msgid "That day already has %{count} meal."
+msgid_plural "That day already has %{count} meals."
+msgstr[0] ""
+msgstr[1] ""
+
+#, elixir-autogen, elixir-format
+msgid "This permanently deletes the %{count} meal on that day and puts the copied meals in its place. Continue?"
+msgid_plural "This permanently deletes all %{count} meals on that day and puts the copied meals in their place. Continue?"
+msgstr[0] ""
+msgstr[1] ""
