@@ -13921,3 +13921,57 @@ msgstr "Διαγραφή αυτού του γεύματος;"
 
 msgid "Adapt to the client's macros"
 msgstr "Προσαρμογή στα μακροθρεπτικά του πελάτη"
+
+msgid "Meal"
+msgstr "Γεύμα"
+
+msgid "Recipe"
+msgstr "Συνταγή"
+
+msgid "Add recipe"
+msgstr "Προσθήκη συνταγής"
+
+msgid "Cook (portions)"
+msgstr "Μαγείρεμα (μερίδες)"
+
+msgid "Eat (portions)"
+msgstr "Κατανάλωση (μερίδες)"
+
+msgid "Search ingredients"
+msgstr "Αναζήτηση υλικών"
+
+msgid "Select an option…"
+msgstr "Επιλέξτε…"
+
+msgid "Select an option"
+msgstr "Επιλογή"
+
+msgid "Search…"
+msgstr "Αναζήτηση…"
+
+msgid "Search"
+msgstr "Αναζήτηση"
+
+msgid "Loading…"
+msgstr "Φόρτωση…"
+
+msgid "Type a food name to search."
+msgstr "Πληκτρολογήστε ένα τρόφιμο για αναζήτηση."
+
+msgid "Nothing matches “%{term}”."
+msgstr "Δεν βρέθηκε τίποτα για «%{term}»."
+
+msgid "Some details are missing — see the highlighted fields."
+msgstr "Λείπουν κάποια στοιχεία — δείτε τα επισημασμένα πεδία."
+
+msgid "Pick a recipe or an ingredient first."
+msgstr "Επιλέξτε πρώτα μια συνταγή ή ένα υλικό."
+
+msgid "Choose a unit"
+msgstr "Επιλέξτε μονάδα"
+
+msgid "Choose a recipe"
+msgstr "Επιλέξτε συνταγή"
+
+msgid "This meal has no valid date. Close it and add it from the calendar again."
+msgstr "Αυτό το γεύμα δεν έχει έγκυρη ημερομηνία. Κλείστε το και προσθέστε το ξανά από το ημερολόγιο."

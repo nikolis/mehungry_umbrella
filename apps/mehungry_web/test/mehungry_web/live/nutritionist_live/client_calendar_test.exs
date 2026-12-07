@@ -110,6 +110,57 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
     end
   end
 
+  describe "meal dialog" do
+    setup %{client: client} do
+      date = Date.add(Date.utc_today(), 1)
+      %{date: date, path: "/nutritionist/clients/#{client.id}/calendar/#{date}/Meal"}
+    end
+
+    test "says which day it is for and starts at one portion", %{
+      conn: conn,
+      date: date,
+      path: path
+    } do
+      {:ok, view, _html} = live(conn, path)
+
+      assert view |> element("#client_calendar_modal h2") |> render() =~
+               Calendar.strftime(date, "%A, %B %-d")
+
+      assert has_element?(
+               view,
+               ~s(input[name="user_meal[recipe_user_meals][0][cooking_portions]"][value="1"])
+             )
+
+      assert has_element?(
+               view,
+               ~s(input[name="user_meal[recipe_user_meals][0][consume_portions]"][value="1"])
+             )
+    end
+
+    test "saving with nothing picked says what is missing", %{conn: conn, path: path} do
+      {:ok, view, _html} = live(conn, path)
+
+      html = view |> form("#client_calendar_modal form") |> render_submit()
+
+      assert html =~ "Pick a recipe or an ingredient first."
+      assert html =~ "Choose a recipe"
+      assert has_element?(view, "#client_calendar_modal")
+
+      # Saving again still reads the date (the re-rendered field used to carry
+      # a time and broke the second save) ...
+      assert view |> form("#client_calendar_modal form") |> render_submit() =~
+               "Pick a recipe or an ingredient first."
+
+      # ... and the other tab still has a row to fill in.
+      view |> element("#client_calendar_modal button", "Ingredient") |> render_click()
+
+      assert has_element?(
+               view,
+               ~s(input[name="user_meal[ingredient_user_meals][0][quantity]"][value="1"])
+             )
+    end
+  end
+
   describe "AI draft" do
     test "the client calendar exposes the client-aware AI draft trigger", %{
       conn: conn,

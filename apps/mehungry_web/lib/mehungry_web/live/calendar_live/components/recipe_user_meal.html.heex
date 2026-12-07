@@ -24,6 +24,7 @@
           input_variable={:recipe_id}
           id={"recipe_search_component" <> Integer.to_string(@f.index)}
         />
+        <.error :if={@f[:recipe_id].errors != []}>{gettext("Choose a recipe")}</.error>
       </div>
       <%!-- Nutritionist client calendar only (MealFormComponent `adapt_meal_id`):
            adapt this saved recipe to macros for this meal (Food.MacroAdapter).
@@ -65,10 +66,20 @@
 
     <div class="grid grid-cols-2 gap-3">
       <div class="input-form">
-        <.input field={@f[:cooking_portions]} type="number" min="0" label="Prepare" />
+        <.input
+          field={@f[:cooking_portions]}
+          type="number"
+          min="0"
+          label={gettext("Cook (portions)")}
+        />
       </div>
       <div class="input-form">
-        <.input field={@f[:consume_portions]} type="number" min="0" label="Consume" />
+        <.input
+          field={@f[:consume_portions]}
+          type="number"
+          min="0"
+          label={gettext("Eat (portions)")}
+        />
       </div>
     </div>
   </div>

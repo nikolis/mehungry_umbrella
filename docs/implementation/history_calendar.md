@@ -150,7 +150,19 @@ in-memory sum rather than an N-recipe recomputation. See memory *Calendar Perfor
 
 ## Calendar LiveView features (`CalendarLive`, `/calendar`)
 
-Beyond the grid + add/edit/delete meal form, the self-tracker shipped (see memory
+The add/edit/delete meal form is `CalendarLive.MealFormComponent`, shared by
+`/calendar` and the nutritionist's `/nutritionist/clients/:id/calendar`. It is
+headed with the meal's day ("Tuesday, December 8", `DateFmt`); new recipe rows
+start at 1 portion cooked / 1 eaten ("Cook (portions)" / "Eat (portions)"),
+ingredient rows at quantity 1. Field errors show only after the first Save; a
+failed save says what is missing ("Pick a recipe or an ingredient first." or
+"Some details are missing"), with "Choose a recipe" / "Choose a unit" under the
+pickers. Only the open tab (Recipe / Ingredient) is submitted, so each rebuild
+of the form re-adds a starter row to the other tab. The ingredient search
+(`SelectComponentDeep`) puts the cursor in its search box on open and says
+"Type a food name to search." until something is typed.
+
+Beyond the grid + meal form, the self-tracker shipped (see memory
 *Calendar Self-Tracker Roadmap*):
 
 - **Per-day notes** (`DayNote`), **copy-a-meal-to-today** (`duplicate_user_meal`).

@@ -123,6 +123,10 @@ defmodule MehungryWeb.CalendarLive.MealFormComponent do
       |> assign(:user_meal, base_user_meal)
       |> assign(:recipe_ids, recipe_ids)
       |> assign(:mode, initial_mode(id, base_user_meal))
+      |> assign(:day_label, day_label(dates[:start]))
+      # Errors show only once a save was tried (see "validate").
+      |> assign(:submitted, false)
+      |> assign(:save_error, nil)
       # Marks the form as initialized for this meal so subsequent parent
       # re-renders preserve it (see update/2) instead of rebuilding from base.
       |> assign(:init_id, id)
@@ -217,8 +221,8 @@ defmodule MehungryWeb.CalendarLive.MealFormComponent do
     # ingredients when editing it.
     changeset =
       if Enum.empty?(existing_recipes) and Enum.empty?(existing_ingredients) do
-        Ecto.Changeset.put_assoc(changeset, :ingredient_user_meals, [%{}])
-        |> Ecto.Changeset.put_assoc(:recipe_user_meals, [%{}])
+        Ecto.Changeset.put_assoc(changeset, :ingredient_user_meals, [new_ingredient_row()])
+        |> Ecto.Changeset.put_assoc(:recipe_user_meals, [new_recipe_row()])
       else
         changeset
       end
@@ -232,7 +236,10 @@ defmodule MehungryWeb.CalendarLive.MealFormComponent do
   end
 
   def handle_event("submit", %{"user_meal" => user_meal_params}, socket) do
-    save_user_meal(socket, socket.assigns.live_action, user_meal_params)
+    socket
+    |> assign(:submitted, true)
+    |> assign(:params, user_meal_params)
+    |> save_user_meal(socket.assigns.live_action, user_meal_params)
   end
 
   def handle_event("set_mode", %{"mode" => mode}, socket) do
@@ -257,7 +264,10 @@ defmodule MehungryWeb.CalendarLive.MealFormComponent do
     socket =
       update(socket, :form, fn %{source: changeset} ->
         existing = Ecto.Changeset.get_assoc(changeset, :recipe_user_meals)
-        changeset = Ecto.Changeset.put_assoc(changeset, :recipe_user_meals, existing ++ [%{}])
+
+        changeset =
+          Ecto.Changeset.put_assoc(changeset, :recipe_user_meals, existing ++ [new_recipe_row()])
+
         to_form(changeset)
       end)
 
@@ -268,7 +278,14 @@ defmodule MehungryWeb.CalendarLive.MealFormComponent do
     socket =
       update(socket, :form, fn %{source: changeset} ->
         existing = Ecto.Changeset.get_assoc(changeset, :ingredient_user_meals)
-        changeset = Ecto.Changeset.put_assoc(changeset, :ingredient_user_meals, existing ++ [%{}])
+
+        changeset =
+          Ecto.Changeset.put_assoc(
+            changeset,
+            :ingredient_user_meals,
+            existing ++ [new_ingredient_row()]
+          )
+
         to_form(changeset)
       end)
 
@@ -280,7 +297,8 @@ defmodule MehungryWeb.CalendarLive.MealFormComponent do
     changeset =
       Map.get(socket.assigns, :user_meal, %UserMeal{})
       |> History.change_user_meal(user_meal_params)
-      |> Map.put(:action, :validate)
+      |> Map.put(:action, if(socket.assigns[:submitted], do: :validate))
+      |> with_starter_rows()
 
     socket = assign(socket, :form, to_form(changeset))
 
@@ -358,12 +376,14 @@ defmodule MehungryWeb.CalendarLive.MealFormComponent do
         {:noreply, socket}
 
       {:error, %Ecto.Changeset{} = changeset} ->
-        {:noreply, assign(socket, :changeset, changeset)}
+        {:noreply, show_save_error(socket, changeset)}
     end
   end
 
   defp save_user_meal(socket, :new, user_meal_params) do
-    start_dt = to_string(user_meal_params["start_dt"])
+    # Only the day matters (meals start at midnight). After a failed save the
+    # form re-renders the field as "2026-12-09T00:00:00", so keep the date part.
+    start_dt = user_meal_params["start_dt"] |> to_string() |> String.slice(0, 10)
 
     case NaiveDateTime.from_iso8601(start_dt <> " 00:00:00") do
       {:ok, dt} ->
@@ -380,7 +400,7 @@ defmodule MehungryWeb.CalendarLive.MealFormComponent do
              })}
 
           {:error, %Ecto.Changeset{} = changeset} ->
-            {:noreply, assign(socket, changeset: changeset)}
+            {:noreply, show_save_error(socket, changeset)}
         end
 
       {:error, _reason} ->
@@ -390,9 +410,82 @@ defmodule MehungryWeb.CalendarLive.MealFormComponent do
           |> Map.put(:action, :insert)
           |> Ecto.Changeset.add_error(:start_dt, "is invalid")
 
-        {:noreply, assign(socket, changeset: changeset, form: to_form(changeset))}
+        {:noreply,
+         assign(socket,
+           changeset: changeset,
+           form: to_form(changeset),
+           save_error:
+             gettext("This meal has no valid date. Close it and add it from the calendar again.")
+         )}
     end
   end
+
+  # A failed save used to only stash the changeset, so its errors never
+  # rendered and Save looked dead. Show them, plus one line saying what is
+  # missing.
+  defp show_save_error(socket, changeset) do
+    changeset =
+      changeset
+      |> Map.put(:action, changeset.action || :insert)
+      |> with_starter_rows()
+
+    message =
+      if has_item?(socket.assigns[:params] || %{}),
+        do: gettext("Some details are missing — see the highlighted fields."),
+        else: gettext("Pick a recipe or an ingredient first.")
+
+    assign(socket, changeset: changeset, form: to_form(changeset), save_error: message)
+  end
+
+  defp has_item?(params) do
+    picked?(params["recipe_user_meals"], "recipe_id") or
+      picked?(params["ingredient_user_meals"], "ingredient_id")
+  end
+
+  defp picked?(rows, key) when is_map(rows),
+    do: Enum.any?(rows, fn {_i, row} -> row[key] not in [nil, ""] and row["delete"] != "true" end)
+
+  defp picked?(_rows, _key), do: false
+
+  # Only the open tab is submitted, so a changeset rebuilt from the params has
+  # no rows for the other tab — switching to it would show nothing to fill in.
+  # Give each side a starter row when it has none.
+  defp with_starter_rows(changeset) do
+    changeset
+    |> ensure_row(:recipe_user_meals, new_recipe_row())
+    |> ensure_row(:ingredient_user_meals, new_ingredient_row())
+  end
+
+  defp ensure_row(changeset, assoc, row) do
+    if Ecto.Changeset.get_assoc(changeset, assoc) == [],
+      do: Ecto.Changeset.put_assoc(changeset, assoc, [row]),
+      else: changeset
+  end
+
+  # New rows start at one portion / one unit rather than blank fields.
+  defp new_recipe_row, do: %{cooking_portions: 1, consume_portions: 1}
+  defp new_ingredient_row, do: %{quantity: 1}
+
+  # "Tuesday, December 8" / "Τρίτη 8 Δεκεμβρίου" — the day this meal is on.
+  defp day_label(start) do
+    case meal_date(start) do
+      %Date{} = date -> MehungryWeb.DateFmt.strftime(date, "%A, %B %-d")
+      nil -> nil
+    end
+  end
+
+  defp meal_date(%NaiveDateTime{} = dt), do: NaiveDateTime.to_date(dt)
+  defp meal_date(%DateTime{} = dt), do: DateTime.to_date(dt)
+  defp meal_date(%Date{} = d), do: d
+
+  defp meal_date(s) when is_binary(s) do
+    case Date.from_iso8601(String.slice(s, 0, 10)) do
+      {:ok, d} -> d
+      _ -> nil
+    end
+  end
+
+  defp meal_date(_), do: nil
 
   defp list_recipe_incomplete_user_meals(user) do
     History.list_incomplete_user_meals2(user.id, nil)

@@ -11283,3 +11283,75 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "Adapt to the client's macros"
 msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Meal"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Recipe"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Add recipe"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Cook (portions)"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Eat (portions)"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Search ingredients"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Select an option…"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Select an option"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Search…"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Search"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Loading…"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Type a food name to search."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Nothing matches “%{term}”."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Some details are missing — see the highlighted fields."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Pick a recipe or an ingredient first."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Choose a unit"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Choose a recipe"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "This meal has no valid date. Close it and add it from the calendar again."
+msgstr ""

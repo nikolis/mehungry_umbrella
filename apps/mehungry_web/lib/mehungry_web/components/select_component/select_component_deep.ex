@@ -37,7 +37,7 @@ defmodule MehungryWeb.SelectComponentDeep do
           </div>
         <% else %>
           <div class="h-full min-h-10 bg-ink-panel2 border border-line rounded-lg px-4 py-2 text-parchment-dim text-sm flex items-center transition-colors hover:border-paprika">
-            {@placeholder || "Select an option..."}
+            {@placeholder || gettext("Select an option…")}
           </div>
         <% end %>
       </div>
@@ -50,11 +50,13 @@ defmodule MehungryWeb.SelectComponentDeep do
         <div class="bg-ink-panel rounded-2xl ring-1 ring-ink-panel2 shadow-2xl shadow-black/50 max-w-lg w-full overflow-hidden">
           <div class="flex justify-between items-center p-4 border-b border-ink-panel2">
             <h3 class="text-lg font-display font-medium text-parchment overflow-hidden">
-              {@modal_title || "Select Option"}
+              {@modal_title || gettext("Select an option")}
             </h3>
             <button
+              type="button"
               phx-click="close_modal"
               phx-target={@myself}
+              aria-label={gettext("Close")}
               class="rounded-lg p-1.5 text-parchment-dim hover:text-parchment hover:bg-ink-panel2 transition-colors"
             >
               <.icon name="hero-x-mark" class="h-5 w-5" />
@@ -67,7 +69,9 @@ defmodule MehungryWeb.SelectComponentDeep do
               id={"search-input-#{@unique_id}"}
               name="search_term"
               value={@search_term}
-              placeholder="Search..."
+              placeholder={gettext("Search…")}
+              aria-label={@modal_title || gettext("Search")}
+              data-focus={JS.focus()}
               phx-keyup="search"
               phx-target={@myself}
               phx-debounce="300"
@@ -77,10 +81,16 @@ defmodule MehungryWeb.SelectComponentDeep do
           <!-- Results List -->
           <div class="max-h-64 overflow-y-auto">
             <%= if @loading do %>
-              <div class="text-center py-4 text-parchment-dim">Loading...</div>
+              <div class="text-center py-4 text-parchment-dim">{gettext("Loading…")}</div>
             <% else %>
               <%= if Enum.empty?(@items) do %>
-                <div class="text-center py-4 text-parchment-dim/70">No results found</div>
+                <div class="text-center py-4 text-parchment-dim/70">
+                  <%= if String.trim(@search_term || "") == "" do %>
+                    {gettext("Type a food name to search.")}
+                  <% else %>
+                    {gettext("Nothing matches “%{term}”.", term: @search_term)}
+                  <% end %>
+                </div>
               <% else %>
                 <ul class="space-y-1 px-4 pb-4">
                   <%= for item <- @items do %>
@@ -154,7 +164,11 @@ defmodule MehungryWeb.SelectComponentDeep do
             nil
 
           item ->
-            %{label: assigns.label_function.(item), id: item.id, icon: selected_icon(assigns, item)}
+            %{
+              label: assigns.label_function.(item),
+              id: item.id,
+              icon: selected_icon(assigns, item)
+            }
         end
       else
         nil
@@ -170,11 +184,17 @@ defmodule MehungryWeb.SelectComponentDeep do
   def handle_event("open_modal", _, socket) do
     items = load_items(socket, "")
 
+    # Put the cursor in the search box: the modal is shown by this re-render,
+    # so focus it through the page's `js-exec` listener once it is visible.
     {:noreply,
      socket
      |> assign(:modal_open, true)
      |> assign(:items, items)
-     |> assign(:search_term, "")}
+     |> assign(:search_term, "")
+     |> push_event("js-exec", %{
+       to: "#search-input-#{socket.assigns.unique_id}",
+       attr: "data-focus"
+     })}
   end
 
   def handle_event("close_modal", _, socket) do

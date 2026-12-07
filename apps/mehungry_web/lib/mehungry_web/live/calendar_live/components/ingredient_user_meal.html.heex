@@ -10,7 +10,8 @@
 
   <div class="bg-shade/20 border border-ink-panel2 rounded-xl p-3 space-y-3">
     <div class="flex items-start gap-2">
-      <% search_fns = MehungryWeb.IngredientSearchFns.search_fns(@current_language, @current_user_id) %>
+      <% search_fns =
+        MehungryWeb.IngredientSearchFns.search_fns(@current_language, @current_user_id) %>
       <div class="flex-1 min-w-0">
         <.live_component
           module={MehungryWeb.SelectComponentDeep}
@@ -20,8 +21,8 @@
           icon_function={search_fns.icon_fn}
           input_variable="ingredient_id"
           label_function={search_fns.label_fn}
-          placeholder="Select an ingredient..."
-          modal_title="Search Ingredients"
+          placeholder={gettext("Select an ingredient…")}
+          modal_title={gettext("Search ingredients")}
           select_function={
             fn ingredient_id ->
               send_update(@parent_component, ingredient_selected: {@f.index, ingredient_id})
@@ -52,7 +53,7 @@
 
     <div class="grid grid-cols-2 gap-3">
       <div class="input-form">
-        <.input field={@f[:quantity]} type="number" label="Quantity" />
+        <.input field={@f[:quantity]} type="number" step="any" label={gettext("Quantity")} />
       </div>
       <div>
         <.live_component
@@ -62,6 +63,7 @@
           id={"measurement_unit_search_component" <> Integer.to_string(@f.index)}
           input_variable={:unit_selection}
         />
+        <.error :if={@f[:measurement_unit_id].errors != []}>{gettext("Choose a unit")}</.error>
       </div>
     </div>
   </div>
