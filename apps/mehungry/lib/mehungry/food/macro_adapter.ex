@@ -180,8 +180,11 @@ defmodule Mehungry.Food.MacroAdapter do
     if macros.kcal > 0 and split_energy > 0 do
       p = round(macros.protein_g * 4 / split_energy * 100)
       f = round(macros.fat_g * 9 / split_energy * 100)
+      # Rounding can push protein + fat to 101% on a no-carb recipe: take the
+      # extra point off fat so carbs is never negative and the split is 100.
+      c = max(100 - p - f, 0)
       kcal = macros.kcal |> max(@min_kcal) |> min(@max_kcal)
-      %{kcal: kcal, protein_pct: p, carbs_pct: 100 - p - f, fat_pct: f}
+      %{kcal: kcal, protein_pct: p, carbs_pct: c, fat_pct: 100 - p - c}
     else
       Map.put(default_split(), :kcal, 500)
     end

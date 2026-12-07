@@ -248,6 +248,37 @@ defmodule Mehungry.Food.MacroAdapterTest do
     end
   end
 
+  test "suggested split never has negative carbs (no-carb recipe rounding)" do
+    # 50 g protein, 0 carbs, 22.3 g fat: 200 + 200.7 kcal → 49.9% / 50.1% → 50 + 50.
+    recipe = %Recipe{
+      servings: 1,
+      nutrients: %{
+        "Energy" => %{
+          "name" => "Energy",
+          "amount" => 401,
+          "measurement_unit" => "kcal",
+          "children" => []
+        },
+        "Protein" => %{
+          "name" => "Protein",
+          "amount" => 50.12,
+          "measurement_unit" => "gram",
+          "children" => []
+        },
+        "Total Fat" => %{
+          "name" => "Total Fat",
+          "amount" => 22.25,
+          "measurement_unit" => "gram",
+          "children" => []
+        }
+      }
+    }
+
+    %{protein_pct: p, carbs_pct: c, fat_pct: f} = MacroAdapter.suggested_target(recipe)
+    assert c >= 0
+    assert p + c + f == 100
+  end
+
   describe "per_serving_kcal/2" do
     test "splits a meal target over the portions eaten" do
       assert MacroAdapter.per_serving_kcal(450, 2) == 225

@@ -73,6 +73,11 @@ defmodule Mehungry.Food do
     to: Mehungry.Food.MacroAdapter,
     as: :suggested_target
 
+  defdelegate meal_kcal(daily, meal_type), to: Mehungry.Food.MacroAdapter
+  defdelegate per_serving_kcal(meal_kcal, portions), to: Mehungry.Food.MacroAdapter
+  defdelegate per_serving_macros(recipe), to: Mehungry.Food.MacroAdapter
+  defdelegate listable_recipes(query), to: Recipes, as: :listable
+
   defdelegate delete_recipe(id), to: Recipes
   defdelegate delete_user_recipe(user, id), to: Recipes
   defdelegate count_recipes_without_ingredients(), to: Recipes
