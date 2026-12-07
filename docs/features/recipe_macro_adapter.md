@@ -37,10 +37,12 @@ name that stacked before this rule heals on the next adapt), keeps the steps, ph
 any source/licence credit, and points back at the recipe it came from
 (`recipes.adapted_from_recipe_id`). That link and `meal_only` are set
 server-side only, in the same transaction as the copy (never cast from recipe
-params — a forged link would show another person's private title). A copy is
-created with `create_recipe(attrs, derived_copy: true)`: hashtags and the
-nutrient recompute run, but none of the paid AI work a new recipe gets (meal
-roles, embedding, translations, the recipe-filter judge, a cover image). A
+params — a forged link would show another person's private title). A
+meal-only copy is created with `create_recipe(attrs, derived_copy: true)`:
+hashtags and the nutrient recompute run, but none of the paid AI work a new
+recipe gets (meal roles, embedding, translations, the recipe-filter judge, a
+cover image) — it is in no list. A copy saved to the person's own recipes goes
+through the normal pipeline (searchable, usable by the planner, translated). A
 copy that can't be placed on its meal or draft (it changed meanwhile, or the
 day passed / was eaten — `History.replace_meal_recipe/4` refuses those) is
 deleted, and discarding a draft deletes the copies only it used. The adapter
