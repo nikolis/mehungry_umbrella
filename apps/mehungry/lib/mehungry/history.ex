@@ -1120,12 +1120,20 @@ defmodule Mehungry.History do
   def update_user_meal(%UserMeal{} = user_meal, attrs) do
     user_meal
     |> UserMeal.changeset(attrs)
-    # A day changed on its own leaves its group (`History.MealGroups`): the
-    # person's own edit, not the nutritionist's plan any more.
-    |> Ecto.Changeset.put_change(:meal_group_id, nil)
+    |> leave_group_if_changed()
     |> Repo.update()
     |> maybe_put_ingredient_nutrients()
   end
+
+  # A day changed on its own leaves its group (`History.MealGroups`): the
+  # person's own edit, not the nutritionist's plan any more. Saving it with
+  # nothing changed keeps it in the group.
+  defp leave_group_if_changed(%Ecto.Changeset{changes: changes} = changeset)
+       when map_size(changes) == 0,
+       do: changeset
+
+  defp leave_group_if_changed(changeset),
+    do: Ecto.Changeset.put_change(changeset, :meal_group_id, nil)
 
   @doc """
   Toggle the mobile "I ate this" flag for one recipe in a meal (spec §9

@@ -132,6 +132,28 @@ defmodule Mehungry.History.MealGroupsTest do
            ) == []
   end
 
+  test "saving a day with nothing changed keeps it in the group", ctx do
+    {:ok, [m | _]} = MealGroups.create(food(ctx.user, "Salad"), [ctx.today])
+    m = Repo.preload(m, [:recipe_user_meals, :ingredient_user_meals, :free_food_user_meals])
+
+    {:ok, same} = History.update_user_meal(m, %{"title" => m.title})
+    assert same.meal_group_id == m.meal_group_id
+
+    # As the meal dialog saves it: its items sent back unchanged, with their ids.
+    [f] = m.free_food_user_meals
+
+    {:ok, same} =
+      History.update_user_meal(m, %{
+        "title" => m.title,
+        "meal_type" => m.meal_type,
+        "free_food_user_meals" => %{
+          "0" => %{"id" => to_string(f.id), "name" => f.name, "grams" => to_string(f.grams)}
+        }
+      })
+
+    assert same.meal_group_id == m.meal_group_id
+  end
+
   test "changing one day on its own takes it out of the group", ctx do
     {:ok, [m | _]} =
       MealGroups.create(food(ctx.user, "Salad"), [ctx.today, Date.add(ctx.today, 1)])
