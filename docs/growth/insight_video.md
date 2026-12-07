@@ -148,8 +148,15 @@ the feed (and roughly the centre 3:4 on the profile grid). Everything that must 
 therefore sits between y=285 and y=1635; above and below is photo and plain background.
 The lower-right corner is also kept clear, where Instagram and TikTok draw their buttons.
 
-**First frame.** The photo is fully visible on frame one (no fade-in from dark), because
-networks use that frame as the default thumbnail.
+**Cover.** When posted, the cover is the frame at **3.3 s** (`InsightVideo.cover_ms/0`):
+the complete nutrition card — headline, donut, macros, claims. Instagram gets it as
+`thumb_offset`, TikTok as `video_cover_timestamp_ms`, Pinterest as
+`cover_image_key_frame_time` (whole seconds, so 3 s). The Facebook Reels API takes no
+cover frame, so Facebook picks its own. Moving the insights' timing in the template
+means moving this too.
+
+**First frame.** The photo is fully visible on frame one (no fade-in from dark), for
+players and networks that use the first frame as the thumbnail.
 
 ## Ingredients and method
 

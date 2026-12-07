@@ -614,7 +614,7 @@ defmodule Mehungry.Social.VideoPostsTest do
       assert pin["media_source"] == %{
                "source_type" => "video_id",
                "media_id" => "m1",
-               "cover_image_key_frame_time" => 8
+               "cover_image_key_frame_time" => 3
              }
 
       assert %{status: "posted"} = Repo.get!(VideoPostAttempt, attempt.id)
@@ -638,7 +638,7 @@ defmodule Mehungry.Social.VideoPostsTest do
       attempt = queue_pin!(ctx)
       VideoPosts.run(attempt.id)
 
-      assert_received {:pin, %{"media_source" => %{"cover_image_key_frame_time" => 8}}}
+      assert_received {:pin, %{"media_source" => %{"cover_image_key_frame_time" => 3}}}
       assert_received {:pin, %{"media_source" => %{"cover_image_url" => @cover} = source}}
       refute Map.has_key?(source, "cover_image_key_frame_time")
 

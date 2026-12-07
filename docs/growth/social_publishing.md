@@ -318,7 +318,7 @@ ShareDialog.post(user, recipe, "instagram", image: :video, text: …)
    → Social.VideoPosts.queue/5        one social_video_post_attempts row per destination ("pending")
    → ObanWorkers.SocialVideoPostWorker  (:default queue, max_attempts 1, 15-minute timeout)
    → VideoPosts.run/1                 "posting" → Instagram.post_reel/4
-        create a REELS container (video_url, caption, share_to_feed, cover at 8 s)
+        create a REELS container (video_url, caption, share_to_feed, cover at 3.3 s — `InsightVideo.cover_ms/0`)
         ask for its status every 5 s for up to 5 minutes → publish
    → RecipePosts.record (media_type "video") → attempt "posted" → {:social_posts_updated, user_id}
 ```
@@ -351,7 +351,7 @@ POST /v5/media  {"media_type": "video"}               → media_id, upload_url, 
 POST upload_url  multipart: every upload_parameter, then the file
 GET  /v5/media/{media_id}   every 10 s for up to 8 minutes, until status "succeeded"
 POST /v5/pins   title, description, link, board_id,
-                media_source {source_type "video_id", media_id, cover_image_key_frame_time 8}
+                media_source {source_type "video_id", media_id, cover_image_key_frame_time 3}
 ```
 
 Nothing is public before the last call, so a video not processed in time
@@ -440,7 +440,7 @@ the attempt (`social_video_post_attempts.options`).
 GET  <the MP4's URL>                                   the file, into memory (a few MB)
 POST /v2/post/publish/video/init/    post_info {title, privacy_level, disable_comment, disable_duet,
                                                 disable_stitch, brand_organic_toggle, brand_content_toggle,
-                                                video_cover_timestamp_ms 8000}
+                                                video_cover_timestamp_ms 3300}
                                      source_info {source "FILE_UPLOAD", video_size, chunk_size, total_chunk_count 1}
                                      → publish_id, upload_url
 PUT  upload_url                      Content-Type video/mp4, Content-Range bytes 0-(n-1)/n

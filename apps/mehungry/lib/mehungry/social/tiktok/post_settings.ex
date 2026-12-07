@@ -26,10 +26,10 @@ defmodule Mehungry.Social.TikTok.PostSettings do
     "SELF_ONLY" => "Only me"
   }
 
-  # The insight video's length, and where its cover frame is taken (the final
-  # card, as on Pinterest).
+  # A creator whose TikTok limit is below this cannot post the insight video
+  # (it is never much shorter: the plain take is 6 s without recipe scenes,
+  # usually 15–30 s with them).
   @video_seconds 9
-  @cover_ms 8_000
 
   @doc "A privacy level in words: `\"SELF_ONLY\"` → `\"Only me\"`."
   def privacy_label(level), do: Map.get(@labels, level, level)
@@ -112,7 +112,7 @@ defmodule Mehungry.Social.TikTok.PostSettings do
       disable_stitch: settings["allow_stitch"] != true,
       brand_organic_toggle: settings["your_brand"] == true,
       brand_content_toggle: settings["branded_content"] == true,
-      video_cover_timestamp_ms: @cover_ms
+      video_cover_timestamp_ms: Mehungry.InsightVideo.cover_ms()
     }
   end
 

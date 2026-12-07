@@ -136,10 +136,6 @@ defmodule Mehungry.Social.Pinterest do
     end
   end
 
-  # The second of the video its cover is taken from: late, when the whole card
-  # is on screen.
-  @video_cover_second 8
-
   @doc """
   Creates a **video pin** for the recipe on `board_id` from the video at
   `video_url`. Unlike Facebook and Instagram, Pinterest does not fetch a video
@@ -238,7 +234,9 @@ defmodule Mehungry.Social.Pinterest do
   # request made no pin, so asking again cannot make two).
   defp create_pin_from_media(user, recipe, board_id, media_id, description, opts) do
     source = %{source_type: "video_id", media_id: media_id}
-    frame = Map.put(source, :cover_image_key_frame_time, @video_cover_second)
+    # Pinterest takes whole seconds: 3 s, the nutrition card complete.
+    frame =
+      Map.put(source, :cover_image_key_frame_time, div(Mehungry.InsightVideo.cover_ms(), 1000))
 
     case api_post(user, "/pins", pin_map(recipe, board_id, description, frame, opts)) do
       {:error, {:http_error, status, _body}}

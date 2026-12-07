@@ -64,10 +64,6 @@ defmodule Mehungry.Social.Instagram.Client do
     end
   end
 
-  # The moment of the video (ms) Instagram takes the cover from: late in the
-  # clip, when the whole card is on screen.
-  @reel_cover_offset_ms 8_000
-
   @impl true
   def create_reel_container(user_id, access_token, video_url, caption, opts \\ []) do
     with {:ok, body} <-
@@ -81,7 +77,7 @@ defmodule Mehungry.Social.Instagram.Client do
                video_url: video_url,
                caption: caption,
                share_to_feed: true,
-               thumb_offset: @reel_cover_offset_ms
+               thumb_offset: Mehungry.InsightVideo.cover_ms()
              }
            ) do
       {:ok, body["id"]}

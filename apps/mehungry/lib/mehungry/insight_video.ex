@@ -82,6 +82,18 @@ defmodule Mehungry.InsightVideo do
     end
   end
 
+  # The frame networks take as the video's cover (ms): the whole nutrition card
+  # is on screen at 3 s and the protein pulse has settled by 3.3 s — before the
+  # recipe scenes start (4 s). Tied to the template's timing
+  # (scripts/insight_video/template.html: INSIGHTS_PACE, RECIPE_START).
+  @cover_ms 3_300
+
+  @doc """
+  The moment of the video (ms) used as its cover on Instagram, TikTok and
+  Pinterest: the nutrition card, complete.
+  """
+  def cover_ms, do: @cover_ms
+
   @doc "The configured render client (`:insight_video_client`), the seam tests stub."
   def client,
     do: Application.get_env(:mehungry, :insight_video_client, Mehungry.InsightVideo.Client)
