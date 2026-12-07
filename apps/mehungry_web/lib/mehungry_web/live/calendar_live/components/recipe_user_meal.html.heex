@@ -64,21 +64,25 @@
     </div>
 
     <div class="grid grid-cols-2 gap-3">
-      <div class="input-form">
-        <.input
+      <div>
+        <.meal_number_input
           field={@f[:cooking_portions]}
-          type="number"
-          min="0"
           label={gettext("Cook (portions)")}
+          min="0"
+          step="1"
         />
       </div>
-      <div class="input-form">
-        <.input
+      <div>
+        <.meal_number_input
           field={@f[:consume_portions]}
-          type="number"
-          min="0"
           label={gettext("Eat (portions)")}
+          min="0"
+          step="1"
         />
+        <% eaten = eaten_kcal(@recipes, @f[:recipe_id].value, @f[:consume_portions].value) %>
+        <p :if={eaten} class="mt-1 text-xs text-parchment-dim tabular-nums">
+          {gettext("≈ %{kcal} kcal eaten", kcal: eaten)}
+        </p>
       </div>
     </div>
   </div>

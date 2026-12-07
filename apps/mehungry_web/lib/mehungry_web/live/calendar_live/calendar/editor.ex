@@ -149,7 +149,7 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
       <!-- Full week grid (tablet / desktop) -->
       <div class="hidden md:block px-2 sm:px-4 overflow-x-auto">
         <div
-          class="min-w-[46rem] grid gap-px bg-ink-panel2 border border-ink-panel2 rounded-xl overflow-hidden"
+          class="min-w-[46rem] grid gap-px bg-line border border-line rounded-xl overflow-hidden"
           style="grid-template-columns: 5.5rem repeat(7, minmax(0, 1fr));"
         >
           <!-- Header row -->
@@ -262,9 +262,20 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
             <div class="p-2 space-y-1.5">
               <%= for item <- @cells[{@focus, type}] do %>
                 <%= if @focus_past do %>
-                  <span class="block truncate rounded px-2 py-1.5 text-sm bg-ink-panel2/60 text-parchment-dim/70">
+                  <button
+                    type="button"
+                    phx-click="edit_modal"
+                    phx-value-id={item.meal_id}
+                    aria-label={
+                      gettext("View %{title} — %{where}",
+                        title: item.title,
+                        where: slot_and_day(type, @focus, @current_language)
+                      )
+                    }
+                    class="block w-full text-left truncate rounded px-2 py-1.5 text-sm bg-ink-panel2/70 text-parchment-dim hover:text-parchment transition-colors"
+                  >
                     {item.title}
-                  </span>
+                  </button>
                 <% else %>
                   <button
                     type="button"
@@ -311,7 +322,7 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
 
       <p class="hidden md:block px-4 pt-2 text-parchment-dim/60 text-xs">
         <%= if @week_past? do %>
-          {gettext("This week is over — its meals are read-only.")}
+          {gettext("This week is over — click a meal to see it; past days can't be changed.")}
         <% else %>
           {gettext("Click a slot to add a meal · click a meal to edit it · past days are read-only")}
         <% end %>
@@ -322,7 +333,7 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
 
   # One grid cell: chips for the meals in this (day, meal-type), plus add
   # affordances. Chip/add route to the parent LiveView (no phx-target). Past-date
-  # cells are read-only (chips render as plain text, no add).
+  # cells have no add, and their chips open the meal read-only.
   attr :items, :list, required: true
   attr :date_str, :string, required: true
   attr :type_str, :string, required: true
@@ -331,12 +342,23 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
 
   defp cell(assigns) do
     ~H"""
-    <div class={["group bg-ink p-1 min-h-[3.2rem] flex flex-col gap-1", @past && "bg-shade/30"]}>
+    <div class={[
+      "group p-1 min-h-[3.2rem] flex flex-col gap-1",
+      (@past && "bg-ink-panel") || "bg-ink"
+    ]}>
       <%= for item <- @items do %>
         <%= if @past do %>
-          <span class="block truncate rounded px-1.5 py-1 text-[0.72rem] bg-ink-panel2/60 text-parchment-dim/70">
+          <%!-- Past meals open read-only (the page shows them, never saves). --%>
+          <button
+            type="button"
+            phx-click="edit_modal"
+            phx-value-id={item.meal_id}
+            title={item.title}
+            aria-label={gettext("View %{title} — %{where}", title: item.title, where: @where)}
+            class="block w-full text-left truncate rounded px-1.5 py-1 text-[0.72rem] bg-ink-panel2/70 text-parchment-dim hover:text-parchment transition-colors"
+          >
             {item.title}
-          </span>
+          </button>
         <% else %>
           <button
             type="button"
@@ -352,7 +374,6 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
       <% end %>
       <%= cond do %>
         <% @past -> %>
-          <span :if={@items == []} class="text-parchment-dim/30 text-xs px-1">—</span>
         <% @items == [] -> %>
           <button
             type="button"
@@ -488,7 +509,8 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
 
   defp normalize_type(_), do: nil
 
-  defp meal_type_label(nil, _lang), do: gettext("Other")
+  # The same words as the meal dialog and the client's own calendar
+  # (no type → "Unsorted").
   defp meal_type_label(type, lang), do: MehungryWeb.MealTypeLabels.label(type, lang)
 
   defp past?(day, today), do: Date.compare(day, today) == :lt

@@ -71,6 +71,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
          # %{recipe, context} with context {:draft, draft_id, index, recipe_id}
          # or {:meal, user_meal_id, recipe_id}; nil when the panel is closed.
          |> assign(:adapting, nil)
+         |> assign(:read_only, false)
          |> PlanDraftReview.assign_draft()
          |> assign(:page_title, calendar_title(client))}
     end
@@ -127,6 +128,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
     else
       socket
       |> assign(:page_title, gettext("Create Meal"))
+      |> assign(:read_only, false)
       |> assign(:user_meal, struct(UserMeal))
       |> assign(:title, title)
       |> assign(:dates, %{start: start_date})
@@ -144,12 +146,12 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
         |> put_flash(:error, gettext("Meal not found."))
         |> push_patch(to: "/nutritionist/clients/#{socket.assigns.client_id}/calendar")
 
-      past_date?(user_meal.start_dt) ->
-        deny_past_date(socket)
-
       true ->
+        # A past day's meal opens read-only: the nutritionist can see what
+        # was planned, but past days are never rewritten.
         socket
         |> assign(:page_title, gettext("Edit Meal"))
+        |> assign(:read_only, past_date?(user_meal.start_dt))
         |> assign(:user_meal, user_meal)
         |> assign(:title, user_meal.title)
         |> assign(:dates, %{start: user_meal.start_dt, end: user_meal.end_dt})
@@ -312,19 +314,24 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
     try do
       meal = History.get_user_meal!(String.to_integer(id))
 
-      if meal.user_id == client_id do
-        History.delete_user_meal(meal)
-        History.broadcast_meals_changed(client_id)
+      cond do
+        meal.user_id != client_id ->
+          {:noreply, put_flash(socket, :error, gettext("Not authorized."))}
 
-        # Close the dialog too: it would otherwise keep showing the deleted
-        # meal, and saving it then crashes on the missing row.
-        {:noreply,
-         socket
-         |> reload_meals()
-         |> put_flash(:info, gettext("Meal deleted."))
-         |> push_patch(to: week_path(socket), replace: true)}
-      else
-        {:noreply, put_flash(socket, :error, gettext("Not authorized."))}
+        past_date?(meal.start_dt) ->
+          {:noreply, deny_past_date(socket)}
+
+        true ->
+          History.delete_user_meal(meal)
+          History.broadcast_meals_changed(client_id)
+
+          # Close the dialog too: it would otherwise keep showing the deleted
+          # meal, and saving it then crashes on the missing row.
+          {:noreply,
+           socket
+           |> reload_meals()
+           |> put_flash(:info, gettext("Meal deleted."))
+           |> push_patch(to: week_path(socket), replace: true)}
       end
     rescue
       Ecto.NoResultsError -> {:noreply, put_flash(socket, :error, gettext("Meal not found."))}
@@ -387,6 +394,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
          {recipe_id, ""} <- Integer.parse(recipe),
          %{} = user_meal <- Mehungry.Repo.get(UserMeal, meal_id),
          true <- user_meal.user_id == client_id,
+         false <- past_date?(user_meal.start_dt),
          %{} = recipe <- Mehungry.Repo.get(Mehungry.Food.Recipe, recipe_id) do
       {:noreply,
        socket
@@ -406,17 +414,6 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
     context = socket.assigns.adapting && socket.assigns.adapting.context
     {:noreply, socket |> assign(:adapting, nil) |> back_to_meal(context)}
   end
-
-  # Adapting a calendar meal's recipe is opened from that meal's dialog, so
-  # finishing or closing it returns there (showing the adapted recipe) instead
-  # of dropping the nutritionist back on the bare week.
-  defp back_to_meal(socket, {:meal, meal_id, _old_recipe_id}),
-    do:
-      push_patch(socket,
-        to: "/nutritionist/clients/#{socket.assigns.client_id}/calendar/edit/#{meal_id}"
-      )
-
-  defp back_to_meal(socket, _context), do: socket
 
   @impl true
   def handle_event("go_to_date", %{"date" => date}, socket) do
@@ -518,7 +515,8 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
             current_user={@client}
             current_language={@current_language}
             return_to={"/nutritionist/clients/#{@client_id}/calendar"}
-            adapt_meal_id={@live_action == :edit && @user_meal.id}
+            adapt_meal_id={@live_action == :edit && !@read_only && @user_meal.id}
+            read_only={@read_only}
             title_id="client_calendar_modal-title"
           />
         </div>
@@ -583,7 +581,14 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
           <div class="flex justify-end">
             <button
               type="button"
-              phx-click={Phoenix.LiveView.JS.toggle(to: "#nutri-ai-panel")}
+              id="nutri-ai-toggle"
+              aria-controls="nutri-ai-panel"
+              aria-expanded="false"
+              phx-click={
+                Phoenix.LiveView.JS.toggle(to: "#nutri-ai-panel")
+                |> Phoenix.LiveView.JS.toggle_attribute({"aria-expanded", "true", "false"})
+                |> Phoenix.LiveView.JS.toggle_class("bg-basil/10")
+              }
               class="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-basil/40 text-basil-soft hover:text-basil hover:border-basil text-sm font-medium transition-colors"
             >
               <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -785,4 +790,15 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
         Date.utc_today()
     end
   end
+
+  # Adapting a calendar meal's recipe is opened from that meal's dialog, so
+  # finishing or closing it returns there (showing the adapted recipe) instead
+  # of dropping the nutritionist back on the bare week.
+  defp back_to_meal(socket, {:meal, meal_id, _old_recipe_id}),
+    do:
+      push_patch(socket,
+        to: "/nutritionist/clients/#{socket.assigns.client_id}/calendar/edit/#{meal_id}"
+      )
+
+  defp back_to_meal(socket, _context), do: socket
 end

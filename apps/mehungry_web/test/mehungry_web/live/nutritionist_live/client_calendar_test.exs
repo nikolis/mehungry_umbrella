@@ -227,6 +227,57 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
     end
   end
 
+  describe "past meals" do
+    setup %{client: client} do
+      recipe = recipe_fixture(client)
+      past = NaiveDateTime.utc_now() |> NaiveDateTime.add(-3 * 86_400)
+
+      {:ok, meal} =
+        History.create_user_meal(%{
+          start_dt: past,
+          end_dt: past,
+          user_id: client.id,
+          title: "Old lunch",
+          meal_type: "lunch",
+          recipe_user_meals: [
+            %{recipe_id: recipe.id, consume_portions: 1, cooking: true, cooking_portions: 1}
+          ]
+        })
+
+      %{meal: meal}
+    end
+
+    test "open read-only: no save, no delete, a note why", %{
+      conn: conn,
+      client: client,
+      meal: meal
+    } do
+      {:ok, view, html} =
+        live(conn, "/nutritionist/clients/#{client.id}/calendar/edit/#{meal.id}")
+
+      assert html =~ "This day has passed"
+      assert has_element?(view, "#client_calendar_modal")
+      refute has_element?(view, "#client_calendar_modal button[type=submit]")
+      refute has_element?(view, ~s(#client_calendar_modal button[phx-click="delete_user_meal"]))
+      refute has_element?(view, ~s(button[phx-click="meal_adapt_recipe"]))
+    end
+
+    test "the grid lets you open them", %{conn: conn, client: client, meal: meal} do
+      date = NaiveDateTime.to_date(meal.start_dt)
+      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}/calendar/#{date}")
+
+      assert has_element?(view, ~s(button[phx-click="edit_modal"][phx-value-id="#{meal.id}"]))
+    end
+
+    test "can't be deleted by a direct event", %{conn: conn, client: client, meal: meal} do
+      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}/calendar")
+
+      render_hook(view, "delete_user_meal", %{"id" => Integer.to_string(meal.id)})
+
+      assert Repo.get(Mehungry.History.UserMeal, meal.id)
+    end
+  end
+
   describe "AI draft" do
     test "the client calendar exposes the client-aware AI draft trigger", %{
       conn: conn,

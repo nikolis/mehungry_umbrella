@@ -54,10 +54,11 @@
     </div>
 
     <div class="grid grid-cols-2 gap-3">
-      <div class="input-form">
-        <.input field={@f[:quantity]} type="number" step="any" label={gettext("Quantity")} />
+      <div>
+        <.meal_number_input field={@f[:quantity]} label={gettext("Quantity")} min="0" step="any" />
       </div>
       <div>
+        <span class="block text-xs text-parchment-dim mb-1">{gettext("Unit")}</span>
         <.live_component
           module={MehungryWeb.SelectComponent}
           items={@unit_options}

@@ -111,8 +111,13 @@ Booking/ICS flow: [`professionals/appointments_booking.md`](professionals/appoin
   "Set a calorie target" link to the client file's Overview when there is
   none. Empty slots show "+ add" on hover or keyboard focus (always on touch
   screens). Away from the current week a "This week" button returns to it; a
-  week that is over is read-only and has no "AI draft week". The page scrolls
-  as one (no inner scroll area). From the `md` width up the roster is a
+  week that is over has no "AI draft week" and no add buttons, but its meals
+  open in a read-only dialog (a note says the day has passed; no Save, Delete
+  or Adapt — the page also refuses those for past days). The meal dialog keeps
+  a recipe and an ingredient picked on different tabs (both tabs are always in
+  the form; each tab shows its count), shows "≈ N kcal eaten" per recipe row,
+  and its recipe search filters as you type (arrow keys / Enter / Escape).
+  The page scrolls as one (no inner scroll area). From the `md` width up the roster is a
   table (worklist P2-03): client (avatar, "Pending claim" / "No file yet") ·
   conditions · last visit · next appointment (clock = requested, check =
   confirmed, in the nutritionist's timezone) · weight with change and sparkline ·

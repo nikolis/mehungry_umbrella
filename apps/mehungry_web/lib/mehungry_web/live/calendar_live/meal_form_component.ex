@@ -135,6 +135,7 @@ defmodule MehungryWeb.CalendarLive.MealFormComponent do
       |> assign(:submitted, false)
       |> assign(:save_error, nil)
       |> assign(:save_error_kind, nil)
+      |> assign(:read_only, Map.get(assigns, :read_only, false))
       # Marks the form as initialized for this meal so subsequent parent
       # re-renders preserve it (see update/2) instead of rebuilding from base.
       |> assign(:init_id, id)
@@ -268,6 +269,10 @@ defmodule MehungryWeb.CalendarLive.MealFormComponent do
       id: "form-#{System.unique_integer()}"
     )
   end
+
+  # A past day's meal is shown read-only (the page also refuses to save it).
+  def handle_event("submit", _params, %{assigns: %{read_only: true}} = socket),
+    do: {:noreply, socket}
 
   def handle_event("submit", %{"user_meal" => user_meal_params}, socket) do
     # Both tabs are submitted; the empty starter row each tab carries is not

@@ -42,6 +42,49 @@ defmodule MehungryWeb.CalendarLive.Components do
     """
   end
 
+  # A number field with its label above it. The shared `<.input>` floats its
+  # label over the box's top edge, where it overlapped the border.
+  attr :field, Phoenix.HTML.FormField, required: true
+  attr :label, :string, required: true
+  attr :rest, :global, include: ~w(min max step)
+
+  def meal_number_input(assigns) do
+    ~H"""
+    <label for={@field.id} class="block text-xs text-parchment-dim mb-1">{@label}</label>
+    <input
+      type="number"
+      id={@field.id}
+      name={@field.name}
+      value={display_number(@field.value)}
+      inputmode="decimal"
+      class={[
+        "w-full px-3 py-2 bg-ink border rounded-lg text-parchment text-sm focus:outline-none focus:border-paprika",
+        if(@field.errors != [], do: "border-rose-500", else: "border-line")
+      ]}
+      {@rest}
+    />
+    """
+  end
+
+  # 100.0 → "100", 1.5 → "1.5": quantities are floats in the schema.
+  defp display_number(v) when is_float(v) and v == trunc(v), do: Integer.to_string(trunc(v))
+  defp display_number(v), do: Phoenix.HTML.Form.normalize_value("number", v)
+
+  # "≈ 389 kcal" for what this row has the person eat: kcal per serving of the
+  # chosen recipe × portions eaten. Nil until a recipe and a number are set.
+  def eaten_kcal(recipes, recipe_id, portions) do
+    with id when id not in [nil, ""] <- recipe_id,
+         {id, ""} <- Integer.parse(to_string(id)),
+         %{} = recipe <- Enum.find(recipes, &(&1.id == id)),
+         kcal when is_number(kcal) <- Mehungry.AI.Agents.MealPlanCore.per_serving_calories(recipe),
+         {n, _} <- Float.parse(to_string(portions)),
+         true <- n > 0 do
+      round(kcal * n)
+    else
+      _ -> nil
+    end
+  end
+
   # Compact one-line summary under a recipe's title in the meal dialog's recipe
   # picker: kcal per serving · total time · servings · cuisine. Each part is
   # dropped when unknown (a missing time is never shown as "0 min").

@@ -14016,3 +14016,15 @@ msgstr "Επεξεργασία: %{title} — %{where}"
 
 msgid "No matches for “%{query}”"
 msgstr "Δεν βρέθηκε τίποτα για «%{query}»"
+
+msgid "≈ %{kcal} kcal eaten"
+msgstr "≈ %{kcal} kcal που τρώγονται"
+
+msgid "View %{title} — %{where}"
+msgstr "Προβολή %{title} — %{where}"
+
+msgid "This week is over — click a meal to see it; past days can't be changed."
+msgstr "Αυτή η εβδομάδα πέρασε — πατήστε ένα γεύμα για να το δείτε· οι περασμένες μέρες δεν αλλάζουν."
+
+msgid "This day has passed — the meal is shown as it was planned and can't be changed."
+msgstr "Αυτή η μέρα πέρασε — το γεύμα φαίνεται όπως είχε προγραμματιστεί και δεν μπορεί να αλλάξει."

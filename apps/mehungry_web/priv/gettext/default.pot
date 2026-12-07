@@ -11408,3 +11408,15 @@ msgstr ""
 
 msgid "No matches for “%{query}”"
 msgstr ""
+
+msgid "≈ %{kcal} kcal eaten"
+msgstr ""
+
+msgid "View %{title} — %{where}"
+msgstr ""
+
+msgid "This week is over — click a meal to see it; past days can't be changed."
+msgstr ""
+
+msgid "This day has passed — the meal is shown as it was planned and can't be changed."
+msgstr ""

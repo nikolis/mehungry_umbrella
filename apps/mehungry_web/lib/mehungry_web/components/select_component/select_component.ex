@@ -98,9 +98,19 @@ defmodule MehungryWeb.SelectComponent do
     # persisted value from `form.data` directly (a non-empty list), so the guard
     # above never runs. Forcing empty here when cleared is what actually keeps a
     # deliberately-cleared single-select empty while the user types a search.
-    selected_items = if cleared?, do: [], else: selected_items
+    selected_items =
+      cond do
+        cleared? -> []
+        is_list(selected_items) -> Enum.uniq_by(selected_items, &elem(&1, 0))
+        true -> selected_items
+      end
 
-    items = Enum.map(assigns.items, fn x -> {elem(x, 0), label_function.(x)} end)
+    # One entry per id: some ingredients carry the same unit twice (e.g. two
+    # "gram" portions), which listed — and selected — it twice.
+    items =
+      assigns.items
+      |> Enum.map(fn x -> {elem(x, 0), label_function.(x)} end)
+      |> Enum.uniq_by(&elem(&1, 0))
 
     items =
       Enum.map(items, fn {x, y} ->
