@@ -98,7 +98,7 @@ defmodule Mehungry.Food do
   defdelegate change_recipe(recipe, attrs \\ %{}), to: Recipes
   defdelegate validation_changeset(recipe, attrs), to: Recipes
   defdelegate change_step(step, attrs \\ %{}), to: Recipes
-  defdelegate create_recipe(attrs \\ %{}), to: Recipes
+  defdelegate create_recipe(attrs \\ %{}, opts \\ []), to: Recipes
   defdelegate update_recipe(recipe_origin, attrs \\ %{}), to: Recipes
   defdelegate ensure_recipe_hashtags(recipe_or_id), to: Recipes
   defdelegate create_post_from_recipe(recipe), to: Recipes

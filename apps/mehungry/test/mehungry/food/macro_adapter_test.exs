@@ -308,6 +308,27 @@ defmodule Mehungry.Food.MacroAdapterTest do
     end
   end
 
+  describe "an adapted copy" do
+    use Oban.Testing, repo: Mehungry.Repo
+
+    test "queues no AI work (translation, embedding, roles, filter judge)", %{
+      recipe: recipe,
+      user: user
+    } do
+      target = %{kcal: 500, protein_pct: 45, carbs_pct: 30, fat_pct: 25}
+      {:ok, copy, _} = Food.save_adapted_copy(recipe.id, target, user.id, meal_only: true)
+
+      for worker <- [
+            Mehungry.ObanWorkers.RecipeTranslationWorker,
+            Mehungry.ObanWorkers.RecipeEmbeddingWorker,
+            Mehungry.ObanWorkers.RecipeMealRoleClassificationWorker,
+            Mehungry.ObanWorkers.RecipeQualityCheckWorker
+          ] do
+        refute_enqueued(worker: worker, args: %{recipe_id: copy.id})
+      end
+    end
+  end
+
   describe "save_adapted_copy/4 with meal_only" do
     test "the copy stays out of the owner's recipe lists", %{recipe: recipe} do
       client = AccountsFixtures.user_fixture()

@@ -538,7 +538,7 @@ defmodule Mehungry.Food.MacroAdapter do
   # person's private recipe title), together with the copy in one transaction.
   defp create_copy(recipe, adaptation, user_id, opts) do
     Repo.transaction(fn ->
-      case Recipes.create_recipe(copy_attrs(recipe, adaptation, user_id)) do
+      case Recipes.create_recipe(copy_attrs(recipe, adaptation, user_id), derived_copy: true) do
         {:ok, copy} ->
           copy
           |> Ecto.Changeset.change(

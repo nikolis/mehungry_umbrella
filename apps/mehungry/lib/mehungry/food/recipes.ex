@@ -897,7 +897,7 @@ defmodule Mehungry.Food.Recipes do
     |> validate_ingredient_units_in_changeset()
   end
 
-  def create_recipe(attrs \\ %{}) do
+  def create_recipe(attrs \\ %{}, opts \\ []) do
     recipe_hashtags = get_recipe_hashtags(attrs)
     attrs = Mehungry.Utils.put_map(attrs, :recipe_hashtags, recipe_hashtags)
 
@@ -925,27 +925,38 @@ defmodule Mehungry.Food.Recipes do
         |> Mehungry.RecipePutNutrientsWorker.new()
         |> Oban.insert()
 
-        # Classify the new recipe's meal roles (main / side / meze …) for the
-        # meal planner — see Food.MealRoleAssignments.
-        Mehungry.Food.MealRoleAssignments.maybe_classify_on_save(recipe.id)
-
-        Mehungry.ObanWorkers.RecipeEmbeddingWorker.enqueue(recipe.id)
-
-        # Auto-translate the fresh recipe into every supported locale it isn't
-        # already authored in (English ↔ Greek) so a recipe has coverage in
-        # both languages the moment it's created. The drafts land as "ai_draft"
-        # until a human verifies them in the translation hub.
-        enqueue_auto_translations(recipe)
-
-        # The recipe filter: an entry that is not really a recipe is kept
-        # private and gets no cover image. It also owns the AI cover-image
-        # enqueue (only for a recipe saved without an image, and only once the
-        # recipe passes) — see Food.RecipeQuality.
-        {:ok, Mehungry.Food.RecipeQuality.check_after_save(recipe, attrs, :create)}
+        if Keyword.get(opts, :derived_copy, false),
+          # A macro-adapted copy (`MacroAdapter.save_adapted_copy/4`): a rescale
+          # of a recipe that already went through all of the below. No paid AI
+          # work (roles, embedding, translations, recipe-filter judge, cover
+          # image) for a private copy — and no "recipe filter failed" notice to
+          # a client who never wrote it.
+          do: {:ok, recipe},
+          else: after_create(recipe, attrs)
 
       _ ->
         result
     end
+  end
+
+  defp after_create(recipe, attrs) do
+    # Classify the new recipe's meal roles (main / side / meze …) for the
+    # meal planner — see Food.MealRoleAssignments.
+    Mehungry.Food.MealRoleAssignments.maybe_classify_on_save(recipe.id)
+
+    Mehungry.ObanWorkers.RecipeEmbeddingWorker.enqueue(recipe.id)
+
+    # Auto-translate the fresh recipe into every supported locale it isn't
+    # already authored in (English ↔ Greek) so a recipe has coverage in
+    # both languages the moment it's created. The drafts land as "ai_draft"
+    # until a human verifies them in the translation hub.
+    enqueue_auto_translations(recipe)
+
+    # The recipe filter: an entry that is not really a recipe is kept
+    # private and gets no cover image. It also owns the AI cover-image
+    # enqueue (only for a recipe saved without an image, and only once the
+    # recipe passes) — see Food.RecipeQuality.
+    {:ok, Mehungry.Food.RecipeQuality.check_after_save(recipe, attrs, :create)}
   end
 
   # Enqueue an AI translation job for each supported locale that differs from the
