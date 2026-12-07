@@ -72,4 +72,33 @@ defmodule Mehungry.History.CopyWeekTest do
     assert length(days) == 7
     assert Enum.all?(days, &(&1.items == []))
   end
+
+  describe "copy_days guards" do
+    test "refuses copying onto itself (replace would delete its own source)", %{user: user} do
+      day = Date.add(Date.utc_today(), 3)
+      meal(user, day, "lunch")
+
+      assert {:error, :overlap} = History.copy_days(user.id, day, day, 1, :replace_week)
+      assert [_] = History.list_user_meals_in_range(user.id, day, day)
+    end
+
+    test "never changes a target day before today", %{user: user} do
+      today = Date.utc_today()
+      yesterday = Date.add(today, -1)
+      kept = meal(user, yesterday, "lunch")
+      meal(user, Date.add(today, -8), "dinner")
+      meal(user, Date.add(today, -7), "dinner")
+
+      # From the week before onto [yesterday, today], replacing.
+      assert {:ok, %{copied: 1}} =
+               History.copy_days(user.id, Date.add(today, -8), yesterday, 2, :replace_week)
+
+      assert [%{id: id}] = History.list_user_meals_in_range(user.id, yesterday, yesterday)
+      assert id == kept.id
+      assert [%{meal_type: "dinner"}] = History.list_user_meals_in_range(user.id, today, today)
+
+      assert {:error, :past_day} =
+               History.copy_days(user.id, Date.add(today, -20), Date.add(today, -10), 1)
+    end
+  end
 end

@@ -841,6 +841,22 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
       assert [%{meal_type: "dinner"}] = History.list_user_meals_in_range(client.id, today, today)
     end
 
+    test "copy day refuses the same day", %{conn: conn, client: client} do
+      meal = client_meal(client)
+      day = NaiveDateTime.to_date(meal.start_dt)
+
+      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}/calendar")
+
+      view
+      |> element(~s(button[phx-click="copy_day_open"][phx-value-date="#{day}"]))
+      |> render_click()
+
+      html = view |> form("#copy-day-form", %{"to" => Date.to_iso8601(day)}) |> render_submit()
+
+      assert html =~ "Choose another day to copy onto."
+      assert [_] = History.list_user_meals_in_range(client.id, day, day)
+    end
+
     test "copy day refuses a past day", %{conn: conn, client: client} do
       meal = client_meal(client)
       from = NaiveDateTime.to_date(meal.start_dt)

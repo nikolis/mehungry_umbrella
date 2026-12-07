@@ -854,73 +854,118 @@ defmodule Mehungry.History do
   meal by meal — `copy_week/4` with any length (`1` is the client calendar's
   "Copy day"). `mode` as in `copy_week/4` (`:replace_week` clears only the
   target days). `opts[:added_by]` is recorded on the copies
-  (`create_user_meal/2`). Same return value.
+  (`create_user_meal/2`). Target days before today are never changed. Returns
+  `copy_week/4`'s value, or `{:error, :overlap}` (copying onto itself),
+  `{:error, :past_day}` (every target day is over) or `{:error, :copy_failed}`
+  (a database error; nothing was changed).
   """
   def copy_days(user_id, %Date{} = from, %Date{} = to, days, mode \\ :fill_gaps, opts \\ [])
       when is_integer(days) and days > 0 do
+    today = Date.utc_today()
+    from_end = Date.add(from, days - 1)
+    to_end = Date.add(to, days - 1)
+
+    cond do
+      # Onto itself: replace would delete the very meals it copies.
+      Date.compare(to, from_end) != :gt and Date.compare(to_end, from) != :lt ->
+        {:error, :overlap}
+
+      # Past days are read-only, whichever screen asks.
+      Date.compare(to_end, today) == :lt ->
+        {:error, :past_day}
+
+      true ->
+        do_copy_days(user_id, from, to, days, mode, opts, today)
+    end
+  end
+
+  defp do_copy_days(user_id, from, to, days, mode, opts, today) do
     offset = Date.diff(to, from)
+    to_end = Date.add(to, days - 1)
+    # Target days before today are left exactly as they are.
+    first_open = Enum.max([to, today], Date)
 
     # One transaction: a copy cut short (a crash, a deploy) used to leave half
-    # a day copied — and, in replace mode, the old meals already deleted.
-    {:ok, {copied, skipped, deleted}} =
-      Repo.transaction(fn ->
-        source = meals_in_range(user_id, from, Date.add(from, days - 1))
+    # a day copied — and, in replace mode, the old meals already deleted. A
+    # database error part-way leaves nothing changed (and is reported, not
+    # raised).
+    result =
+      try do
+        Repo.transaction(fn ->
+          source = meals_in_range(user_id, from, Date.add(from, days - 1))
 
-        deleted =
-          if mode == :replace_week,
-            do: delete_user_meals_in_date_range(user_id, to, Date.add(to, days - 1)),
-            else: 0
+          deleted =
+            if mode == :replace_week,
+              do: delete_user_meals_in_date_range(user_id, first_open, to_end),
+              else: 0
 
-        taken =
-          user_id
-          |> meals_in_range(to, Date.add(to, days - 1))
-          |> MapSet.new(&{NaiveDateTime.to_date(&1.start_dt), &1.meal_type})
+          taken =
+            user_id
+            |> meals_in_range(first_open, to_end)
+            |> MapSet.new(&{NaiveDateTime.to_date(&1.start_dt), &1.meal_type})
 
-        # A copied week keeps its groups, each as a new group of its own
-        # (never joining last week's); a single copied day is an ordinary meal.
-        keep_groups = Keyword.get(opts, :keep_groups, false)
-        copy_opts = Keyword.delete(opts, :keep_groups)
+          # A copied week keeps its groups, each as a new group of its own
+          # (never joining last week's); a single copied day is ordinary.
+          keep_groups = Keyword.get(opts, :keep_groups, false)
+          copy_opts = Keyword.delete(opts, :keep_groups)
 
-        {copied, skipped, _groups} =
-          Enum.reduce(source, {0, 0, %{}}, fn meal, {copied, skipped, groups} ->
-            date = meal.start_dt |> NaiveDateTime.to_date() |> Date.add(offset)
+          {copied, skipped, _groups} =
+            Enum.reduce(source, {0, 0, %{}}, fn meal, {copied, skipped, groups} ->
+              date = meal.start_dt |> NaiveDateTime.to_date() |> Date.add(offset)
 
-            {group_id, groups} =
-              case meal.meal_group_id do
-                gid when is_binary(gid) and keep_groups ->
-                  new = Map.get_lazy(groups, gid, &Ecto.UUID.generate/0)
-                  {new, Map.put(groups, gid, new)}
+              {group_id, groups} =
+                case meal.meal_group_id do
+                  gid when is_binary(gid) and keep_groups ->
+                    new = Map.get_lazy(groups, gid, &Ecto.UUID.generate/0)
+                    {new, Map.put(groups, gid, new)}
 
-                _ ->
-                  {nil, groups}
+                  _ ->
+                    {nil, groups}
+                end
+
+              cond do
+                Date.compare(date, today) == :lt ->
+                  {copied, skipped + 1, groups}
+
+                MapSet.member?(taken, {date, meal.meal_type}) ->
+                  {copied, skipped + 1, groups}
+
+                match?(
+                  {:ok, _},
+                  duplicate_user_meal(
+                    user_id,
+                    meal.id,
+                    date,
+                    Keyword.put(copy_opts, :meal_group_id, group_id)
+                  )
+                ) ->
+                  {copied + 1, skipped, groups}
+
+                true ->
+                  {copied, skipped + 1, groups}
               end
+            end)
 
-            cond do
-              MapSet.member?(taken, {date, meal.meal_type}) ->
-                {copied, skipped + 1, groups}
+          {copied, skipped, deleted}
+        end)
+      rescue
+        _ in [
+          Ecto.ConstraintError,
+          Ecto.NoResultsError,
+          Postgrex.Error,
+          DBConnection.ConnectionError
+        ] ->
+          {:error, :copy_failed}
+      end
 
-              match?(
-                {:ok, _},
-                duplicate_user_meal(
-                  user_id,
-                  meal.id,
-                  date,
-                  Keyword.put(copy_opts, :meal_group_id, group_id)
-                )
-              ) ->
-                {copied + 1, skipped, groups}
+    case result do
+      {:ok, {copied, skipped, deleted}} ->
+        if copied + deleted > 0, do: broadcast_meals_changed(user_id)
+        {:ok, %{copied: copied, skipped: skipped, deleted: deleted}}
 
-              true ->
-                {copied, skipped + 1, groups}
-            end
-          end)
-
-        {copied, skipped, deleted}
-      end)
-
-    if copied + deleted > 0, do: broadcast_meals_changed(user_id)
-
-    {:ok, %{copied: copied, skipped: skipped, deleted: deleted}}
+      {:error, _} ->
+        {:error, :copy_failed}
+    end
   end
 
   @doc """

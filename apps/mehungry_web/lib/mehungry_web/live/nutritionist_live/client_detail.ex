@@ -1798,11 +1798,25 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
   defp copy_previous_week(socket, week, mode) do
     client = socket.assigns.client
 
-    {:ok, %{copied: copied, deleted: deleted}} =
-      History.copy_week(client.id, Date.add(week, -7), week, mode,
-        added_by: socket.assigns.current_user.id
-      )
+    case History.copy_week(client.id, Date.add(week, -7), week, mode,
+           added_by: socket.assigns.current_user.id
+         ) do
+      {:ok, %{copied: copied, deleted: deleted}} ->
+        copied_week_flash(socket, copied, deleted)
 
+      {:error, reason} ->
+        message =
+          case reason do
+            :past_day -> gettext("Past days can't be changed.")
+            _ -> gettext("The meals could not be copied. Nothing was changed.")
+          end
+
+        socket |> assign(:copy_pending, nil) |> put_flash(:error, message)
+    end
+  end
+
+  # Days of this week that are already over are never changed by the copy.
+  defp copied_week_flash(socket, copied, deleted) do
     message =
       if deleted > 0,
         do:

@@ -577,11 +577,18 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
   def handle_event("copy_day_submit", %{"to" => to}, socket) do
     with %{span: :day} = copying <- socket.assigns.copying,
          {:ok, to} <- Date.from_iso8601(to),
-         false <- Date.compare(to, Date.utc_today()) == :lt do
+         false <- Date.compare(to, Date.utc_today()) == :lt,
+         true <- to != copying.from || :same_day do
       {:noreply, start_copy(socket, %{copying | to: to})}
     else
-      true -> {:noreply, deny_past_date(socket)}
-      _ -> {:noreply, socket}
+      true ->
+        {:noreply, deny_past_date(socket)}
+
+      :same_day ->
+        {:noreply, put_flash(socket, :error, gettext("Choose another day to copy onto."))}
+
+      _ ->
+        {:noreply, socket}
     end
   end
 
@@ -1104,11 +1111,24 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
   end
 
   defp run_copy(socket, %{from: from, to: to, days: days} = copying, mode) do
-    {:ok, %{copied: copied}} =
-      History.copy_days(socket.assigns.client_id, from, to, days, mode,
-        added_by: socket.assigns.current_user.id
-      )
+    case History.copy_days(socket.assigns.client_id, from, to, days, mode,
+           added_by: socket.assigns.current_user.id
+         ) do
+      {:ok, %{copied: copied}} ->
+        copied_flash(socket, copying, to, copied)
 
+      {:error, reason} ->
+        socket
+        |> assign(:copying, nil)
+        |> put_flash(:error, copy_error(reason))
+    end
+  end
+
+  defp copy_error(:overlap), do: gettext("Choose another day to copy onto.")
+  defp copy_error(:past_day), do: gettext("Past days can't be changed.")
+  defp copy_error(_), do: gettext("The meals could not be copied. Nothing was changed.")
+
+  defp copied_flash(socket, copying, to, copied) do
     message =
       case copying.span do
         :day ->
