@@ -56,6 +56,9 @@
     <div class="grid grid-cols-2 gap-3">
       <div>
         <.meal_number_input field={@f[:quantity]} label={gettext("Quantity")} min="0" step="any" />
+        <p :if={@kcal} class="mt-1 text-xs text-parchment-dim tabular-nums">
+          {gettext("≈ %{kcal} kcal eaten", kcal: @kcal)}
+        </p>
       </div>
       <div>
         <span class="block text-xs text-parchment-dim mb-1">{gettext("Unit")}</span>

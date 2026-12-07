@@ -1068,6 +1068,12 @@ Unsorted, shown last). Backed by `History` + `History.UserMeal`.
     {"key":"dinner","label":"Dinner"}, {"key":null,"label":"Unsorted"} ]
 } }
 ```
+`servings` is how many portions of the recipe are eaten at this meal. It may be
+**fractional** (`0.5` = half a portion, a nutritionist's common instruction); a whole
+number is always sent as an integer (`2`, never `2.0`), so existing clients that only
+ever saw integers keep working. Show a fraction as-is ("½" or "0.5"). The same holds
+for `servings` sent on `POST`/`PUT /api/v1/meals` (any number ≥ 0 is accepted).
+
 `leftover` is `true` when the recipe eats food cooked at another meal (an AI plan's
 leftover dinner: same recipe as that day's lunch, nothing cooked here). Show it as
 "Leftovers" and leave it out of any "to cook" view; its `servings` still count toward

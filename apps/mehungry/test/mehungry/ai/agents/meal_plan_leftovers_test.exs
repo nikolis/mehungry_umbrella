@@ -152,8 +152,8 @@ defmodule Mehungry.AI.Agents.MealPlanLeftoversTest do
     test "dinner is a cooking: false row; lunch cooks", %{meals: meals} do
       by_type = Map.new(meals, &{&1.meal_type, hd(&1.recipe_user_meals)})
 
-      assert %{cooking: true, cooking_portions: 3, consume_portions: 1} = by_type["lunch"]
-      assert %{cooking: false, cooking_portions: 0, consume_portions: 2} = by_type["dinner"]
+      assert %{cooking: true, cooking_portions: 3, consume_portions: 1.0} = by_type["lunch"]
+      assert %{cooking: false, cooking_portions: 0, consume_portions: 2.0} = by_type["dinner"]
     end
 
     test "the calendar view-model flags it and still counts what is eaten", %{meals: meals} do
@@ -162,7 +162,7 @@ defmodule Mehungry.AI.Agents.MealPlanLeftoversTest do
         |> History.format_user_meals()
         |> Enum.find(&(&1.meal_type == "dinner"))
 
-      assert [%{leftover: true, consume_portions: 2}] = dinner.recipe_user_meals
+      assert [%{leftover: true, consume_portions: 2.0}] = dinner.recipe_user_meals
     end
 
     test "the shopping list buys only for the lunch that cooks", %{meals: meals} do

@@ -147,6 +147,19 @@ defmodule Mehungry.Food.MacroAdapter do
   def meal_kcal(_daily, _meal_type), do: nil
 
   @doc """
+  The kcal per serving that makes a meal hit `meal_kcal` when `portions`
+  servings of the recipe are eaten (the adapter's target is per serving),
+  rounded to the kcal (shown as "450 ÷ 2 = 225", so it must divide exactly). Nil without a meal target; one serving when `portions`
+  is missing or not positive.
+  """
+  def per_serving_kcal(meal_kcal, portions) when is_number(meal_kcal) do
+    portions = if is_number(portions) and portions > 0, do: portions, else: 1
+    round(meal_kcal / portions)
+  end
+
+  def per_serving_kcal(_meal_kcal, _portions), do: nil
+
+  @doc """
   The target that describes a recipe as it is — its kcal per serving and its
   energy split — used to prefill the adapter's inputs. Falls back to
   `default_split/0` (and 500 kcal) when the recipe has no macros.

@@ -43,7 +43,7 @@ defmodule MehungryWeb.CalendarLive.MealFormComponent do
         |> to_form()
       end)
 
-    {:ok, socket}
+    {:ok, with_ingredient_kcal(socket)}
   end
 
   # The modal keeps this component mounted for the whole edit session, and the
@@ -140,7 +140,43 @@ defmodule MehungryWeb.CalendarLive.MealFormComponent do
       # re-renders preserve it (see update/2) instead of rebuilding from base.
       |> assign(:init_id, id)
 
-    {:ok, init(socket, base_user_meal, default_attrs)}
+    {:ok,
+     socket
+     |> assign(:nutrient_ingredients, %{})
+     |> init(base_user_meal, default_attrs)
+     |> with_ingredient_kcal()}
+  end
+
+  # "≈ N kcal" under each ingredient row, like the recipe rows have: the row's
+  # quantity × unit through the calendar's own nutrient path. Ingredients are
+  # loaded once per open dialog (this runs on every change).
+  defp with_ingredient_kcal(socket) do
+    rows =
+      case socket.assigns[:form] do
+        %{source: %Ecto.Changeset{} = cs} -> Ecto.Changeset.get_assoc(cs, :ingredient_user_meals)
+        _ -> []
+      end
+      |> Enum.map(fn
+        %Ecto.Changeset{} = row -> Ecto.Changeset.apply_changes(row)
+        row -> row
+      end)
+
+    cache =
+      rows
+      |> Enum.map(& &1.ingredient_id)
+      |> Enum.reject(&is_nil/1)
+      |> Enum.reduce(socket.assigns[:nutrient_ingredients] || %{}, fn id, acc ->
+        Map.put_new_lazy(acc, id, fn -> History.load_ingredient_for_nutrients(id) end)
+      end)
+
+    kcal =
+      rows
+      |> Enum.with_index()
+      |> Map.new(fn {row, i} ->
+        {i, History.ingredient_row_kcal(Map.get(cache, row.ingredient_id), row)}
+      end)
+
+    assign(socket, nutrient_ingredients: cache, ingredient_kcal: kcal)
   end
 
   # Seeds each persisted ingredient row's virtual `unit_selection` from its
@@ -360,6 +396,7 @@ defmodule MehungryWeb.CalendarLive.MealFormComponent do
       socket
       |> assign(:form, to_form(changeset))
       |> clear_resolved_error(user_meal_params)
+      |> with_ingredient_kcal()
 
     {:noreply, assign(socket, :changeset, changeset)}
   end
@@ -504,10 +541,28 @@ defmodule MehungryWeb.CalendarLive.MealFormComponent do
     assign(socket,
       changeset: changeset,
       form: to_form(changeset),
+      mode: tab_with_errors(changeset) || socket.assigns.mode,
       save_error: message,
       save_error_kind:
         if(has_item?(socket.assigns[:params] || %{}), do: :details, else: :nothing_picked)
     )
+  end
+
+  # The closed tab is only hidden, so a bad field there (a portion on the
+  # Recipe tab while the Ingredient tab is open) was invisible after a failed
+  # save. Open the tab that holds the error.
+  defp tab_with_errors(changeset) do
+    cond do
+      rows_invalid?(changeset, :recipe_user_meals) -> "recipe"
+      rows_invalid?(changeset, :ingredient_user_meals) -> "ingredient"
+      true -> nil
+    end
+  end
+
+  defp rows_invalid?(changeset, assoc) do
+    changeset
+    |> Ecto.Changeset.get_change(assoc, [])
+    |> Enum.any?(&(&1.valid? == false))
   end
 
   # The recipe on the row whose "Adapt to macros" was pressed, as submitted

@@ -62,7 +62,13 @@ meal's edit dialog, now showing the adapted recipe.
   prescribed, else intake TDEE, else the client's own) split by meal type:
   breakfast 25%, each snack 10%, lunch 30%, dinner 25% (an unsorted meal a
   third). On the nutritionist screens the panel is headed "Adapt to the
-  client's macros".
+  client's macros". That meal target is for the **whole meal**, while the
+  adapter's calories are per serving, so on the client calendar (calendar meals
+  and AI-draft items) it is divided by the portions the client eats
+  (`MacroAdapter.per_serving_kcal/2`, rounded to the kcal) and the button says
+  so: "Use the client's target for this meal (500 kcal ÷ 2 portions = 250 kcal
+  per serving)". Before 2026-12-07 a meal eaten twice was adapted to the full
+  meal target per serving, i.e. doubled.
 
 ## How the quantities are chosen
 

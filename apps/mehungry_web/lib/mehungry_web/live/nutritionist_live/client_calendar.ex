@@ -382,14 +382,25 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
          %{} = draft <- PlanDrafts.get_pending_for(socket.assigns.current_user.id, draft_id),
          true <- draft.client_id == socket.assigns.client_id,
          %{} = recipe <- Mehungry.Repo.get(Mehungry.Food.Recipe, recipe_id) do
-      meal_type = draft.entries |> Enum.at(index, %{}) |> Map.get("meal_type")
+      entry = draft |> PlanDrafts.entries() |> Enum.at(index, %{})
+
+      portions =
+        entry
+        |> Map.get(:items, [])
+        |> Enum.find_value(&(Map.get(&1, :recipe_id) == recipe_id && Map.get(&1, :servings)))
 
       {:noreply,
-       assign(socket, :adapting, %{
-         recipe: recipe,
-         context: {:draft, draft_id, index, recipe_id},
-         meal_kcal: MacroAdapter.meal_kcal(socket.assigns.calorie_target, meal_type)
-       })}
+       assign(
+         socket,
+         :adapting,
+         adapting(
+           recipe,
+           {:draft, draft_id, index, recipe_id},
+           socket,
+           entry[:meal_type],
+           portions
+         )
+       )}
     else
       _ ->
         {:noreply, put_flash(socket, :error, gettext("This draft is no longer awaiting review."))}
@@ -530,13 +541,8 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
           save_for={{:notify, @client_id, @adapting.context}}
           title={gettext("Adapt to the client's macros")}
           closable={false}
-          my_target={@adapting.meal_kcal && %{kcal: @adapting.meal_kcal}}
-          my_target_label={
-            @adapting.meal_kcal &&
-              gettext("Use the client's target for this meal (%{kcal} kcal)",
-                kcal: @adapting.meal_kcal
-              )
-          }
+          my_target={@adapting.serving_kcal && %{kcal: @adapting.serving_kcal}}
+          my_target_label={target_label(@adapting)}
         />
       </.modal>
       <!-- Banner -->
@@ -800,14 +806,49 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
          false <- past_date?(user_meal.start_dt),
          %{} = recipe <- Mehungry.Repo.get(Mehungry.Food.Recipe, recipe_id) do
       socket
-      |> assign(:adapting, %{
-        recipe: recipe,
-        context: {:meal, meal_id, recipe_id},
-        meal_kcal: MacroAdapter.meal_kcal(socket.assigns.calorie_target, user_meal.meal_type)
-      })
+      |> assign(
+        :adapting,
+        adapting(
+          recipe,
+          {:meal, meal_id, recipe_id},
+          socket,
+          user_meal.meal_type,
+          History.portions_eaten(meal_id, recipe_id)
+        )
+      )
       |> push_patch(to: "/nutritionist/clients/#{client_id}/calendar")
     else
       _ -> put_flash(socket, :error, gettext("Not authorized."))
     end
   end
+
+  # The adapter's target is kcal per serving, but the client's target is for
+  # the whole meal: when the client eats 2 portions, each must carry half of it
+  # (otherwise "use the client's target" doubled the meal).
+  defp adapting(recipe, context, socket, meal_type, portions) do
+    meal_kcal = MacroAdapter.meal_kcal(socket.assigns.calorie_target, meal_type)
+
+    %{
+      recipe: recipe,
+      context: context,
+      meal_kcal: meal_kcal,
+      portions: portions,
+      serving_kcal: MacroAdapter.per_serving_kcal(meal_kcal, portions)
+    }
+  end
+
+  defp target_label(%{meal_kcal: nil}), do: nil
+
+  defp target_label(%{meal_kcal: meal, serving_kcal: serving, portions: p})
+       when is_number(p) and p != 1 do
+    gettext(
+      "Use the client's target for this meal (%{meal} kcal ÷ %{portions} portions = %{kcal} kcal per serving)",
+      meal: meal,
+      portions: MehungryWeb.NumFmt.num(p),
+      kcal: serving
+    )
+  end
+
+  defp target_label(%{meal_kcal: meal}),
+    do: gettext("Use the client's target for this meal (%{kcal} kcal)", kcal: meal)
 end

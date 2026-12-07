@@ -131,7 +131,7 @@ defmodule MehungryWeb.Api.V1.MealTest do
     Mehungry.Repo.insert!(%Mehungry.History.ConsumeRecipeUserMeal{
       recipe_user_meal_id: rum.id,
       user_meal_id: meal_id,
-      consume_portions: 1
+      consume_portions: 1.0
     })
 
     # Now edit the meal. The mobile body replaces recipe_user_meals wholesale

@@ -359,6 +359,84 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
   describe "adapting a recipe to macros" do
     @target %{"kcal" => "500", "protein_pct" => "45", "carbs_pct" => "30", "fat_pct" => "25"}
 
+    test "the client's meal target is split over the portions eaten", %{
+      conn: conn,
+      client: client
+    } do
+      {:ok, _} =
+        client.id
+        |> Mehungry.Accounts.get_user_profile_by_user_id()
+        |> Mehungry.Accounts.update_user_profile(%{daily_calorie_target: 2000})
+
+      {recipe, _ids} = macro_recipe_fixture(client)
+
+      {:ok, meal} =
+        History.create_user_meal(%{
+          start_dt: NaiveDateTime.utc_now(),
+          end_dt: NaiveDateTime.utc_now(),
+          user_id: client.id,
+          title: "Client breakfast",
+          meal_type: "breakfast",
+          recipe_user_meals: [
+            %{recipe_id: recipe.id, consume_portions: 2, cooking: true, cooking_portions: 2}
+          ]
+        })
+
+      {:ok, view, _html} =
+        live(conn, "/nutritionist/clients/#{client.id}/calendar/edit/#{meal.id}")
+
+      view |> form("#client_calendar_modal form") |> render_submit(%{"then_adapt" => "0"})
+
+      # Breakfast is 25% of 2000 = 500 kcal for the meal; eaten twice, each
+      # serving must carry 250 (it used to offer 500 per serving: a 1000 kcal meal).
+      assert has_element?(
+               view,
+               "#client-macro-adapter button",
+               "500 kcal ÷ 2 portions = 250 kcal per serving"
+             )
+    end
+
+    test "half a portion can be saved, even from the other tab", %{conn: conn, client: client} do
+      meal = client_meal(client)
+
+      {:ok, view, _html} =
+        live(conn, "/nutritionist/clients/#{client.id}/calendar/edit/#{meal.id}")
+
+      view
+      |> element(~s(button[phx-click="set_mode"][phx-value-mode="ingredient"]))
+      |> render_click()
+
+      view
+      |> form("#client_calendar_modal form", %{
+        "user_meal" => %{"recipe_user_meals" => %{"0" => %{"consume_portions" => "0.5"}}}
+      })
+      |> render_submit()
+
+      assert [%{consume_portions: 0.5}] =
+               Repo.preload(Repo.reload!(meal), :recipe_user_meals).recipe_user_meals
+    end
+
+    test "a bad portion opens the tab that holds it", %{conn: conn, client: client} do
+      meal = client_meal(client)
+
+      {:ok, view, _html} =
+        live(conn, "/nutritionist/clients/#{client.id}/calendar/edit/#{meal.id}")
+
+      view
+      |> element(~s(button[phx-click="set_mode"][phx-value-mode="ingredient"]))
+      |> render_click()
+
+      html =
+        view
+        |> form("#client_calendar_modal form", %{
+          "user_meal" => %{"recipe_user_meals" => %{"0" => %{"consume_portions" => "-1"}}}
+        })
+        |> render_submit()
+
+      assert html =~ "must be greater than or equal to 0"
+      assert has_element?(view, ~s(button[phx-value-mode="recipe"][aria-pressed="true"]))
+    end
+
     test "a calendar meal's recipe is replaced by the client's adapted copy", %{
       conn: conn,
       client: client,

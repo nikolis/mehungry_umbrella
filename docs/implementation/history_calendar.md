@@ -154,11 +154,22 @@ The add/edit/delete meal form is `CalendarLive.MealFormComponent`, shared by
 `/calendar` and the nutritionist's `/nutritionist/clients/:id/calendar`. It is
 headed with the meal's day ("Tuesday, December 8", `DateFmt`); new recipe rows
 start at 1 portion cooked / 1 eaten ("Cook (portions)" / "Eat (portions)"),
-ingredient rows at quantity 1. Field errors show only after the first Save; a
-failed save says what is missing ("Pick a recipe or an ingredient first." or
-"Some details are missing"), with "Choose a recipe" / "Choose a unit" under the
-pickers. Only the open tab (Recipe / Ingredient) is submitted, so each rebuild
-of the form re-adds a starter row to the other tab. The ingredient search
+ingredient rows at quantity 1. Portions **eaten** may be fractional
+(`consume_portions` is a float since 2026-12-07 — "half a portion" is a
+nutritionist's most common instruction; the field steps by 0.5); portions cooked
+stay whole. Wherever portions are shown or serialized they go through
+`RecipeUserMeal.normalize_portions/1`, so a whole number still reads `2`, not
+`2.0`. Recipe rows show "≈ N kcal eaten" (kcal per serving × portions eaten) and
+ingredient rows the same line for quantity × unit (`History.ingredient_row_kcal/2`,
+the calendar's own gram-weight + nutrient path, ingredients loaded once per open
+dialog), so the preview equals what the day's total gains on save. Field errors
+show only after the first Save; a failed save says what is missing ("Pick a
+recipe or an ingredient first." or "Some details are missing"), with "Choose a
+recipe" / "Choose a unit" under the pickers and the error text under a bad
+number. Both tabs (Recipe / Ingredient) stay in the form (the closed one only
+hidden), so a recipe and an ingredient picked on different tabs are both saved;
+the form is `novalidate` (the browser's own check silently blocked Save on a bad
+value in the hidden tab) and a failed save opens the tab that holds the error. The ingredient search
 (`SelectComponentDeep`) puts the cursor in its search box on open and says
 "Type a food name to search." until something is typed. Recipe picker rows read
 "320 kcal/serving · 25 min · 4 servings" (`MealPlanCore.per_serving_calories/1`,

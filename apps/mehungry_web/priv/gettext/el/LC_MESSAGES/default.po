@@ -13895,6 +13895,9 @@ msgstr "Οι στόχοι μου (%{kcal} kcal)"
 msgid "Use the client's target for this meal (%{kcal} kcal)"
 msgstr "Ο στόχος του πελάτη για αυτό το γεύμα (%{kcal} kcal)"
 
+msgid "Use the client's target for this meal (%{meal} kcal ÷ %{portions} portions = %{kcal} kcal per serving)"
+msgstr "Ο στόχος του πελάτη για αυτό το γεύμα (%{meal} kcal ÷ %{portions} μερίδες = %{kcal} kcal ανά μερίδα)"
+
 msgid "it must add up to 100%"
 msgstr "πρέπει να αθροίζει στο 100%"
 

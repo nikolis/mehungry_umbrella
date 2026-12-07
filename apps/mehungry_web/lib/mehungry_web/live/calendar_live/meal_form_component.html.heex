@@ -6,6 +6,7 @@
     phx-submit="submit"
     class="flex flex-col h-full"
     phx-target={@myself}
+    novalidate
   >
     <.input field={@form[:title]} label="Title" type="hidden" />
     <.input field={@form[:meal_type]} type="hidden" />
@@ -166,6 +167,7 @@
               }
               myself={@myself}
               recipe_ids={@recipe_ids}
+              kcal={Map.get(@ingredient_kcal, f_ingredient_user_meal.index)}
             />
           </.inputs_for>
           <button

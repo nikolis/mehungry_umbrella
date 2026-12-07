@@ -205,6 +205,24 @@ defmodule Mehungry.Food.MacroAdapterTest do
     end
   end
 
+  describe "per_serving_kcal/2" do
+    test "splits a meal target over the portions eaten" do
+      assert MacroAdapter.per_serving_kcal(450, 2) == 225
+      assert MacroAdapter.per_serving_kcal(450, 2.0) == 225
+      assert MacroAdapter.per_serving_kcal(200, 0.5) == 400
+      assert MacroAdapter.per_serving_kcal(450, 1) == 450
+    end
+
+    test "treats missing or non-positive portions as one serving" do
+      assert MacroAdapter.per_serving_kcal(450, nil) == 450
+      assert MacroAdapter.per_serving_kcal(450, 0) == 450
+    end
+
+    test "is nil without a meal target" do
+      assert MacroAdapter.per_serving_kcal(nil, 2) == nil
+    end
+  end
+
   describe "save_adapted_copy/4 with meal_only" do
     test "the copy stays out of the owner's recipe lists", %{recipe: recipe} do
       client = AccountsFixtures.user_fixture()

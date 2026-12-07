@@ -38,6 +38,7 @@ defmodule MehungryWeb.CalendarLive.Components do
       current_language={Map.get(assigns, :current_language, "en")}
       parent_component={assigns.parent_component}
       deleted={assigns.deleted}
+      kcal={Map.get(assigns, :kcal)}
     />
     """
   end
@@ -63,6 +64,12 @@ defmodule MehungryWeb.CalendarLive.Components do
       ]}
       {@rest}
     />
+    <p
+      :for={msg <- Enum.map(@field.errors, &MehungryWeb.CoreComponents.translate_error/1)}
+      class="mt-1 text-xs text-rose-500"
+    >
+      {msg}
+    </p>
     """
   end
 

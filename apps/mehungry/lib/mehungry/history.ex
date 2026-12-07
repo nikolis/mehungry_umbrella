@@ -40,6 +40,19 @@ defmodule Mehungry.History do
 
   alias History.RecipeUserMeal
 
+  @doc """
+  How many portions of `recipe_id` the meal `user_meal_id` has the person eat
+  (`consume_portions`), or nil when the recipe is not on that meal.
+  """
+  def portions_eaten(user_meal_id, recipe_id) do
+    from(rum in RecipeUserMeal,
+      where: rum.user_meal_id == ^user_meal_id and rum.recipe_id == ^recipe_id,
+      select: rum.consume_portions,
+      limit: 1
+    )
+    |> Repo.one()
+  end
+
   def get_available_portions_for_user_meal(recipe_user_meal_id) do
     result =
       from(cum in ConsumeRecipeUserMeal,
@@ -157,6 +170,40 @@ defmodule Mehungry.History do
   `ingredient_user_meal` must have `:ingredient` preloaded with
   `:ingredient_portions` and `ingredient_nutrients: [nutrient: :measurement_unit]`.
   """
+  @doc """
+  An ingredient with what `ingredient_row_kcal/2` needs preloaded (portions and
+  nutrients). Nil when it does not exist. Callers cache it per ingredient.
+  """
+  def load_ingredient_for_nutrients(ingredient_id) do
+    Mehungry.Food.Ingredient
+    |> Repo.get(ingredient_id)
+    |> Repo.preload([:ingredient_portions, ingredient_nutrients: [nutrient: :measurement_unit]])
+  end
+
+  @doc """
+  The kcal an unsaved ingredient row adds to the day (quantity × unit of a
+  preloaded `ingredient`), rounded, through the same gram-weight and nutrient
+  path the calendar totals use (`scaled_ingredient_nutrient_tree/2` +
+  `NutrientUtils.macro_summary/1`), so the preview matches the saved total.
+  Nil when the row has no quantity or unit yet, or the food has no energy data.
+  """
+  def ingredient_row_kcal(ingredient, %IngredientUserMeal{} = row) do
+    with %{} <- ingredient,
+         q when is_number(q) and q > 0 <- row.quantity,
+         true <- not is_nil(row.measurement_unit_id) or not is_nil(row.ingredient_portion_id),
+         tree when map_size(tree) > 0 <-
+           scaled_ingredient_nutrient_tree(
+             %{row | ingredient: ingredient},
+             NutrientCalculation.gram_unit_ids()
+           ),
+         kcal when is_number(kcal) and kcal > 0 <-
+           Mehungry.NutrientUtils.macro_summary(tree).energy_kcal do
+      round(kcal)
+    else
+      _ -> nil
+    end
+  end
+
   def scaled_ingredient_nutrient_tree(ingredient_user_meal, gram_ids) do
     ingredient = ingredient_user_meal.ingredient
 
@@ -935,7 +982,7 @@ defmodule Mehungry.History do
       Repo.insert!(%ConsumeRecipeUserMeal{
         recipe_user_meal_id: rum.id,
         user_meal_id: meal.id,
-        consume_portions: rum.consume_portions || 1,
+        consume_portions: (rum.consume_portions || 1) * 1.0,
         start_dt: meal.start_dt,
         end_dt: meal.end_dt
       })

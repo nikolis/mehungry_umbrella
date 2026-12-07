@@ -78,7 +78,7 @@
           field={@f[:consume_portions]}
           label={gettext("Eat (portions)")}
           min="0"
-          step="1"
+          step="0.5"
         />
         <% eaten = eaten_kcal(@recipes, @f[:recipe_id].value, @f[:consume_portions].value) %>
         <p :if={eaten} class="mt-1 text-xs text-parchment-dim tabular-nums">

@@ -11,7 +11,8 @@ defmodule Mehungry.History.ConsumeRecipeUserMeal do
   schema "history_consume_recipe_user_meals" do
     field :start_dt, :naive_datetime
     field :end_dt, :naive_datetime
-    field :consume_portions, :integer
+    # Fractional, like `RecipeUserMeal.consume_portions` (half a portion).
+    field :consume_portions, :float
 
     field :delete, :boolean, virtual: true
 
@@ -49,10 +50,10 @@ defmodule Mehungry.History.ConsumeRecipeUserMeal do
         portions_left = History.get_available_portions_for_user_meal(value)
 
         portions =
-          if(is_integer(portions)) do
+          if is_number(portions) do
             portions
           else
-            {portions, _} = Integer.parse(portions)
+            {portions, _} = Float.parse(to_string(portions))
             portions
           end
 

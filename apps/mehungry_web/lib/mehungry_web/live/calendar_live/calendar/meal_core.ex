@@ -566,7 +566,7 @@ defmodule MehungryWeb.CalendarLive.Calendar.MealCore do
               <div class="w-px bg-ink-panel2 self-stretch"></div>
               <div>
                 <div class="text-basil font-bold [font-variant-numeric:tabular-nums] text-sm">
-                  {@consume_portions}
+                  {Mehungry.History.RecipeUserMeal.normalize_portions(@consume_portions)}
                 </div>
                 <div class="text-parchment-dim text-xs mt-0.5">consume</div>
               </div>

@@ -11249,6 +11249,10 @@ msgid "Use the client's target for this meal (%{kcal} kcal)"
 msgstr ""
 
 #, elixir-autogen, elixir-format
+msgid "Use the client's target for this meal (%{meal} kcal ÷ %{portions} portions = %{kcal} kcal per serving)"
+msgstr ""
+
+#, elixir-autogen, elixir-format
 msgid "it must add up to 100%"
 msgstr ""
 
