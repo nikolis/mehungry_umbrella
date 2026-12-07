@@ -523,7 +523,9 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
          :ok <- not_in_past(start_date),
          %_{} = plan <- safe_get_plan(professional_id, plan_id) do
       {:ok, created, skipped, deleted} =
-        MealBlueprints.import_plan_to_calendar(client.id, plan, start_date)
+        MealBlueprints.import_plan_to_calendar(client.id, plan, start_date,
+          added_by: socket.assigns.current_user.id
+        )
 
       {:noreply,
        socket

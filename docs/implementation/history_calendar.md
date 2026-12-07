@@ -26,8 +26,10 @@ it is set server-side through `create_user_meal(attrs, added_by: id)` (the meal 
 the acting user — the client calendar passes the nutritionist as `actor_id`; the mobile
 `POST /api/v1/meals` sets the caller; `duplicate_user_meal/4` and `copy_days/6` take the
 same option; an approved AI draft is stamped with its nutritionist via `mark_added_by/2`).
-Older meals and other writers (own AI plans, blueprint/published-plan imports) leave it nil
-= unknown. The nutritionist's client calendar draws meals with `added_by_id == client` with
+The person's own AI plans (`MealPlanGenerator.persist_entries_to_calendar/5`,
+re-stamped with the nutritionist for an approved draft), published-plan imports and
+blueprint imports (`import_plan_to_calendar/4`'s `added_by:` — the nutritionist when they
+apply a template to a client) record it too. Only older meals are nil = unknown. The nutritionist's client calendar draws meals with `added_by_id == client` with
 a dashed outline + person icon ("logged by the client, not part of your plan"); unknown is
 not marked. It owns three independent child collections (all `on_replace: :delete`), so a single
 meal can mix a recipe, a DB ingredient, and an off-database food:

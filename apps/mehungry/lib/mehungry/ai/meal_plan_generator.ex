@@ -199,7 +199,9 @@ defmodule Mehungry.AI.MealPlanGenerator do
       user_id: user_id
     }
     |> Map.merge(items_attrs(MealPlanCore.entry_items(entry)))
-    |> History.create_user_meal()
+    # The person's own plan; an approved nutritionist draft is re-stamped with
+    # its nutritionist (`PlanDrafts.approve/1` → `History.mark_added_by/2`).
+    |> History.create_user_meal(added_by: user_id)
   end
 
   # A leftover item eats what that day's Lunch cooked: `cooking: false` and no

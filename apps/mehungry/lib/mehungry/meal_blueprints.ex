@@ -1158,14 +1158,14 @@ defmodule Mehungry.MealBlueprints do
   Re-import is allowed. Sets `imported_at`. Returns
   `{:ok, created_count, skipped_count, deleted_count}`.
   """
-  def import_plan_to_calendar(user_id, %BlueprintPlan{} = plan, start_date) do
+  def import_plan_to_calendar(user_id, %BlueprintPlan{} = plan, start_date, opts \\ []) do
     end_date = Date.add(start_date, 6)
     deleted = Mehungry.History.delete_user_meals_in_date_range(user_id, start_date, end_date)
 
     results =
       plan.id
       |> list_plan_meals()
-      |> Enum.map(&import_plan_meal(&1, user_id, plan.id, start_date))
+      |> Enum.map(&import_plan_meal(&1, user_id, plan.id, start_date, opts))
 
     created = Enum.count(results, &match?({:ok, _}, &1))
     skipped = Enum.count(results, &match?({:error, _}, &1))
@@ -1175,7 +1175,9 @@ defmodule Mehungry.MealBlueprints do
     {:ok, created, skipped, deleted}
   end
 
-  defp import_plan_meal(%BlueprintPlanMeal{} = m, user_id, plan_id, start_date) do
+  # `opts[:added_by]`: who put it on the calendar (the person, or their
+  # nutritionist) — see `History.create_user_meal/2`.
+  defp import_plan_meal(%BlueprintPlanMeal{} = m, user_id, plan_id, start_date, opts) do
     date = Date.add(start_date, m.day_index - 1)
     dt = NaiveDateTime.new!(date, MealType.slot_time(m.meal_type))
 
@@ -1188,7 +1190,7 @@ defmodule Mehungry.MealBlueprints do
     }
     |> Map.merge(import_recipe_attrs(m))
     |> Map.merge(import_ingredient_attrs(m))
-    |> Mehungry.History.create_user_meal()
+    |> Mehungry.History.create_user_meal(added_by: Keyword.get(opts, :added_by))
   end
 
   defp import_recipe_attrs(%BlueprintPlanMeal{recipe_id: recipe_id} = m)

@@ -730,7 +730,7 @@ defmodule MehungryWeb.MealBlueprintLive.Index do
          {:ok, target} <- resolve_import_target(socket, params["target_user_id"]),
          plan <- MealBlueprints.get_plan!(user.id, plan_id) do
       {:ok, created, skipped, deleted} =
-        MealBlueprints.import_plan_to_calendar(target.id, plan, date)
+        MealBlueprints.import_plan_to_calendar(target.id, plan, date, added_by: user.id)
 
       {:noreply,
        socket

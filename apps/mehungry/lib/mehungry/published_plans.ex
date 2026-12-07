@@ -308,14 +308,18 @@ defmodule Mehungry.PublishedPlans do
     if recipe_attrs == [] and ingredient_attrs == [] do
       {:error, :nothing_importable}
     else
-      History.create_user_meal(%{
-        title: MealType.label(meal_type),
-        meal_type: meal_type,
-        start_dt: NaiveDateTime.new!(date, MealType.slot_time(meal_type)),
-        user_id: user_id,
-        recipe_user_meals: recipe_attrs,
-        ingredient_user_meals: ingredient_attrs
-      })
+      History.create_user_meal(
+        %{
+          title: MealType.label(meal_type),
+          meal_type: meal_type,
+          start_dt: NaiveDateTime.new!(date, MealType.slot_time(meal_type)),
+          user_id: user_id,
+          recipe_user_meals: recipe_attrs,
+          ingredient_user_meals: ingredient_attrs
+        },
+        # The person imports a published plan onto their own calendar.
+        added_by: user_id
+      )
     end
   end
 
@@ -539,7 +543,12 @@ defmodule Mehungry.PublishedPlans do
           from(ing in Ingredient,
             left_join: cat in assoc(ing, :category),
             where: ing.id in ^ingredient_ids,
-            select: %{id: ing.id, name: ing.name, search_name: ing.search_name, category: cat.name}
+            select: %{
+              id: ing.id,
+              name: ing.name,
+              search_name: ing.search_name,
+              category: cat.name
+            }
           )
         )
         |> Enum.map(&to_entry/1)
