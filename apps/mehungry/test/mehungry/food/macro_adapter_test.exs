@@ -131,6 +131,22 @@ defmodule Mehungry.Food.MacroAdapterTest do
                Enum.map(after_.recipe_ingredients, & &1.quantity)
     end
 
+    test "an ingredient with quantity 0 keeps it instead of crashing", %{recipe: recipe, ids: ids} do
+      from(ri in Mehungry.Food.RecipeIngredient,
+        where: ri.recipe_id == ^recipe.id and ri.ingredient_id == ^ids.onion
+      )
+      |> Repo.update_all(set: [quantity: 0.0])
+
+      assert {:ok, a} = Food.adapt_recipe(recipe.id, @high_protein)
+      onion = Enum.find(a.ingredients, &(&1.ingredient_id == ids.onion))
+
+      refute onion.adjustable
+      refute onion.changed
+      assert onion.new_quantity == 0.0
+      assert onion.factor == 1.0
+      assert is_nil(onion.new_grams_per_serving)
+    end
+
     test "rejects an invalid target", %{recipe: recipe} do
       assert {:error, :invalid_target} = Food.adapt_recipe(recipe, %{kcal: 500})
     end

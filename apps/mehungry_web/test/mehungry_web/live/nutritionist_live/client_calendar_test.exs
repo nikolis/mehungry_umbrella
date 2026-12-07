@@ -744,5 +744,71 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
                copy.id
              ]
     end
+
+    test "a recipe id that is not in the draft does not open the adapter", %{
+      conn: conn,
+      client: client,
+      nutritionist: nutritionist
+    } do
+      alias Mehungry.Professionals.PlanDrafts
+      {recipe, _ids} = macro_recipe_fixture(client)
+      stranger = Mehungry.AccountsFixtures.user_fixture()
+      {secret, _ids} = macro_recipe_fixture(stranger, %{private: true, title: "Secret dish"})
+
+      {:ok, draft} =
+        PlanDrafts.save_pending(%{
+          professional_id: nutritionist.id,
+          client_id: client.id,
+          start_date: Date.beginning_of_week(Date.utc_today()),
+          mode: :fill_gaps,
+          entries: [
+            %{
+              day_index: 7,
+              meal_type: "lunch",
+              items: [%{recipe_id: recipe.id, part: "main", cooking_portions: 1, servings: 1}]
+            }
+          ]
+        })
+
+      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}/calendar")
+
+      html =
+        render_hook(view, "draft_adapt_item", %{
+          "id" => to_string(draft.id),
+          "index" => "0",
+          "recipe" => to_string(secret.id)
+        })
+
+      refute has_element?(view, "#client_recipe_adapter_modal")
+      refute html =~ "Secret dish"
+    end
+
+    test "a stranger's private recipe on a meal does not open the adapter", %{
+      conn: conn,
+      client: client
+    } do
+      stranger = Mehungry.AccountsFixtures.user_fixture()
+      {secret, _ids} = macro_recipe_fixture(stranger, %{private: true, title: "Secret dish"})
+
+      {:ok, meal} =
+        History.create_user_meal(%{
+          start_dt: NaiveDateTime.utc_now(),
+          end_dt: NaiveDateTime.utc_now(),
+          user_id: client.id,
+          title: "Client lunch",
+          meal_type: "lunch",
+          recipe_user_meals: [
+            %{recipe_id: secret.id, consume_portions: 1, cooking: true, cooking_portions: 1}
+          ]
+        })
+
+      {:ok, view, _html} =
+        live(conn, "/nutritionist/clients/#{client.id}/calendar/edit/#{meal.id}")
+
+      view |> form("#client_calendar_modal form") |> render_submit(%{"then_adapt" => "0"})
+
+      refute has_element?(view, "#client_recipe_adapter_modal")
+      refute Repo.get_by(Mehungry.Food.Recipe, adapted_from_recipe_id: secret.id)
+    end
   end
 end

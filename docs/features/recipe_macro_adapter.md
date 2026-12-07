@@ -37,6 +37,15 @@ name that stacked before this rule heals on the next adapt), keeps the steps, ph
 any source/licence credit, and points back at the recipe it came from
 (`recipes.adapted_from_recipe_id`).
 
+The copy shows the **same stored photo** as its original (no file is copied),
+so deleting a recipe deletes its photo from object storage only when no other
+recipe still shows it (`Recipes.delete_recipe_record/1`).
+
+On the client calendar the adapter opens only on a recipe that is in that
+drafted meal (draft items) and that the nutritionist may see or the client owns
+(`ClientCalendar.may_adapt?/2`) — the recipe id arrives from the browser, so a
+forged id must not reveal someone else's private recipe.
+
 Because a `meal_only` copy is in no recipe list, the meal dialog
 (`CalendarLive.MealFormComponent`) adds the meal's own recipes to its picker
 (`Food.list_recipes_for_selection_by_ids/1`) — otherwise a meal using a copy
@@ -99,6 +108,9 @@ two fields are not in the `/api/v1` adapt response yet.
    numbers from 5, quarters below, halves for counted portions like
    "1 medium banana"), then the macros are **recomputed from the rounded
    quantities** — the preview is exactly what the saved copy shows.
+
+An ingredient with quantity 0 is never adjusted and keeps its 0 (factor 1,
+no grams per serving).
 
 ## How honest the result is
 

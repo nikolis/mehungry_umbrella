@@ -481,16 +481,22 @@ defmodule Mehungry.Food.MacroAdapter do
       ingredient_allias: ri.ingredient_allias,
       old_quantity: row.quantity,
       new_quantity: row.new_quantity,
-      factor: Float.round(row.new_quantity / row.quantity, 2),
+      factor: Float.round(ratio(row.new_quantity, row.quantity), 2),
       # Grams one serving holds, before and after (nil without a gram weight):
       # the quantities above are for the whole recipe, a nutritionist reads grams.
       old_grams_per_serving: grams_per_serving(row.grams, servings),
       new_grams_per_serving:
-        grams_per_serving(row.grams * row.new_quantity / row.quantity, servings),
+        grams_per_serving(row.grams * ratio(row.new_quantity, row.quantity), servings),
       adjustable: row.adjustable,
       changed: row.new_quantity != row.quantity
     }
   end
+
+  # A row with no quantity (0 is allowed by the ingredient changeset) is never
+  # adjustable, so it keeps its quantity: treat its factor as 1 instead of
+  # dividing by zero.
+  defp ratio(_new, old) when old == 0, do: 1.0
+  defp ratio(new, old), do: new / old
 
   defp grams_per_serving(grams, servings) when is_number(grams) and grams > 0,
     do: round(grams / servings)
