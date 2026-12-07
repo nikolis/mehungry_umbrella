@@ -344,12 +344,30 @@ defmodule MehungryWeb.SelectComponent do
     end
   end
 
+  # Word against word: every word typed must match some word of the title —
+  # as its beginning ("sal" → "salad") or within a typo ("chiken" → "chicken")
+  # — in any order ("salad chicken"). The weakest word decides the score.
   defp best_word_score(normalized_term, normalized_query) do
-    normalized_term
-    |> String.split(~r/[^[:alnum:]]+/u, trim: true)
-    |> Enum.map(&String.jaro_distance(&1, normalized_query))
-    |> Enum.max(fn -> 0.0 end)
+    title_words = words(normalized_term)
+
+    case words(normalized_query) do
+      [] ->
+        0.0
+
+      query_words ->
+        query_words
+        |> Enum.map(fn qw ->
+          title_words
+          |> Enum.map(fn tw ->
+            if String.starts_with?(tw, qw), do: 1.0, else: String.jaro_distance(tw, qw)
+          end)
+          |> Enum.max(fn -> 0.0 end)
+        end)
+        |> Enum.min()
+    end
   end
+
+  defp words(text), do: String.split(text, ~r/[^[:alnum:]]+/u, trim: true)
 
   def fuzzy_match(query, terms, threshold \\ 0.40) do
     normalized_query = normalize(query)
