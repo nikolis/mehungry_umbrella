@@ -24,6 +24,9 @@ defmodule Mehungry.History.UserMeal do
     # when unknown (older meals). Set server-side only — never cast from params
     # (`History.create_user_meal/2`'s `:added_by`).
     field :added_by_id, :id
+    # A meal put on several days as one group (`History.MealGroups`); nil for an
+    # ordinary meal. Server-set only, like `added_by_id`.
+    field :meal_group_id, Ecto.UUID
 
     has_many :recipe_user_meals, RecipeUserMeal, on_replace: :delete, on_delete: :nothing
     has_many :ingredient_user_meals, IngredientUserMeal, on_replace: :delete, on_delete: :nothing

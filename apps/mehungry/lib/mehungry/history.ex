@@ -346,6 +346,7 @@ defmodule Mehungry.History do
       title: meal.title,
       meal_type: meal.meal_type,
       added_by_id: meal.added_by_id,
+      meal_group_id: meal.meal_group_id,
       ingredient_user_meals:
         Enum.map(meal.ingredient_user_meals, fn y ->
           %{
@@ -678,6 +679,12 @@ defmodule Mehungry.History do
       )
       |> Repo.update_all(set: [recipe_id: new_recipe_id])
 
+    # Changed on its own: the day leaves its group (see `update_user_meal/2`).
+    if count > 0,
+      do:
+        from(m in UserMeal, where: m.id == ^user_meal_id and m.user_id == ^user_id)
+        |> Repo.update_all(set: [meal_group_id: nil])
+
     if count > 0 do
       broadcast_meals_changed(user_id)
       {:ok, count}
@@ -701,7 +708,10 @@ defmodule Mehungry.History do
   end
 
   def create_user_meal(attrs \\ %{}, opts \\ []) do
-    %UserMeal{added_by_id: Keyword.get(opts, :added_by)}
+    %UserMeal{
+      added_by_id: Keyword.get(opts, :added_by),
+      meal_group_id: Keyword.get(opts, :meal_group_id)
+    }
     |> UserMeal.changeset(attrs)
     |> Repo.insert()
     |> maybe_put_ingredient_nutrients()
@@ -837,7 +847,7 @@ defmodule Mehungry.History do
   connected apps once (`broadcast_meals_changed/1`).
   """
   def copy_week(user_id, %Date{} = from, %Date{} = to, mode \\ :fill_gaps, opts \\ []),
-    do: copy_days(user_id, from, to, 7, mode, opts)
+    do: copy_days(user_id, from, to, 7, mode, Keyword.put_new(opts, :keep_groups, true))
 
   @doc """
   Copies the `days` days starting `from` onto the `days` days starting `to`,
@@ -866,19 +876,42 @@ defmodule Mehungry.History do
           |> meals_in_range(to, Date.add(to, days - 1))
           |> MapSet.new(&{NaiveDateTime.to_date(&1.start_dt), &1.meal_type})
 
-        {copied, skipped} =
-          Enum.reduce(source, {0, 0}, fn meal, {copied, skipped} ->
+        # A copied week keeps its groups, each as a new group of its own
+        # (never joining last week's); a single copied day is an ordinary meal.
+        keep_groups = Keyword.get(opts, :keep_groups, false)
+        copy_opts = Keyword.delete(opts, :keep_groups)
+
+        {copied, skipped, _groups} =
+          Enum.reduce(source, {0, 0, %{}}, fn meal, {copied, skipped, groups} ->
             date = meal.start_dt |> NaiveDateTime.to_date() |> Date.add(offset)
+
+            {group_id, groups} =
+              case meal.meal_group_id do
+                gid when is_binary(gid) and keep_groups ->
+                  new = Map.get_lazy(groups, gid, &Ecto.UUID.generate/0)
+                  {new, Map.put(groups, gid, new)}
+
+                _ ->
+                  {nil, groups}
+              end
 
             cond do
               MapSet.member?(taken, {date, meal.meal_type}) ->
-                {copied, skipped + 1}
+                {copied, skipped + 1, groups}
 
-              match?({:ok, _}, duplicate_user_meal(user_id, meal.id, date, opts)) ->
-                {copied + 1, skipped}
+              match?(
+                {:ok, _},
+                duplicate_user_meal(
+                  user_id,
+                  meal.id,
+                  date,
+                  Keyword.put(copy_opts, :meal_group_id, group_id)
+                )
+              ) ->
+                {copied + 1, skipped, groups}
 
               true ->
-                {copied, skipped + 1}
+                {copied, skipped + 1, groups}
             end
           end)
 
@@ -1039,6 +1072,9 @@ defmodule Mehungry.History do
   def update_user_meal(%UserMeal{} = user_meal, attrs) do
     user_meal
     |> UserMeal.changeset(attrs)
+    # A day changed on its own leaves its group (`History.MealGroups`): the
+    # person's own edit, not the nutritionist's plan any more.
+    |> Ecto.Changeset.put_change(:meal_group_id, nil)
     |> Repo.update()
     |> maybe_put_ingredient_nutrients()
   end

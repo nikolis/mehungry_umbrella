@@ -1052,7 +1052,7 @@ Unsorted, shown last). Backed by `History` + `History.UserMeal`.
   "days": [ {
     "date": "2026-08-10",
     "meals": [ {
-      "id": 91, "title": "Lunch", "meal_type": "lunch",
+      "id": 91, "title": "Lunch", "meal_type": "lunch", "group_id": null,
       "start_dt": "2026-08-10T13:00:00", "end_dt": "2026-08-10T13:30:00",
       "recipes": [ {"recipe_id":149,"title":"…","servings":2,"image_url":"…","leftover":false,"consumed":false} ],
       "ingredients": [ {"ingredient_id":412,"name":"Eggplant","icon":"🍆","quantity":1.0,
@@ -1068,6 +1068,12 @@ Unsorted, shown last). Backed by `History` + `History.UserMeal`.
     {"key":"dinner","label":"Dinner"}, {"key":null,"label":"Unsorted"} ]
 } }
 ```
+`group_id` (string UUID or `null`, read-only) is set when the nutritionist put
+this meal on several days of the week as one group ("Chicken Salad, Lunch, Mon
+Wed Fri"); the days of a group share it. The app may show a link icon. Each day
+is still a normal meal: `PUT`/`DELETE` work as before, and changing a day takes
+it out of the group (its `group_id` becomes `null`).
+
 `servings` is how many portions of the recipe are eaten at this meal. It may be
 **fractional** (`0.5` = half a portion, a nutritionist's common instruction); a whole
 number is always sent as an integer (`2`, never `2.0`), so existing clients that only

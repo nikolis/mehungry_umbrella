@@ -44,6 +44,9 @@ defmodule MehungryWeb.Api.V1.MealJSON do
       id: user_meal.id,
       title: user_meal.title,
       meal_type: user_meal.meal_type,
+      # Shared by the days of a meal the nutritionist set on several days; nil
+      # for an ordinary meal. Read-only (changing the day takes it out).
+      group_id: Map.get(user_meal, :meal_group_id),
       start_dt: naive(user_meal.start_dt),
       end_dt: naive(user_meal.end_dt),
       recipes: user_meal.recipe_user_meals |> loaded() |> Enum.map(&recipe_entry/1),
