@@ -192,11 +192,10 @@ defmodule MehungryWeb.Api.V1.MealController do
           %{
             "recipe_id" => rum["recipe_id"],
             "consume_portions" => servings,
-            # Cooked portions are whole; `servings` may be half a portion. Keep
-            # what the meal already cooks, else round the eaten amount up.
-            "cooking_portions" =>
-              rum["cooking_portions"] || (matched && matched.cooking_portions) ||
-                whole_portions(servings)
+            # Cooked portions follow what is eaten (as before), rounded up to
+            # whole portions since `servings` may be half a portion. A leftover
+            # row cooks nothing and keeps that.
+            "cooking_portions" => rum["cooking_portions"] || cooking_portions(matched, servings)
           }
           |> maybe_put_id(matched)
 
@@ -208,6 +207,9 @@ defmodule MehungryWeb.Api.V1.MealController do
 
   # Pop the first existing recipe_user_meal matching `recipe_id` (so duplicates of
   # the same recipe each bind to a distinct existing row), returning it + the rest.
+  defp cooking_portions(%{cooking: false, cooking_portions: n}, _servings), do: n
+  defp cooking_portions(_matched, servings), do: whole_portions(servings)
+
   defp whole_portions(n) when is_number(n), do: (n * 1.0) |> Float.ceil() |> trunc() |> max(0)
 
   defp whole_portions(n) when is_binary(n) do

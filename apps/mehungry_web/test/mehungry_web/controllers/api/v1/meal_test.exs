@@ -53,6 +53,12 @@ defmodule MehungryWeb.Api.V1.MealTest do
 
     assert %{"data" => %{"recipes" => [%{"servings" => 1.5}]}} =
              conn |> put(~p"/api/v1/meals/#{id}", update) |> json_response(200)
+
+    # Raising what is eaten raises what is cooked (rounded up to whole).
+    [rum] =
+      Mehungry.Repo.all(from(r in Mehungry.History.RecipeUserMeal, where: r.user_meal_id == ^id))
+
+    assert rum.cooking_portions == 2
   end
 
   test "a leftover dinner (an AI plan's cooking: false row) is flagged leftover", %{
