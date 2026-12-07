@@ -266,6 +266,8 @@ defmodule MehungryWeb.CalendarLive.MealFormComponent do
       # not become 100 bananas): start at 100 g, or at one portion.
       row_cs
       |> Ecto.Changeset.put_change(:unit_selection, picker.default)
+      # The real unit fields too, so the kcal preview uses the new food's unit.
+      |> IngredientUserMeal.put_unit_selection(picker.default)
       |> Ecto.Changeset.put_change(:quantity, if(picker.default_grams?, do: 100.0, else: 1.0))
     end
   end

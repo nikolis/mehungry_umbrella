@@ -94,8 +94,16 @@ defmodule Mehungry.History.IngredientUserMeal do
   # Splits the form's `unit_selection` into the real FKs. Positive → a real
   # measurement unit; negative → a description-only portion with no unit. No-op
   # when the caller sent `measurement_unit_id`/`ingredient_portion_id` directly.
-  defp apply_unit_selection(changeset) do
-    case get_change(changeset, :unit_selection) do
+  defp apply_unit_selection(changeset),
+    do: put_unit_selection(changeset, get_change(changeset, :unit_selection))
+
+  @doc """
+  Sets the real unit fields from a signed `unit_selection` (positive: a
+  measurement unit; negative: a description-only portion), as `changeset/2`
+  does — for callers that change the selection on an existing changeset.
+  """
+  def put_unit_selection(changeset, sel) do
+    case sel do
       nil ->
         changeset
 
