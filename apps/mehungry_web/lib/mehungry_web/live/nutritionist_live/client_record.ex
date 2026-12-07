@@ -282,7 +282,7 @@ defmodule MehungryWeb.NutritionistLive.ClientRecord do
         {MehungryWeb.NumFmt.num(@value)}<span
           :if={@unit != ""}
           class="text-parchment-dim font-normal"
-        > {@unit}</span>
+        >{@unit}</span>
       </p>
       <p :if={@note} class="text-parchment-dim text-xs">{@note}</p>
     </div>

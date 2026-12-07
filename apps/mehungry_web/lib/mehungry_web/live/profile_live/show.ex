@@ -79,7 +79,10 @@ defmodule MehungryWeb.ProfileLive.Show do
           class="mt-4 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 sm:justify-start"
         >
           <%= if @mode == :index do %>
-            <.link patch={~p"/profile?#{[tab: "created"]}"} class="flex flex-col items-center leading-tight sm:items-start rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-paprika">
+            <.link
+              patch={~p"/profile?#{[tab: "created"]}"}
+              class="flex flex-col items-center leading-tight sm:items-start rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-paprika"
+            >
               <.stat_number value={count_user_created_recipes(@user.id)} />
               <span class="text-sm text-parchment-dim">Posted</span>
             </.link>
@@ -108,7 +111,10 @@ defmodule MehungryWeb.ProfileLive.Show do
         </div>
 
         <%!-- Relationship action on someone else's profile: Follow. --%>
-        <div :if={@mode == :show and @viewing_other} class="mt-4 flex flex-wrap items-center justify-center gap-3 sm:justify-start">
+        <div
+          :if={@mode == :show and @viewing_other}
+          class="mt-4 flex flex-wrap items-center justify-center gap-3 sm:justify-start"
+        >
           <button
             type="button"
             id={"toggle_user_follow#{@user.id}"}
@@ -148,16 +154,32 @@ defmodule MehungryWeb.ProfileLive.Show do
         <% end %>
 
         <div class="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
-          <.link patch={~p"/profile?#{[tab: "edit_profile"]}"} phx-click={JS.push_focus()} class="inline-flex items-center gap-1.5 text-sm text-parchment-dim hover:text-parchment transition-colors motion-reduce:transition-none">
+          <.link
+            patch={~p"/profile?#{[tab: "edit_profile"]}"}
+            phx-click={JS.push_focus()}
+            class="inline-flex items-center gap-1.5 text-sm text-parchment-dim hover:text-parchment transition-colors motion-reduce:transition-none"
+          >
             <.icon name="hero-pencil-square" class="w-4 h-4 flex-none" /> Edit profile
           </.link>
-          <.link patch={~p"/profile?#{[tab: "food_preferences"]}"} phx-click={JS.push_focus()} class="inline-flex items-center gap-1.5 text-sm text-parchment-dim hover:text-parchment transition-colors motion-reduce:transition-none">
+          <.link
+            patch={~p"/profile?#{[tab: "food_preferences"]}"}
+            phx-click={JS.push_focus()}
+            class="inline-flex items-center gap-1.5 text-sm text-parchment-dim hover:text-parchment transition-colors motion-reduce:transition-none"
+          >
             <.icon name="hero-heart" class="w-4 h-4 flex-none" /> {gettext("Food preferences")}
           </.link>
-          <.link patch={~p"/profile?#{[tab: "connected_accounts"]}"} phx-click={JS.push_focus()} class="inline-flex items-center gap-1.5 text-sm text-parchment-dim hover:text-parchment transition-colors motion-reduce:transition-none">
+          <.link
+            patch={~p"/profile?#{[tab: "connected_accounts"]}"}
+            phx-click={JS.push_focus()}
+            class="inline-flex items-center gap-1.5 text-sm text-parchment-dim hover:text-parchment transition-colors motion-reduce:transition-none"
+          >
             <.icon name="hero-link" class="w-4 h-4 flex-none" /> Connections
           </.link>
-          <.link patch={~p"/profile?#{[tab: "ingredients"]}"} phx-click={JS.push_focus()} class="inline-flex items-center gap-1.5 text-sm text-parchment-dim hover:text-parchment transition-colors motion-reduce:transition-none">
+          <.link
+            patch={~p"/profile?#{[tab: "ingredients"]}"}
+            phx-click={JS.push_focus()}
+            class="inline-flex items-center gap-1.5 text-sm text-parchment-dim hover:text-parchment transition-colors motion-reduce:transition-none"
+          >
             <.icon name="hero-beaker" class="w-4 h-4 flex-none" /> My ingredients
           </.link>
           <a
@@ -166,13 +188,23 @@ defmodule MehungryWeb.ProfileLive.Show do
             rel="noopener"
             class="inline-flex items-center gap-1.5 text-sm text-parchment-dim hover:text-parchment transition-colors motion-reduce:transition-none"
           >
-            <.icon name="hero-device-phone-mobile" class="w-4 h-4 flex-none" /> {gettext("Android app")}
+            <.icon name="hero-device-phone-mobile" class="w-4 h-4 flex-none" /> {gettext(
+              "Android app"
+            )}
           </a>
           <%= if @current_user && @current_user.email == "nikolisgal@gmail.com" do %>
-            <.link patch={~p"/professional/activeusers"} phx-click={JS.push_focus()} class="inline-flex items-center gap-1.5 text-sm text-parchment-dim hover:text-parchment transition-colors motion-reduce:transition-none">
+            <.link
+              patch={~p"/professional/activeusers"}
+              phx-click={JS.push_focus()}
+              class="inline-flex items-center gap-1.5 text-sm text-parchment-dim hover:text-parchment transition-colors motion-reduce:transition-none"
+            >
               <.icon name="hero-wrench-screwdriver" class="w-4 h-4 flex-none" /> Professional
             </.link>
-            <.link patch={~p"/professional/analytics"} phx-click={JS.push_focus()} class="inline-flex items-center gap-1.5 text-sm text-parchment-dim hover:text-parchment transition-colors motion-reduce:transition-none">
+            <.link
+              patch={~p"/professional/analytics"}
+              phx-click={JS.push_focus()}
+              class="inline-flex items-center gap-1.5 text-sm text-parchment-dim hover:text-parchment transition-colors motion-reduce:transition-none"
+            >
               <.icon name="hero-chart-bar" class="w-4 h-4 flex-none" /> Analytics
             </.link>
           <% end %>
@@ -185,7 +217,10 @@ defmodule MehungryWeb.ProfileLive.Show do
         <% locale = @user_profile.language_preference || "en" %>
         <% pending_invitations = Mehungry.Professionals.count_pending_invitations_for_client(@user.id) %>
         <div :if={@current_user} class="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
-          <a href={"/#{locale}/basket"} class="inline-flex items-center gap-1.5 text-sm text-parchment-dim hover:text-parchment transition-colors motion-reduce:transition-none">
+          <a
+            href={"/#{locale}/basket"}
+            class="inline-flex items-center gap-1.5 text-sm text-parchment-dim hover:text-parchment transition-colors motion-reduce:transition-none"
+          >
             <.icon name="hero-shopping-cart" class="w-4 h-4 flex-none" /> Basket
           </a>
           <a
@@ -199,7 +234,10 @@ defmodule MehungryWeb.ProfileLive.Show do
             </span>
           </a>
           <%= if Subscriptions.nutritionist?(@user.id) do %>
-            <a href="/nutritionist/payments" class="inline-flex items-center gap-1.5 text-sm text-parchment-dim hover:text-parchment transition-colors motion-reduce:transition-none">
+            <a
+              href="/nutritionist/payments"
+              class="inline-flex items-center gap-1.5 text-sm text-parchment-dim hover:text-parchment transition-colors motion-reduce:transition-none"
+            >
               <.icon name="hero-banknotes" class="w-4 h-4 flex-none" /> Payments
             </a>
           <% end %>
@@ -223,7 +261,11 @@ defmodule MehungryWeb.ProfileLive.Show do
         <.theme_select />
 
         <div class="flex items-center justify-center gap-5 text-xs">
-          <.link patch={~p"/users/log_out"} phx-click={JS.push_focus()} class="inline-flex items-center gap-1.5 text-parchment-dim hover:text-parchment transition-colors motion-reduce:transition-none">
+          <.link
+            patch={~p"/users/log_out"}
+            phx-click={JS.push_focus()}
+            class="inline-flex items-center gap-1.5 text-parchment-dim hover:text-parchment transition-colors motion-reduce:transition-none"
+          >
             <.icon name="hero-arrow-right-on-rectangle" class="w-4 h-4 flex-none" /> Log out
           </.link>
           <.link

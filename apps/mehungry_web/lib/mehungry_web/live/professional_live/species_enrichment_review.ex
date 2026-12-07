@@ -81,7 +81,9 @@ defmodule MehungryWeb.ProfessionalLive.SpeciesEnrichmentReview do
 
   def handle_event("promote", %{"id" => id}, socket) do
     Food.promote_species_fact(String.to_integer(id))
-    {:noreply, socket |> put_flash(:info, "Promoted — it now shows on the species page.") |> load_review()}
+
+    {:noreply,
+     socket |> put_flash(:info, "Promoted — it now shows on the species page.") |> load_review()}
   end
 
   def handle_event("reject", %{"id" => id}, socket) do
@@ -91,7 +93,11 @@ defmodule MehungryWeb.ProfessionalLive.SpeciesEnrichmentReview do
 
   def handle_event("promote_all", _params, socket) do
     n = Food.promote_all_pending_species_facts()
-    {:noreply, socket |> put_flash(:info, "Promoted #{n} pending fact#{if n == 1, do: "", else: "s"}.") |> load_review()}
+
+    {:noreply,
+     socket
+     |> put_flash(:info, "Promoted #{n} pending fact#{if n == 1, do: "", else: "s"}.")
+     |> load_review()}
   end
 
   # ── FAOSTAT crosswalk ──────────────────────────────────────────────────────────
@@ -103,7 +109,11 @@ defmodule MehungryWeb.ProfessionalLive.SpeciesEnrichmentReview do
       if suggestions == %{} do
         put_flash(socket, :error, "Couldn't read the bundled FAOSTAT item list.")
       else
-        put_flash(socket, :info, "Suggested a FAOSTAT item code for each species — verify or edit, then Save.")
+        put_flash(
+          socket,
+          :info,
+          "Suggested a FAOSTAT item code for each species — verify or edit, then Save."
+        )
       end
 
     {:noreply, assign(socket, :suggestions, suggestions)}
@@ -241,7 +251,8 @@ defmodule MehungryWeb.ProfessionalLive.SpeciesEnrichmentReview do
       <section class="rounded-lg border border-gray-200 bg-gray-50 p-4 mb-8">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div class="text-sm text-gray-600">
-            One job per species on the <code>:species_enrichment</code> queue — watch each finish below.
+            One job per species on the <code>:species_enrichment</code>
+            queue — watch each finish below.
           </div>
           <div class="flex items-center gap-2">
             <button
@@ -263,11 +274,16 @@ defmodule MehungryWeb.ProfessionalLive.SpeciesEnrichmentReview do
         </div>
 
         <div class="mt-3 flex flex-wrap gap-4 text-sm">
-          <span class="text-gray-500">Pending <span class="text-gray-800 font-medium">{@counts.pending}</span></span>
-          <span class="text-gray-500">Processing <span class="text-amber-600 font-medium">{@counts.processing}</span></span>
-          <span class="text-gray-500">Completed <span class="text-green-700 font-medium">{@counts.completed}</span></span>
-          <span class="text-gray-500">Failed <span class="text-red-600 font-medium">{@counts.failed}</span></span>
-          <span class="text-gray-500 ml-auto">Facts fetched <span class="text-gray-800 font-medium">{@counts.facts_total}</span></span>
+          <span class="text-gray-500">Pending
+          <span class="text-gray-800 font-medium">{@counts.pending}</span></span>
+          <span class="text-gray-500">Processing
+          <span class="text-amber-600 font-medium">{@counts.processing}</span></span>
+          <span class="text-gray-500">Completed
+          <span class="text-green-700 font-medium">{@counts.completed}</span></span>
+          <span class="text-gray-500">Failed
+          <span class="text-red-600 font-medium">{@counts.failed}</span></span>
+          <span class="text-gray-500 ml-auto">Facts fetched
+          <span class="text-gray-800 font-medium">{@counts.facts_total}</span></span>
         </div>
 
         <div id="enrichment-rows" phx-update="stream" class="mt-3 divide-y divide-gray-200">
@@ -344,7 +360,10 @@ defmodule MehungryWeb.ProfessionalLive.SpeciesEnrichmentReview do
               </button>
             </form>
 
-            <div :if={suggestion = @suggestions[sp.id]} class="flex items-center gap-2 text-xs text-gray-500">
+            <div
+              :if={suggestion = @suggestions[sp.id]}
+              class="flex items-center gap-2 text-xs text-gray-500"
+            >
               <span>
                 → <span class="font-mono text-gray-700">{suggestion.code}</span>
                 {suggestion.item}
@@ -379,8 +398,8 @@ defmodule MehungryWeb.ProfessionalLive.SpeciesEnrichmentReview do
       </div>
 
       <div :if={@groups == %{}} class="text-gray-500 py-12 text-center">
-        Nothing pending. Click <span class="font-medium">Enrich all species</span> above (or run
-        <code>mix species.enrich</code>) to fetch facts.
+        Nothing pending. Click <span class="font-medium">Enrich all species</span>
+        above (or run <code>mix species.enrich</code>) to fetch facts.
       </div>
 
       <div :for={{species_name, facts} <- Enum.sort_by(@groups, &elem(&1, 0))} class="mb-8">

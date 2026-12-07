@@ -493,7 +493,11 @@ defmodule MehungryWeb.CalendarLive.MealFormComponent do
       {:ok, dt} ->
         user_meals_params = %{user_meal_params | "start_dt" => dt}
 
-        case History.create_user_meal(user_meals_params) do
+        # Who adds it: the person on their own calendar, the nutritionist on a
+        # client's (the client calendar passes `actor_id`).
+        case History.create_user_meal(user_meals_params,
+               added_by: socket.assigns[:actor_id] || socket.assigns.current_user.id
+             ) do
           {:ok, _user_meal} ->
             # See :edit above — patch back rather than remount to preserve accordion state.
             send(self(), {:meal_saved, %{return_to: socket.assigns.return_to, flash: nil}})

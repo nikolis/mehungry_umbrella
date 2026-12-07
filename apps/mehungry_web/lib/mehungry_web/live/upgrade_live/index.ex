@@ -359,7 +359,8 @@ defmodule MehungryWeb.UpgradeLive.Index do
           {price("m3hungry_plus", "monthly", @currency)}<span class="text-parchment-dim text-base font-normal">/mo</span>
         </div>
         <p class="text-parchment-dim text-sm mb-6">
-          or {price("m3hungry_plus", "yearly", @currency)}/year <span class="text-green-400 text-xs ml-1">save 17%</span>
+          or {price("m3hungry_plus", "yearly", @currency)}/year
+          <span class="text-green-400 text-xs ml-1">save 17%</span>
         </p>
         <ul class="space-y-2.5 text-sm mb-6">
           <.feature_row text="Everything in Free" included={true} />

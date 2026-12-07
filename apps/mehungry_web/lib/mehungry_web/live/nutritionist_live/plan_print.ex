@@ -167,7 +167,9 @@ defmodule MehungryWeb.NutritionistLive.PlanPrint do
           </thead>
           <tbody class="divide-y divide-ink-panel2">
             <tr :for={{key, n} <- @exchange_rows}>
-              <td class="px-3 py-1.5 text-parchment">{MehungryWeb.ExchangeLabels.group_label(key)}</td>
+              <td class="px-3 py-1.5 text-parchment">
+                {MehungryWeb.ExchangeLabels.group_label(key)}
+              </td>
               <td class="px-3 py-1.5 text-right tabular-nums text-parchment">{count_text(n)}</td>
             </tr>
           </tbody>
@@ -184,7 +186,9 @@ defmodule MehungryWeb.NutritionistLive.PlanPrint do
         <div class="grid gap-4 sm:grid-cols-2">
           <div :for={list <- @exchange_lists} class="break-inside-avoid">
             <h3 class="text-sm font-semibold text-parchment mb-1">
-              {gettext("1 exchange of %{group} =", group: MehungryWeb.ExchangeLabels.group_label(list.group))}
+              {gettext("1 exchange of %{group} =",
+                group: MehungryWeb.ExchangeLabels.group_label(list.group)
+              )}
             </h3>
             <ul class="text-sm text-parchment space-y-0.5">
               <li :for={food <- list.foods}>

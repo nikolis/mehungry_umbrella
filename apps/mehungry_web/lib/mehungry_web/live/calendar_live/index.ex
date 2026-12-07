@@ -716,7 +716,7 @@ defmodule MehungryWeb.CalendarLive.Index do
   def handle_event("copy_meal_to_today", %{"id" => meal_id}, socket) do
     user_id = socket.assigns.user.id
 
-    case History.duplicate_user_meal(user_id, meal_id, Date.utc_today()) do
+    case History.duplicate_user_meal(user_id, meal_id, Date.utc_today(), added_by: user_id) do
       {:ok, _meal} ->
         user_meals =
           load_and_format_user_meals(

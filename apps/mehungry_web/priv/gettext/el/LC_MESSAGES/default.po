@@ -14094,3 +14094,9 @@ msgid "This permanently deletes the %{count} meal on that day and puts the copie
 msgid_plural "This permanently deletes all %{count} meals on that day and puts the copied meals in their place. Continue?"
 msgstr[0] "Θα διαγραφεί οριστικά το %{count} γεύμα της ημέρας και στη θέση του θα μπουν τα αντιγραμμένα. Συνέχεια;"
 msgstr[1] "Θα διαγραφούν οριστικά και τα %{count} γεύματα της ημέρας και στη θέση τους θα μπουν τα αντιγραμμένα. Συνέχεια;"
+
+msgid "%{meal}, logged by the client"
+msgstr "%{meal}, καταγραφή του πελάτη"
+
+msgid "= logged by the client, not part of your plan"
+msgstr "= καταγραφή του πελάτη, όχι μέρος του πλάνου σας"

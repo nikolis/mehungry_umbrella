@@ -98,7 +98,9 @@ defmodule MehungryWeb.OnboardingQuestionLive.Shared do
             phx-click="delete"
             aria-label={gettext("Delete question")}
             phx-value-id={q.id}
-            data-confirm={gettext("Delete this question? Existing answers to it will also be removed.")}
+            data-confirm={
+              gettext("Delete this question? Existing answers to it will also be removed.")
+            }
             class="p-1 text-parchment-dim hover:text-status-crit"
           >
             <.icon name="hero-trash" class="w-4 h-4" />

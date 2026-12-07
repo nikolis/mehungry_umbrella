@@ -35,7 +35,7 @@ defmodule MehungryWeb.Api.V1.MealController do
 
   def create(conn, params) do
     with {:ok, attrs} <- meal_attrs(params, uid(conn)),
-         {:ok, meal} <- History.create_user_meal(attrs) do
+         {:ok, meal} <- History.create_user_meal(attrs, added_by: uid(conn)) do
       conn |> put_status(:created) |> json(data(MealJSON.meal(reload(meal.id, uid(conn)))))
     end
   end

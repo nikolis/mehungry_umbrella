@@ -431,6 +431,7 @@ defmodule MehungryWeb.Onboarding.FormComponent do
   defp save_onboarding(socket) do
     profile = socket.assigns.user_profile
     user_id = profile.user_id
+
     category_rules =
       Accounts.diet_category_rules(user_id, socket.assigns.base_diet, lactose?(socket))
 

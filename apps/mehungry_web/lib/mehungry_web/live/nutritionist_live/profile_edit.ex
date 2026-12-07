@@ -288,7 +288,6 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
   def render(assigns) do
     ~H"""
     <div class="max-w-3xl mx-auto">
-
       <div
         :if={@just_saved and @profile.is_public and @profile.slug}
         id="saved-banner"

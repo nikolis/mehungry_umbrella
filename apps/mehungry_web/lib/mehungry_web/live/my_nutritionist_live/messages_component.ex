@@ -45,7 +45,12 @@ defmodule MehungryWeb.MyNutritionistLive.MessagesComponent do
     else
       %{assignment: assignment, current_user: %{id: client_id}} = socket.assigns
       Professionals.mark_thread_read(assignment.professional_id, client_id, client_id)
-      assign(socket, :messages, Professionals.list_messages(assignment.professional_id, client_id))
+
+      assign(
+        socket,
+        :messages,
+        Professionals.list_messages(assignment.professional_id, client_id)
+      )
     end
   end
 

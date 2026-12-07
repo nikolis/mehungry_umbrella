@@ -307,7 +307,8 @@ defmodule MehungryWeb.RecipeBrowserLive.Index do
               locale_prefix(socket) <> "/search/hashtag/" <> String.slice(query_string, 1..-1//1)
 
             String.at(query_string, 0) == "@" ->
-              locale_prefix(socket) <> "/search/ingredient/" <> URI.encode(String.slice(query_string, 1..-1//1))
+              locale_prefix(socket) <>
+                "/search/ingredient/" <> URI.encode(String.slice(query_string, 1..-1//1))
 
             true ->
               locale_prefix(socket) <> "/search/" <> query_string

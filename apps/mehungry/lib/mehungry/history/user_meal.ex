@@ -20,6 +20,10 @@ defmodule Mehungry.History.UserMeal do
     # Set when this meal was produced by a meal-blueprint generation run, so the
     # blueprint library can group its generated plans (see MealBlueprints.BlueprintPlan).
     field :blueprint_plan_id, :id
+    # Who put the meal on the calendar (the person or their nutritionist); nil
+    # when unknown (older meals). Set server-side only — never cast from params
+    # (`History.create_user_meal/2`'s `:added_by`).
+    field :added_by_id, :id
 
     has_many :recipe_user_meals, RecipeUserMeal, on_replace: :delete, on_delete: :nothing
     has_many :ingredient_user_meals, IngredientUserMeal, on_replace: :delete, on_delete: :nothing

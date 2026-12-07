@@ -63,7 +63,13 @@ defmodule MehungryWeb.NutritionistLive.ResearchFormatting do
     assigns = assign(assigns, :segments, highlight_segments(assigns.text, assigns.query))
 
     ~H"""
-    <%= for {kind, seg} <- @segments do %><%= if kind == :hit do %><mark class="bg-basil/30 text-parchment rounded-sm px-0.5">{seg}</mark><% else %>{seg}<% end %><% end %>
+    <%= for {kind, seg} <- @segments do %>
+      <%= if kind == :hit do %>
+        <mark class="bg-basil/30 text-parchment rounded-sm px-0.5">{seg}</mark>
+      <% else %>
+        {seg}
+      <% end %>
+    <% end %>
     """
   end
 

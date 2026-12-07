@@ -259,8 +259,7 @@ defmodule MehungryWeb.ProfessionalLive.HealthConditions do
 
     case ConditionRecCandidates.promote_candidate(String.to_integer(id), attrs) do
       {:ok, _} ->
-        {:noreply,
-         socket |> put_flash(:info, "Phase-aware recommendation promoted.") |> load()}
+        {:noreply, socket |> put_flash(:info, "Phase-aware recommendation promoted.") |> load()}
 
       {:error, changeset} ->
         {:noreply, put_flash(socket, :error, "Could not promote: #{errors(changeset)}")}
@@ -295,7 +294,11 @@ defmodule MehungryWeb.ProfessionalLive.HealthConditions do
     case Health.get_condition_by_name(target_name) do
       nil ->
         {:noreply,
-         put_flash(socket, :error, "No condition named “#{target_name}” — pick one from the list.")}
+         put_flash(
+           socket,
+           :error,
+           "No condition named “#{target_name}” — pick one from the list."
+         )}
 
       %{id: ^from_cid} ->
         {:noreply, put_flash(socket, :error, "That paper is already on this condition.")}
@@ -477,10 +480,18 @@ defmodule MehungryWeb.ProfessionalLive.HealthConditions do
     socket =
       case result do
         {:ok, count} ->
-          put_flash(socket, :info, "Search complete — #{count} new paper(s). Showing all on record.")
+          put_flash(
+            socket,
+            :info,
+            "Search complete — #{count} new paper(s). Showing all on record."
+          )
 
         {:error, reason} ->
-          put_flash(socket, :error, "Search failed (showing papers on record): #{inspect(reason)}")
+          put_flash(
+            socket,
+            :error,
+            "Search failed (showing papers on record): #{inspect(reason)}"
+          )
       end
 
     {:noreply, socket}
@@ -562,7 +573,8 @@ defmodule MehungryWeb.ProfessionalLive.HealthConditions do
   defp default_rec(_), do: "caution"
 
   # The disease states for a phase candidate's condition (the promote form's state select).
-  defp states_for_candidate(candidate), do: Health.list_states_for_condition(candidate.condition_id)
+  defp states_for_candidate(candidate),
+    do: Health.list_states_for_condition(candidate.condition_id)
 
   # A human label for a phase candidate's target (resolved compound / nutrient / raw term).
   defp phase_target(%{compound: %{name: name}}) when is_binary(name), do: name

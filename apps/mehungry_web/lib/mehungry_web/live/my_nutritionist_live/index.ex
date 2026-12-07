@@ -320,45 +320,49 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
           <%!-- Connected: public-profile preview + CTAs --%>
           <section class="mb-10">
             <.nutritionist_card profile={@connected_profile} variant={:preview}>
-            <:actions>
-              <.live_component
-                module={MehungryWeb.AppointmentBookingComponent}
-                id="my-nutritionist-booking"
-                variant={:button}
-                profile={@connected_profile}
-                current_user={@current_user}
-                payments_enabled={@payments_enabled}
-                return_path={~p"/my-nutritionist"}
-              />
-              <.link
-                :if={@connected_profile.slug}
-                navigate={~p"/nutritionists/#{@connected_profile.slug}"}
-                class="px-3 py-1.5 rounded-lg border border-paprika/40 text-paprika hover:bg-paprika/10 text-sm transition"
-              >
-                {gettext("View full profile")}
-              </.link>
-              <a
-                href="#messages"
-                class="px-3 py-1.5 rounded-lg border border-paprika/40 text-paprika hover:bg-paprika/10 text-sm transition inline-flex items-center gap-1.5"
-              >
-                <.icon name="hero-chat-bubble-left-right" class="h-4 w-4" /> {gettext("Message")}
-              </a>
-              <a
-                href="#appointments"
-                class="px-3 py-1.5 rounded-lg border border-ink-panel2 text-parchment-dim hover:text-parchment text-sm transition"
-              >
-                {gettext("Appointments")}
-              </a>
-              <button
-                type="button"
-                phx-click="unlink_nutritionist"
-                data-confirm={gettext("Disconnect from this nutritionist? Your appointments and messages stay. They keep your file read-only; you can download a copy or ask them to delete it.")}
-                class="px-3 py-1.5 rounded-lg border border-ink-panel2 text-parchment-dim hover:text-paprika hover:border-paprika/40 text-sm transition"
-              >
-                {gettext("Disconnect")}
-              </button>
-            </:actions>
-          </.nutritionist_card>
+              <:actions>
+                <.live_component
+                  module={MehungryWeb.AppointmentBookingComponent}
+                  id="my-nutritionist-booking"
+                  variant={:button}
+                  profile={@connected_profile}
+                  current_user={@current_user}
+                  payments_enabled={@payments_enabled}
+                  return_path={~p"/my-nutritionist"}
+                />
+                <.link
+                  :if={@connected_profile.slug}
+                  navigate={~p"/nutritionists/#{@connected_profile.slug}"}
+                  class="px-3 py-1.5 rounded-lg border border-paprika/40 text-paprika hover:bg-paprika/10 text-sm transition"
+                >
+                  {gettext("View full profile")}
+                </.link>
+                <a
+                  href="#messages"
+                  class="px-3 py-1.5 rounded-lg border border-paprika/40 text-paprika hover:bg-paprika/10 text-sm transition inline-flex items-center gap-1.5"
+                >
+                  <.icon name="hero-chat-bubble-left-right" class="h-4 w-4" /> {gettext("Message")}
+                </a>
+                <a
+                  href="#appointments"
+                  class="px-3 py-1.5 rounded-lg border border-ink-panel2 text-parchment-dim hover:text-parchment text-sm transition"
+                >
+                  {gettext("Appointments")}
+                </a>
+                <button
+                  type="button"
+                  phx-click="unlink_nutritionist"
+                  data-confirm={
+                    gettext(
+                      "Disconnect from this nutritionist? Your appointments and messages stay. They keep your file read-only; you can download a copy or ask them to delete it."
+                    )
+                  }
+                  class="px-3 py-1.5 rounded-lg border border-ink-panel2 text-parchment-dim hover:text-paprika hover:border-paprika/40 text-sm transition"
+                >
+                  {gettext("Disconnect")}
+                </button>
+              </:actions>
+            </.nutritionist_card>
           </section>
         <% @assignment -> %>
           <%!-- Connected, but the professional has no published public profile:
@@ -398,7 +402,11 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
                 <button
                   type="button"
                   phx-click="unlink_nutritionist"
-                  data-confirm={gettext("Disconnect from this nutritionist? Your appointments and messages stay. They keep your file read-only; you can download a copy or ask them to delete it.")}
+                  data-confirm={
+                    gettext(
+                      "Disconnect from this nutritionist? Your appointments and messages stay. They keep your file read-only; you can download a copy or ask them to delete it."
+                    )
+                  }
                   class="px-3 py-1.5 rounded-lg border border-ink-panel2 text-parchment-dim hover:text-paprika hover:border-paprika/40 text-sm transition"
                 >
                   {gettext("Disconnect")}
@@ -442,7 +450,9 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
         <div class="flex min-w-0 items-center gap-3">
           <.icon name="hero-device-phone-mobile" class="h-6 w-6 flex-none text-basil" />
           <p class="text-sm text-parchment">
-            {gettext("Get notified when your nutritionist replies — your plan and messages, on your phone.")}
+            {gettext(
+              "Get notified when your nutritionist replies — your plan and messages, on your phone."
+            )}
           </p>
         </div>
         <a
@@ -474,7 +484,9 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
               <%= if @questionnaire.answered == 0 do %>
                 {gettext("Your nutritionist has a few questions for you before your session.")}
               <% else %>
-                {gettext("You answered your nutritionist's questionnaire. You can update it any time.")}
+                {gettext(
+                  "You answered your nutritionist's questionnaire. You can update it any time."
+                )}
               <% end %>
             </p>
             <p class="text-xs text-parchment-dim mt-0.5">

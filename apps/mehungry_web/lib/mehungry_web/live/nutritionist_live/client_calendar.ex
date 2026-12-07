@@ -566,6 +566,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
             recipes={@recipes}
             dates={@dates}
             current_user={@client}
+            actor_id={@current_user.id}
             current_language={@current_language}
             return_to={"/nutritionist/clients/#{@client_id}/calendar"}
             adapt_meal_id={@live_action == :edit && !@read_only && @user_meal.id}
@@ -947,7 +948,10 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
   end
 
   defp run_copy(socket, %{from: from, to: to, days: days} = copying, mode) do
-    {:ok, %{copied: copied}} = History.copy_days(socket.assigns.client_id, from, to, days, mode)
+    {:ok, %{copied: copied}} =
+      History.copy_days(socket.assigns.client_id, from, to, days, mode,
+        added_by: socket.assigns.current_user.id
+      )
 
     message =
       case copying.span do

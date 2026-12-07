@@ -11504,3 +11504,11 @@ msgid "This permanently deletes the %{count} meal on that day and puts the copie
 msgid_plural "This permanently deletes all %{count} meals on that day and puts the copied meals in their place. Continue?"
 msgstr[0] ""
 msgstr[1] ""
+
+#, elixir-autogen, elixir-format
+msgid "%{meal}, logged by the client"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "= logged by the client, not part of your plan"
+msgstr ""

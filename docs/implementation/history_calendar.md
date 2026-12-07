@@ -19,8 +19,17 @@ act-2 headline. Backed by the `Mehungry.History` context and
 A **`UserMeal`** (`history_user_meals`) is one slot on one day for one user:
 `start_dt`/`end_dt` (naive UTC), `title`, `meal_type`, `user_id`, and a nullable
 `blueprint_plan_id` (set when the meal was laid down by importing a `BlueprintPlan` —
-see [`features/meal_blueprints.md`](features/meal_blueprints.md), `on_delete: :nilify_all`).
-It owns three independent child collections (all `on_replace: :delete`), so a single
+see [`features/meal_blueprints.md`](features/meal_blueprints.md), `on_delete: :nilify_all`),
+and a nullable `added_by_id` (2026-12-07, `on_delete: :nilify_all`): **who put the meal on
+the calendar** — the person themselves or their nutritionist. It is never cast from params;
+it is set server-side through `create_user_meal(attrs, added_by: id)` (the meal dialog sets
+the acting user — the client calendar passes the nutritionist as `actor_id`; the mobile
+`POST /api/v1/meals` sets the caller; `duplicate_user_meal/4` and `copy_days/6` take the
+same option; an approved AI draft is stamped with its nutritionist via `mark_added_by/2`).
+Older meals and other writers (own AI plans, blueprint/published-plan imports) leave it nil
+= unknown. The nutritionist's client calendar draws meals with `added_by_id == client` with
+a dashed outline + person icon ("logged by the client, not part of your plan"); unknown is
+not marked. It owns three independent child collections (all `on_replace: :delete`), so a single
 meal can mix a recipe, a DB ingredient, and an off-database food:
 
 | Child (table) | What it logs | Key fields |

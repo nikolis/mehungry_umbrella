@@ -1799,7 +1799,9 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
     client = socket.assigns.client
 
     {:ok, %{copied: copied, deleted: deleted}} =
-      History.copy_week(client.id, Date.add(week, -7), week, mode)
+      History.copy_week(client.id, Date.add(week, -7), week, mode,
+        added_by: socket.assigns.current_user.id
+      )
 
     message =
       if deleted > 0,

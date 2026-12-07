@@ -335,6 +335,10 @@ defmodule Mehungry.Professionals.PlanDrafts do
                MealPlanGenerator.parse_mode(draft.mode),
                from: Date.utc_today()
              ) do
+        # The nutritionist prescribed these (the client calendar tells them
+        # apart from what the client logged).
+        Mehungry.History.mark_added_by(Enum.map(created, & &1.id), draft.professional_id)
+
         draft
         |> PlanDraft.changeset(%{
           status: "approved",

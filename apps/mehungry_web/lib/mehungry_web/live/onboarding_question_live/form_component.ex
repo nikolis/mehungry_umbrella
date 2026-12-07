@@ -262,7 +262,8 @@ defmodule MehungryWeb.OnboardingQuestionLive.FormComponent do
       {"short_text", gettext("Short text"), gettext("A sentence or a few words")},
       {"number", gettext("Number"), gettext("A single value, e.g. age or weight")},
       {"single_choice", gettext("Pick one"), gettext("Client chooses exactly one option")},
-      {"multi_choice", gettext("Pick several"), gettext("Client can choose any number of options")}
+      {"multi_choice", gettext("Pick several"),
+       gettext("Client can choose any number of options")}
     ]
   end
 

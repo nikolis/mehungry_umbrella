@@ -1266,9 +1266,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
       phx-stop-propagation
       draggable={to_string(@appt.status in ~w(requested accepted))}
       data-appt-id={@appt.id}
-      title={
-        @appt.status in ~w(requested accepted) && gettext("Drag to move, or click to edit")
-      }
+      title={@appt.status in ~w(requested accepted) && gettext("Drag to move, or click to edit")}
     >
       <p class="flex items-center gap-1 text-[11px] font-semibold leading-tight">
         <.status_icon status={@appt.status} class="w-3 h-3" />
@@ -1298,7 +1296,10 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
           <button
             :for={day <- @days}
             type="button"
-            phx-click={JS.push("select_date", value: %{date: Date.to_iso8601(day)}) |> JS.push("set_view", value: %{view: "day"})}
+            phx-click={
+              JS.push("select_date", value: %{date: Date.to_iso8601(day)})
+              |> JS.push("set_view", value: %{view: "day"})
+            }
             class={[
               "text-center text-xs py-1 rounded-md hover:bg-ink-panel2 transition",
               day == @today && "text-basil font-bold",
@@ -1347,7 +1348,10 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
               >
               </div>
               <div
-                :for={window <- if(@closed[day], do: [], else: availability_windows_for(@availabilities, day))}
+                :for={
+                  window <-
+                    if(@closed[day], do: [], else: availability_windows_for(@availabilities, day))
+                }
                 class="absolute left-0.5 right-0.5 bg-basil/5 border-l-2 border-basil/40 pointer-events-none rounded-sm"
                 style={availability_block_style(window)}
               >
@@ -1404,7 +1408,10 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
             ]}
           >
             <span class="w-24 flex-shrink-0 text-sm text-parchment tabular-nums">
-              {MehungryWeb.DateFmt.strftime(appt.scheduled_at, "%H:%M")}<span :if={appt.ends_at}>–{MehungryWeb.DateFmt.strftime(appt.ends_at, "%H:%M")}</span>
+              {MehungryWeb.DateFmt.strftime(appt.scheduled_at, "%H:%M")}<span :if={appt.ends_at}>–{MehungryWeb.DateFmt.strftime(
+                appt.ends_at,
+                "%H:%M"
+              )}</span>
             </span>
             <span class={[
               "flex items-center gap-1 w-28 flex-shrink-0 text-xs",
@@ -1417,7 +1424,10 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
             <span class="order-last basis-full sm:order-none sm:basis-auto min-w-0 sm:flex-1 text-sm text-parchment truncate">
               {appt.title} <span class="text-parchment-dim">· {appt_party_label(appt)}</span>
             </span>
-            <span class="ml-auto text-parchment-dim"><.modality_icon appointment={appt} class="w-4 h-4" /></span>
+            <span class="ml-auto text-parchment-dim"><.modality_icon
+              appointment={appt}
+              class="w-4 h-4"
+            /></span>
           </li>
         </ul>
       </section>
@@ -1600,7 +1610,10 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
           </div>
 
           <!-- Month navigator -->
-          <div id="month-navigator" class="order-3 bg-ink-panel border border-ink-panel2 rounded-xl p-4">
+          <div
+            id="month-navigator"
+            class="order-3 bg-ink-panel border border-ink-panel2 rounded-xl p-4"
+          >
             <div class="flex items-center justify-between mb-3">
               <button
                 type="button"
@@ -1777,7 +1790,9 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
               id="closed-day"
               class="mb-3 rounded-lg border border-ink-panel2 bg-ink-panel2/50 px-3 py-2 text-xs text-parchment-dim"
             >
-              {closed_label(@selected_date, @days_off, @tz)} · {gettext("no times are offered to clients")}
+              {closed_label(@selected_date, @days_off, @tz)} · {gettext(
+                "no times are offered to clients"
+              )}
             </p>
 
             <%= case @view do %>

@@ -1894,7 +1894,10 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
       </p>
       <form id="exchange-plan-form" phx-change="preview_exchange_plan" phx-submit="save_exchange_plan">
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <.field :for={g <- Mehungry.Food.Exchanges.groups()} label={MehungryWeb.ExchangeLabels.group_label(g.key)}>
+          <.field
+            :for={g <- Mehungry.Food.Exchanges.groups()}
+            label={MehungryWeb.ExchangeLabels.group_label(g.key)}
+          >
             <input
               type="number"
               name={"exchange[#{g.key}]"}

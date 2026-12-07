@@ -105,7 +105,13 @@ defmodule MehungryWeb.RecipeFormComponent do
     assigns = assign(assigns, :show_parts, show_parts?(assigns.f))
 
     ~H"""
-    <form id="create-recipe-form" novalidate phx-change="validate" phx-submit="save" class="the_form flex flex-col gap-6">
+    <form
+      id="create-recipe-form"
+      novalidate
+      phx-change="validate"
+      phx-submit="save"
+      class="the_form flex flex-col gap-6"
+    >
       <input type="hidden" name="recipe[_action]" value="" />
 
       <.panel_card class="grid gap-6 md:grid-cols-2">
@@ -139,7 +145,13 @@ defmodule MehungryWeb.RecipeFormComponent do
           </div>
 
           <div class="grid grid-cols-2 gap-4">
-            <.input required field={@f[:servings]} type="text" label={gettext("Servings")} class="w-full" />
+            <.input
+              required
+              field={@f[:servings]}
+              type="text"
+              label={gettext("Servings")}
+              class="w-full"
+            />
             <.input
               required
               field={@f[:difficulty]}
@@ -171,7 +183,10 @@ defmodule MehungryWeb.RecipeFormComponent do
               phx-drop-target={@uploads.image.ref}
             >
               <div id="lab1" phx-hook="ImageSelect" for={@uploads.image.ref} class="h-full w-full">
-                <.icon name="hero-photo" class="w-12 h-12 mx-auto text-parchment-dim mb-3 group-hover:text-paprika transition" />
+                <.icon
+                  name="hero-photo"
+                  class="w-12 h-12 mx-auto text-parchment-dim mb-3 group-hover:text-paprika transition"
+                />
                 <p class="text-parchment-dim text-sm group-hover:text-parchment">
                   {gettext("Click or drag to upload image")}
                 </p>
@@ -246,7 +261,15 @@ defmodule MehungryWeb.RecipeFormComponent do
             show_parts={@show_parts}
           />
         </.inputs_for>
-        <.action variant={:ghost} size={:sm} type="submit" name="recipe[_action]" value="add_ingredient" id="add_ingredient" class="mt-3 text-paprika-soft hover:text-paprika">
+        <.action
+          variant={:ghost}
+          size={:sm}
+          type="submit"
+          name="recipe[_action]"
+          value="add_ingredient"
+          id="add_ingredient"
+          class="mt-3 text-paprika-soft hover:text-paprika"
+        >
           <.icon name="hero-plus" class="h-4 w-4" /> {gettext("Add ingredient")}
         </.action>
       </.panel_card>
@@ -258,7 +281,12 @@ defmodule MehungryWeb.RecipeFormComponent do
         <p class="text-parchment-dim text-xs mb-3">
           {gettext("The cooking instructions, one step at a time.")}
         </p>
-        <.live_component module={MehungryWeb.StepComponent} id="recipe_step" f={@f} show_parts={@show_parts} />
+        <.live_component
+          module={MehungryWeb.StepComponent}
+          id="recipe_step"
+          f={@f}
+          show_parts={@show_parts}
+        />
       </.panel_card>
 
       <.panel_card>
@@ -273,7 +301,9 @@ defmodule MehungryWeb.RecipeFormComponent do
           <div class="mb-6">
             <p class="text-sm text-parchment-dim mb-2">{gettext("Before saving, please fix:")}</p>
             <ul class="list-disc list-inside space-y-1">
-              <li :for={msg <- save_error_messages(@f.source)} class="text-sm text-rose-400">{msg}</li>
+              <li :for={msg <- save_error_messages(@f.source)} class="text-sm text-rose-400">
+                {msg}
+              </li>
             </ul>
           </div>
         <% end %>
@@ -281,7 +311,12 @@ defmodule MehungryWeb.RecipeFormComponent do
           <.action variant={:ghost} type="button" phx-click="clear-form" id="button_delete">
             {gettext("Reset")}
           </.action>
-          <.action variant={:primary} type="submit" phx-disable-with={gettext("Saving…")} id="save_button">
+          <.action
+            variant={:primary}
+            type="submit"
+            phx-disable-with={gettext("Saving…")}
+            id="save_button"
+          >
             {gettext("Save recipe")}
           </.action>
         </div>
@@ -299,7 +334,12 @@ defmodule MehungryWeb.RecipeFormComponent do
     ~H"""
     <div class="bg-amber-950/40 border border-amber-700/40 rounded-2xl p-5">
       <div class="flex items-center gap-2 mb-3">
-        <svg class="w-4 h-4 text-amber-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <svg
+          class="w-4 h-4 text-amber-400 flex-shrink-0"
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+        >
           <path
             stroke-linecap="round"
             stroke-linejoin="round"

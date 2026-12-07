@@ -47,8 +47,7 @@ defmodule MehungryWeb.TrialLive.Index do
         do_signup(socket, params)
 
       {:error, _reason} ->
-        {:noreply,
-         put_flash(socket, :error, "Captcha verification failed. Please try again.")}
+        {:noreply, put_flash(socket, :error, "Captcha verification failed. Please try again.")}
     end
   end
 
@@ -75,6 +74,7 @@ defmodule MehungryWeb.TrialLive.Index do
           unsubscribe_url(signup.unsubscribe_token),
           signup.platforms
         )
+
         {:noreply, assign(socket, :submitted, true)}
 
       {:error, changeset} ->
@@ -129,8 +129,10 @@ defmodule MehungryWeb.TrialLive.Index do
           </h2>
           <p class="text-parchment-dim text-sm mt-2">
             Leave your email and I'll write when the iOS app is ready or a new build needs
-            testers — or email me directly at
-            <a href={"mailto:#{@owner_email}"} class="text-paprika hover:text-paprika-soft underline">{@owner_email}</a>.
+            testers — or email me directly at <a
+              href={"mailto:#{@owner_email}"}
+              class="text-paprika hover:text-paprika-soft underline"
+            >{@owner_email}</a>.
           </p>
         </div>
 

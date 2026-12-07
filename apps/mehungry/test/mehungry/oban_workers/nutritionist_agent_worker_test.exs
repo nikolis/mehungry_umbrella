@@ -139,6 +139,8 @@ defmodule Mehungry.ObanWorkers.NutritionistAgentWorkerTest do
 
       meals = week_meals(ctx.client.id, ctx.today)
       assert Enum.map(meals, & &1.meal_type) |> Enum.sort() == ["dinner", "lunch"]
+      # Approved drafts are the nutritionist's (the client calendar marks the rest).
+      assert Enum.all?(meals, &(&1.added_by_id == ctx.professional.id))
 
       assert Subscriptions.get_usage_this_month(ctx.professional.id, @feature) == 1
       # The client is never charged, and the nutritionist's own-plan quota is untouched.

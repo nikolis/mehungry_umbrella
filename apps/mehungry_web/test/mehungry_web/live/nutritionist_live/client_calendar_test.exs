@@ -386,6 +386,76 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
     end
   end
 
+  describe "who added a meal" do
+    test "a meal the client logged is marked; the nutritionist's is not", %{
+      conn: conn,
+      client: client,
+      nutritionist: nutritionist
+    } do
+      food = fn name -> [%{name: name, grams: 100.0, nutrients_per_100g: %{}}] end
+      at = NaiveDateTime.new!(Date.utc_today(), ~T[00:00:00])
+
+      {:ok, _} =
+        History.create_user_meal(
+          %{
+            start_dt: at,
+            user_id: client.id,
+            title: "Lunch",
+            meal_type: "lunch",
+            free_food_user_meals: food.("Client pie")
+          },
+          added_by: client.id
+        )
+
+      {:ok, _} =
+        History.create_user_meal(
+          %{
+            start_dt: at,
+            user_id: client.id,
+            title: "Dinner",
+            meal_type: "dinner",
+            free_food_user_meals: food.("Prescribed soup")
+          },
+          added_by: nutritionist.id
+        )
+
+      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}/calendar")
+
+      assert has_element?(
+               view,
+               ~s(button[aria-label^="Edit Client pie"][aria-label*="logged by the client"])
+             )
+
+      refute has_element?(
+               view,
+               ~s(button[aria-label^="Edit Prescribed soup"][aria-label*="logged by the client"])
+             )
+
+      assert render(view) =~ "logged by the client, not part of your plan"
+    end
+
+    test "meals the nutritionist adds or copies are recorded as theirs", %{
+      conn: conn,
+      client: client,
+      nutritionist: nutritionist
+    } do
+      meal = client_meal(client)
+      from = NaiveDateTime.to_date(meal.start_dt)
+      to = Date.add(from, 1)
+
+      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}/calendar")
+
+      view
+      |> element(~s(button[phx-click="copy_day_open"][phx-value-date="#{from}"]))
+      |> render_click()
+
+      view |> form("#copy-day-form", %{"to" => Date.to_iso8601(to)}) |> render_submit()
+
+      assert [%{added_by_id: added_by}] = History.list_user_meals_in_range(client.id, to, to)
+      assert added_by == nutritionist.id
+    end
+  end
+
   describe "copying meals" do
     test "copy day puts a day's meals onto the chosen day", %{conn: conn, client: client} do
       meal = client_meal(client)

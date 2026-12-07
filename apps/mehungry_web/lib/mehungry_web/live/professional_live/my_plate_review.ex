@@ -126,7 +126,11 @@ defmodule MehungryWeb.ProfessionalLive.MyPlateReview do
     else
       case MyPlateClient.impl().list_slugs() do
         {:ok, slugs} ->
-          assign(socket, myplate_slugs: slugs, myplate_total: length(slugs), myplate_load_error: nil)
+          assign(socket,
+            myplate_slugs: slugs,
+            myplate_total: length(slugs),
+            myplate_load_error: nil
+          )
 
         {:error, reason} ->
           assign(socket, myplate_slugs: [], myplate_total: 0, myplate_load_error: inspect(reason))
@@ -164,7 +168,10 @@ defmodule MehungryWeb.ProfessionalLive.MyPlateReview do
         |> assign(:myplate_index, (index || 0) + 1)
         |> assign(:review_status, MyPlateImports.status_for(slug))
         |> assign(:spoonacular_unmatched, unmatched)
-        |> assign(:ingredient_overview, ImportReviewComponents.build_overview(attrs, unmatched, socket.assigns.ingredients))
+        |> assign(
+          :ingredient_overview,
+          ImportReviewComponents.build_overview(attrs, unmatched, socket.assigns.ingredients)
+        )
         |> assign(:source_steps, ImportReviewComponents.source_steps(attrs))
         |> init(@empty_recipe, attrs)
 
@@ -200,7 +207,10 @@ defmodule MehungryWeb.ProfessionalLive.MyPlateReview do
 
   @doc "Tailwind classes for a recipe-list status badge (`completed`/`skipped`)."
   def status_badge_class("completed"), do: "bg-basil/20 text-basil border border-basil/30"
-  def status_badge_class("skipped"), do: "bg-amber-500/20 text-amber-300 border border-amber-500/30"
+
+  def status_badge_class("skipped"),
+    do: "bg-amber-500/20 text-amber-300 border border-amber-500/30"
+
   def status_badge_class(_), do: "bg-ink-panel2 text-parchment-dim border border-ink-panel2"
 
   # After save/skip, return to the searchable list (the primary selection surface)
@@ -300,11 +310,20 @@ defmodule MehungryWeb.ProfessionalLive.MyPlateReview do
   # with an `_action`; a real save creates the recipe and advances.
   defp handle_action(socket, params) do
     case params["_action"] do
-      "add_ingredient" -> rebuild_form(socket, add_row(params, "recipe_ingredients"))
-      "remove_ingredient:" <> index -> rebuild_form(socket, drop_row(params, "recipe_ingredients", index))
-      "add_step" -> rebuild_form(socket, add_row(params, "steps"))
-      "remove_step:" <> index -> rebuild_form(socket, drop_row(params, "steps", index))
-      _ -> save_recipe(socket, params)
+      "add_ingredient" ->
+        rebuild_form(socket, add_row(params, "recipe_ingredients"))
+
+      "remove_ingredient:" <> index ->
+        rebuild_form(socket, drop_row(params, "recipe_ingredients", index))
+
+      "add_step" ->
+        rebuild_form(socket, add_row(params, "steps"))
+
+      "remove_step:" <> index ->
+        rebuild_form(socket, drop_row(params, "steps", index))
+
+      _ ->
+        save_recipe(socket, params)
     end
   end
 

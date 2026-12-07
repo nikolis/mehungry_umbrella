@@ -154,23 +154,6 @@ defmodule Mehungry.History do
   end
 
   @doc """
-  The hierarchical nutrient map for a logged ingredient meal, in the **same**
-  structured shape as a recipe's `recipe.nutrients` (via
-  `NutrientCalculation.ingredient_nutrient_tree/2`). Treating a directly-logged
-  ingredient as a one-ingredient recipe keeps the calendar's daily summary
-  (`NutrientUtils.summarize_meals_nutrients/1`) and cards consistent between the
-  two meal kinds.
-
-  Resolves the ingredient's total grams from the chosen portion/unit + quantity
-  (reusing the recipe nutrition engine) so a logged "2 medium banana" contributes
-  twice a banana's nutrients rather than a flat per-100g figure. Pass `gram_ids`
-  (from `NutrientCalculation.gram_unit_ids/0`) so the caller resolves the
-  gram-unit set once for a whole calendar instead of per row.
-
-  `ingredient_user_meal` must have `:ingredient` preloaded with
-  `:ingredient_portions` and `ingredient_nutrients: [nutrient: :measurement_unit]`.
-  """
-  @doc """
   An ingredient with what `ingredient_row_kcal/2` needs preloaded (portions and
   nutrients). Nil when it does not exist. Callers cache it per ingredient.
   """
@@ -204,6 +187,23 @@ defmodule Mehungry.History do
     end
   end
 
+  @doc """
+  The hierarchical nutrient map for a logged ingredient meal, in the **same**
+  structured shape as a recipe's `recipe.nutrients` (via
+  `NutrientCalculation.ingredient_nutrient_tree/2`). Treating a directly-logged
+  ingredient as a one-ingredient recipe keeps the calendar's daily summary
+  (`NutrientUtils.summarize_meals_nutrients/1`) and cards consistent between the
+  two meal kinds.
+
+  Resolves the ingredient's total grams from the chosen portion/unit + quantity
+  (reusing the recipe nutrition engine) so a logged "2 medium banana" contributes
+  twice a banana's nutrients rather than a flat per-100g figure. Pass `gram_ids`
+  (from `NutrientCalculation.gram_unit_ids/0`) so the caller resolves the
+  gram-unit set once for a whole calendar instead of per row.
+
+  `ingredient_user_meal` must have `:ingredient` preloaded with
+  `:ingredient_portions` and `ingredient_nutrients: [nutrient: :measurement_unit]`.
+  """
   def scaled_ingredient_nutrient_tree(ingredient_user_meal, gram_ids) do
     ingredient = ingredient_user_meal.ingredient
 
@@ -345,6 +345,7 @@ defmodule Mehungry.History do
       end: meal.end_dt,
       title: meal.title,
       meal_type: meal.meal_type,
+      added_by_id: meal.added_by_id,
       ingredient_user_meals:
         Enum.map(meal.ingredient_user_meals, fn y ->
           %{
@@ -643,7 +644,8 @@ defmodule Mehungry.History do
   end
 
   @doc """
-  Creates a user_meal.
+  Creates a user_meal. `opts[:added_by]` records who put it on the calendar
+  (the person or their nutritionist).
 
   ## Examples
 
@@ -698,11 +700,20 @@ defmodule Mehungry.History do
     Phoenix.PubSub.broadcast(Mehungry.PubSub, meals_topic(user_id), {:meals_changed, user_id})
   end
 
-  def create_user_meal(attrs \\ %{}) do
-    %UserMeal{}
+  def create_user_meal(attrs \\ %{}, opts \\ []) do
+    %UserMeal{added_by_id: Keyword.get(opts, :added_by)}
     |> UserMeal.changeset(attrs)
     |> Repo.insert()
     |> maybe_put_ingredient_nutrients()
+  end
+
+  @doc """
+  Records `added_by_id` on meals created without it (an approved AI draft is
+  written by the generator, then stamped with the nutritionist who approved it).
+  """
+  def mark_added_by(meal_ids, added_by_id) when is_list(meal_ids) do
+    from(m in UserMeal, where: m.id in ^meal_ids)
+    |> Repo.update_all(set: [added_by_id: added_by_id])
   end
 
   @doc """
@@ -714,48 +725,51 @@ defmodule Mehungry.History do
   Returns `{:ok, %UserMeal{}}` or `{:error, changeset}`; raises
   `Ecto.NoResultsError` if the meal isn't the user's.
   """
-  def duplicate_user_meal(user_id, meal_id, %Date{} = target_date) do
+  def duplicate_user_meal(user_id, meal_id, %Date{} = target_date, opts \\ []) do
     source =
       from(m in UserMeal, where: m.id == ^meal_id and m.user_id == ^user_id)
       |> Repo.one!()
       |> Repo.preload([:recipe_user_meals, :ingredient_user_meals, :free_food_user_meals])
 
-    create_user_meal(%{
-      user_id: user_id,
-      title: source.title,
-      meal_type: source.meal_type,
-      start_dt: move_to_date(source.start_dt, target_date),
-      end_dt: move_to_date(source.end_dt, target_date),
-      recipe_user_meals:
-        Enum.map(source.recipe_user_meals, fn r ->
-          %{
-            recipe_id: r.recipe_id,
-            cooking: r.cooking,
-            cooking_portions: r.cooking_portions,
-            consume_portions: r.consume_portions
-          }
-        end),
-      ingredient_user_meals:
-        Enum.map(source.ingredient_user_meals, fn i ->
-          %{
-            ingredient_id: i.ingredient_id,
-            quantity: i.quantity,
-            measurement_unit_id: i.measurement_unit_id,
-            ingredient_portion_id: i.ingredient_portion_id
-          }
-        end),
-      free_food_user_meals:
-        Enum.map(source.free_food_user_meals, fn f ->
-          %{
-            name: f.name,
-            grams: f.grams,
-            nutrients_per_100g: f.nutrients_per_100g,
-            portion_name: f.portion_name,
-            portion_grams: f.portion_grams,
-            portions: f.portions
-          }
-        end)
-    })
+    create_user_meal(
+      %{
+        user_id: user_id,
+        title: source.title,
+        meal_type: source.meal_type,
+        start_dt: move_to_date(source.start_dt, target_date),
+        end_dt: move_to_date(source.end_dt, target_date),
+        recipe_user_meals:
+          Enum.map(source.recipe_user_meals, fn r ->
+            %{
+              recipe_id: r.recipe_id,
+              cooking: r.cooking,
+              cooking_portions: r.cooking_portions,
+              consume_portions: r.consume_portions
+            }
+          end),
+        ingredient_user_meals:
+          Enum.map(source.ingredient_user_meals, fn i ->
+            %{
+              ingredient_id: i.ingredient_id,
+              quantity: i.quantity,
+              measurement_unit_id: i.measurement_unit_id,
+              ingredient_portion_id: i.ingredient_portion_id
+            }
+          end),
+        free_food_user_meals:
+          Enum.map(source.free_food_user_meals, fn f ->
+            %{
+              name: f.name,
+              grams: f.grams,
+              nutrients_per_100g: f.nutrients_per_100g,
+              portion_name: f.portion_name,
+              portion_grams: f.portion_grams,
+              portions: f.portions
+            }
+          end)
+      },
+      opts
+    )
   end
 
   @doc """
@@ -771,16 +785,17 @@ defmodule Mehungry.History do
   Returns `{:ok, %{copied: n, skipped: n, deleted: n}}` and tells the user's
   connected apps once (`broadcast_meals_changed/1`).
   """
-  def copy_week(user_id, %Date{} = from, %Date{} = to, mode \\ :fill_gaps),
-    do: copy_days(user_id, from, to, 7, mode)
+  def copy_week(user_id, %Date{} = from, %Date{} = to, mode \\ :fill_gaps, opts \\ []),
+    do: copy_days(user_id, from, to, 7, mode, opts)
 
   @doc """
   Copies the `days` days starting `from` onto the `days` days starting `to`,
   meal by meal — `copy_week/4` with any length (`1` is the client calendar's
   "Copy day"). `mode` as in `copy_week/4` (`:replace_week` clears only the
-  target days). Same return value.
+  target days). `opts[:added_by]` is recorded on the copies
+  (`create_user_meal/2`). Same return value.
   """
-  def copy_days(user_id, %Date{} = from, %Date{} = to, days, mode \\ :fill_gaps)
+  def copy_days(user_id, %Date{} = from, %Date{} = to, days, mode \\ :fill_gaps, opts \\ [])
       when is_integer(days) and days > 0 do
     offset = Date.diff(to, from)
 
@@ -808,7 +823,7 @@ defmodule Mehungry.History do
               MapSet.member?(taken, {date, meal.meal_type}) ->
                 {copied, skipped + 1}
 
-              match?({:ok, _}, duplicate_user_meal(user_id, meal.id, date)) ->
+              match?({:ok, _}, duplicate_user_meal(user_id, meal.id, date, opts)) ->
                 {copied + 1, skipped}
 
               true ->

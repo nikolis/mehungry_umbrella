@@ -204,7 +204,10 @@ defmodule MehungryWeb.ProfessionalLive.UniToolsReview do
         |> assign(:done, false)
         |> assign(:recipe_index, recipe.index)
         |> assign(:recipe_raw, recipe.raw)
-        |> assign(:ingredient_overview, ImportReviewComponents.build_overview(attrs, unmatched, socket.assigns.ingredients))
+        |> assign(
+          :ingredient_overview,
+          ImportReviewComponents.build_overview(attrs, unmatched, socket.assigns.ingredients)
+        )
         |> assign(:source_steps, ImportReviewComponents.source_steps(attrs))
         |> assign(:review_status, Imports.status_for(ref))
         # Each recipe starts staged-private; the admin opts in to publishing.
@@ -331,11 +334,20 @@ defmodule MehungryWeb.ProfessionalLive.UniToolsReview do
   # with an `_action`; a real save creates the recipe and advances.
   defp handle_action(socket, params) do
     case params["_action"] do
-      "add_ingredient" -> rebuild_form(socket, add_row(params, "recipe_ingredients"))
-      "remove_ingredient:" <> index -> rebuild_form(socket, drop_row(params, "recipe_ingredients", index))
-      "add_step" -> rebuild_form(socket, add_row(params, "steps"))
-      "remove_step:" <> index -> rebuild_form(socket, drop_row(params, "steps", index))
-      _ -> save_recipe(socket, params)
+      "add_ingredient" ->
+        rebuild_form(socket, add_row(params, "recipe_ingredients"))
+
+      "remove_ingredient:" <> index ->
+        rebuild_form(socket, drop_row(params, "recipe_ingredients", index))
+
+      "add_step" ->
+        rebuild_form(socket, add_row(params, "steps"))
+
+      "remove_step:" <> index ->
+        rebuild_form(socket, drop_row(params, "steps", index))
+
+      _ ->
+        save_recipe(socket, params)
     end
   end
 
@@ -476,7 +488,10 @@ defmodule MehungryWeb.ProfessionalLive.UniToolsReview do
 
   @doc "Tailwind classes for a recipe-list status badge (`completed`/`skipped`)."
   def status_badge_class("completed"), do: "bg-basil/20 text-basil border border-basil/30"
-  def status_badge_class("skipped"), do: "bg-amber-500/20 text-amber-300 border border-amber-500/30"
+
+  def status_badge_class("skipped"),
+    do: "bg-amber-500/20 text-amber-300 border border-amber-500/30"
+
   def status_badge_class(_), do: "bg-ink-panel2 text-parchment-dim border border-ink-panel2"
 
   defp presign_upload(entry, %{assigns: %{uploads: uploads}} = socket) do

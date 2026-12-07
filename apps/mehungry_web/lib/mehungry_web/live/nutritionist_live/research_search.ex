@@ -122,7 +122,9 @@ defmodule MehungryWeb.NutritionistLive.ResearchSearch do
         aria-label={gettext("Search mode")}
       >
         <button
-          :for={{key, label} <- [{:conditions, gettext("Conditions")}, {:papers, gettext("All research")}]}
+          :for={
+            {key, label} <- [{:conditions, gettext("Conditions")}, {:papers, gettext("All research")}]
+          }
           type="button"
           role="tab"
           aria-selected={to_string(@mode == key)}
@@ -157,7 +159,12 @@ defmodule MehungryWeb.NutritionistLive.ResearchSearch do
             class="hidden phx-change-loading:block phx-submit-loading:block w-5 h-5 absolute left-3 top-1/2 -translate-y-1/2 text-basil animate-spin motion-reduce:animate-none"
           >
             <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2.5" class="opacity-25" />
-            <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" />
+            <path
+              d="M21 12a9 9 0 0 0-9-9"
+              stroke="currentColor"
+              stroke-width="2.5"
+              stroke-linecap="round"
+            />
           </svg>
           <input
             type="text"
@@ -285,7 +292,7 @@ defmodule MehungryWeb.NutritionistLive.ResearchSearch do
             "%{count} matching paper — best match first.",
             "%{count} matching papers — best match first.",
             length(@results)
-          )}<span :if={length(@results) == 50}> {gettext("(showing the top 50)")}</span>
+          )}<span :if={length(@results) == 50}>{gettext("(showing the top 50)")}</span>
         </p>
 
         <.global_result_card :for={card <- @results} card={card} query={@query} />
@@ -308,7 +315,10 @@ defmodule MehungryWeb.NutritionistLive.ResearchSearch do
         rel="noopener"
         class="text-parchment font-medium hover:text-basil hover:underline"
       >
-        <.highlighted text={@card.title || gettext("PMID %{pmid}", pmid: @card.pmid || "—")} query={@query} />
+        <.highlighted
+          text={@card.title || gettext("PMID %{pmid}", pmid: @card.pmid || "—")}
+          query={@query}
+        />
       </a>
 
       <p :if={authors_line(@card.authors)} class="text-xs text-parchment-dim mt-1">
@@ -354,7 +364,10 @@ defmodule MehungryWeb.NutritionistLive.ResearchSearch do
            under, verified-first, each keeping its own label. The chip deep-links to
            that condition's research page. --%>
       <ul class="mt-3 space-y-1.5 border-t border-ink pt-3">
-        <li :for={c <- @card.conditions} class="text-xs flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+        <li
+          :for={c <- @card.conditions}
+          class="text-xs flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5"
+        >
           <.link
             navigate={~p"/nutritionist/research/#{c.condition_id}"}
             class="px-2 py-0.5 rounded-full bg-ink text-parchment hover:text-basil shrink-0"

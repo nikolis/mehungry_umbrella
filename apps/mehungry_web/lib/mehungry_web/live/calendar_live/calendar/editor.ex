@@ -47,7 +47,9 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
        last: last,
        days: days,
        rows: rows,
-       cells: group_cells(meals, days, rows),
+       cells: group_cells(meals, days, rows, assigns.user && assigns.user.id),
+       client_logged?:
+         Enum.any?(meals, &(Map.get(&1, :added_by_id) == (assigns.user && assigns.user.id))),
        day_macros: Map.new(days, fn d -> {d, day_macro(meals, d)} end),
        today: Date.utc_today(),
        calorie_target: Map.get(assigns, :calorie_target),
@@ -284,13 +286,16 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
                     phx-value-id={item.meal_id}
                     aria-label={
                       gettext("View %{title} — %{where}",
-                        title: item.title,
+                        title: item.label,
                         where: slot_and_day(type, @focus, @current_language)
                       )
                     }
-                    class="block w-full text-left truncate rounded px-2 py-1.5 text-sm bg-ink-panel2/70 text-parchment-dim hover:text-parchment transition-colors"
+                    class={[
+                      "block w-full text-left rounded px-2 py-1.5 text-sm bg-ink-panel2/70 text-parchment-dim hover:text-parchment transition-colors",
+                      item.by_client && "border border-dashed border-parchment-dim/40"
+                    ]}
                   >
-                    {item.title}
+                    <.chip_text item={item} />
                   </button>
                 <% else %>
                   <button
@@ -299,13 +304,20 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
                     phx-value-id={item.meal_id}
                     aria-label={
                       gettext("Edit %{title} — %{where}",
-                        title: item.title,
+                        title: item.label,
                         where: slot_and_day(type, @focus, @current_language)
                       )
                     }
-                    class="block w-full text-left truncate rounded px-2 py-1.5 text-sm bg-basil/12 border border-basil/30 text-basil-soft hover:bg-basil/20 transition-colors"
+                    class={[
+                      "block w-full text-left rounded px-2 py-1.5 text-sm transition-colors",
+                      if(item.by_client,
+                        do:
+                          "bg-ink border border-dashed border-parchment-dim/50 text-parchment hover:bg-ink-panel2/60",
+                        else: "bg-basil/12 border border-basil/30 text-basil-soft hover:bg-basil/20"
+                      )
+                    ]}
                   >
-                    {item.title}
+                    <.chip_text item={item} />
                   </button>
                 <% end %>
               <% end %>
@@ -340,6 +352,15 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
         </div>
       </div>
 
+      <p
+        :if={@client_logged?}
+        class="hidden md:flex items-center gap-1.5 px-4 pt-2 text-parchment-dim text-xs"
+      >
+        <span class="inline-flex items-center gap-1 rounded border border-dashed border-parchment-dim/50 px-1.5 py-0.5">
+          <.icon name="hero-user" class="w-3 h-3" />{gettext("meal")}
+        </span>
+        {gettext("= logged by the client, not part of your plan")}
+      </p>
       <p class="hidden md:block px-4 pt-2 text-parchment-dim/60 text-xs">
         <%= if @week_past? do %>
           {gettext("This week is over — click a meal to see it; past days can't be changed.")}
@@ -348,6 +369,25 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
         <% end %>
       </p>
     </div>
+    """
+  end
+
+  # A meal chip's text: the title (with a person icon when the client logged
+  # it) and, below, what is eaten and its kcal.
+  attr :item, :map, required: true
+
+  defp chip_text(assigns) do
+    ~H"""
+    <span class="flex items-center gap-1">
+      <.icon :if={@item.by_client} name="hero-user" class="w-3 h-3 shrink-0 opacity-70" />
+      <span class="truncate">{@item.title}</span>
+    </span>
+    <span
+      :if={@item.detail != ""}
+      class="block truncate text-[0.85em] opacity-75 [font-variant-numeric:tabular-nums]"
+    >
+      {@item.detail}
+    </span>
     """
   end
 
@@ -375,15 +415,12 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
             phx-value-id={item.meal_id}
             title={item.title}
             aria-label={gettext("View %{title} — %{where}", title: item.label, where: @where)}
-            class="block w-full text-left rounded px-1.5 py-1 text-[0.72rem] bg-ink-panel2/70 text-parchment-dim hover:text-parchment transition-colors"
+            class={[
+              "block w-full text-left rounded px-1.5 py-1 text-[0.72rem] bg-ink-panel2/70 text-parchment-dim hover:text-parchment transition-colors",
+              item.by_client && "border border-dashed border-parchment-dim/40"
+            ]}
           >
-            <span class="block truncate">{item.title}</span>
-            <span
-              :if={item.detail != ""}
-              class="block truncate text-[0.62rem] opacity-75 [font-variant-numeric:tabular-nums]"
-            >
-              {item.detail}
-            </span>
+            <.chip_text item={item} />
           </button>
         <% else %>
           <button
@@ -392,15 +429,16 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
             phx-value-id={item.meal_id}
             title={item.title}
             aria-label={gettext("Edit %{title} — %{where}", title: item.label, where: @where)}
-            class="block w-full text-left rounded px-1.5 py-1 text-[0.72rem] bg-basil/12 border border-basil/30 text-basil-soft hover:bg-basil/20 transition-colors"
+            class={[
+              "block w-full text-left rounded px-1.5 py-1 text-[0.72rem] transition-colors",
+              if(item.by_client,
+                do:
+                  "bg-ink border border-dashed border-parchment-dim/50 text-parchment hover:bg-ink-panel2/60",
+                else: "bg-basil/12 border border-basil/30 text-basil-soft hover:bg-basil/20"
+              )
+            ]}
           >
-            <span class="block truncate">{item.title}</span>
-            <span
-              :if={item.detail != ""}
-              class="block truncate text-[0.62rem] opacity-75 [font-variant-numeric:tabular-nums]"
-            >
-              {item.detail}
-            </span>
+            <.chip_text item={item} />
           </button>
         <% end %>
       <% end %>
@@ -538,7 +576,7 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
 
   ## ------------------------------------ Aggregation ---------------------------
 
-  defp group_cells(meals, days, rows) do
+  defp group_cells(meals, days, rows, client_id) do
     for day <- days, type <- rows, into: %{} do
       items =
         meals
@@ -546,7 +584,7 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
           NaiveDateTime.to_date(m.start_dt) == day and
             normalize_type(Map.get(m, :meal_type)) == type
         end)
-        |> Enum.flat_map(&meal_chips/1)
+        |> Enum.flat_map(&meal_chips(&1, client_id))
 
       {{day, type}, items}
     end
@@ -555,24 +593,28 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
   # One chip per item on the meal, with what is eaten ("½ portion", "30 g") and
   # its kcal. The kcal runs the item alone through the day totals' own
   # summariser, so a day's chips add up to its total.
-  defp meal_chips(meal) do
+  defp meal_chips(meal, client_id) do
+    # The client put it on their own calendar (not prescribed). Unknown
+    # authorship (older meals) is not marked.
+    by_client = not is_nil(client_id) and Map.get(meal, :added_by_id) == client_id
+
     only = fn kind, item ->
       %{meal | recipe_user_meals: [], ingredient_user_meals: [], free_food_user_meals: []}
       |> Map.put(kind, [item])
     end
 
     Enum.map(meal.recipe_user_meals, fn r ->
-      chip(meal, r.title, recipe_amount(r), only.(:recipe_user_meals, r))
+      chip(meal, r.title, recipe_amount(r), only.(:recipe_user_meals, r), by_client)
     end) ++
       Enum.map(meal.ingredient_user_meals, fn i ->
-        chip(meal, i.title, ingredient_amount(i), only.(:ingredient_user_meals, i))
+        chip(meal, i.title, ingredient_amount(i), only.(:ingredient_user_meals, i), by_client)
       end) ++
       Enum.map(Map.get(meal, :free_food_user_meals, []), fn f ->
-        chip(meal, f.title, grams_amount(f.grams), only.(:free_food_user_meals, f))
+        chip(meal, f.title, grams_amount(f.grams), only.(:free_food_user_meals, f), by_client)
       end)
   end
 
-  defp chip(meal, title, amount, alone) do
+  defp chip(meal, title, amount, alone, by_client) do
     kcal =
       case Nu.macro_summary(Nu.summarize_meals_nutrients([alone])) do
         %{energy_kcal: k} when is_number(k) and k > 0 -> round(k)
@@ -586,8 +628,9 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
 
     # Screen readers get the amount too (the chip's aria-label replaces its text).
     label = if detail == "", do: title, else: "#{title} (#{detail})"
+    label = if by_client, do: gettext("%{meal}, logged by the client", meal: label), else: label
 
-    %{meal_id: meal.id, title: title, detail: detail, label: label}
+    %{meal_id: meal.id, title: title, detail: detail, label: label, by_client: by_client}
   end
 
   defp recipe_amount(%{leftover: true}), do: gettext("leftovers")

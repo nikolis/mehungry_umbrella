@@ -120,8 +120,7 @@ defmodule MehungryWeb.ProfessionalLive.AndroidBetaLive do
         {:noreply, put_flash(socket, :error, "Set the version being sent before sending.")}
 
       valid == [] ->
-        {:noreply,
-         put_flash(socket, :error, "Add at least one valid recipient email address.")}
+        {:noreply, put_flash(socket, :error, "Add at least one valid recipient email address.")}
 
       true ->
         opts = [opt_in_url: opt_in_url, intro: intro]
@@ -145,7 +144,10 @@ defmodule MehungryWeb.ProfessionalLive.AndroidBetaLive do
         flash =
           "Sent #{sent} invite#{plural(sent)} for #{version}" <>
             if(failed > 0, do: ", #{failed} failed", else: "") <>
-            if(invalid != [], do: ". Skipped #{length(invalid)} invalid address#{plural_es(length(invalid))}.", else: ".")
+            if(invalid != [],
+              do: ". Skipped #{length(invalid)} invalid address#{plural_es(length(invalid))}.",
+              else: "."
+            )
 
         socket =
           socket
@@ -279,7 +281,13 @@ defmodule MehungryWeb.ProfessionalLive.AndroidBetaLive do
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <!-- Form -->
           <div class="bg-ink-panel border border-ink-panel2 rounded-xl p-5">
-            <.form for={%{}} as={:invite} id="android-beta-form" phx-change="validate" phx-submit="send">
+            <.form
+              for={%{}}
+              as={:invite}
+              id="android-beta-form"
+              phx-change="validate"
+              phx-submit="send"
+            >
               <div class="space-y-5">
                 <div>
                   <label class="block text-sm font-medium text-white mb-1">Recipients</label>
@@ -394,7 +402,10 @@ defmodule MehungryWeb.ProfessionalLive.AndroidBetaLive do
                   <% end %>
                   <%= for email <- @results.invalid do %>
                     <li class="flex items-center gap-2 text-xs">
-                      <.icon name="hero-exclamation-triangle" class="w-4 h-4 text-amber-400 flex-shrink-0" />
+                      <.icon
+                        name="hero-exclamation-triangle"
+                        class="w-4 h-4 text-amber-400 flex-shrink-0"
+                      />
                       <span class="text-parchment-dim">{email} — skipped (invalid)</span>
                     </li>
                   <% end %>
@@ -412,16 +423,14 @@ defmodule MehungryWeb.ProfessionalLive.AndroidBetaLive do
               title="Email preview"
               srcdoc={@preview_html}
               class="w-full h-[640px] rounded-lg border border-ink-panel2 bg-white"
-            >
-            </iframe>
+            ></iframe>
           </div>
         </div>
 
         <!-- Recruitment post (copy & share) -->
         <div class="mt-6 bg-ink-panel border border-ink-panel2 rounded-xl p-5">
           <h3 class="text-sm font-semibold text-white flex items-center gap-2 mb-1">
-            <.icon name="hero-megaphone" class="w-4 h-4 text-parchment-dim" />
-            Recruitment post
+            <.icon name="hero-megaphone" class="w-4 h-4 text-parchment-dim" /> Recruitment post
           </h3>
           <p class="text-parchment-dim text-xs mb-3">
             Ready-to-share text for Facebook groups & communities — copy it and post as-is.
