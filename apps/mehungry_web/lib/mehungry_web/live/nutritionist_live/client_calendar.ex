@@ -11,6 +11,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
   alias Mehungry.AI.Agents.MealPlanCore
   alias Mehungry.ObanWorkers.NutritionistAgentWorker
   alias MehungryWeb.NutritionistLive.PlanDraftReview
+  alias Mehungry.Professionals.PlanDrafts
 
   @impl true
   def mount(%{"id" => client_id_str} = _params, _session, socket) do
@@ -64,6 +65,10 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
          |> assign(:ai_plan_result, nil)
          |> assign(:ai_quota_exceeded, false)
          |> assign(:child_ids, [])
+         # The recipe being adapted to the client's macros (Food.MacroAdapter):
+         # %{recipe, context} with context {:draft, draft_id, index, recipe_id}
+         # or {:meal, user_meal_id, recipe_id}; nil when the panel is closed.
+         |> assign(:adapting, nil)
          |> PlanDraftReview.assign_draft()
          |> assign(:page_title, gettext("%{name}'s Meal Plan", name: client.name || client.email))}
     end
@@ -191,6 +196,49 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
   # nothing, so while one is shown as running the Oban job is re-checked. A dead
   # job is confirmed once more a moment later — its own {:done, _}/{:error, _}
   # may still be in flight — before the page gives up on it.
+  # The adapted copy is saved (owned by the client): point the drafted item or
+  # the calendar meal at it.
+  def handle_info({MehungryWeb.MacroAdapterComponent, :saved, copy, context}, socket) do
+    pro_id = socket.assigns.current_user.id
+    client_id = socket.assigns.client_id
+    socket = assign(socket, :adapting, nil)
+
+    result =
+      case context do
+        {:draft, draft_id, index, old_recipe_id} ->
+          case PlanDrafts.get_pending_for(pro_id, draft_id) do
+            %{client_id: ^client_id} = draft ->
+              PlanDrafts.replace_recipe(draft, index, old_recipe_id, copy.id)
+
+            _ ->
+              {:error, :not_found}
+          end
+
+        {:meal, meal_id, old_recipe_id} ->
+          History.replace_meal_recipe(client_id, meal_id, old_recipe_id, copy.id)
+      end
+
+    case result do
+      {:ok, _} ->
+        user_meals = load_and_format_user_meals(client_id, current_calendar_date(socket))
+
+        {:noreply,
+         socket
+         |> PlanDraftReview.assign_draft()
+         |> assign(:user_meals, user_meals)
+         |> push_event("create_meals", %{meals: user_meals})
+         |> put_flash(:info, gettext("“%{title}” is now used for this meal.", title: copy.title))}
+
+      _ ->
+        {:noreply,
+         put_flash(
+           socket,
+           :error,
+           gettext("The adapted recipe was saved but could not be placed on this meal.")
+         )}
+    end
+  end
+
   def handle_info(:ai_liveness, socket) do
     Process.send_after(self(), :ai_liveness, 15_000)
     if ai_draft_dead?(socket), do: Process.send_after(self(), :ai_liveness_confirm, 3_000)
@@ -275,6 +323,50 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
         {:noreply, socket}
     end
   end
+
+  # Adapt a drafted recipe to the client's macros (a button on the draft review).
+  @impl true
+  def handle_event(
+        "draft_adapt_item",
+        %{"id" => id, "index" => index, "recipe" => recipe},
+        socket
+      ) do
+    with {draft_id, ""} <- Integer.parse(id),
+         {index, ""} <- Integer.parse(index),
+         {recipe_id, ""} <- Integer.parse(recipe),
+         %{} = draft <- PlanDrafts.get_pending_for(socket.assigns.current_user.id, draft_id),
+         true <- draft.client_id == socket.assigns.client_id,
+         %{} = recipe <- Mehungry.Repo.get(Mehungry.Food.Recipe, recipe_id) do
+      {:noreply,
+       assign(socket, :adapting, %{recipe: recipe, context: {:draft, draft_id, index, recipe_id}})}
+    else
+      _ ->
+        {:noreply, put_flash(socket, :error, gettext("This draft is no longer awaiting review."))}
+    end
+  end
+
+  # Adapt a recipe on one of the client's calendar meals (from the edit modal).
+  @impl true
+  def handle_event("meal_adapt_recipe", %{"meal" => meal, "recipe" => recipe}, socket) do
+    client_id = socket.assigns.client_id
+
+    with {meal_id, ""} <- Integer.parse(meal),
+         {recipe_id, ""} <- Integer.parse(recipe),
+         %{} = user_meal <- Mehungry.Repo.get(UserMeal, meal_id),
+         true <- user_meal.user_id == client_id,
+         %{} = recipe <- Mehungry.Repo.get(Mehungry.Food.Recipe, recipe_id) do
+      {:noreply,
+       socket
+       |> assign(:adapting, %{recipe: recipe, context: {:meal, meal_id, recipe_id}})
+       |> push_patch(to: "/nutritionist/clients/#{client_id}/calendar")}
+    else
+      _ -> {:noreply, put_flash(socket, :error, gettext("Not authorized."))}
+    end
+  end
+
+  @impl true
+  def handle_event("close_adapter", _params, socket),
+    do: {:noreply, assign(socket, :adapting, nil)}
 
   @impl true
   def handle_event("go_to_date", %{"date" => date}, socket) do
@@ -377,7 +469,56 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
             current_language={@current_language}
             return_to={"/nutritionist/clients/#{@client_id}/calendar"}
           />
+          <div
+            :if={@live_action == :edit and adaptable_recipes(@user_meal) != []}
+            id="meal-adapt-recipes"
+            class="mt-4 border-t border-ink-panel2 pt-3"
+          >
+            <p class="text-parchment-dim text-xs mb-2">{gettext("Adapt a recipe to macros")}</p>
+            <div class="flex flex-wrap gap-2">
+              <button
+                :for={recipe <- adaptable_recipes(@user_meal)}
+                type="button"
+                phx-click="meal_adapt_recipe"
+                phx-value-meal={@user_meal.id}
+                phx-value-recipe={recipe.id}
+                class="inline-flex items-center gap-1 rounded-full border border-basil/40 px-3 py-1 text-xs text-basil hover:bg-basil/10"
+              >
+                <.icon name="hero-adjustments-horizontal" class="w-3.5 h-3.5" />
+                {recipe.title}
+              </button>
+            </div>
+          </div>
         </div>
+      </.modal>
+      <.modal
+        :if={@adapting}
+        id="client_recipe_adapter_modal"
+        show
+        on_cancel={JS.push("close_adapter")}
+      >
+        <h2 class="text-parchment text-lg font-semibold">{@adapting.recipe.title}</h2>
+        <p class="text-parchment-dim text-xs mt-1">
+          {gettext(
+            "The adapted recipe is saved as a private copy in %{name}'s recipes and used for this meal. The original is not changed.",
+            name: @client.name || @client.email
+          )}
+        </p>
+        <.live_component
+          module={MehungryWeb.MacroAdapterComponent}
+          id="client-macro-adapter"
+          recipe={@adapting.recipe}
+          current_user={@current_user}
+          start_open={true}
+          save_for={{:notify, @client_id, @adapting.context}}
+          my_target={@calorie_target && %{kcal: round(@calorie_target / 3 / 10) * 10}}
+          my_target_label={
+            @calorie_target &&
+              gettext("Use the client's target (%{kcal} kcal)",
+                kcal: round(@calorie_target / 3 / 10) * 10
+              )
+          }
+        />
       </.modal>
       <!-- Banner -->
       <div class="bg-basil/10 border-b border-basil/30 px-4 py-2 flex items-center gap-3">
@@ -490,6 +631,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
             band={@plan_draft_band}
             undo={@plan_draft_undo}
             client_name={@client.name || @client.email}
+            adapt_event="draft_adapt_item"
           />
         </div>
 
@@ -508,6 +650,18 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
     </div>
     """
   end
+
+  # The recipes on a calendar meal the nutritionist can adapt (leftover rows,
+  # `cooking: false`, follow their lunch and are adapted there).
+  defp adaptable_recipes(%UserMeal{recipe_user_meals: rums}) when is_list(rums) do
+    rums
+    |> Enum.reject(&(&1.cooking == false))
+    |> Enum.map(& &1.recipe)
+    |> Enum.filter(&match?(%Mehungry.Food.Recipe{}, &1))
+    |> Enum.uniq_by(& &1.id)
+  end
+
+  defp adaptable_recipes(_), do: []
 
   # Loads only the meals for the week the given date falls in, rather than the
   # client's entire history (the calendar only ever shows one week).

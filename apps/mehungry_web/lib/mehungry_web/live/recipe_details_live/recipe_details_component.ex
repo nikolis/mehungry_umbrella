@@ -252,6 +252,24 @@ defmodule MehungryWeb.RecipeDetailsComponent do
           <.icon name="hero-eye-slash" class="w-5 h-5 shrink-0 mt-0.5" />
           <p>{quality_message}</p>
         </div>
+        <%!-- A copy made with the macro adapter (Food.MacroAdapter): say where it came from. --%>
+        <div
+          :if={@adapted_from_title}
+          id="recipe-adapted-notice"
+          role="note"
+          class="mb-6 flex items-start gap-3 rounded-2xl border border-basil/40 bg-basil/10 px-4 py-3 text-sm text-parchment"
+        >
+          <.icon name="hero-adjustments-horizontal" class="w-5 h-5 shrink-0 mt-0.5 text-basil" />
+          <p :if={@recipe.meal_only}>
+            {gettext(
+              "Adapted to this meal's macros by your nutritionist, from “%{title}”. It belongs to this meal only.",
+              title: @adapted_from_title
+            )}
+          </p>
+          <p :if={!@recipe.meal_only}>
+            {gettext("Adapted to your macros from “%{title}”.", title: @adapted_from_title)}
+          </p>
+        </div>
         <!-- Hero -->
         <div class="bg-ink-panel rounded-2xl overflow-hidden border border-ink-panel2 mb-6">
           <!-- Image -->
@@ -600,6 +618,14 @@ defmodule MehungryWeb.RecipeDetailsComponent do
                 recipe_ingredients={@recipe.recipe_ingredients}
                 ingredient_display_names={@ingredient_display_names}
               />
+              <.live_component
+                :if={has_nutrition}
+                module={MehungryWeb.MacroAdapterComponent}
+                id={@id <> "-macro-adapter"}
+                recipe={@recipe}
+                current_user={@current_user}
+                ingredient_display_names={@ingredient_display_names}
+              />
             </div>
             <div class="p-6 border-t md:border-t-0 border-ink-panel2">
               <p class="font-mono text-[0.7rem] tracking-[0.14em] uppercase text-basil">
@@ -753,6 +779,15 @@ defmodule MehungryWeb.RecipeDetailsComponent do
 
   @impl true
   def update(assigns, socket) do
+    socket =
+      if socket.assigns[:adapted_from_key] == assigns.recipe.id do
+        socket
+      else
+        socket
+        |> assign(:adapted_from_key, assigns.recipe.id)
+        |> assign(:adapted_from_title, Food.adapted_from_title(assigns.recipe))
+      end
+
     user_follows =
       if(is_nil(Map.get(assigns, :user_follows))) do
         []

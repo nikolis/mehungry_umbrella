@@ -132,6 +132,7 @@ defmodule Mehungry.Accounts.UserContent do
     from(recipe in Recipe,
       where: recipe.user_id == ^user.id
     )
+    |> Mehungry.Food.Recipes.listable()
     |> Repo.all()
     |> Repo.preload(:recipe_ingredients)
   end
@@ -145,6 +146,7 @@ defmodule Mehungry.Accounts.UserContent do
     ids = Mehungry.Accounts.RecipePartners.shared_user_ids(user.id)
 
     from(recipe in Recipe, where: recipe.user_id in ^ids)
+    |> Mehungry.Food.Recipes.listable()
     |> Repo.all()
     |> Repo.preload(:recipe_ingredients)
   end

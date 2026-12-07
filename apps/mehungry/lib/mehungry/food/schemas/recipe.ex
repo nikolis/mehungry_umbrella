@@ -75,6 +75,15 @@ defmodule Mehungry.Food.Recipe do
 
     belongs_to :user, User
 
+    # Set on a copy saved from the macro adapter (Food.MacroAdapter.save_copy/4):
+    # the recipe it was adapted from. Nilified if that recipe is deleted.
+    belongs_to :adapted_from_recipe, __MODULE__
+    # True on a copy a nutritionist adapted for one of a client's calendar meals
+    # (Food.MacroAdapter.save_adapted_copy/4, `meal_only: true`): it exists only
+    # for that meal and is left out of every recipe list (Recipes.listable/1).
+    # Derived-only — never cast from user params.
+    field :meal_only, :boolean, default: false
+
     belongs_to :language, Language,
       references: :name,
       foreign_key: :language_name,
@@ -141,7 +150,8 @@ defmodule Mehungry.Food.Recipe do
       :detail_image_url,
       :user_id,
       :language_name,
-      :difficulty
+      :difficulty,
+      :adapted_from_recipe_id
     ])
     |> unique_constraint(:title,
       name: :title_user_index,

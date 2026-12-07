@@ -62,6 +62,7 @@ drives the client. A later cursor upgrade (`?before=<id>`) is noted per-endpoint
 |---|---|---|
 | Token auth | `Api.V1.SessionController`, `Api.Auth` plug | `Accounts.Auth` |
 | Feed / recipes | `Api.V1.FeedController`, `RecipeController` | `Food.Recipes`, `Posts` |
+| Adapt a recipe to macros | `Api.V1.RecipeAdaptController` + `RecipeAdaptJSON` | `Food.adapt_recipe/3`, `Food.save_adapted_copy/4` (`Food.MacroAdapter`) |
 | Social (like/comment/follow) | `Api.V1.EngagementController`, `FollowController` | `Posts`, `Accounts.Rules`/`UserContent` |
 | Search | `Api.V1.SearchController` | `Search`, `Food.IngredientQueries` |
 | Foods / species | `Api.V1.SpeciesController` | `Food` (`FoundementalFoodSpecies`), `Food.EvidenceAggregation` |
@@ -432,6 +433,70 @@ on create and on every update; the account's `language_preference` is used only
 when the text is too short to judge. The recipe is then AI-translated into the
 other language. An update that changes the language the recipe is written in
 drops the old translation and queues a new one.
+
+### Adapt a recipe to macros — `POST /api/v1/recipes/:id/adapt` 🔒
+
+Rescales the recipe's **macro-driver ingredients** (those carrying ≥10% of its
+protein, carbs or fat, at least 5 g, with nutrient data) so a serving lands on a
+calorie + macro-split target. Everything else (spices, salt, herbs, a little
+onion, ingredients without data) keeps its quantity; servings never change;
+each driver stays within ¼×–3× of the original. Deterministic (same input → same
+answer), no AI, no quota. Same rules as the web recipe page's "Adapt to my
+macros" panel (`Mehungry.Food.MacroAdapter`). The recipe must be one the caller
+can see (`GET /recipes/:id` rules — otherwise `404`). **Nothing is saved.**
+
+Body (numbers or numeric strings):
+
+```json
+{ "kcal": 500, "protein_pct": 45, "carbs_pct": 30, "fat_pct": 25 }
+```
+
+`kcal` is per serving, 50–5000; the three percentages are shares of the energy and
+must add up to 100 (±1). Grams follow as protein/carbs ÷ 4 kcal, fat ÷ 9 kcal.
+
+`200`:
+
+```json
+{ "data": {
+  "recipe_id": 42, "servings": 2,
+  "target":        { "kcal": 500, "protein_pct": 45, "carbs_pct": 30, "fat_pct": 25 },
+  "target_macros": { "energy_kcal": 500, "protein_g": 56.3, "carbs_g": 37.5, "fat_g": 13.9 },
+  "original":      { "energy_kcal": 465, "protein_g": 35.5, "carbs_g": 45.7, "fat_g": 14.1 },
+  "adapted":       { "energy_kcal": 511, "protein_g": 54.9, "carbs_g": 37.3, "fat_g": 13.8 },
+  "fit": "exact",
+  "notes": [],
+  "ingredients": [
+    { "recipe_ingredient_id": 901, "ingredient_id": 17, "name": "Chicken breast", "unit": "g",
+      "component_name": null, "old_quantity": 200.0, "new_quantity": 330.0,
+      "factor": 1.65, "adjustable": true, "changed": true },
+    { "recipe_ingredient_id": 905, "ingredient_id": 3, "name": "Salt", "unit": "g",
+      "component_name": null, "old_quantity": 3.0, "new_quantity": 3.0,
+      "factor": 1.0, "adjustable": false, "changed": false }
+  ]
+} }
+```
+
+- `original` / `adapted` / `target_macros` are **per serving**; `adapted` is
+  recomputed from the rounded new quantities, so it is exactly what a saved copy
+  will show.
+- `fit`: `"exact"` (every macro within 5% of the target), `"close"` (within 15%),
+  `"partial"` (the recipe can't reach that split — e.g. no protein source to
+  scale up). Show `partial` honestly ("as close as this recipe gets").
+- `notes` (codes): `bounded_by_limits` — a driver hit the ¼×/3× limit;
+  `low_nutrient_coverage` — under 80% of the recipe's grams have nutrient data,
+  numbers are approximate.
+- Quantities are rounded to steps of 5 from 20 up, whole numbers from 5, quarters
+  below that, and halves for a counted portion with no unit ("1 medium banana").
+- `422` with `detail` `"invalid_target"` (bad kcal/split), `"no_nutrient_data"`,
+  or `"no_adjustable_ingredients"`.
+
+### `POST /api/v1/recipes/:id/adapt/save` 🔒
+
+Same body. Saves the adaptation as a **private copy owned by the caller** (title
+`"<title> (adapted)"`, then `"(adapted 2)"`…; same steps, photo, times, cuisine,
+servings and source/licence credit; `adapted_from_recipe_id` → the original,
+which is never changed). `201` → the full recipe (as `GET /recipes/:id`) with an
+extra `adaptation` object (the preview shape above). Errors as above.
 
 ### Blueprint matching — `?blueprint_slug=` (optional, 🔓)
 
@@ -2660,6 +2725,7 @@ GET    /api/v1/recipes/:id
 POST   /api/v1/recipes
 PUT    /api/v1/recipes/:id
 DELETE /api/v1/recipes/:id
+POST   /api/v1/recipes/:id/adapt       POST /api/v1/recipes/:id/adapt/save
 POST   /api/v1/recipes/:id/like        DELETE /api/v1/recipes/:id/like
 POST   /api/v1/recipes/:id/save        DELETE /api/v1/recipes/:id/save
 GET    /api/v1/recipes/:id/comments    POST /api/v1/recipes/:id/comments

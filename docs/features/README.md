@@ -9,6 +9,7 @@ how it's surfaced lives in [`../growth/`](../growth/).
 - [`normal_user.md`](normal_user.md) — consumer persona and journey.
 - [`nutritionist.md`](nutritionist.md) — professional-nutritionist persona, the product's lead audience.
 - [`meal_blueprints.md`](meal_blueprints.md) · [`meal_blueprints_diet_pattern_accuracy.md`](meal_blueprints_diet_pattern_accuracy.md) — meal-plan drafting feature.
+- [`recipe_macro_adapter.md`](recipe_macro_adapter.md) — rescaling a recipe's protein/carb/fat ingredients to a person's calorie + macro split, saved as a private copy (recipe page, mobile API, nutritionist client calendar).
 - [`shared_basket.md`](shared_basket.md) — sharing a shopping list with other people (invitations, roles, live updates).
 - [`subscriptions_billing.md`](subscriptions_billing.md) — tiers and pricing (customer-facing; Stripe mechanics are detailed in `../implementation/professionals/payments/`).
 - [`appearance_light_dark.md`](appearance_light_dark.md) — light / dark theme switch (sidebar toggle, Appearance on /profile); dark default, admin locked dark.

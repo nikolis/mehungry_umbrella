@@ -49,7 +49,11 @@ defmodule MehungryWeb.Api.V1.FallbackController do
              :no_text,
              :not_connected,
              :name_required,
-             :no_linked_instagram_account
+             :no_linked_instagram_account,
+             # The macro adapter (spec §4, Adapt a recipe to macros): the target or the recipe can't be adapted.
+             :invalid_target,
+             :no_nutrient_data,
+             :no_adjustable_ingredients
            ] do
     conn |> put_status(:unprocessable_entity) |> json(errors(to_string(reason)))
   end

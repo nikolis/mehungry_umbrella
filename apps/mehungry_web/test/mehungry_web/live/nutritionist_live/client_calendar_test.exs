@@ -153,4 +153,104 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
       assert flash["error"] =~ "Not authorized"
     end
   end
+
+  describe "adapting a recipe to macros" do
+    @target %{"kcal" => "500", "protein_pct" => "45", "carbs_pct" => "30", "fat_pct" => "25"}
+
+    test "a calendar meal's recipe is replaced by the client's adapted copy", %{
+      conn: conn,
+      client: client,
+      nutritionist: nutritionist
+    } do
+      {recipe, _ids} = macro_recipe_fixture(client)
+
+      {:ok, meal} =
+        History.create_user_meal(%{
+          start_dt: NaiveDateTime.utc_now(),
+          end_dt: NaiveDateTime.utc_now(),
+          user_id: client.id,
+          title: "Client lunch",
+          recipe_user_meals: [
+            %{recipe_id: recipe.id, consume_portions: 1, cooking: true, cooking_portions: 1}
+          ]
+        })
+
+      {:ok, view, _html} =
+        live(conn, "/nutritionist/clients/#{client.id}/calendar/edit/#{meal.id}")
+
+      view |> element("#meal-adapt-recipes button") |> render_click()
+      assert has_element?(view, "#client_recipe_adapter_modal")
+
+      view |> form("#client-macro-adapter form", target: @target) |> render_submit()
+      view |> element("#client-macro-adapter button", "Use for this meal") |> render_click()
+
+      copy = Repo.get_by!(Mehungry.Food.Recipe, adapted_from_recipe_id: recipe.id)
+      assert copy.user_id == client.id
+      assert copy.private
+      assert copy.meal_only
+
+      # It lives on the meal only: not in the client's recipe lists, but the
+      # client and their nutritionist can both open it.
+      refute copy.id in Enum.map(
+               Mehungry.Accounts.UserContent.list_user_created_recipes(client),
+               & &1.id
+             )
+
+      assert Mehungry.Food.count_user_created_recipes(client.id) == 1
+      assert Mehungry.Food.can_view_recipe?(copy, client)
+      assert Mehungry.Food.can_view_recipe?(copy, nutritionist)
+      refute Mehungry.Food.can_view_recipe?(copy, Mehungry.AccountsFixtures.user_fixture())
+
+      [rum] = Repo.preload(History.get_user_meal!(meal.id), :recipe_user_meals).recipe_user_meals
+      assert rum.recipe_id == copy.id
+      refute has_element?(view, "#client_recipe_adapter_modal")
+    end
+
+    test "a drafted recipe is replaced in the pending draft", %{
+      conn: conn,
+      client: client,
+      nutritionist: nutritionist
+    } do
+      alias Mehungry.Professionals.PlanDrafts
+      {recipe, _ids} = macro_recipe_fixture(client)
+
+      {:ok, draft} =
+        PlanDrafts.save_pending(%{
+          professional_id: nutritionist.id,
+          client_id: client.id,
+          start_date: Date.beginning_of_week(Date.utc_today()),
+          mode: :fill_gaps,
+          entries: [
+            %{
+              day_index: 7,
+              meal_type: "lunch",
+              items: [%{recipe_id: recipe.id, part: "main", cooking_portions: 2, servings: 1}]
+            },
+            %{
+              day_index: 7,
+              meal_type: "dinner",
+              items: [%{recipe_id: recipe.id, leftover: true, servings: 1}]
+            }
+          ]
+        })
+
+      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}/calendar")
+
+      view
+      |> element(~s(button[phx-click="draft_adapt_item"][phx-value-index="0"]))
+      |> render_click()
+
+      view |> form("#client-macro-adapter form", target: @target) |> render_submit()
+      view |> element("#client-macro-adapter button", "Use for this meal") |> render_click()
+
+      copy = Repo.get_by!(Mehungry.Food.Recipe, adapted_from_recipe_id: recipe.id)
+      draft = Repo.reload!(draft)
+
+      # The lunch and its leftover dinner are the same dish: both now use the copy.
+      assert Enum.map(draft.entries, fn e -> hd(e["items"])["recipe_id"] end) == [
+               copy.id,
+               copy.id
+             ]
+    end
+  end
 end

@@ -172,7 +172,9 @@ defmodule MehungryWeb.Api.V1.RecipeController do
   # `:locale` is threaded into the ctx so `RecipeJSON.detail/4` can localize the
   # nutrient display names (spec §Language) — same labels as the web accordion.
   # `content_locale` is resolved once per request by `SetLocale`.
-  defp viewer_ctx(user, conn, _params) do
+  @doc false
+  # Also used by RecipeAdaptController to render the saved copy the same way.
+  def viewer_ctx(user, conn, _params) do
     user
     |> base_ctx()
     |> Map.put(:locale, conn.assigns[:content_locale])

@@ -28,11 +28,14 @@ and a computed nutrition map.
 | `quality_reasons` | string[] | **derived**; why it failed: `too_few_ingredients`, `too_little_food`, `no_real_steps`, `ai_not_a_recipe` |
 | `quality_note` | text | **derived**; the AI judge's one-sentence explanation |
 | `quality_checked_at` | utc_datetime | **derived**; set once the filter's verdict is final (nil = the admin sweep still has to check it) |
+| `meal_only` | boolean, default false | **derived**; true on a version a nutritionist adapted for one client calendar meal (`Food.MacroAdapter`, `meal_only: true`): left out of every recipe list via `Food.Recipes.listable/1`; visible to the owner and the owner's current nutritionist (`can_view_recipe?/2`) |
+| `adapted_from_recipe_id` | FK → recipes, nullable (`on_delete: :nilify_all`) | Set on a private copy saved from the macro adapter (`Food.MacroAdapter`): the recipe it was adapted from. See [`../../features/recipe_macro_adapter.md`](../../features/recipe_macro_adapter.md) |
 | `condition_flags` | array\<map\> | **virtual**; filled at display by `MehungryWeb.RecipeFlags` for opted-in users: `%{condition, compound, recommendation, severity}` |
 
 ## Relationships
 
 - `belongs_to :user` → [User](user.md)
+- `belongs_to :adapted_from_recipe` → Recipe (self-reference; the original of a macro-adapted copy)
 - `belongs_to :language` → [Language](language.md) (**FK by `name`**, field `language_name`)
 - `has_one :post` · `has_many :comments`, `:annotations`, `:user_recipes`
 - `has_many :meal_roles` → `Mehungry.Food.RecipeMealRole` (table `recipe_meal_roles`)

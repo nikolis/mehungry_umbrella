@@ -613,6 +613,31 @@ defmodule Mehungry.History do
   def meals_topic(user_id), do: "user_meals:#{user_id}"
 
   @doc """
+  Points a calendar meal's recipe at another recipe — used when a recipe is
+  adapted to the person's macros (`Food.MacroAdapter`) and the adapted copy
+  should be what this meal serves. Portions are kept. Scoped to `user_id`'s
+  meal; returns `{:ok, rows_updated}` or `{:error, :not_found}`.
+  """
+  def replace_meal_recipe(user_id, user_meal_id, old_recipe_id, new_recipe_id) do
+    {count, _} =
+      from(rum in Mehungry.History.RecipeUserMeal,
+        join: m in UserMeal,
+        on: m.id == rum.user_meal_id,
+        where:
+          rum.user_meal_id == ^user_meal_id and m.user_id == ^user_id and
+            rum.recipe_id == ^old_recipe_id
+      )
+      |> Repo.update_all(set: [recipe_id: new_recipe_id])
+
+    if count > 0 do
+      broadcast_meals_changed(user_id)
+      {:ok, count}
+    else
+      {:error, :not_found}
+    end
+  end
+
+  @doc """
   Tell a user's connected clients that their calendar meals were changed **by
   someone or something other than the screen they are looking at** — a
   nutritionist drafting or editing their week, an AI plan landing. The message is
