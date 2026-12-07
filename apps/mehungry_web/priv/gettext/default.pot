@@ -11512,3 +11512,11 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "= logged by the client, not part of your plan"
 msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "P %{p} g · C %{c} g · F %{f} g"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "100 g"
+msgstr ""

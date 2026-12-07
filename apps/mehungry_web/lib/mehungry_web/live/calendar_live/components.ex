@@ -107,10 +107,29 @@ defmodule MehungryWeb.CalendarLive.Components do
       Enum.map(recipes, &{Integer.to_string(&1.id), &1.title}),
       Map.new(recipes, fn r ->
         {Integer.to_string(r.id),
-         %{image_url: r.list_image_url || r.image_url, subtitle: recipe_subtitle(r)}}
+         %{
+           image_url: r.list_image_url || r.image_url,
+           subtitle: recipe_subtitle(r),
+           macros: recipe_macros(r)
+         }}
       end)
     }
   end
+
+  # "P 14 g · C 6 g · F 8 g per serving": a nutritionist picks by macros, not
+  # only by energy. Same numbers as the macro adapter's "Original" column.
+  defp recipe_macros(recipe) do
+    case Mehungry.Food.MacroAdapter.per_serving_macros(recipe) do
+      %{kcal: k} = m when k > 0 -> macro_text(m) <> " " <> gettext("per serving")
+      _ -> nil
+    end
+  end
+
+  @doc """
+  "P 14 g · C 6 g · F 8 g" from `%{protein_g, carbs_g, fat_g}` (rounded grams).
+  """
+  def macro_text(%{protein_g: p, carbs_g: c, fat_g: f}),
+    do: gettext("P %{p} g · C %{c} g · F %{f} g", p: round(p), c: round(c), f: round(f))
 
   defp recipe_kcal(recipe) do
     case Mehungry.AI.Agents.MealPlanCore.per_serving_calories(recipe) do

@@ -14100,3 +14100,9 @@ msgstr "%{meal}, καταγραφή του πελάτη"
 
 msgid "= logged by the client, not part of your plan"
 msgstr "= καταγραφή του πελάτη, όχι μέρος του πλάνου σας"
+
+msgid "P %{p} g · C %{c} g · F %{f} g"
+msgstr "Π %{p} g · Υ %{c} g · Λ %{f} g"
+
+msgid "100 g"
+msgstr "100 g"

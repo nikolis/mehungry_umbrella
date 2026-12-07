@@ -9,7 +9,7 @@ defmodule MehungryWeb.IngredientSearchFns do
   in the UI locale. So nobody has to switch the app's language just to find an
   ingredient. Keeping that in one place means a new picker gets it for free.
 
-  Returns `%{item_fn, label_fn, get_by_id_fn, icon_fn}`:
+  Returns `%{item_fn, label_fn, get_by_id_fn, icon_fn, detail_fn}`:
     * `item_fn.(term)` — search function feeding the dropdown
     * `label_fn.(item)` — how a result/selection is displayed
     * `get_by_id_fn.(id)` — resolves a selected id back to an item (name overlaid
@@ -17,6 +17,8 @@ defmodule MehungryWeb.IngredientSearchFns do
     * `icon_fn.(items)` — a `%{id => emoji}` map for the result set, species-aware
       and locale-independent (derived from the English base name — see
       `Mehungry.Food.ingredient_icons/1`)
+    * `detail_fn.(items)` — a `%{id => "100 g: kcal · P · C · F"}` map for the
+      result set (`Mehungry.Food.ingredient_macros_per_100g/1`)
   """
 
   alias Mehungry.Food
@@ -40,7 +42,8 @@ defmodule MehungryWeb.IngredientSearchFns do
           [] -> ingredient
         end
       end,
-      icon_fn: &icon_map/1
+      icon_fn: &icon_map/1,
+      detail_fn: &detail_map/1
     }
   end
 
@@ -49,8 +52,25 @@ defmodule MehungryWeb.IngredientSearchFns do
       item_fn: fn term -> IngredientSearch.search_any_language(term, "en", owner_id) end,
       label_fn: fn item -> Mehungry.Utils.remove_parenthesis(item.name) end,
       get_by_id_fn: &Food.get_ingredient!/1,
-      icon_fn: &icon_map/1
+      icon_fn: &icon_map/1,
+      detail_fn: &detail_map/1
     }
+  end
+
+  # `%{ingredient_id => "100 g: 654 kcal · P 15 g · C 14 g · F 65 g"}` for a
+  # result set, one batched lookup (`Food.ingredient_macros_per_100g/1`), so a
+  # nutritionist sees energy and macros while choosing a food.
+  defp detail_map(items) do
+    items
+    |> Enum.map(& &1.id)
+    |> Food.ingredient_macros_per_100g()
+    |> Map.new(fn {id, m} ->
+      {id,
+       Gettext.gettext(MehungryWeb.Gettext, "100 g") <>
+         ": " <>
+         Gettext.gettext(MehungryWeb.Gettext, "%{kcal} kcal", kcal: m.kcal) <>
+         " · " <> MehungryWeb.CalendarLive.Components.macro_text(m)}
+    end)
   end
 
   # `%{ingredient_id => emoji}` for a result set. Works for both locales because

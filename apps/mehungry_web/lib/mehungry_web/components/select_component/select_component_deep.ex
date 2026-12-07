@@ -106,17 +106,30 @@ defmodule MehungryWeb.SelectComponentDeep do
               <% else %>
                 <ul class="space-y-1 px-4 pb-4">
                   <%= for item <- @items do %>
-                    <li
-                      phx-click="select_item"
-                      phx-value-id={item.id}
-                      phx-value-parent_id={@parent_id}
-                      phx-target={@myself}
-                      class="cursor-pointer hover:bg-ink-panel2 p-2 rounded-lg transition-colors flex items-center gap-2"
-                    >
-                      <span :if={item[:icon]} class="text-base shrink-0" aria-hidden="true">
-                        {item[:icon]}
-                      </span>
-                      <.display_label label={item.label} />
+                    <li>
+                      <%!-- A real button: results were plain list items that
+                           only a mouse could pick. --%>
+                      <button
+                        type="button"
+                        phx-click="select_item"
+                        phx-value-id={item.id}
+                        phx-value-parent_id={@parent_id}
+                        phx-target={@myself}
+                        class="w-full text-left cursor-pointer hover:bg-ink-panel2 focus-visible:bg-ink-panel2 focus-visible:outline-none p-2 rounded-lg transition-colors flex items-center gap-2"
+                      >
+                        <span :if={item[:icon]} class="text-base shrink-0" aria-hidden="true">
+                          {item[:icon]}
+                        </span>
+                        <span class="min-w-0">
+                          <.display_label label={item.label} />
+                          <span
+                            :if={item[:detail]}
+                            class="block text-xs text-parchment-dim [font-variant-numeric:tabular-nums]"
+                          >
+                            {item[:detail]}
+                          </span>
+                        </span>
+                      </button>
                     </li>
                   <% end %>
                 </ul>
@@ -131,7 +144,7 @@ defmodule MehungryWeb.SelectComponentDeep do
 
   def display_label(assigns) do
     ~H"""
-    <div>
+    <span class="block">
       <%= if String.contains?(@label, ",") do %>
         <% [first | rest] = String.split(@label, ",") %>
         <span class="font-semibold text-parchment">{first}</span>
@@ -139,7 +152,7 @@ defmodule MehungryWeb.SelectComponentDeep do
       <% else %>
         <span class="font-semibold text-parchment">{@label}</span>
       <% end %>
-    </div>
+    </span>
     """
   end
 
@@ -269,10 +282,25 @@ defmodule MehungryWeb.SelectComponentDeep do
   defp load_items(socket, search_term) do
     items = socket.assigns.item_function.(search_term)
     icons = icon_map(socket.assigns, items)
+    details = detail_map(socket.assigns, items)
 
     Enum.map(items, fn item ->
-      %{label: socket.assigns.label_function.(item), id: item.id, icon: Map.get(icons, item.id)}
+      %{
+        label: socket.assigns.label_function.(item),
+        id: item.id,
+        icon: Map.get(icons, item.id),
+        detail: Map.get(details, item.id)
+      }
     end)
+  end
+
+  # Optional per-item second line (e.g. kcal + macros per 100 g): a
+  # `detail_function` closure `items -> %{id => text}`, batched per result set.
+  defp detail_map(assigns, items) do
+    case Map.get(assigns, :detail_function) do
+      fun when is_function(fun, 1) -> fun.(items)
+      _ -> %{}
+    end
   end
 
   # Optional per-item emoji. Callers that want icons pass an `icon_function`

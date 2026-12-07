@@ -688,6 +688,12 @@ defmodule MehungryWeb.SelectComponent do
       <div :if={@meta[:subtitle] not in [nil, ""]} class="truncate text-xs text-parchment-dim">
         {@meta.subtitle}
       </div>
+      <div
+        :if={@meta[:macros] not in [nil, ""]}
+        class="truncate text-xs text-parchment-dim [font-variant-numeric:tabular-nums]"
+      >
+        {@meta.macros}
+      </div>
     </div>
     """
   end

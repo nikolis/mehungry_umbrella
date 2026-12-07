@@ -160,12 +160,21 @@ defmodule Mehungry.Food.MacroAdapter do
   def per_serving_kcal(_meal_kcal, _portions), do: nil
 
   @doc """
+  A recipe's kcal and protein / carbs / fat (g, 1 decimal) per serving, from its
+  stored `nutrients` — the adapter's "Original" column, also shown in the meal
+  dialog's recipe picker so the two always agree. Zeros without nutrients.
+  """
+  def per_serving_macros(%{nutrients: nutrients, servings: servings}) do
+    per_serving(nutrients || %{}, max(servings || 1, 1))
+  end
+
+  @doc """
   The target that describes a recipe as it is — its kcal per serving and its
   energy split — used to prefill the adapter's inputs. Falls back to
   `default_split/0` (and 500 kcal) when the recipe has no macros.
   """
   def suggested_target(%Recipe{} = recipe) do
-    macros = per_serving(recipe.nutrients || %{}, max(recipe.servings || 1, 1))
+    macros = per_serving_macros(recipe)
     split_energy = macros.protein_g * 4 + macros.carbs_g * 4 + macros.fat_g * 9
 
     if macros.kcal > 0 and split_energy > 0 do

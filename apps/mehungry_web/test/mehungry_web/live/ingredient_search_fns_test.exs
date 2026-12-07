@@ -21,6 +21,17 @@ defmodule MehungryWeb.IngredientSearchFnsTest do
     end
   end
 
+  test "search_fns/2 exposes a detail_fn with kcal and macros per 100 g" do
+    user = Mehungry.AccountsFixtures.user_fixture()
+    {_recipe, ids} = macro_recipe_fixture(user)
+
+    fns = IngredientSearchFns.search_fns("en", nil)
+    details = fns.detail_fn.([%{id: ids.chicken}, %{id: ids.salt}])
+
+    assert details[ids.chicken] == "100 g: 165 kcal · P 31 g · C 0 g · F 4 g"
+    refute Map.has_key?(details, ids.salt)
+  end
+
   describe "item_fn matches either language, whatever the UI language" do
     setup do
       Mehungry.Languages.ensure_language("el")

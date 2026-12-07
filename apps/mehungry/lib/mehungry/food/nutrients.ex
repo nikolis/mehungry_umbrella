@@ -191,4 +191,35 @@ defmodule Mehungry.Food.Nutrients do
   def enqueue_interaction_recalculation_for_all do
     enqueue_nutrient_recalculation_for_all()
   end
+
+  @doc """
+  kcal and protein / carbs / fat per 100 g for each of `ingredient_ids`, in one
+  batch: `%{id => %{kcal, protein_g, carbs_g, fat_g}}`. Computed with the
+  calendar's own path (`NutrientCalculation.ingredient_nutrient_tree/2` +
+  `NutrientUtils.macro_summary/1`), so the picker matches what a logged 100 g
+  adds to the day. Ingredients without energy data are left out.
+  """
+  def ingredient_macros_per_100g([]), do: %{}
+
+  def ingredient_macros_per_100g(ingredient_ids) when is_list(ingredient_ids) do
+    from(i in Mehungry.Food.Ingredient, where: i.id in ^Enum.uniq(ingredient_ids))
+    |> Repo.all()
+    |> Repo.preload(ingredient_nutrients: [nutrient: :measurement_unit])
+    |> Enum.reduce(%{}, fn ingredient, acc ->
+      summary =
+        ingredient
+        |> Mehungry.Food.NutrientCalculation.ingredient_nutrient_tree(100.0)
+        |> Mehungry.NutrientUtils.macro_summary()
+
+      if summary.energy_kcal > 0,
+        do:
+          Map.put(acc, ingredient.id, %{
+            kcal: summary.energy_kcal,
+            protein_g: summary.protein_g,
+            carbs_g: summary.carbs_g,
+            fat_g: summary.fat_g
+          }),
+        else: acc
+    end)
+  end
 end

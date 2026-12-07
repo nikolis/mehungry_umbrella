@@ -214,6 +214,24 @@ defmodule Mehungry.Food.MacroAdapterTest do
     end
   end
 
+  describe "per_serving_macros/1 and ingredient_macros_per_100g/1" do
+    test "a recipe's macros per serving match the adapter's original", %{recipe: recipe} do
+      {:ok, a} = Food.adapt_recipe(recipe, @high_protein)
+      assert MacroAdapter.per_serving_macros(recipe) == a.original
+    end
+
+    test "per 100 g of each ingredient, in one batch", %{ids: ids} do
+      m = Food.ingredient_macros_per_100g([ids.chicken, ids.oil, ids.salt])
+
+      assert %{kcal: 165} = m[ids.chicken]
+      assert_in_delta m[ids.chicken].protein_g, 31.0, 0.1
+      assert_in_delta m[ids.oil].fat_g, 100.0, 0.1
+      # No energy data → left out.
+      refute Map.has_key?(m, ids.salt)
+      assert Food.ingredient_macros_per_100g([]) == %{}
+    end
+  end
+
   describe "per_serving_kcal/2" do
     test "splits a meal target over the portions eaten" do
       assert MacroAdapter.per_serving_kcal(450, 2) == 225

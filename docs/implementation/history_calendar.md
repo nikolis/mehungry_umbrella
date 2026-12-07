@@ -184,7 +184,14 @@ value in the hidden tab) and a failed save opens the tab that holds the error. T
 (`SelectComponentDeep`) puts the cursor in its search box on open and says
 "Type a food name to search." until something is typed. Recipe picker rows read
 "320 kcal/serving · 25 min · 4 servings" (`MealPlanCore.per_serving_calories/1`,
-`Food.total_time_minutes/1`; unknown parts are left out), built once per dialog.
+`Food.total_time_minutes/1`; unknown parts are left out) and, on a second line,
+"P 14 g · C 6 g · F 8 g per serving" (`MacroAdapter.per_serving_macros/1` — the
+same numbers as the adapter's "Original" column), built once per dialog.
+Ingredient search results (`SelectComponentDeep`, now real buttons) show
+"100 g: 654 kcal · P 15 g · C 14 g · F 65 g" under each name — the picker's
+optional `detail_function`, which `IngredientSearchFns.detail_fn` fills with one
+batched `Food.ingredient_macros_per_100g/1` per result set (the calendar's own
+gram-weight + nutrient path).
 A picked ingredient's units come from `Food.unit_picker/3`: USDA's "Quantity not
 specified" portion is hidden (kept on a row that already uses it), and the row
 starts on a natural portion — one named after the food ("1 banana"), else
