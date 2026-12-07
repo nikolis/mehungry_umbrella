@@ -24,4 +24,30 @@ defmodule Mehungry.History.AddedByTest do
 
     assert meal.added_by_id == user.id
   end
+
+  test "copying keeps a meal the person logged themselves as theirs" do
+    user = user_fixture()
+    pro = user_fixture()
+    from = Date.add(Date.utc_today(), 1)
+
+    {:ok, _} =
+      Mehungry.History.create_user_meal(
+        %{
+          user_id: user.id,
+          title: "Snack",
+          meal_type: "morning_snack",
+          start_dt: NaiveDateTime.new!(from, ~T[00:00:00]),
+          free_food_user_meals: [%{name: "Apple", grams: 150.0, nutrients_per_100g: %{}}]
+        },
+        added_by: user.id
+      )
+
+    to = Date.add(from, 7)
+
+    {:ok, %{copied: 1}} =
+      Mehungry.History.copy_days(user.id, from, to, 1, :fill_gaps, added_by: pro.id)
+
+    assert [%{added_by_id: by}] = Mehungry.History.list_user_meals_in_range(user.id, to, to)
+    assert by == user.id
+  end
 end

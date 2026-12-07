@@ -783,13 +783,8 @@ defmodule Mehungry.History do
   end
 
   # Same key style as the caller's attrs (form params are string-keyed).
-  defp put_start_dt(attrs, date) do
-    dt = NaiveDateTime.new!(date, ~T[00:00:00])
-
-    if Enum.any?(Map.keys(attrs), &is_binary/1),
-      do: Map.put(attrs, "start_dt", dt),
-      else: Map.put(attrs, :start_dt, dt)
-  end
+  defp put_start_dt(attrs, date),
+    do: Mehungry.Utils.put_map(attrs, :start_dt, NaiveDateTime.new!(date, ~T[00:00:00]))
 
   @doc """
   Clones an existing meal (owned by `user_id`) onto `target_date`, copying its
@@ -805,6 +800,13 @@ defmodule Mehungry.History do
       from(m in UserMeal, where: m.id == ^meal_id and m.user_id == ^user_id)
       |> Repo.one!()
       |> Repo.preload([:recipe_user_meals, :ingredient_user_meals, :free_food_user_meals])
+
+    # A meal the person logged themselves stays theirs when copied (the client
+    # calendar marks it "logged by the client"), whoever does the copying.
+    opts =
+      if source.added_by_id == user_id,
+        do: Keyword.put(opts, :added_by, user_id),
+        else: opts
 
     create_user_meal(
       %{
@@ -910,7 +912,7 @@ defmodule Mehungry.History do
 
           deleted =
             if mode == :replace_week,
-              do: delete_user_meals_in_date_range(user_id, first_open, to_end, keep_eaten: true),
+              do: delete_user_meals_in_date_range(user_id, first_open, to_end),
               else: 0
 
           taken =
@@ -1307,10 +1309,12 @@ defmodule Mehungry.History do
         select: m.id
       )
 
-    # `keep_eaten: true`: meals the person already marked as eaten are a record
-    # and stay (with their consumption rows).
+    # Meals the person already marked as eaten are a record and stay (with
+    # their consumption rows) — for every replace (AI plans, drafts, copies,
+    # blueprint imports). Only the person's own "Clear week" passes
+    # `keep_eaten: false`.
     ids_query =
-      if Keyword.get(opts, :keep_eaten, false),
+      if Keyword.get(opts, :keep_eaten, true),
         do:
           from(m in ids_query,
             where:
