@@ -14106,3 +14106,21 @@ msgstr "Π %{p} g · Υ %{c} g · Λ %{f} g"
 
 msgid "100 g"
 msgstr "100 g"
+
+msgid "Unlock all"
+msgstr "Ξεκλείδωμα όλων"
+
+msgid "Locked amounts stay as they are when you adapt again."
+msgstr "Οι κλειδωμένες ποσότητες μένουν ως έχουν όταν προσαρμόζετε ξανά."
+
+msgid "Change any amount to see its effect; a changed amount is locked so it stays when you adapt again."
+msgstr "Αλλάξτε οποιαδήποτε ποσότητα για να δείτε την επίδρασή της· όποια ποσότητα αλλάζετε κλειδώνει, ώστε να μείνει όταν προσαρμόσετε ξανά."
+
+msgid "Keep the amount of %{name}"
+msgstr "Διατήρηση της ποσότητας: %{name}"
+
+msgid "Keep this amount when adapting again"
+msgstr "Διατήρηση αυτής της ποσότητας στην επόμενη προσαρμογή"
+
+msgid "Enter amounts between 0 and 100000."
+msgstr "Εισαγάγετε ποσότητες από 0 έως 100000."

@@ -88,7 +88,29 @@ and each row also shows the grams **one serving** holds after the change
 (`old_grams_per_serving` / `new_grams_per_serving` on each result ingredient,
 from the ingredient's gram weight ÷ servings; nil without a gram weight) — a
 nutritionist reasons in grams per serving, not in "7.5 cups for the pot". These
-two fields are not in the `/api/v1` adapt response yet.
+two fields are in the `/api/v1` adapt response too.
+
+## Editing amounts and locks
+
+Every amount in the result is an input. Typing one recalculates the energy,
+macros, fit and grams per serving at once — nothing else moves — and **locks**
+that row. Each driver row also has a lock button. **Adapt** again solves only
+for the unlocked drivers; locked rows keep their amount (the original, or the
+one typed). "Unlock all" clears the locks and adapts again. 0 means "leave it
+out": that ingredient is not in the saved copy.
+
+**Save stores exactly the amounts on screen** (`quantities` for every row), not
+a fresh solve.
+
+### Recipes with structure (dough, batter)
+
+The adapter scales each driver on its own, which can break a recipe whose
+ingredients only work in proportion (pizza dough, cake batter, a custard) or
+that has a fixed amount per serving (a pizza base, a bun). For now the answer
+is manual: lock those rows and let the toppings and sides move. Planned next:
+an AI-assigned role per recipe ingredient (structure groups scaled by one
+shared factor, fixed bases, free toppings) and a portion lever ("eat 0.7 of a
+serving") for recipes that are mostly structure.
 
 ## How the quantities are chosen
 
@@ -106,8 +128,11 @@ two fields are not in the `/api/v1` adapt response yet.
    answer is unique (convex; solved by cyclic coordinate descent).
 4. Quantities are rounded to something measurable (steps of 5 from 20 up, whole
    numbers from 5, quarters below, halves for counted portions like
-   "1 medium banana"), then the macros are **recomputed from the rounded
-   quantities** — the preview is exactly what the saved copy shows.
+   "1 medium banana") and pulled back inside ¼×–3× when rounding pushed them
+   out (0.25 slice × 3 = 0.75 would round to 1 — ×4 — so it becomes 0.5; when
+   no step fits, the amount stays as it was). Then the macros are
+   **recomputed from the rounded quantities** — the preview is exactly what
+   the saved copy shows.
 
 An ingredient with quantity 0 is never adjusted and keeps its 0 (factor 1,
 no grams per serving).
@@ -125,6 +150,5 @@ no grams per serving).
 
 - Changing servings, or swapping/adding ingredients (e.g. adding a protein
   source to a salad) — the adapter only rescales what the recipe has.
-- Per-ingredient locks ("keep the oil as is").
 - Leftover dinners on the calendar are not offered separately — they follow
   their lunch; in a draft, adapting a lunch also switches its leftover dinner.

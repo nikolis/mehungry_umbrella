@@ -11520,3 +11520,27 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "100 g"
 msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Unlock all"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Locked amounts stay as they are when you adapt again."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Change any amount to see its effect; a changed amount is locked so it stays when you adapt again."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Keep the amount of %{name}"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Keep this amount when adapting again"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Enter amounts between 0 and 100000."
+msgstr ""

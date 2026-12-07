@@ -157,6 +157,138 @@ defmodule Mehungry.Food.MacroAdapterTest do
     end
   end
 
+  describe "locked and edited amounts" do
+    @high_protein %{kcal: 500, protein_pct: 45, carbs_pct: 30, fat_pct: 25}
+
+    defp ri_id(recipe, ingredient_id) do
+      Repo.one!(
+        from ri in Mehungry.Food.RecipeIngredient,
+          where: ri.recipe_id == ^recipe.id and ri.ingredient_id == ^ingredient_id,
+          select: ri.id
+      )
+    end
+
+    test "a locked driver keeps its amount while the others still move", %{
+      recipe: recipe,
+      ids: ids
+    } do
+      chicken_ri = ri_id(recipe, ids.chicken)
+
+      assert {:ok, a} = Food.adapt_recipe(recipe, @high_protein, locked: [to_string(chicken_ri)])
+      i = by_ingredient(a, ids)
+
+      assert i.chicken.locked
+      assert i.chicken.adjustable
+      assert i.chicken.new_quantity == 200.0
+      refute i.chicken.changed
+      refute i.rice.locked
+      assert i.rice.changed
+    end
+
+    test "fixing every row only recalculates the macros", %{recipe: recipe, ids: ids} do
+      quantities = %{
+        ri_id(recipe, ids.chicken) => 200,
+        ri_id(recipe, ids.rice) => "150",
+        ri_id(recipe, ids.oil) => 20,
+        ri_id(recipe, ids.onion) => 80,
+        ri_id(recipe, ids.salt) => 3
+      }
+
+      assert {:ok, a} = Food.adapt_recipe(recipe, @high_protein, quantities: quantities)
+      i = by_ingredient(a, ids)
+
+      assert Enum.all?(a.ingredients, & &1.locked)
+      assert i.rice.new_quantity == 150.0
+      assert i.chicken.new_quantity == 200.0
+      assert i.rice.new_grams_per_serving == 75
+      # Carbs per serving: rice 150 g × 28% + onion 80 g × 9.3%, over 2 servings.
+      assert a.adapted.carbs_g == Float.round((150 * 0.28 + 80 * 0.093) / 2, 1)
+      assert a.notes == []
+    end
+
+    test "quantities win over locked", %{recipe: recipe, ids: ids} do
+      rice_ri = ri_id(recipe, ids.rice)
+
+      assert {:ok, a} =
+               Food.adapt_recipe(recipe, @high_protein,
+                 locked: [rice_ri],
+                 quantities: %{rice_ri => 100}
+               )
+
+      assert by_ingredient(a, ids).rice.new_quantity == 100.0
+    end
+
+    test "a bad amount is rejected", %{recipe: recipe, ids: ids} do
+      rice_ri = ri_id(recipe, ids.rice)
+
+      for bad <- [-5, "abc", "", 1_000_000] do
+        assert {:error, :invalid_quantity} =
+                 Food.adapt_recipe(recipe, @high_protein, quantities: %{rice_ri => bad})
+      end
+
+      assert {:error, :invalid_quantity} =
+               Food.adapt_recipe(recipe, @high_protein, locked: ["x"])
+    end
+
+    test "saving stores exactly the amounts given and leaves out an ingredient set to 0", %{
+      recipe: recipe,
+      user: user,
+      ids: ids
+    } do
+      quantities = %{
+        ri_id(recipe, ids.chicken) => 260,
+        ri_id(recipe, ids.rice) => 180,
+        ri_id(recipe, ids.oil) => 0,
+        ri_id(recipe, ids.onion) => 80,
+        ri_id(recipe, ids.salt) => 3
+      }
+
+      assert {:ok, copy, _a} =
+               Food.save_adapted_copy(recipe.id, @high_protein, user.id, quantities: quantities)
+
+      saved =
+        copy
+        |> Repo.preload(:recipe_ingredients, force: true)
+        |> Map.fetch!(:recipe_ingredients)
+        |> Map.new(&{&1.ingredient_id, &1.quantity})
+
+      assert saved[ids.chicken] == 260.0
+      assert saved[ids.rice] == 180.0
+      refute Map.has_key?(saved, ids.oil)
+    end
+  end
+
+  describe "rounding stays inside the bounds" do
+    test "a counted portion never goes past 3× after rounding to halves", %{
+      recipe: recipe,
+      ids: ids
+    } do
+      portion =
+        Repo.insert!(%Mehungry.Food.IngredientPortion{
+          ingredient_id: ids.chicken,
+          amount: 1.0,
+          gram_weight: 100.0,
+          description: "1 piece"
+        })
+
+      # 0.25 piece of chicken: ×3 is 0.75, which half-step rounding made 1.0 (×4).
+      from(ri in Mehungry.Food.RecipeIngredient,
+        where: ri.recipe_id == ^recipe.id and ri.ingredient_id == ^ids.chicken
+      )
+      |> Repo.update_all(
+        set: [quantity: 0.25, measurement_unit_id: nil, ingredient_portion_id: portion.id]
+      )
+
+      target = %{kcal: 2000, protein_pct: 60, carbs_pct: 20, fat_pct: 20}
+      assert {:ok, a} = Food.adapt_recipe(recipe.id, target)
+      chicken = by_ingredient(a, ids).chicken
+
+      assert chicken.adjustable
+      assert chicken.new_quantity <= 0.25 * MacroAdapter.max_factor()
+      assert chicken.new_quantity == 0.5
+    end
+  end
+
   describe "save_adapted_copy/4" do
     test "saves a private copy with the new quantities", %{recipe: recipe, user: user, ids: ids} do
       other = AccountsFixtures.user_fixture()
