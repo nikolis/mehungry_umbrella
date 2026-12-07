@@ -272,7 +272,7 @@ defmodule Mehungry.Social.Instagram.CaptionTest do
   end
 
   describe "RecipeCaption.build/2 (Facebook)" do
-    test "no method; a tagged, locale-prefixed link leads to it; two hashtags" do
+    test "no method and no link; it points to the first comment; two hashtags" do
       caption =
         recipe(%{id: 42, recipe_hashtags: tags(["greek salad", "summer"])})
         |> RecipeCaption.build()
@@ -280,18 +280,37 @@ defmodule Mehungry.Social.Instagram.CaptionTest do
       refute caption =~ "Method\n"
       refute caption =~ "Chop everything"
       refute caption =~ "Save this"
+      refute caption =~ "https://"
 
-      assert caption =~
-               "Full method: https://www.m3hungry.com/en/browse/42" <>
-                 "?utm_source=facebook&utm_medium=social&utm_campaign=recipe"
-
+      assert caption =~ "Full method in the first comment 👇"
       assert String.ends_with?(caption, "#greeksalad #m3hungry")
     end
 
-    test "a Greek post links to the Greek page" do
+    test "a Greek post points to the first comment in Greek" do
       caption = RecipeCaption.build(recipe(%{id: 42}), language: "Gr")
 
-      assert caption =~ "Όλη η συνταγή: https://www.m3hungry.com/el/browse/42?utm_source=facebook"
+      assert caption =~ "Όλη η συνταγή στο πρώτο σχόλιο 👇"
+    end
+
+    test "a recipe with no address points nowhere" do
+      refute RecipeCaption.build(recipe(%{id: nil})) =~ "first comment"
+    end
+  end
+
+  describe "RecipeCaption.link_comment/2" do
+    test "a short line and the tagged, locale-prefixed link" do
+      assert RecipeCaption.link_comment(recipe(%{id: 42})) ==
+               "Full recipe and nutrition 👉 https://www.m3hungry.com/en/browse/42" <>
+                 "?utm_source=facebook&utm_medium=social&utm_campaign=recipe"
+    end
+
+    test "a Greek post links to the Greek page" do
+      assert RecipeCaption.link_comment(recipe(%{id: 42}), language: "Gr") =~
+               "Όλη η συνταγή και η διατροφική της αξία 👉 https://www.m3hungry.com/el/browse/42?utm_source=facebook"
+    end
+
+    test "no address, no comment" do
+      assert RecipeCaption.link_comment(recipe(%{id: nil})) == nil
     end
   end
 end

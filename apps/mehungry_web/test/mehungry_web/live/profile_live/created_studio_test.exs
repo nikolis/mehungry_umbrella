@@ -775,7 +775,7 @@ defmodule MehungryWeb.ProfileLive.CreatedStudioTest do
       assert view |> element("#share-preview-text") |> render() =~ recipe.title
 
       assert view |> element("#share-preview-text") |> render() =~
-               "m3hungry.com/en/browse/#{recipe.id}?utm_source=facebook"
+               "Full method in the first comment"
 
       assert has_element?(view, "#share-preview-count", "#{preview.length} characters")
       assert has_element?(view, ~s|#share-preview-image[data-source="#{recipe.image_url}"]|)
