@@ -1082,8 +1082,10 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
          # A day of a group changes only through its group.
          nil <- user_meal.meal_group_id,
          %{} = recipe <- Mehungry.Repo.get(Mehungry.Food.Recipe, recipe_id),
-         # Never open someone's private recipe (the id comes from the page).
-         true <- Food.can_view_recipe?(recipe, socket.assigns.current_user) do
+         # Never open someone else's private recipe (the id comes from the
+         # page): it must be one the client can see — their own, a public one,
+         # or one on their calendar.
+         true <- Food.can_view_recipe?(recipe, socket.assigns.client) do
       socket
       |> assign(
         :adapting,
@@ -1097,7 +1099,12 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
       )
       |> push_patch(to: "/nutritionist/clients/#{client_id}/calendar")
     else
-      _ -> put_flash(socket, :error, gettext("Not authorized."))
+      # The meal was saved already: close the dialog rather than leave it on a
+      # stale form (saving that again would duplicate the new rows).
+      _ ->
+        socket
+        |> put_flash(:error, gettext("This recipe can't be adapted here."))
+        |> push_patch(to: week_path(socket), replace: true)
     end
   end
 

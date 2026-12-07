@@ -1150,6 +1150,31 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
              )
     end
 
+    test "the client's own private recipe on a meal can be adapted", %{
+      conn: conn,
+      client: client
+    } do
+      {recipe, _ids} = macro_recipe_fixture(client)
+      recipe = recipe |> Ecto.Changeset.change(private: true) |> Repo.update!()
+
+      {:ok, meal} =
+        History.create_user_meal(%{
+          start_dt: NaiveDateTime.utc_now(),
+          user_id: client.id,
+          title: "Lunch",
+          recipe_user_meals: [
+            %{recipe_id: recipe.id, consume_portions: 1, cooking: true, cooking_portions: 1}
+          ]
+        })
+
+      {:ok, view, _html} =
+        live(conn, "/nutritionist/clients/#{client.id}/calendar/edit/#{meal.id}")
+
+      view |> form("#client_calendar_modal form") |> render_submit(%{"then_adapt" => "0"})
+
+      assert has_element?(view, "#client_recipe_adapter_modal")
+    end
+
     test "adapting refuses a recipe that is not on the draft meal", %{
       conn: conn,
       client: client,
