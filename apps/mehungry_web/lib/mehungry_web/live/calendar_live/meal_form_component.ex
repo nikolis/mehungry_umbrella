@@ -64,7 +64,12 @@ defmodule MehungryWeb.CalendarLive.MealFormComponent do
       # `<.form>` uses as a stable DOM id).
       # `:recipes` too: the component's own list carries the meal's
       # `meal_only` recipes (see `with_meal_recipes/2`), the parent's does not.
-      {:ok, assign(socket, Map.drop(assigns, [:id, :recipes]))}
+      # `add_days` arrives as `false` outside the several-days mode; the
+      # template reads it as a map or nil (`@add_days[:group]`).
+      {:ok,
+       socket
+       |> assign(Map.drop(assigns, [:id, :recipes, :add_days]))
+       |> assign(:add_days, Map.get(assigns, :add_days) || nil)}
     else
       init_form(assigns, socket, id, title, dates, user)
     end

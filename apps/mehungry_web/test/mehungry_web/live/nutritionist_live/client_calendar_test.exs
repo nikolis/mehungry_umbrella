@@ -782,6 +782,25 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
   end
 
   describe "whose calendar" do
+    test "an open edit dialog survives the page re-rendering it", %{conn: conn, client: client} do
+      meal = client_meal(client)
+
+      {:ok, view, _html} =
+        live(conn, "/nutritionist/clients/#{client.id}/calendar/edit/#{meal.id}")
+
+      # The page re-sends the dialog its attrs (add_days is `false` outside the
+      # several-days mode) whenever one of them changes.
+      Phoenix.LiveView.send_update(view.pid, MehungryWeb.CalendarLive.MealFormComponent,
+        id: meal.id,
+        title: "Lunch",
+        dates: %{start: meal.start_dt},
+        current_user: client,
+        add_days: false
+      )
+
+      assert has_element?(view, "#client_calendar_modal")
+    end
+
     test "a meal can't be saved with someone else's private recipe", %{
       conn: conn,
       client: client
