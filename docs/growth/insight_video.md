@@ -160,11 +160,13 @@ at the top of the script.
   below the brand lockup and the credit (the photo stays visible above it).
 - **Ingredients** — header "Ingredients · N servings", then one row every 0.28 s,
   sliding in from the right. Rows are measured and split into pages that fit the safe
-  area (about 12 one-line rows); a page is held 1 s after its last row, then slides
-  away for the next.
+  area (about 12 one-line rows at full size). A list that would spill onto a second
+  page is first drawn smaller (`LIST_SCALES`, down to 80 %) and stays on one page when
+  that is enough; only a list too long even then pages, at full size. A page is held
+  1 s after its last row, then slides away for the next.
 - **Method** — the panel slides to the method, and the steps stack like the
   ingredients: a numbered row each, the author's full text at 33 px, paged the same
-  way (a page holds as many steps as fit), at the same pace: one row every 0.28 s.
+  way (shrunk to stay on one page when it can, else paged), at the same pace: one row every 0.28 s.
   A full page is held 1 s — a beat to pause on; the viewer pauses the video to read
   it.
 - **Outro** — the branded take (`video_url`) ends on a 3.2 s m3hungry.com
