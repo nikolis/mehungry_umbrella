@@ -348,7 +348,7 @@ are rebuilt only once.
 > quality stays under **P1-10**, draft swap-a-meal under **P1-09**, labs / myDATA / Viber /
 > inbox / credential badge under **Phase 4**.
 
-### 5-A · Clinical safety — S–M · ◐ built on branch `nutritionist-p5-a`
+### 5-A · Clinical safety — S–M · ◐ `3314665de` (branch `nutritionist-p5-a`)
 Numbers the nutritionist and the AI planner act on must never be absurd or contradict each other.
 - [x] **Height in cm.** Typing 165 into "Height (m)" gave BMI 0, BMR 103,619 kcal and a plan range of ~114k–128k kcal. The intake field is now "Height (cm)" and shows cm; the changeset takes cm or m (> 3 ⇒ cm), refuses heights outside 0.5–2.5 m and weights outside 2–400 kg, and `Anthropometrics.bmi/2`·`bmr_kcal/4` return nil for out-of-range inputs.
 - [x] **One calorie target.** The daily-exchanges panel showed the bare TDEE (ignoring a weight-loss goal); it now shows the `CalorieBand` plan range and flags totals outside it. (The client calendar already coloured against the band's aim.)
