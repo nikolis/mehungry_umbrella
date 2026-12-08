@@ -383,7 +383,7 @@ P2-01 covered the workspace; these newer surfaces regressed.
   - Questionnaire: migration `20261208130000` heals blank/English `prompt_el` (incl. "Age").
   - `<title>` translated; "Pending claim" waits for 5-D's renaming.
 
-### 5-D · Client identity and connection — M · ◐ (branch nutritionist-p5-d)
+### 5-D · Client identity and connection — M · ◐ e6ce5197e (branch nutritionist-p5-d)
 The nutritionist can't tell whether a client sees what they send.
 - [x] Use the full name the nutritionist entered everywhere (roster, header, calendar, dashboard), not the username `maria.k.test`.
 - [x] Never show the placeholder `@clients.m3hungry.invalid` address, and never say "client emailed" when there is no real address.
