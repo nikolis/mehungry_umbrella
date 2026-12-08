@@ -43,6 +43,10 @@ defmodule MehungryWeb.NutritionistLive.PlanPrint do
     Gettext.put_locale(MehungryWeb.Gettext, lang)
     monday = week_param(params["week"])
 
+    # Foods with no name in the printed language are sent for translation (5-C).
+    if connected?(socket),
+      do: History.request_week_translations(socket.assigns.client_id, monday, lang)
+
     {:noreply,
      socket
      |> assign(:lang, lang)
@@ -126,7 +130,7 @@ defmodule MehungryWeb.NutritionistLive.PlanPrint do
         class="mb-5 rounded-lg border border-paprika/60 bg-paprika/10 px-3 py-2 text-sm text-parchment"
       >
         <b class="text-paprika">{gettext("Allergies and intolerances:")}</b>
-        {Enum.join(@allergies, "; ")}
+        {Enum.join(@allergies, " · ")}
       </p>
 
       <p

@@ -55,8 +55,12 @@ defmodule MehungryWeb.NutritionistLive.MyResearchNotes do
     case Integer.parse(condition_id) do
       {id, _} ->
         case Health.get_condition(id) do
-          nil -> {nil, ResearchNotes.list_for_user(user_id)}
-          condition -> {condition, ResearchNotes.list_for_user_and_condition(user_id, id)}
+          nil ->
+            {nil, ResearchNotes.list_for_user(user_id)}
+
+          condition ->
+            {MehungryWeb.ConditionNames.localize(condition),
+             ResearchNotes.list_for_user_and_condition(user_id, id)}
         end
 
       :error ->
@@ -68,8 +72,16 @@ defmodule MehungryWeb.NutritionistLive.MyResearchNotes do
 
   # [{condition_or_nil, [note]}] in the notes' existing (newest-first) order.
   defp group_by_condition(notes) do
+    named =
+      notes
+      |> Enum.map(& &1.condition)
+      |> Enum.reject(&is_nil/1)
+      |> Enum.uniq_by(& &1.id)
+      |> MehungryWeb.ConditionNames.localize()
+      |> Map.new(&{&1.id, &1})
+
     notes
-    |> Enum.group_by(& &1.condition)
+    |> Enum.group_by(&(&1.condition && Map.get(named, &1.condition.id, &1.condition)))
     |> Enum.sort_by(fn {condition, _} -> condition_name(condition) end)
   end
 

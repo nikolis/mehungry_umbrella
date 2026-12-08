@@ -68,6 +68,27 @@ defmodule MehungryWeb.NutritionistLive.ClientAllergiesTest do
     )
   end
 
+  test "condition chips are in Greek in a Greek workspace (5-C)", ctx do
+    Mehungry.Languages.get_language_by_name("el") ||
+      Mehungry.Languages.create_language(%{name: "el"})
+
+    {:ok, condition} =
+      Mehungry.Health.create_condition(%{name: "Type 2 Diabetes #{System.unique_integer()}"})
+
+    Repo.insert!(%Mehungry.Health.ConditionTranslation{
+      condition_id: condition.id,
+      language_name: "el",
+      name: "Διαβήτης τύπου 2"
+    })
+
+    {:ok, record} = Professionals.ensure_client_record(ctx.nutritionist.id, ctx.client)
+    Professionals.add_client_condition(record.id, condition.id)
+
+    conn = Plug.Conn.put_session(ctx.conn, "locale", "el")
+    {:ok, _view, html} = live(conn, "/nutritionist/clients/#{ctx.client.id}")
+    assert html =~ "Διαβήτης τύπου 2"
+  end
+
   describe "a draft with an allergen" do
     setup ctx do
       peanut = ingredient_fixture(%{name: "Peanuts, roasted #{System.unique_integer()}"})

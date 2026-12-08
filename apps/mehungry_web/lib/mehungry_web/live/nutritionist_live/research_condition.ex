@@ -33,7 +33,7 @@ defmodule MehungryWeb.NutritionistLive.ResearchCondition do
 
   @impl true
   def mount(%{"condition_id" => condition_id}, _session, socket) do
-    condition = Health.get_condition!(condition_id)
+    condition = condition_id |> Health.get_condition!() |> MehungryWeb.ConditionNames.localize()
     research = FactMining.research_for_condition(condition.id)
     user = socket.assigns.current_user
 

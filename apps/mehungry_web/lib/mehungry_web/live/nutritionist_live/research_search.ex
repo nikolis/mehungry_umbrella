@@ -56,7 +56,12 @@ defmodule MehungryWeb.NutritionistLive.ResearchSearch do
   # term resolves to as a shortcut.
   defp run_query(%{assigns: %{mode: :conditions}} = socket, q) do
     %{entries: entries, corrected: corrected} = FactMining.search_conditions(q)
-    assign(socket, catalog: entries, corrected: corrected, condition_matches: [])
+
+    assign(socket,
+      catalog: localize_entries(entries),
+      corrected: corrected,
+      condition_matches: []
+    )
   end
 
   defp run_query(%{assigns: %{mode: :papers}} = socket, q) do
@@ -72,14 +77,51 @@ defmodule MehungryWeb.NutritionistLive.ResearchSearch do
 
           suggestion ->
             case FactMining.search_all_research(suggestion) do
-              [] -> assign(socket, results: [], corrected: nil)
-              results -> assign(socket, results: results, corrected: {String.trim(q), suggestion})
+              [] ->
+                assign(socket, results: [], corrected: nil)
+
+              results ->
+                assign(socket,
+                  results: localize_cards(results),
+                  corrected: {String.trim(q), suggestion}
+                )
             end
         end
 
       results ->
-        assign(socket, results: results, corrected: nil)
+        assign(socket, results: localize_cards(results), corrected: nil)
     end
+  end
+
+  # Condition names in the workspace language (5-C).
+  defp localize_entries(entries) do
+    named =
+      entries
+      |> Enum.map(& &1.condition)
+      |> MehungryWeb.ConditionNames.localize()
+      |> Map.new(&{&1.id, &1})
+
+    Enum.map(entries, &%{&1 | condition: Map.get(named, &1.condition.id, &1.condition)})
+  end
+
+  defp localize_cards(cards) do
+    ids = for card <- cards, c <- card.conditions, uniq: true, do: c.condition_id
+
+    names =
+      Mehungry.Health.list_conditions_by_ids(ids)
+      |> MehungryWeb.ConditionNames.localize()
+      |> Map.new(&{&1.id, &1.name})
+
+    Enum.map(cards, fn card ->
+      %{
+        card
+        | conditions:
+            Enum.map(
+              card.conditions,
+              &%{&1 | condition_name: Map.get(names, &1.condition_id, &1.condition_name)}
+            )
+      }
+    end)
   end
 
   # Tracked conditions with at least one mined study that the All-research term
@@ -91,6 +133,7 @@ defmodule MehungryWeb.NutritionistLive.ResearchSearch do
       FactMining.search_conditions(q).entries
       |> Enum.filter(&(&1.study_count > 0))
       |> Enum.take(3)
+      |> localize_entries()
     end
   end
 

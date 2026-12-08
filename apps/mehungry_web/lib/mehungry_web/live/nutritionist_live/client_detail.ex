@@ -117,7 +117,10 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
          |> assign(:questionnaire_sent?, false)
          |> assign(:onboarding_locale, Gettext.get_locale(MehungryWeb.Gettext))
          |> assign_conditions(record)
-         |> assign(:all_conditions, Health.list_client_conditions_options())
+         |> assign(
+           :all_conditions,
+           MehungryWeb.ConditionNames.localize(Health.list_client_conditions_options())
+         )
          |> assign(:show_visit_form, false)
          |> assign(:visit_form, nil)
          |> assign(:editing_visit, nil)
@@ -1109,7 +1112,10 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
   end
 
   defp client_conditions(nil), do: []
-  defp client_conditions(record), do: Professionals.list_client_conditions(record.id)
+
+  defp client_conditions(record),
+    do:
+      record.id |> Professionals.list_client_conditions() |> MehungryWeb.ConditionNames.localize()
 
   # The client's conditions plus the nutritionist's own saved findings for
   # them (P2-10).

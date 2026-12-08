@@ -758,7 +758,7 @@ defmodule MehungryWeb.FoodPreferencesComponents do
         </p>
         <p :if={@allergies.unchecked != []} class="mt-1 text-sm text-status-warn">
           {gettext("Not checked automatically: %{entries}",
-            entries: Enum.join(@allergies.unchecked, "; ")
+            entries: Enum.join(@allergies.unchecked, " · ")
           )}
         </p>
       <% end %>

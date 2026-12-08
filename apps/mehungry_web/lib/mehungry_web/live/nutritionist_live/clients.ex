@@ -304,7 +304,10 @@ defmodule MehungryWeb.NutritionistLive.Clients do
     |> assign(:clients, Professionals.list_clients(professional_id))
     |> assign(:records, Professionals.records_by_user_id(professional_id))
     |> assign(:unread, Professionals.unread_counts_by_client(professional_id))
-    |> assign(:overview, Professionals.roster_overview(professional_id))
+    |> assign(
+      :overview,
+      Professionals.roster_overview(professional_id, Gettext.get_locale(MehungryWeb.Gettext))
+    )
     |> assign(:past_clients, Professionals.list_past_clients(professional_id))
   end
 

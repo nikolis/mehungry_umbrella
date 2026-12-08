@@ -11850,3 +11850,11 @@ msgstr[1] ""
 #, elixir-autogen, elixir-format
 msgid "This client has no login yet, so the allergies and notes you record here are what AI drafts follow."
 msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "%{name} — Nutritionist in %{city}"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "%{name} — Nutritionist"
+msgstr ""

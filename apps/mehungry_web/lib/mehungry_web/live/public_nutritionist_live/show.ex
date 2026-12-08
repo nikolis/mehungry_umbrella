@@ -160,15 +160,21 @@ defmodule MehungryWeb.PublicNutritionistLive.Show do
   defp paid_online?(profile, payments_enabled),
     do: payments_enabled and Mehungry.Professionals.ProfessionalProfile.payable?(profile)
 
-  defp display_name(profile), do: profile.display_name || profile.specialization || "Nutritionist"
+  defp display_name(profile),
+    do: profile.display_name || profile.specialization || gettext("Nutritionist")
 
   # ── SEO ────────────────────────────────────────────────────────────────────
 
   defp assign_seo(socket, profile) do
+    # In the page's language (5-C): the Greek profile is what Greek searches land on.
     title =
       if profile.city,
-        do: "#{display_name(profile)} — Nutritionist in #{profile.city}",
-        else: "#{display_name(profile)} — Nutritionist"
+        do:
+          gettext("%{name} — Nutritionist in %{city}",
+            name: display_name(profile),
+            city: profile.city
+          ),
+        else: gettext("%{name} — Nutritionist", name: display_name(profile))
 
     description =
       (profile.bio || "#{display_name(profile)}, #{profile.specialization}")

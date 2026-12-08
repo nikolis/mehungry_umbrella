@@ -28,7 +28,7 @@ defmodule MehungryWeb.NutritionistLive.ArticleEditor do
        |> assign(:species_results, [])
        |> assign(:species_paragraph_id, nil)
        |> assign(:compounds, Food.list_compounds())
-       |> assign(:conditions, Health.list_conditions())
+       |> assign(:conditions, MehungryWeb.ConditionNames.localize(Health.list_conditions()))
        |> allow_upload(:cover,
          accept: ~w(.jpg .jpeg .png .webp),
          max_entries: 1,

@@ -1015,6 +1015,31 @@ defmodule Mehungry.History do
     end
   end
 
+  @doc """
+  Queues Greek (or other `locale`) names for the foods and recipes on
+  `user_id`'s week from `monday` that have no translation yet (worklist 5-C) —
+  called when a nutritionist prints or opens a client's plan in that language,
+  so those names reach the admin translation hub first. Ingredient names still
+  show only once an admin verifies them; recipe drafts show at once. No-op in
+  English.
+  """
+  def request_week_translations(_user_id, _monday, locale) when locale in [nil, "en"],
+    do: :ok
+
+  def request_week_translations(user_id, %Date{} = monday, locale) do
+    meals =
+      user_id
+      |> meals_in_range(monday, Date.add(monday, 6))
+      |> Repo.preload([:recipe_user_meals, :ingredient_user_meals])
+
+    ingredient_ids = for m <- meals, i <- m.ingredient_user_meals, uniq: true, do: i.ingredient_id
+    recipe_ids = for m <- meals, r <- m.recipe_user_meals, uniq: true, do: r.recipe_id
+
+    Mehungry.Languages.Translations.request_missing("ingredients", locale, ingredient_ids)
+    Mehungry.Languages.Translations.request_missing("recipes", locale, recipe_ids)
+    :ok
+  end
+
   defp plan_items(meal) do
     recipes =
       Enum.map(meal.recipe_user_meals, fn r ->

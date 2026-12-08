@@ -1053,8 +1053,18 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
 
   # The AI draft only fills today onward, so a week that is over gets no
   # "AI draft week" button (the worker would refuse it anyway).
+  # Opening a week in Greek also sends its untranslated foods for translation (5-C).
   defp assign_week_open(socket) do
     week_start = socket |> current_calendar_date() |> Date.beginning_of_week()
+
+    if connected?(socket) do
+      Mehungry.History.request_week_translations(
+        socket.assigns.client_id,
+        week_start,
+        Gettext.get_locale(MehungryWeb.Gettext)
+      )
+    end
+
     assign(socket, :week_open?, PlanDrafts.week_open?(week_start))
   end
 

@@ -3456,11 +3456,12 @@ defmodule Mehungry.Professionals do
 
   Clients with nothing recorded are absent; read with `Map.get(overview, id, %{})`.
   """
-  def roster_overview(professional_id) do
+  def roster_overview(professional_id, language \\ nil) do
     today = Date.utc_today()
     now = NaiveDateTime.utc_now()
 
-    conditions =
+    # Condition names in `language` where translated (5-C).
+    rows =
       from(cc in ClientCondition,
         join: pc in ProfessionalClient,
         on: pc.id == cc.professional_client_id,
@@ -3469,10 +3470,18 @@ defmodule Mehungry.Professionals do
         where: pc.professional_id == ^professional_id,
         distinct: true,
         order_by: [asc: c.name],
-        select: {pc.user_id, c.name}
+        select: {pc.user_id, c}
       )
       |> Repo.all()
-      |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
+
+    named =
+      rows
+      |> Enum.map(&elem(&1, 1))
+      |> Enum.uniq_by(& &1.id)
+      |> Mehungry.Health.localize_conditions(language)
+      |> Map.new(&{&1.id, &1.name})
+
+    conditions = Enum.group_by(rows, &elem(&1, 0), fn {_, c} -> Map.get(named, c.id, c.name) end)
 
     last_visits =
       from(n in ConsultationNote,

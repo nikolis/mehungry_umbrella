@@ -1083,8 +1083,8 @@ defmodule Mehungry.FactMining do
   end
 
   # Tolerant condition filter: each whitespace token must match (AND — order
-  # independent) either the unaccented `name` or any unaccented `synonym` as a
-  # substring. Blank → identity (full catalog).
+  # independent) either the unaccented `name`, any unaccented `synonym`, or a
+  # translated name (Greek, 5-C) as a substring. Blank → identity (full catalog).
   defp filter_conditions(query, search) when is_binary(search) do
     search
     |> String.split(~r/\s+/u, trim: true)
@@ -1098,6 +1098,11 @@ defmodule Mehungry.FactMining do
           fragment(
             "EXISTS (SELECT 1 FROM unnest(?) s WHERE unaccent(s) ILIKE unaccent(?))",
             c.synonyms,
+            ^like
+          ) or
+          fragment(
+            "EXISTS (SELECT 1 FROM condition_translations t WHERE t.condition_id = ? AND unaccent(t.name) ILIKE unaccent(?))",
+            c.id,
             ^like
           )
       )

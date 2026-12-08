@@ -367,14 +367,21 @@ Numbers the nutritionist and the AI planner act on must never be absurd or contr
 - [x] **Decided (owner, 2026-12-08): yes.** ~~Decision needed:~~ may the nutritionist's own recorded allergies feed the AI draft without the client's health-data consent? (The nutritionist is the controller of their own record; the consent gate today covers the client's self-reported data.)
 - Done as: `professional_clients.allergens/intolerances/allergy_notes` + `Professionals.ClientAllergies` (ticked codes ∪ codes named in the file note and the intake's free text, bracket-aware split → "Peanut allergy (anaphylaxis, carries EpiPen)" = peanuts). New `allergen_terms` guard also checks **every ingredient name** of a recipe, for the client's own allergens too. `PlanDrafts.allergen_hits/2` flags drafted dishes and gates Approve like 5-A. "Request consent" = `consent_requested` notification + email. A file always has a platform account (never headless), so "before the client has an account" means before they have filled in anything.
 
-### 5-C · Greek throughout — M
+### 5-C · Greek throughout — M · ◐ (branch nutritionist-p5-c)
 P2-01 covered the workspace; these newer surfaces regressed.
-- [ ] Plan PDF (`/clients/:id/plan/print?lang=el`) renders fully in the `lang` param's language, independent of the workspace locale (headings, labels, meal names).
-- [ ] Food names on the plan PDF and in the meal dialog use the ingredient/recipe translation for the locale ("Yogurt, Greek, plain, lowfat" → Greek).
-- [ ] Ingredient search matches Greek input: "φέτα" returns nothing while "feta" finds an item named "φέτα" (`MehungryWeb.IngredientSearchFns`).
-- [ ] Condition names in Greek (conditions picker, research list, client chips).
-- [ ] Questionnaire prompts in Greek (EL prompts of the seeded `client_default` template).
-- [ ] Public profile `<title>` on `/el/nutritionists/:slug`; better Greek for "Pending claim" (once 5-D renames it).
+- [x] Plan PDF (`/clients/:id/plan/print?lang=el`) renders fully in the `lang` param's language, independent of the workspace locale (headings, labels, meal names).
+- [◐] Food names on the plan PDF and in the meal dialog use the ingredient/recipe translation for the locale ("Yogurt, Greek, plain, lowfat" → Greek).
+- [x] Ingredient search matches Greek input: "φέτα" returns nothing while "feta" finds an item named "φέτα" (`MehungryWeb.IngredientSearchFns`).
+- [x] Condition names in Greek (conditions picker, research list, client chips).
+- [x] Questionnaire prompts in Greek (EL prompts of the seeded `client_default` template).
+- [◐] Public profile `<title>` on `/el/nutritionists/:slug`; better Greek for "Pending claim" (once 5-D renames it).
+- Done as (details in `docs/implementation/localization.md` → *Greek throughout*):
+  - PDF: already rendered in `?lang`; the only English left was untranslated food names (next item). Allergy list joined with `·` (`;` is the Greek question mark).
+  - Food names: the code already used the translation; the gap is data — dev has a Greek name for 1,156 of 13,435 ingredients. Printing a plan in Greek or opening a client's calendar week in Greek now queues AI drafts for that week's foods/recipes with no Greek name (`History.request_week_translations/3`). Recipe drafts show at once; **ingredient names stay English until an admin verifies them** at `/professional/translations` (existing gate) — open question for the owner whether the nutritionist workspace may show unverified drafts.
+  - Search: core search already handled Greek; the meal-blueprint picker used the English-only search — now uses `IngredientSearchFns`.
+  - Conditions: `MehungryWeb.ConditionNames` on every workspace surface + Greek-name condition search. Needs the Greek names generated in the translation hub ("AI-translate all missing", resource `conditions`; dev has none).
+  - Questionnaire: migration `20261208130000` heals blank/English `prompt_el` (incl. "Age").
+  - `<title>` translated; "Pending claim" waits for 5-D's renaming.
 
 ### 5-D · Client identity and connection — M
 The nutritionist can't tell whether a client sees what they send.

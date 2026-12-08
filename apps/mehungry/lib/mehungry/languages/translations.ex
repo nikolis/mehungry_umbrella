@@ -83,7 +83,44 @@ defmodule Mehungry.Languages.Translations do
         limit -> limit(query, ^limit)
       end
 
+    query =
+      case Keyword.get(opts, :ids) do
+        nil -> query
+        ids -> where(query, [b], b.id in ^ids)
+      end
+
     Repo.all(query)
+  end
+
+  @doc """
+  Queues AI-draft translations into `locale` for those of `ids` (rows of the
+  registry resource `key`, e.g. `"ingredients"`, `"recipes"`) that have none yet
+  — so the foods on a plan a nutritionist prints or shows in Greek reach the
+  translation hub first (worklist 5-C). Drafts still wait for an admin to verify
+  them there. A no-op for the source locale or when nothing is missing; a page
+  opened twice before the job runs doesn't queue it twice.
+  """
+  def request_missing(key, locale, ids) when is_list(ids) do
+    descriptor = Mehungry.Languages.TranslationRegistry.get(key)
+
+    missing =
+      if descriptor && ids != [] && locale not in [nil, "en"],
+        do: missing_ids(descriptor, locale, ids: Enum.uniq(ids)),
+        else: []
+
+    jobs =
+      missing
+      |> Enum.sort()
+      |> Enum.chunk_every(25)
+      |> Enum.map(fn chunk ->
+        %{resource: key, language: locale, ids: chunk}
+        |> Mehungry.ObanWorkers.ResourceTranslationWorker.new(
+          unique: [period: 3600, states: [:available, :scheduled, :executing, :retryable]]
+        )
+        |> Oban.insert()
+      end)
+
+    {:ok, Enum.count(jobs, &match?({:ok, %{conflict?: false}}, &1))}
   end
 
   @doc "Load a single base row (no translation) — e.g. to read its source language."

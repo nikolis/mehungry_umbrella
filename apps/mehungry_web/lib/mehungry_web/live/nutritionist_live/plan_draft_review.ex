@@ -539,7 +539,7 @@ defmodule MehungryWeb.NutritionistLive.PlanDraftReview do
       <p :if={@unchecked_labels != []} class="text-status-warn">
         {gettext(
           "Not checked automatically: %{entries}. Only dish names are screened for these, so check the dishes yourself.",
-          entries: Enum.join(@unchecked_labels, "; ")
+          entries: Enum.join(@unchecked_labels, " · ")
         )}
       </p>
       <p>

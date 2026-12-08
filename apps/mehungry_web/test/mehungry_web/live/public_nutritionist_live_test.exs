@@ -210,6 +210,16 @@ defmodule MehungryWeb.PublicNutritionistLiveTest do
       assert body =~ ~s("knowsLanguage":["Ελληνικά","English"])
     end
 
+    test "the Greek profile has a Greek <title> (5-C)", %{conn: conn} do
+      {_user, profile} = public_profile(%{display_name: "Maria Papadaki", city: "Αθήνα"})
+
+      body = conn |> get("/el/nutritionists/#{profile.slug}") |> html_response(200)
+      assert body =~ "<title>Maria Papadaki — Διατροφολόγος, Αθήνα"
+
+      body = build_conn() |> get("/en/nutritionists/#{profile.slug}") |> html_response(200)
+      assert body =~ "<title>Maria Papadaki — Nutritionist in Αθήνα"
+    end
+
     test "the JSON-LD url is the canonical www + locale address", %{conn: conn} do
       {_user, profile} = public_profile(%{})
 

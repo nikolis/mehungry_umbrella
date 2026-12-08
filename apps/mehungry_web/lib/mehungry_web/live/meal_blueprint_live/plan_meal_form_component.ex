@@ -122,13 +122,11 @@ defmodule MehungryWeb.MealBlueprintLive.PlanMealFormComponent do
               <.live_component
                 module={MehungryWeb.SelectComponentDeep}
                 form={@add_form}
-                item_function={
-                  fn term -> Food.IngredientSearch.search(term, [], @current_user.id) end
-                }
-                get_by_id_func={&Food.get_ingredient!/1}
+                item_function={@search_fns.item_fn}
+                get_by_id_func={@search_fns.get_by_id_fn}
                 icon_function={fn items -> Food.ingredient_icons(Enum.map(items, & &1.id)) end}
                 input_variable="ingredient_id"
-                label_function={fn item -> Mehungry.Utils.remove_parenthesis(item.name) end}
+                label_function={@search_fns.label_fn}
                 placeholder="Search an ingredient to add..."
                 modal_title="Search Ingredients"
                 select_function={
@@ -189,6 +187,14 @@ defmodule MehungryWeb.MealBlueprintLive.PlanMealFormComponent do
      |> assign(:recipes, Food.list_user_recipes_for_selection(assigns.current_user))
      |> assign(:ingredient_rows, seed_rows(plan_meal))
      |> assign(:picker_nonce, 0)
+     # Greek or English input, labelled in the workspace language (5-C).
+     |> assign(
+       :search_fns,
+       MehungryWeb.IngredientSearchFns.search_fns(
+         Gettext.get_locale(MehungryWeb.Gettext),
+         assigns.current_user.id
+       )
+     )
      |> assign(:add_form, new_add_form())
      |> assign(:form, to_form(MealBlueprints.change_plan_meal(plan_meal), as: :plan_meal))}
   end

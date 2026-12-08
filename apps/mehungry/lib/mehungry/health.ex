@@ -148,6 +148,12 @@ defmodule Mehungry.Health do
   dietary patterns ("Mediterranean Diet", "Low-FODMAP Diet" — those are diets,
   not diagnoses), ordered by category then name (worklist P2-06).
   """
+  @doc "The conditions with these ids (any order; unknown ids are skipped)."
+  def list_conditions_by_ids([]), do: []
+
+  def list_conditions_by_ids(ids) when is_list(ids),
+    do: Repo.all(from(c in Condition, where: c.id in ^ids))
+
   def list_client_conditions_options do
     from(c in Condition,
       where: is_nil(c.category) or c.category != "dietary_pattern",
@@ -324,7 +330,8 @@ defmodule Mehungry.Health do
     |> ConditionStateRecommendation.changeset(attrs)
     |> Repo.insert(
       on_conflict:
-        {:replace, [:recommendation, :severity, :evidence_level, :notes, :source_reference, :updated_at]},
+        {:replace,
+         [:recommendation, :severity, :evidence_level, :notes, :source_reference, :updated_at]},
       conflict_target: [:dedup_key],
       returning: true
     )
@@ -357,7 +364,11 @@ defmodule Mehungry.Health do
         true -> "r#{norm_str(m["raw_food_term"])}"
       end
 
-    Map.put(m, "dedup_key", "#{m["condition_id"]}|#{m["condition_state_id"] || 0}|#{target}|#{m["source"] || "manual"}")
+    Map.put(
+      m,
+      "dedup_key",
+      "#{m["condition_id"]}|#{m["condition_state_id"] || 0}|#{target}|#{m["source"] || "manual"}"
+    )
   end
 
   defp present_str(v), do: is_binary(v) and v != ""
@@ -947,7 +958,12 @@ defmodule Mehungry.Health do
     [condition] |> localize_conditions(language) |> hd()
   end
 
-  defp localize_conditions(conditions, language) do
+  @doc """
+  `conditions` with their name and description in `language` where a
+  translation exists (any status — the name is a label, not advice), else as
+  they are. One query for the whole list; `nil` / `"en"` is a no-op.
+  """
+  def localize_conditions(conditions, language) do
     if translatable_language?(language) do
       codes = Locale.data_codes(language)
       ids = Enum.map(conditions, & &1.id)
@@ -1200,7 +1216,9 @@ defmodule Mehungry.Health do
 
   def recipes_for_conditions_query(condition_ids) do
     encouraged_ids =
-      from(e in subquery(combined_encouraged_recipe_ids_query(condition_ids)), select: e.recipe_id)
+      from(e in subquery(combined_encouraged_recipe_ids_query(condition_ids)),
+        select: e.recipe_id
+      )
 
     from(r in Recipe,
       where: not is_nil(r.image_url),
@@ -1250,7 +1268,11 @@ defmodule Mehungry.Health do
   defp combined_encouraged_recipe_ids_query(condition_ids) do
     case encouraged_nutrient_targets(condition_ids) do
       targets when map_size(targets) == 0 ->
-        from(ri in RecipeIngredient, where: false, distinct: true, select: %{recipe_id: ri.recipe_id})
+        from(ri in RecipeIngredient,
+          where: false,
+          distinct: true,
+          select: %{recipe_id: ri.recipe_id}
+        )
 
       targets ->
         nutrient_encouraged_recipe_ids_query_from_targets(targets)

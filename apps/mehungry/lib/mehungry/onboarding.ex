@@ -265,7 +265,12 @@ defmodule Mehungry.Onboarding do
   # or identical to the English one, so a prompt a nutritionist actually
   # translated is never clobbered. Idempotent (a no-op once healed).
   defp heal_default_prompts_el do
-    el_by_key = Map.new(Fields.detail_entries(), fn {k, _en, el} -> {k, el} end)
+    # "age" left `Fields` (it is a structured intake column) but older templates
+    # still carry the question.
+    el_by_key =
+      Fields.detail_entries()
+      |> Map.new(fn {k, _en, el} -> {k, el} end)
+      |> Map.put("age", "Ηλικία")
 
     Question
     |> where([q], q.scope in ["client_default", "client"])

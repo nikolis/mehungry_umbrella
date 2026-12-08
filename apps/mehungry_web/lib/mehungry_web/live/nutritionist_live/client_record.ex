@@ -36,7 +36,12 @@ defmodule MehungryWeb.NutritionistLive.ClientRecord do
          socket
          |> assign(:record, record)
          |> assign(:past, Professionals.past_client?(record))
-         |> assign(:conditions, Professionals.list_client_conditions(client_id))
+         |> assign(
+           :conditions,
+           client_id
+           |> Professionals.list_client_conditions()
+           |> MehungryWeb.ConditionNames.localize()
+         )
          |> assign(:intake, Professionals.get_latest_intake(client_id))
          |> assign(:notes, Professionals.list_consultation_notes(client_id))
          |> assign(:profile, Professionals.get_professional_profile(professional_id))

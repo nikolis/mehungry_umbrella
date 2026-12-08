@@ -421,6 +421,36 @@ Tests: `test/mehungry_web/live/nutritionist_live/localization_test.exs` (Greek c
 `<html lang="el">`, language switch stays on the page), `test/mehungry_web/date_num_fmt_test.exs`,
 `apps/mehungry/test/mehungry/accounts/user_notifier_appointment_test.exs` (EN/EL emails + `.ics`).
 
+**Greek throughout (worklist 5-C, 2026-12-08).**
+- **Condition names** come from `condition_translations` (made in the translation hub, resource
+  `conditions`): `Health.localize_conditions/2` (public) via `MehungryWeb.ConditionNames.localize/1`
+  (current Gettext locale) on the client file (chips + picker), the read-only record, the roster
+  (`Professionals.roster_overview/2` takes the language), the research search (catalog + paper
+  cards), a condition's research page, "My notes" and the article editor. Any translation status
+  counts — the name is a label, not advice. The research condition search
+  (`FactMining.search_conditions/1`) also matches a translated name, accent-free ("διαβητης").
+- **Food names on a plan** (the printout and the client calendar's meal dialog) use the
+  ingredient / recipe translation for the locale. When a nutritionist prints a plan in Greek or
+  opens a client's calendar week in a Greek workspace, `History.request_week_translations/3`
+  queues AI drafts for that week's foods and recipes that have **no** Greek row yet
+  (`Languages.Translations.request_missing/3` → `ResourceTranslationWorker`, one job per 25
+  ids, Oban-unique for an hour). Recipe drafts show at once; **ingredient names stay English until
+  an admin verifies them** in the hub (the existing ingredient gate, `IngredientTranslation.live/0`).
+- **Ingredient pickers**: the meal-blueprint form now uses `MehungryWeb.IngredientSearchFns`
+  like the calendar and recipe form, so Greek input ("φέτα") finds foods. The shopping basket's
+  USDA lookup is English-only by design (it searches the external FDC API).
+- **Questionnaire prompts**: migration `20261208130000` fills `onboarding_questions.prompt_el`
+  for the seeded `client_default` template and every nutritionist's `client` copy from
+  `DietaryHistory.Fields` (plus "Age"), only where the Greek is blank or a copy of the English;
+  `Onboarding.seed_defaults/0` heals the same way. A question a nutritionist wrote in one
+  language stays as written.
+- **Public profile `<title>`** is translated (`"%{name} — Nutritionist in %{city}"` →
+  `"%{name} — Διατροφολόγος, %{city}"`: the comma avoids the Greek preposition, which changes
+  with the city's gender).
+- Lists joined for display use `·`, never `;` (the Greek question mark).
+Tests: `apps/mehungry/test/mehungry/greek_throughout_test.exs`, plus cases in
+`client_allergies_test.exs` (Greek condition chip) and `public_nutritionist_live_test.exs`.
+
 ## Remaining work (follow-up)
 
 - **Gettext**: wrap hardcoded English in the remaining consumer/admin templates and translate; the
