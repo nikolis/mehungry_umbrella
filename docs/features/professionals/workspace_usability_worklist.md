@@ -358,7 +358,7 @@ Numbers the nutritionist and the AI planner act on must never be absurd or contr
 - [ ] Offer a service/length choice when the nutritionist creates a session. *(not built)*
 - [x] **Own appointments are accepted.** `Professionals.create_professional_appointment/1`: status `accepted`, pushed to Google Calendar; a platform client gets the accepted email + `.ics`.
 
-### 5-B · Allergies the nutritionist records, enforced — M · ◐ (branch nutritionist-p5-b)
+### 5-B · Allergies the nutritionist records, enforced — M · ◐ 34333ebc8 (branch nutritionist-p5-b)
 - [x] Structured allergens/intolerances on the **client file** (the EU-14 list from `Food.Allergens`, plus free-text "other"), editable by the nutritionist **before the client has an account**.
 - [x] Hard rule in `NutritionistMealPlanAgent`: structured allergens exclude recipes the same way the client's own `user_profiles.allergens` do. Today intake allergy text is split on commas (`client_meal_context.ex:289`), so "Peanut allergy (anaphylaxis, carries EpiPen)" yields terms that never match — and Aoife's draft contains a peanut salad.
 - [x] Free-text allergy entries that can't be matched are shown as "not checked automatically" on the draft review.
