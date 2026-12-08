@@ -55,6 +55,13 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
         {:ok,
          socket
          |> assign(:client, client)
+         |> assign(
+           :client_name,
+           MehungryWeb.ClientNames.name(
+             client,
+             Professionals.get_client_record_by_user(socket.assigns.current_user.id, client.id)
+           )
+         )
          |> assign(:client_id, client_id)
          |> assign(:user_meals, user_meals)
          |> assign(:recipes, recipes)
@@ -88,7 +95,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
          |> assign(:add_days, nil)
          |> assign(:read_only, false)
          |> PlanDraftReview.assign_draft()
-         |> assign(:page_title, calendar_title(client))}
+         |> then(&assign(&1, :page_title, calendar_title(&1.assigns.client_name)))}
     end
   end
 
@@ -102,7 +109,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
   defp apply_action(socket, :index, _params) do
     socket =
       socket
-      |> assign(:page_title, calendar_title(socket.assigns.client))
+      |> assign(:page_title, calendar_title(socket.assigns.client_name))
       |> assign_week_open()
 
     case socket.assigns[:plan_draft] do
@@ -126,7 +133,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
     socket =
       socket
       |> assign(:particular_date, date)
-      |> assign(:page_title, calendar_title(socket.assigns.client))
+      |> assign(:page_title, calendar_title(socket.assigns.client_name))
       |> assign_week_open()
 
     socket
@@ -809,7 +816,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
         <p id="client_recipe_adapter_modal-description" class="text-parchment-dim text-xs mt-1">
           {gettext(
             "The adapted recipe is saved as a private copy in %{name}'s recipes and used for this meal. The original is not changed.",
-            name: @client.name || @client.email
+            name: @client_name
           )}
         </p>
         <.live_component
@@ -835,14 +842,14 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
             aria-hidden="true"
             class="w-6 h-6 rounded-full bg-basil flex items-center justify-center text-ink text-xs font-bold"
           >
-            {MehungryWeb.CoreComponents.initial(@client.name, @client.email)}
+            {MehungryWeb.CoreComponents.initial(@client_name, MehungryWeb.ClientNames.email(@client))}
           </div>
         <% end %>
         <MehungryWeb.NutritionistNav.breadcrumbs
           class="min-w-0"
           items={[
             {gettext("Clients"), ~p"/nutritionist/clients"},
-            {@client.name || @client.email, ~p"/nutritionist/clients/#{@client_id}"},
+            {@client_name, ~p"/nutritionist/clients/#{@client_id}"},
             {gettext("Meal plan"), nil}
           ]}
         />
@@ -890,7 +897,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
             class="hidden mt-2 bg-ink-panel border border-ink-panel2 rounded-xl p-4"
           >
             <h3 class="font-medium text-parchment text-sm mb-1">
-              {gettext("Draft %{name}'s week with AI", name: @client.name || @client.email)}
+              {gettext("Draft %{name}'s week with AI", name: @client_name)}
             </h3>
             <p class="text-parchment-dim/70 text-xs mb-3 max-w-prose">
               {gettext(
@@ -955,7 +962,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
             allergies={@plan_draft_allergies}
             allergen_hits={@plan_draft_allergen_hits}
             undo={@plan_draft_undo}
-            client_name={@client.name || @client.email}
+            client_name={@client_name}
             adapt_event="draft_adapt_item"
           />
         </div>
@@ -994,7 +1001,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
     case NutritionistAgentWorker.start(%{
            professional_id: socket.assigns.current_user.id,
            client_id: socket.assigns.client_id,
-           client_name: client.name || client.email,
+           client_name: socket.assigns.client_name,
            preferences: request.prompt,
            start_date: request.start_date,
            mode: mode
@@ -1068,8 +1075,8 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
     assign(socket, :week_open?, PlanDrafts.week_open?(week_start))
   end
 
-  defp calendar_title(client),
-    do: gettext("%{name}'s Meal Plan", name: client.name || client.email)
+  defp calendar_title(client_name),
+    do: gettext("%{name}'s Meal Plan", name: client_name)
 
   defp current_calendar_date(socket) do
     case socket.assigns[:particular_date] do

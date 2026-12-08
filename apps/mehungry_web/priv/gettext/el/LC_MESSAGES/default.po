@@ -14401,3 +14401,77 @@ msgstr "%{name} — Διατροφολόγος, %{city}"
 #, elixir-autogen, elixir-format
 msgid "%{name} — Nutritionist"
 msgstr "%{name} — Διατροφολόγος"
+
+#, elixir-autogen, elixir-format
+msgid "A dietary history exported from a spreadsheet."
+msgstr "Διατροφικό ιστορικό εξαγμένο από υπολογιστικό φύλλο."
+
+#, elixir-autogen, elixir-format
+msgid "Connected"
+msgstr "Συνδεδεμένος/η"
+
+#, elixir-autogen, elixir-format
+msgid "Could not make a link for this client."
+msgstr "Δεν ήταν δυνατή η δημιουργία συνδέσμου για αυτόν τον πελάτη."
+
+#, elixir-autogen, elixir-format
+msgid "Create a client file"
+msgstr "Δημιουργία φακέλου πελάτη"
+
+#, elixir-autogen, elixir-format
+msgid "Get their link"
+msgstr "Λήψη συνδέσμου πελάτη"
+
+#, elixir-autogen, elixir-format
+msgid "Here is their link. Links you sent before keep working."
+msgstr "Ορίστε ο σύνδεσμος. Όσοι σύνδεσμοι στάλθηκαν πριν συνεχίζουν να ισχύουν."
+
+#, elixir-autogen, elixir-format
+msgid "Import from CSV"
+msgstr "Εισαγωγή από CSV"
+
+#, elixir-autogen, elixir-format
+msgid "Invite by email"
+msgstr "Πρόσκληση με email"
+
+#, elixir-autogen, elixir-format
+msgid "Link for the client"
+msgstr "Σύνδεσμος για τον πελάτη"
+
+#, elixir-autogen, elixir-format
+msgid "Not connected yet"
+msgstr "Δεν έχει συνδεθεί ακόμη"
+
+#, elixir-autogen, elixir-format
+msgid "Not connected yet — can't see plans or messages"
+msgstr "Δεν έχει συνδεθεί ακόμη — δεν βλέπει πλάνα ή μηνύματα"
+
+#, elixir-autogen, elixir-format
+msgid "See invitations"
+msgstr "Δείτε τις προσκλήσεις"
+
+#, elixir-autogen, elixir-format
+msgid "Someone already on m3hungry, or who booked with you."
+msgstr "Κάποιος που είναι ήδη στο m3hungry ή έκλεισε ραντεβού μαζί σας."
+
+#, elixir-autogen, elixir-format
+msgid "Start planning now; send them a link to join later."
+msgstr "Ξεκινήστε το πλάνο τώρα και στείλτε του σύνδεσμο για να μπει αργότερα."
+
+#, elixir-autogen, elixir-format
+msgid "Appointment accepted. The client has no email address yet, so no invite was sent."
+msgstr "Το ραντεβού έγινε δεκτό. Ο πελάτης δεν έχει ακόμη διεύθυνση email, οπότε δεν στάλθηκε πρόσκληση."
+
+#, elixir-autogen, elixir-format
+msgid "Send this to your client. Opening it, they set their own email and password and see the plans and messages you have for them. Links you sent before keep working."
+msgstr "Στείλτε τον στον πελάτη σας. Ανοίγοντάς τον ορίζει το δικό του email και κωδικό και βλέπει τα πλάνα και τα μηνύματα που έχετε γι' αυτόν. Όσοι σύνδεσμοι στάλθηκαν πριν συνεχίζουν να ισχύουν."
+
+#, elixir-autogen, elixir-format
+msgid "Client created. Send them the link below so they can see their plans and messages."
+msgstr "Ο πελάτης δημιουργήθηκε. Στείλτε του τον παρακάτω σύνδεσμο για να βλέπει τα πλάνα και τα μηνύματά του."
+
+#, elixir-autogen, elixir-format
+msgid "1 person you invited hasn't joined yet."
+msgid_plural "%{count} people you invited haven't joined yet."
+msgstr[0] "1 άτομο που προσκαλέσατε δεν έχει μπει ακόμη."
+msgstr[1] "%{count} άτομα που προσκαλέσατε δεν έχουν μπει ακόμη."

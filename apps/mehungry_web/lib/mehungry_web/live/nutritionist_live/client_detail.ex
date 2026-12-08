@@ -15,6 +15,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
   alias Mehungry.Plans, as: PlansCtx
   alias Mehungry.MealBlueprints
   alias Mehungry.Professionals.Anthropometrics
+  alias MehungryWeb.ClientNames
   alias MehungryWeb.DraftKeeper
   alias Mehungry.Progress
   alias Mehungry.AI.Agents.MealPlanCore
@@ -90,7 +91,20 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
          |> assign(:next_session, next_session(appointments))
          |> assign(:ratings, ratings)
          |> assign(:meal_plans, meal_plans)
-         |> assign(:page_title, gettext("Client: %{name}", name: client.name || client.email))
+         |> assign(:claim_link, nil)
+         |> assign(
+           :page_title,
+           gettext("Client: %{name}",
+             name:
+               MehungryWeb.ClientNames.name(
+                 client,
+                 Professionals.get_client_record_by_user(
+                   socket.assigns.current_user.id,
+                   client.id
+                 )
+               )
+           )
+         )
          |> assign(:ai_running, ai_running?)
          |> assign(:ai_steps, if(ai_running?, do: [gettext("Drafting in progress…")], else: []))
          |> assign(:ai_result, nil)
@@ -830,6 +844,21 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
     {:noreply, assign(socket, :food_reminded?, true)}
   end
 
+  # The link a client with no login yet opens to take over their account (5-D).
+  # Earlier links keep working until they claim.
+  def handle_event("get_claim_link", _params, socket) do
+    case Professionals.regenerate_claim_token(
+           socket.assigns.current_user.id,
+           socket.assigns.client_id
+         ) do
+      {:ok, token} ->
+        {:noreply, assign(socket, :claim_link, MehungryWeb.Endpoint.url() <> "/claim/" <> token)}
+
+      _ ->
+        {:noreply, put_flash(socket, :error, gettext("Could not make a link for this client."))}
+    end
+  end
+
   def handle_event("request_consent", _params, socket) do
     case Professionals.request_clinical_consent(
            socket.assigns.current_user.id,
@@ -1280,7 +1309,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
   defp parse_date(_), do: :error
 
   defp assign_plan_message(created, skipped, deleted, client) do
-    whose = client.name || client.email
+    whose = ClientNames.name(client)
 
     [
       gettext("Added %{created} meals to %{whose}'s calendar", created: created, whose: whose),
@@ -1624,6 +1653,8 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
     <main class="max-w-6xl mx-auto">
       <.client_header
         client={@client}
+        client_name={ClientNames.name(@client, @record)}
+        claim_link={@claim_link}
         client_id={@client_id}
         unread_count={@unread_count}
         conditions={@conditions}
@@ -1727,7 +1758,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
           messages={@messages}
           current_user_id={@current_user.id}
           message_body={@message_body}
-          client_name={@client.name || @client.email}
+          client_name={ClientNames.name(@client, @record)}
           unread_count={@unread_count}
           tz={@tz}
           no_login?={Mehungry.Accounts.managed_unclaimed?(@client)}
@@ -1747,7 +1778,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
           allergies={@plan_draft_allergies}
           allergen_hits={@plan_draft_allergen_hits}
           undo={@plan_draft_undo}
-          client_name={@client.name || @client.email}
+          client_name={ClientNames.name(@client, @record)}
           class="mb-6"
         />
         <.plan_panel
@@ -1762,7 +1793,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
             <.assign_plan_panel
               plan_options={@plan_options}
               assign_plan_form={@assign_plan_form}
-              client_name={@client.name || @client.email}
+              client_name={ClientNames.name(@client, @record)}
               assign_confirm_msg={@assign_confirm_msg}
               plan_preview={@plan_preview}
             />
@@ -1907,7 +1938,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
     case NutritionistAgentWorker.start(%{
            professional_id: socket.assigns.current_user.id,
            client_id: socket.assigns.client_id,
-           client_name: client.name || client.email,
+           client_name: ClientNames.name(client, socket.assigns.record),
            preferences: request.preferences,
            start_date: request.start_date,
            mode: mode

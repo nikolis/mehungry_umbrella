@@ -27,11 +27,11 @@ defmodule MehungryWeb.NutritionistNav do
        ]},
       {gettext("Clients"),
        [
+         # Invitations are reached from "Add client" on My Clients (5-D).
          item("/nutritionist/clients", "hero-user-group", gettext("My Clients"),
            badge: :unread,
-           also: ["/nutritionist/records"]
+           also: ["/nutritionist/records", "/nutritionist/invitations"]
          ),
-         item("/nutritionist/invitations", "hero-envelope", gettext("Invitations")),
          item("/nutritionist/onboarding-questions", "hero-queue-list", gettext("Questionnaire"))
        ]},
       {gettext("Knowledge"),

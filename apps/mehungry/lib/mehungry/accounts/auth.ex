@@ -132,11 +132,15 @@ defmodule Mehungry.Accounts.Auth do
 
   @doc """
   Builds and stores a claim token for a managed account, returning the encoded
-  token to be embedded in a shareable claim URL. Any prior claim token for the
-  user is revoked so only the latest link is valid.
+  token to be embedded in a shareable claim URL. Earlier links stay valid (a
+  nutritionist asking for the link again must not break the one they already
+  sent, worklist 5-D) until the account is claimed, which revokes them all;
+  pass `revoke: true` to invalidate them now.
   """
-  def build_managed_client_claim_token(%User{} = user) do
-    Repo.delete_all(UserToken.user_and_contexts_query(user, ["claim"]))
+  def build_managed_client_claim_token(%User{} = user, opts \\ []) do
+    if Keyword.get(opts, :revoke, false),
+      do: Repo.delete_all(UserToken.user_and_contexts_query(user, ["claim"]))
+
     {encoded_token, user_token} = UserToken.build_email_token(user, "claim")
     Repo.insert!(user_token)
     encoded_token

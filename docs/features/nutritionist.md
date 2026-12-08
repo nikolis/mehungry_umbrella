@@ -83,7 +83,8 @@ Booking/ICS flow: [`professionals/appointments_booking.md`](professionals/appoin
   (`PlanDrafts.any_for_professional?/1`). The "Net Earnings" tile shows only
   while consultation payments are on. The workspace **sidebar** is grouped by
   job (worklist P2-02): **Today** (Dashboard, Appointments) · **Clients** (My
-  Clients, Invitations, Questionnaire) · **Knowledge** (Research, My notes,
+  Clients — Invitations are reached from its "Add client" menu, 5-D — and
+  Questionnaire) · **Knowledge** (Research, My notes,
   Blueprints) · **Get found** (Public profile, Articles) · **Business**
   (Analytics, Payments). The entries live in `MehungryWeb.NutritionistNav`;
   links are live `navigate`s, and the entry for the current page is marked
@@ -149,15 +150,30 @@ Booking/ICS flow: [`professionals/appointments_booking.md`](professionals/appoin
   the form; each tab shows its count), shows "≈ N kcal eaten" per recipe row,
   and its recipe search filters as you type (arrow keys / Enter / Escape).
   The page scrolls as one (no inner scroll area). From the `md` width up the roster is a
-  table (worklist P2-03): client (avatar, "Pending claim" / "No file yet") ·
+  table (worklist P2-03): client (avatar, "Not connected yet" / "No file yet") ·
   conditions · last visit · next appointment (clock = requested, check =
   confirmed, in the nutritionist's timezone) · weight with change and sparkline ·
   unread messages · a ⋯ menu; below `md` the same data as cards with an **Open
   file** button. Search by name; sort by next appointment (default), last visit
-  or name. The name opens the file; View plan, Printable record, Get claim link
+  or name. The name opens the file; View plan, Printable record, Get their link
   and Remove sit in the ⋯ menu, and Remove asks in a dialog first. The columns
-  come from `Professionals.roster_overview/1` (four queries for the whole
-  practice). A disconnected client's file moves to **Past clients**
+  come from `Professionals.roster_overview/2` (four queries for the whole
+  practice; condition names in the workspace language). **One way to add a
+  client** (5-D): the **Add client** menu offers *Create a client file* (no
+  account needed — plan now, send them their link later), *Invite by email*
+  (the Invitations page) and *Import from CSV*; a line under the header counts
+  invitations not yet accepted.
+- **Client identity and connection (5-D).** Every workspace surface (roster,
+  client header, client calendar, dashboard, appointments, AI-draft panel,
+  printout) names a client by the **full name on their file**, then the
+  account's name, then a real email — `MehungryWeb.ClientNames.name/2` over
+  `Professionals.client_full_names/1`. The internal `@clients.m3hungry.invalid`
+  address of a client with no login is never shown, and no message says the
+  client was emailed when they have no real address (`ClientNames.email/1`). The
+  client header carries one status: **Connected** (with the email) or **Not
+  connected yet — can't see plans or messages** with **Get their link**. A new
+  link no longer revokes earlier ones (`Accounts.build_managed_client_claim_token/2`,
+  `revoke: false` by default); claiming the account revokes them all. A disconnected client's file moves to **Past clients**
   (`?view=past`), read-only, where it can be printed or deleted; the client can download a copy
   and ask for deletion (P2-04). See [`professionals/client_records.md`](professionals/client_records.md).
 - **Invitations** — `/nutritionist/invitations` (`NutritionistLive.Invitations`):

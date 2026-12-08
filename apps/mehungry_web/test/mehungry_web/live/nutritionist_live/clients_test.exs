@@ -41,9 +41,37 @@ defmodule MehungryWeb.NutritionistLive.ClientsTest do
   test "roster lists the client with onboarding + import actions", %{conn: conn} do
     {:ok, _view, html} = live(conn, "/nutritionist/clients")
     assert html =~ "Platform Client"
-    assert html =~ "Create client"
-    assert html =~ "Invite client"
-    assert html =~ "Import CSV"
+    # One way in (5-D): "Add client" → create a file, invite by email, import.
+    assert html =~ "Add client"
+    assert html =~ "Create a client file"
+    assert html =~ "Invite by email"
+    assert html =~ "Import from CSV"
+  end
+
+  test "a client is named as on their file, and a client with no login says so (5-D)", %{
+    conn: conn,
+    nutritionist: nutritionist,
+    client_user: client_user
+  } do
+    {:ok, _} =
+      Professionals.create_client_record(%{
+        professional_id: nutritionist.id,
+        user_id: client_user.id,
+        full_name: "Μαρία Κωνσταντίνου"
+      })
+
+    {:ok, %{user: managed}} = Professionals.create_managed_client(nutritionist.id, "Liam")
+
+    {:ok, view, html} = live(conn, "/nutritionist/clients")
+    assert html =~ "Μαρία Κωνσταντίνου"
+    refute html =~ "clients.m3hungry.invalid"
+    assert html =~ "Not connected yet"
+
+    # Asking for the link again doesn't break the one already sent.
+    {:ok, first} = Professionals.regenerate_claim_token(nutritionist.id, managed.id)
+    render_click(view, "regenerate_link", %{"client-id" => to_string(managed.id)})
+    assert Mehungry.Accounts.get_managed_user_by_claim_token(first)
+    assert render(view) =~ "Links you sent before keep working"
   end
 
   test "roster shows 'No file yet' until a record exists, then links to it", %{

@@ -1280,8 +1280,9 @@ defmodule Mehungry.Professionals do
   end
 
   @doc """
-  Regenerates (and returns) a fresh claim token for an existing managed client
-  owned by `professional_id`. Returns `{:error, :not_found}` if the user is not
+  Returns a claim link token for an existing managed client owned by
+  `professional_id` — a new one each time, but earlier links keep working until
+  the client claims the account (5-D). Returns `{:error, :not_found}` if the user is not
   an unclaimed managed client assigned to this professional.
   """
   def regenerate_claim_token(professional_id, client_id) do
@@ -3435,6 +3436,22 @@ defmodule Mehungry.Professionals do
   duplicates (e.g. repeated CSV imports), matching `get_client_record_by_user/2`.
   Batched so a client roster can show per-client file status without N+1 queries.
   """
+  @doc """
+  The full names a nutritionist entered on their client files, `%{user_id =>
+  full_name}` (worklist 5-D: the name the nutritionist uses for a client wins
+  over the account's username). Blank names are left out.
+  """
+  def client_full_names(professional_id) do
+    from(c in ProfessionalClient,
+      where: c.professional_id == ^professional_id,
+      where: not is_nil(c.full_name) and c.full_name != "",
+      order_by: [asc: c.inserted_at, asc: c.id],
+      select: {c.user_id, c.full_name}
+    )
+    |> Repo.all()
+    |> Map.new()
+  end
+
   def records_by_user_id(professional_id) do
     from(c in ProfessionalClient,
       where: c.professional_id == ^professional_id,

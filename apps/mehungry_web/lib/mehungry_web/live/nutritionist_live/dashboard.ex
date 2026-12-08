@@ -27,6 +27,8 @@ defmodule MehungryWeb.NutritionistLive.Dashboard do
       # Links to a client file only for actual clients: someone who merely
       # booked has no file to open ("Client not found").
       |> assign(:client_ids, Professionals.client_ids(user.id))
+      # The names the nutritionist gave their clients (5-D).
+      |> assign(:full_names, Professionals.client_full_names(user.id))
       |> assign(:pending_invitations_sent, pending_sent)
       |> assign(:payments_enabled, Professionals.consultation_payments_enabled?())
       |> assign(:net_earnings_cents, Professionals.net_earnings_cents(user.id))
@@ -199,7 +201,7 @@ defmodule MehungryWeb.NutritionistLive.Dashboard do
                   </span>
                 </:col>
                 <:col :let={appt} label={gettext("Client")}>
-                  <span class="font-medium">{person_name(appt)}</span>
+                  <span class="font-medium">{person_name(appt, @full_names)}</span>
                 </:col>
                 <:col :let={appt} label={gettext("Session")}>
                   <span class="text-parchment-dim">
@@ -246,7 +248,7 @@ defmodule MehungryWeb.NutritionistLive.Dashboard do
                   :for={req <- Enum.take(@overview.requests, 3)}
                   class="text-parchment-dim text-xs truncate mt-0.5"
                 >
-                  {person_name(req)} · {MehungryWeb.LocalTime.strftime(
+                  {person_name(req, @full_names)} · {MehungryWeb.LocalTime.strftime(
                     req.scheduled_at,
                     @tz,
                     "%a %-d %b, %H:%M"
@@ -264,7 +266,7 @@ defmodule MehungryWeb.NutritionistLive.Dashboard do
                   href={"/nutritionist/clients/#{draft.client_id}?tab=planning"}
                   class="block text-xs text-paprika hover:text-paprika-soft truncate mt-0.5"
                 >
-                  {user_name(draft.client)} · {gettext("week of %{date}",
+                  {user_name(draft.client, @full_names)} · {gettext("week of %{date}",
                     date: MehungryWeb.DateFmt.strftime(draft.start_date, "%-d %b")
                   )}
                 </a>
@@ -280,7 +282,11 @@ defmodule MehungryWeb.NutritionistLive.Dashboard do
                   href={"/nutritionist/clients/#{client.id}?tab=messages"}
                   class="block text-xs text-paprika hover:text-paprika-soft truncate mt-0.5"
                 >
-                  {user_name(client)} · {ngettext("%{count} new message", "%{count} new messages", n)}
+                  {user_name(client, @full_names)} · {ngettext(
+                    "%{count} new message",
+                    "%{count} new messages",
+                    n
+                  )}
                 </a>
               </div>
 
@@ -293,7 +299,7 @@ defmodule MehungryWeb.NutritionistLive.Dashboard do
                   href={"/nutritionist/clients/#{client.id}"}
                   class="block text-xs text-paprika hover:text-paprika-soft truncate mt-0.5"
                 >
-                  {user_name(client)} · {if last,
+                  {user_name(client, @full_names)} · {if last,
                     do:
                       gettext("last visit %{date}",
                         date: MehungryWeb.DateFmt.strftime(last, "%-d %b")
@@ -356,16 +362,13 @@ defmodule MehungryWeb.NutritionistLive.Dashboard do
   defp attention_empty?(o),
     do: o.requests == [] and o.drafts == [] and o.unread == [] and o.quiet == []
 
-  defp person_name(%{client: %{} = client}), do: user_name(client)
-  defp person_name(%{external_client_name: name}) when is_binary(name) and name != "", do: name
-  defp person_name(_), do: gettext("Client")
+  defp person_name(%{client: %{} = client}, names), do: user_name(client, names)
 
-  # A real name; never an internal placeholder address.
-  defp user_name(%{name: name}) when is_binary(name) and name != "", do: name
+  defp person_name(%{external_client_name: name}, _names) when is_binary(name) and name != "",
+    do: name
 
-  defp user_name(%{email: email}) when is_binary(email) do
-    if Mehungry.Accounts.placeholder_email?(email), do: gettext("Client"), else: email
-  end
+  defp person_name(_, _names), do: gettext("Client")
 
-  defp user_name(_), do: gettext("Client")
+  # The name on the client file, else the account's; never a placeholder address.
+  defp user_name(client, names), do: MehungryWeb.ClientNames.name(client, names)
 end

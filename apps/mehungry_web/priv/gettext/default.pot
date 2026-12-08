@@ -11858,3 +11858,77 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "%{name} — Nutritionist"
 msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "A dietary history exported from a spreadsheet."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Connected"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Could not make a link for this client."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Create a client file"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Get their link"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Here is their link. Links you sent before keep working."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Import from CSV"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Invite by email"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Link for the client"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Not connected yet"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Not connected yet — can't see plans or messages"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "See invitations"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Someone already on m3hungry, or who booked with you."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Start planning now; send them a link to join later."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Appointment accepted. The client has no email address yet, so no invite was sent."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Send this to your client. Opening it, they set their own email and password and see the plans and messages you have for them. Links you sent before keep working."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Client created. Send them the link below so they can see their plans and messages."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "1 person you invited hasn't joined yet."
+msgid_plural "%{count} people you invited haven't joined yet."
+msgstr[0] ""
+msgstr[1] ""

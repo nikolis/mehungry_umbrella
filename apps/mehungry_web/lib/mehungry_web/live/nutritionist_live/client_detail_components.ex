@@ -24,40 +24,86 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
   # ── Zone 0: header ──────────────────────────────────────────────────────────────
 
   attr(:client, :any, required: true)
+  attr(:client_name, :string, required: true, doc: "`MehungryWeb.ClientNames.name/2`")
   attr(:client_id, :any, required: true)
   attr(:unread_count, :integer, default: 0)
   attr(:conditions, :list, default: [])
   attr(:dietary_phase, :string, default: nil)
+  attr(:claim_link, :string, default: nil, doc: "a just-made link for a client with no login")
 
   def client_header(assigns) do
+    assigns =
+      assigns
+      |> assign(:connected?, not Mehungry.Accounts.managed_unclaimed?(assigns.client))
+      |> assign(:email, MehungryWeb.ClientNames.email(assigns.client))
+
     ~H"""
     <MehungryWeb.NutritionistNav.breadcrumbs
       class="mb-3"
       items={[
         {gettext("Clients"), ~p"/nutritionist/clients"},
-        {@client.name || @client.email, nil}
+        {@client_name, nil}
       ]}
     />
     <div class="flex flex-wrap items-center gap-4 mb-6">
       <%= if @client.profile_pic do %>
         <img src={@client.profile_pic} alt="" class="w-12 h-12 rounded-full object-cover shrink-0" />
       <% else %>
-        <.avatar name={@client.name} email={@client.email} />
+        <.avatar name={@client_name} email={@email} />
       <% end %>
 
       <div class="min-w-0">
         <h1 class="text-2xl font-display font-bold text-parchment truncate">
-          {@client.name || @client.email}
+          {@client_name}
         </h1>
-        <%!-- A client created by the nutritionist has no login yet, only an
-             internal placeholder address — never show that as their email. --%>
-        <p class="text-parchment-dim text-sm truncate">
-          <%= if Mehungry.Accounts.managed_unclaimed?(@client) do %>
-            {gettext("No login yet — created by you")}
+        <%!-- One connection status (5-D). A client created by the nutritionist
+             has no login yet, only an internal placeholder address — never
+             shown; the next step is to send them their link. --%>
+        <p
+          id="client-connection"
+          class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-parchment-dim"
+        >
+          <%= if @connected? do %>
+            <span class="inline-flex items-center gap-1 text-basil">
+              <.icon name="hero-check-circle" class="w-4 h-4" /> {gettext("Connected")}
+            </span>
+            <span :if={@email} class="truncate">· {@email}</span>
           <% else %>
-            {@client.email}
+            <span class="inline-flex items-center gap-1 text-status-warn">
+              <.icon name="hero-clock" class="w-4 h-4" />
+              {gettext("Not connected yet — can't see plans or messages")}
+            </span>
+            <button
+              :if={is_nil(@claim_link)}
+              type="button"
+              id="get-claim-link"
+              phx-click="get_claim_link"
+              class="text-sm font-medium text-paprika hover:text-paprika-soft"
+            >
+              {gettext("Get their link")}
+            </button>
           <% end %>
         </p>
+        <div
+          :if={@claim_link}
+          id="client-claim-link"
+          class="mt-2 flex max-w-xl flex-wrap items-center gap-2"
+        >
+          <input
+            type="text"
+            readonly
+            value={@claim_link}
+            onclick="this.select()"
+            aria-label={gettext("Link for the client")}
+            class="min-w-0 flex-1 rounded-lg border border-ink-panel2 bg-ink-panel2 px-3 py-1.5 text-sm text-parchment"
+          />
+          <.copy_button id="copy-client-claim-link" text={@claim_link} />
+          <p class="basis-full text-xs text-parchment-dim">
+            {gettext(
+              "Send this to your client. Opening it, they set their own email and password and see the plans and messages you have for them. Links you sent before keep working."
+            )}
+          </p>
+        </div>
         <%!-- The diagnoses and the dietary phase, on every tab (P2-06); edited
              on the Record tab. --%>
         <div

@@ -42,7 +42,12 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
     appointments = month_appointments(professional_id, today, today, tz)
 
     clients = Professionals.list_clients(professional_id)
-    pending = localize_appts(Professionals.list_pending_requests(professional_id), tz)
+
+    pending =
+      professional_id
+      |> Professionals.list_pending_requests()
+      |> localize_appts(tz)
+      |> with_file_names(professional_id)
 
     # Client cancellations arrive as notifications on the user's topic, so the
     # calendar can show them the moment they happen.
@@ -61,6 +66,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
       socket
       |> assign(:appointments, appointments)
       |> assign(:clients, clients)
+      |> assign(:full_names, Professionals.client_full_names(professional_id))
       |> assign(:invited_ids, invited_ids(professional_id))
       |> assign(:pending_requests, pending)
       |> assign(:cancellations, unseen_cancellations(professional_id, tz))
@@ -506,7 +512,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
              |> assign(:invited_ids, invited_ids(socket.assigns.current_user.id))
              |> assign(:show_modal, false)
              |> assign(:editing_appointment, nil)
-             |> put_flash(:info, accepted_message(invited?))}
+             |> put_flash(:info, accepted_message(invited?, updated.client))}
 
           {:error, reason} ->
             {:noreply, put_flash(socket, :error, accept_error_message(reason))}
@@ -696,7 +702,23 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
     professional_id
     |> Professionals.list_appointments_for_professional(start_dt, end_dt)
     |> localize_appts(tz)
+    |> with_file_names(professional_id)
   end
+
+  # A client is named as on the nutritionist's file (5-D), not by their username.
+  defp with_file_names(appts, professional_id) do
+    names = Professionals.client_full_names(professional_id)
+    Enum.map(appts, &file_name(&1, names))
+  end
+
+  defp file_name(%{client: %{id: id} = client} = appt, names) do
+    case Map.get(names, id) do
+      nil -> appt
+      name -> %{appt | client: %{client | name: name}}
+    end
+  end
+
+  defp file_name(appt, _names), do: appt
 
   defp visible_range(month, selected) do
     weeks = calendar_days(month)
@@ -761,7 +783,10 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
     |> assign(:appointments, reload_appointments(socket))
     |> assign(
       :pending_requests,
-      localize_appts(Professionals.list_pending_requests(professional_id), socket.assigns.tz)
+      professional_id
+      |> Professionals.list_pending_requests()
+      |> localize_appts(socket.assigns.tz)
+      |> with_file_names(professional_id)
     )
     |> assign(:cancellations, unseen_cancellations(professional_id, socket.assigns.tz))
   end
@@ -769,7 +794,14 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
   defp unseen_cancellations(professional_id, tz) do
     professional_id
     |> Professionals.list_unseen_client_cancellations()
-    |> Enum.map(&%{&1 | appointment: localize_appt(&1.appointment, tz)})
+    |> Enum.map(fn c ->
+      appt =
+        c.appointment
+        |> localize_appt(tz)
+        |> file_name(Professionals.client_full_names(professional_id))
+
+      %{c | appointment: appt}
+    end)
   end
 
   # Fetch an appointment by a client-supplied id, scoped to the current
@@ -799,6 +831,16 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
   end
 
   defp invite_booker(_socket, _appt), do: false
+
+  # Never say "emailed" to a client with no real address (5-D).
+  defp accepted_message(invited?, client) do
+    if MehungryWeb.ClientNames.email(client),
+      do: accepted_message(invited?),
+      else:
+        gettext(
+          "Appointment accepted. The client has no email address yet, so no invite was sent."
+        )
+  end
 
   defp accepted_message(true),
     do:
@@ -1966,7 +2008,12 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
             to: MehungryWeb.DateFmt.strftime(@pending_move.to, "%a %-d %b, %H:%M")
           )}
         </p>
-        <p :if={@pending_move.appt.client_id} class="mt-1 text-xs text-parchment-dim">
+        <p
+          :if={
+            @pending_move.appt.client_id && MehungryWeb.ClientNames.email(@pending_move.appt.client)
+          }
+          class="mt-1 text-xs text-parchment-dim"
+        >
           {gettext("The client gets an email with the new time and a fresh calendar invite.")}
         </p>
         <div class="mt-5 flex justify-end gap-2">
@@ -2065,7 +2112,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
                         @modal_client_id == assignment.client.id
                     }
                   >
-                    {assignment.client.name || assignment.client.email}
+                    {MehungryWeb.ClientNames.name(assignment.client, @full_names)}
                   </option>
                 <% end %>
               </select>
@@ -2238,7 +2285,11 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
                 data-confirm={
                   if @editing_paid?,
                     do: gettext("Cancel this appointment and fully refund the client?"),
-                    else: gettext("Cancel this appointment? The client is told by email.")
+                    else:
+                      if(MehungryWeb.ClientNames.email(@editing_appointment.client),
+                        do: gettext("Cancel this appointment? The client is told by email."),
+                        else: gettext("Cancel this appointment?")
+                      )
                 }
               >
                 {if @editing_paid?,

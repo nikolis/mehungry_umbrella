@@ -10,6 +10,7 @@ defmodule MehungryWeb.NutritionistLive.Clients do
   use MehungryWeb, :live_view
 
   alias Mehungry.{Accounts, Professionals}
+  alias MehungryWeb.ClientNames
   alias Mehungry.Professionals.DietaryHistory.{CsvParser, Importer}
 
   @impl true
@@ -27,6 +28,7 @@ defmodule MehungryWeb.NutritionistLive.Clients do
       |> assign(:show_new_form, false)
       |> assign(:new_alias, "")
       |> assign(:claim_link, nil)
+      |> assign(:pending_invitations, Professionals.count_pending_invitations(user.id))
       |> assign(:preview, nil)
       |> assign(:csv_content, nil)
       |> assign(:linked_user_id, nil)
@@ -152,7 +154,9 @@ defmodule MehungryWeb.NutritionistLive.Clients do
              |> load_clients(professional_id)
              |> put_flash(
                :info,
-               gettext("Client created. Share the claim link below so they can log in.")
+               gettext(
+                 "Client created. Send them the link below so they can see their plans and messages."
+               )
              )}
 
           {:error, _changeset} ->
@@ -176,12 +180,11 @@ defmodule MehungryWeb.NutritionistLive.Clients do
          |> assign(:claim_link, claim_url(token))
          |> put_flash(
            :info,
-           gettext("New claim link generated. The previous link no longer works.")
+           gettext("Here is their link. Links you sent before keep working.")
          )}
 
       {:error, _} ->
-        {:noreply,
-         put_flash(socket, :error, gettext("Could not generate a claim link for this client."))}
+        {:noreply, put_flash(socket, :error, gettext("Could not make a link for this client."))}
     end
   end
 
@@ -315,13 +318,13 @@ defmodule MehungryWeb.NutritionistLive.Clients do
   defp assigned_client_options(clients) do
     for assignment <- clients do
       client = assignment.client
-      {client.name || client.email, client.id}
+      {ClientNames.name(client), client.id}
     end
   end
 
   # Anchor the import to the picked platform user.
   defp link_user(socket, user, opts \\ []) do
-    label = user.name || user.email
+    label = ClientNames.name(user)
 
     socket
     |> assign(:linked_user_id, user.id)
@@ -386,23 +389,23 @@ defmodule MehungryWeb.NutritionistLive.Clients do
     <div class="max-w-6xl mx-auto">
       <.page_header title={gettext("My Clients")}>
         <:actions>
-          <.action variant={:secondary} size={:sm} patch={~p"/nutritionist/clients/import"}>
-            {gettext("Import CSV")}
-          </.action>
-          <.action variant={:secondary} size={:sm} phx-click="new_client">
-            {gettext("Create client")}
-          </.action>
-          <.action variant={:primary} size={:sm} navigate={~p"/nutritionist/invitations"}>
-            {gettext("Invite client")}
-          </.action>
+          <.add_client_menu />
         </:actions>
       </.page_header>
 
-      <p class="text-parchment-dim text-xs mb-4 -mt-2">
-        <span class="text-parchment">{gettext("Create client")}</span>
-        {gettext("— for someone without an account yet (you plan now, they claim later).")}
-        <span class="text-parchment">{gettext("Invite client")}</span>
-        {gettext("— connect an existing m3hungry user.")}
+      <p
+        :if={@pending_invitations > 0}
+        id="pending-invitations"
+        class="text-parchment-dim text-sm mb-4 -mt-2"
+      >
+        {ngettext(
+          "1 person you invited hasn't joined yet.",
+          "%{count} people you invited haven't joined yet.",
+          @pending_invitations
+        )}
+        <.link navigate={~p"/nutritionist/invitations"} class="text-paprika hover:text-paprika-soft">
+          {gettext("See invitations")}
+        </.link>
       </p>
 
       <%= if @live_action == :import do %>
@@ -450,7 +453,7 @@ defmodule MehungryWeb.NutritionistLive.Clients do
       <%= if @claim_link do %>
         <.panel_card class="mb-4 border-paprika/40">
           <div class="flex items-start justify-between gap-3 mb-2">
-            <p class="text-parchment text-sm font-medium">{gettext("Claim link")}</p>
+            <p class="text-parchment text-sm font-medium">{gettext("Link for the client")}</p>
             <button
               phx-click="dismiss_link"
               class="text-parchment-dim hover:text-parchment text-xs"
@@ -686,7 +689,7 @@ defmodule MehungryWeb.NutritionistLive.Clients do
         <% removing = Enum.find(@clients, &(&1.client.id == @confirm_remove_id)) %>
         <h2 id="confirm-remove-client-title" class="text-lg font-bold mb-2">
           {gettext("Remove %{name} from your clients?",
-            name: removing && (removing.client.name || removing.client.email)
+            name: removing && ClientNames.name(removing.client, @records[removing.client.id])
           )}
         </h2>
         <p id="confirm-remove-client-description" class="text-parchment-dim text-sm mb-6">
@@ -829,7 +832,7 @@ defmodule MehungryWeb.NutritionistLive.Clients do
 
       %{
         client: client,
-        name: client.name || client.email,
+        name: ClientNames.name(client, assigns.records[client.id]),
         unclaimed: Accounts.managed_unclaimed?(client),
         record: assigns.records[client.id],
         unread: Map.get(assigns.unread, client.id, 0),
@@ -868,7 +871,7 @@ defmodule MehungryWeb.NutritionistLive.Clients do
       <%= if @row.client.profile_pic do %>
         <img src={@row.client.profile_pic} alt="" class="w-9 h-9 rounded-full object-cover shrink-0" />
       <% else %>
-        <.avatar name={@row.client.name} email={@row.client.email} size={:sm} />
+        <.avatar name={@row.name} email={ClientNames.email(@row.client)} size={:sm} />
       <% end %>
       <span class="min-w-0">
         <span class="block text-parchment font-medium truncate group-hover:underline">
@@ -878,13 +881,70 @@ defmodule MehungryWeb.NutritionistLive.Clients do
           :if={@row.unclaimed}
           class="flex items-center gap-1 text-xs text-parchment-dim whitespace-nowrap"
         >
-          <.icon name="hero-clock" class="w-3 h-3" /> {gettext("Pending claim")}
+          <.icon name="hero-clock" class="w-3 h-3" /> {gettext("Not connected yet")}
         </span>
         <span :if={!@row.unclaimed && is_nil(@row.record)} class="block text-xs text-parchment-dim">
           {gettext("No file yet")}
         </span>
       </span>
     </.link>
+    """
+  end
+
+  # One way to add a client (5-D): create a file now, invite by email, or import.
+  defp add_client_menu(assigns) do
+    ~H"""
+    <div class="relative">
+      <.action
+        id="add-client"
+        variant={:primary}
+        size={:sm}
+        phx-click={JS.toggle(to: "#add-client-menu")}
+        aria-haspopup="menu"
+        aria-controls="add-client-menu"
+      >
+        <.icon name="hero-plus" class="w-4 h-4" /> {gettext("Add client")}
+      </.action>
+      <div
+        id="add-client-menu"
+        role="menu"
+        phx-click-away={JS.hide(to: "#add-client-menu")}
+        class="hidden absolute right-0 z-20 mt-2 w-72 rounded-xl border border-ink-panel2 bg-ink-panel p-1 shadow-lg"
+      >
+        <button
+          type="button"
+          role="menuitem"
+          id="add-client-create"
+          phx-click={JS.hide(to: "#add-client-menu") |> JS.push("new_client")}
+          class="block w-full rounded-lg px-3 py-2 text-left hover:bg-ink-panel2"
+        >
+          <span class="block text-sm font-medium text-parchment">{gettext("Create a client file")}</span>
+          <span class="block text-xs text-parchment-dim">
+            {gettext("Start planning now; send them a link to join later.")}
+          </span>
+        </button>
+        <.link
+          role="menuitem"
+          navigate={~p"/nutritionist/invitations"}
+          class="block rounded-lg px-3 py-2 hover:bg-ink-panel2"
+        >
+          <span class="block text-sm font-medium text-parchment">{gettext("Invite by email")}</span>
+          <span class="block text-xs text-parchment-dim">
+            {gettext("Someone already on m3hungry, or who booked with you.")}
+          </span>
+        </.link>
+        <.link
+          role="menuitem"
+          patch={~p"/nutritionist/clients/import"}
+          class="block rounded-lg px-3 py-2 hover:bg-ink-panel2"
+        >
+          <span class="block text-sm font-medium text-parchment">{gettext("Import from CSV")}</span>
+          <span class="block text-xs text-parchment-dim">
+            {gettext("A dietary history exported from a spreadsheet.")}
+          </span>
+        </.link>
+      </div>
+    </div>
     """
   end
 
@@ -1013,7 +1073,7 @@ defmodule MehungryWeb.NutritionistLive.Clients do
           phx-value-client-id={@row.client.id}
           class="w-full flex items-center gap-2 px-3 py-2 text-parchment hover:bg-ink-panel2"
         >
-          <.icon name="hero-link" class="w-4 h-4" /> {gettext("Get claim link")}
+          <.icon name="hero-link" class="w-4 h-4" /> {gettext("Get their link")}
         </button>
         <button
           type="button"

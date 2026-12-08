@@ -383,13 +383,14 @@ P2-01 covered the workspace; these newer surfaces regressed.
   - Questionnaire: migration `20261208130000` heals blank/English `prompt_el` (incl. "Age").
   - `<title>` translated; "Pending claim" waits for 5-D's renaming.
 
-### 5-D · Client identity and connection — M
+### 5-D · Client identity and connection — M · ◐ (branch nutritionist-p5-d)
 The nutritionist can't tell whether a client sees what they send.
-- [ ] Use the full name the nutritionist entered everywhere (roster, header, calendar, dashboard), not the username `maria.k.test`.
-- [ ] Never show the placeholder `@clients.m3hungry.invalid` address, and never say "client emailed" when there is no real address.
-- [ ] Replace claim / invitation / connection wording with one status: **Connected** / **Not connected yet — can't see plans or messages**, with the one next action (send link / resend).
-- [ ] One "Add client" entry point (sheet with: create, invite by email, import CSV) instead of three buttons plus a separate Invitations page.
-- [ ] "Get claim link" returns the existing valid link instead of invalidating it each time.
+- [x] Use the full name the nutritionist entered everywhere (roster, header, calendar, dashboard), not the username `maria.k.test`.
+- [x] Never show the placeholder `@clients.m3hungry.invalid` address, and never say "client emailed" when there is no real address.
+- [x] Replace claim / invitation / connection wording with one status: **Connected** / **Not connected yet — can't see plans or messages**, with the one next action (send link / resend).
+- [x] One "Add client" entry point (sheet with: create, invite by email, import CSV) instead of three buttons plus a separate Invitations page.
+- [x] "Get claim link" returns the existing valid link instead of invalidating it each time.
+- Done as: `MehungryWeb.ClientNames` + `Professionals.client_full_names/1` everywhere a client is named; header status Connected / Not connected yet + "Get their link"; "Add client" menu (create / invite by email / import), Invitations off the sidebar (still the invite page, with a breadcrumb back); a pending-invitations line on My Clients; earlier claim links stay valid (tokens are stored hashed, so the old link can't be shown again — instead it's no longer revoked). Not done: the invitations page itself is still a separate page (reached only from the menu).
 
 ### 5-E · Today dashboard on a phone — S–M
 - [ ] Session rows show the client's name (or the booker's name, never the raw email) and the session title from the client, not "Consultation with <nutritionist>"; add the row actions (Open file · Log visit · Join call).
