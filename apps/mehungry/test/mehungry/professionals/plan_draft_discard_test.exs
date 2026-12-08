@@ -59,7 +59,7 @@ defmodule Mehungry.Professionals.PlanDraftDiscardTest do
     assert Repo.get(Recipe, used.id)
   end
 
-  test "removing a draft meal keeps its copy for Undo; the sweep cleans it up later" do
+  test "removing a draft meal keeps its copy for Undo" do
     pro = user_fixture()
     client = user_fixture()
 
@@ -89,17 +89,10 @@ defmodule Mehungry.Professionals.PlanDraftDiscardTest do
     assert Repo.get(Recipe, only_here.id)
 
     # Discarding deletes what the draft still lists; the removed meal's copy is
-    # no longer listed and is left to the daily sweep.
+    # no longer listed, so it stays (hidden clutter, never deleted by guesswork).
     {:ok, _} = PlanDrafts.discard(draft)
     refute Repo.get(Recipe, shared.id)
-
-    Repo.update_all(
-      from(r in Recipe, where: r.id == ^only_here.id),
-      set: [inserted_at: ~N[2020-01-01 00:00:00]]
-    )
-
-    Mehungry.Food.sweep_unused_meal_copies()
-    refute Repo.get(Recipe, only_here.id)
+    assert Repo.get(Recipe, only_here.id)
   end
 
   test "replace_recipe reports not_found when the recipe is no longer on that day" do
@@ -126,54 +119,57 @@ defmodule Mehungry.Professionals.PlanDraftDiscardTest do
     assert {:error, :not_found} = PlanDrafts.replace_recipe(draft, 0, other.id, recipe.id)
   end
 
-  test "the daily sweep deletes old unused meal copies, keeping used and pending ones" do
+  test "a copy a saved blueprint or a published plan uses is never deleted" do
     client = user_fixture()
 
-    old =
-      NaiveDateTime.add(NaiveDateTime.utc_now(), -3 * 86_400) |> NaiveDateTime.truncate(:second)
-
     copy = fn ->
-      client
-      |> recipe_fixture()
-      |> Ecto.Changeset.change(meal_only: true, inserted_at: old)
-      |> Repo.update!()
+      client |> recipe_fixture() |> Ecto.Changeset.change(meal_only: true) |> Repo.update!()
     end
 
-    unused = copy.()
-    on_meal = copy.()
-    in_draft = copy.()
-    fresh = client |> recipe_fixture() |> Ecto.Changeset.change(meal_only: true) |> Repo.update!()
+    in_blueprint = copy.()
+    in_published = copy.()
 
-    {:ok, _} =
-      Mehungry.History.create_user_meal(%{
+    {:ok, bp} =
+      Mehungry.MealBlueprints.create_blueprint(
+        Mehungry.MealBlueprints.default_blueprint_attrs(client.id, "Plan")
+      )
+
+    {:ok, plan} =
+      Mehungry.MealBlueprints.create_plan(%{
+        name: "Plan A",
+        start_date: Date.utc_today(),
+        status: "generating",
+        blueprint_id: bp.id,
+        user_id: client.id
+      })
+
+    Repo.insert_all("meal_blueprint_plan_meals", [
+      %{
+        blueprint_plan_id: plan.id,
+        recipe_id: in_blueprint.id,
+        day_index: 1,
+        meal_type: "lunch",
+        inserted_at: NaiveDateTime.utc_now(:second),
+        updated_at: NaiveDateTime.utc_now(:second)
+      }
+    ])
+
+    Repo.insert_all("published_meal_plans", [
+      %{
         user_id: client.id,
-        title: "Lunch",
-        start_dt: NaiveDateTime.new!(Date.utc_today(), ~T[00:00:00]),
-        recipe_user_meals: [
-          %{recipe_id: on_meal.id, cooking: true, cooking_portions: 1, consume_portions: 1}
-        ]
-      })
+        slug: "plan-#{System.unique_integer([:positive])}",
+        title: "Week",
+        days: [
+          %{"meals" => [%{"items" => [%{"kind" => "recipe", "recipe_id" => in_published.id}]}]}
+        ],
+        inserted_at: NaiveDateTime.utc_now(:second),
+        updated_at: NaiveDateTime.utc_now(:second)
+      }
+    ])
 
-    {:ok, _} =
-      PlanDrafts.save_pending(%{
-        professional_id: user_fixture().id,
-        client_id: client.id,
-        start_date: Date.beginning_of_week(Date.utc_today()),
-        mode: :fill_gaps,
-        entries: [
-          %{
-            day_index: 7,
-            meal_type: "lunch",
-            items: [%{recipe_id: in_draft.id, part: "main", cooking_portions: 1, servings: 1}]
-          }
-        ]
-      })
+    Mehungry.Food.delete_unused_meal_copies([in_blueprint.id, in_published.id], client.id)
 
-    assert Mehungry.Food.sweep_unused_meal_copies() >= 1
-
-    refute Repo.get(Recipe, unused.id)
-    assert Repo.get(Recipe, on_meal.id)
-    assert Repo.get(Recipe, in_draft.id)
-    assert Repo.get(Recipe, fresh.id)
+    assert Repo.get(Recipe, in_blueprint.id)
+    assert Repo.get(Recipe, in_published.id)
   end
 end

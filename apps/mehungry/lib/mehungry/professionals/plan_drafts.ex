@@ -261,7 +261,13 @@ defmodule Mehungry.Professionals.PlanDrafts do
 
         # Nothing matched (the draft changed meanwhile): say so, so the caller
         # drops the copy instead of reporting it as used.
-        if entries == draft.entries do
+        matched? =
+          Enum.any?(draft.entries, fn e ->
+            e["day_index"] == day and
+              Enum.any?(e["items"] || [], &(&1["recipe_id"] == old_recipe_id))
+          end)
+
+        if not matched? do
           {:error, :not_found}
         else
           with {:ok, updated} <-
@@ -278,8 +284,9 @@ defmodule Mehungry.Professionals.PlanDrafts do
   @doc "Removes the entry at `index` from a pending draft."
   def remove_entry(%PlanDraft{status: "pending"} = draft, index) when is_integer(index) do
     if index >= 0 and index < length(draft.entries) do
-      # Its adapted copies stay: the review offers Undo (`restore_entry`), and
-      # approving or discarding the draft cleans up whatever is left unused.
+      # Its adapted copies stay: the review offers Undo (`restore_entry`). They
+      # are no longer listed on the draft, so approve/discard don't see them —
+      # an unused copy is hidden clutter, never deleted by guesswork.
       draft
       |> PlanDraft.changeset(%{entries: List.delete_at(draft.entries, index)})
       |> Repo.update()

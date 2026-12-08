@@ -916,56 +916,49 @@ defmodule Mehungry.Food.Recipes do
   def delete_unused_meal_copies([], _owner_id), do: 0
 
   def delete_unused_meal_copies(recipe_ids, owner_id) when is_list(recipe_ids) do
+    # A copy is still in use when a calendar meal, a saved blueprint meal
+    # (whose row would be cascade-deleted with it) or one of the owner's
+    # published plans refers to it.
+    in_published = published_plan_recipe_ids(owner_id)
+
     from(r in Recipe,
       as: :r,
-      where: r.id in ^Enum.uniq(recipe_ids) and r.meal_only == true and r.user_id == ^owner_id,
+      where:
+        r.id in ^Enum.uniq(recipe_ids) and r.meal_only == true and r.user_id == ^owner_id and
+          r.id not in ^in_published,
       where:
         not exists(
           from rum in Mehungry.History.RecipeUserMeal,
             where: rum.recipe_id == parent_as(:r).id
         ),
+      where:
+        not exists(
+          from bpm in "meal_blueprint_plan_meals",
+            where: bpm.recipe_id == parent_as(:r).id,
+            select: 1
+        ),
       select: r.id
     )
     |> Repo.all()
-    |> Enum.each(&delete_recipe/1)
-    |> then(fn _ -> :ok end)
+    # Already gone (deleted by another path meanwhile) is fine.
+    |> Enum.each(fn id ->
+      case Repo.get(Recipe, id) do
+        %Recipe{} = recipe -> delete_recipe_record(recipe)
+        nil -> :ok
+      end
+    end)
+
+    :ok
   end
 
-  @doc """
-  The daily safety net for `delete_unused_meal_copies/2`: deletes every
-  `meal_only` copy older than `min_age_hours` that no calendar meal and no
-  pending nutritionist draft uses. Copies can lose their last meal in many
-  ways (a group edit, deleting or copying over the meal, swapping its recipe,
-  approving a draft in replace mode), and none of them should leave a hidden
-  recipe behind. The age gap leaves a copy alone while the adapter is still
-  placing it. Returns how many were deleted.
-  """
-  def sweep_unused_meal_copies(min_age_hours \\ 24) do
-    cutoff = NaiveDateTime.add(NaiveDateTime.utc_now(), -min_age_hours * 3600)
-
-    in_pending_drafts =
-      from(d in "nutritionist_plan_drafts", where: d.status == "pending", select: d.entries)
-      |> Repo.all()
-      |> List.flatten()
-      |> Enum.flat_map(&(Map.get(&1, "items") || []))
-      |> Enum.map(& &1["recipe_id"])
-      |> Enum.reject(&is_nil/1)
-
-    ids =
-      from(r in Recipe,
-        as: :r,
-        where: r.meal_only == true and r.inserted_at < ^cutoff and r.id not in ^in_pending_drafts,
-        where:
-          not exists(
-            from rum in Mehungry.History.RecipeUserMeal,
-              where: rum.recipe_id == parent_as(:r).id
-          ),
-        select: r.id
-      )
-      |> Repo.all()
-
-    Enum.each(ids, &delete_recipe/1)
-    length(ids)
+  defp published_plan_recipe_ids(owner_id) do
+    from(p in "published_meal_plans", where: p.user_id == ^owner_id, select: p.days)
+    |> Repo.all()
+    |> List.flatten()
+    |> Enum.flat_map(&(Map.get(&1, "meals") || []))
+    |> Enum.flat_map(&(Map.get(&1, "items") || []))
+    |> Enum.map(& &1["recipe_id"])
+    |> Enum.filter(&is_integer/1)
   end
 
   def create_recipe(attrs \\ %{}, opts \\ []) do

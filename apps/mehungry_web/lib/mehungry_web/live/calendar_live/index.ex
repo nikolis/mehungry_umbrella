@@ -695,8 +695,7 @@ defmodule MehungryWeb.CalendarLive.Index do
   def handle_event("clear_week_meals", _params, socket) do
     user_id = socket.assigns.user.id
     {first, last} = week_bounds(current_calendar_date(socket))
-    # Their own explicit wipe: everything goes, eaten meals included.
-    count = History.delete_user_meals_in_date_range(user_id, first, last, keep_eaten: false)
+    count = History.delete_user_meals_in_date_range(user_id, first, last)
 
     user_meals =
       load_and_format_user_meals(user_id, current_calendar_date(socket), current_language(socket))

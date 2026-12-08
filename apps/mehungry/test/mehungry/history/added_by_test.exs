@@ -25,7 +25,7 @@ defmodule Mehungry.History.AddedByTest do
     assert meal.added_by_id == user.id
   end
 
-  test "copying keeps a meal the person logged themselves as theirs" do
+  test "a copy is recorded as added by whoever copied it" do
     user = user_fixture()
     pro = user_fixture()
     from = Date.add(Date.utc_today(), 1)
@@ -47,7 +47,8 @@ defmodule Mehungry.History.AddedByTest do
     {:ok, %{copied: 1}} =
       Mehungry.History.copy_days(user.id, from, to, 1, :fill_gaps, added_by: pro.id)
 
+    # The nutritionist put the copy there; it is not something the client logged.
     assert [%{added_by_id: by}] = Mehungry.History.list_user_meals_in_range(user.id, to, to)
-    assert by == user.id
+    assert by == pro.id
   end
 end

@@ -45,12 +45,13 @@ cover image) — it is in no list. A copy saved to the person's own recipes goes
 through the normal pipeline (searchable, usable by the planner, translated). A
 copy that can't be placed on its meal or draft (it changed meanwhile, or the
 day passed / was eaten — `History.replace_meal_recipe/4` refuses those) is
-deleted, and discarding or approving a draft deletes the copies only it used
-(removing a draft meal keeps them, for Undo). A daily sweep
-(`MealCopySweepWorker`, 3:05 UTC → `Food.sweep_unused_meal_copies/1`) deletes
-any meal-only copy older than a day that no calendar meal or pending draft
-uses — whatever removed its last meal (a group edit, a delete, a replace).
-"Adapted from …" shows the original's title only to viewers who may see it. The adapter
+deleted, and discarding or approving a draft, or re-adapting a meal or draft
+item, deletes the copies only it used (`Food.delete_unused_meal_copies/2`) —
+never one a calendar meal, a saved blueprint meal or a published plan still
+uses. Removing a draft meal keeps its copies (the review offers Undo). Copies
+orphaned in other ways (a group edit, deleting the meal) stay as hidden
+clutter: there is deliberately no sweep that guesses. "Adapted from …" shows
+the original's title only to viewers who may see it. The adapter
 and the meal dialog only take a recipe the person can view.
 
 Because a `meal_only` copy is in no recipe list, the meal dialog

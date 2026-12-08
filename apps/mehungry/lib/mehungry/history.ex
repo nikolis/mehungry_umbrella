@@ -801,13 +801,6 @@ defmodule Mehungry.History do
       |> Repo.one!()
       |> Repo.preload([:recipe_user_meals, :ingredient_user_meals, :free_food_user_meals])
 
-    # A meal the person logged themselves stays theirs when copied (the client
-    # calendar marks it "logged by the client"), whoever does the copying.
-    opts =
-      if source.added_by_id == user_id,
-        do: Keyword.put(opts, :added_by, user_id),
-        else: opts
-
     create_user_meal(
       %{
         user_id: user_id,
@@ -912,7 +905,7 @@ defmodule Mehungry.History do
 
           deleted =
             if mode == :replace_week,
-              do: delete_user_meals_in_date_range(user_id, first_open, to_end),
+              do: delete_user_meals_in_date_range(user_id, first_open, to_end, keep_eaten: true),
               else: 0
 
           taken =
@@ -1309,12 +1302,13 @@ defmodule Mehungry.History do
         select: m.id
       )
 
-    # Meals the person already marked as eaten are a record and stay (with
-    # their consumption rows) — for every replace (AI plans, drafts, copies,
-    # blueprint imports). Only the person's own "Clear week" passes
-    # `keep_eaten: false`.
+    # `keep_eaten: true`: meals the person already marked as eaten are a record
+    # and stay (with their consumption rows). Only for callers that then skip
+    # the slots those meals hold (`copy_days/6`): a writer that fills every
+    # slot (AI replace-week, blueprint import) would put a second meal next to
+    # the eaten one.
     ids_query =
-      if Keyword.get(opts, :keep_eaten, true),
+      if Keyword.get(opts, :keep_eaten, false),
         do:
           from(m in ids_query,
             where:

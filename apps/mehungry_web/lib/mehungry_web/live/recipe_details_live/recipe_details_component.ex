@@ -779,16 +779,18 @@ defmodule MehungryWeb.RecipeDetailsComponent do
 
   @impl true
   def update(assigns, socket) do
+    # Keyed by viewer too: whether the original's title may be shown depends
+    # on who is looking.
+    viewer = adapted_from_viewer(Map.get(assigns, :current_user))
+    key = {assigns.recipe.id, viewer && viewer.id}
+
     socket =
-      if socket.assigns[:adapted_from_key] == assigns.recipe.id do
+      if socket.assigns[:adapted_from_key] == key do
         socket
       else
         socket
-        |> assign(:adapted_from_key, assigns.recipe.id)
-        |> assign(
-          :adapted_from_title,
-          Food.adapted_from_title(assigns.recipe, Map.get(assigns, :current_user))
-        )
+        |> assign(:adapted_from_key, key)
+        |> assign(:adapted_from_title, Food.adapted_from_title(assigns.recipe, viewer))
       end
 
     user_follows =
@@ -884,4 +886,15 @@ defmodule MehungryWeb.RecipeDetailsComponent do
       |> assign_async(:interactions, fn -> {:ok, %{interactions: []}} end)
     end
   end
+
+  # The viewer arrives as a user or, on some pages, as a user id.
+  defp adapted_from_viewer(%{id: _} = user), do: user
+
+  defp adapted_from_viewer(id) when is_integer(id) do
+    Mehungry.Accounts.get_user!(id)
+  rescue
+    Ecto.NoResultsError -> nil
+  end
+
+  defp adapted_from_viewer(_), do: nil
 end

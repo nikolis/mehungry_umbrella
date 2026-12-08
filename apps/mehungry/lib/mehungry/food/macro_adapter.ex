@@ -612,13 +612,16 @@ defmodule Mehungry.Food.MacroAdapter do
   def adapted_from_title(recipe, viewer \\ nil)
 
   def adapted_from_title(%{adapted_from_recipe_id: id}, viewer) when is_integer(id) do
-    case Repo.get(Recipe, id) do
-      %Recipe{} = original ->
-        if Recipes.can_view_recipe?(original, viewer), do: original.title, else: nil
+    # Only what the visibility check reads, not the whole row (nutrients,
+    # embedding…).
+    original =
+      Repo.one(
+        from r in Recipe,
+          where: r.id == ^id,
+          select: struct(r, [:id, :title, :private, :user_id, :meal_only])
+      )
 
-      nil ->
-        nil
-    end
+    if Recipes.can_view_recipe?(original, viewer), do: original.title, else: nil
   end
 
   def adapted_from_title(_recipe, _viewer), do: nil

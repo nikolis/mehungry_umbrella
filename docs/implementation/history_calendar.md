@@ -155,12 +155,9 @@ in-memory sum rather than an N-recipe recomputation. See memory *Calendar Perfor
   cut short never leaves half a day copied or, in replace mode, the old meals deleted;
   a database error returns `{:error, :copy_failed}` with nothing changed; it refuses
   copying onto an overlapping range (`:overlap`) and never deletes or writes a target
-  day before today — `:past_day` when every target day is over; a copied meal the
-  person logged themselves keeps them as its author),
-- **Eaten meals are kept by every replace:** `delete_user_meals_in_date_range/4`
-  skips meals with a consumption record by default (AI plans, approved drafts,
-  copies, blueprint imports); only the person's own "Clear week" passes
-  `keep_eaten: false`.
+  day before today — `:past_day` when every target day is over; in replace mode
+  it keeps meals already marked as eaten (`delete_user_meals_in_date_range/4`'s
+  `keep_eaten: true`) and, like any taken slot, doesn't copy onto them),
   `create_user_meal_on_days/3` (one meal on several dates in one transaction —
   every day or none; refuses past dates and an empty list; the client calendar's
   "Add to several days"), `change_user_meal/_`.
