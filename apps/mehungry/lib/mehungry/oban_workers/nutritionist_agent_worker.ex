@@ -295,6 +295,46 @@ defmodule Mehungry.ObanWorkers.NutritionistAgentWorker do
     )
   end
 
+  @known_failures ~w(no_plan_submitted max_iterations_reached max_tokens_reached
+                     no_meals_created replace_failed week_in_past crashed)a
+
+  @doc """
+  The failure message of this client's latest draft run, when it failed within
+  the last `within_minutes` and no draft has been stored since — else nil.
+
+  A failure is broadcast once, so a page that was reloaded, reconnected or in a
+  background tab when it arrived would otherwise just show the idle form again,
+  as if nothing had happened (5-A). The page reads this on mount instead.
+  """
+  def last_failure(professional_id, client_id, within_minutes \\ 60) do
+    since = DateTime.add(DateTime.utc_now(), -within_minutes * 60, :second)
+
+    job =
+      Repo.one(
+        from j in Oban.Job,
+          where: j.worker == "Mehungry.ObanWorkers.NutritionistAgentWorker",
+          where: fragment("?->>'professional_id' = ?", j.args, ^to_string(professional_id)),
+          where: fragment("?->>'client_id' = ?", j.args, ^to_string(client_id)),
+          order_by: [desc: j.id],
+          limit: 1
+      )
+
+    with %Oban.Job{state: state} = job when state in ~w(discarded cancelled) <- job,
+         %DateTime{} = ended_at <- job.discarded_at || job.cancelled_at,
+         true <- DateTime.compare(ended_at, since) == :gt,
+         false <- PlanDrafts.stored_since?(professional_id, client_id, ended_at) do
+      failure_text(failure_reason(job), professional_id, client_id)
+    else
+      _ -> nil
+    end
+  end
+
+  # The reason recorded on the job's last error ("… {:error, :no_plan_submitted}").
+  defp failure_reason(%Oban.Job{errors: errors}) do
+    text = errors |> List.wrap() |> List.last() |> then(&((&1 && &1["error"]) || ""))
+    Enum.find(@known_failures, :unknown, &String.contains?(text, Atom.to_string(&1)))
+  end
+
   @doc "How many of this professional's drafts are queued or running, across clients."
   def in_flight_count(professional_id) do
     Repo.aggregate(

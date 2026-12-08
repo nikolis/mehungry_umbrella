@@ -167,7 +167,13 @@ defmodule MehungryWeb.NutritionistLive.ClientRecord do
               value={AnthropometricLabels.activity_label(@intake.activity_level)}
               unit=""
             />
-            <.metric label={gettext("Height")} value={@intake.height_m} unit="m" />
+            <.metric
+              label={gettext("Height")}
+              value={
+                MehungryWeb.NutritionistLive.ClientDetailComponents.height_cm_value(@intake.height_m)
+              }
+              unit="cm"
+            />
             <.metric label={gettext("Weight")} value={@intake.weight_kg} unit="kg" />
             <.metric
               label={gettext("BMI")}

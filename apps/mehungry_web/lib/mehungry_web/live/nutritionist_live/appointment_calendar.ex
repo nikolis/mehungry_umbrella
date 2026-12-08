@@ -429,6 +429,35 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
     end
   end
 
+  # Moving "From" moves "Until" with it, keeping the session's length (5-A), so
+  # a session can't end up finishing before it starts.
+  @impl true
+  def handle_event(
+        "appointment_form_change",
+        %{"_target" => ["appointment", field], "appointment" => params},
+        socket
+      )
+      when field in ["start_hour", "start_minute"] do
+    a = socket.assigns
+    old_start = a.form_start_hour * 60 + a.form_start_minute
+    old_end = a.form_end_hour * 60 + a.form_end_minute
+    length = if old_end > old_start, do: old_end - old_start, else: 60
+
+    new_start =
+      parse_int(params["start_hour"], a.form_start_hour) * 60 +
+        parse_int(params["start_minute"], a.form_start_minute)
+
+    new_end = min(new_start + length, 22 * 60 + 45)
+
+    {:noreply,
+     socket
+     |> sync_form_fields(Map.drop(params, ["end_hour", "end_minute"]))
+     |> assign(:form_end_hour, div(new_end, 60))
+     |> assign(:form_end_minute, rem(new_end, 60))}
+  end
+
+  def handle_event("appointment_form_change", _params, socket), do: {:noreply, socket}
+
   @impl true
   def handle_event("delete_appointment", %{"id" => id}, socket) do
     case fetch_owned(socket, id) do
@@ -800,12 +829,25 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
   defp persist_appointment(socket, attrs) do
     result =
       case socket.assigns.editing_appointment do
-        nil -> Professionals.create_appointment(attrs)
+        nil -> Professionals.create_professional_appointment(attrs)
         appt -> Professionals.update_appointment(appt, attrs)
       end
 
     case result do
-      {:ok, _appointment} ->
+      {:ok, appointment} ->
+        # A session the nutritionist books themselves is confirmed (5-A): a
+        # platform client gets the same confirmation + calendar invite as an
+        # accepted request.
+        if is_nil(socket.assigns.editing_appointment) and appointment.client_id do
+          appointment = Mehungry.Repo.preload(appointment, :client)
+
+          AppointmentMailerWorker.enqueue("accepted", appointment.id, %{
+            professional_name: socket.assigns.professional_name,
+            client_name: client_display(appointment.client),
+            cta_url: socket.assigns.public_url
+          })
+        end
+
         appointments = reload_appointments(socket)
 
         {:noreply,
@@ -816,7 +858,14 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
          |> put_flash(:info, gettext("Appointment saved."))}
 
       {:error, changeset} ->
-        {:noreply, assign(socket, :appointment_changeset, changeset)}
+        socket = assign(socket, :appointment_changeset, changeset)
+
+        # The times are plain selects, not changeset inputs, so say it here.
+        if Keyword.has_key?(changeset.errors, :ends_at),
+          do:
+            {:noreply,
+             put_flash(socket, :error, gettext("The session must end after it starts."))},
+          else: {:noreply, socket}
     end
   end
 
@@ -1937,6 +1986,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
           :let={f}
           for={@appointment_changeset}
           id="appointment-form"
+          phx-change="appointment_form_change"
           phx-submit="save_appointment"
           class="space-y-4"
         >

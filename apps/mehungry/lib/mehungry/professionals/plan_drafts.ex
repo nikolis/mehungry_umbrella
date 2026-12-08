@@ -19,6 +19,7 @@ defmodule Mehungry.Professionals.PlanDrafts do
 
   import Ecto.Query
 
+  alias Mehungry.AI.Agents.MealPlanCore
   alias Mehungry.AI.MealPlanGenerator
   alias Mehungry.Food.{Ingredient, MeasurementUnit, Recipe}
   alias Mehungry.History.MealType
@@ -66,6 +67,17 @@ defmodule Mehungry.Professionals.PlanDrafts do
         where: d.professional_id == ^professional_id and d.status == "pending",
         order_by: [asc: d.inserted_at],
         preload: [:client]
+    )
+  end
+
+  @doc "Whether a draft (any status) was stored for this pair after `datetime`."
+  def stored_since?(professional_id, client_id, %DateTime{} = datetime) do
+    naive = DateTime.to_naive(datetime)
+
+    Repo.exists?(
+      from d in PlanDraft,
+        where: d.professional_id == ^professional_id and d.client_id == ^client_id,
+        where: d.inserted_at > ^naive
     )
   end
 
@@ -208,6 +220,88 @@ defmodule Mehungry.Professionals.PlanDrafts do
         end
     }
   end
+
+  @main_meals ~w(breakfast lunch dinner)
+
+  @doc """
+  What each day of the draft's week will look like once approved, checked
+  against the client's calorie `band` (`CalorieBand`, or nil): one map per day
+  from the first day approval can still write (today, or the week start) to the
+  week's end —
+
+      %{date, draft_kcal, existing_kcal, total_kcal, fit, missing}
+
+  In `fill_gaps` mode the client's existing meals stay, so they count towards the
+  day (`existing_kcal`) and a slot they already fill is not missing. `fit` is
+  `:below | :above | :within`, or nil without a band. `missing` lists the main
+  meals (breakfast, lunch, dinner) the day will still lack.
+  """
+  def check(%PlanDraft{} = draft, band, today \\ Date.utc_today()) do
+    first = if Date.compare(today, draft.start_date) == :gt, do: today, else: draft.start_date
+    last = Date.add(draft.start_date, 6)
+
+    if Date.compare(first, last) == :gt do
+      []
+    else
+      do_check(draft, band, first, last)
+    end
+  end
+
+  defp do_check(draft, band, first, last) do
+    fill_gaps? = draft.mode != "replace_week"
+    nutrition = day_nutrition(draft)
+
+    {existing, occupied} =
+      if fill_gaps?,
+        do:
+          {MealPlanCore.existing_day_kcal(draft.client_id, first, last),
+           MealPlanCore.occupied_cells(draft.client_id, first, last)},
+        else: {%{}, MapSet.new()}
+
+    planned =
+      draft
+      |> entries()
+      |> Enum.group_by(
+        &Date.add(draft.start_date, &1.day_index - 1),
+        & &1.meal_type
+      )
+
+    Date.range(first, last)
+    |> Enum.map(fn date ->
+      key = Date.to_string(date)
+      draft_kcal = round_kcal(get_in(nutrition, [date, :energy_kcal]))
+      existing_kcal = round_kcal(Map.get(existing, key))
+      total = draft_kcal + existing_kcal
+      types = Map.get(planned, date, [])
+
+      missing =
+        Enum.reject(@main_meals, fn type ->
+          type in types or MapSet.member?(occupied, {key, MealType.label(type)})
+        end)
+
+      %{
+        date: date,
+        draft_kcal: draft_kcal,
+        existing_kcal: existing_kcal,
+        total_kcal: total,
+        fit: fit(total, band),
+        missing: missing
+      }
+    end)
+  end
+
+  @doc "The days of `check/3` that need the nutritionist's attention before approving."
+  def issues(checked_days) do
+    Enum.filter(checked_days, &(&1.fit in [:below, :above] or &1.missing != []))
+  end
+
+  defp fit(_kcal, nil), do: nil
+  defp fit(kcal, %{min: min}) when kcal < min, do: :below
+  defp fit(kcal, %{max: max}) when kcal > max, do: :above
+  defp fit(_kcal, _band), do: :within
+
+  defp round_kcal(n) when is_number(n), do: round(n)
+  defp round_kcal(_), do: 0
 
   @doc """
   Puts a removed entry back at `index` (undo of `remove_entry/2`). `raw_entry` is

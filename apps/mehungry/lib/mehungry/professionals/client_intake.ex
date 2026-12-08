@@ -89,8 +89,41 @@ defmodule Mehungry.Professionals.ClientIntake do
     |> validate_inclusion(:goal_type, Mehungry.Professionals.CalorieBand.goal_type_values())
     |> validate_number(:age, greater_than: 0, less_than: 130)
     |> validate_number(:target_kcal, greater_than: 0, less_than: 20_000)
+    |> normalize_height()
+    |> validate_number(:height_m,
+      greater_than_or_equal_to: Anthropometrics.min_height_m(),
+      less_than_or_equal_to: Anthropometrics.max_height_m(),
+      message: "enter the height in cm (e.g. 165)"
+    )
+    |> validate_weights()
+    |> validate_number(:bmr_kcal, greater_than: 0, less_than: 6_000)
+    |> validate_number(:tdee_kcal, greater_than: 0, less_than: 8_000)
     |> maybe_fill_energy()
     |> foreign_key_constraint(:professional_client_id)
+  end
+
+  # Greek forms record height in cm, and the field takes either: 165 → 1.65 m.
+  # Anything above 3 can only be centimetres (5-A — 165 typed into a metres field
+  # once gave BMI 0 and a 100,000 kcal plan range).
+  defp normalize_height(changeset) do
+    case get_change(changeset, :height_m) do
+      h when is_number(h) and h > 3 -> put_change(changeset, :height_m, Float.round(h / 100, 3))
+      _ -> changeset
+    end
+  end
+
+  defp validate_weights(changeset) do
+    Enum.reduce(
+      ~w(weight_kg usual_weight_kg ideal_weight_kg adjusted_weight_kg)a,
+      changeset,
+      fn f, acc ->
+        validate_number(acc, f,
+          greater_than_or_equal_to: Anthropometrics.min_weight_kg(),
+          less_than_or_equal_to: Anthropometrics.max_weight_kg(),
+          message: "enter the weight in kg"
+        )
+      end
+    )
   end
 
   # Fill BMI / BMR / TDEE from the raw inputs, but ONLY where the field is blank —

@@ -532,7 +532,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
       {gettext("Age"), intake.age && "#{intake.age} #{gettext("yrs")}"},
       {gettext("Activity"),
        intake.activity_level && AnthropometricLabels.activity_label(intake.activity_level)},
-      {gettext("Height"), intake.height_m && "#{MehungryWeb.NumFmt.num(intake.height_m)} m"},
+      {gettext("Height"), intake.height_m && "#{height_cm_value(intake.height_m)} cm"},
       {gettext("Ideal wt"),
        intake.ideal_weight_kg && "#{MehungryWeb.NumFmt.num(intake.ideal_weight_kg)} kg"},
       {gettext("Usual wt"),
@@ -1050,8 +1050,15 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
             options={AnthropometricLabels.activity_options()}
           />
         </.field>
-        <.field label={gettext("Height (m)")}>
-          <.input field={f[:height_m]} type="text" inputmode="decimal" autocomplete="off" />
+        <.field label={gettext("Height (cm)")}>
+          <.input
+            field={f[:height_m]}
+            value={height_cm_value(f[:height_m].value)}
+            type="text"
+            inputmode="decimal"
+            autocomplete="off"
+            placeholder="165"
+          />
         </.field>
         <.field label={gettext("Weight (kg)")}>
           <.input field={f[:weight_kg]} type="text" inputmode="decimal" autocomplete="off" />
@@ -1864,7 +1871,9 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
   # ── Daily exchanges (worklist Phase 4) ───────────────────────────────────────
 
   attr(:plan, :map, required: true)
-  attr(:target_kcal, :any, default: nil)
+  # The client's calorie range (CalorieBand) — the same one the Energy card, the
+  # calendar and the AI draft use (5-A).
+  attr(:band, :any, default: nil)
   attr(:saved?, :boolean, default: false)
 
   @doc """
@@ -1872,7 +1881,15 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
   here, printed with the meal plan.
   """
   def exchange_plan_panel(assigns) do
-    assigns = assign(assigns, :totals, Mehungry.Food.Exchanges.totals(assigns.plan))
+    totals = Mehungry.Food.Exchanges.totals(assigns.plan)
+
+    off_band? =
+      case assigns.band do
+        %{min: min, max: max} -> totals.kcal > 0 and (totals.kcal < min or totals.kcal > max)
+        _ -> false
+      end
+
+    assigns = assign(assigns, totals: totals, off_band?: off_band?)
 
     ~H"""
     <.panel_card id="exchange-plan" class="mb-6">
@@ -1912,7 +1929,9 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
         </div>
         <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
           <p id="exchange-totals" class="text-sm tabular-nums">
-            <span class="font-semibold text-basil">{round(@totals.kcal)} kcal</span>
+            <span class={["font-semibold", if(@off_band?, do: "text-status-warn", else: "text-basil")]}>
+              {round(@totals.kcal)} kcal
+            </span>
             <span class="text-parchment-dim">
               · {gettext("C %{c} g · P %{p} g · F %{f} g",
                 c: round(@totals.carbs),
@@ -1920,8 +1939,11 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
                 f: round(@totals.fat)
               )}
             </span>
-            <span :if={@target_kcal} class="text-parchment-dim">
-              · {gettext("target %{kcal} kcal", kcal: round(@target_kcal))}
+            <span :if={@band} class="text-parchment-dim">
+              · {gettext("plan range %{min}–%{max} kcal", min: @band.min, max: @band.max)}
+            </span>
+            <span :if={@off_band?} id="exchange-off-band" class="text-status-warn">
+              · {gettext("outside the range")}
             </span>
           </p>
           <div class="flex items-center gap-3">
@@ -1937,6 +1959,14 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
     </.panel_card>
     """
   end
+
+  @doc """
+  A stored height (metres) shown in centimetres, the unit Greek forms use; a
+  value as typed (a string from the form params) is left alone. The intake
+  changeset accepts either unit (5-A).
+  """
+  def height_cm_value(h) when is_number(h) and h > 0 and h <= 3, do: round(h * 100)
+  def height_cm_value(h), do: h
 
   defp format_count(nil), do: nil
   defp format_count(n) when is_number(n) and n == trunc(n), do: trunc(n)

@@ -348,14 +348,15 @@ are rebuilt only once.
 > quality stays under **P1-10**, draft swap-a-meal under **P1-09**, labs / myDATA / Viber /
 > inbox / credential badge under **Phase 4**.
 
-### 5-A · Clinical safety — S–M · **do first**
+### 5-A · Clinical safety — S–M · ◐ built on branch `nutritionist-p5-a`
 Numbers the nutritionist and the AI planner act on must never be absurd or contradict each other.
-- [ ] **Height in cm.** The intake field is "Height (m)" (`client_intake.ex:29`, `height_m`); typing 165 gave BMI 0, BMR 103,619 kcal and a plan range of ~114k–128k kcal. Label the field in **cm** (Greek forms use cm), convert to metres on save, and validate plausible ranges (height 100–230 cm, weight 25–350 kg). Refuse to compute BMI/BMR/`CalorieBand` from out-of-range inputs.
-- [ ] **One calorie target.** For one client the overview said 1678–1887 (lose), the calendar 1782 and the exchange panel 2097 (maintenance, ignoring the goal). `Professionals.CalorieBand` is meant to be the single definition — route the client calendar and the daily-exchanges target through it.
-- [ ] **Approve gate on drafts.** A draft with every day at 279–714 kcal vs 1628–1832 still had "Approve and add to calendar" as the primary button. When any day is outside the band (or a slot/snack is missing), make Approve secondary and require an explicit "approve anyway" confirmation listing the problems. Also flag when the AI summary's claimed kcal disagrees with the computed totals.
-- [ ] **A failed draft says so on every surface.** The worker builds a failure text (`nutritionist_agent_worker.ex:248`) but the client file's Planning tab silently returned to "Generate" after ~4 min. Show the failure (and the excluded avoid-terms note) wherever the draft card is rendered.
-- [ ] **Appointment end after start.** A manual appointment saved as 17:30–10:00. Make "Until" follow "From" (keep the duration) and validate `ends_at > starts_at` in the changeset. Offer a service/length choice when the nutritionist creates a session.
-- [ ] **Own appointments are accepted.** An appointment the nutritionist creates should be `accepted` immediately, not wait for their own approval or count as a pending request in Analytics.
+- [x] **Height in cm.** Typing 165 into "Height (m)" gave BMI 0, BMR 103,619 kcal and a plan range of ~114k–128k kcal. The intake field is now "Height (cm)" and shows cm; the changeset takes cm or m (> 3 ⇒ cm), refuses heights outside 0.5–2.5 m and weights outside 2–400 kg, and `Anthropometrics.bmi/2`·`bmr_kcal/4` return nil for out-of-range inputs.
+- [x] **One calorie target.** The daily-exchanges panel showed the bare TDEE (ignoring a weight-loss goal); it now shows the `CalorieBand` plan range and flags totals outside it. (The client calendar already coloured against the band's aim.)
+- [x] **Approve gate on drafts.** `PlanDrafts.check/3` + `issues/1`: each remaining day as it will be once approved (fill-gaps drafts count the meals already there) vs. the band, plus missing breakfast/lunch/dinner. Failing days are listed, Approve becomes "Approve anyway" with a confirm, and the server refuses a plain approve. The AI summary's own kcal claim is not parsed — the panel says it is unchecked.
+- [x] **A failed draft stays visible.** `NutritionistAgentWorker.last_failure/2` reads the last failed run (last hour, no draft stored since) on mount — client file Planning tab and client calendar — since the one-off `{:error, _}` broadcast is lost on a closed/reconnecting page.
+- [x] **Appointment end after start.** "Until" follows "From" (keeps the length); `Appointment.changeset/2` refuses `ends_at <= scheduled_at` and shifts `ends_at` when only `scheduled_at` changes.
+- [ ] Offer a service/length choice when the nutritionist creates a session. *(not built)*
+- [x] **Own appointments are accepted.** `Professionals.create_professional_appointment/1`: status `accepted`, pushed to Google Calendar; a platform client gets the accepted email + `.ics`.
 
 ### 5-B · Allergies the nutritionist records, enforced — M
 - [ ] Structured allergens/intolerances on the **client file** (the EU-14 list from `Food.Allergens`, plus free-text "other"), editable by the nutritionist **before the client has an account**.

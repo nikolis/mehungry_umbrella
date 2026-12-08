@@ -6,6 +6,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendarTest do
   """
   use MehungryWeb.ConnCase
 
+  import Ecto.Query
   import Phoenix.LiveViewTest
 
   alias Mehungry.{Professionals, Repo, Subscriptions}
@@ -670,6 +671,72 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendarTest do
       {:ok, _view, html} = live(conn, "/nutritionist/appointments")
       assert html =~ "Nadia Named"
       refute html =~ booker.email
+    end
+  end
+
+  describe "a session the nutritionist books (5-A)" do
+    test "moving From moves Until, keeping the length", %{conn: conn} do
+      {:ok, view, _html} = live(conn, "/nutritionist/appointments")
+      render_click(view, "new_appointment", %{})
+
+      view
+      |> form("#appointment-form", appointment: %{start_hour: "17", start_minute: "30"})
+      |> render_change(%{"_target" => ["appointment", "start_hour"]})
+
+      # The default one-hour session keeps its length: 17:30–18:30.
+      assert has_element?(view, ~s|#appointment_end_hour option[value="18"][selected]|)
+
+      assert has_element?(
+               view,
+               ~s|select[name="appointment[end_minute]"] option[value="30"][selected]|
+             )
+    end
+
+    test "a session ending before it starts is refused with a message",
+         %{conn: conn, attacker: pro} do
+      {:ok, view, _html} = live(conn, "/nutritionist/appointments")
+      render_click(view, "new_appointment", %{})
+
+      html =
+        view
+        |> form("#appointment-form",
+          appointment: %{
+            external_client_name: "Walk-in",
+            title: "Session",
+            date: "2099-03-02",
+            start_hour: "17",
+            start_minute: "30",
+            end_hour: "10",
+            end_minute: "0"
+          }
+        )
+        |> render_submit()
+
+      assert html =~ "The session must end after it starts."
+
+      refute Repo.exists?(
+               from(a in Professionals.Appointment, where: a.professional_id == ^pro.id)
+             )
+    end
+
+    test "it is saved as confirmed", %{conn: conn, attacker: pro} do
+      {:ok, view, _html} = live(conn, "/nutritionist/appointments")
+      render_click(view, "new_appointment", %{})
+
+      view
+      |> form("#appointment-form",
+        appointment: %{
+          external_client_name: "Walk-in",
+          title: "Session",
+          date: "2099-03-02",
+          start_hour: "10",
+          end_hour: "11"
+        }
+      )
+      |> render_submit()
+
+      assert [%{status: "accepted"}] =
+               Repo.all(from(a in Professionals.Appointment, where: a.professional_id == ^pro.id))
     end
   end
 end

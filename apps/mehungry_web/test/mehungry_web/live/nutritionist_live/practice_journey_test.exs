@@ -379,7 +379,14 @@ defmodule MehungryWeb.NutritionistLive.PracticeJourneyTest do
     assert html =~ "plan-draft-review"
     assert html =~ "journey lentil bowl"
 
+    # A two-meal draft leaves days short of a full plan, so Approve is gated:
+    # a plain approve is refused, an explicit "approve anyway" goes through (5-A).
+    assert has_element?(view, "#plan-draft-issues")
     html = render_click(view, "draft_approve", %{"id" => to_string(draft.id)})
+    assert html =~ "need a look before this draft can be approved"
+    assert week_meals(client.id, today) == []
+
+    html = render_click(view, "draft_approve", %{"id" => to_string(draft.id), "anyway" => "true"})
     assert html =~ "added to the client"
     assert length(week_meals(client.id, today)) == 2
     assert week_meals(nutritionist.id, today) == []

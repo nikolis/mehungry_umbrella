@@ -67,6 +67,8 @@ defmodule Mehungry.Professionals.Appointment do
     |> validate_inclusion(:status, @statuses)
     |> validate_inclusion(:modality, @modalities)
     |> validate_client_present()
+    |> keep_length_on_move()
+    |> validate_ends_after_start()
     |> foreign_key_constraint(:professional_id)
     |> foreign_key_constraint(:client_id)
     |> foreign_key_constraint(:professional_service_id)
@@ -82,6 +84,39 @@ defmodule Mehungry.Professionals.Appointment do
     |> cast(attrs, [:status, :meeting_url])
     |> validate_required([:status])
     |> validate_inclusion(:status, @statuses)
+  end
+
+  # Moving only the start of an existing session moves its end too, keeping the
+  # length (a reschedule that sends just the new `scheduled_at`).
+  defp keep_length_on_move(changeset) do
+    old_start = changeset.data.scheduled_at
+    old_end = changeset.data.ends_at
+
+    with %NaiveDateTime{} = new_start <- get_change(changeset, :scheduled_at),
+         nil <- get_change(changeset, :ends_at),
+         %NaiveDateTime{} <- old_start,
+         %NaiveDateTime{} <- old_end do
+      put_change(
+        changeset,
+        :ends_at,
+        NaiveDateTime.add(new_start, NaiveDateTime.diff(old_end, old_start))
+      )
+    else
+      _ -> changeset
+    end
+  end
+
+  # A session can't end before it starts (5-A — a manual appointment once saved
+  # as 17:30–10:00).
+  defp validate_ends_after_start(changeset) do
+    starts = get_field(changeset, :scheduled_at)
+    ends = get_field(changeset, :ends_at)
+
+    if starts && ends && NaiveDateTime.compare(ends, starts) != :gt do
+      add_error(changeset, :ends_at, "must be after the start time")
+    else
+      changeset
+    end
   end
 
   defp validate_client_present(changeset) do

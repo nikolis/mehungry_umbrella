@@ -14245,3 +14245,63 @@ msgstr "1 μερίδα"
 
 msgid "%{count} portions"
 msgstr "%{count} μερίδες"
+
+#, elixir-autogen, elixir-format
+msgid "Height (cm)"
+msgstr "Ύψος (cm)"
+
+#, elixir-autogen, elixir-format
+msgid "plan range %{min}–%{max} kcal"
+msgstr "εύρος πλάνου %{min}–%{max} kcal"
+
+#, elixir-autogen, elixir-format
+msgid "outside the range"
+msgstr "εκτός εύρους"
+
+#, elixir-autogen, elixir-format
+msgid "Some days need a look before this draft can be approved. See the list above the buttons."
+msgstr "Κάποιες μέρες θέλουν έλεγχο πριν εγκριθεί το σχέδιο. Δείτε τη λίστα πάνω από τα κουμπιά."
+
+#, elixir-autogen, elixir-format
+msgid "1 day needs a look before you approve"
+msgid_plural "%{count} days need a look before you approve"
+msgstr[0] "1 μέρα θέλει έλεγχο πριν την έγκριση"
+msgstr[1] "%{count} μέρες θέλουν έλεγχο πριν την έγκριση"
+
+#, elixir-autogen, elixir-format
+msgid "These totals are computed from the recipes. The AI's own summary above is not checked and may say otherwise."
+msgstr "Τα σύνολα υπολογίζονται από τις συνταγές. Η περίληψη του AI παραπάνω δεν ελέγχεται και μπορεί να γράφει κάτι άλλο."
+
+#, elixir-autogen, elixir-format
+msgid "1 day is outside the calorie range or missing a main meal. Add the draft to the client's calendar anyway?"
+msgid_plural "%{count} days are outside the calorie range or missing a main meal. Add the draft to the client's calendar anyway?"
+msgstr[0] "1 μέρα είναι εκτός θερμιδικού εύρους ή της λείπει κύριο γεύμα. Να προστεθεί παρ' όλα αυτά το σχέδιο στο ημερολόγιο του πελάτη;"
+msgstr[1] "%{count} μέρες είναι εκτός θερμιδικού εύρους ή τους λείπει κύριο γεύμα. Να προστεθεί παρ' όλα αυτά το σχέδιο στο ημερολόγιο του πελάτη;"
+
+#, elixir-autogen, elixir-format
+msgid "Approve anyway"
+msgstr "Έγκριση παρ' όλα αυτά"
+
+#, elixir-autogen, elixir-format
+msgid "+ %{kcal} kcal already on the calendar"
+msgstr "+ %{kcal} kcal ήδη στο ημερολόγιο"
+
+#, elixir-autogen, elixir-format
+msgid "%{kcal} kcal, below the %{min} kcal minimum"
+msgstr "%{kcal} kcal, κάτω από το ελάχιστο των %{min} kcal"
+
+#, elixir-autogen, elixir-format
+msgid "%{kcal} kcal, above the %{max} kcal maximum"
+msgstr "%{kcal} kcal, πάνω από το μέγιστο των %{max} kcal"
+
+#, elixir-autogen, elixir-format
+msgid "no %{meals}"
+msgstr "χωρίς %{meals}"
+
+#, elixir-autogen, elixir-format
+msgid "nothing planned"
+msgstr "τίποτα προγραμματισμένο"
+
+#, elixir-autogen, elixir-format
+msgid "The session must end after it starts."
+msgstr "Η συνεδρία πρέπει να τελειώνει μετά την έναρξή της."

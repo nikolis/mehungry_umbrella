@@ -281,7 +281,8 @@ defmodule Mehungry.Professionals.ClientConnectionNotificationsTest do
         appointment(ctx, %{
           client_id: nil,
           external_client_name: "Walk-in",
-          scheduled_at: ~N[2099-05-01 10:00:00]
+          scheduled_at: ~N[2099-05-01 10:00:00],
+          ends_at: ~N[2099-05-01 11:00:00]
         })
 
       {:ok, _} =

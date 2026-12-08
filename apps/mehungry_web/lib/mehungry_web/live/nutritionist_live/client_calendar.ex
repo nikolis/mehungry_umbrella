@@ -63,6 +63,15 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
          |> assign(:calorie_target, calorie_target)
          |> assign(:pending_meal_type, nil)
          |> assign(:ai_plan_generating, ai_running?)
+         # A run that failed while this page was closed or reconnecting still
+         # says so (5-A).
+         |> then(fn s ->
+           failure =
+             !ai_running? && connected?(s) &&
+               NutritionistAgentWorker.last_failure(professional_id, client_id)
+
+           if is_binary(failure), do: put_flash(s, :error, failure), else: s
+         end)
          |> assign(:week_open?, true)
          |> assign(:ai_plan_pending, nil)
          |> assign(:ai_plan_result, nil)
@@ -942,6 +951,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
             preview={@plan_draft_preview}
             nutrition={@plan_draft_nutrition}
             band={@plan_draft_band}
+            check={@plan_draft_check}
             undo={@plan_draft_undo}
             client_name={@client.name || @client.email}
             adapt_event="draft_adapt_item"

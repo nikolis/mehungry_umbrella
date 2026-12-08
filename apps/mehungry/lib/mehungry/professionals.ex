@@ -1576,6 +1576,28 @@ defmodule Mehungry.Professionals do
     |> Repo.insert()
   end
 
+  @doc """
+  A session the nutritionist books themselves from their calendar. It is
+  confirmed straight away (`"accepted"`, unless `attrs` set a status) — they
+  don't approve their own booking, and it never counts as a pending request
+  (5-A) — and pushed to their Google Calendar like an accepted request.
+  """
+  def create_professional_appointment(attrs) do
+    status_key = if Enum.any?(Map.keys(attrs), &is_binary/1), do: "status", else: :status
+
+    attrs
+    |> Map.put_new(status_key, "accepted")
+    |> create_appointment()
+    |> case do
+      {:ok, %Appointment{status: "accepted"} = appointment} ->
+        AppointmentCalendarSyncWorker.enqueue(:upsert, appointment.id)
+        {:ok, appointment}
+
+      other ->
+        other
+    end
+  end
+
   def update_appointment(%Appointment{} = appointment, attrs) do
     appointment
     |> Appointment.changeset(attrs)

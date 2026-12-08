@@ -71,7 +71,13 @@ in three views (P2-09), switched in the schedule header with ‹ › stepping a 
   in person / online) — the view that reads best on a phone.
 
 Clicking an appointment opens the edit form; clicking an empty hour (in Day or Week) or **"+ New"**
-opens the create form pre-filled for that date/hour. The page loads the appointments of everything
+opens the create form pre-filled for that date/hour. In the form, changing **From** moves
+**Until** with it, keeping the session's length, and a session that ends before it starts is
+refused (`Appointment.changeset/2`; moving only `scheduled_at` on an existing appointment shifts
+`ends_at` by the same amount). A session the nutritionist creates here is **confirmed at once**
+(`Professionals.create_professional_appointment/1`, status `accepted`, pushed to Google Calendar):
+they never approve their own booking, and it never counts as a pending request. A platform client
+gets the same confirmation email + `.ics` as an accepted request (worklist 5-A). The page loads the appointments of everything
 on screen in one query (the month grid with its spill-over days, the selected week, the agenda's
 two weeks).
 

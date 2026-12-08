@@ -49,13 +49,36 @@ defmodule Mehungry.Professionals.Anthropometrics do
     Enum.find_value(@sexes, fn {value, label} -> if value == sex, do: label end)
   end
 
+  # The plausible human range BMI/BMR are computed for (5-A). Outside it the
+  # input is a typo or a wrong unit (165 typed as metres), so no figure is
+  # derived rather than an absurd one.
+  @height_m_range {0.5, 2.5}
+  @weight_kg_range {2.0, 400.0}
+
+  @doc "Lowest height (m) accepted as a real measurement."
+  def min_height_m, do: elem(@height_m_range, 0)
+  @doc "Highest height (m) accepted as a real measurement."
+  def max_height_m, do: elem(@height_m_range, 1)
+  @doc "Lowest weight (kg) accepted as a real measurement."
+  def min_weight_kg, do: elem(@weight_kg_range, 0)
+  @doc "Highest weight (kg) accepted as a real measurement."
+  def max_weight_kg, do: elem(@weight_kg_range, 1)
+
+  defp plausible?(height_m, weight_kg) do
+    {hmin, hmax} = @height_m_range
+    {wmin, wmax} = @weight_kg_range
+    height_m >= hmin and height_m <= hmax and weight_kg >= wmin and weight_kg <= wmax
+  end
+
   @doc """
   Body Mass Index from height (m) and weight (kg), rounded to 1 dp.
-  `nil` if either input is missing or non-positive.
+  `nil` if either input is missing or outside the plausible human range.
   """
   def bmi(height_m, weight_kg)
       when is_number(height_m) and is_number(weight_kg) and height_m > 0 and weight_kg > 0 do
-    Float.round(weight_kg / (height_m * height_m), 1)
+    if plausible?(height_m, weight_kg),
+      do: Float.round(weight_kg / (height_m * height_m), 1),
+      else: nil
   end
 
   def bmi(_, _), do: nil
@@ -93,14 +116,17 @@ defmodule Mehungry.Professionals.Anthropometrics do
 
       10 * kg + 6.25 * cm − 5 * age + (5 for male | −161 for female)
 
-  `nil` unless sex is `"male"`/`"female"` and age/height/weight are positive.
+  `nil` unless sex is `"male"`/`"female"`, age is positive and height/weight are
+  in the plausible human range.
   """
   def bmr_kcal(sex, age, height_m, weight_kg)
       when sex in ["male", "female"] and is_number(age) and is_number(height_m) and
              is_number(weight_kg) and age > 0 and height_m > 0 and weight_kg > 0 do
-    base = 10 * weight_kg + 6.25 * (height_m * 100) - 5 * age
-    adjusted = base + sex_offset(sex)
-    round(adjusted)
+    if plausible?(height_m, weight_kg) do
+      base = 10 * weight_kg + 6.25 * (height_m * 100) - 5 * age
+      adjusted = base + sex_offset(sex)
+      round(adjusted)
+    end
   end
 
   def bmr_kcal(_, _, _, _), do: nil

@@ -11702,3 +11702,63 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "%{count} portions"
 msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Height (cm)"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "plan range %{min}–%{max} kcal"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "outside the range"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Some days need a look before this draft can be approved. See the list above the buttons."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "1 day needs a look before you approve"
+msgid_plural "%{count} days need a look before you approve"
+msgstr[0] ""
+msgstr[1] ""
+
+#, elixir-autogen, elixir-format
+msgid "These totals are computed from the recipes. The AI's own summary above is not checked and may say otherwise."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "1 day is outside the calorie range or missing a main meal. Add the draft to the client's calendar anyway?"
+msgid_plural "%{count} days are outside the calorie range or missing a main meal. Add the draft to the client's calendar anyway?"
+msgstr[0] ""
+msgstr[1] ""
+
+#, elixir-autogen, elixir-format
+msgid "Approve anyway"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "+ %{kcal} kcal already on the calendar"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "%{kcal} kcal, below the %{min} kcal minimum"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "%{kcal} kcal, above the %{max} kcal maximum"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "no %{meals}"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "nothing planned"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "The session must end after it starts."
+msgstr ""

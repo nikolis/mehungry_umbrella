@@ -110,7 +110,17 @@ flagged "below / above range" against the client's calorie band
 (`ClientMealContext.calorie_band/2`, shown at the top); a remove button per meal
 (`remove_entry/2`) with a one-step **Undo** (`raw_entry/2` + `restore_entry/3`);
 **Approve and add to calendar** (`approve/1`, the page's primary action) and
-**Discard** (`discard/1`). The client file's AI progress log collapses repeated
+**Discard** (`discard/1`). **Approve gate (worklist 5-A):** `PlanDrafts.check/3`
+lays out every remaining day of the week as it will be once approved — the draft
+plus, in fill-gaps mode, the kcal and slots already on the client's calendar
+(`MealPlanCore.existing_day_kcal/3`, `occupied_cells/3`) — with its fit against
+the band and the main meals (breakfast/lunch/dinner) it still lacks;
+`PlanDrafts.issues/1` keeps the failing days. With any, the panel lists them
+(noting the AI's own summary is unchecked), Approve turns into a secondary
+**"Approve anyway"** with a confirm, and `draft_approve` without `anyway=true` is
+refused server-side. A failed run is re-shown on mount from the Oban job
+(`NutritionistAgentWorker.last_failure/2`), since its `{:error, _}` broadcast is
+lost on a page that was closed or reconnecting. The client file's AI progress log collapses repeated
 steps ("Searching recipe catalog… ×12"). Approval:
 
 - locks the draft row, re-checks it is still pending, that the person is still

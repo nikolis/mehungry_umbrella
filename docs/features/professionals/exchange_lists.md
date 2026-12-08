@@ -9,7 +9,9 @@ exchange table is copied).
 - **Daily exchanges on the client file** (Planning tab → "Daily exchanges"): how many exchanges of
   each group a day — starch, fruit, milk & yogurt, vegetables, lean / medium-fat / high-fat meat,
   fat — in half steps. The kcal, carbohydrate, protein and fat they add up to update as they type,
-  next to the client's energy target.
+  next to the client's **plan range** — the same `CalorieBand` range as the Energy card, the
+  client calendar and the AI draft (worklist 5-A; it used to show the bare TDEE, ignoring a
+  weight-loss goal) — and are flagged "outside the range" when they miss it.
 - **The printed plan carries them**: the meal-plan PDF (`/nutritionist/clients/:id/plan/print`)
   adds a "Daily exchanges" table and, for each group in the plan, "1 exchange of … =" with the
   foods, a household measure and grams — in Greek or English.

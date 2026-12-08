@@ -1691,7 +1691,12 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailTest do
     # 2 + 1 portions of a 4-serving, 1,200 kcal recipe.
     assert review =~ "900 kcal"
     assert review =~ ~s(href="/en/browse/#{recipe.id}")
-    assert review =~ "Approve and add to calendar"
+    # One planned day of a week: the gate lists what's missing and Approve
+    # becomes an explicit "approve anyway" (5-A).
+    assert review =~ "no Breakfast"
+    assert review =~ "nothing planned"
+    assert review =~ "Approve anyway"
+    refute review =~ "Approve and add to calendar"
 
     view
     |> element(~s|#plan-draft-review button[phx-click="draft_remove_entry"][phx-value-index="1"]|)

@@ -74,6 +74,12 @@ client keyed by `assessed_on`, so a client can be re-assessed over time.
   client calendar colours against is the range's aim. The AI draft validates every planned day
   against it and reports any day it could not fit — see
   `docs/implementation/ai/meal_plan.md` → *The calorie band*.
+- **Height in cm, plausible values only (worklist 5-A).** The intake form asks for height in
+  **cm** (Greek forms use cm) and shows a stored height in cm; the column stays `height_m`. The
+  changeset accepts either unit — any value above 3 is centimetres and is divided by 100 — and
+  refuses heights outside 0.5–2.5 m and weights outside 2–400 kg. `Anthropometrics.bmi/2` and
+  `bmr_kcal/4` return `nil` for out-of-range inputs, so a typo can no longer produce "BMI 0" and
+  a 100,000 kcal plan range.
 - **Auto-calculated energy figures.** `bmi`, `bmr_kcal` (Mifflin–St Jeor) and `tdee_kcal`
   (BMR × activity factor) are derived from `height_m`/`weight_kg`/`sex`/`age`/`activity_level`
   by the pure `Mehungry.Professionals.Anthropometrics` calculator (also the single source of
@@ -277,7 +283,14 @@ back/forward/deep-links work):
   opened on that week), and three ways to fill it: **Copy last week** (`History.copy_week/4`,
   meal by meal with recipes, portions and times; onto a week that has meals it asks fill-gaps or
   replace first), **Apply template** (a finished blueprint plan, as before) and **Draft with AI**
-  (the agent drafts that week; the draft waits for review above the panel). The panel opens on
+  (the agent drafts that week; the draft waits for review above the panel). The review checks
+  every remaining day of the week as it will be once approved (`PlanDrafts.check/3`: the draft
+  plus, in fill-gaps mode, the meals already on the calendar) against the calorie range and for
+  missing breakfast / lunch / dinner. When any day fails, the problems are listed and **Approve**
+  becomes a secondary **"Approve anyway"** with a confirmation; a plain approve is refused
+  server-side too (worklist 5-A). A run that **failed** while the page was closed or reconnecting
+  still shows its message on return (`NutritionistAgentWorker.last_failure/2`, the last hour,
+  unless a draft was stored since). The panel opens on
   Copy when last week has meals, else Template when the nutritionist has saved plans, else AI.
   The meal-plan history and ratings cards show only when they have something in them.
   The **visit form** is grouped as a session runs (P2-06): *Session* (date, visit number, modality,

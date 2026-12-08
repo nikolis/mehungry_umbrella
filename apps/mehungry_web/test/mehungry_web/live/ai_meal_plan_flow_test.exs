@@ -300,7 +300,14 @@ defmodule MehungryWeb.AiMealPlanFlowTest do
       assert html =~ "Lentil draft bowl"
       assert History.list_calendar_user_meals(client.id, Date.utc_today(), Date.utc_today()) == []
 
+      # A one-meal draft leaves the week short, so a plain approve is refused
+      # and the nutritionist approves it explicitly (worklist 5-A).
       html = render_click(view, "draft_approve", %{"id" => to_string(draft.id)})
+      assert html =~ "need a look before this draft can be approved"
+      assert History.list_calendar_user_meals(client.id, Date.utc_today(), Date.utc_today()) == []
+
+      html =
+        render_click(view, "draft_approve", %{"id" => to_string(draft.id), "anyway" => "true"})
 
       assert html =~ "1 meal added to the client"
       refute html =~ "plan-draft-review"

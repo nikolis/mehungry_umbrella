@@ -94,7 +94,15 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
          |> assign(:ai_running, ai_running?)
          |> assign(:ai_steps, if(ai_running?, do: [gettext("Drafting in progress…")], else: []))
          |> assign(:ai_result, nil)
-         |> assign(:ai_error, nil)
+         # A run that failed while this page was closed or reconnecting still
+         # says so (5-A), instead of the idle form as if nothing happened.
+         |> assign(
+           :ai_error,
+           if(ai_running?,
+             do: nil,
+             else: NutritionistAgentWorker.last_failure(professional_id, client_id_int)
+           )
+         )
          |> assign(:ai_preferences, "")
          # The request parked while the nutritionist picks fill-gaps vs replace.
          |> assign(:ai_pending, nil)
@@ -1685,6 +1693,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
           preview={@plan_draft_preview}
           nutrition={@plan_draft_nutrition}
           band={@plan_draft_band}
+          check={@plan_draft_check}
           undo={@plan_draft_undo}
           client_name={@client.name || @client.email}
           class="mb-6"
@@ -1722,7 +1731,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
         </.plan_panel>
         <.exchange_plan_panel
           plan={@exchange_plan}
-          target_kcal={@summary.intake && (@summary.intake.target_kcal || @summary.intake.tdee_kcal)}
+          band={Mehungry.Professionals.CalorieBand.band(@summary.intake)}
           saved?={@exchange_saved?}
         />
         <%!-- Only when there is something to show (P1-09). --%>

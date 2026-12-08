@@ -100,3 +100,15 @@ msgstr "πρέπει να είναι έγκυρο email"
 
 msgid "can't be in the future"
 msgstr "δεν μπορεί να είναι στο μέλλον"
+
+#, elixir-autogen, elixir-format
+msgid "enter the height in cm (e.g. 165)"
+msgstr "γράψτε το ύψος σε cm (π.χ. 165)"
+
+#, elixir-autogen, elixir-format
+msgid "enter the weight in kg"
+msgstr "γράψτε το βάρος σε kg"
+
+#, elixir-autogen, elixir-format
+msgid "must be after the start time"
+msgstr "πρέπει να είναι μετά την ώρα έναρξης"

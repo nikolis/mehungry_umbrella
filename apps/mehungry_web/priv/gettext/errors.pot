@@ -92,3 +92,15 @@ msgstr ""
 
 msgid "must be equal to %{number}"
 msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "enter the height in cm (e.g. 165)"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "enter the weight in kg"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "must be after the start time"
+msgstr ""

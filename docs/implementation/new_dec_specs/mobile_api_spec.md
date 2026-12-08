@@ -2027,6 +2027,9 @@ URL on every hit; `DELETE …/share` revokes it immediately).
 `weight_kg | waist_cm | body_fat_percentage | muscle_mass_kg`. `bmi` and
 `bmr_kcal` are **derived server-side** from the period's `height_m`/`sex`/`age`
 snapshot (BMI needs height; BMR needs sex+age+height) — never sent by the client.
+They are `null` when height or weight is outside the plausible human range
+(height 0.5–2.5 m, weight 2–400 kg — e.g. a height sent in cm as `165`), rather
+than an absurd figure.
 History points use the §18 point shape with the additional `source: "self"`.
 
 #### `GET /api/v1/me/progress/periods` 🔒

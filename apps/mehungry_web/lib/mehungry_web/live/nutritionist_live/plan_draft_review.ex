@@ -14,7 +14,8 @@ defmodule MehungryWeb.NutritionistLive.PlanDraftReview do
 
     * calls `assign_draft/1` on mount and when a draft finishes (`{:done, _}`);
     * renders `<.review draft={@plan_draft} preview={@plan_draft_preview}
-      nutrition={@plan_draft_nutrition} band={@plan_draft_band} undo={@plan_draft_undo} />`;
+      nutrition={@plan_draft_nutrition} band={@plan_draft_band} check={@plan_draft_check}
+      undo={@plan_draft_undo} />`;
     * routes the `"draft_remove_entry"`, `"draft_undo_remove"`, `"draft_approve"`
       and `"draft_discard"` events to `handle_event/3`, which returns `{socket, outcome}` —
       `:approved` tells the page its calendar changed.
@@ -43,22 +44,28 @@ defmodule MehungryWeb.NutritionistLive.PlanDraftReview do
         plan_draft_preview: [],
         plan_draft_nutrition: %{},
         plan_draft_band: nil,
+        plan_draft_check: [],
         plan_draft_undo: nil
       )
 
   # Each day's energy + macros and the client's calorie range ride along with
   # the preview, so the nutritionist judges the draft's numbers, not just names.
+  # The per-day check (5-A) counts the meals a fill-gaps draft keeps, and gates
+  # Approve when a day lands outside the range or lacks a main meal.
   defp put_draft(socket, draft) do
+    band =
+      Mehungry.Professionals.ClientMealContext.calorie_band(
+        draft.professional_id,
+        draft.client_id
+      )
+
     socket
     |> Phoenix.Component.assign(
       plan_draft: draft,
       plan_draft_preview: PlanDrafts.preview(draft),
       plan_draft_nutrition: PlanDrafts.day_nutrition(draft),
-      plan_draft_band:
-        Mehungry.Professionals.ClientMealContext.calorie_band(
-          draft.professional_id,
-          draft.client_id
-        )
+      plan_draft_band: band,
+      plan_draft_check: PlanDrafts.check(draft, band)
     )
     |> Phoenix.Component.assign_new(:plan_draft_undo, fn -> nil end)
   end
@@ -129,7 +136,46 @@ defmodule MehungryWeb.NutritionistLive.PlanDraftReview do
     end
   end
 
-  defp act("draft_approve", draft, _params, socket) do
+  # A draft with days outside the calorie range or missing a main meal is
+  # approved only on an explicit "approve anyway" (5-A) — checked again here, so
+  # a stale page can't skip the gate.
+  defp act("draft_approve", draft, params, socket) do
+    band =
+      Mehungry.Professionals.ClientMealContext.calorie_band(
+        draft.professional_id,
+        draft.client_id
+      )
+
+    issues = draft |> PlanDrafts.check(band) |> PlanDrafts.issues()
+
+    if issues != [] and params["anyway"] != "true" do
+      {socket
+       |> put_draft(draft)
+       |> Phoenix.LiveView.put_flash(
+         :error,
+         gettext(
+           "Some days need a look before this draft can be approved. See the list above the buttons."
+         )
+       ), :changed}
+    else
+      do_approve(draft, socket)
+    end
+  end
+
+  defp act("draft_discard", draft, _params, socket) do
+    {:ok, _} = PlanDrafts.discard(draft)
+
+    {socket
+     |> put_draft(nil)
+     |> Phoenix.LiveView.put_flash(
+       :info,
+       gettext("Draft discarded. The client's calendar is unchanged.")
+     ), :changed}
+  end
+
+  defp act(_event, _draft, _params, socket), do: {socket, :noop}
+
+  defp do_approve(draft, socket) do
     case PlanDrafts.approve(draft) do
       {:ok, approved} ->
         {socket
@@ -149,19 +195,6 @@ defmodule MehungryWeb.NutritionistLive.PlanDraftReview do
          |> Phoenix.LiveView.put_flash(:error, approve_error(reason)), :changed}
     end
   end
-
-  defp act("draft_discard", draft, _params, socket) do
-    {:ok, _} = PlanDrafts.discard(draft)
-
-    {socket
-     |> put_draft(nil)
-     |> Phoenix.LiveView.put_flash(
-       :info,
-       gettext("Draft discarded. The client's calendar is unchanged.")
-     ), :changed}
-  end
-
-  defp act(_event, _draft, _params, socket), do: {socket, :noop}
 
   defp approve_error(:week_in_past),
     do:
@@ -196,6 +229,7 @@ defmodule MehungryWeb.NutritionistLive.PlanDraftReview do
   attr(:preview, :list, default: [])
   attr(:nutrition, :map, default: %{}, doc: "PlanDrafts.day_nutrition/1")
   attr(:band, :any, default: nil, doc: "the client's calorie band (CalorieBand), or nil")
+  attr(:check, :list, default: [], doc: "PlanDrafts.check/3 — the week's days once approved")
   attr(:undo, :any, default: nil, doc: "the meal just removed, while it can be put back")
   attr(:client_name, :string, default: nil)
   attr(:class, :string, default: nil)
@@ -206,7 +240,11 @@ defmodule MehungryWeb.NutritionistLive.PlanDraftReview do
   attr(:adapt_event, :string, default: nil)
 
   def review(assigns) do
-    assigns = assign(assigns, :locale, Gettext.get_locale(MehungryWeb.Gettext))
+    assigns =
+      assigns
+      |> assign(:locale, Gettext.get_locale(MehungryWeb.Gettext))
+      |> assign(:checked, Map.new(assigns.check, &{&1.date, &1}))
+      |> assign(:issues, PlanDrafts.issues(assigns.check))
 
     ~H"""
     <section
@@ -278,7 +316,7 @@ defmodule MehungryWeb.NutritionistLive.PlanDraftReview do
                 {MehungryWeb.DateFmt.strftime(day.date, "%d/%m")}
               </span>
             </p>
-            <.day_totals totals={Map.get(@nutrition, day.date)} band={@band} />
+            <.day_totals totals={Map.get(@nutrition, day.date)} checked={@checked[day.date]} />
           </div>
           <ul class="divide-y divide-ink-panel2">
             <li :for={meal <- day.meals} class="flex items-start gap-3 py-1.5">
@@ -333,6 +371,35 @@ defmodule MehungryWeb.NutritionistLive.PlanDraftReview do
         </li>
       </ol>
 
+      <div
+        :if={@issues != []}
+        id="plan-draft-issues"
+        role="alert"
+        class="mt-4 rounded-lg border border-status-warn/50 bg-status-warn/10 px-3 py-2 text-sm"
+      >
+        <p class="font-semibold text-parchment inline-flex items-center gap-1.5">
+          <.icon name="hero-exclamation-triangle" class="w-4 h-4 text-status-warn" />
+          {ngettext(
+            "1 day needs a look before you approve",
+            "%{count} days need a look before you approve",
+            length(@issues)
+          )}
+        </p>
+        <ul class="mt-1 space-y-0.5 text-parchment-dim text-xs">
+          <li :for={day <- @issues}>
+            <span class="text-parchment">
+              {Locale.day_name(day.date, @locale)} {MehungryWeb.DateFmt.strftime(day.date, "%d/%m")}:
+            </span>
+            {issue_text(day, @band)}
+          </li>
+        </ul>
+        <p class="mt-1 text-xs text-parchment-dim">
+          {gettext(
+            "These totals are computed from the recipes. The AI's own summary above is not checked and may say otherwise."
+          )}
+        </p>
+      </div>
+
       <p class="mt-4 text-xs text-parchment-dim">
         {gettext(
           "Check allergens before you approve. The draft leaves out the foods on the client's avoid list by name; it does not check every ingredient of a recipe or other names for the same food."
@@ -341,6 +408,8 @@ defmodule MehungryWeb.NutritionistLive.PlanDraftReview do
 
       <div class="mt-4 flex flex-wrap items-center gap-2">
         <.action
+          :if={@issues == []}
+          id="plan-draft-approve"
           variant={@approve_variant}
           size={:sm}
           phx-click="draft_approve"
@@ -348,6 +417,25 @@ defmodule MehungryWeb.NutritionistLive.PlanDraftReview do
           phx-disable-with={gettext("Adding…")}
         >
           {gettext("Approve and add to calendar")}
+        </.action>
+        <.action
+          :if={@issues != []}
+          id="plan-draft-approve"
+          variant={:secondary}
+          size={:sm}
+          phx-click="draft_approve"
+          phx-value-id={@draft.id}
+          phx-value-anyway="true"
+          phx-disable-with={gettext("Adding…")}
+          data-confirm={
+            ngettext(
+              "1 day is outside the calorie range or missing a main meal. Add the draft to the client's calendar anyway?",
+              "%{count} days are outside the calorie range or missing a main meal. Add the draft to the client's calendar anyway?",
+              length(@issues)
+            )
+          }
+        >
+          {gettext("Approve anyway")}
         </.action>
         <.action
           variant={:ghost}
@@ -367,12 +455,12 @@ defmodule MehungryWeb.NutritionistLive.PlanDraftReview do
   end
 
   attr(:totals, :any, default: nil)
-  attr(:band, :any, default: nil)
+  attr(:checked, :any, default: nil, doc: "this day's PlanDrafts.check/3 row, or nil")
 
-  # "1,850 kcal · P 95 g · C 210 g · F 60 g", flagged when the day falls outside
-  # the client's calorie range.
+  # "1,850 kcal · P 95 g · C 210 g · F 60 g", flagged when the day — with the
+  # meals a fill-gaps draft keeps — falls outside the client's calorie range.
   defp day_totals(assigns) do
-    assigns = assign(assigns, :fit, band_fit(assigns.totals, assigns.band))
+    assigns = assign(assigns, :fit, assigns.checked && assigns.checked.fit)
 
     ~H"""
     <p :if={@totals} class="text-xs tabular-nums text-parchment-dim">
@@ -389,6 +477,9 @@ defmodule MehungryWeb.NutritionistLive.PlanDraftReview do
         name="hero-exclamation-triangle"
         class="w-3.5 h-3.5 text-status-warn align-text-bottom"
       />
+      <span :if={@checked && @checked.existing_kcal > 0}>
+        {gettext("+ %{kcal} kcal already on the calendar", kcal: @checked.existing_kcal)}
+      </span>
       <span :if={@fit == :below}>({gettext("below range")})</span>
       <span :if={@fit == :above}>({gettext("above range")})</span>
       · {gettext("P %{g} g", g: round(@totals.protein_g))} · {gettext("C %{g} g",
@@ -398,13 +489,33 @@ defmodule MehungryWeb.NutritionistLive.PlanDraftReview do
     """
   end
 
-  defp band_fit(%{energy_kcal: kcal}, %{min: min, max: max}) when is_number(kcal) do
-    cond do
-      kcal < min -> :below
-      kcal > max -> :above
-      true -> :within
-    end
-  end
+  defp issue_text(day, band) do
+    calories =
+      case {day.total_kcal > 0 && day.fit, band} do
+        {:below, %{min: min}} ->
+          gettext("%{kcal} kcal, below the %{min} kcal minimum", kcal: day.total_kcal, min: min)
 
-  defp band_fit(_totals, _band), do: nil
+        {:above, %{max: max}} ->
+          gettext("%{kcal} kcal, above the %{max} kcal maximum", kcal: day.total_kcal, max: max)
+
+        _ ->
+          nil
+      end
+
+    missing =
+      cond do
+        length(day.missing) == 3 and day.total_kcal == 0 ->
+          gettext("nothing planned")
+
+        day.missing != [] ->
+          gettext("no %{meals}",
+            meals: Enum.map_join(day.missing, ", ", &MealTypeLabels.label/1)
+          )
+
+        true ->
+          nil
+      end
+
+    [calories, missing] |> Enum.reject(&is_nil/1) |> Enum.join(" · ")
+  end
 end
