@@ -330,6 +330,107 @@ are rebuilt only once.
 - [ ] Practice analytics: profile views, booking-widget opens, requests, acceptance rate, response time. Hide revenue panels while payments are off (`analytics_live.html.heex`).
 - [ ] Body-composition (InBody) import; consent records, GDPR export, an audit trail of who viewed or edited a file.
 - [ ] Encrypt the Google OAuth tokens (`appointments_booking.md` → Token storage).
+- [ ] *(2026-12-08 review)* Plan-PDF extras: general instructions, signature, next appointment.
+- [ ] *(2026-12-08 review)* Low-FODMAP and low-GI dietary phases for the planner.
+- [ ] *(2026-12-08 review)* Greek dishes in the food database; import clients from Athlisis.
+
+## Phase 5 — Review round 2 (2026-12-08)
+
+> **Where this came from.** A second review of the whole workspace on 2026-12-08: a
+> practising-dietitian persona used the local app in the browser, and a product designer
+> reviewed it at phone and desktop widths. **Verdict:** still "won't pay yet" — the blockers
+> are now clinical trust (absurd inputs accepted, allergies not reliably enforced, a draft
+> far below target can be approved) and Greek gaps, not looks. Full reports were kept out of
+> the repo; the findings are folded in below.
+>
+> Groups are in the order to build them. Each group is one branch from `origin/master`
+> (`nutritionist-p5-<letter>`). Items already listed elsewhere are not repeated: research
+> quality stays under **P1-10**, draft swap-a-meal under **P1-09**, labs / myDATA / Viber /
+> inbox / credential badge under **Phase 4**.
+
+### 5-A · Clinical safety — S–M · **do first**
+Numbers the nutritionist and the AI planner act on must never be absurd or contradict each other.
+- [ ] **Height in cm.** The intake field is "Height (m)" (`client_intake.ex:29`, `height_m`); typing 165 gave BMI 0, BMR 103,619 kcal and a plan range of ~114k–128k kcal. Label the field in **cm** (Greek forms use cm), convert to metres on save, and validate plausible ranges (height 100–230 cm, weight 25–350 kg). Refuse to compute BMI/BMR/`CalorieBand` from out-of-range inputs.
+- [ ] **One calorie target.** For one client the overview said 1678–1887 (lose), the calendar 1782 and the exchange panel 2097 (maintenance, ignoring the goal). `Professionals.CalorieBand` is meant to be the single definition — route the client calendar and the daily-exchanges target through it.
+- [ ] **Approve gate on drafts.** A draft with every day at 279–714 kcal vs 1628–1832 still had "Approve and add to calendar" as the primary button. When any day is outside the band (or a slot/snack is missing), make Approve secondary and require an explicit "approve anyway" confirmation listing the problems. Also flag when the AI summary's claimed kcal disagrees with the computed totals.
+- [ ] **A failed draft says so on every surface.** The worker builds a failure text (`nutritionist_agent_worker.ex:248`) but the client file's Planning tab silently returned to "Generate" after ~4 min. Show the failure (and the excluded avoid-terms note) wherever the draft card is rendered.
+- [ ] **Appointment end after start.** A manual appointment saved as 17:30–10:00. Make "Until" follow "From" (keep the duration) and validate `ends_at > starts_at` in the changeset. Offer a service/length choice when the nutritionist creates a session.
+- [ ] **Own appointments are accepted.** An appointment the nutritionist creates should be `accepted` immediately, not wait for their own approval or count as a pending request in Analytics.
+
+### 5-B · Allergies the nutritionist records, enforced — M
+- [ ] Structured allergens/intolerances on the **client file** (the EU-14 list from `Food.Allergens`, plus free-text "other"), editable by the nutritionist **before the client has an account**.
+- [ ] Hard rule in `NutritionistMealPlanAgent`: structured allergens exclude recipes the same way the client's own `user_profiles.allergens` do. Today intake allergy text is split on commas (`client_meal_context.ex:289`), so "Peanut allergy (anaphylaxis, carries EpiPen)" yields terms that never match — and Aoife's draft contains a peanut salad.
+- [ ] Free-text allergy entries that can't be matched are shown as "not checked automatically" on the draft review.
+- [ ] Food & safety card: show the nutritionist's own recorded allergies and limits even without consent; for the client's self-reported data, add a "Request consent" action (notification + email) instead of a dead consent wall. A client without a login gets the nutritionist's own fields only.
+- [ ] Print allergies on the plan PDF.
+- [ ] **Decision needed (owner):** may the nutritionist's own recorded allergies feed the AI draft without the client's health-data consent? (The nutritionist is the controller of their own record; the consent gate today covers the client's self-reported data.)
+
+### 5-C · Greek throughout — M
+P2-01 covered the workspace; these newer surfaces regressed.
+- [ ] Plan PDF (`/clients/:id/plan/print?lang=el`) renders fully in the `lang` param's language, independent of the workspace locale (headings, labels, meal names).
+- [ ] Food names on the plan PDF and in the meal dialog use the ingredient/recipe translation for the locale ("Yogurt, Greek, plain, lowfat" → Greek).
+- [ ] Ingredient search matches Greek input: "φέτα" returns nothing while "feta" finds an item named "φέτα" (`MehungryWeb.IngredientSearchFns`).
+- [ ] Condition names in Greek (conditions picker, research list, client chips).
+- [ ] Questionnaire prompts in Greek (EL prompts of the seeded `client_default` template).
+- [ ] Public profile `<title>` on `/el/nutritionists/:slug`; better Greek for "Pending claim" (once 5-D renames it).
+
+### 5-D · Client identity and connection — M
+The nutritionist can't tell whether a client sees what they send.
+- [ ] Use the full name the nutritionist entered everywhere (roster, header, calendar, dashboard), not the username `maria.k.test`.
+- [ ] Never show the placeholder `@clients.m3hungry.invalid` address, and never say "client emailed" when there is no real address.
+- [ ] Replace claim / invitation / connection wording with one status: **Connected** / **Not connected yet — can't see plans or messages**, with the one next action (send link / resend).
+- [ ] One "Add client" entry point (sheet with: create, invite by email, import CSV) instead of three buttons plus a separate Invitations page.
+- [ ] "Get claim link" returns the existing valid link instead of invalidating it each time.
+
+### 5-E · Today dashboard on a phone — S–M
+- [ ] Session rows show the client's name (or the booker's name, never the raw email) and the session title from the client, not "Consultation with <nutritionist>"; add the row actions (Open file · Log visit · Join call).
+- [ ] The "Set up your practice" card collapses to one line once dismissed or ≥ 5 of 6 done.
+- [ ] Show tomorrow's sessions under today's.
+- [ ] Analytics "active clients" uses the same definition as the dashboard (dashboard 4, analytics 0).
+
+### 5-F · Pickers and the questionnaire — S–M
+- [ ] Conditions picker: searchable combobox, de-duplicated ("Diabetes Mellitus" ×2), food-poisoning / non-clinical entries excluded; common conditions (T2D, PCOS, IBS, hypertension, dyslipidaemia, obesity) first. Same for the research condition list.
+- [ ] Questionnaire: a per-question **audience** (client / clinician-only) so items like "Observations" are never shown to the client; typed answers (Age → number, yes/no → choice).
+
+### 5-G · Exchange lists a dietitian trusts — M
+- [ ] Fix portion anchors: cheese portions by protein/fat (feta 30 g, not 50 g); raw leafy vegetables by volume (1 cup raw), not carbs (today "4 cups" spinach); review the fat group (olives).
+- [ ] De-duplicate ingredients that appear twice with different values (two "feta").
+- [ ] Let the practice edit an item's portion (override per practice), with "reset to standard".
+- [ ] Split the daily exchanges per meal (breakfast / snack / lunch / snack / dinner) on the plan and the printout.
+- Docs: `exchange_lists.md`.
+
+### 5-H · Consistency and accessibility — S–M
+- [ ] One date format per locale across the workspace (today "07/12/2026", "Dec 05, 2026", "THU, DEC 10" on one screen).
+- [ ] Appointment blocks are buttons (keyboard-openable); drag-to-reschedule gets a touch/keyboard alternative ("Move…" in the appointment dialog).
+- [ ] Meal dialog on phone: full-screen sheet, recipe picker with placeholder + search hint, explain "Cook / Eat portions" and "Unsorted", live kcal preview; the 7-day strip must not cut off Sunday.
+- [ ] Client file on phone: the Planning tab reachable without horizontal scroll; header actions in one overflow menu.
+- [ ] Visit notes shown once; the empty "24-hour recall" heading not printed; the progress-chart caption names only measurements the visit form records.
+- [ ] Profile handle field shows the real host, not `localhost/@`.
+
+### 5-I · Public profile and directory that convert — M
+- [ ] Sticky Book button on the profile (phone and desktop); show paid session prices ("pay at the practice" while payments are off), the next free slot, specialty chips and the photo above the fold.
+- [ ] Directory cards: price from, next free slot, Book button; no 📍 emoji.
+- [ ] Listing quality: only profiles with a dietitian/nutritionist profession and a complete profile appear under "certified dietitians" (an unverified "Life Coach" with a joke bio is listed today); add PCOS to the topic list.
+- [ ] Public pages follow the same light/dark default as the workspace.
+
+### 5-J · One Plan surface per client — L
+Planning is split: the Planning tab's draft card sits above a panel saying "Nothing planned this week"; the client calendar repeats the draft card with different actions; blueprints, exchanges and the macro adapter live elsewhere.
+- [ ] One per-client **Plan** view: the week grid shows draft meals inline (marked "draft"), with the approve gate from 5-A; copy last week / apply template / AI draft / exchanges / print in one toolbar; the macro adapter opens from a meal.
+- [ ] One name for it everywhere ("Plan"), replacing "View Plan", "…'s Meal Plan", "Meal plan" and `/calendar`.
+- [ ] Merge blueprints, "apply template" and starter diet patterns into one **Templates** concept.
+- [ ] A "delivered / seen by client" state on an approved week.
+- Docs: `client_records.md`, `docs/implementation/ai/meal_plan.md`.
+
+### 5-K · Navigation — M · after 5-J
+- [ ] Sidebar from 15 items to 7: **Today · Schedule · Clients · Messages · Library** (Research + My notes, Templates, Articles) **· Grow** (Public page, Analytics) **· Settings** (Profile, Availability, Services & payments, Questionnaire, Exchange lists, Invitations). Today it overflows at 900 px height.
+- [ ] Phone: bottom tab bar Today · Schedule · Clients · Messages · More.
+- [ ] Split the 5,700 px profile editor into Profile / Availability / Services (prices move here from Payments).
+
+### Verify on prod (no code)
+- [ ] Re-run a client AI draft against the real catalogue after 5-A/5-B (P1-09's prod check).
+- [ ] Research coverage for T2D, PCOS, IBS, hypertension (P1-10).
+
+---
 
 ## Front-end debt (pick up alongside Phase 3)
 
