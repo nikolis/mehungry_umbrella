@@ -151,6 +151,8 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
          |> load_weight_history()
          |> assign_plan_preview(Date.utc_today())
          |> assign(:food_reminded?, false)
+         |> assign(:consent_requested?, false)
+         |> assign(:allergies_editing?, false)
          |> assign_food_safety()
          |> assign_summary()}
     end
@@ -779,6 +781,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
              |> load_intake()
              |> load_weight_history()
              |> assign_summary()
+             |> assign_food_safety()
              |> put_flash(:info, gettext("Dietary history saved."))}
 
           {:error, changeset} ->
@@ -822,6 +825,39 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
     )
 
     {:noreply, assign(socket, :food_reminded?, true)}
+  end
+
+  def handle_event("request_consent", _params, socket) do
+    case Professionals.request_clinical_consent(
+           socket.assigns.current_user.id,
+           socket.assigns.client_id
+         ) do
+      {:error, :already_granted} -> {:noreply, assign_food_safety(socket)}
+      {:error, _} -> {:noreply, put_flash(socket, :error, gettext("Could not send the request."))}
+      _ -> {:noreply, assign(socket, :consent_requested?, true)}
+    end
+  end
+
+  def handle_event("edit_allergies", _params, socket),
+    do: {:noreply, assign(socket, :allergies_editing?, true)}
+
+  def handle_event("cancel_allergies", _params, socket),
+    do: {:noreply, assign(socket, :allergies_editing?, false)}
+
+  def handle_event("save_allergies", params, socket) do
+    allergies = Map.get(params, "allergies", %{})
+
+    with {:ok, socket, record} <- ensure_record(socket),
+         {:ok, record} <- Professionals.set_client_allergies(record, allergies) do
+      {:noreply,
+       socket
+       |> assign(:record, record)
+       |> assign(:allergies_editing?, false)
+       |> assign_food_safety()
+       |> put_flash(:info, gettext("Allergies saved. AI drafts keep them out."))}
+    else
+      _ -> {:noreply, put_flash(socket, :error, gettext("Could not save the allergies."))}
+    end
   end
 
   def handle_event("add_food_note", %{"food_note" => params}, socket) do
@@ -1037,6 +1073,10 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
     socket
     |> assign(:food_consent?, consent?)
     |> assign(:food_summary, summary)
+    |> assign(
+      :food_allergies,
+      Professionals.client_allergies(socket.assigns.current_user.id, client_id)
+    )
     |> assign(
       :food_notes,
       Professionals.list_client_food_notes(socket.assigns.record && socket.assigns.record.id)
@@ -1607,6 +1647,10 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
           notes={@food_notes}
           conflicts={@food_conflicts}
           reminded?={@food_reminded?}
+          allergies={@food_allergies}
+          allergies_editing?={@allergies_editing?}
+          consent_requested?={@consent_requested?}
+          can_consent?={not Accounts.managed_unclaimed?(@client)}
           client_name={@client.name}
           locale={@onboarding_locale}
         />
@@ -1694,6 +1738,8 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
           nutrition={@plan_draft_nutrition}
           band={@plan_draft_band}
           check={@plan_draft_check}
+          allergies={@plan_draft_allergies}
+          allergen_hits={@plan_draft_allergen_hits}
           undo={@plan_draft_undo}
           client_name={@client.name || @client.email}
           class="mb-6"

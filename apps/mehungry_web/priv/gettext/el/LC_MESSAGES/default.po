@@ -14305,3 +14305,91 @@ msgstr "τίποτα προγραμματισμένο"
 #, elixir-autogen, elixir-format
 msgid "The session must end after it starts."
 msgstr "Η συνεδρία πρέπει να τελειώνει μετά την έναρξή της."
+
+#, elixir-autogen, elixir-format
+msgid "Allergens"
+msgstr "Αλλεργιογόνα"
+
+#, elixir-autogen, elixir-format
+msgid "Allergies and intolerances:"
+msgstr "Αλλεργίες και δυσανεξίες:"
+
+#, elixir-autogen, elixir-format
+msgid "Allergies saved. AI drafts keep them out."
+msgstr "Οι αλλεργίες αποθηκεύτηκαν. Τα σχέδια AI τις αποκλείουν."
+
+#, elixir-autogen, elixir-format
+msgid "Allergies you recorded"
+msgstr "Αλλεργίες που καταγράψατε"
+
+#, elixir-autogen, elixir-format
+msgid "Also found in the intake or your notes:"
+msgstr "Βρέθηκαν επίσης στο ιστορικό ή στις σημειώσεις σας:"
+
+#, elixir-autogen, elixir-format
+msgid "Checked against every ingredient for: %{allergens}."
+msgstr "Ελέγχθηκε κάθε συστατικό για: %{allergens}."
+
+#, elixir-autogen, elixir-format
+msgid "Could not save the allergies."
+msgstr "Δεν ήταν δυνατή η αποθήκευση των αλλεργιών."
+
+#, elixir-autogen, elixir-format
+msgid "e.g. anaphylaxis, carries an EpiPen; kiwi"
+msgstr "π.χ. αναφυλαξία, έχει μαζί EpiPen· ακτινίδιο"
+
+#, elixir-autogen, elixir-format
+msgid "None ticked."
+msgstr "Δεν έχει επιλεγεί καμία."
+
+#, elixir-autogen, elixir-format
+msgid "Not checked automatically: %{entries}"
+msgstr "Δεν ελέγχονται αυτόματα: %{entries}"
+
+#, elixir-autogen, elixir-format
+msgid "Other allergies or details"
+msgstr "Άλλες αλλεργίες ή λεπτομέρειες"
+
+#, elixir-autogen, elixir-format
+msgid "Remove these meals, or swap the dish on the calendar after approving."
+msgstr "Αφαιρέστε αυτά τα γεύματα ή αλλάξτε το πιάτο στο ημερολόγιο μετά την έγκριση."
+
+#, elixir-autogen, elixir-format
+msgid "Request consent"
+msgstr "Αίτημα συγκατάθεσης"
+
+#, elixir-autogen, elixir-format
+msgid "Request sent. The client gets a notification and an email."
+msgstr "Το αίτημα στάλθηκε. Ο πελάτης λαμβάνει ειδοποίηση και email."
+
+#, elixir-autogen, elixir-format
+msgid "Not checked automatically: %{entries}. Only dish names are screened for these, so check the dishes yourself."
+msgstr "Δεν ελέγχονται αυτόματα: %{entries}. Για αυτά ελέγχονται μόνο τα ονόματα των πιάτων, οπότε ελέγξτε τα πιάτα μόνοι σας."
+
+#, elixir-autogen, elixir-format
+msgid "A recipe can still hide an allergen (a ready-made product, a missing ingredient). Check before you approve."
+msgstr "Μια συνταγή μπορεί να κρύβει αλλεργιογόνο (έτοιμο προϊόν, συστατικό που λείπει). Ελέγξτε πριν εγκρίνετε."
+
+#, elixir-autogen, elixir-format
+msgid "AI drafts always keep these out, checking every ingredient of a recipe, whether or not the client has given consent."
+msgstr "Τα σχέδια AI τις αποκλείουν πάντα, ελέγχοντας κάθε συστατικό της συνταγής, είτε ο πελάτης έχει δώσει συγκατάθεση είτε όχι."
+
+#, elixir-autogen, elixir-format
+msgid "The client's own food preferences, allergies and fasting are shown here, and used in AI drafts, once they give consent to share health information."
+msgstr "Οι διατροφικές προτιμήσεις, οι αλλεργίες και η νηστεία που δηλώνει ο ίδιος ο πελάτης εμφανίζονται εδώ και χρησιμοποιούνται στα σχέδια AI, μόλις δώσει συγκατάθεση για την κοινοποίηση στοιχείων υγείας."
+
+#, elixir-autogen, elixir-format
+msgid "1 dish contains one of the client's allergens"
+msgid_plural "%{count} dishes contain one of the client's allergens"
+msgstr[0] "1 πιάτο περιέχει αλλεργιογόνο του πελάτη"
+msgstr[1] "%{count} πιάτα περιέχουν αλλεργιογόνο του πελάτη"
+
+#, elixir-autogen, elixir-format
+msgid "1 dish contains one of the client's allergens. Add the draft to the client's calendar anyway?"
+msgid_plural "%{count} dishes contain one of the client's allergens. Add the draft to the client's calendar anyway?"
+msgstr[0] "1 πιάτο περιέχει αλλεργιογόνο του πελάτη. Να προστεθεί παρ' όλα αυτά το σχέδιο στο ημερολόγιο του πελάτη;"
+msgstr[1] "%{count} πιάτα περιέχουν αλλεργιογόνο του πελάτη. Να προστεθεί παρ' όλα αυτά το σχέδιο στο ημερολόγιο του πελάτη;"
+
+#, elixir-autogen, elixir-format
+msgid "This client has no login yet, so the allergies and notes you record here are what AI drafts follow."
+msgstr "Ο πελάτης δεν έχει ακόμη λογαριασμό σύνδεσης, οπότε τα σχέδια AI ακολουθούν τις αλλεργίες και τις σημειώσεις που καταγράφετε εδώ."

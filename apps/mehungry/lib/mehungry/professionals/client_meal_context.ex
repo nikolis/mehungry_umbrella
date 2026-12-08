@@ -25,7 +25,7 @@ defmodule Mehungry.Professionals.ClientMealContext do
   """
 
   alias Mehungry.{Accounts, Health, Professionals}
-  alias Mehungry.Professionals.{CalorieBand, DietaryPhase}
+  alias Mehungry.Professionals.{CalorieBand, ClientAllergies, DietaryPhase}
 
   @doc """
   Resolve the merged, precedence-applied client brief for `client_id` as seen by
@@ -44,6 +44,9 @@ defmodule Mehungry.Professionals.ClientMealContext do
         avoid: [String.t()],                     # profile avoid ∪ intake terms ∪ condition foods
         avoid_free_text: [String.t()],           # the subset of `avoid` typed as intake free text
         avoid_ingredient_ids: [integer],         # exact ingredient ids implicated by the conditions
+        allergies: [String.t()],                 # the nutritionist's recorded allergies (labels)
+        allergies_unchecked: [String.t()],       # free-text allergy entries naming no known allergen
+        allergen_terms: [String.t()],            # the planner terms for them (guards only)
         anthropometrics: map | nil,              # intake
         latest_note: %{body: _, todo: _} | nil,  # latest ConsultationNote
         dietary_phase: "low_residue" | "low_fodmap" | nil,  # the file (P2-05)
@@ -58,7 +61,9 @@ defmodule Mehungry.Professionals.ClientMealContext do
   The phase's excluded ingredients are added to `avoid_ingredient_ids`, so the
   planner's composition-aware filter drops them like condition foods.
 
-  The client's food preferences, allergens, fasting and kitchen
+  The allergies the nutritionist records on the file (`ClientAllergies`) are
+  always enforced — they are the nutritionist's own record. The client's food
+  preferences, allergens, fasting and kitchen
   (`Accounts.FoodPreferences`) are only used once the client has granted
   health-data consent (`Professionals.clinical_consent_granted?/1`) — the same
   gate that shows them to the nutritionist on the client file.
@@ -86,6 +91,7 @@ defmodule Mehungry.Professionals.ClientMealContext do
         else: nil
 
     {limits, notes} = food_notes(record)
+    allergies = ClientAllergies.for_file(record, intake)
 
     %{
       has_record: not is_nil(record),
@@ -107,6 +113,9 @@ defmodule Mehungry.Professionals.ClientMealContext do
       avoid_ingredient_ids:
         (Enum.map(condition_avoid, & &1.ingredient.id) ++ DietaryPhase.ingredient_ids(phase))
         |> Enum.uniq(),
+      allergies: ClientAllergies.labels(allergies),
+      allergies_unchecked: allergies.unchecked,
+      allergen_terms: ClientAllergies.guard_terms(allergies),
       anthropometrics: anthropometrics_summary(intake),
       latest_note: latest_note && %{body: latest_note.body, todo: latest_note.todo},
       dietary_phase: phase,
@@ -205,6 +214,30 @@ defmodule Mehungry.Professionals.ClientMealContext do
       nil when is_nil(own_target) -> %{kcal: nil, source: nil}
       nil -> %{kcal: own_target, source: :self}
       prescribed -> %{kcal: prescribed, source: :nutritionist}
+    end
+  end
+
+  @doc """
+  Every allergy a nutritionist's draft for `client_id` must keep out: the
+  nutritionist's own record (`ClientAllergies.for_file/2`, always) plus the
+  client's self-reported allergens and intolerances once they have given
+  health-data consent — the same set the AI draft is guarded by, so the draft
+  review can check a draft against it.
+  """
+  def enforced_allergies(professional_id, client_id) do
+    allergies = Professionals.client_allergies(professional_id, client_id)
+
+    case Professionals.clinical_consent_granted?(client_id) &&
+           Accounts.food_preferences_summary(client_id) do
+      %{allergens: own_allergens, intolerances: own_intolerances} ->
+        %{
+          allergies
+          | allergens: Enum.uniq(allergies.allergens ++ own_allergens),
+            intolerances: Enum.uniq(allergies.intolerances ++ own_intolerances)
+        }
+
+      _ ->
+        allergies
     end
   end
 

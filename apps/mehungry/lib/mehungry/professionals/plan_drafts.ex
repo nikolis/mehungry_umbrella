@@ -290,6 +290,50 @@ defmodule Mehungry.Professionals.PlanDrafts do
     end)
   end
 
+  @doc """
+  The draft's dishes and foods that contain one of the client's allergies
+  (`ClientAllergies.for_file/2`): `[%{date, meal_type, item, codes}]`, where
+  `codes` are the allergen / intolerance codes found in the recipe title, its
+  ingredients' names, or the food's name — the same substring test the planner's
+  guards apply. Catches drafts made before an allergy was recorded.
+  """
+  def allergen_hits(%PlanDraft{} = draft, %{allergens: allergens, intolerances: intolerances})
+      when allergens != [] or intolerances != [] do
+    entries = entries(draft)
+    names = names_for(entries)
+    items = Enum.flat_map(entries, & &1.items)
+
+    recipe_ids = for %{recipe_id: id} <- items, is_integer(id), uniq: true, do: id
+    ingredients_by_recipe = Mehungry.Food.ingredient_names_by_recipe(recipe_ids)
+
+    for entry <- entries,
+        item <- entry.items,
+        texts = item_texts(item, names, ingredients_by_recipe),
+        hits = Mehungry.Food.Allergens.codes_in_names(texts, allergens, intolerances),
+        hits != [] do
+      %{
+        date: Date.add(draft.start_date, entry.day_index - 1),
+        meal_type: entry.meal_type,
+        item: label(item, names),
+        codes: Enum.map(hits, &elem(&1, 0))
+      }
+    end
+    |> Enum.sort_by(
+      &{Date.to_iso8601(&1.date),
+       Enum.find_index(MealType.ordered(), fn t -> t == &1.meal_type end)}
+    )
+  end
+
+  def allergen_hits(_draft, _allergies), do: []
+
+  defp item_texts(%{recipe_id: id}, names, by_recipe) when is_integer(id),
+    do: [Map.get(names.recipes, id, "") | Map.get(by_recipe, id, [])]
+
+  defp item_texts(%{ingredient_id: id}, names, _by_recipe) when is_integer(id),
+    do: [Map.get(names.ingredients, id, "")]
+
+  defp item_texts(_item, _names, _by_recipe), do: []
+
   @doc "The days of `check/3` that need the nutritionist's attention before approving."
   def issues(checked_days) do
     Enum.filter(checked_days, &(&1.fit in [:below, :above] or &1.missing != []))

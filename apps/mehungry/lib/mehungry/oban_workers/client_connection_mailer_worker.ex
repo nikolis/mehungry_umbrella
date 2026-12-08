@@ -8,6 +8,9 @@ defmodule Mehungry.ObanWorkers.ClientConnectionMailerWorker do
     * `"questionnaire"` — the nutritionist asked the client to fill in their
       questionnaire ("Send questionnaire" on the client file). Skipped if the
       client has started it meanwhile, or isn't connected or invited.
+    * `"consent"` — the nutritionist asked the client for their health-data
+      consent (5-B, "Request consent" on the client file's Food & safety card).
+      Skipped if the client has given it meanwhile or is no longer a client.
     * `"plan_published"` — the nutritionist approved an AI draft into the
       client's calendar (`PlanDrafts.approve/1`).
     * `"message"` — the first unread message in a thread. Queued a couple of
@@ -41,6 +44,13 @@ defmodule Mehungry.ObanWorkers.ClientConnectionMailerWorker do
   @doc "Queue the questionnaire request email from `professional_id` to `client_id`."
   def enqueue_questionnaire(professional_id, client_id) do
     %{"kind" => "questionnaire", "professional_id" => professional_id, "client_id" => client_id}
+    |> new()
+    |> Oban.insert()
+  end
+
+  @doc "Queue the health-data consent request email from `professional_id` to `client_id`."
+  def enqueue_consent(professional_id, client_id) do
+    %{"kind" => "consent", "professional_id" => professional_id, "client_id" => client_id}
     |> new()
     |> Oban.insert()
   end
@@ -99,6 +109,25 @@ defmodule Mehungry.ObanWorkers.ClientConnectionMailerWorker do
         Professionals.professional_display_name(pid),
         kind,
         AppLinks.site_url(path),
+        locale(client)
+      )
+      |> result()
+    else
+      _ -> :ok
+    end
+  end
+
+  def perform(%Oban.Job{
+        args: %{"kind" => "consent", "professional_id" => pid, "client_id" => cid}
+      }) do
+    with %User{} = client <- Repo.get(User, cid),
+         true <- emailable?(client),
+         %{} <- Professionals.get_assignment(pid, cid),
+         false <- Professionals.clinical_consent_granted?(cid) do
+      UserNotifier.deliver_consent_request(
+        client.email,
+        Professionals.professional_display_name(pid),
+        AppLinks.site_url("/#{locale(client)}/my-nutritionist"),
         locale(client)
       )
       |> result()

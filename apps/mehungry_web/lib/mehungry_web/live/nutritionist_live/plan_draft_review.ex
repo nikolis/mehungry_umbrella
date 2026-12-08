@@ -15,6 +15,7 @@ defmodule MehungryWeb.NutritionistLive.PlanDraftReview do
     * calls `assign_draft/1` on mount and when a draft finishes (`{:done, _}`);
     * renders `<.review draft={@plan_draft} preview={@plan_draft_preview}
       nutrition={@plan_draft_nutrition} band={@plan_draft_band} check={@plan_draft_check}
+      allergies={@plan_draft_allergies} allergen_hits={@plan_draft_allergen_hits}
       undo={@plan_draft_undo} />`;
     * routes the `"draft_remove_entry"`, `"draft_undo_remove"`, `"draft_approve"`
       and `"draft_discard"` events to `handle_event/3`, which returns `{socket, outcome}` —
@@ -45,16 +46,25 @@ defmodule MehungryWeb.NutritionistLive.PlanDraftReview do
         plan_draft_nutrition: %{},
         plan_draft_band: nil,
         plan_draft_check: [],
+        plan_draft_allergies: nil,
+        plan_draft_allergen_hits: [],
         plan_draft_undo: nil
       )
 
   # Each day's energy + macros and the client's calorie range ride along with
   # the preview, so the nutritionist judges the draft's numbers, not just names.
   # The per-day check (5-A) counts the meals a fill-gaps draft keeps, and gates
-  # Approve when a day lands outside the range or lacks a main meal.
+  # Approve when a day lands outside the range or lacks a main meal. The allergy
+  # check (5-B) flags drafted dishes with one of the client's allergens.
   defp put_draft(socket, draft) do
     band =
       Mehungry.Professionals.ClientMealContext.calorie_band(
+        draft.professional_id,
+        draft.client_id
+      )
+
+    allergies =
+      Mehungry.Professionals.ClientMealContext.enforced_allergies(
         draft.professional_id,
         draft.client_id
       )
@@ -65,7 +75,9 @@ defmodule MehungryWeb.NutritionistLive.PlanDraftReview do
       plan_draft_preview: PlanDrafts.preview(draft),
       plan_draft_nutrition: PlanDrafts.day_nutrition(draft),
       plan_draft_band: band,
-      plan_draft_check: PlanDrafts.check(draft, band)
+      plan_draft_check: PlanDrafts.check(draft, band),
+      plan_draft_allergies: allergies,
+      plan_draft_allergen_hits: PlanDrafts.allergen_hits(draft, allergies)
     )
     |> Phoenix.Component.assign_new(:plan_draft_undo, fn -> nil end)
   end
@@ -136,19 +148,23 @@ defmodule MehungryWeb.NutritionistLive.PlanDraftReview do
     end
   end
 
-  # A draft with days outside the calorie range or missing a main meal is
-  # approved only on an explicit "approve anyway" (5-A) — checked again here, so
-  # a stale page can't skip the gate.
+  # A draft with days outside the calorie range or missing a main meal (5-A), or
+  # with a dish holding one of the client's allergens (5-B), is approved only on
+  # an explicit "approve anyway" — checked again here, so a stale page can't
+  # skip the gate.
   defp act("draft_approve", draft, params, socket) do
-    band =
-      Mehungry.Professionals.ClientMealContext.calorie_band(
-        draft.professional_id,
-        draft.client_id
-      )
+    alias Mehungry.Professionals.ClientMealContext
 
+    band = ClientMealContext.calorie_band(draft.professional_id, draft.client_id)
     issues = draft |> PlanDrafts.check(band) |> PlanDrafts.issues()
 
-    if issues != [] and params["anyway"] != "true" do
+    hits =
+      PlanDrafts.allergen_hits(
+        draft,
+        ClientMealContext.enforced_allergies(draft.professional_id, draft.client_id)
+      )
+
+    if (issues != [] or hits != []) and params["anyway"] != "true" do
       {socket
        |> put_draft(draft)
        |> Phoenix.LiveView.put_flash(
@@ -230,6 +246,13 @@ defmodule MehungryWeb.NutritionistLive.PlanDraftReview do
   attr(:nutrition, :map, default: %{}, doc: "PlanDrafts.day_nutrition/1")
   attr(:band, :any, default: nil, doc: "the client's calorie band (CalorieBand), or nil")
   attr(:check, :list, default: [], doc: "PlanDrafts.check/3 — the week's days once approved")
+
+  attr(:allergies, :any,
+    default: nil,
+    doc: "ClientMealContext.enforced_allergies/2 — what the draft is checked against"
+  )
+
+  attr(:allergen_hits, :list, default: [], doc: "PlanDrafts.allergen_hits/2")
   attr(:undo, :any, default: nil, doc: "the meal just removed, while it can be put back")
   attr(:client_name, :string, default: nil)
   attr(:class, :string, default: nil)
@@ -245,6 +268,7 @@ defmodule MehungryWeb.NutritionistLive.PlanDraftReview do
       |> assign(:locale, Gettext.get_locale(MehungryWeb.Gettext))
       |> assign(:checked, Map.new(assigns.check, &{&1.date, &1}))
       |> assign(:issues, PlanDrafts.issues(assigns.check))
+      |> then(&assign(&1, :blocked?, &1.issues != [] or &1.allergen_hits != []))
 
     ~H"""
     <section
@@ -400,15 +424,11 @@ defmodule MehungryWeb.NutritionistLive.PlanDraftReview do
         </p>
       </div>
 
-      <p class="mt-4 text-xs text-parchment-dim">
-        {gettext(
-          "Check allergens before you approve. The draft leaves out the foods on the client's avoid list by name; it does not check every ingredient of a recipe or other names for the same food."
-        )}
-      </p>
+      <.allergy_check allergies={@allergies} hits={@allergen_hits} locale={@locale} />
 
       <div class="mt-4 flex flex-wrap items-center gap-2">
         <.action
-          :if={@issues == []}
+          :if={not @blocked?}
           id="plan-draft-approve"
           variant={@approve_variant}
           size={:sm}
@@ -419,7 +439,7 @@ defmodule MehungryWeb.NutritionistLive.PlanDraftReview do
           {gettext("Approve and add to calendar")}
         </.action>
         <.action
-          :if={@issues != []}
+          :if={@blocked?}
           id="plan-draft-approve"
           variant={:secondary}
           size={:sm}
@@ -427,13 +447,7 @@ defmodule MehungryWeb.NutritionistLive.PlanDraftReview do
           phx-value-id={@draft.id}
           phx-value-anyway="true"
           phx-disable-with={gettext("Adding…")}
-          data-confirm={
-            ngettext(
-              "1 day is outside the calorie range or missing a main meal. Add the draft to the client's calendar anyway?",
-              "%{count} days are outside the calorie range or missing a main meal. Add the draft to the client's calendar anyway?",
-              length(@issues)
-            )
-          }
+          data-confirm={approve_anyway_confirm(@issues, @allergen_hits)}
         >
           {gettext("Approve anyway")}
         </.action>
@@ -453,6 +467,112 @@ defmodule MehungryWeb.NutritionistLive.PlanDraftReview do
     </section>
     """
   end
+
+  defp approve_anyway_confirm(_issues, [_ | _] = hits),
+    do:
+      ngettext(
+        "1 dish contains one of the client's allergens. Add the draft to the client's calendar anyway?",
+        "%{count} dishes contain one of the client's allergens. Add the draft to the client's calendar anyway?",
+        length(hits)
+      )
+
+  defp approve_anyway_confirm(issues, []),
+    do:
+      ngettext(
+        "1 day is outside the calorie range or missing a main meal. Add the draft to the client's calendar anyway?",
+        "%{count} days are outside the calorie range or missing a main meal. Add the draft to the client's calendar anyway?",
+        length(issues)
+      )
+
+  attr(:allergies, :any, default: nil)
+  attr(:hits, :list, default: [])
+  attr(:locale, :string, default: "en")
+
+  # What the draft was checked against: dishes holding one of the client's
+  # allergens, the allergens checked, and the free-text entries that name no
+  # known allergen (so nothing could check them against a recipe's ingredients).
+  defp allergy_check(assigns) do
+    assigns =
+      assigns
+      |> assign(:checked_labels, allergy_labels(assigns.allergies, assigns.locale))
+      |> assign(:unchecked_labels, unchecked_labels(assigns.allergies, assigns.locale))
+
+    ~H"""
+    <div
+      :if={@hits != []}
+      id="plan-draft-allergens"
+      role="alert"
+      class="mt-4 rounded-lg border border-paprika/60 bg-paprika/10 px-3 py-2 text-sm"
+    >
+      <p class="font-semibold text-paprika inline-flex items-center gap-1.5">
+        <.icon name="hero-exclamation-triangle" class="w-4 h-4" />
+        {ngettext(
+          "1 dish contains one of the client's allergens",
+          "%{count} dishes contain one of the client's allergens",
+          length(@hits)
+        )}
+      </p>
+      <ul class="mt-1 space-y-0.5 text-xs text-parchment-dim">
+        <li :for={hit <- @hits}>
+          <span class="text-parchment">
+            {Locale.day_name(hit.date, @locale)} {MehungryWeb.DateFmt.strftime(hit.date, "%d/%m")} · {MealTypeLabels.label(
+              hit.meal_type
+            )}:
+          </span>
+          {hit.item} —
+          <b class="text-paprika">
+            {Enum.map_join(hit.codes, ", ", &Mehungry.Food.Allergens.label(&1, @locale))}
+          </b>
+        </li>
+      </ul>
+      <p class="mt-1 text-xs text-parchment-dim">
+        {gettext("Remove these meals, or swap the dish on the calendar after approving.")}
+      </p>
+    </div>
+
+    <div id="plan-draft-allergy-note" class="mt-4 space-y-1 text-xs text-parchment-dim">
+      <p :if={@checked_labels != []}>
+        {gettext("Checked against every ingredient for: %{allergens}.",
+          allergens: Enum.join(@checked_labels, ", ")
+        )}
+      </p>
+      <p :if={@unchecked_labels != []} class="text-status-warn">
+        {gettext(
+          "Not checked automatically: %{entries}. Only dish names are screened for these, so check the dishes yourself.",
+          entries: Enum.join(@unchecked_labels, "; ")
+        )}
+      </p>
+      <p>
+        {gettext(
+          "A recipe can still hide an allergen (a ready-made product, a missing ingredient). Check before you approve."
+        )}
+      </p>
+    </div>
+    """
+  end
+
+  @doc "Labels of the allergies a draft is checked against, in `locale`."
+  def allergy_labels(nil, _locale), do: []
+
+  def allergy_labels(%{allergens: allergens, intolerances: intolerances}, locale) do
+    Enum.map(allergens, &Mehungry.Food.Allergens.label(&1, locale)) ++
+      (intolerances
+       |> Enum.filter(&Mehungry.Food.Allergens.enforced_intolerance?/1)
+       |> Enum.map(&intolerance_label(&1, locale)))
+  end
+
+  # What the planner can't check against ingredients: free-text entries naming
+  # no known allergen, and intolerances without a food list (fructose, histamine).
+  defp unchecked_labels(nil, _locale), do: []
+
+  defp unchecked_labels(%{unchecked: unchecked, intolerances: intolerances}, locale) do
+    (intolerances
+     |> Enum.reject(&Mehungry.Food.Allergens.enforced_intolerance?/1)
+     |> Enum.map(&intolerance_label(&1, locale))) ++ unchecked
+  end
+
+  defp intolerance_label(code, locale),
+    do: gettext("%{name} intolerance", name: Mehungry.Food.Allergens.label(code, locale))
 
   attr(:totals, :any, default: nil)
   attr(:checked, :any, default: nil, doc: "this day's PlanDrafts.check/3 row, or nil")

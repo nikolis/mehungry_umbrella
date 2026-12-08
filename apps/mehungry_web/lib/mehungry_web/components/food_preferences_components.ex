@@ -403,7 +403,11 @@ defmodule MehungryWeb.FoodPreferencesComponents do
   The client-file Overview card: the client's own answers (read-only — allergens
   first, one line per food group, fasting, kitchen), conflicts with the client's
   conditions, and the nutritionist's own limits / notes with a form to add one.
-  Shown only once the client has granted health-data consent (`consent?`).
+  The client's answers are shown only once they have granted health-data
+  consent (`consent?`); until then the card offers "Request consent". The
+  allergies the nutritionist records (`allergies`, `ClientAllergies.for_file/2`)
+  and their notes are theirs, so they are always shown and always reach AI
+  drafts (5-B).
   """
   attr :summary, :map, default: nil
   attr :consent?, :boolean, default: false
@@ -412,6 +416,13 @@ defmodule MehungryWeb.FoodPreferencesComponents do
   attr :reminded?, :boolean, default: false
   attr :client_name, :string, default: nil
   attr :locale, :string, default: "en"
+  attr :allergies, :map, default: nil, doc: "`Professionals.client_allergies/2`"
+  attr :allergies_editing?, :boolean, default: false
+  attr :consent_requested?, :boolean, default: false
+
+  attr :can_consent?, :boolean,
+    default: true,
+    doc: "false for a client with no login yet — there is no one to ask"
 
   def summary_card(assigns) do
     assigns =
@@ -438,13 +449,39 @@ defmodule MehungryWeb.FoodPreferencesComponents do
         </span>
       </div>
 
+      <.recorded_allergies
+        :if={@allergies}
+        allergies={@allergies}
+        editing?={@allergies_editing?}
+        locale={@locale}
+      />
+
       <%= cond do %>
         <% not @consent? -> %>
-          <p class="text-sm text-parchment-dim">
-            {gettext(
-              "The client hasn't given consent to share health information yet, so their food preferences, allergies and fasting aren't shown or used in AI drafts."
-            )}
-          </p>
+          <div id="food-consent-request" class="space-y-2">
+            <p :if={@can_consent?} class="text-sm text-parchment-dim">
+              {gettext(
+                "The client's own food preferences, allergies and fasting are shown here, and used in AI drafts, once they give consent to share health information."
+              )}
+            </p>
+            <p :if={not @can_consent?} class="text-sm text-parchment-dim">
+              {gettext(
+                "This client has no login yet, so the allergies and notes you record here are what AI drafts follow."
+              )}
+            </p>
+            <button
+              :if={@can_consent? and not @consent_requested?}
+              type="button"
+              id="request-consent"
+              phx-click="request_consent"
+              class="min-h-[40px] rounded-lg border border-paprika px-4 text-sm font-semibold text-paprika"
+            >
+              {gettext("Request consent")}
+            </button>
+            <p :if={@consent_requested?} class="text-sm text-basil" role="status">
+              {gettext("Request sent. The client gets a notification and an email.")}
+            </p>
+          </div>
         <% is_nil(@summary) or is_nil(@summary.updated_at) -> %>
           <div class="space-y-3">
             <p class="text-sm text-parchment-dim">
@@ -536,7 +573,7 @@ defmodule MehungryWeb.FoodPreferencesComponents do
           </div>
       <% end %>
 
-      <div :if={@consent?} class="mt-4 space-y-2 border-t border-ink-panel2 pt-3">
+      <div class="mt-4 space-y-2 border-t border-ink-panel2 pt-3">
         <p class="text-[11px] uppercase tracking-wide text-parchment-dim">
           {gettext("Your notes (only you see these; AI drafts follow them)")}
         </p>
@@ -592,6 +629,145 @@ defmodule MehungryWeb.FoodPreferencesComponents do
         </form>
       </div>
     </section>
+    """
+  end
+
+  attr :allergies, :map, required: true
+  attr :editing?, :boolean, default: false
+  attr :locale, :string, default: "en"
+
+  # The allergies the nutritionist records on the file: chips (and anything
+  # found in the intake's free text) or the edit form.
+  defp recorded_allergies(assigns) do
+    assigns =
+      assign(assigns,
+        found:
+          (assigns.allergies.allergens -- assigns.allergies.recorded_allergens) ++
+            (assigns.allergies.intolerances -- assigns.allergies.recorded_intolerances)
+      )
+
+    ~H"""
+    <div id="recorded-allergies" class="mb-4 rounded-lg border border-ink-panel2 p-3">
+      <div class="flex flex-wrap items-baseline justify-between gap-2">
+        <p class="text-[11px] uppercase tracking-wide text-parchment-dim">
+          {gettext("Allergies you recorded")}
+        </p>
+        <button
+          :if={not @editing?}
+          type="button"
+          id="edit-allergies"
+          phx-click="edit_allergies"
+          class="text-sm font-medium text-paprika"
+        >
+          {gettext("Edit")}
+        </button>
+      </div>
+
+      <%= if @editing? do %>
+        <form id="allergies-form" phx-submit="save_allergies" class="mt-2 space-y-3">
+          <fieldset>
+            <legend class="mb-1 text-sm text-parchment">{gettext("Allergens")}</legend>
+            <input type="hidden" name="allergies[allergens][]" value="" />
+            <div class="flex flex-wrap gap-x-4 gap-y-1">
+              <label
+                :for={opt <- Allergens.options(@locale)}
+                class="inline-flex min-h-[32px] items-center gap-1.5 text-sm text-parchment"
+              >
+                <input
+                  type="checkbox"
+                  name="allergies[allergens][]"
+                  value={opt.code}
+                  checked={opt.code in @allergies.recorded_allergens}
+                />
+                {opt.label}
+              </label>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend class="mb-1 text-sm text-parchment">{gettext("Intolerances")}</legend>
+            <input type="hidden" name="allergies[intolerances][]" value="" />
+            <div class="flex flex-wrap gap-x-4 gap-y-1">
+              <label
+                :for={opt <- Allergens.intolerance_options(@locale)}
+                class="inline-flex min-h-[32px] items-center gap-1.5 text-sm text-parchment"
+              >
+                <input
+                  type="checkbox"
+                  name="allergies[intolerances][]"
+                  value={opt.code}
+                  checked={opt.code in @allergies.recorded_intolerances}
+                />
+                {opt.label}
+              </label>
+            </div>
+          </fieldset>
+          <div>
+            <label for="allergy-notes" class="mb-1 block text-sm text-parchment">
+              {gettext("Other allergies or details")}
+            </label>
+            <textarea
+              id="allergy-notes"
+              name="allergies[allergy_notes]"
+              maxlength="1000"
+              rows="2"
+              placeholder={gettext("e.g. anaphylaxis, carries an EpiPen; kiwi")}
+              class="w-full rounded-lg border border-ink-panel2 bg-ink px-3 py-2 text-sm text-parchment"
+            >{@allergies.notes}</textarea>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button
+              type="submit"
+              class="min-h-[40px] rounded-lg bg-paprika px-4 text-sm font-semibold text-ink"
+            >
+              {gettext("Save")}
+            </button>
+            <button
+              type="button"
+              phx-click="cancel_allergies"
+              class="min-h-[40px] rounded-lg px-4 text-sm text-parchment-dim"
+            >
+              {gettext("Cancel")}
+            </button>
+          </div>
+        </form>
+      <% else %>
+        <div class="mt-2 flex flex-wrap items-center gap-2">
+          <span
+            :for={code <- @allergies.recorded_allergens}
+            class="rounded-full bg-paprika px-2.5 py-0.5 text-sm text-ink"
+          >
+            {Allergens.label(code, @locale)}
+          </span>
+          <span
+            :for={code <- @allergies.recorded_intolerances}
+            class="rounded-full border border-paprika px-2.5 py-0.5 text-sm text-paprika"
+          >
+            {gettext("%{name} intolerance", name: Allergens.label(code, @locale))}
+          </span>
+          <span
+            :if={@allergies.recorded_allergens == [] and @allergies.recorded_intolerances == []}
+            class="text-sm text-parchment-dim"
+          >
+            {gettext("None ticked.")}
+          </span>
+        </div>
+        <p :if={@allergies.notes} class="mt-1 text-sm text-parchment">{@allergies.notes}</p>
+        <p :if={@found != []} class="mt-1 text-sm text-parchment-dim">
+          {gettext("Also found in the intake or your notes:")}
+          <b class="text-paprika">{Enum.map_join(@found, ", ", &Allergens.label(&1, @locale))}</b>
+        </p>
+        <p :if={@allergies.unchecked != []} class="mt-1 text-sm text-status-warn">
+          {gettext("Not checked automatically: %{entries}",
+            entries: Enum.join(@allergies.unchecked, "; ")
+          )}
+        </p>
+      <% end %>
+      <p class="mt-2 text-xs text-parchment-dim">
+        {gettext(
+          "AI drafts always keep these out, checking every ingredient of a recipe, whether or not the client has given consent."
+        )}
+      </p>
+    </div>
     """
   end
 

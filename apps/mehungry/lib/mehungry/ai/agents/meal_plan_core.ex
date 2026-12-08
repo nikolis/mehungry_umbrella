@@ -66,6 +66,9 @@ defmodule Mehungry.AI.Agents.MealPlanCore do
       alongside the shared ones.
     * `:avoid_terms` — downcased substrings; a recipe title / ingredient name
       containing one is dropped.
+    * `:allergen_terms` — allergen words (`Food.Allergens.guard_terms/2`):
+      matched like `:avoid_terms`, and also against the name of every ingredient
+      in a recipe, so a dish whose title hides the allergen is dropped too.
     * `:avoid_ingredient_ids` — exact ingredient ids to drop, together with any
       recipe that contains one (ingredient-composition aware).
     * `:diet_mode` — `:vegan | :vegetarian | :pescatarian | nil`.
@@ -76,9 +79,13 @@ defmodule Mehungry.AI.Agents.MealPlanCore do
       person's "time to cook"), nil for none.
   """
   def guards(opts) do
-    avoid_terms = opts |> Keyword.get(:avoid_terms, []) |> normalize_terms()
+    allergen_terms = opts |> Keyword.get(:allergen_terms, []) |> normalize_terms()
+
+    avoid_terms =
+      opts |> Keyword.get(:avoid_terms, []) |> Kernel.++(allergen_terms) |> normalize_terms()
 
     %{
+      allergen_terms: allergen_terms,
       catalog: Keyword.fetch!(opts, :catalog),
       ingredient_owner_id: Keyword.get(opts, :ingredient_owner_id),
       avoid_terms: avoid_terms,
@@ -248,6 +255,22 @@ defmodule Mehungry.AI.Agents.MealPlanCore do
 
       Enum.reject(recipes, &MapSet.member?(hit, &1.recipe_id))
     end
+  end
+
+  @doc false
+  # Drop recipes with an ingredient whose name contains an allergen term — the
+  # title alone ("Asian salad") does not say there are peanuts in it.
+  def reject_recipes_with_allergens(recipes, []), do: recipes
+
+  def reject_recipes_with_allergens(recipes, terms) do
+    names = Food.ingredient_names_by_recipe(Enum.map(recipes, & &1.recipe_id))
+
+    Enum.reject(recipes, fn recipe ->
+      names
+      |> Map.get(recipe.recipe_id, [])
+      |> matched_avoid_terms(terms)
+      |> Kernel.!=([])
+    end)
   end
 
   @doc false
@@ -562,6 +585,7 @@ defmodule Mehungry.AI.Agents.MealPlanCore do
       |> reject_off_diet_recipes(fasting_mode)
       |> reject_without_required_tags(guards.required_tags)
       |> reject_recipes_containing(guards.avoid_ingredient_ids)
+      |> reject_recipes_with_allergens(Map.get(guards, :allergen_terms, []))
 
     roles_by_id = MealRoleAssignments.roles_for(Enum.map(recipes, & &1.recipe_id))
 

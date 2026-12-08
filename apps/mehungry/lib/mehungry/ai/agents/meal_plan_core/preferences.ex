@@ -5,8 +5,9 @@ defmodule Mehungry.AI.Agents.MealPlanCore.Preferences do
   meal-plan agents.
 
     * **Hard rules** (deterministic, through the `MealPlanCore` guards):
-      allergens and enforced intolerances (`Food.Allergens`) → curated
-      `avoid_terms` (substring); "never" foods → their `match_terms` as
+      allergens and enforced intolerances (`Food.Allergens`) →
+      `allergen_terms` (substring of a dish title, a food name, and the name of
+      every ingredient in a recipe); "never" foods → their `match_terms` as
       `avoid_word_terms` (word start); Orthodox fasting → on fasting dates only
       vegan-tagged recipes and non-animal ingredients (`fasting_errors/2`, plus the
       search tool's `fasting_day` flag); cooking time → a cap on Lunch / Dinner
@@ -28,14 +29,14 @@ defmodule Mehungry.AI.Agents.MealPlanCore.Preferences do
   def cook_cap(cooking_time), do: Map.get(@cook_caps, cooking_time)
 
   @doc """
-  The `MealPlanCore.guards/1` options a summary adds: `avoid_terms`,
+  The `MealPlanCore.guards/1` options a summary adds: `allergen_terms`,
   `avoid_word_terms`, `fasting`, `max_cook_minutes`. `nil` adds nothing.
   """
   def guard_opts(nil), do: []
 
   def guard_opts(summary) do
     [
-      avoid_terms: Allergens.guard_terms(summary.allergens, summary.intolerances),
+      allergen_terms: Allergens.guard_terms(summary.allergens, summary.intolerances),
       avoid_word_terms: Enum.flat_map(summary.never, & &1.match_terms),
       fasting: summary.fasting,
       max_cook_minutes: cook_cap(summary.cooking_time)
@@ -52,7 +53,7 @@ defmodule Mehungry.AI.Agents.MealPlanCore.Preferences do
     extra = guard_opts(summary)
 
     opts
-    |> Keyword.update(:avoid_terms, extra[:avoid_terms], &(&1 ++ extra[:avoid_terms]))
+    |> Keyword.update(:allergen_terms, extra[:allergen_terms], &(&1 ++ extra[:allergen_terms]))
     |> Keyword.update(
       :avoid_word_terms,
       extra[:avoid_word_terms],

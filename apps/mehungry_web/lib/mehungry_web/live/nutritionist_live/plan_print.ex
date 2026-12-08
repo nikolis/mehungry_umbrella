@@ -49,6 +49,7 @@ defmodule MehungryWeb.NutritionistLive.PlanPrint do
      |> assign(:week, monday)
      |> assign(:days, History.week_plan(socket.assigns.client_id, monday, lang))
      |> assign_exchanges(lang)
+     |> assign(:allergies, allergy_lines(socket.assigns, lang))
      |> assign(:today, MehungryWeb.LocalTime.today(socket.assigns[:tz]))
      |> assign(:page_title, gettext("Meal plan: %{name}", name: client_name(socket.assigns)))}
   end
@@ -117,6 +118,16 @@ defmodule MehungryWeb.NutritionistLive.PlanPrint do
           </p>
         </div>
       </header>
+
+      <%!-- Allergies (5-B): the client's allergens and intolerances, on every printout. --%>
+      <p
+        :if={@allergies != []}
+        id="plan-allergies"
+        class="mb-5 rounded-lg border border-paprika/60 bg-paprika/10 px-3 py-2 text-sm text-parchment"
+      >
+        <b class="text-paprika">{gettext("Allergies and intolerances:")}</b>
+        {Enum.join(@allergies, "; ")}
+      </p>
 
       <p
         :if={Enum.all?(@days, &(&1.slots == [])) and @exchange_plan == %{}}
@@ -200,6 +211,29 @@ defmodule MehungryWeb.NutritionistLive.PlanPrint do
       </section>
     </div>
     """
+  end
+
+  # The client's allergies as printed lines: the allergens and intolerances the
+  # drafts keep out, the nutritionist's note, and free-text entries naming no
+  # known allergen.
+  defp allergy_lines(assigns, lang) do
+    allergies =
+      Mehungry.Professionals.ClientMealContext.enforced_allergies(
+        assigns.current_user.id,
+        assigns.client_id
+      )
+
+    labels =
+      Enum.map(allergies.allergens, &Mehungry.Food.Allergens.label(&1, lang)) ++
+        Enum.map(
+          allergies.intolerances,
+          &gettext("%{name} intolerance", name: Mehungry.Food.Allergens.label(&1, lang))
+        )
+
+    notes = allergies.notes
+    from_intake = Enum.reject(allergies.unchecked, &(notes && String.contains?(notes, &1)))
+
+    Enum.uniq(labels ++ List.wrap(notes) ++ from_intake)
   end
 
   defp assign_exchanges(socket, lang) do

@@ -774,6 +774,56 @@ defmodule Mehungry.Accounts.UserNotifier do
   end
 
   @doc """
+  Ask a client for their health-data consent (GDPR Art. 9) on behalf of their
+  nutritionist (5-B). `url` opens the client's nutritionist page, where the
+  consent card is.
+  """
+  def deliver_consent_request(recipient, professional_name, url, locale) do
+    sentence = fn name ->
+      tr(
+        locale,
+        "#{name} asks you to share your food preferences, allergies and the health details you give them on Mehungry. Nothing is shared until you agree, and you can withdraw your consent at any time.",
+        "Ο/Η #{name} σας ζητά να μοιραστείτε τις διατροφικές σας προτιμήσεις, τις αλλεργίες και τα στοιχεία υγείας που του/της δίνετε στο Mehungry. Τίποτα δεν κοινοποιείται πριν συμφωνήσετε και μπορείτε να ανακαλέσετε τη συγκατάθεσή σας οποιαδήποτε στιγμή."
+      )
+    end
+
+    text =
+      tr(locale, "Hi,", "Γεια σας,") <>
+        "\n\n" <> sentence.(professional_name) <> "\n\n" <> url <> "\n"
+
+    html =
+      html_layout(
+        tr(locale, "Your consent for health data", "Η συγκατάθεσή σας για δεδομένα υγείας"),
+        tr(
+          locale,
+          "#{html_escape(professional_name)} asks for your consent",
+          "Ο/Η #{html_escape(professional_name)} ζητά τη συγκατάθεσή σας"
+        ),
+        tr(locale, "Hi,", "Γεια σας,"),
+        sentence.(html_escape(professional_name)),
+        tr(locale, "Review and decide", "Δείτε και αποφασίστε"),
+        url,
+        tr(
+          locale,
+          "Only you and your nutritionist can see this information.",
+          "Αυτές τις πληροφορίες τις βλέπετε μόνο εσείς και ο διατροφολόγος σας."
+        ),
+        locale
+      )
+
+    deliver(
+      recipient,
+      tr(
+        locale,
+        "#{professional_name} asks for your consent",
+        "Ο/Η #{professional_name} ζητά τη συγκατάθεσή σας"
+      ),
+      text,
+      html
+    )
+  end
+
+  @doc """
   Tell someone they have an unread message from the other side of a
   nutritionist–client thread. The message text is deliberately **not** included
   (it may hold health details); `url` opens the thread.

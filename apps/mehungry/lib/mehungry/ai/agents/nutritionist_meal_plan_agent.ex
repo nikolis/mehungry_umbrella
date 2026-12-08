@@ -163,8 +163,9 @@ defmodule Mehungry.AI.Agents.NutritionistMealPlanAgent do
       already return only diet-compatible results — build the plan from those.
     - AVOID LIST: never select any recipe or ingredient whose name (or obvious
       contents) matches a food on the client's `avoid` list from get_client_record
-      (allergies, intolerances, personal avoid, condition-implicated foods). If in
-      doubt, choose something else.
+      (allergies, intolerances, personal avoid, condition-implicated foods), or
+      that could contain one of its `allergies` (the searches already drop dishes
+      with such an ingredient). If in doubt, choose something else.
     - CALORIES: when a CALORIE RANGE is given above, every planned day must land
       inside it (get_client_record's calorie_band is the same range; goal_type says
       whether the client is losing, maintaining or gaining). Scale meals with
@@ -392,6 +393,9 @@ defmodule Mehungry.AI.Agents.NutritionistMealPlanAgent do
       # drop "strawberry").
       avoid_word_terms: context.avoid_free_text ++ Map.get(context, :phase_title_terms, []),
       avoid_ingredient_ids: context.avoid_ingredient_ids,
+      # The allergies the nutritionist recorded — enforced with or without the
+      # client's consent, and against every ingredient of a recipe.
+      allergen_terms: Map.get(context, :allergen_terms, []),
       diet_mode: MealPlanCore.diet_mode_for_diet(context.diet)
     ]
     # The client's own allergens / never foods / fasting / cooking time (consent-gated).
@@ -457,7 +461,8 @@ defmodule Mehungry.AI.Agents.NutritionistMealPlanAgent do
        :avoid_ingredient_ids,
        :avoid_free_text,
        :phase_title_terms,
-       :food_prefs_summary
+       :food_prefs_summary,
+       :allergen_terms
      ]), acc}
   end
 

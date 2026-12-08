@@ -1,0 +1,134 @@
+defmodule MehungryWeb.NutritionistLive.ClientAllergiesTest do
+  @moduledoc """
+  Worklist 5-B on the client file: the nutritionist records allergies on the
+  Food & safety card without the client's consent, asks for consent instead of
+  facing a dead wall, a draft holding an allergen needs "Approve anyway", and
+  the plan printout lists the allergies.
+  """
+  use MehungryWeb.ConnCase
+  use Oban.Testing, repo: Mehungry.Repo
+
+  import Phoenix.LiveViewTest
+  import Mehungry.FoodFixtures
+
+  alias Mehungry.{Professionals, Repo, Subscriptions}
+  alias Mehungry.ObanWorkers.ClientConnectionMailerWorker
+  alias Mehungry.Professionals.{PlanDraft, TutorClientAssignment}
+
+  setup %{conn: conn} do
+    nutritionist = Mehungry.AccountsFixtures.user_fixture()
+
+    {:ok, _} =
+      Subscriptions.upsert_subscription(nutritionist.id, %{tier: "pro", status: "active"})
+
+    client = Mehungry.AccountsFixtures.user_fixture()
+    client = Repo.update!(Ecto.Changeset.change(client, name: "Aoife"))
+    Repo.insert!(%TutorClientAssignment{professional_id: nutritionist.id, client_id: client.id})
+
+    %{conn: log_in_user(conn, nutritionist), nutritionist: nutritionist, client: client}
+  end
+
+  test "allergies are recorded without consent, and consent can be requested", ctx do
+    {:ok, view, html} = live(ctx.conn, "/nutritionist/clients/#{ctx.client.id}")
+
+    assert html =~ "Allergies you recorded"
+    assert html =~ "None ticked."
+
+    view |> element("#edit-allergies") |> render_click()
+
+    html =
+      view
+      |> form("#allergies-form", %{
+        "allergies" => %{
+          "allergens" => ["", "peanuts"],
+          "intolerances" => [""],
+          "allergy_notes" => "anaphylaxis, carries an EpiPen; kiwi"
+        }
+      })
+      |> render_submit()
+
+    assert html =~ "Allergies saved"
+    card = view |> element("#recorded-allergies") |> render()
+    assert card =~ "Peanuts"
+    assert card =~ "Not checked automatically"
+    assert card =~ "kiwi"
+
+    record = Professionals.get_client_record_by_user(ctx.nutritionist.id, ctx.client.id)
+    assert record.allergens == ["peanuts"]
+
+    # The nutritionist's own notes are usable without consent too.
+    assert has_element?(view, "#food-note-form")
+
+    view |> element("#request-consent") |> render_click()
+    assert render(view) =~ "Request sent"
+
+    assert_enqueued(
+      worker: ClientConnectionMailerWorker,
+      args: %{"kind" => "consent", "client_id" => ctx.client.id}
+    )
+  end
+
+  describe "a draft with an allergen" do
+    setup ctx do
+      peanut = ingredient_fixture(%{name: "Peanuts, roasted #{System.unique_integer()}"})
+      mu = measurement_unit_fixture()
+
+      recipe =
+        recipe_fixture(ctx.nutritionist, %{
+          title: "Asian salad",
+          recipe_ingredients: [
+            %{ingredient_id: peanut.id, measurement_unit_id: mu.id, quantity: 30}
+          ]
+        })
+
+      {:ok, record} = Professionals.ensure_client_record(ctx.nutritionist.id, ctx.client)
+      {:ok, _} = Professionals.set_client_allergies(record, %{"allergens" => ["peanuts"]})
+
+      # Every main meal is planned and the client has no calorie range, so the
+      # allergen is the only thing that blocks approval.
+      entries =
+        for day <- 1..7, type <- ~w(breakfast lunch dinner) do
+          %{
+            "day_index" => day,
+            "meal_type" => type,
+            "items" => [%{"recipe_id" => recipe.id, "servings" => 1}]
+          }
+        end
+
+      draft =
+        Repo.insert!(%PlanDraft{
+          professional_id: ctx.nutritionist.id,
+          client_id: ctx.client.id,
+          start_date: Date.add(Date.beginning_of_week(Date.utc_today()), 7),
+          status: "pending",
+          mode: "replace_week",
+          entries: entries
+        })
+
+      %{draft: draft}
+    end
+
+    test "is flagged, and a plain approve is refused", ctx do
+      {:ok, view, _html} = live(ctx.conn, "/nutritionist/clients/#{ctx.client.id}?tab=planning")
+
+      flagged = view |> element("#plan-draft-allergens") |> render()
+      assert flagged =~ "Asian salad"
+      assert flagged =~ "Peanuts"
+      assert render(view) =~ "Checked against every ingredient for: Peanuts"
+
+      render_click(view, "draft_approve", %{"id" => ctx.draft.id})
+      assert Repo.get!(PlanDraft, ctx.draft.id).status == "pending"
+
+      render_click(view, "draft_approve", %{"id" => ctx.draft.id, "anyway" => "true"})
+      refute Repo.get!(PlanDraft, ctx.draft.id).status == "pending"
+    end
+
+    test "the printed plan lists the allergies", ctx do
+      {:ok, _view, html} =
+        live(ctx.conn, "/nutritionist/clients/#{ctx.client.id}/plan/print")
+
+      assert html =~ "Allergies and intolerances:"
+      assert html =~ "Peanuts"
+    end
+  end
+end

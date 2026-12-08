@@ -952,6 +952,8 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
             nutrition={@plan_draft_nutrition}
             band={@plan_draft_band}
             check={@plan_draft_check}
+            allergies={@plan_draft_allergies}
+            allergen_hits={@plan_draft_allergen_hits}
             undo={@plan_draft_undo}
             client_name={@client.name || @client.email}
             adapt_event="draft_adapt_item"

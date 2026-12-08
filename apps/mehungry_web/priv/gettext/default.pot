@@ -11762,3 +11762,91 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "The session must end after it starts."
 msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Allergens"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Allergies and intolerances:"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Allergies saved. AI drafts keep them out."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Allergies you recorded"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Also found in the intake or your notes:"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Checked against every ingredient for: %{allergens}."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Could not save the allergies."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "e.g. anaphylaxis, carries an EpiPen; kiwi"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "None ticked."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Not checked automatically: %{entries}"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Other allergies or details"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Remove these meals, or swap the dish on the calendar after approving."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Request consent"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Request sent. The client gets a notification and an email."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Not checked automatically: %{entries}. Only dish names are screened for these, so check the dishes yourself."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "A recipe can still hide an allergen (a ready-made product, a missing ingredient). Check before you approve."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "AI drafts always keep these out, checking every ingredient of a recipe, whether or not the client has given consent."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "The client's own food preferences, allergies and fasting are shown here, and used in AI drafts, once they give consent to share health information."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "1 dish contains one of the client's allergens"
+msgid_plural "%{count} dishes contain one of the client's allergens"
+msgstr[0] ""
+msgstr[1] ""
+
+#, elixir-autogen, elixir-format
+msgid "1 dish contains one of the client's allergens. Add the draft to the client's calendar anyway?"
+msgid_plural "%{count} dishes contain one of the client's allergens. Add the draft to the client's calendar anyway?"
+msgstr[0] ""
+msgstr[1] ""
+
+#, elixir-autogen, elixir-format
+msgid "This client has no login yet, so the allergies and notes you record here are what AI drafts follow."
+msgstr ""

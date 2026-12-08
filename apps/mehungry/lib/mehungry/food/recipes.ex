@@ -901,6 +901,24 @@ defmodule Mehungry.Food.Recipes do
   end
 
   @doc """
+  The names of the ingredients in each of `recipe_ids`:
+  `%{recipe_id => [ingredient name]}`. Recipes without ingredients are absent.
+  Used to check a dish's composition against a client's allergens.
+  """
+  def ingredient_names_by_recipe([]), do: %{}
+
+  def ingredient_names_by_recipe(recipe_ids) when is_list(recipe_ids) do
+    from(ri in Mehungry.Food.RecipeIngredient,
+      join: i in assoc(ri, :ingredient),
+      where: ri.recipe_id in ^recipe_ids,
+      distinct: true,
+      select: {ri.recipe_id, i.name}
+    )
+    |> Repo.all()
+    |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
+  end
+
+  @doc """
   Builds a recipe changeset with the **full save-time validation** applied: the
   schema `Recipe.changeset/2` plus the ingredient unit/portion check that
   `create_recipe/1` and `update_recipe/2` enforce before writing.

@@ -885,6 +885,36 @@ defmodule Mehungry.Professionals do
     |> Repo.update()
   end
 
+  @doc """
+  Records the allergies the nutritionist keeps on a client file (5-B):
+  `allergens` / `intolerances` (`Food.Allergens` codes) and `allergy_notes`
+  (free text). AI drafts always follow them.
+  """
+  def set_client_allergies(%ProfessionalClient{} = record, params) do
+    params =
+      params
+      |> Map.new(fn {k, v} -> {to_string(k), v} end)
+      |> Map.update("allergens", [], &codes_param/1)
+      |> Map.update("intolerances", [], &codes_param/1)
+
+    record
+    |> ProfessionalClient.allergies_changeset(params)
+    |> Repo.update()
+  end
+
+  defp codes_param(list) when is_list(list), do: Enum.reject(list, &(&1 in [nil, ""]))
+  defp codes_param(_), do: []
+
+  @doc """
+  The allergies a nutritionist's drafts for `client_id` enforce
+  (`ClientAllergies.for_file/2` over the file and its current intake).
+  """
+  def client_allergies(professional_id, client_id) do
+    record = get_client_record_by_user(professional_id, client_id)
+    intake = record && get_current_intake(record.id)
+    Mehungry.Professionals.ClientAllergies.for_file(record, intake)
+  end
+
   @doc "Whether a file belongs to someone who is no longer the nutritionist's client."
   def past_client?(%ProfessionalClient{professional_id: pid, user_id: uid}),
     do: is_nil(get_assignment(pid, uid))
@@ -2998,6 +3028,35 @@ defmodule Mehungry.Professionals do
       )
     else
       {:error, :not_client}
+    end
+  end
+
+  @doc """
+  Asks a current client for their health-data consent (5-B): an in-app
+  notification (`consent_requested`) and an email. `{:error, :not_client}` for
+  anyone else; `{:error, :already_granted}` when they have already given it;
+  `{:error, :no_login}` for a client the nutritionist created who has no login yet.
+  """
+  def request_clinical_consent(professional_id, client_id) do
+    cond do
+      is_nil(get_assignment(professional_id, client_id)) ->
+        {:error, :not_client}
+
+      clinical_consent_granted?(client_id) ->
+        {:error, :already_granted}
+
+      Mehungry.Accounts.managed_unclaimed?(Mehungry.Accounts.get_user!(client_id)) ->
+        {:error, :no_login}
+
+      true ->
+        Mehungry.Notifications.emit(client_id, "consent_requested",
+          actor_id: professional_id,
+          subject_type: "clinical_consent",
+          subject_id: professional_id,
+          data: %{"professional_name" => professional_display_name(professional_id)}
+        )
+
+        ClientConnectionMailerWorker.enqueue_consent(professional_id, client_id)
     end
   end
 

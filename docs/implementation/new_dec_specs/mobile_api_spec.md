@@ -2601,7 +2601,7 @@ def id(socket), do: "user_socket:#{socket.assigns.user_id}"
   ```jsonc
   {
     "id": 12345,
-    "type": "follow",            // follow | comment | comment_answer | ai_ready | invitation | content_removed | basket_invitation | basket_joined | recipe_filter_failed | message | appointment_rescheduled | appointment_reminder | plan_published | questionnaire_requested | appointment_request_expired | appointment_cancelled | record_deletion_requested | food_preferences_requested
+    "type": "follow",            // follow | comment | comment_answer | ai_ready | invitation | content_removed | basket_invitation | basket_joined | recipe_filter_failed | message | appointment_rescheduled | appointment_reminder | plan_published | questionnaire_requested | appointment_request_expired | appointment_cancelled | record_deletion_requested | food_preferences_requested | consent_requested
     "actor": { "id": 42, "alias": "Maria", "avatar_url": "https://…" }, // null for system
     "subject": { "type": "user", "id": 42 },  // deep-link target (recipe|user|meal|comment|basket|basket_invitation|tutor_invitation|assignment_thread|appointment|meal_plan_week|questionnaire); null if none
     "data": { "recipe_title": "Fasolada", "preview": "Looks delicious!" },
@@ -2633,6 +2633,9 @@ def id(socket), do: "user_socket:#{socket.assigns.user_id}"
   `food_preferences_requested` (subject = `food_preferences`, id = the **professional's**
   user id, `data.professional_name` → the food-preferences screen, §7; sent by the
   nutritionist's "Remind client" on the client file),
+  `consent_requested` (subject = `clinical_consent`, id = the **professional's** user id,
+  `data.professional_name` → the "My nutritionist" screen with the clinical-data consent
+  card; sent by the nutritionist's "Request consent" on the client file),
   `appointment_request_expired` (sent to the client; the nutritionist didn't answer a
   booking request within 48 h, or its time passed; subject = `appointment`,
   `data.professional_name` → the booking screen to pick another time) and

@@ -45,12 +45,14 @@ defmodule Mehungry.Notifications.Notification do
   # `professional_client`/<file id>, actor = the client).
   # `food_preferences_requested` — the nutritionist asked the client to fill in
   # their food preferences (subject `food_preferences`/<professional user id>).
+  # `consent_requested` (5-B) — the nutritionist asked the client for their
+  # health-data consent (subject `clinical_consent`/<professional user id>).
   @types ~w(follow comment comment_answer ai_ready invitation content_removed
             basket_invitation basket_joined recipe_filter_failed message
             appointment_rescheduled appointment_reminder plan_published
             questionnaire_requested appointment_request_expired
             appointment_cancelled record_deletion_requested
-            food_preferences_requested)
+            food_preferences_requested consent_requested)
 
   schema "notifications" do
     field :type, :string

@@ -448,8 +448,9 @@ nutritionist's draft only once the client has granted health-data consent
 turns it into:
 
 - **guards** (`merge_guard_opts/2`): EU-14 allergens + lactose/coeliac terms
-  (`Food.Allergens.guard_terms/2`, EN + EL + accent-free) → curated `avoid_terms`
-  (substring); "never" foods' `match_terms` → `avoid_word_terms` (word start);
+  (`Food.Allergens.guard_terms/2`, EN + EL + accent-free) → `allergen_terms`
+  (substring of the title / food name **and of every ingredient name in a
+  recipe**, see below); "never" foods' `match_terms` → `avoid_word_terms` (word start);
   `fasting` practice; `max_cook_minutes` (quick 20 / normal 45) capping Lunch and
   Dinner searches (and dropping the Dinner `dinner`-role exemption under the cap);
 - **fasting**: `acc.fasting_dates` (ISO strings from `Food.OrthodoxFasting`); the
@@ -461,6 +462,36 @@ turns it into:
   kitchen, nutritionist limits/notes, and the fasting dates.
 
 Feature doc: `docs/features/food_preferences.md`.
+
+### Allergies the nutritionist records (5-B, 2026-12-08)
+
+A nutritionist's client draft also enforces the allergies on the client **file**
+(`Professionals.ClientAllergies.for_file/2`), **with or without the client's
+health-data consent** — they are the nutritionist's own record (owner decision,
+2026-12-08). Sources: the EU-14 allergen / intolerance codes ticked on the file
+(`professional_clients.allergens` / `intolerances`), and codes named in free text
+— the file's `allergy_notes` and the intake's `allergies` / `food_intolerances`
+(`Food.Allergens.codes_in_text/1`: planner words, labels and common names such as
+"shellfish", "dairy", "coeliac", at word starts, accent-free; a comma inside
+brackets doesn't split an entry, so "Peanut allergy (anaphylaxis, carries EpiPen)"
+→ peanuts). `ClientMealContext.resolve/2` returns `allergies` (labels, shown to the
+model), `allergies_unchecked` and `allergen_terms` (guards only).
+
+**`allergen_terms` guard** (`MealPlanCore.guards/1`): the terms join `avoid_terms`
+(title / food-name substring) **and** `reject_recipes_with_allergens/2` drops a
+recipe when any of its ingredients' names contains one
+(`Food.ingredient_names_by_recipe/1`) — "Asian salad" with roasted peanuts is
+dropped though its title doesn't say so. The client's own consent-gated allergens
+use the same guard.
+
+**Draft review:** `PlanDrafts.allergen_hits/2` checks a stored draft against
+`ClientMealContext.enforced_allergies/2` (file ∪ consented client answers) the same
+way — title, ingredient names, food names — so a draft made before an allergy was
+recorded is caught. Hits are listed in red and, like 5-A's day issues, turn
+**Approve** into **Approve anyway** (enforced server-side too). The panel says what
+was checked, and lists free-text entries that name no known allergen (and
+intolerances without a food list) as **"Not checked automatically"** — only dish
+names are screened for those.
 
 ### What the avoid-foods filter matches against — and its blind spots
 
@@ -487,10 +518,13 @@ guessing — but its reliability is bounded by that substring test:
 2. **No cross-language matching** — English avoid terms vs. localized recipe
    titles or ingredient names simply don't match. The loop reads base English
    strings; the translated-search path exists but isn't wired into enforcement.
-3. **No ingredient-composition awareness** — the substring sees only the food
-   *name*, never a recipe's ingredient list, so **hidden** instances (gluten in
-   soy sauce, dairy in a sauce, onion in a stock) are invisible. A compound
+3. **No ingredient-composition awareness for plain avoid terms** — the substring
+   sees only the food *name*, never a recipe's ingredient list, so **hidden**
+   instances (dairy in a sauce, onion in a stock) are invisible. A compound
    **dish** is caught only when the term appears in its *title* ("Garlic Chicken").
+   **Allergens are the exception** (5-B): `allergen_terms` are also matched
+   against every ingredient name of a recipe. A ready-made product whose
+   ingredient name hides the allergen (gluten in "soy sauce") is still missed.
 4. **Collective terms need the category layer, which covers vegan/vegetarian
    (+WFPB) and pescatarian.** For every other diet, a collective avoid term is
    dead weight unless it's **hand-concretized** into specific nouns (why

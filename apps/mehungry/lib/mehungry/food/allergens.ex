@@ -115,6 +115,83 @@ defmodule Mehungry.Food.Allergens do
     end
   end
 
+  # Words people use in a free-text allergy note that are not among the planner
+  # terms: "shellfish", "dairy", "coeliac"… (word starts, any case).
+  @aliases [
+    {"nuts", :allergen, ~w(nut tree_nut ξηρ καρπ)},
+    {"milk", :allergen, ~w(dairy γαλακτοκομ)},
+    {"crustaceans", :allergen, ~w(shellfish seafood θαλασσιν οστρακοειδ)},
+    {"molluscs", :allergen, ~w(shellfish seafood θαλασσιν μαλάκι μαλακι)},
+    {"gluten", :allergen, ~w(gluten γλουτ)},
+    {"gluten_coeliac", :intolerance, ~w(coeliac celiac κοιλιοκ)},
+    {"lactose", :intolerance, ~w(lactose λακτόζ λακτοζ)},
+    {"fructose", :intolerance, ~w(fructose φρουκτόζ φρουκτοζ)},
+    {"histamine", :intolerance, ~w(histamine ισταμ)},
+    {"sulphites", :allergen, ~w(sulfite sulphite sulfur)}
+  ]
+
+  @doc """
+  The allergen and intolerance codes a free-text note names ("Peanut allergy
+  (anaphylaxis)", "αλλεργία στο σουσάμι"), as `{allergens, intolerances}`.
+  Planner terms, labels and common words ("shellfish", "dairy", "coeliac") are
+  matched at word starts, ignoring case and Greek accents.
+  """
+  def codes_in_text(text) when is_binary(text) do
+    words = normalize(text)
+
+    allergens =
+      for {code, en, el, terms} <- @allergens,
+          named?(words, [en, el | terms] ++ alias_words(code, :allergen)),
+          do: code
+
+    intolerances =
+      for {code, en, el, terms} <- @intolerances,
+          code != "other",
+          named?(
+            words,
+            [en, el | List.wrap(terms_list(terms))] ++ alias_words(code, :intolerance)
+          ),
+          do: code
+
+    {allergens, intolerances}
+  end
+
+  def codes_in_text(_), do: {[], []}
+
+  @doc """
+  The allergen / intolerance codes whose planner terms appear in any of `names`
+  (recipe titles, ingredient names), as `[{code, [matching name]}]` — the same
+  substring test the planner's guards apply.
+  """
+  def codes_in_names(names, allergens, intolerances \\ []) do
+    lowered = Enum.map(names, &{&1, normalize(&1)})
+
+    for {code, terms} <-
+          Enum.map(List.wrap(allergens), &{&1, guard_terms([&1])}) ++
+            Enum.map(List.wrap(intolerances), &{&1, guard_terms([], [&1])}),
+        terms != [],
+        hits =
+          for({name, low} <- lowered, Enum.any?(terms, &String.contains?(low, &1)), do: name),
+        hits != [],
+        do: {code, Enum.uniq(hits)}
+  end
+
+  defp terms_list(terms) when is_list(terms), do: terms
+  defp terms_list(_gluten), do: []
+
+  defp alias_words(code, kind) do
+    for {^code, ^kind, words} <- @aliases, word <- words, do: unescape(word)
+  end
+
+  defp named?(text, words) do
+    Enum.any?(words, fn word ->
+      word = normalize(word)
+      word != "" and Regex.match?(~r/(?<![\p{L}])#{Regex.escape(word)}/u, text)
+    end)
+  end
+
+  defp normalize(string), do: string |> String.downcase() |> strip_accents()
+
   # `~w` cannot hold a space, so a two-word term is written with "_" ("sea_bass").
   defp unescape(term), do: String.replace(term, "_", " ")
 

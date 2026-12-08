@@ -138,6 +138,14 @@ defmodule Mehungry.ObanWorkers.PushNotificationWorker do
            "#{actor} σας ζήτησε να προσθέσετε τις τροφές που αγαπάτε και όσες πρέπει να αποφεύγετε"
          )}
 
+      "consent_requested" ->
+        {tr(locale, "Your consent", "Η συγκατάθεσή σας"),
+         tr(
+           locale,
+           "#{actor} asked you to share your food preferences and health details with them",
+           "#{actor} σας ζήτησε να μοιραστείτε μαζί του/της τις διατροφικές προτιμήσεις και τα στοιχεία υγείας σας"
+         )}
+
       "appointment_request_expired" ->
         {tr(locale, "Request lapsed", "Το αίτημα έληξε"),
          tr(

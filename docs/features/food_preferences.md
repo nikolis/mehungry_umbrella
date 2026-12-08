@@ -75,15 +75,25 @@ better · Add my preferences · Not now" card shows:
 A **Food & safety** card on the client file's Overview tab
 (`/nutritionist/clients/:id`, `FoodPreferencesComponents.summary_card/1`):
 
-- **only after the client grants health-data consent** (`ClinicalConsent`);
-  before that the card says so and shows nothing of theirs;
+- **the allergies the nutritionist records** (5-B), always, at the top: EU-14
+  allergens and intolerances ticked on the file, an "other allergies" note,
+  allergens found in the intake's free text, and entries that name no known
+  allergen ("Not checked automatically"). They are the nutritionist's own record,
+  so AI drafts keep them out **with or without the client's consent**, checking
+  every ingredient of a recipe;
+- the client's own answers **only after they grant health-data consent**
+  (`ClinicalConsent`); before that the card offers **Request consent** (an in-app
+  + push `consent_requested` notification and an email that opens the client's
+  nutritionist page, where the consent card is);
 - "Must avoid" in red first (allergens, intolerances), then fasting;
 - one line per food group (♥ / ✕ / ?), and the kitchen line;
 - a **conflict flag** when a loved food matches a food one of the client's linked
   conditions says to avoid (e.g. "Feta — conflicts with Hypertension");
 - **the nutritionist's own notes**: a "limit" on one of the client's foods, or a
   free-text note. They are the nutritionist's, kept on their file
-  (`client_food_preference_notes`); the client's answers are never edited;
+  (`client_food_preference_notes`), and usable without consent (a limit needs a
+  food from the client's answers, so before consent only free-text notes); the
+  client's answers are never edited;
 - empty state: "hasn't filled in…" with **Remind client** (an in-app + push
   `food_preferences_requested` notification, no email).
 
@@ -93,7 +103,7 @@ Both meal-plan agents (`MealPlanCore.Preferences`):
 
 | Answer | Effect |
 |---|---|
-| Allergens, lactose, gluten/coeliac | **Hard rule**: their words (EN + EL, accent-free too) drop any recipe/ingredient whose name contains them (`Food.Allergens`) |
+| Allergens, lactose, gluten/coeliac | **Hard rule**: their words (EN + EL, accent-free too) drop any recipe/ingredient whose name — or any of whose ingredients' names — contains them (`Food.Allergens`) |
 | Fructose, histamine, other | Told to the model ("keep modest"), not filtered |
 | ✕ never | **Hard rule**: the food's match terms drop matches at word starts |
 | Orthodox fasting | Fasting dates in the plan are listed; searches for them return only `#vegan` dishes; `submit_plan` rejects meat, fish, dairy or eggs on those dates (`Food.OrthodoxFasting`) |
@@ -104,7 +114,9 @@ Both meal-plan agents (`MealPlanCore.Preferences`):
 | Nutritionist "limit" | Prompt: "LIMIT (nutritionist): feta — …"; removes the food from the loves |
 
 Likes never bring back a food a rule removed. A nutritionist's draft uses the
-client's answers only with consent.
+client's answers only with consent; the allergies the nutritionist records on the
+file always apply. The draft review flags any drafted dish that holds one of the
+client's allergens and asks for "Approve anyway"; the printed plan lists them.
 
 Known limits: the planner matches names, not every hidden ingredient, so a plan
 must still be checked; "egg" also drops "eggplant" (strict on purpose); fasting
@@ -128,7 +140,8 @@ Switching a food off hides it from new choices; existing "never"s still protect.
 - Core: `Accounts.FoodPreferences` (`summary/1` is the one read shape),
   `Food.PreferenceFoods`, `Food.Allergens`, `Food.OrthodoxFasting`,
   `Professionals.ClientFoodNotes`, `MealPlanCore.Preferences`,
-  `Professionals.ClientMealContext` (consent-gated).
+  `Professionals.ClientMealContext` (consent-gated), `Professionals.ClientAllergies`
+  (the nutritionist's recorded allergies, not consent-gated).
 - Web: `MehungryWeb.FoodPreferencesForm` (shared editing state),
   `MehungryWeb.FoodPreferencesComponents`, the wizard, the profile panel, the
   client card, the admin page.

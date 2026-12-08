@@ -30,6 +30,14 @@ defmodule Mehungry.Professionals.ProfessionalClient do
     # A clinical dietary phase AI drafts must respect (P2-05), see
     # `Mehungry.Professionals.DietaryPhase`; nil when none applies.
     field(:dietary_phase, :string)
+    # Allergies the nutritionist records (5-B): EU-14 allergen and intolerance
+    # codes (`Mehungry.Food.Allergens`) plus free text. AI drafts always follow
+    # them — they are the nutritionist's own record, not the client's
+    # consent-gated answers. See `Professionals.ClientAllergies`.
+    field(:allergens, {:array, :string}, default: [])
+    field(:intolerances, {:array, :string}, default: [])
+    field(:allergy_notes, :string)
+
     # Daily exchanges per group (`Mehungry.Food.Exchanges`), e.g. %{"starch" => 6.0}.
     field(:exchange_plan, :map, default: %{})
 
@@ -66,5 +74,15 @@ defmodule Mehungry.Professionals.ProfessionalClient do
     |> validate_required([:professional_id, :user_id, :full_name])
     |> foreign_key_constraint(:professional_id)
     |> foreign_key_constraint(:user_id)
+  end
+
+  @doc "The nutritionist's recorded allergies, intolerances and allergy note."
+  def allergies_changeset(client, attrs) do
+    client
+    |> cast(attrs, [:allergens, :intolerances, :allergy_notes])
+    |> update_change(:allergy_notes, &(&1 && String.trim(&1)))
+    |> validate_subset(:allergens, Mehungry.Food.Allergens.codes())
+    |> validate_subset(:intolerances, Mehungry.Food.Allergens.intolerance_codes())
+    |> validate_length(:allergy_notes, max: 1000)
   end
 end

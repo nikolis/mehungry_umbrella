@@ -31,6 +31,10 @@ Three schemas, owned by the flat `Professionals` context (migrations `2026090400
   pre-existing headless rows).
 - PII: `full_name` (required), `date_of_birth`, `email`, `phone`, `address`, `postal_code`,
   `work_schedule`.
+- Recorded allergies (5-B, migration `20261208120000`): `allergens` and `intolerances`
+  (`{:array, :string}` of `Food.Allergens` codes, default `[]`) and `allergy_notes` (text) —
+  set by `Professionals.set_client_allergies/2`, enforced by every AI draft
+  (`Professionals.ClientAllergies`).
 - `has_many :intakes`, `has_many :consultation_notes`.
 
 ### `ClientIntake` — table `client_intakes`
@@ -463,6 +467,21 @@ The client's answers are read-only; the nutritionist adds their own **limits** (
 food) and **notes** (`client_food_preference_notes`, `Professionals.ClientFoodNotes`),
 which AI drafts follow. Empty state → **Remind client** (`food_preferences_requested`
 notification). See `docs/features/food_preferences.md`.
+
+**Allergies the nutritionist records (5-B, 2026-12-08).** The card leads with
+**Allergies you recorded**: the EU-14 allergens and intolerances ticked on the file
+plus an "other allergies or details" note (`professional_clients.allergens`,
+`intolerances`, `allergy_notes`; `Professionals.set_client_allergies/2`), editable
+before the client has filled in anything. Allergens named in the intake's
+free-text allergy / intolerance fields are shown as "also found", and entries that
+name no known allergen as **Not checked automatically**. These are the
+nutritionist's own record, so AI drafts always keep them out — no consent needed
+(`Professionals.ClientAllergies`). Without the client's consent the card offers
+**Request consent** (`Professionals.request_clinical_consent/2`: a
+`consent_requested` notification + email) instead of a dead end, and the
+nutritionist's notes stay usable. The draft review flags dishes holding an
+allergen, and the plan printout (`/nutritionist/clients/:id/plan/print`) lists the
+allergies under the header.
 
 ## The payoff — the client file feeds the AI meal-plan draft
 
