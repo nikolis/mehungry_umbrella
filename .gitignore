@@ -6,6 +6,8 @@
 
 # The directory Mix downloads your dependencies sources to.
 /deps/
+# A worktree links deps to the main tree: ignore the link as well.
+/deps
 
 # Where 3rd-party dependencies like ExDoc output generated docs.
 /doc/

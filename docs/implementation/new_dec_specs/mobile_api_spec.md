@@ -454,6 +454,22 @@ Body (numbers or numeric strings):
 `kcal` is per serving, 50–5000; the three percentages are shares of the energy and
 must add up to 100 (±1). Grams follow as protein/carbs ÷ 4 kcal, fat ÷ 9 kcal.
 
+Optional, to hold rows (e.g. a pizza's dough) or use amounts of the person's own:
+
+```json
+{ "kcal": 500, "protein_pct": 45, "carbs_pct": 30, "fat_pct": 25,
+  "locked": [903],
+  "quantities": { "901": 250, "902": "180" } }
+```
+
+- `locked` — recipe-ingredient ids kept at their **original** amount.
+- `quantities` — `{ "<recipe_ingredient_id>": amount }` (number or numeric
+  string, 0–100000, in the row's own unit) kept at that amount; wins over
+  `locked`. 0 means "leave it out" — a saved copy omits that ingredient.
+- Only the remaining drivers are solved. Sending **every** row in `quantities`
+  solves nothing and just recalculates the macros — use it for a live "edit an
+  amount" screen. Unknown ids are ignored.
+
 `200`:
 
 ```json
@@ -468,10 +484,12 @@ must add up to 100 (±1). Grams follow as protein/carbs ÷ 4 kcal, fat ÷ 9 kcal
   "ingredients": [
     { "recipe_ingredient_id": 901, "ingredient_id": 17, "name": "Chicken breast", "unit": "g",
       "component_name": null, "old_quantity": 200.0, "new_quantity": 330.0,
-      "factor": 1.65, "adjustable": true, "changed": true },
+      "factor": 1.65, "old_grams_per_serving": 100, "new_grams_per_serving": 165,
+      "adjustable": true, "locked": false, "changed": true },
     { "recipe_ingredient_id": 905, "ingredient_id": 3, "name": "Salt", "unit": "g",
       "component_name": null, "old_quantity": 3.0, "new_quantity": 3.0,
-      "factor": 1.0, "adjustable": false, "changed": false }
+      "factor": 1.0, "old_grams_per_serving": 2, "new_grams_per_serving": 2,
+      "adjustable": false, "locked": false, "changed": false }
   ]
 } }
 ```
@@ -486,13 +504,22 @@ must add up to 100 (±1). Grams follow as protein/carbs ÷ 4 kcal, fat ÷ 9 kcal
   `low_nutrient_coverage` — under 80% of the recipe's grams have nutrient data,
   numbers are approximate.
 - Quantities are rounded to steps of 5 from 20 up, whole numbers from 5, quarters
-  below that, and halves for a counted portion with no unit ("1 medium banana").
-- `422` with `detail` `"invalid_target"` (bad kcal/split), `"no_nutrient_data"`,
-  or `"no_adjustable_ingredients"`.
+  below that, and halves for a counted portion with no unit ("1 medium banana"),
+  then pulled back inside ¼×–3× if rounding pushed them out. Amounts from
+  `quantities` are used as given (not rounded).
+- Per ingredient: `adjustable` — a macro driver (judged on the original
+  amounts); `locked` — held by `locked`/`quantities`; `old_/new_grams_per_serving`
+  — grams in one serving (null without a gram weight); the quantities themselves
+  are for the whole recipe.
+- `422` with `detail` `"invalid_target"` (bad kcal/split), `"invalid_quantity"`
+  (bad `locked`/`quantities`), `"no_nutrient_data"`, or
+  `"no_adjustable_ingredients"` (the recipe has no driver at all).
 
 ### `POST /api/v1/recipes/:id/adapt/save` 🔒
 
-Same body. Saves the adaptation as a **private copy owned by the caller** (title
+Same body (including `locked`/`quantities`; send every row's amount in
+`quantities` to save exactly what the person sees). Saves the adaptation as a
+**private copy owned by the caller** (title
 `"<title> (adapted)"`, then `"(adapted 2)"`…; same steps, photo, times, cuisine,
 servings and source/licence credit; `adapted_from_recipe_id` → the original,
 which is never changed). `201` → the full recipe (as `GET /recipes/:id`) with an

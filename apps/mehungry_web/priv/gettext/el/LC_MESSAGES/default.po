@@ -538,7 +538,6 @@ msgstr "Δημοσιεύστε τις συνταγές σας"
 msgid "Pricing"
 msgstr "Τιμολόγηση"
 
-
 #: lib/mehungry_web/live/landing_live.ex:1183
 #, elixir-autogen, elixir-format
 msgid "Privacy"
@@ -14213,3 +14212,36 @@ msgid "%{count} meal on several days in %{meal}"
 msgid_plural "%{count} meals on several days in %{meal}"
 msgstr[0] "%{count} γεύμα σε πολλές ημέρες στο %{meal}"
 msgstr[1] "%{count} γεύματα σε πολλές ημέρες στο %{meal}"
+
+msgid "Unlock all"
+msgstr "Ξεκλείδωμα όλων"
+
+msgid "Locked amounts stay as they are when you adapt again."
+msgstr "Οι κλειδωμένες ποσότητες μένουν ως έχουν όταν προσαρμόζετε ξανά."
+
+msgid "Change any amount to see its effect; a changed amount is locked so it stays when you adapt again."
+msgstr "Αλλάξτε οποιαδήποτε ποσότητα για να δείτε την επίδρασή της· όποια ποσότητα αλλάζετε κλειδώνει, ώστε να μείνει όταν προσαρμόσετε ξανά."
+
+msgid "Keep the amount of %{name}"
+msgstr "Διατήρηση της ποσότητας: %{name}"
+
+msgid "Keep this amount when adapting again"
+msgstr "Διατήρηση αυτής της ποσότητας στην επόμενη προσαρμογή"
+
+msgid "Enter amounts between 0 and 100000."
+msgstr "Εισαγάγετε ποσότητες από 0 έως 100000."
+
+msgid "Set the calories eaten in this meal (%{portions}) and how they split. The ingredients that carry the protein, carbs and fat are rescaled; the rest stay as they are."
+msgstr "Ορίστε τις θερμίδες που τρώγονται σε αυτό το γεύμα (%{portions}) και πώς μοιράζονται. Τα υλικά που δίνουν την πρωτεΐνη, τους υδατάνθρακες και το λίπος αλλάζουν αναλογικά· τα υπόλοιπα μένουν ως έχουν."
+
+msgid "kcal eaten"
+msgstr "kcal που τρώγονται"
+
+msgid "Eaten (%{portions})"
+msgstr "Τρώγεται (%{portions})"
+
+msgid "1 portion"
+msgstr "1 μερίδα"
+
+msgid "%{count} portions"
+msgstr "%{count} μερίδες"

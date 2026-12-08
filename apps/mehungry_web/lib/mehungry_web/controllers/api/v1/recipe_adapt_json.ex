@@ -34,7 +34,10 @@ defmodule MehungryWeb.Api.V1.RecipeAdaptJSON do
       old_quantity: i.old_quantity,
       new_quantity: i.new_quantity,
       factor: i.factor,
+      old_grams_per_serving: i.old_grams_per_serving,
+      new_grams_per_serving: i.new_grams_per_serving,
       adjustable: i.adjustable,
+      locked: i.locked,
       changed: i.changed
     }
   end

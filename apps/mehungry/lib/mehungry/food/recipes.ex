@@ -235,12 +235,22 @@ defmodule Mehungry.Food.Recipes do
 
     # Object-storage delete is network I/O — do it after the DB transaction
     # commits so we don't hold a connection open across the HTTP call.
-    with {:ok, _} <- result do
+    with {:ok, _} <- result,
+         false <- image_shared?(recipe.image_url) do
       Mehungry.Storage.delete_by_url(recipe.image_url)
     end
 
     result
   end
+
+  # An adapted copy (Food.MacroAdapter) uses its original's photo, so a photo
+  # may belong to several recipes: delete the stored file only when no other
+  # recipe still shows it. Runs after the delete, so the recipe itself is gone.
+  defp image_shared?(url) when is_binary(url) and url != "" do
+    Repo.exists?(from(r in Recipe, where: r.image_url == ^url or r.detail_image_url == ^url))
+  end
+
+  defp image_shared?(_url), do: false
 
   @doc """
   Drops a recipe from the per-node `:recipes_cache`, for writes that bypass

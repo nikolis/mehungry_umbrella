@@ -527,12 +527,12 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
          {recipe_id, ""} <- Integer.parse(recipe),
          %{} = draft <- PlanDrafts.get_pending_for(socket.assigns.current_user.id, draft_id),
          true <- draft.client_id == socket.assigns.client_id,
-         entry = draft |> PlanDrafts.entries() |> Enum.at(index, %{}),
-         # Only a recipe that is on this draft meal (the id comes from the
-         # page; any other id could open someone's private recipe).
+         %{} = entry <- draft |> PlanDrafts.entries() |> Enum.at(index),
+         # Only a recipe that is in this drafted meal (the id comes from the client).
          %{} = item <-
            Enum.find(Map.get(entry, :items, []), &(Map.get(&1, :recipe_id) == recipe_id)),
-         %{} = recipe <- Mehungry.Repo.get(Mehungry.Food.Recipe, recipe_id) do
+         %{} = recipe <- Mehungry.Repo.get(Mehungry.Food.Recipe, recipe_id),
+         true <- may_adapt?(recipe, socket) do
       portions = Map.get(item, :servings)
 
       {:noreply,
@@ -812,7 +812,8 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
           save_for={{:notify, @client_id, @adapting.context}}
           title={gettext("Adapt to the client's macros")}
           closable={false}
-          my_target={@adapting.serving_kcal && %{kcal: @adapting.serving_kcal}}
+          portions={@adapting.portions}
+          my_target={@adapting.serving_kcal && %{kcal: @adapting.meal_kcal}}
           my_target_label={target_label(@adapting)}
         />
       </.modal>
@@ -1088,9 +1089,8 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
          nil <- user_meal.meal_group_id,
          %{} = recipe <- Mehungry.Repo.get(Mehungry.Food.Recipe, recipe_id),
          # Never open someone else's private recipe (the id comes from the
-         # page): it must be one the client can see — their own, a public one,
-         # or one on their calendar.
-         true <- Food.can_view_recipe?(recipe, socket.assigns.client) do
+         # page, and a stranger's recipe can sit on the client's calendar).
+         true <- may_adapt?(recipe, socket) do
       socket
       |> assign(
         :adapting,
@@ -1179,11 +1179,24 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
   defp copied_message(0, _message), do: gettext("Nothing to copy: those days have no meals.")
   defp copied_message(_copied, message), do: message
 
-  # The adapter's target is kcal per serving, but the client's target is for
-  # the whole meal: when the client eats 2 portions, each must carry half of it
-  # (otherwise "use the client's target" doubled the meal).
+  # The adapter shows a recipe's ingredients and copies it into the client's
+  # account, so it opens only on a recipe the nutritionist may see or one the
+  # client owns (their own recipes, and copies adapted for their meals). The
+  # recipe id comes from the browser, so a forged id must not reveal someone
+  # else's private recipe.
+  defp may_adapt?(recipe, socket) do
+    recipe.user_id == socket.assigns.client_id or
+      Food.can_view_recipe?(recipe, socket.assigns.current_user)
+  end
+
+  # The nutritionist judges a meal by what the client eats — the recipe's
+  # serving × the meal's Eat portions — so the adapter works in eaten amounts
+  # (`portions`) and the client's meal target is offered as it is. The core
+  # still works per serving; `serving_kcal` is only the guard that the target
+  # stays within what it accepts (nil: no shortcut).
   defp adapting(recipe, context, socket, meal_type, portions) do
     meal_kcal = MacroAdapter.meal_kcal(socket.assigns.calorie_target, meal_type)
+    portions = if is_number(portions) and portions > 0, do: portions, else: 1
 
     %{
       recipe: recipe,
@@ -1194,19 +1207,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
     }
   end
 
-  defp target_label(%{meal_kcal: nil}), do: nil
-  # No usable per-serving target (see `MacroAdapter.per_serving_kcal/2`).
   defp target_label(%{serving_kcal: nil}), do: nil
-
-  defp target_label(%{meal_kcal: meal, serving_kcal: serving, portions: p})
-       when is_number(p) and p != 1 do
-    gettext(
-      "Use the client's target for this meal (%{meal} kcal ÷ %{portions} portions = %{kcal} kcal per serving)",
-      meal: meal,
-      portions: MehungryWeb.NumFmt.num(p),
-      kcal: serving
-    )
-  end
 
   defp target_label(%{meal_kcal: meal}),
     do: gettext("Use the client's target for this meal (%{kcal} kcal)", kcal: meal)
