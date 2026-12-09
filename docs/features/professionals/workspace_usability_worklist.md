@@ -470,7 +470,7 @@ Planning is split: the Planning tab's draft card sits above a panel saying "Noth
 > and coverage (**P1-10**), swap-a-meal (**P1-09**), labs + medications, myDATA invoices,
 > message attachments, Viber reminders (**Phase 4**), the nav regrouping (**5-K**).
 
-### 6-A · Allergies agree everywhere — M · ✅
+### 6-A · Allergies agree everywhere — M · ✅ (40e060e70)
 The draft check and the calendar enforce allergies; the printout and the inferred list don't.
 - [x] **Filter printed exchange lists by the client's allergies.** On `/nutritionist/clients/80/plan/print` the allergy box says "Αράπικα φιστίκια · Ξηροί καρποί · Λακτόζη" while the fat list offers Αμύγδαλα / Καρύδια and the milk list Γάλα 1%/2%. Drop (or mark ⚠) every exchange item matching the client's allergens, on screen and in print.
 - [x] **Peanuts are not tree nuts.** "αράπικα φιστίκια" also matches tree nuts, because the token `φιστίκ` is in both lists in `Food.Allergens` (peanuts and tree nuts). "Αράπικα" means peanuts only; keep the double match only for bare "φιστίκια".
