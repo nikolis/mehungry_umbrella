@@ -528,7 +528,7 @@ Earnings counts only Stripe, so with payments off it always shows €0.
 - [x] Greek city names in the Greek directory ("Rethymno" → "Ρέθυμνο").
 - *Done 2026-12-10: language strip above the header on directory/profile/article pages; "Book a session" everywhere; Book bar above the cookie banner; `MehungryWeb.CityNames` for city display. Found on the way: the cookie banner never showed on unprefixed `/nutritionists` pages (the workspace check matched them) — fixed.*
 
-### 6-H · Client file layout and visit form — M · ✅
+### 6-H · Client file layout and visit form — M · ✅ (e4fcacb95)
 - [x] Visits move to the Record tab (today "Client Record — Visits" sits on Overview, while Record holds conditions, questionnaire and assessment); Overview becomes the summary plus the latest visit.
 - [x] Blood pressure (systolic / diastolic) on the visit form, in the progress trend. *(Labs and medications stay in Phase 4.)*
 
