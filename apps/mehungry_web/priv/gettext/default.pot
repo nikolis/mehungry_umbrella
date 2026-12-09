@@ -12140,3 +12140,23 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "Not enough data yet — the measurements taken at visits (%{measurements}) chart here once there are at least two readings."
 msgstr ""
+
+#: lib/mehungry_web/live/calendar_live/meal_form_component.html.heex
+#, elixir-autogen, elixir-format
+msgid "Search recipes — e.g. lentil"
+msgstr ""
+
+#: lib/mehungry_web/live/calendar_live/meal_form_component.html.heex
+#, elixir-autogen, elixir-format
+msgid "Cook: portions made (what isn't eaten now is leftovers). Eat: portions eaten at this meal."
+msgstr ""
+
+#: lib/mehungry_web/live/calendar_live/meal_form_component.html.heex
+#, elixir-autogen, elixir-format
+msgid "Unsorted: eaten some time that day, not at a set meal. It shows at the end of the day."
+msgstr ""
+
+#: lib/mehungry_web/live/calendar_live/meal_form_component.html.heex
+#, elixir-autogen, elixir-format
+msgid "This meal ≈ %{kcal} kcal"
+msgstr ""

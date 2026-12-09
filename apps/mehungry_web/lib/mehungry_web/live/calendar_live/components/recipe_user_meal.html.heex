@@ -15,6 +15,7 @@
           item_meta={@recipe_meta}
           input_variable={:recipe_id}
           aria_label={gettext("Recipe")}
+          placeholder={gettext("Search recipes — e.g. lentil")}
           id={"recipe_search_component" <> Integer.to_string(@f.index)}
         />
         <%!-- Not <.error>: its absolute positioning (essentials.css .input-error)
@@ -64,6 +65,12 @@
       </button>
     </div>
 
+    <%!-- What the two numbers mean (5-H). --%>
+    <p class="text-[11px] text-parchment-dim">
+      {gettext(
+        "Cook: portions made (what isn't eaten now is leftovers). Eat: portions eaten at this meal."
+      )}
+    </p>
     <div class="grid grid-cols-2 gap-3">
       <div>
         <.meal_number_input

@@ -153,6 +153,8 @@ defmodule MehungryWeb.SelectComponent do
       # Optional accessible name for the search box (callers without a visible
       # label, e.g. the meal dialog's recipe and unit pickers).
       |> assign(:aria_label, Map.get(assigns, :aria_label))
+      # Optional hint in the empty search box ("Search recipes — e.g. lentil", 5-H).
+      |> assign(:placeholder, Map.get(assigns, :placeholder))
       # The submitted hidden value, derived from the authoritative local selection.
       # Computed here (not with `Map.put` in `render/1`) so it lands in
       # `__changed__` and LiveView's diff actually patches the hidden `<input>`'s
@@ -442,6 +444,7 @@ defmodule MehungryWeb.SelectComponent do
             input_variable={@input_variable}
             item_meta={@item_meta}
             aria_label={@aria_label}
+            placeholder={assigns[:placeholder]}
           />
           <.list_search_result
             myself={@myself}
@@ -509,6 +512,7 @@ defmodule MehungryWeb.SelectComponent do
           mode={@mode}
           input_variable={@input_variable}
           aria_label={@aria_label}
+          placeholder={assigns[:placeholder]}
           class="h-full text-sm"
         />
       <% end %>
@@ -595,6 +599,7 @@ defmodule MehungryWeb.SelectComponent do
           ]
         }
         type="text"
+        placeholder={assigns[:placeholder]}
         class="h-full min-h-10 flex-grow outline-none focus:outline-none focus:ring-primary-500 focus:ring-2 ring-inset transition-all rounded-lg w-full relative text-sm"
       />
       <.arrow_down_svg myself={@myself} selected_items_length={length(@selected_items)} mode={@mode} />

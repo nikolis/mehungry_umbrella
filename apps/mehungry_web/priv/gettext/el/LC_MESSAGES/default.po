@@ -14664,3 +14664,23 @@ msgstr "Νέα ώρα"
 #, elixir-autogen, elixir-format
 msgid "Not enough data yet — the measurements taken at visits (%{measurements}) chart here once there are at least two readings."
 msgstr "Δεν υπάρχουν ακόμη αρκετά δεδομένα — οι μετρήσεις των επισκέψεων (%{measurements}) εμφανίζονται εδώ σε γράφημα μόλις υπάρξουν τουλάχιστον δύο μετρήσεις."
+
+#: lib/mehungry_web/live/calendar_live/meal_form_component.html.heex
+#, elixir-autogen, elixir-format
+msgid "Search recipes — e.g. lentil"
+msgstr "Αναζήτηση συνταγών — π.χ. φακές"
+
+#: lib/mehungry_web/live/calendar_live/meal_form_component.html.heex
+#, elixir-autogen, elixir-format
+msgid "Cook: portions made (what isn't eaten now is leftovers). Eat: portions eaten at this meal."
+msgstr "Μαγείρεμα: μερίδες που φτιάχνονται (ό,τι δεν τρώγεται τώρα περισσεύει). Κατανάλωση: μερίδες που τρώγονται σε αυτό το γεύμα."
+
+#: lib/mehungry_web/live/calendar_live/meal_form_component.html.heex
+#, elixir-autogen, elixir-format
+msgid "Unsorted: eaten some time that day, not at a set meal. It shows at the end of the day."
+msgstr "Χωρίς κατηγορία: τρώγεται κάποια στιγμή μέσα στη μέρα, όχι σε συγκεκριμένο γεύμα. Εμφανίζεται στο τέλος της ημέρας."
+
+#: lib/mehungry_web/live/calendar_live/meal_form_component.html.heex
+#, elixir-autogen, elixir-format
+msgid "This meal ≈ %{kcal} kcal"
+msgstr "Αυτό το γεύμα ≈ %{kcal} kcal"

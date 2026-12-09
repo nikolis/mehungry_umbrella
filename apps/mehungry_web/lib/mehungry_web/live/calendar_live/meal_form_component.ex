@@ -162,6 +162,48 @@ defmodule MehungryWeb.CalendarLive.MealFormComponent do
      |> with_ingredient_kcal()}
   end
 
+  @doc """
+  The whole meal's kcal as the rows stand (5-H: a live total), from the same
+  per-row figures the rows show; nil while no row has one. Removed rows don't
+  count.
+  """
+  def meal_kcal(form, recipes, ingredient_kcal) do
+    rows = fn assoc ->
+      case form do
+        %{source: %Ecto.Changeset{} = cs} -> Ecto.Changeset.get_assoc(cs, assoc)
+        _ -> []
+      end
+      |> Enum.map(fn
+        %Ecto.Changeset{} = row -> Ecto.Changeset.apply_changes(row)
+        row -> row
+      end)
+      |> Enum.with_index()
+      |> Enum.reject(fn {row, _i} -> Map.get(row, :delete) == true end)
+    end
+
+    recipe_kcal =
+      for {row, _i} <- rows.(:recipe_user_meals),
+          kcal =
+            MehungryWeb.CalendarLive.Components.eaten_kcal(
+              recipes,
+              row.recipe_id,
+              row.consume_portions
+            ),
+          is_number(kcal),
+          do: kcal
+
+    ingredient_kcal =
+      for {_row, i} <- rows.(:ingredient_user_meals),
+          kcal = Map.get(ingredient_kcal || %{}, i),
+          is_number(kcal),
+          do: kcal
+
+    case recipe_kcal ++ ingredient_kcal do
+      [] -> nil
+      all -> round(Enum.sum(all))
+    end
+  end
+
   # "≈ N kcal" under each ingredient row, like the recipe rows have: the row's
   # quantity × unit through the calendar's own nutrient path. Ingredients are
   # loaded once per open dialog (this runs on every change).
@@ -877,7 +919,9 @@ defmodule MehungryWeb.CalendarLive.MealFormComponent do
       <legend class="text-xs font-semibold text-parchment-dim uppercase tracking-wider mb-2">
         {gettext("Days")}
       </legend>
-      <div class="flex flex-wrap gap-1.5">
+      <%!-- Seven equal columns: on a phone the week fits one row, Sunday
+           included (5-H). --%>
+      <div class="grid grid-cols-7 gap-1">
         <%= for day <- @add_days.days do %>
           <% open = day in @add_days.open %>
           <% on = MapSet.member?(@selected, day) %>
@@ -896,7 +940,7 @@ defmodule MehungryWeb.CalendarLive.MealFormComponent do
             aria-label={day_aria(day, taken, open, locked)}
             title={taken && gettext("Already has a meal here — this one is added alongside")}
             class={[
-              "relative min-w-[3.2rem] px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all text-center",
+              "relative min-w-0 px-0.5 py-1.5 rounded-lg text-xs font-medium transition-all text-center",
               cond do
                 not open -> "bg-ink-panel2/40 text-parchment-dim/40 cursor-not-allowed"
                 on -> "bg-paprika text-ink shadow"

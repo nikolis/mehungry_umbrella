@@ -148,6 +148,19 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
       %{date: date, path: "/nutritionist/clients/#{client.id}/calendar/#{date}/Meal"}
     end
 
+    test "explains itself on a phone: search hint, Cook / Eat, Unsorted (5-H)", %{
+      conn: conn,
+      path: path
+    } do
+      {:ok, view, html} = live(conn, path)
+
+      assert html =~ "Search recipes — e.g. lentil"
+      assert html =~ "Cook: portions made"
+      # A meal opened with no slot is Unsorted, and says what that means.
+      assert html =~ "Unsorted: eaten some time that day"
+      refute has_element?(view, "#meal-total-kcal")
+    end
+
     test "says which day it is for and starts at one portion", %{
       conn: conn,
       date: date,

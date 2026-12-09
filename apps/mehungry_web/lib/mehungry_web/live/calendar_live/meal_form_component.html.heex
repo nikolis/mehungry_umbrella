@@ -101,6 +101,15 @@
           </button>
         <% end %>
       </div>
+      <%!-- What "Unsorted" means (5-H). --%>
+      <p
+        :if={!@add_days and is_nil(current_meal_type)}
+        class="-mt-1 mb-3 text-[11px] text-parchment-dim"
+      >
+        {gettext(
+          "Unsorted: eaten some time that day, not at a set meal. It shows at the end of the day."
+        )}
+      </p>
     </div>
 
     <div class="px-4 pt-4 pb-3 border-b border-ink-panel2">
@@ -219,6 +228,10 @@
       </div>
     </div>
 
+    <% total_kcal = meal_kcal(@form, @recipes, @ingredient_kcal) %>
+    <p :if={total_kcal} id="meal-total-kcal" class="mx-4 mb-2 text-sm text-parchment tabular-nums">
+      {gettext("This meal ≈ %{kcal} kcal", kcal: total_kcal)}
+    </p>
     <p
       :if={@save_error}
       role="alert"

@@ -411,6 +411,11 @@ import). The `el` translations are AI-drafted and live; a native-speaker review 
 person reads: use `MehungryWeb.DateFmt.strftime/2` (same format strings; in Greek it uses Greek
 month/day names, the genitive month after a day — "5 Δεκεμβρίου" — and rewrites the English
 orders used in the app, `"%b %d, %Y"` → `"%-d %b %Y"`), or its `short/1`, `long/1`, `day/1`.
+**One form per kind of date (worklist 5-H):** `DateFmt.canonical/1` first maps every format to
+the one form of its kind, day first in both languages — "5 Dec 2026" (`%-d %b %Y`, also what
+`"%d/%m/%Y"` and `"%b %d, %Y"` become), "5 Dec", "Sat 5 Dec", "Saturday 5 December 2026" — so a
+screen never mixes "07/12/2026" with "Dec 05, 2026". Add a new format to `@canonical` rather than
+inventing another order.
 `MehungryWeb.LocalTime.strftime/3` goes through it. Numbers a person reads go through
 `MehungryWeb.NumFmt.num/1` (decimal comma in Greek: 77,3 kg) and money through
 `NumFmt.euros/1` (60,00 € / €60.00) — display only, never into a form value or an SVG

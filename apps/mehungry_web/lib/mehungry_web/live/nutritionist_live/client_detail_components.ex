@@ -154,19 +154,52 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
             count: @unread_count
           )}
         </.link>
-        <.action variant={:secondary} size={:sm} href={"/nutritionist/clients/#{@client_id}/calendar"}>
-          <.icon name="hero-calendar-days" class="w-4 h-4" /> {gettext("View Plan")}
-        </.action>
-        <.action
-          variant={:secondary}
-          size={:sm}
-          href={"/nutritionist/appointments?client_id=#{@client_id}"}
-        >
-          {gettext("Schedule Appointment")}
-        </.action>
-        <.action variant={:secondary} size={:sm} phx-click="edit_client_details">
-          {gettext("Edit details")}
-        </.action>
+        <div class="hidden sm:flex flex-wrap items-center gap-2">
+          <.action
+            variant={:secondary}
+            size={:sm}
+            href={"/nutritionist/clients/#{@client_id}/calendar"}
+          >
+            <.icon name="hero-calendar-days" class="w-4 h-4" /> {gettext("View Plan")}
+          </.action>
+          <.action
+            variant={:secondary}
+            size={:sm}
+            href={"/nutritionist/appointments?client_id=#{@client_id}"}
+          >
+            {gettext("Schedule Appointment")}
+          </.action>
+          <.action variant={:secondary} size={:sm} phx-click="edit_client_details">
+            {gettext("Edit details")}
+          </.action>
+        </div>
+        <%!-- On a phone the actions are one menu (5-H). --%>
+        <details id="client-actions-menu" class="relative sm:hidden">
+          <summary class="list-none [&::-webkit-details-marker]:hidden inline-flex items-center gap-1 rounded-lg border border-ink-panel2 px-3 py-1.5 text-sm text-parchment cursor-pointer">
+            {gettext("Actions")} <.icon name="hero-chevron-down" class="w-4 h-4" />
+          </summary>
+          <div class="absolute right-0 z-20 mt-1 w-56 rounded-lg border border-ink-panel2 bg-ink-panel shadow-lg py-1">
+            <a
+              href={"/nutritionist/clients/#{@client_id}/calendar"}
+              class="flex items-center gap-2 px-3 py-2 text-sm text-parchment hover:bg-ink-panel2"
+            >
+              <.icon name="hero-calendar-days" class="w-4 h-4" /> {gettext("View Plan")}
+            </a>
+            <a
+              href={"/nutritionist/appointments?client_id=#{@client_id}"}
+              class="flex items-center gap-2 px-3 py-2 text-sm text-parchment hover:bg-ink-panel2"
+            >
+              <.icon name="hero-clock" class="w-4 h-4" /> {gettext("Schedule Appointment")}
+            </a>
+            <button
+              type="button"
+              phx-click="edit_client_details"
+              class="w-full flex items-center gap-2 px-3 py-2 text-sm text-parchment hover:bg-ink-panel2 text-left"
+            >
+              <.icon name="hero-pencil-square" class="w-4 h-4" /> {gettext("Edit details")}
+            </button>
+          </div>
+        </details>
       </div>
     </div>
     """
@@ -194,8 +227,10 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
     <div class="border-b border-ink-panel2 mb-6">
       <%!-- overflow-y-hidden: overflow-x alone makes the y axis scroll too, which
            showed a stray scrollbar beside the tabs (worklist 3-C 2). --%>
+      <%!-- On a phone, four equal columns (icon over label), so every tab —
+           Planning included — is in view without scrolling sideways (5-H). --%>
       <nav
-        class="flex gap-1 overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        class="grid grid-cols-4 sm:flex sm:gap-1 overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         aria-label={gettext("Client sections")}
       >
         <.link
@@ -203,7 +238,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
           patch={~p"/nutritionist/clients/#{@client_id}?#{[tab: key]}"}
           aria-current={@tab == key && "page"}
           class={[
-            "flex-shrink-0 inline-flex items-center gap-2 rounded-t-lg px-4 py-2.5 text-sm font-medium border-b-2 -mb-px transition-colors motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-paprika",
+            "relative flex-shrink-0 inline-flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-2 rounded-t-lg px-1 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm font-medium border-b-2 -mb-px transition-colors motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-paprika",
             if(@tab == key,
               do: "border-basil text-parchment",
               else: "border-transparent text-parchment-dim hover:text-parchment"
@@ -214,7 +249,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
           <span>{tab_label(key)}</span>
           <span
             :if={key == "messages" and @unread_count > 0}
-            class="inline-flex items-center justify-center min-w-[1.25rem] h-5 px-1.5 rounded-full bg-paprika text-ink text-[11px] font-bold tabular-nums"
+            class="absolute top-0.5 right-1 sm:static inline-flex items-center justify-center min-w-[1.25rem] h-5 px-1.5 rounded-full bg-paprika text-ink text-[11px] font-bold tabular-nums"
           >
             {@unread_count}
           </span>
