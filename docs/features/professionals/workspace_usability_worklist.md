@@ -571,7 +571,8 @@ Earnings counts only Stripe, so with payments off it always shows €0.
 - [x] Progress chart axis text is ~5 px at 390 px — scale it.
 - [x] The Plan's 7-day strip still cuts off Sunday (5-H item not met there).
 
-### 6-L · Test runs that don't collide — S–M
+### 6-L · Test runs that don't collide — S–M · ✅ (branch `nutritionist-p6-f`)
+*(The boxes below were ticked when the item was written; the work was done 2026-12-10.)*
 - [x] Each checkout gets its own test database and endpoint port (`config/test.exs` reads a suffix, e.g. from the worktree name), so two sessions testing at once stop starving each other (60–230 "connection not available" failures per full run).
 - [x] Zero the network-retry backoff in tests that hold a sandbox connection for 3–6 s (`IngredientReconciliationWorkerTest`, `LiteratureCrawlWorkerTest`, `PubTatorAnnotationWorkerTest`, `FdcHttpTest`, `EnrichmentTest`). Docs: `docs/implementation/infrastructure/operations.md`.
 

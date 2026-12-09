@@ -31,7 +31,9 @@ defmodule Mehungry.Literature.PubTator.Client do
 
   @timeout_ms 20_000
   @max_attempts 3
-  @retry_base_ms 1_000
+  # 0 in tests (config/test.exs): a retry test otherwise held its sandbox
+  # connection for 3 s of backoff, starving the rest of the run (6-L).
+  @retry_base_ms Application.compile_env(:mehungry, :http_retry_base_ms, 1_000)
   @inline_retry_ceiling_ms 2_000
   @default_retry_after_s 30
 

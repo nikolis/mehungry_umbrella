@@ -27,7 +27,9 @@ defmodule Mehungry.FoodData.Usda.FdcHttp do
   @timeout_ms 15_000
   # Total attempts (initial try + retries) for transient failures.
   @max_attempts 3
-  @retry_base_ms 1_000
+  # 0 in tests (config/test.exs): a retry test otherwise held its sandbox
+  # connection for 3 s of backoff, starving the rest of the run (6-L).
+  @retry_base_ms Application.compile_env(:mehungry, :http_retry_base_ms, 1_000)
   # A 429 whose `Retry-After` is at or below this is worth absorbing in-process;
   # a longer wait is surfaced so the caller can reschedule rather than block.
   @inline_retry_ceiling_ms 2_000

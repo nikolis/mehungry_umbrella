@@ -7,27 +7,64 @@ config :mehungry, Mehungry.Mailer, adapter: Swoosh.Adapters.Test
 # Only in tests, remove the complexity from the password hashing algorithm
 config :bcrypt_elixir, :log_rounds, 1
 
-# Configure your database
-#
+# Each checkout tests against its own database and endpoint port (6-L): two
+# sessions running `mix test` at once — the main tree and a worktree, or two
+# worktrees — shared one database and port 4002 and starved each other (60–230
+# "connection not available" failures per full run, or :eaddrinuse). The suffix
+# is MIX_TEST_SUFFIX when set, else the part of the checkout's folder name after
+# "mehungry_umbrella" ("mehungry_umbrella-p6" → "p6"); the main tree keeps the
+# plain name and port 4002. `mix test` creates and migrates the database itself.
+test_suffix =
+  case System.get_env("MIX_TEST_SUFFIX") do
+    suffix when is_binary(suffix) and suffix != "" ->
+      suffix
+
+    _ ->
+      case __DIR__ |> Path.join("..") |> Path.expand() |> Path.basename() do
+        "mehungry_umbrella" <> rest -> rest
+        _ -> ""
+      end
+  end
+  |> String.downcase()
+  |> String.replace(~r/[^a-z0-9]+/, "_")
+  |> String.trim("_")
+
+test_db_suffix = if test_suffix == "", do: "", else: "_" <> test_suffix
+test_port = if test_suffix == "", do: 4002, else: 4100 + :erlang.phash2(test_suffix, 800)
+
 # The MIX_TEST_PARTITION environment variable can be used
 # to provide built-in test partitioning in CI environment.
 # Run `mix help test` for more information.
 config :mehungry, Mehungry.Repo,
   username: "postgres",
   password: "postgres",
-  database: "mehungry_server_test",
+  database: "mehungry_server_test#{test_db_suffix}#{System.get_env("MIX_TEST_PARTITION")}",
   hostname: "localhost",
   pool: Ecto.Adapters.SQL.Sandbox,
+  # Up to 32 async test modules share the pool; at Ecto's default 10 the web
+  # suite dropped ~100 requests after a 100 ms wait. 20 stays well inside
+  # Postgres' 100 connections next to a dev server and another checkout's run;
+  # a queued request waits up to 5 s instead of failing (6-L).
+  pool_size: 20,
+  queue_target: 5_000,
+  queue_interval: 10_000,
   types: Mehungry.PostgrexTypes
 
 # We don't run a server during test. If one is required,
 # you can enable the server option below.
 config :mehungry_web, MehungryWeb.Endpoint,
-  http: [port: 4002],
+  http: [port: test_port],
   server: true,
   secret_key_base: String.duplicate("a", 64)
 
 config :mehungry, :sql_sandbox, true
+
+# No backoff between HTTP retries (FDC, Entrez, PubTator, PubChem): a test
+# exercising a retry otherwise sleeps 1 s + 2 s holding a sandbox connection
+# (6-L). The clients read it at compile time.
+config :mehungry, :http_retry_base_ms, 0
+# …and no pacing between USDA calls in the reconciliation sweep (6 s per test).
+config :mehungry, :fdc_pace_ms, 0
 
 # Keep PromEx enabled in tests so GET /metrics exercises its real scrape path,
 # but skip the polled BEAM/Application startup delay for a deterministic scrape.

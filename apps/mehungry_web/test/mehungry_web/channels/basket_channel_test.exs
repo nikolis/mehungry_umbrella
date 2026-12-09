@@ -1,4 +1,6 @@
 defmodule MehungryWeb.BasketChannelTest do
+  # Pushes are awaited up to 1 s (assert_push defaults to 100 ms), which a busy
+  # full run could miss (6-L).
   use MehungryWeb.ChannelCase, async: true
 
   alias Mehungry.Accounts
@@ -50,7 +52,7 @@ defmodule MehungryWeb.BasketChannelTest do
     {:ok, _, _} = subscribe_and_join(connect_user(member), "basket:#{basket_id}", %{})
 
     {:ok, _} = Inventory.add_item(basket_id, %{name: "Olives", quantity: 1.0})
-    assert_push("basket_changed", %{basket_id: ^basket_id})
+    assert_push("basket_changed", %{basket_id: ^basket_id}, 1_000)
   end
 
   test "a v2 subscriber is sent the item itself, not a poke", %{
@@ -67,25 +69,33 @@ defmodule MehungryWeb.BasketChannelTest do
 
     item_id = item.id
 
-    assert_push("item_upserted", %{
-      basket_id: ^basket_id,
-      actor_id: ^owner_id,
-      item: %{id: ^item_id, name: "Olives", in_storage: false, aisle: _, added_by_id: ^owner_id}
-    })
+    assert_push(
+      "item_upserted",
+      %{
+        basket_id: ^basket_id,
+        actor_id: ^owner_id,
+        item: %{id: ^item_id, name: "Olives", in_storage: false, aisle: _, added_by_id: ^owner_id}
+      },
+      1_000
+    )
 
     {:ok, _} = Inventory.set_acquired(item, true, owner_id)
 
-    assert_push("item_upserted", %{
-      item: %{id: ^item_id, in_storage: true, acquired_by_id: ^owner_id}
-    })
+    assert_push(
+      "item_upserted",
+      %{
+        item: %{id: ^item_id, in_storage: true, acquired_by_id: ^owner_id}
+      },
+      1_000
+    )
 
     {:ok, _} = Inventory.delete_basket_item(item)
-    assert_push("item_deleted", %{basket_id: ^basket_id, id: ^item_id})
+    assert_push("item_deleted", %{basket_id: ^basket_id, id: ^item_id}, 1_000)
     refute_push("basket_changed", _)
 
     # A list-level change is still a poke.
     {:ok, _} = Inventory.update_shopping_basket(basket, %{title: "Renamed"})
-    assert_push("basket_changed", %{basket_id: ^basket_id})
+    assert_push("basket_changed", %{basket_id: ^basket_id}, 1_000)
   end
 
   test "a removed member is closed out instead of updated", %{
@@ -97,7 +107,7 @@ defmodule MehungryWeb.BasketChannelTest do
     {:ok, _, _} = subscribe_and_join(connect_user(member), "basket:#{basket_id}", %{})
 
     :ok = Inventory.remove_basket_member(owner, basket_id, member.id)
-    assert_push("basket_closed", %{basket_id: ^basket_id})
+    assert_push("basket_closed", %{basket_id: ^basket_id}, 1_000)
     refute_push("basket_changed", _)
   end
 end
