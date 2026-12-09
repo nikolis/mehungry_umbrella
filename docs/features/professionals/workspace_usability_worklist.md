@@ -447,7 +447,7 @@ Planning is split: the Planning tab's draft card sits above a panel saying "Noth
 
 ### Verify on prod (no code)
 - [ ] Re-run a client AI draft against the real catalogue after 5-A/5-B (P1-09's prod check). *(2026-12-09: the run on the owner's test client (peanut allergy, low-FODMAP, 1,800 kcal) stopped with `:max_tokens_reached` — the week no longer fits 4,096 output tokens. Fix on branch `meal-plan-output-tokens` 8d32a63c8 (12,000); re-run after it deploys. The test settings were removed again.)*
-- [ ] Research coverage for T2D, PCOS, IBS, hypertension (P1-10). *(2026-12-09: T2D 98 studies, IBS 90, obesity 100; Hypertension, PCOS and Dyslipidemia had 0 — being mined. The miner at `nikolishome.duckdns.org:8001` is up but unreachable from Fly — inbound ports on the home IP are blocked — so the admin "Mine facts" button fails until the router forwards it.)*
+- [x] Research coverage for T2D, PCOS, IBS, hypertension (P1-10). *(2026-12-09: Hypertension, PCOS and Dyslipidemia had 0 studies; mined through the owner's miner from the dev machine and loaded with the same wipe-and-insert as "Mine facts" (no `condition_fact_mining_runs` row): Hypertension 97 studies / 1,426 facts, PCOS 88 / 1,125, Dyslipidemia 93 / 1,179 — level with T2D 98 and IBS 90. The miner at `nikolishome.duckdns.org:8001` is unreachable from Fly (inbound ports on the home IP blocked), so the admin "Mine facts" button fails until the router forwards it.)*
 - [x] Exchange-list starter foods loaded in prod 2026-12-09: 44 of 45 (Kalamata olives not found in the catalogue).
 - [x] Greek condition names: 193 of 193 translated in prod.
 
