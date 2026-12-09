@@ -545,7 +545,7 @@ Earnings counts only Stripe, so with payments off it always shows €0.
 
 ### 6-N · One file per client — S · ✅ (0cbe29dd1)
 - [x] **Duplicate client files** for one nutritionist + client: prod practice 2 / user 1 has files 1 and 2, created 6 minutes apart on 2026-10-25. Everything (planner, client file, print) reads the newest, so whatever is set on the older one is silently ignored. Merge duplicates (intakes, visits, conditions, notes onto one) and add a unique index on `(professional_id, user_id)`. *(Done 2026-12-10, migration `20261210090000`: merged into the newest file, unique index added. Cause: the CSV importer always inserted a new file — it now adds to the existing one.)*
-- [ ] **Low-FODMAP wheat:** only limited in the prompt; a prod draft had 3 pizzas + 2 pitas in a week. Decide whether the phase drops large wheat dishes (pizza, pasta, pita) by title, or caps them per week.
+- [x] **Low-FODMAP wheat:** only limited in the prompt; a prod draft had 3 pizzas + 2 pitas in a week. *(Owner chose: drop big wheat dishes by title — pizza, pita, pasta, lasagne, pastitsio, couscous, bulgur, orzo… — unless the title says gluten-free. Branch `low-fodmap-wheat`.)*
 
 ### 6-K · Greek leftovers — S
 - [ ] Condition names still English in places, the AI draft summary is English, and food names on the printout (5-C's open data gap — needs the translation hub runs on prod).

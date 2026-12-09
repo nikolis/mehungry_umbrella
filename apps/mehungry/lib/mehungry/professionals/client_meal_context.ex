@@ -52,6 +52,7 @@ defmodule Mehungry.Professionals.ClientMealContext do
         dietary_phase: "low_residue" | "low_fodmap" | nil,  # the file (P2-05)
         dietary_phase_excludes: String.t() | nil,           # what the phase leaves out
         phase_title_terms: [String.t()],         # recipe-title words the phase drops (guards only)
+        phase_title_rules: [map()],              # title words dropped unless e.g. gluten-free (guards only)
         food_preferences: map | nil,             # the client's own answers, model-facing (consent-gated)
         food_prefs_summary: map | nil,           # the same, raw — for the guards (consent-gated)
         nutritionist_food_limits: [%{food:, text:}],  # the nutritionist's "limit" notes
@@ -121,6 +122,7 @@ defmodule Mehungry.Professionals.ClientMealContext do
       dietary_phase: phase,
       dietary_phase_excludes: DietaryPhase.excluded_foods(phase),
       phase_title_terms: DietaryPhase.title_terms(phase),
+      phase_title_rules: DietaryPhase.title_rules(phase),
       food_preferences: food_prefs && model_food_preferences(food_prefs),
       food_prefs_summary: food_prefs,
       nutritionist_food_limits: limits,

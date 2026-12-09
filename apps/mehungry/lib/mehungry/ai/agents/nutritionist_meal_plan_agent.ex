@@ -392,6 +392,8 @@ defmodule Mehungry.AI.Agents.NutritionistMealPlanAgent do
       # A dietary phase's title words match at word starts too ("raw" must not
       # drop "strawberry").
       avoid_word_terms: context.avoid_free_text ++ Map.get(context, :phase_title_terms, []),
+      # Big wheat dishes in low-FODMAP, unless gluten-free.
+      title_rules: Map.get(context, :phase_title_rules, []),
       avoid_ingredient_ids: context.avoid_ingredient_ids,
       # The allergies the nutritionist recorded — enforced with or without the
       # client's consent, and against every ingredient of a recipe.
@@ -461,6 +463,7 @@ defmodule Mehungry.AI.Agents.NutritionistMealPlanAgent do
        :avoid_ingredient_ids,
        :avoid_free_text,
        :phase_title_terms,
+       :phase_title_rules,
        :food_prefs_summary,
        :allergen_terms
      ]), acc}

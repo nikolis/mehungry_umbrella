@@ -86,6 +86,8 @@ defmodule Mehungry.AI.Agents.MealPlanCore do
       searches with `fasting_day: true` return only vegan-tagged recipes.
     * `:max_cook_minutes` — cap on a Lunch / Dinner dish's total time (the
       person's "time to cook"), nil for none.
+    * `:title_rules` — `[%{terms, unless}]`: recipe titles holding a term (word
+      start) are dropped unless they match `unless` (`DietaryPhase.title_rules/1`).
   """
   def guards(opts) do
     allergen_terms = opts |> Keyword.get(:allergen_terms, []) |> normalize_terms()
@@ -106,7 +108,8 @@ defmodule Mehungry.AI.Agents.MealPlanCore do
       # Orthodox fasting practice (`Food.OrthodoxFasting`) and the person's cooking
       # time cap for Lunch / Dinner — see `MealPlanCore.Preferences`.
       fasting: Keyword.get(opts, :fasting) || "none",
-      max_cook_minutes: Keyword.get(opts, :max_cook_minutes)
+      max_cook_minutes: Keyword.get(opts, :max_cook_minutes),
+      title_rules: Keyword.get(opts, :title_rules, [])
     }
   end
 
@@ -196,6 +199,15 @@ defmodule Mehungry.AI.Agents.MealPlanCore do
     Enum.reject(results, fn result ->
       name = result |> name_fun.() |> to_string() |> String.downcase()
       Enum.any?(terms, &String.contains?(name, &1))
+    end)
+  end
+
+  @doc "Drops results whose title a phase rule drops (`DietaryPhase.title_rules/1`)."
+  def reject_by_title_rules(results, []), do: results
+
+  def reject_by_title_rules(results, rules) do
+    Enum.reject(results, fn r ->
+      Enum.any?(rules, &Mehungry.Professionals.DietaryPhase.rule_drops?(&1, to_string(r.title)))
     end)
   end
 
@@ -590,6 +602,7 @@ defmodule Mehungry.AI.Agents.MealPlanCore do
       end)
       |> reject_avoided(guards.avoid_terms, & &1.title)
       |> reject_avoided_words(guards.avoid_word_terms, & &1.title)
+      |> reject_by_title_rules(Map.get(guards, :title_rules, []))
       |> reject_off_diet_recipes(guards.diet_mode)
       |> reject_off_diet_recipes(fasting_mode)
       |> reject_without_required_tags(guards.required_tags)

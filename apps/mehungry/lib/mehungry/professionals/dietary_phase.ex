@@ -152,6 +152,24 @@ defmodule Mehungry.Professionals.DietaryPhase do
          artichoke apple pear mango honey watermelon)
   }
 
+  # Title words a phase drops *unless* the title also matches `unless` (2026-12-09,
+  # owner decision): in low-FODMAP, big wheat dishes are out — a pizza base, a plate
+  # of pasta or a whole pita is a high-FODMAP serving — but their gluten-free
+  # versions stay. Kept apart from `@title_terms` so "gluten-free" can't save a dish
+  # another term drops (a gluten-free garlic pizza is still out).
+  @title_rules %{
+    "low_fodmap" => [
+      %{
+        terms:
+          ~w(pizza pita pitta pasta spaghetti penne fettuccine tagliatelle linguine lasagn macaroni
+             ravioli tortellini pastitsio couscous bulgur orzo focaccia calzone baguette
+             πίτσα πίτα πιτα πίτες μακαρόν παστίτσ λαζάνι σπαγγέτ κουσκούς πλιγούρ χυλοπίτ
+             κριθαράκ τραχαν γιουβέτσ φοκάτσ),
+        unless: "gluten[- ]?free|χωρίς γλουτένη|χωρις γλουτενη"
+      }
+    ]
+  }
+
   @doc "Every phase a nutritionist can choose, in display order."
   def all, do: @phases
 
@@ -188,6 +206,28 @@ defmodule Mehungry.Professionals.DietaryPhase do
 
   def excludes?(_phase, _text), do: false
 
+  @doc """
+  `[%{terms, unless}]` — title words that drop a recipe in `phase` unless the
+  title matches the `unless` pattern (e.g. low-FODMAP wheat dishes, kept when
+  gluten-free). `[]` for no phase.
+  """
+  def title_rules(phase) when phase in @phases, do: Map.get(@title_rules, phase, [])
+  def title_rules(_phase), do: []
+
+  @doc "Whether `title_rules/1` drop a recipe titled `title` in `phase`."
+  def title_dropped?(phase, title) when is_binary(title),
+    do: Enum.any?(title_rules(phase), &rule_drops?(&1, title))
+
+  def title_dropped?(_phase, _title), do: false
+
+  @doc false
+  def rule_drops?(%{terms: terms, unless: unless}, title) do
+    low = String.downcase(title)
+
+    Enum.any?(terms, &Regex.match?(~r/(?<![\p{L}])#{Regex.escape(&1)}/u, low)) and
+      not Regex.match?(~r/#{unless}/iu, title)
+  end
+
   @doc "Words (substrings) that drop a recipe by its title in `phase`."
   def title_terms(phase) when phase in @phases, do: @title_terms[phase]
   def title_terms(_phase), do: []
@@ -203,7 +243,8 @@ defmodule Mehungry.Professionals.DietaryPhase do
       "onion, garlic, leek, legumes (beans, lentils, chickpeas, peas, soy beans, hummus), " <>
         "high-FODMAP fruit (apple, pear, mango, watermelon, stone fruit, figs, dates, dried " <>
         "fruit, blackberries), honey and polyol sweeteners, cauliflower, mushrooms, " <>
-        "asparagus, savoy cabbage, milk and soft dairy (lactose-free is fine), cashews, pistachios"
+        "asparagus, savoy cabbage, milk and soft dairy (lactose-free is fine), cashews, pistachios, " <>
+        "and big wheat dishes (pizza, pasta, pita, couscous, bulgur — gluten-free versions are fine)"
 
   def excluded_foods(_), do: nil
 
@@ -223,8 +264,8 @@ defmodule Mehungry.Professionals.DietaryPhase do
     """
 
     DIETARY PHASE: LOW-FODMAP (elimination phase, set by the nutritionist). Leave
-    out #{excluded_foods("low_fodmap")}, and keep wheat, rye and barley to small
-    amounts (no large bread or pasta portions). Prefer rice, potatoes, oats, eggs, meat,
+    out #{excluded_foods("low_fodmap")}, and keep other wheat, rye and barley to
+    small amounts (one slice of bread, not a sandwich). Prefer rice, potatoes, oats, eggs, meat,
     fish, hard cheese, lactose-free yogurt, carrots, courgette, spinach, tomato,
     and low-FODMAP fruit (orange, kiwi, strawberries, grapes, firm banana). Season
     with herbs and garlic-infused oil instead of onion/garlic. The search tools

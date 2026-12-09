@@ -218,6 +218,50 @@ defmodule Mehungry.AI.Agents.ClientPlanRulesTest do
                ["Pan-Seared Rib-Eye Steak", "Μελιτζάνες ψητές", "Pineapple salsa"]
     end
 
+    test "low-FODMAP drops big wheat dishes by title, unless gluten-free" do
+      for title <- [
+            "BBQ Chicken Pizza",
+            "5 min eggs with pita bread",
+            "Spaghetti bolognese",
+            "Παστίτσιο",
+            "Πίτσα μαργαρίτα",
+            "Κουσκούς με λαχανικά"
+          ],
+          do:
+            assert(DietaryPhase.title_dropped?("low_fodmap", title), "#{title} should be dropped")
+
+      for title <- [
+            "Gluten-free pizza",
+            "Gluten free pasta with pesto",
+            "Μακαρόνια χωρίς γλουτένη",
+            "Pan-Seared Rib-Eye Steak",
+            "Rice noodles with shrimp"
+          ],
+          do: refute(DietaryPhase.title_dropped?("low_fodmap", title), "#{title} should stay")
+
+      # Wheat is not a low-residue rule, and no phase drops nothing.
+      refute DietaryPhase.title_dropped?("low_residue", "BBQ Chicken Pizza")
+      refute DietaryPhase.title_dropped?(nil, "BBQ Chicken Pizza")
+
+      results = [
+        %{title: "BBQ Chicken Pizza"},
+        %{title: "Gluten-free pizza"},
+        %{title: "Omelette"}
+      ]
+
+      assert results
+             |> MealPlanCore.reject_by_title_rules(DietaryPhase.title_rules("low_fodmap"))
+             |> Enum.map(& &1.title) == ["Gluten-free pizza", "Omelette"]
+
+      # "Gluten-free" doesn't save a dish another phase word drops.
+      assert [] ==
+               MealPlanCore.reject_avoided_words(
+                 [%{t: "Gluten-free garlic pizza"}],
+                 DietaryPhase.title_terms("low_fodmap"),
+                 & &1.t
+               )
+    end
+
     test "low-residue title words drop salads but not strawberries or broth" do
       titles = [
         %{t: "Greek salad"},

@@ -322,8 +322,12 @@ model retry when:
     custard, mascarpone, cottage cheese, polyol sweeteners, high-fructose syrup), with
     English title terms (lentil, bean, chickpea, mushroom, apple…) beside the Greek ones,
     and a kept-pattern so **lactose-free / lactose-reduced** milk and yogurt stay
-    available. Wheat is only limited in the prompt ("small amounts"), not enforced — a
-    production check on 2026-12-09 drafted three pizzas and two pitas in a week.
+    available. **Big wheat dishes** (pizza, pita, pasta, spaghetti, lasagne, pastitsio,
+    couscous, bulgur, orzo… in English and Greek) are dropped by title unless the title
+    says gluten-free (`DietaryPhase.title_rules/1` → the guards' `:title_rules`,
+    `MealPlanCore.reject_by_title_rules/2`; owner decision 2026-12-09, after a production
+    draft had three pizzas and two pitas in a week). "Gluten-free" saves only the wheat
+    rule — a gluten-free garlic pizza is still out. Other wheat stays a prompt limit.
 
   `MealPlanCore.composition_block/1` renders the same rules into both agents'
   prompts, so the prompt and the check can't drift.
