@@ -537,11 +537,20 @@ Checked on screen (Greek, phone width and desktop) after v192; tests had not cau
 - The visit card shows blood pressure beside the weight, and every measurement when opened.
 - Visit-form check messages (blood pressure, cm, muscle mass) are now in Greek.
 
-### 6-F · Payments taken at the practice — M
+### 6-F · Payments taken at the practice — M · ✅ (branch `nutritionist-p6-f`)
 Earnings counts only Stripe, so with payments off it always shows €0.
-- [ ] Record a payment per session (amount, method: cash / card / transfer, paid / unpaid), defaulting to the service price.
-- [ ] Earnings includes recorded payments with a monthly total; unpaid sessions listed.
-- [ ] One currency format per locale ("€50.00" next to "50,00 €").
+- [x] Record a payment per session (amount, method: cash / card / transfer, paid / unpaid), defaulting to the service price.
+- [x] Earnings includes recorded payments with a monthly total; unpaid sessions listed.
+- [x] One currency format per locale ("€50.00" next to "50,00 €").
+- *Done 2026-12-10:*
+  - Payments are recorded on the session (`practice_*` columns, migration
+    `20261210150000`), from the session dialog or from Earnings' "Unpaid sessions" list.
+  - Every Earnings figure reads Stripe and practice payments through one combined
+    query, so the €0 is gone.
+  - Three places that built "€50.00" by hand now use `NumFmt.euros`: the
+    nutritionist fee on the client hub, the "my nutritionist" page, and the
+    booking form's service prices. The mobile API's price text is unchanged, since
+    the app reads it.
 
 ### 6-G · Public pages that don't block — S–M · ✅ (4e027bf61)
 - [x] Replace the full-screen "Choose your language" popup that logged-out visitors get on `/nutritionists` and profile pages with a banner that doesn't block the page (a visitor from Google sees a wall first).

@@ -12598,3 +12598,81 @@ msgstr ""
 #: lib/mehungry_web/live/nutritionist_live/client_detail_components.ex
 msgid "Blood pressure"
 msgstr ""
+
+#: lib/mehungry_web/practice_payment_labels.ex
+msgid "Cash"
+msgstr ""
+
+#: lib/mehungry_web/practice_payment_labels.ex
+msgid "Card"
+msgstr ""
+
+#: lib/mehungry_web/practice_payment_labels.ex
+msgid "Bank transfer"
+msgstr ""
+
+#: lib/mehungry_web/practice_payment_labels.ex
+msgid "No charge"
+msgstr ""
+
+#: lib/mehungry_web/practice_payment_labels.ex
+msgid "Paid %{amount} · %{method}"
+msgstr ""
+
+#: lib/mehungry_web/practice_payment_labels.ex
+msgid "Enter the amount paid, e.g. 50 or 50,00."
+msgstr ""
+
+#: lib/mehungry_web/practice_payment_labels.ex
+msgid "This session was paid online."
+msgstr ""
+
+#: lib/mehungry_web/practice_payment_labels.ex
+msgid "Session not found."
+msgstr ""
+
+#: lib/mehungry_web/practice_payment_labels.ex
+msgid "online after the 5% fee, plus payments at the practice ·"
+msgstr ""
+
+#: lib/mehungry_web/practice_payment_labels.ex
+msgid "Unpaid sessions"
+msgstr ""
+
+#: lib/mehungry_web/practice_payment_labels.ex
+msgid "Confirmed sessions that have taken place with no payment recorded. Record what the client paid at the practice and it counts in your earnings."
+msgstr ""
+
+#: lib/mehungry_web/practice_payment_labels.ex
+msgid "Nothing unpaid."
+msgstr ""
+
+#: lib/mehungry_web/practice_payment_labels.ex
+msgid "Amount (€)"
+msgstr ""
+
+#: lib/mehungry_web/practice_payment_labels.ex
+msgid "How it was paid"
+msgstr ""
+
+#: lib/mehungry_web/practice_payment_labels.ex
+msgid "Paid"
+msgstr ""
+
+#: lib/mehungry_web/practice_payment_labels.ex
+msgid "Record what clients pay you at the practice under Unpaid sessions and it shows up here."
+msgstr ""
+
+#: lib/mehungry_web/practice_payment_labels.ex
+msgid "Payment"
+msgstr ""
+
+#: lib/mehungry_web/practice_payment_labels.ex
+msgid "Mark unpaid"
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/analytics_live.html.heex
+msgid "Show 1 more"
+msgid_plural "Show %{count} more"
+msgstr[0] ""
+msgstr[1] ""

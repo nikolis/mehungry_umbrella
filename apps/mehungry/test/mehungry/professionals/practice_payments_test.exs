@@ -1,0 +1,180 @@
+defmodule Mehungry.Professionals.PracticePaymentsTest do
+  @moduledoc "Worklist 6-F: payments taken at the practice, and Earnings counting them."
+  use Mehungry.DataCase, async: false
+
+  import Mehungry.AccountsFixtures
+
+  alias Mehungry.Professionals
+  alias Mehungry.Professionals.{Appointment, PracticePayments}
+
+  setup do
+    pro = user_fixture()
+
+    {:ok, service} =
+      Professionals.create_service(%{
+        professional_id: pro.id,
+        name: "Follow-up",
+        duration_minutes: 45,
+        price_cents: 5000
+      })
+
+    %{pro: pro, client: user_fixture(), service: service}
+  end
+
+  defp session(ctx, attrs) do
+    at =
+      Map.get(
+        attrs,
+        :at,
+        NaiveDateTime.add(NaiveDateTime.utc_now(:second), -86_400 * Map.get(attrs, :days_ago, 1))
+      )
+
+    {:ok, appt} =
+      Professionals.create_appointment(
+        Map.merge(
+          %{
+            professional_id: ctx.pro.id,
+            client_id: ctx.client.id,
+            scheduled_at: at,
+            ends_at: NaiveDateTime.add(at, 2700),
+            title: "Session",
+            status: "accepted",
+            professional_service_id: ctx.service.id
+          },
+          Map.drop(attrs, [:at, :days_ago])
+        )
+      )
+
+    appt
+  end
+
+  describe "amount_cents/1" do
+    test "reads amounts as typed in Greek or English" do
+      assert PracticePayments.amount_cents("50") == 5000
+      assert PracticePayments.amount_cents("50,5") == 5050
+      assert PracticePayments.amount_cents("50.50") == 5050
+      assert PracticePayments.amount_cents("1.250,00") == 125_000
+      assert PracticePayments.amount_cents("1.250") == 125_000
+      assert PracticePayments.amount_cents("€ 40") == 4000
+      assert PracticePayments.amount_cents("abc") == nil
+      assert PracticePayments.amount_cents("") == nil
+    end
+  end
+
+  describe "recording" do
+    test "a payment is recorded on the session; no charge stores 0; it can be cleared", ctx do
+      appt = session(ctx, %{})
+
+      assert {:ok, paid} =
+               PracticePayments.record(ctx.pro.id, appt.id, %{
+                 "amount" => "45,00",
+                 "method" => "cash"
+               })
+
+      assert paid.practice_amount_cents == 4500
+      assert paid.practice_payment_method == "cash"
+      assert paid.practice_paid_at
+
+      assert {:ok, cleared} = PracticePayments.clear(ctx.pro.id, appt.id)
+      refute cleared.practice_paid_at
+
+      assert {:ok, free} = PracticePayments.record(ctx.pro.id, appt.id, %{"method" => "free"})
+      assert free.practice_amount_cents == 0
+    end
+
+    test "an amount is needed, the method must be known, and only the owner may record", ctx do
+      appt = session(ctx, %{})
+
+      assert {:error, %Ecto.Changeset{}} =
+               PracticePayments.record(ctx.pro.id, appt.id, %{"amount" => "", "method" => "cash"})
+
+      assert {:error, %Ecto.Changeset{}} =
+               PracticePayments.record(ctx.pro.id, appt.id, %{"amount" => "50", "method" => "iou"})
+
+      assert {:error, :not_found} =
+               PracticePayments.record(user_fixture().id, appt.id, %{
+                 "amount" => "50",
+                 "method" => "cash"
+               })
+    end
+
+    test "a session paid online can't be recorded again", ctx do
+      appt = session(ctx, %{})
+
+      {:ok, _} =
+        Professionals.create_appointment_payment(%{
+          appointment_id: appt.id,
+          professional_id: ctx.pro.id,
+          client_id: ctx.client.id,
+          amount_cents: 5000,
+          platform_fee_cents: 250,
+          currency: "eur",
+          status: "paid",
+          captured_at: NaiveDateTime.utc_now(:second)
+        })
+
+      assert {:error, :paid_online} =
+               PracticePayments.record(ctx.pro.id, appt.id, %{
+                 "amount" => "50",
+                 "method" => "cash"
+               })
+
+      refute appt.id in Enum.map(PracticePayments.unpaid_sessions(ctx.pro.id), & &1.id)
+    end
+  end
+
+  test "unpaid sessions: confirmed, already happened, nothing recorded", ctx do
+    due = session(ctx, %{days_ago: 2})
+    _future = session(ctx, %{at: NaiveDateTime.add(NaiveDateTime.utc_now(:second), 86_400)})
+    _requested = session(ctx, %{days_ago: 3, status: "requested"})
+    paid = session(ctx, %{days_ago: 4})
+
+    {:ok, _} =
+      PracticePayments.record(ctx.pro.id, paid.id, %{"amount" => "50", "method" => "card"})
+
+    assert [%Appointment{id: id} = row] = PracticePayments.unpaid_sessions(ctx.pro.id)
+    assert id == due.id
+    # The service's price is what it should cost until an amount is recorded.
+    assert PracticePayments.expected_cents(row) == 5000
+  end
+
+  describe "Earnings counts payments taken at the practice" do
+    test "net, by period, by service and new vs returning", ctx do
+      first = session(ctx, %{days_ago: 10})
+      second = session(ctx, %{days_ago: 3})
+      free = session(ctx, %{days_ago: 5})
+      external = session(ctx, %{days_ago: 2, client_id: nil, external_client_name: "Walk-in"})
+
+      {:ok, _} =
+        PracticePayments.record(ctx.pro.id, first.id, %{"amount" => "50", "method" => "cash"})
+
+      {:ok, _} =
+        PracticePayments.record(ctx.pro.id, second.id, %{"amount" => "40", "method" => "card"})
+
+      {:ok, _} = PracticePayments.record(ctx.pro.id, free.id, %{"method" => "free"})
+
+      {:ok, _} =
+        PracticePayments.record(ctx.pro.id, external.id, %{
+          "amount" => "30",
+          "method" => "transfer"
+        })
+
+      assert Professionals.net_earnings_cents(ctx.pro.id) == 12_000
+
+      assert [%{name: "Follow-up", net_cents: 12_000}] =
+               Professionals.revenue_by_service(ctx.pro.id)
+
+      assert [%{net_cents: 12_000}] = Professionals.revenue_per_period(ctx.pro.id, :all, :month)
+
+      # The account client's first payment and the walk-in are new; the second is returning.
+      assert Professionals.revenue_new_vs_returning(ctx.pro.id) ==
+               %{new_cents: 8000, returning_cents: 4000}
+
+      assert Professionals.revenue_by_outcome(ctx.pro.id).captured_cents == 12_000
+
+      # Outside the range: nothing.
+      long_ago = {~N[2000-01-01 00:00:00], ~N[2000-12-31 00:00:00]}
+      assert Professionals.net_earnings_cents(ctx.pro.id, long_ago) == 0
+    end
+  end
+end

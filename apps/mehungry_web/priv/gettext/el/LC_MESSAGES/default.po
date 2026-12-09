@@ -15100,3 +15100,81 @@ msgstr "Αυτό το πρότυπο έχει πιάτα με αλλεργίες
 #: lib/mehungry_web/live/nutritionist_live/client_detail_components.ex
 msgid "Blood pressure"
 msgstr "Αρτηριακή πίεση"
+
+#: lib/mehungry_web/practice_payment_labels.ex
+msgid "Cash"
+msgstr "Μετρητά"
+
+#: lib/mehungry_web/practice_payment_labels.ex
+msgid "Card"
+msgstr "Κάρτα"
+
+#: lib/mehungry_web/practice_payment_labels.ex
+msgid "Bank transfer"
+msgstr "Τραπεζική μεταφορά"
+
+#: lib/mehungry_web/practice_payment_labels.ex
+msgid "No charge"
+msgstr "Χωρίς χρέωση"
+
+#: lib/mehungry_web/practice_payment_labels.ex
+msgid "Paid %{amount} · %{method}"
+msgstr "Πληρώθηκε %{amount} · %{method}"
+
+#: lib/mehungry_web/practice_payment_labels.ex
+msgid "Enter the amount paid, e.g. 50 or 50,00."
+msgstr "Γράψτε το ποσό που πληρώθηκε, π.χ. 50 ή 50,00."
+
+#: lib/mehungry_web/practice_payment_labels.ex
+msgid "This session was paid online."
+msgstr "Αυτή η συνεδρία πληρώθηκε online."
+
+#: lib/mehungry_web/practice_payment_labels.ex
+msgid "Session not found."
+msgstr "Η συνεδρία δεν βρέθηκε."
+
+#: lib/mehungry_web/practice_payment_labels.ex
+msgid "online after the 5% fee, plus payments at the practice ·"
+msgstr "online μετά την προμήθεια 5%, μαζί με τις πληρωμές στο γραφείο ·"
+
+#: lib/mehungry_web/practice_payment_labels.ex
+msgid "Unpaid sessions"
+msgstr "Απλήρωτες συνεδρίες"
+
+#: lib/mehungry_web/practice_payment_labels.ex
+msgid "Confirmed sessions that have taken place with no payment recorded. Record what the client paid at the practice and it counts in your earnings."
+msgstr "Επιβεβαιωμένες συνεδρίες που έγιναν χωρίς καταχωρημένη πληρωμή. Καταχωρήστε τι πλήρωσε ο πελάτης στο γραφείο και μετράει στα έσοδά σας."
+
+#: lib/mehungry_web/practice_payment_labels.ex
+msgid "Nothing unpaid."
+msgstr "Δεν υπάρχει τίποτα απλήρωτο."
+
+#: lib/mehungry_web/practice_payment_labels.ex
+msgid "Amount (€)"
+msgstr "Ποσό (€)"
+
+#: lib/mehungry_web/practice_payment_labels.ex
+msgid "How it was paid"
+msgstr "Τρόπος πληρωμής"
+
+#: lib/mehungry_web/practice_payment_labels.ex
+msgid "Paid"
+msgstr "Πληρώθηκε"
+
+#: lib/mehungry_web/practice_payment_labels.ex
+msgid "Record what clients pay you at the practice under Unpaid sessions and it shows up here."
+msgstr "Καταχωρήστε στις «Απλήρωτες συνεδρίες» ό,τι σας πληρώνουν οι πελάτες στο γραφείο και θα εμφανιστεί εδώ."
+
+#: lib/mehungry_web/practice_payment_labels.ex
+msgid "Payment"
+msgstr "Πληρωμή"
+
+#: lib/mehungry_web/practice_payment_labels.ex
+msgid "Mark unpaid"
+msgstr "Σήμανση ως απλήρωτη"
+
+#: lib/mehungry_web/live/nutritionist_live/analytics_live.html.heex
+msgid "Show 1 more"
+msgid_plural "Show %{count} more"
+msgstr[0] "Εμφάνιση 1 ακόμη"
+msgstr[1] "Εμφάνιση %{count} ακόμη"

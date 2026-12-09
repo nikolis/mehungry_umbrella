@@ -137,6 +137,18 @@ Clicking a block still opens the edit form, which remains the keyboard-accessibl
   session is saved and confirmed like a single one (a client with an address gets an email and
   invite per session); overlaps across the series are named before saving.
 
+### Payment taken at the practice (6-F, 2026-12-10)
+- An accepted session that wasn't paid online has a **Payment** section in its dialog.
+- You enter the amount (defaulting to the service's price, typed "50" or "50,00") and
+  how it was paid (cash / card / bank transfer), then press **Paid**. **No charge**
+  records 0.
+- Once recorded, the section shows "Paid €50.00 · cash" with **Mark unpaid**.
+- Stored on the session in `practice_amount_cents`, `practice_payment_method`
+  (cash | card | transfer | free) and `practice_paid_at` (UTC; nil means unpaid).
+  These are set only through `Appointment.practice_payment_changeset/2` via
+  `Professionals.PracticePayments`.
+- Earnings counts it and lists unpaid sessions; see `analytics.md`.
+
 ## Flow
 
 1. **Request** — logged-in visitor picks a **service** (the booking modal lists the active

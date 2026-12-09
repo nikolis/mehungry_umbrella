@@ -299,6 +299,40 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
 
   def handle_event("confirm_move", _params, socket), do: {:noreply, socket}
 
+  # Payment taken at the practice (6-F), from the session dialog.
+  @impl true
+  def handle_event("record_practice_payment", params, socket) do
+    id = params["appointment_id"] || params["id"]
+
+    case Mehungry.Professionals.PracticePayments.record(
+           socket.assigns.current_user.id,
+           id,
+           params
+         ) do
+      {:ok, appt} ->
+        {:noreply,
+         socket
+         |> refresh_editing(appt)
+         |> put_flash(:info, MehungryWeb.PracticePaymentLabels.recorded(appt))}
+
+      {:error, %Ecto.Changeset{}} ->
+        {:noreply, put_flash(socket, :error, gettext("Enter the amount paid, e.g. 50 or 50,00."))}
+
+      {:error, :paid_online} ->
+        {:noreply, put_flash(socket, :error, gettext("This session was paid online."))}
+
+      {:error, _} ->
+        {:noreply, appointment_not_found(socket)}
+    end
+  end
+
+  def handle_event("clear_practice_payment", %{"id" => id}, socket) do
+    case Mehungry.Professionals.PracticePayments.clear(socket.assigns.current_user.id, id) do
+      {:ok, appt} -> {:noreply, refresh_editing(socket, appt)}
+      {:error, _} -> {:noreply, appointment_not_found(socket)}
+    end
+  end
+
   @impl true
   def handle_event("edit_appointment", %{"id" => id}, socket) do
     case fetch_owned(socket, id) do
@@ -318,7 +352,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
         {:noreply,
          socket
          |> assign(:show_modal, true)
-         |> assign(:editing_appointment, Mehungry.Repo.preload(appt, :client))
+         |> assign(:editing_appointment, Mehungry.Repo.preload(appt, [:client, :service]))
          # A refund only means something when money was held or taken.
          |> assign(:editing_paid?, paid?(appt))
          |> assign(:appointment_changeset, changeset)
@@ -1174,6 +1208,12 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
     |> Professionals.list_sent_invitations()
     |> Enum.filter(&(&1.status == "pending"))
     |> MapSet.new(& &1.client_id)
+  end
+
+  defp refresh_editing(socket, appt) do
+    socket
+    |> assign(:editing_appointment, Mehungry.Repo.preload(appt, [:client, :service]))
+    |> assign(:appointments, reload_appointments(socket))
   end
 
   defp paid?(%Appointment{id: id}) do
@@ -2750,6 +2790,78 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
             </.action>
           </div>
         </.form>
+
+        <%!-- Payment taken at the practice (6-F); not for a session paid online. --%>
+        <div
+          :if={
+            @editing_appointment && @editing_appointment.status == "accepted" && not @editing_paid?
+          }
+          id="practice-payment"
+          class="mt-4 pt-4 border-t border-ink-panel2"
+        >
+          <p class="text-sm font-medium text-parchment">{gettext("Payment")}</p>
+          <%= if @editing_appointment.practice_paid_at do %>
+            <div class="mt-2 flex flex-wrap items-center gap-3">
+              <span class="text-sm text-basil">
+                {MehungryWeb.PracticePaymentLabels.recorded(@editing_appointment)}
+              </span>
+              <button
+                type="button"
+                id="practice-payment-clear"
+                phx-click="clear_practice_payment"
+                phx-value-id={@editing_appointment.id}
+                class="text-xs text-parchment-dim hover:text-parchment underline underline-offset-2"
+              >
+                {gettext("Mark unpaid")}
+              </button>
+            </div>
+          <% else %>
+            <form
+              id="practice-payment-form"
+              phx-submit="record_practice_payment"
+              class="mt-2 flex flex-wrap items-end gap-2"
+            >
+              <input type="hidden" name="appointment_id" value={@editing_appointment.id} />
+              <input
+                type="text"
+                name="amount"
+                inputmode="decimal"
+                value={
+                  MehungryWeb.PracticePaymentLabels.amount_input(
+                    Mehungry.Professionals.PracticePayments.expected_cents(@editing_appointment)
+                  )
+                }
+                placeholder={gettext("Amount (€)")}
+                aria-label={gettext("Amount (€)")}
+                class="w-28 rounded-lg border border-ink-panel2 bg-ink px-3 py-1.5 text-sm text-parchment"
+              />
+              <select
+                name="method"
+                aria-label={gettext("How it was paid")}
+                class="rounded-lg border border-ink-panel2 bg-ink pl-3 pr-8 py-1.5 text-sm text-parchment"
+              >
+                <option :for={m <- MehungryWeb.PracticePaymentLabels.methods()} value={m}>
+                  {MehungryWeb.PracticePaymentLabels.method_label(m)}
+                </option>
+              </select>
+              <button
+                type="submit"
+                class="px-3 py-1.5 rounded-lg bg-basil text-ink text-sm font-semibold hover:bg-basil-soft"
+              >
+                {gettext("Paid")}
+              </button>
+              <button
+                type="button"
+                phx-click="record_practice_payment"
+                phx-value-id={@editing_appointment.id}
+                phx-value-method="free"
+                class="px-3 py-1.5 rounded-lg border border-ink-panel2 text-parchment-dim text-sm hover:text-parchment"
+              >
+                {gettext("No charge")}
+              </button>
+            </form>
+          <% end %>
+        </div>
 
         <%!-- Moving without dragging (5-H): touch and keyboard. It goes through
              the same confirmation as a drag, which tells the client. --%>

@@ -730,8 +730,6 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
     """
   end
 
-  defp euros(nil), do: "€0.00"
-
-  defp euros(cents) when is_integer(cents),
-    do: "€" <> :erlang.float_to_binary(cents / 100, decimals: 2)
+  # One format per locale ("€50.00" / "50,00 €"), 6-F.
+  defp euros(cents), do: MehungryWeb.NumFmt.euros(cents)
 end

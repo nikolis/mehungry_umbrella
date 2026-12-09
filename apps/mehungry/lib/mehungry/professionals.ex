@@ -1957,8 +1957,7 @@ defmodule Mehungry.Professionals do
       where: a.professional_id == ^professional_id,
       where: a.status in ~w(requested accepted),
       where: a.scheduled_at < ^ends,
-      where:
-        fragment("coalesce(?, ? + interval '1 hour')", a.ends_at, a.scheduled_at) > ^starts,
+      where: fragment("coalesce(?, ? + interval '1 hour')", a.ends_at, a.scheduled_at) > ^starts,
       order_by: a.scheduled_at,
       preload: [:client]
     )
@@ -2933,14 +2932,55 @@ defmodule Mehungry.Professionals do
   def professional_net_earnings_cents(professional_user_id),
     do: net_earnings_cents(professional_user_id, :all)
 
-  @doc "Net captured earnings (cents) within an optional date range."
+  @doc """
+  Net earnings (cents) within an optional date range: Stripe captures (after
+  our fee and refunds) plus payments taken at the practice (6-F).
+  """
   def net_earnings_cents(professional_user_id, date_range \\ :all) do
-    from(p in AppointmentPayment,
-      where: p.professional_id == ^professional_user_id and p.status in @earning_statuses,
-      select: coalesce(sum(p.amount_cents - p.platform_fee_cents - p.refunded_amount_cents), 0)
+    from(r in subquery(earning_rows(professional_user_id)),
+      select: coalesce(sum(r.net), 0)
     )
-    |> payment_range(date_range)
+    |> subquery_range(date_range)
     |> Repo.one()
+  end
+
+  # One row per earning, whatever the source (6-F): a kept Stripe payment (net of
+  # fee and refunds, dated at capture) or a payment recorded at the practice
+  # (its amount, dated when recorded). `client_key` tells clients apart for
+  # new-vs-returning, an external (no account) client by name.
+  defp earning_rows(professional_user_id) do
+    stripe =
+      from(p in AppointmentPayment,
+        where: p.professional_id == ^professional_user_id and p.status in @earning_statuses,
+        select: %{
+          net: p.amount_cents - p.platform_fee_cents - p.refunded_amount_cents,
+          ts: coalesce(p.captured_at, p.inserted_at),
+          service_id: p.professional_service_id,
+          client_key: fragment("?::text", p.client_id),
+          appointment_id: p.appointment_id
+        }
+      )
+
+    practice =
+      from(a in Appointment,
+        where:
+          a.professional_id == ^professional_user_id and not is_nil(a.practice_paid_at) and
+            a.practice_amount_cents > 0,
+        select: %{
+          net: a.practice_amount_cents,
+          ts: a.practice_paid_at,
+          service_id: a.professional_service_id,
+          client_key:
+            fragment(
+              "coalesce(?::text, 'ext:' || coalesce(?, ''))",
+              a.client_id,
+              a.external_client_name
+            ),
+          appointment_id: a.id
+        }
+      )
+
+    union_all(stripe, ^practice)
   end
 
   @doc "Gross value of authorized-but-uncaptured holds (money in flight), in cents."
@@ -2969,21 +3009,15 @@ defmodule Mehungry.Professionals do
   def revenue_per_period(professional_user_id, date_range \\ :all, granularity \\ :week) do
     trunc = to_string(granularity)
 
-    from(p in AppointmentPayment,
-      where: p.professional_id == ^professional_user_id and p.status in @earning_statuses,
+    from(r in subquery(earning_rows(professional_user_id)),
       group_by: selected_as(:period),
       order_by: selected_as(:period),
       select: %{
-        period:
-          selected_as(
-            fragment("date_trunc(?, coalesce(?, ?))", ^trunc, p.captured_at, p.inserted_at),
-            :period
-          ),
-        net_cents:
-          coalesce(sum(p.amount_cents - p.platform_fee_cents - p.refunded_amount_cents), 0)
+        period: selected_as(fragment("date_trunc(?, ?)", ^trunc, r.ts), :period),
+        net_cents: coalesce(sum(r.net), 0)
       }
     )
-    |> payment_range(date_range)
+    |> subquery_range(date_range)
     |> Repo.all()
   end
 
@@ -3011,23 +3045,14 @@ defmodule Mehungry.Professionals do
   folding into "Other" is a display concern handled in the LiveView.
   """
   def revenue_by_service(professional_user_id, date_range \\ :all) do
-    from(p in AppointmentPayment,
+    from(r in subquery(earning_rows(professional_user_id)),
       left_join: s in ProfessionalService,
-      on: s.id == p.professional_service_id,
-      where: p.professional_id == ^professional_user_id and p.status in @earning_statuses,
+      on: s.id == r.service_id,
       group_by: [s.id, s.name, s.kind],
-      order_by: [
-        desc: coalesce(sum(p.amount_cents - p.platform_fee_cents - p.refunded_amount_cents), 0)
-      ],
-      select: %{
-        service_id: s.id,
-        name: s.name,
-        kind: s.kind,
-        net_cents:
-          coalesce(sum(p.amount_cents - p.platform_fee_cents - p.refunded_amount_cents), 0)
-      }
+      order_by: [desc: coalesce(sum(r.net), 0)],
+      select: %{service_id: s.id, name: s.name, kind: s.kind, net_cents: coalesce(sum(r.net), 0)}
     )
-    |> payment_range(date_range)
+    |> subquery_range(date_range)
     |> Repo.all()
   end
 
@@ -3041,67 +3066,80 @@ defmodule Mehungry.Professionals do
     * `released_cents`   — gross of authorized holds that were released (€0 earned)
   """
   def revenue_by_outcome(professional_user_id, date_range \\ :all) do
-    from(p in AppointmentPayment,
-      left_join: a in Appointment,
-      on: a.id == p.appointment_id,
-      where: p.professional_id == ^professional_user_id,
-      select: %{
-        captured_cents:
-          coalesce(
-            sum(
-              fragment(
-                "CASE WHEN ? IN ('paid','partially_refunded') AND (? = 'accepted' OR ? IS NULL) THEN ? - ? - ? ELSE 0 END",
-                p.status,
-                a.status,
-                a.status,
-                p.amount_cents,
-                p.platform_fee_cents,
-                p.refunded_amount_cents
-              )
+    stripe_outcome =
+      from(p in AppointmentPayment,
+        left_join: a in Appointment,
+        on: a.id == p.appointment_id,
+        where: p.professional_id == ^professional_user_id,
+        select: %{
+          captured_cents:
+            coalesce(
+              sum(
+                fragment(
+                  "CASE WHEN ? IN ('paid','partially_refunded') AND (? = 'accepted' OR ? IS NULL) THEN ? - ? - ? ELSE 0 END",
+                  p.status,
+                  a.status,
+                  a.status,
+                  p.amount_cents,
+                  p.platform_fee_cents,
+                  p.refunded_amount_cents
+                )
+              ),
+              0
             ),
-            0
-          ),
-        no_show_cents:
-          coalesce(
-            sum(
-              fragment(
-                "CASE WHEN ? IN ('paid','partially_refunded') AND ? = 'no_show' THEN ? - ? - ? ELSE 0 END",
-                p.status,
-                a.status,
-                p.amount_cents,
-                p.platform_fee_cents,
-                p.refunded_amount_cents
-              )
+          no_show_cents:
+            coalesce(
+              sum(
+                fragment(
+                  "CASE WHEN ? IN ('paid','partially_refunded') AND ? = 'no_show' THEN ? - ? - ? ELSE 0 END",
+                  p.status,
+                  a.status,
+                  p.amount_cents,
+                  p.platform_fee_cents,
+                  p.refunded_amount_cents
+                )
+              ),
+              0
             ),
-            0
-          ),
-        refunded_cents:
-          coalesce(
-            sum(
-              fragment(
-                "CASE WHEN ? IN ('refunded','partially_refunded') THEN ? ELSE 0 END",
-                p.status,
-                p.refunded_amount_cents
-              )
+          refunded_cents:
+            coalesce(
+              sum(
+                fragment(
+                  "CASE WHEN ? IN ('refunded','partially_refunded') THEN ? ELSE 0 END",
+                  p.status,
+                  p.refunded_amount_cents
+                )
+              ),
+              0
             ),
-            0
-          ),
-        released_cents:
-          coalesce(
-            sum(
-              fragment(
-                "CASE WHEN ? = 'canceled' AND ? IS NOT NULL THEN ? ELSE 0 END",
-                p.status,
-                p.authorized_at,
-                p.amount_cents
-              )
-            ),
-            0
-          )
-      }
-    )
-    |> payment_range(date_range)
-    |> Repo.one()
+          released_cents:
+            coalesce(
+              sum(
+                fragment(
+                  "CASE WHEN ? = 'canceled' AND ? IS NOT NULL THEN ? ELSE 0 END",
+                  p.status,
+                  p.authorized_at,
+                  p.amount_cents
+                )
+              ),
+              0
+            )
+        }
+      )
+      |> payment_range(date_range)
+      |> Repo.one()
+
+    # Payments taken at the practice are completed consultations too (6-F).
+    practice =
+      from(r in subquery(earning_rows(professional_user_id)),
+        join: a in Appointment,
+        on: a.id == r.appointment_id and not is_nil(a.practice_paid_at),
+        select: coalesce(sum(r.net), 0)
+      )
+      |> subquery_range(date_range)
+      |> Repo.one()
+
+    Map.update!(stripe_outcome, :captured_cents, &(&1 + practice))
   end
 
   @doc """
@@ -3113,16 +3151,11 @@ defmodule Mehungry.Professionals do
   """
   def revenue_new_vs_returning(professional_user_id, date_range \\ :all) do
     ranked =
-      from(p in AppointmentPayment,
-        where: p.professional_id == ^professional_user_id and p.status in @earning_statuses,
+      from(r in subquery(earning_rows(professional_user_id)),
         select: %{
-          net: p.amount_cents - p.platform_fee_cents - p.refunded_amount_cents,
-          ts: coalesce(p.captured_at, p.inserted_at),
-          rn:
-            over(row_number(),
-              partition_by: p.client_id,
-              order_by: coalesce(p.captured_at, p.inserted_at)
-            )
+          net: r.net,
+          ts: r.ts,
+          rn: over(row_number(), partition_by: r.client_key, order_by: r.ts)
         }
       )
 

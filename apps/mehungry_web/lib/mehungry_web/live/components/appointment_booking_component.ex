@@ -682,12 +682,12 @@ defmodule MehungryWeb.AppointmentBookingComponent do
 
   defp service_price_label(%{price_cents: cents} = service)
        when is_integer(cents) and cents > 0 do
-    euros = :erlang.float_to_binary(cents / 100, decimals: 2)
+    price = MehungryWeb.NumFmt.euros(cents)
 
     if service.kind == "package" do
-      gettext("€%{euros} · %{count} sessions", euros: euros, count: service.session_count)
+      gettext("%{price} · %{count} sessions", price: price, count: service.session_count)
     else
-      "€#{euros}"
+      price
     end
   end
 

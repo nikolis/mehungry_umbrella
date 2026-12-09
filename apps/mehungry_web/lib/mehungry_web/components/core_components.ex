@@ -2467,9 +2467,7 @@ defmodule MehungryWeb.CoreComponents do
   end
 
   defp nutritionist_fee_label(cents) when is_integer(cents) do
-    gettext("%{amount} / session",
-      amount: "€" <> :erlang.float_to_binary(cents / 100, decimals: 2)
-    )
+    gettext("%{amount} / session", amount: MehungryWeb.NumFmt.euros(cents))
   end
 
   defp nutritionist_fee_label(_), do: nil

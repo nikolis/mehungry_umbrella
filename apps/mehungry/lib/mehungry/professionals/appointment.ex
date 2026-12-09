@@ -24,6 +24,12 @@ defmodule Mehungry.Professionals.Appointment do
     # Set by AppointmentReminderWorker; cleared when the time changes.
     field(:reminder_sent_at, :utc_datetime)
 
+    # A payment taken at the practice (6-F), set only through
+    # `practice_payment_changeset/2`. Method: cash | card | transfer | free.
+    field(:practice_amount_cents, :integer)
+    field(:practice_payment_method, :string)
+    field(:practice_paid_at, :naive_datetime)
+
     belongs_to(:professional, Mehungry.Accounts.User)
     belongs_to(:client, Mehungry.Accounts.User)
 
@@ -34,6 +40,36 @@ defmodule Mehungry.Professionals.Appointment do
     has_one(:payment, Mehungry.Professionals.AppointmentPayment)
 
     timestamps()
+  end
+
+  @practice_methods ~w(cash card transfer free)
+
+  @doc "How a payment at the practice can be taken; `free` = no charge."
+  def practice_methods, do: @practice_methods
+
+  @doc """
+  Records (paid) or clears (unpaid) a payment taken at the practice. `free`
+  stores 0. Kept apart from `changeset/2` so a form for the session itself
+  never touches the money.
+  """
+  def practice_payment_changeset(appointment, attrs) do
+    appointment
+    |> cast(attrs, [:practice_amount_cents, :practice_payment_method, :practice_paid_at])
+    |> then(fn cs ->
+      if get_field(cs, :practice_payment_method) == "free",
+        do: put_change(cs, :practice_amount_cents, 0),
+        else: cs
+    end)
+    |> validate_inclusion(:practice_payment_method, @practice_methods)
+    |> validate_number(:practice_amount_cents,
+      greater_than_or_equal_to: 0,
+      less_than: 10_000_000
+    )
+    |> then(fn cs ->
+      if get_field(cs, :practice_paid_at),
+        do: validate_required(cs, [:practice_amount_cents, :practice_payment_method]),
+        else: cs
+    end)
   end
 
   @doc """

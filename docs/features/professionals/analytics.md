@@ -4,13 +4,24 @@ The nutritionist-gated analytics page at **`/nutritionist/analytics`**
 (`MehungryWeb.NutritionistLive.AnalyticsLive`). It answers the three questions a
 solo practice actually acts on: *am I getting paid, is my calendar full, and
 where is money leaking?* — read straight from the Stripe Connect payments ledger
-(`professional_payments`), never from Stripe directly.
+(`professional_payments`), never from Stripe directly, **plus payments taken at
+the practice** that the nutritionist records on each session (6-F, 2026-12-10).
 
 Reachable from the nutritionist sidebar ("Analytics", `hero-chart-bar`). Gated by
 `NutritionistAuthLive` like the rest of `/nutritionist/**` (pro subscription
 required; a non-nutritionist is redirected to `/home`).
 
 ## What it shows
+
+**Unpaid sessions (6-F).** Below the totals, the confirmed sessions that have
+already taken place with no payment recorded and none online
+(`PracticePayments.unpaid_sessions/2`, newest 50).
+- Each row has the amount, defaulting to the service's price (typed "50" or
+  "50,00"); how it was paid (cash / card / bank transfer); **Paid**; and **No charge**.
+- Recording one takes it off the list and adds it to every figure below.
+- The same control is in the session dialog on the calendar (**Payment**), which
+  can also mark a session unpaid again.
+- A session paid online can't be recorded twice.
 
 A time-range control (**This week · This month** (default) **· All time**) scopes
 everything below it.
@@ -60,7 +71,15 @@ bucket-size suppression at the very least).
 ## Where the numbers come from
 
 All aggregation is **SQL `GROUP BY`/`sum` in `Mehungry.Professionals`** — no payment
-rows are loaded into the LiveView. Net is the single shared formula
+rows are loaded into the LiveView. Every figure except In flight reads one
+combined set of rows, `earning_rows/1`, which is a `UNION ALL` of two sources:
+- kept Stripe payments, net of fee and refunds, dated at capture;
+- payments recorded at the practice (`professional_appointments.practice_amount_cents`
+  > 0, dated `practice_paid_at`).
+
+Each row carries a `client_key`, so new-vs-returning tells clients apart; an
+external client is keyed by name. "Captured" in the outcome view includes the
+practice payments. Net is the single shared formula
 `amount_cents − platform_fee_cents − refunded_amount_cents` over rows the
 nutritionist keeps money on (`paid` + `partially_refunded`), identical to
 `AppointmentPayment.net_cents/1`, so the dashboard can never drift from the ledger.
@@ -76,8 +95,8 @@ nutritionist keeps money on (`paid` + `partially_refunded`), identical to
 | By outcome | `revenue_by_outcome/2` |
 | New vs returning | `revenue_new_vs_returning/2` |
 
-A `date_range` is `:all` or a `{start_ndt, end_ndt}` `NaiveDateTime` tuple, applied
-on `captured_at` (coalescing to `inserted_at`).
+A `date_range` is `:all` or a `{start_ndt, end_ndt}` `NaiveDateTime` tuple. It applies
+to each row's date (capture, or when the practice payment was recorded).
 
 Charts reuse the existing Vega-Lite pattern (`Hooks.VegaLite`, `width: :container`
 so the three charts stay responsive), with basil (`#45C4AE`) marks to match the

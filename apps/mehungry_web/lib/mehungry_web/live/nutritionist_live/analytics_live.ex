@@ -15,6 +15,8 @@ defmodule MehungryWeb.NutritionistLive.AnalyticsLive do
   use MehungryWeb, :live_view
 
   alias Mehungry.Professionals
+  alias Mehungry.Professionals.PracticePayments
+  alias MehungryWeb.PracticePaymentLabels
   alias VegaLite, as: Vl
 
   @basil "#45C4AE"
@@ -36,6 +38,9 @@ defmodule MehungryWeb.NutritionistLive.AnalyticsLive do
       # Counted on the first render too — the same number as Today's "Active
       # clients" (5-E), never a 0 placeholder.
       |> assign(:client_count, Professionals.count_clients(socket.assigns.current_user.id))
+      |> assign(:full_names, Professionals.client_full_names(socket.assigns.current_user.id))
+      |> assign(:tz, Professionals.professional_timezone(socket.assigns.current_user.id))
+      |> load_unpaid()
 
     socket = if connected?(socket), do: load_analytics(socket), else: assign_placeholders(socket)
     {:ok, socket}
@@ -48,6 +53,35 @@ defmodule MehungryWeb.NutritionistLive.AnalyticsLive do
 
   def handle_event("set_dimension", %{"dim" => dim}, socket) when dim in @dimensions do
     {:noreply, socket |> assign(:dimension, dim) |> load_analytics()}
+  end
+
+  # A session paid at the practice, recorded from the unpaid list (6-F).
+  def handle_event("record_payment", params, socket) do
+    pid = socket.assigns.current_user.id
+    id = params["appointment_id"] || params["id"]
+
+    case PracticePayments.record(pid, id, params) do
+      {:ok, appt} ->
+        {:noreply,
+         socket
+         |> load_unpaid()
+         |> load_analytics()
+         |> put_flash(:info, PracticePaymentLabels.recorded(appt))}
+
+      {:error, %Ecto.Changeset{}} ->
+        {:noreply, put_flash(socket, :error, gettext("Enter the amount paid, e.g. 50 or 50,00."))}
+
+      {:error, :paid_online} ->
+        {:noreply,
+         socket |> load_unpaid() |> put_flash(:error, gettext("This session was paid online."))}
+
+      {:error, _} ->
+        {:noreply, put_flash(socket, :error, gettext("Session not found."))}
+    end
+  end
+
+  def handle_event("no_charge", %{"id" => id}, socket) do
+    handle_event("record_payment", %{"id" => id, "method" => "free"}, socket)
   end
 
   # VegaLite hook fires this on window resize; specs size to :container so there
@@ -82,6 +116,9 @@ defmodule MehungryWeb.NutritionistLive.AnalyticsLive do
     |> assign(:appts_spec, build_appts_spec(appts_series))
     |> assign(:breakdown_spec, build_breakdown_spec(breakdown))
   end
+
+  defp load_unpaid(socket),
+    do: assign(socket, :unpaid, PracticePayments.unpaid_sessions(socket.assigns.current_user.id))
 
   # Dead-render skeleton (zeros / empty specs) — the connected mount replaces it.
   defp assign_placeholders(socket) do
@@ -288,6 +325,74 @@ defmodule MehungryWeb.NutritionistLive.AnalyticsLive do
   # ── View helpers (used by the template) ───────────────────────────────────────
 
   def euros(cents), do: MehungryWeb.NumFmt.euros(cents)
+
+  attr :appt, :map, required: true
+  attr :full_names, :map, required: true
+  attr :tz, :any, required: true
+
+  # One unpaid session with its payment form (6-F).
+  def unpaid_row(assigns) do
+    ~H"""
+    <li id={"unpaid-#{@appt.id}"} class="py-3">
+      <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <span class="text-sm font-medium text-parchment">{client_name(@appt, @full_names)}</span>
+        <span class="text-xs text-parchment-dim">
+          {@appt.scheduled_at
+          |> Mehungry.Time.to_local(@tz)
+          |> MehungryWeb.DateFmt.strftime("%a %-d %b, %H:%M")}
+        </span>
+        <span :if={@appt.service} class="text-xs text-parchment-dim">· {@appt.service.name}</span>
+      </div>
+      <form
+        id={"unpaid-form-#{@appt.id}"}
+        phx-submit="record_payment"
+        class="mt-2 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-end"
+      >
+        <input type="hidden" name="appointment_id" value={@appt.id} />
+        <label class="block min-w-0">
+          <span class="sr-only">{gettext("Amount (€)")}</span>
+          <input
+            type="text"
+            name="amount"
+            inputmode="decimal"
+            value={PracticePaymentLabels.amount_input(PracticePayments.expected_cents(@appt))}
+            placeholder={gettext("Amount (€)")}
+            aria-label={gettext("Amount (€)")}
+            class="w-full sm:w-28 rounded-lg border border-ink-panel2 bg-ink px-3 py-1.5 text-sm text-parchment"
+          />
+        </label>
+        <select
+          name="method"
+          aria-label={gettext("How it was paid")}
+          class="w-full sm:w-auto min-w-0 rounded-lg border border-ink-panel2 bg-ink pl-3 pr-8 py-1.5 text-sm text-parchment"
+        >
+          <option :for={m <- PracticePaymentLabels.methods()} value={m}>
+            {PracticePaymentLabels.method_label(m)}
+          </option>
+        </select>
+        <button
+          type="submit"
+          class="px-3 py-1.5 rounded-lg bg-basil text-ink text-sm font-semibold hover:bg-basil-soft"
+        >
+          {gettext("Paid")}
+        </button>
+        <button
+          type="button"
+          phx-click="no_charge"
+          phx-value-id={@appt.id}
+          class="px-3 py-1.5 rounded-lg border border-ink-panel2 text-parchment-dim text-sm hover:text-parchment"
+        >
+          {gettext("No charge")}
+        </button>
+      </form>
+    </li>
+    """
+  end
+
+  def client_name(%{client: client} = appt, full_names) when not is_nil(client),
+    do: MehungryWeb.ClientNames.name(client, full_names) || appt.external_client_name
+
+  def client_name(appt, _full_names), do: appt.external_client_name || gettext("Client")
 
   def range_label("week"), do: gettext("This week")
   def range_label("month"), do: gettext("This month")
