@@ -221,7 +221,8 @@ defmodule Mehungry.Onboarding do
           prompt_snapshot: question.prompt_en
         })
         |> Repo.insert!(
-          on_conflict: {:replace, [:value_text, :selected_options, :prompt_snapshot, :updated_at]},
+          on_conflict:
+            {:replace, [:value_text, :selected_options, :prompt_snapshot, :updated_at]},
           conflict_target: [:question_id, :subject_type, :subject_id]
         )
       end
@@ -267,23 +268,31 @@ defmodule Mehungry.Onboarding do
   defp heal_default_prompts_el do
     # "age" left `Fields` (it is a structured intake column) but older templates
     # still carry the question.
-    el_by_key =
+    labels_by_key =
       Fields.detail_entries()
-      |> Map.new(fn {k, _en, el} -> {k, el} end)
-      |> Map.put("age", "Ηλικία")
+      |> Map.new(fn {k, en, el} -> {k, {en, el}} end)
+      |> Map.put("age", {"Age", "Ηλικία"})
 
     Question
     |> where([q], q.scope in ["client_default", "client"])
     |> Repo.all()
     |> Enum.each(fn q ->
-      el = Map.get(el_by_key, q.source_key)
+      {en, el} = Map.get(labels_by_key, q.source_key, {nil, nil})
 
-      if is_binary(el) and el != "" and q.prompt_el in [nil, "", q.prompt_en] and
-           q.prompt_el != el do
+      # Only while the English is still the template's: a question the
+      # nutritionist reworded, or wrote themselves under the same key, keeps
+      # its own wording.
+      if is_binary(el) and template_english?(q.prompt_en, en) and
+           q.prompt_el in [nil, "", q.prompt_en] and q.prompt_el != el do
         update_question(q, %{prompt_el: el})
       end
     end)
   end
+
+  defp template_english?(prompt, en) when is_binary(prompt) and is_binary(en),
+    do: String.downcase(String.trim(prompt)) == String.downcase(en)
+
+  defp template_english?(_prompt, _en), do: false
 
   @doc false
   def slugify(text) do

@@ -183,14 +183,31 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
   # the nutritionist actually looked at the thread (never fired just by loading
   # the file on another tab).
   @impl true
-  def handle_params(params, _uri, socket) do
+  def handle_params(params, uri, socket) do
     tab = if params["tab"] in @valid_tabs, do: params["tab"], else: "overview"
 
-    {:noreply,
-     socket
-     |> assign_plan_week(params["week"])
-     |> apply_tab(tab)
-     |> open_visit_for_appointment(params["log_visit"])}
+    socket =
+      socket
+      |> assign_plan_week(params["week"])
+      |> apply_tab(tab)
+      |> open_visit_for_appointment(params["log_visit"])
+
+    {:noreply, drop_log_visit(socket, params, uri)}
+  end
+
+  # Once read, `log_visit` leaves the address, so a reconnect or reload does not
+  # open the form again (or reopen a visit already saved).
+  defp drop_log_visit(socket, %{"log_visit" => _}, uri) do
+    if connected?(socket), do: patch_without_log_visit(socket, uri), else: socket
+  end
+
+  defp drop_log_visit(socket, _params, _uri), do: socket
+
+  defp patch_without_log_visit(socket, uri) do
+    %URI{path: path, query: query} = URI.parse(uri)
+    rest = query |> URI.decode_query() |> Map.delete("log_visit")
+    to = if rest == %{}, do: path, else: path <> "?" <> URI.encode_query(rest)
+    push_patch(socket, to: to, replace: true)
   end
 
   # "Log visit" on a Today session (5-E): `?log_visit=<appointment id>` opens the
@@ -889,16 +906,18 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
 
   # The link a client with no login yet opens to take over their account (5-D).
   # Earlier links keep working until they claim.
-  def handle_event("get_claim_link", _params, socket) do
-    case Professionals.regenerate_claim_token(
-           socket.assigns.current_user.id,
-           socket.assigns.client_id
-         ) do
-      {:ok, token} ->
-        {:noreply, assign(socket, :claim_link, MehungryWeb.Endpoint.url() <> "/claim/" <> token)}
+  def handle_event("get_claim_link", _params, socket), do: claim_link(socket, [])
 
-      _ ->
-        {:noreply, put_flash(socket, :error, gettext("Could not make a link for this client."))}
+  # A link that went to the wrong person: every earlier link stops working and
+  # a fresh one is shown.
+  def handle_event("reset_claim_links", _params, socket) do
+    case claim_link(socket, revoke: true) do
+      {:noreply, %{assigns: %{claim_link: link}} = socket} when is_binary(link) ->
+        {:noreply,
+         put_flash(socket, :info, gettext("Earlier links no longer work. Here is a new one."))}
+
+      other ->
+        other
     end
   end
 
@@ -1975,13 +1994,11 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
   end
 
   defp start_ai_assist(socket, request, mode) do
-    client = socket.assigns.client
     socket = assign(socket, :ai_pending, nil)
 
     case NutritionistAgentWorker.start(%{
            professional_id: socket.assigns.current_user.id,
            client_id: socket.assigns.client_id,
-           client_name: ClientNames.name(client, socket.assigns.record),
            preferences: request.preferences,
            start_date: request.start_date,
            mode: mode
@@ -2010,6 +2027,20 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
       {:error, reason} ->
         Logger.error("Nutritionist AI assistant could not start: #{inspect(reason)}")
         put_flash(socket, :error, gettext("Could not start the AI assistant. Please try again."))
+    end
+  end
+
+  defp claim_link(socket, opts) do
+    case Professionals.regenerate_claim_token(
+           socket.assigns.current_user.id,
+           socket.assigns.client_id,
+           opts
+         ) do
+      {:ok, token} ->
+        {:noreply, assign(socket, :claim_link, MehungryWeb.Endpoint.url() <> "/claim/" <> token)}
+
+      _ ->
+        {:noreply, put_flash(socket, :error, gettext("Could not make a link for this client."))}
     end
   end
 end

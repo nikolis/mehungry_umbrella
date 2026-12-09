@@ -184,7 +184,11 @@ Booking/ICS flow: [`professionals/appointments_booking.md`](professionals/appoin
   client header carries one status: **Connected** (with the email) or **Not
   connected yet — can't see plans or messages** with **Get their link**. A new
   link no longer revokes earlier ones (`Accounts.build_managed_client_claim_token/2`,
-  `revoke: false` by default); claiming the account revokes them all. A disconnected client's file moves to **Past clients**
+  `revoke: false` by default); claiming the account revokes them all, and so do
+  **"Sent one to the wrong person? Cancel earlier links"** under the link
+  (`regenerate_claim_token(pid, cid, revoke: true)`) and removing the client
+  (`Accounts.revoke_claim_tokens/1`). Appointment emails to a client with no real
+  address are skipped (`AppointmentMailerWorker`). A disconnected client's file moves to **Past clients**
   (`?view=past`), read-only, where it can be printed or deleted; the client can download a copy
   and ask for deletion (P2-04). See [`professionals/client_records.md`](professionals/client_records.md).
 - **Invitations** — `/nutritionist/invitations` (`NutritionistLive.Invitations`):

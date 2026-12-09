@@ -564,7 +564,7 @@ defmodule Mehungry.ProfessionalsTest do
                Accounts.claim_managed_account_with_oauth(token, %{email: existing.email})
     end
 
-    test "regenerating a claim token invalidates the previous one" do
+    test "a new claim link leaves earlier ones working, unless they are cancelled (5-D)" do
       pro = user_fixture()
 
       {:ok, %{user: client, claim_token: first}} =
@@ -572,9 +572,15 @@ defmodule Mehungry.ProfessionalsTest do
 
       {:ok, second} = Professionals.regenerate_claim_token(pro.id, client.id)
 
-      assert is_nil(Accounts.get_managed_user_by_claim_token(first))
-      assert %{id: id} = Accounts.get_managed_user_by_claim_token(second)
+      assert %{id: id} = Accounts.get_managed_user_by_claim_token(first)
       assert id == client.id
+      assert Accounts.get_managed_user_by_claim_token(second)
+
+      {:ok, third} = Professionals.regenerate_claim_token(pro.id, client.id, revoke: true)
+
+      assert is_nil(Accounts.get_managed_user_by_claim_token(first))
+      assert is_nil(Accounts.get_managed_user_by_claim_token(second))
+      assert Accounts.get_managed_user_by_claim_token(third)
     end
   end
 

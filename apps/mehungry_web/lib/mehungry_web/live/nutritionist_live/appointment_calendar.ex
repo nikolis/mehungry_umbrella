@@ -792,13 +792,15 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
   end
 
   defp unseen_cancellations(professional_id, tz) do
+    names = Professionals.client_full_names(professional_id)
+
     professional_id
     |> Professionals.list_unseen_client_cancellations()
     |> Enum.map(fn c ->
       appt =
         c.appointment
         |> localize_appt(tz)
-        |> file_name(Professionals.client_full_names(professional_id))
+        |> file_name(names)
 
       %{c | appointment: appt}
     end)

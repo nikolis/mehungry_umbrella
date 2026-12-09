@@ -995,13 +995,11 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
   end
 
   defp start_ai_draft(socket, request, mode) do
-    client = socket.assigns.client
     socket = assign(socket, :ai_plan_pending, nil)
 
     case NutritionistAgentWorker.start(%{
            professional_id: socket.assigns.current_user.id,
            client_id: socket.assigns.client_id,
-           client_name: socket.assigns.client_name,
            preferences: request.prompt,
            start_date: request.start_date,
            mode: mode

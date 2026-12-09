@@ -35,6 +35,9 @@ defmodule Mehungry.ObanWorkers.AppointmentMailerWorker do
     |> Oban.insert()
   end
 
+  # Emails that go to the client.
+  @to_client ~w(accepted declined expired rescheduled cancelled_by_professional)
+
   @impl Oban.Worker
   def perform(%Oban.Job{args: %{"appointment_id" => id, "kind" => kind} = args}) do
     appointment =
@@ -42,6 +45,17 @@ defmodule Mehungry.ObanWorkers.AppointmentMailerWorker do
       |> Professionals.get_appointment!()
       |> Repo.preload([:professional, :client])
 
+    # A client with no login yet has only an internal placeholder address
+    # (5-D): there is nobody to email, and the nutritionist is told so.
+    if kind in @to_client and no_real_email?(appointment.client),
+      do: :ok,
+      else: deliver(appointment, kind, args)
+  end
+
+  defp no_real_email?(%{email: email}), do: Mehungry.Accounts.placeholder_email?(email)
+  defp no_real_email?(_client), do: false
+
+  defp deliver(appointment, kind, args) do
     # Callers in the web layer pass the names; jobs queued from the core
     # context (a reschedule) leave them out and they are looked up here.
     professional_name =
@@ -132,7 +146,10 @@ defmodule Mehungry.ObanWorkers.AppointmentMailerWorker do
     end
   end
 
-  defp client_email(%{client: %{email: email}}), do: email
+  defp client_email(%{client: %{email: email}}) when is_binary(email) do
+    if Mehungry.Accounts.placeholder_email?(email), do: "there", else: email
+  end
+
   defp client_email(_), do: "there"
 
   # The client is asked to fill in the questionnaire before their first

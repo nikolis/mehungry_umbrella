@@ -102,6 +102,19 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
             {gettext(
               "Send this to your client. Opening it, they set their own email and password and see the plans and messages you have for them. Links you sent before keep working."
             )}
+            <button
+              id="reset-claim-links"
+              type="button"
+              phx-click="reset_claim_links"
+              data-confirm={
+                gettext(
+                  "Links you sent before will stop working, and the client will need this new one. Continue?"
+                )
+              }
+              class="underline underline-offset-2 hover:text-parchment"
+            >
+              {gettext("Sent one to the wrong person? Cancel earlier links")}
+            </button>
           </p>
         </div>
         <%!-- The diagnoses and the dietary phase, on every tab (P2-06); edited
@@ -1458,7 +1471,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
         <div :if={@visit.appointment} class="mt-3 pt-3 border-t border-ink-panel2">
           <p class="text-xs text-parchment-dim mb-1">{gettext("Linked appointment")}</p>
           <p class="text-parchment text-sm">
-            {@visit.appointment.title} — {MehungryWeb.DateFmt.strftime(
+            {MehungryWeb.SessionTitle.for_professional(@visit.appointment)} — {MehungryWeb.DateFmt.strftime(
               @visit.appointment.scheduled_at,
               "%b %d, %Y"
             )}

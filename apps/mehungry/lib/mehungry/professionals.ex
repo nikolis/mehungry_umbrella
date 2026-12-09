@@ -809,8 +809,21 @@ defmodule Mehungry.Professionals do
           # self-tracking (no-op when they never had one).
           Progress.on_nutritionist_unassigned(client_id)
           archive_client_records(professional_id, client_id)
+          revoke_claim_links(client_id)
           {:ok, deleted}
         end
+    end
+  end
+
+  # A removed client's unclaimed account must not be taken over later through a
+  # link the nutritionist sent while it was theirs.
+  defp revoke_claim_links(client_id) do
+    case Repo.get(User, client_id) do
+      %User{} = user ->
+        if Accounts.managed_unclaimed?(user), do: Accounts.revoke_claim_tokens(user)
+
+      nil ->
+        :ok
     end
   end
 
@@ -1301,14 +1314,18 @@ defmodule Mehungry.Professionals do
   @doc """
   Returns a claim link token for an existing managed client owned by
   `professional_id` — a new one each time, but earlier links keep working until
-  the client claims the account (5-D). Returns `{:error, :not_found}` if the user is not
+  the client claims the account (5-D); `revoke: true` cancels them first (a link
+  sent to the wrong person). Returns `{:error, :not_found}` if the user is not
   an unclaimed managed client assigned to this professional.
   """
-  def regenerate_claim_token(professional_id, client_id) do
+  def regenerate_claim_token(professional_id, client_id, opts \\ []) do
     with %TutorClientAssignment{} <- get_assignment(professional_id, client_id),
          user <- Accounts.get_user!(client_id),
          true <- Accounts.managed_unclaimed?(user) do
-      {:ok, Accounts.build_managed_client_claim_token(user)}
+      {:ok,
+       Accounts.build_managed_client_claim_token(user,
+         revoke: Keyword.get(opts, :revoke, false)
+       )}
     else
       _ -> {:error, :not_found}
     end
@@ -3805,7 +3822,7 @@ defmodule Mehungry.Professionals do
       from(n in ConsultationNote,
         where: n.professional_client_id == ^professional_client_id,
         order_by: [asc_nulls_last: n.visit_date, asc: n.visit_number, asc: n.inserted_at],
-        preload: [:appointment]
+        preload: [appointment: :service]
       )
     )
   end

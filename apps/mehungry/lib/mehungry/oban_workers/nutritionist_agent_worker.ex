@@ -66,7 +66,8 @@ defmodule Mehungry.ObanWorkers.NutritionistAgentWorker do
   @doc """
   Starts a client draft. `params`:
 
-    * `:professional_id`, `:client_id`, `:client_name` — required
+    * `:professional_id`, `:client_id` — required (the client's name is looked
+      up when the job runs, so no patient name is stored in the job's args)
     * `:preferences` — the nutritionist's free-text guidance (default `""`)
     * `:start_date` — first day of the plan week (default: this week's Monday)
     * `:mode` — `:fill_gaps` (default) or `:replace_week`
@@ -87,7 +88,6 @@ defmodule Mehungry.ObanWorkers.NutritionistAgentWorker do
       %{
         professional_id: professional_id,
         client_id: client_id,
-        client_name: Map.get(params, :client_name) || "",
         preferences: Map.get(params, :preferences) || "",
         start_date: Date.to_iso8601(start_date),
         mode: to_string(mode)
@@ -110,10 +110,12 @@ defmodule Mehungry.ObanWorkers.NutritionistAgentWorker do
           %{
             "professional_id" => professional_id,
             "client_id" => client_id,
-            "preferences" => preferences,
-            "client_name" => client_name
+            "preferences" => preferences
           } = args
       }) do
+    # Jobs queued before the name left the args still carry it.
+    client_name = args["client_name"] || client_name(professional_id, client_id)
+
     start_date = parse_start_date(args["start_date"])
     mode = MealPlanGenerator.parse_mode(args["mode"])
     notify = fn event -> broadcast(professional_id, client_id, event) end
@@ -353,5 +355,16 @@ defmodule Mehungry.ObanWorkers.NutritionistAgentWorker do
       topic(professional_id),
       {:nutritionist_agent, client_id, event}
     )
+  end
+
+  # The name on the nutritionist's client file, else the account's.
+  defp client_name(professional_id, client_id) do
+    record = Mehungry.Professionals.get_client_record_by_user(professional_id, client_id)
+
+    case {record && record.full_name, Mehungry.Repo.get(Mehungry.Accounts.User, client_id)} do
+      {name, _} when is_binary(name) and name != "" -> name
+      {_, %{name: name}} when is_binary(name) and name != "" -> name
+      _ -> ""
+    end
   end
 end

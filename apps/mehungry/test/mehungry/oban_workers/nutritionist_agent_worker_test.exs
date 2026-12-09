@@ -81,7 +81,9 @@ defmodule Mehungry.ObanWorkers.NutritionistAgentWorkerTest do
     test "enqueues the draft with its week and mode", ctx do
       monday = Date.beginning_of_week(ctx.today)
 
-      assert {:ok, _job} = start(ctx, %{start_date: monday, mode: :replace_week})
+      assert {:ok, job} = start(ctx, %{start_date: monday, mode: :replace_week})
+      # No patient name in the stored job args (looked up when it runs).
+      refute Map.has_key?(job.args, :client_name) or Map.has_key?(job.args, "client_name")
 
       assert_enqueued(
         worker: NutritionistAgentWorker,
@@ -401,7 +403,6 @@ defmodule Mehungry.ObanWorkers.NutritionistAgentWorkerTest do
         %{
           professional_id: ctx.professional.id,
           client_id: ctx.client.id,
-          client_name: "Client",
           preferences: "low-carb"
         },
         extra
@@ -416,7 +417,6 @@ defmodule Mehungry.ObanWorkers.NutritionistAgentWorkerTest do
         %{
           "professional_id" => ctx.professional.id,
           "client_id" => ctx.client.id,
-          "client_name" => "Client",
           "preferences" => ""
         },
         extra

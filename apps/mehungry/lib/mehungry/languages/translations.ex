@@ -114,8 +114,16 @@ defmodule Mehungry.Languages.Translations do
       |> Enum.chunk_every(25)
       |> Enum.map(fn chunk ->
         %{resource: key, language: locale, ids: chunk}
+        # At most once an hour per chunk — finished jobs count too, because the
+        # worker completes even when a row fails to translate, and a row that
+        # always fails would otherwise be re-sent on every week opened. Lower
+        # priority than a nutritionist's own AI draft on the shared queue.
         |> Mehungry.ObanWorkers.ResourceTranslationWorker.new(
-          unique: [period: 3600, states: [:available, :scheduled, :executing, :retryable]]
+          priority: 5,
+          unique: [
+            period: 3600,
+            states: [:available, :scheduled, :executing, :retryable, :completed]
+          ]
         )
         |> Oban.insert()
       end)

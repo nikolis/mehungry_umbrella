@@ -68,6 +68,7 @@ defmodule Mehungry.Accounts do
   defdelegate create_managed_client(attrs), to: Auth
   defdelegate managed_unclaimed?(user), to: Auth
   defdelegate placeholder_email?(email), to: Auth
+  defdelegate revoke_claim_tokens(user), to: Auth
   defdelegate build_managed_client_claim_token(user, opts \\ []), to: Auth
   defdelegate get_managed_user_by_claim_token(token), to: Auth
   defdelegate change_user_claim(user, attrs \\ %{}), to: Auth

@@ -62,4 +62,26 @@ defmodule MehungryWeb.NutritionistLive.ClientIdentityTest do
     link = view |> element("#client-claim-link input") |> render()
     assert link =~ "/claim/"
   end
+
+  test "earlier links can be cancelled, and removing the client cancels them", ctx do
+    {:ok, %{user: managed, claim_token: first}} =
+      Professionals.create_managed_client(ctx.nutritionist.id, "Liam")
+
+    {:ok, view, _html} = live(ctx.conn, "/nutritionist/clients/#{managed.id}")
+    view |> element("#get-claim-link") |> render_click()
+    # Asking again leaves the first link working.
+    assert Accounts.get_managed_user_by_claim_token(first)
+
+    html = view |> element("#reset-claim-links") |> render_click()
+    assert html =~ "Earlier links no longer work"
+    refute Accounts.get_managed_user_by_claim_token(first)
+
+    [_, latest] =
+      Regex.run(~r{/claim/([^"]+)"}, view |> element("#client-claim-link input") |> render())
+
+    assert Accounts.get_managed_user_by_claim_token(latest)
+
+    {:ok, _} = Professionals.remove_client(ctx.nutritionist.id, managed.id)
+    refute Accounts.get_managed_user_by_claim_token(latest)
+  end
 end

@@ -120,6 +120,18 @@ defmodule Mehungry.GreekThroughoutTest do
       # Opened again before the job runs: not queued twice.
       History.request_week_translations(user.id, monday, "el")
       assert length(all_enqueued(worker: ResourceTranslationWorker)) == 1
+      assert job.priority == 5
+
+      # Finished without managing to translate it (the worker logs and moves
+      # on): not re-sent within the hour either.
+      import Ecto.Query
+
+      mine =
+        from(j in Oban.Job, where: j.worker == "Mehungry.ObanWorkers.ResourceTranslationWorker")
+
+      Repo.update_all(where(mine, id: ^job.id), set: [state: "completed"])
+      History.request_week_translations(user.id, monday, "el")
+      assert Repo.aggregate(mine, :count) == 1
 
       # English needs nothing.
       assert {:ok, 0} = Translations.request_missing("ingredients", "en", [unnamed.id])

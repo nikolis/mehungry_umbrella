@@ -14490,3 +14490,18 @@ msgstr "Απόκρυψη προς το παρόν"
 #, elixir-autogen, elixir-format
 msgid "Join call"
 msgstr "Σύνδεση στην κλήση"
+
+#: lib/mehungry_web/live/nutritionist_live/client_detail.ex
+#, elixir-autogen, elixir-format
+msgid "Earlier links no longer work. Here is a new one."
+msgstr "Οι προηγούμενοι σύνδεσμοι δεν ισχύουν πια. Ορίστε ένας νέος."
+
+#: lib/mehungry_web/live/nutritionist_live/client_detail.ex
+#, elixir-autogen, elixir-format
+msgid "Links you sent before will stop working, and the client will need this new one. Continue?"
+msgstr "Οι σύνδεσμοι που στείλατε πριν θα πάψουν να ισχύουν και ο πελάτης θα χρειαστεί αυτόν τον νέο. Συνέχεια;"
+
+#: lib/mehungry_web/live/nutritionist_live/client_detail.ex
+#, elixir-autogen, elixir-format
+msgid "Sent one to the wrong person? Cancel earlier links"
+msgstr "Τον στείλατε σε λάθος άτομο; Ακυρώστε τους προηγούμενους συνδέσμους"

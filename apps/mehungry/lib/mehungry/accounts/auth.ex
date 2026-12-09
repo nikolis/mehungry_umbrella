@@ -138,12 +138,17 @@ defmodule Mehungry.Accounts.Auth do
   pass `revoke: true` to invalidate them now.
   """
   def build_managed_client_claim_token(%User{} = user, opts \\ []) do
-    if Keyword.get(opts, :revoke, false),
-      do: Repo.delete_all(UserToken.user_and_contexts_query(user, ["claim"]))
+    if Keyword.get(opts, :revoke, false), do: revoke_claim_tokens(user)
 
     {encoded_token, user_token} = UserToken.build_email_token(user, "claim")
     Repo.insert!(user_token)
     encoded_token
+  end
+
+  @doc "Invalidates every claim link of `user` (a link sent to the wrong person, a removed client)."
+  def revoke_claim_tokens(%User{} = user) do
+    {count, _} = Repo.delete_all(UserToken.user_and_contexts_query(user, ["claim"]))
+    count
   end
 
   @doc """

@@ -11947,3 +11947,18 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "Join call"
 msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/client_detail.ex
+#, elixir-autogen, elixir-format
+msgid "Earlier links no longer work. Here is a new one."
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/client_detail.ex
+#, elixir-autogen, elixir-format
+msgid "Links you sent before will stop working, and the client will need this new one. Continue?"
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/client_detail.ex
+#, elixir-autogen, elixir-format
+msgid "Sent one to the wrong person? Cancel earlier links"
+msgstr ""

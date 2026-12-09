@@ -292,4 +292,25 @@ defmodule Mehungry.Professionals.ClientConnectionNotificationsTest do
       refute_enqueued(worker: AppointmentMailerWorker)
     end
   end
+
+  test "a client with no login is not emailed about their appointment (5-D)", ctx do
+    {:ok, %{user: managed}} = Professionals.create_managed_client(ctx.professional.id, "Liam")
+    at = NaiveDateTime.utc_now() |> NaiveDateTime.add(86_400) |> NaiveDateTime.truncate(:second)
+
+    appt =
+      Repo.insert!(%Appointment{
+        professional_id: ctx.professional.id,
+        client_id: managed.id,
+        scheduled_at: at,
+        ends_at: NaiveDateTime.add(at, 3600),
+        title: "Check-in",
+        status: "accepted"
+      })
+
+    for kind <- ~w(accepted rescheduled cancelled_by_professional) do
+      :ok = perform_job(AppointmentMailerWorker, %{"kind" => kind, "appointment_id" => appt.id})
+    end
+
+    assert_no_email_sent()
+  end
 end
