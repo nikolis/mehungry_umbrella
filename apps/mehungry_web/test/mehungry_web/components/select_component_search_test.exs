@@ -35,4 +35,30 @@ defmodule MehungryWeb.SelectComponentSearchTest do
   test "an empty query lists the first items" do
     assert SelectComponent.search_items("", @recipes) == @recipes
   end
+
+  describe "Greek (6-B)" do
+    @greek [{"10", "Φακές σούπα"}, {"11", "Κοτόπουλο λεμονάτο"}, {"12", "Anytime Pizza"}]
+
+    test "a Greek query searches instead of listing the first items" do
+      assert SelectComponent.search_items("φακές", @greek) == [{"10", "Φακές σούπα"}]
+      assert SelectComponent.search_items("κοτόπουλο", @greek) == [{"11", "Κοτόπουλο λεμονάτο"}]
+    end
+
+    test "accents and the final sigma don't matter" do
+      assert SelectComponent.search_items("φακες", @greek) == [{"10", "Φακές σούπα"}]
+      assert SelectComponent.search_items("ΚΟΤΟΠΟΥΛΟ", @greek) == [{"11", "Κοτόπουλο λεμονάτο"}]
+    end
+
+    test "nothing matching lists nothing" do
+      assert SelectComponent.search_items("φασολάδα", @greek) == []
+    end
+
+    test "an item also answers to its other names" do
+      items = [{"1", "Lentil soup"}, {"2", "Apple Cake"}]
+      also = %{"1" => ["Φακές σούπα"]}
+
+      assert SelectComponent.search_items("φακές", items, also) == [{"1", "Lentil soup"}]
+      assert SelectComponent.search_items("lentil", items, also) == [{"1", "Lentil soup"}]
+    end
+  end
 end

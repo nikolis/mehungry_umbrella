@@ -361,6 +361,7 @@ defmodule MehungryWeb.Router do
       # read by the meal planner. See docs/implementation/food/meal_roles.md.
       live("/recipe-meal-roles", ProfessionalLive.RecipeMealRoles, :index)
       live("/recipe-times", ProfessionalLive.RecipeTimes, :index)
+      live("/reference-dishes", ProfessionalLive.ReferenceDishes, :index)
 
       # Dried nuts the AI meal-plan assistant may offer as snacks (curation only,
       # no AI wiring yet). See docs/implementation/food/snack_ingredients.md.

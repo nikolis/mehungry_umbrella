@@ -1,0 +1,464 @@
+[
+ {
+  "key": "fakes",
+  "group": "everyday",
+  "name": "Φακές",
+  "url": "https://www.argiro.gr/recipe/fakes/"
+ },
+ {
+  "key": "xulomeni-fasolada",
+  "group": "everyday",
+  "name": "Χυλωμένη φασολάδα",
+  "url": "https://www.argiro.gr/recipe/xulomeni-fasolada/"
+ },
+ {
+  "key": "revithia-me-rizi",
+  "group": "everyday",
+  "name": "Ρεβύθια με ρύζι",
+  "url": "https://www.argiro.gr/recipe/revithia-me-rizi/"
+ },
+ {
+  "key": "gemista",
+  "group": "everyday",
+  "name": "Γεμιστά",
+  "url": "https://www.argiro.gr/recipe/gemista/"
+ },
+ {
+  "key": "fasolakia-ladera-kokkinista",
+  "group": "everyday",
+  "name": "Φασολάκια λαδερά κοκκινιστά",
+  "url": "https://www.argiro.gr/recipe/fasolakia-ladera-kokkinista/"
+ },
+ {
+  "key": "gigantes-sto-fourno",
+  "group": "everyday",
+  "name": "Γίγαντες στο φούρνο μελωμένοι και πεντανόστιμοι",
+  "url": "https://www.argiro.gr/recipe/gigantes-sto-fourno/"
+ },
+ {
+  "key": "arakas-laderos-kokkinistos",
+  "group": "everyday",
+  "name": "Αρακάς λαδερός κοκκινιστός",
+  "url": "https://www.argiro.gr/recipe/arakas-laderos-kokkinistos/"
+ },
+ {
+  "key": "mpamies-laderes",
+  "group": "everyday",
+  "name": "Μπάμιες λαδερές",
+  "url": "https://www.argiro.gr/recipe/mpamies-laderes/"
+ },
+ {
+  "key": "kolokuthakia-gemista-augolemono",
+  "group": "everyday",
+  "name": "Κολοκυθάκια γεμιστά αυγολέμονο",
+  "url": "https://www.argiro.gr/recipe/kolokuthakia-gemista-augolemono/"
+ },
+ {
+  "key": "tsigariasta-chorta",
+  "group": "everyday",
+  "name": "Τσιγαριαστά χόρτα",
+  "url": "https://www.argiro.gr/recipe/tsigariasta-chorta/"
+ },
+ {
+  "key": "agria-chorta-vrasta",
+  "group": "everyday",
+  "name": "Άγρια χόρτα βραστά",
+  "url": "https://www.argiro.gr/recipe/agria-chorta-vrasta/"
+ },
+ {
+  "key": "fava-santorinis",
+  "group": "everyday",
+  "name": "Φάβα Σαντορίνης",
+  "url": "https://www.argiro.gr/recipe/fava-santorinis/"
+ },
+ {
+  "key": "spanakoruzo",
+  "group": "everyday",
+  "name": "Σπανακόρυζο",
+  "url": "https://www.argiro.gr/recipe/spanakoruzo/"
+ },
+ {
+  "key": "melitzanes-imam-mpailnti",
+  "group": "everyday",
+  "name": "Ιμάμ μπαϊλντί",
+  "url": "https://www.argiro.gr/recipe/melitzanes-imam-mpailnti/"
+ },
+ {
+  "key": "melitzanes-papoutsakia",
+  "group": "everyday",
+  "name": "Μελιτζάνες παπουτσάκια",
+  "url": "https://www.argiro.gr/recipe/melitzanes-papoutsakia/"
+ },
+ {
+  "key": "kotopoulo-kokkinisto",
+  "group": "everyday",
+  "name": "Κοτόπουλο κοκκινιστό",
+  "url": "https://www.argiro.gr/recipe/kotopoulo-kokkinisto/"
+ },
+ {
+  "key": "frikase-kotopoulo",
+  "group": "everyday",
+  "name": "Φρικασέ κοτόπουλο",
+  "url": "https://www.argiro.gr/recipe/frikase-kotopoulo/"
+ },
+ {
+  "key": "psari-plaki",
+  "group": "everyday",
+  "name": "Ψάρι πλακί στο φούρνο",
+  "url": "https://www.argiro.gr/recipe/psari-plaki/"
+ },
+ {
+  "key": "mpakaliaros-plaki",
+  "group": "everyday",
+  "name": "Μπακαλιάρος πλακί",
+  "url": "https://www.argiro.gr/recipe/mpakaliaros-plaki/"
+ },
+ {
+  "key": "gavros-sto-fourno",
+  "group": "everyday",
+  "name": "Γαύρος στο φούρνο",
+  "url": "https://www.argiro.gr/recipe/gavros-sto-fourno/"
+ },
+ {
+  "key": "pikantikes-sardeles",
+  "group": "everyday",
+  "name": "Πικάντικες σαρδέλες φούρνου",
+  "url": "https://www.argiro.gr/recipe/pikantikes-sardeles/"
+ },
+ {
+  "key": "chtapodi-stifado-sto-fourno",
+  "group": "everyday",
+  "name": "Χταπόδι στιφάδο στο φούρνο",
+  "url": "https://www.argiro.gr/recipe/chtapodi-stifado-sto-fourno/"
+ },
+ {
+  "key": "psarosoupa",
+  "group": "everyday",
+  "name": "Ψαρόσουπα",
+  "url": "https://www.argiro.gr/recipe/psarosoupa/"
+ },
+ {
+  "key": "keftedakia-sto-fourno",
+  "group": "everyday",
+  "name": "Κεφτεδάκια στο φούρνο",
+  "url": "https://www.argiro.gr/recipe/keftedakia-sto-fourno/"
+ },
+ {
+  "key": "soutzoukakia-smyrneika",
+  "group": "everyday",
+  "name": "Σουτζουκάκια σμυρνέικα",
+  "url": "https://www.argiro.gr/recipe/soutzoukakia-smyrneika/"
+ },
+ {
+  "key": "giouvarlakia-avgolemono",
+  "group": "everyday",
+  "name": "Γιουβαρλάκια αυγολέμονο",
+  "url": "https://www.argiro.gr/recipe/giouvarlakia-avgolemono/"
+ },
+ {
+  "key": "giouvetsi-me-kima",
+  "group": "everyday",
+  "name": "Γιουβέτσι με κιμά",
+  "url": "https://www.argiro.gr/recipe/giouvetsi-me-kima/"
+ },
+ {
+  "key": "pastitsio-paradosiako",
+  "group": "everyday",
+  "name": "Παστίτσιο παραδοσιακό",
+  "url": "https://www.argiro.gr/recipe/pastitsio-paradosiako/"
+ },
+ {
+  "key": "mousakas",
+  "group": "everyday",
+  "name": "Μουσακάς",
+  "url": "https://www.argiro.gr/recipe/mousakas/"
+ },
+ {
+  "key": "moschari-kokkinisto-me-ryzi-tis-argyros",
+  "group": "everyday",
+  "name": "Μοσχάρι κοκκινιστό με ρύζι",
+  "url": "https://www.argiro.gr/recipe/moschari-kokkinisto-me-ryzi-tis-argyros/"
+ },
+ {
+  "key": "choirino-me-fasolakia",
+  "group": "everyday",
+  "name": "Χοιρινό με φασολάκια",
+  "url": "https://www.argiro.gr/recipe/choirino-me-fasolakia/"
+ },
+ {
+  "key": "kolokythakia-gemista-sto-fourno",
+  "group": "everyday",
+  "name": "Κολοκυθάκια γεμιστά στο φούρνο",
+  "url": "https://www.argiro.gr/recipe/kolokythakia-gemista-sto-fourno/"
+ },
+ {
+  "key": "kolokythokeftedes-fournou",
+  "group": "everyday",
+  "name": "Κολοκυθοκεφτέδες φούρνου",
+  "url": "https://www.argiro.gr/recipe/kolokythokeftedes-fournou/"
+ },
+ {
+  "key": "spanakopita-me-etoimo-fyllo-choriatiko",
+  "group": "everyday",
+  "name": "Σπανακόπιτα με έτοιμο φύλλο χωριάτικο",
+  "url": "https://www.argiro.gr/recipe/spanakopita-me-etoimo-fyllo-choriatiko/"
+ },
+ {
+  "key": "kolokythopita-choris-fyllo",
+  "group": "everyday",
+  "name": "Κολοκυθόπιτα χωρίς φύλλο",
+  "url": "https://www.argiro.gr/recipe/kolokythopita-choris-fyllo/"
+ },
+ {
+  "key": "syntagi-gia-tzatziki",
+  "group": "everyday",
+  "name": "Τζατζίκι",
+  "url": "https://www.argiro.gr/recipe/syntagi-gia-tzatziki/"
+ },
+ {
+  "key": "fasolakia-salata-lemonata",
+  "group": "everyday",
+  "name": "Φασολάκια σαλάτα λεμονάτα",
+  "url": "https://www.argiro.gr/recipe/fasolakia-salata-lemonata/"
+ },
+ {
+  "key": "gigantes-salata",
+  "group": "everyday",
+  "name": "Γίγαντες σαλάτα",
+  "url": "https://www.argiro.gr/recipe/gigantes-salata/"
+ },
+ {
+  "key": "fakes-salata",
+  "group": "everyday",
+  "name": "Φακές σαλάτα",
+  "url": "https://www.argiro.gr/recipe/fakes-salata/"
+ },
+ {
+  "key": "trachanas-soypa-vinteo",
+  "group": "everyday",
+  "name": "Τραχανάς σούπα",
+  "url": "https://www.gastronomos.gr/syntagh/trachanas-soypa-vinteo/111841/"
+ },
+ {
+  "key": "lefkos-trachanas-me-feta",
+  "group": "everyday",
+  "name": "Τραχανάς με φέτα",
+  "url": "https://www.argiro.gr/recipe/lefkos-trachanas-me-feta/"
+ },
+ {
+  "key": "revithia-me-prasa-ntermpie",
+  "group": "everyday",
+  "name": "Ρεβύθια με πράσα (Ντερμπιέ)",
+  "url": "https://www.argiro.gr/recipe/revithia-me-prasa-ntermpie/"
+ },
+ {
+  "key": "kalamarakia-gemista-me-ryzi",
+  "group": "everyday",
+  "name": "Καλαμαράκια γεμιστά με ρύζι",
+  "url": "https://www.argiro.gr/recipe/kalamarakia-gemista-me-ryzi/"
+ },
+ {
+  "key": "kotopoulo-me-mpamies-sto-fourno",
+  "group": "everyday",
+  "name": "Μπάμιες με κοτόπουλο",
+  "url": "https://www.argiro.gr/recipe/kotopoulo-me-mpamies-sto-fourno/"
+ },
+ {
+  "key": "soupa-me-kokkines-fakes",
+  "group": "everyday",
+  "name": "Σούπα με κόκκινες φακές",
+  "url": "https://www.argiro.gr/recipe/soupa-me-kokkines-fakes/"
+ },
+ {
+  "key": "omeleta-me-kolokythakia",
+  "group": "everyday",
+  "name": "Ομελέτα με κολοκυθάκια",
+  "url": "https://www.argiro.gr/recipe/omeleta-me-kolokythakia/"
+ },
+ {
+  "key": "kolokythakia-vrasta",
+  "group": "everyday",
+  "name": "Κολοκυθάκια βραστά",
+  "url": "https://www.argiro.gr/recipe/kolokythakia-vrasta/"
+ },
+ {
+  "key": "choriatiki-salata",
+  "group": "low_fodmap",
+  "name": "Χωριάτικη σαλάτα",
+  "url": "https://www.argiro.gr/recipe/choriatiki-salata/"
+ },
+ {
+  "key": "tonosalata-apo-tin-argyro",
+  "group": "low_fodmap",
+  "name": "Τονοσαλάτα",
+  "url": "https://www.argiro.gr/recipe/tonosalata-apo-tin-argyro/"
+ },
+ {
+  "key": "tsipoura-sto-fourno-apo-tin-argyro",
+  "group": "low_fodmap",
+  "name": "Τσιπούρα στο φούρνο",
+  "url": "https://www.argiro.gr/recipe/tsipoura-sto-fourno-apo-tin-argyro/"
+ },
+ {
+  "key": "lavraki-fileto",
+  "group": "low_fodmap",
+  "name": "Λαβράκι φιλέτο",
+  "url": "https://www.argiro.gr/recipe/lavraki-fileto/"
+ },
+ {
+  "key": "solomos-lemonatos-me-patates-kai-kappari",
+  "group": "low_fodmap",
+  "name": "Σολομός λεμονάτος με πατάτες και κάππαρη",
+  "url": "https://www.gastronomos.gr/syntagh/solomos-lemonatos-me-patates-kai-kappari/53059/"
+ },
+ {
+  "key": "psari-axnisto-me-saltsa-ladolemono",
+  "group": "low_fodmap",
+  "name": "Ψάρι αχνιστό με σάλτσα λαδολέμονο",
+  "url": "https://www.argiro.gr/recipe/psari-axnisto-me-saltsa-ladolemono/"
+ },
+ {
+  "key": "mpakaliaros-lemonatos-stin-katsarola",
+  "group": "low_fodmap",
+  "name": "Μπακαλιάρος λεμονάτος στην κατσαρόλα",
+  "url": "https://www.argiro.gr/recipe/mpakaliaros-lemonatos-stin-katsarola/"
+ },
+ {
+  "key": "tiganita-kalamarakia-choris-aleyri",
+  "group": "low_fodmap",
+  "name": "Τηγανητά καλαμαράκια χωρίς αλεύρι",
+  "url": "https://www.gastronomos.gr/syntagh/tiganita-kalamarakia-choris-aleyri/52252/"
+ },
+ {
+  "key": "chtapodi-liasto-sta-karvouna",
+  "group": "low_fodmap",
+  "name": "Χταπόδι λιαστό στα κάρβουνα",
+  "url": "https://www.argiro.gr/recipe/chtapodi-liasto-sta-karvouna/"
+ },
+ {
+  "key": "sardeles-sti-schara-me-gkremolata",
+  "group": "low_fodmap",
+  "name": "Σαρδέλες στη σχάρα με γκρεμολάτα",
+  "url": "https://www.gastronomos.gr/syntagh/sardeles-sti-schara-me-gkremolata/50932/"
+ },
+ {
+  "key": "garides-saganaki",
+  "group": "low_fodmap",
+  "name": "Γαρίδες σαγανάκι",
+  "url": "https://www.argiro.gr/recipe/garides-saganaki/"
+ },
+ {
+  "key": "kotopoulo-me-patates-sto-fourno",
+  "group": "low_fodmap",
+  "name": "Κοτόπουλο με πατάτες στο φούρνο λεμονάτο",
+  "url": "https://www.argiro.gr/recipe/kotopoulo-me-patates-sto-fourno/"
+ },
+ {
+  "key": "kotopoulo-lemonato-katsarolas-me-ryzi",
+  "group": "low_fodmap",
+  "name": "Κοτόπουλο λεμονάτο κατσαρόλας με ρύζι",
+  "url": "https://www.argiro.gr/recipe/kotopoulo-lemonato-katsarolas-me-ryzi/"
+ },
+ {
+  "key": "fileto-kotopoulo-sto-fourno-me-ntomatinia-kai-graviera",
+  "group": "low_fodmap",
+  "name": "Φιλέτο κοτόπουλο στο φούρνο με ντοματίνια και γραβιέρα",
+  "url": "https://www.argiro.gr/recipe/fileto-kotopoulo-sto-fourno-me-ntomatinia-kai-graviera/"
+ },
+ {
+  "key": "kotosoupa-avgolemono",
+  "group": "low_fodmap",
+  "name": "Κοτόσουπα αυγολέμονο",
+  "url": "https://www.argiro.gr/recipe/kotosoupa-avgolemono/"
+ },
+ {
+  "key": "mprizolakia-choirina-sto-tigani",
+  "group": "low_fodmap",
+  "name": "Μπριζολάκια με βαλσαμικό ξίδι και καραμελωμένα λαχανικά",
+  "url": "https://www.argiro.gr/recipe/mprizolakia-choirina-sto-tigani/"
+ },
+ {
+  "key": "brizoles-me-rizi-sto-fourno",
+  "group": "low_fodmap",
+  "name": "Μπριζόλες με ρύζι στο φούρνο",
+  "url": "https://www.argiro.gr/recipe/brizoles-me-rizi-sto-fourno/"
+ },
+ {
+  "key": "omeleta-me-spanaki",
+  "group": "low_fodmap",
+  "name": "Ομελέτα με σπανάκι",
+  "url": "https://www.argiro.gr/recipe/omeleta-me-spanaki/"
+ },
+ {
+  "key": "strapatsada-apo-thn-argyro",
+  "group": "low_fodmap",
+  "name": "Στραπατσάδα",
+  "url": "https://www.argiro.gr/recipe/strapatsada-apo-thn-argyro/"
+ },
+ {
+  "key": "kolokythakia-sto-fourno",
+  "group": "low_fodmap",
+  "name": "Μπριάμ κολοκυθάκια στο φούρνο",
+  "url": "https://www.argiro.gr/recipe/kolokythakia-sto-fourno/"
+ },
+ {
+  "key": "kolokythakia-tiganita",
+  "group": "low_fodmap",
+  "name": "Κολοκυθάκια τηγανιτά",
+  "url": "https://www.argiro.gr/recipe/kolokythakia-tiganita/"
+ },
+ {
+  "key": "patates-lemonates",
+  "group": "low_fodmap",
+  "name": "Πατάτες baby λεμονάτες στο τηγάνι",
+  "url": "https://www.argiro.gr/recipe/patates-lemonates/"
+ },
+ {
+  "key": "ntomatosalata-nisiotiki",
+  "group": "low_fodmap",
+  "name": "Ντοματοσαλάτα νησιωτική",
+  "url": "https://www.argiro.gr/recipe/ntomatosalata-nisiotiki/"
+ },
+ {
+  "key": "salata-marouli",
+  "group": "low_fodmap",
+  "name": "Σαλάτα μαρούλι",
+  "url": "https://www.argiro.gr/recipe/salata-marouli/"
+ },
+ {
+  "key": "zoumero-fileto-kotopoulo-sto-fourno",
+  "group": "low_fodmap",
+  "name": "Ζουμερό φιλέτο κοτόπουλο στο φούρνο",
+  "url": "https://www.argiro.gr/recipe/zoumero-fileto-kotopoulo-sto-fourno/"
+ },
+ {
+  "key": "glykopatates-sto-fourno",
+  "group": "sweet_potato",
+  "name": "Γλυκοπατάτες στο φούρνο",
+  "url": "https://www.argiro.gr/recipe/glykopatates-sto-fourno/"
+ },
+ {
+  "key": "lavraki-sto-foyrno-me-traganes-glykopatates",
+  "group": "sweet_potato",
+  "name": "Λαβράκι στο φούρνο με τραγανές γλυκοπατάτες",
+  "url": "https://www.gastronomos.gr/syntagh/lavraki-sto-foyrno-me-traganes-glykopatates/51702/"
+ },
+ {
+  "key": "kotopoylo-me-glykopatates-kai-moystarda",
+  "group": "sweet_potato",
+  "name": "Κοτόπουλο με γλυκοπατάτες και μουστάρδα",
+  "url": "https://www.gastronomos.gr/syntagh/kotopoylo-me-glykopatates-kai-moystarda/52884/"
+ },
+ {
+  "key": "veloyte-glykopatatas-me-straggisto-giaoyrti",
+  "group": "sweet_potato",
+  "name": "Βελουτέ γλυκοπατάτας με στραγγιστό γιαούρτι",
+  "url": "https://www.gastronomos.gr/syntagh/veloyte-glykopatatas-me-straggisto-giaoyrti/50292/"
+ },
+ {
+  "key": "fasolakia-ladera-me-glykopatates",
+  "group": "sweet_potato",
+  "name": "Φασολάκια λαδερά με γλυκοπατάτες και κανέλα",
+  "url": "https://www.gastronomos.gr/syntagh/fasolakia-ladera-me-glykopatates/143463/"
+ }
+]

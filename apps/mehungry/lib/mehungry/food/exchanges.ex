@@ -38,9 +38,12 @@ defmodule Mehungry.Food.Exchanges do
     fat: "Total lipid (fat)"
   }
 
-  # A starter list: {USDA name or name prefix, group, name_en, name_el, measure_en, measure_el}.
+  # A starter list: {USDA name or name prefix (or a list of them, first found
+  # wins), group, name_en, name_el, measure_en, measure_el}.
   @starter [
     {"Bread, white", "starch", "White bread", "Ψωμί λευκό", "1 slice", "1 φέτα"},
+    {"Bread, whole wheat", "starch", "Whole-wheat bread", "Ψωμί ολικής άλεσης", "1 slice",
+     "1 φέτα"},
     {"Bread, pita", "starch", "Pita bread", "Πίτα", nil, nil},
     {"Crackers, rusk toast", "starch", "Rusk", "Παξιμάδι", nil, nil},
     {"Rice, white, cooked, no added fat", "starch", "Rice, cooked", "Ρύζι, μαγειρεμένο",
@@ -70,6 +73,7 @@ defmodule Mehungry.Food.Exchanges do
     {"Milk, reduced fat (2%)", "milk", "Milk, 2% fat", "Γάλα 2%", "1 cup", "1 φλιτζάνι"},
     {"Yogurt, plain, low fat", "milk", "Yogurt, low fat", "Γιαούρτι χαμηλών λιπαρών", "3/4 cup",
      "3/4 φλιτζάνι"},
+    {"Kefir", "milk", "Kefir", "Κεφίρ", "1 cup", "1 φλιτζάνι"},
     {"Spinach, raw", "vegetables", "Spinach, raw", "Σπανάκι, ωμό", "1 cup", "1 φλιτζάνι"},
     {"Tomatoes, red, ripe, raw, year round average", "vegetables", "Tomato", "Ντομάτα",
      "1 medium", "1 μέτρια"},
@@ -91,6 +95,16 @@ defmodule Mehungry.Food.Exchanges do
      "Γαλοπούλα, φέτες", nil, nil},
     {"Cheese, cottage, low fat", "meat_lean", "Cottage cheese, low fat", "Κότατζ χαμηλών λιπαρών",
      "1/4 cup", "1/4 φλιτζάνι"},
+    # Legumes as a protein exchange too (6-B): a portion with 7 g protein also
+    # carries about one starch exchange of carbohydrate, so the name says so.
+    {"Lentils, mature seeds, cooked, boiled, without salt", "meat_lean",
+     "Lentils, cooked (+1 starch)", "Φακές, βρασμένες (+1 άμυλο)", "1/2 cup", "1/2 φλιτζάνι"},
+    {"Chickpeas (garbanzo beans, bengal gram), mature seeds, cooked, boiled, without salt",
+     "meat_lean", "Chickpeas, cooked (+1 starch)", "Ρεβίθια, βρασμένα (+1 άμυλο)", "1/2 cup",
+     "1/2 φλιτζάνι"},
+    {"Beans, white, mature seeds, cooked, boiled, without salt", "meat_lean",
+     "White beans, cooked (+1 starch)", "Φασόλια, βρασμένα (+1 άμυλο)", "1/2 cup",
+     "1/2 φλιτζάνι"},
     {"Egg, whole, cooked, hard-boiled", "meat_medium", "Egg, boiled", "Αυγό βραστό", "1 egg",
      "1 αυγό"},
     {"Fish, salmon, pink, cooked, dry heat", "meat_medium", "Salmon, cooked",
@@ -98,9 +112,10 @@ defmodule Mehungry.Food.Exchanges do
     {"Beef, ground, unspecified fat content, cooked", "meat_medium", "Minced beef, cooked",
      "Κιμάς μοσχαρίσιος, μαγειρεμένος", nil, nil},
     {"Cheese, feta", "meat_high", "Feta", "Φέτα", nil, nil},
+    {"Cheese, gruyere", "meat_high", "Graviera", "Γραβιέρα", nil, nil},
     {"Oil, olive, salad or cooking", "fat", "Olive oil", "Ελαιόλαδο", "1 tsp", "1 κ.γ."},
-    {"Olives, ripe, Kalamata, canned or bottled", "fat", "Kalamata olives", "Ελιές Καλαμών",
-     "8 olives", "8 ελιές"},
+    {["Olives, ripe, Kalamata, canned or bottled", "Olives, black"], "fat", "Kalamata olives",
+     "Ελιές Καλαμών", "8 olives", "8 ελιές"},
     {"Nuts, almonds", "fat", "Almonds", "Αμύγδαλα", "6 almonds", "6 αμύγδαλα"},
     {"Nuts, walnuts, english", "fat", "Walnuts", "Καρύδια", "4 halves", "4 μισά"},
     {"Avocado, raw", "fat", "Avocado", "Αβοκάντο", "2 tbsp", "2 κ.σ."},
@@ -377,20 +392,23 @@ defmodule Mehungry.Food.Exchanges do
     Enum.reduce(@starter, {0, []}, fn {name, group, name_en, name_el, en, el}, {added, missing} ->
       case find_ingredient(name) do
         nil ->
-          {added, [name | missing]}
+          {added, [missing_name(name) | missing]}
 
         %Ingredient{id: id} ->
           attrs = %{name_en: name_en, name_el: name_el, measure_en: en, measure_el: el}
 
           case add_food(id, group, attrs) do
             {:ok, _} -> {added + 1, missing}
-            {:error, :no_nutrients} -> {added, [name | missing]}
+            {:error, :no_nutrients} -> {added, [missing_name(name) | missing]}
             {:error, _already_there} -> {added, missing}
           end
       end
     end)
     |> then(fn {added, missing} -> {added, Enum.reverse(missing)} end)
   end
+
+  defp missing_name(names) when is_list(names), do: hd(names)
+  defp missing_name(name), do: name
 
   # The curated short name in the reader's language, else a catalogue
   # translation, else the English short name, else the ingredient's own name.
@@ -406,6 +424,8 @@ defmodule Mehungry.Food.Exchanges do
   end
 
   defp present?(v), do: is_binary(v) and String.trim(v) != ""
+
+  defp find_ingredient(names) when is_list(names), do: Enum.find_value(names, &find_ingredient/1)
 
   defp find_ingredient(name) do
     Repo.one(from(i in Ingredient, where: i.name == ^name, limit: 1)) ||

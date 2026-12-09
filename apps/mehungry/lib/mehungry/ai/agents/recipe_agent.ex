@@ -347,6 +347,7 @@ defmodule Mehungry.AI.Agents.RecipeAgent do
 
     SOURCE INSTRUCTIONS:
     #{if instructions == "", do: "(none provided)", else: instructions}
+    #{adaptation_block(source)}
     """
   end
 
@@ -361,8 +362,23 @@ defmodule Mehungry.AI.Agents.RecipeAgent do
 
     PAGE TEXT:
     #{source[:raw_text]}
+    #{adaptation_block(source)}
     """
   end
+
+  # A named adaptation of the source (reference dishes, 6-B). It is the one
+  # allowed departure from "reproduce exactly": only the swaps it lists.
+  defp adaptation_block(%{adaptation: text}) when is_binary(text) and text != "" do
+    """
+
+    ADAPTATION — this overrides step 1 of your instructions for the listed changes only:
+    #{text}
+    Change nothing else. Say in the description, in one plain sentence, what was changed
+    from the traditional dish.
+    """
+  end
+
+  defp adaptation_block(_source), do: ""
 
   # The opening identity. With a persona it becomes the character's voice;
   # without one it keeps the original generic expert-chef framing.
@@ -1150,5 +1166,4 @@ defmodule Mehungry.AI.Agents.RecipeAgent do
       real
     end
   end
-
 end

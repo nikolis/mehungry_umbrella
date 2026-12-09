@@ -482,11 +482,20 @@ The draft check and the calendar enforce allergies; the printout and the inferre
 - [x] **Severity on the printout** (open from 5-B): print the allergy note in the nutritionist's own words next to the allergen ("Peanuts — anaphylaxis, carries an EpiPen").
 - *Done 2026-12-09 (branch `nutritionist-p6-a`, migration `20261209180000`). Pending suggestions stay enforced (only dismissing stops it); the client's own answers can't be dismissed. Exchange items are left out (with a note listing them), not marked ⚠. The Greek → English lookup is by ingredient translation stems — best effort, by name.*
 
-### 6-B · Greek food in plans — L
+### 6-B · Greek food in plans — L · ◐ built, recipes not generated yet (branch `nutritionist-p6-b`)
 The persona's #1 reason not to pay; promotes Phase 4's "Greek dishes in the food database".
-- [ ] **Greek recipe search in the meal dialog.** "φακές" (the placeholder's own example) and "κοτόπουλο" return an unfiltered list (Anytime Pizza, Apple Banana Salad, Apple Cake); "chicken" finds 2 recipes, "lentil" none. Search recipe titles in both languages (Greek translation + English), and show "no matches" instead of the unfiltered list.
-- [ ] **A Greek everyday-dish catalogue** the planner and the meal dialog draw from (φακές, φασολάδα, γεμιστά, ψάρι πλακί, χόρτα…, with the meal roles set), so an AI draft doesn't offer Ambrosia and Anytime Pizza to a UC client in a low-residue phase. Source and licence to decide (curated by hand / imported / AI-generated and reviewed).
-- [ ] Fuller exchange lists: whole-grain bread, γραβιέρα, κεφίρ, legumes as a protein exchange.
+- [x] **Greek recipe search in the meal dialog.** "φακές" (the placeholder's own example) and "κοτόπουλο" return an unfiltered list (Anytime Pizza, Apple Banana Salad, Apple Cake); "chicken" finds 2 recipes, "lentil" none. Search recipe titles in both languages (Greek translation + English), and show "no matches" instead of the unfiltered list.
+- [◐] **A Greek everyday-dish catalogue** the planner and the meal dialog draw from (φακές, φασολάδα, γεμιστά, ψάρι πλακί, χόρτα…, with the meal roles set), so an AI draft doesn't offer Ambrosia and Anytime Pizza to a UC client in a low-residue phase. ~~Source and licence to decide~~ **Decided (owner, 2026-12-09): AI-written from a reference recipe on argiro.gr / gastronomos.gr / akispetretzikis.com, reviewed before publishing; no dish without a reference. Plus 20–30 low-FODMAP dishes and 5 with sweet potato.**
+- [x] Fuller exchange lists: whole-grain bread, γραβιέρα, κεφίρ, legumes as a protein exchange.
+- *Built 2026-12-09:*
+  - The search box dropped every non-Latin letter, so a Greek query was empty and listed the first recipes. It now keeps any script, ignores accents and final sigma, and matches the recipe's title in both languages; the picker shows the title in the workspace language.
+  - 77 dishes (47 everyday, 25 low-FODMAP, 5 sweet potato), each with a reference page that carries a structured ingredient list, are on `/professional/reference-dishes`. Each recipe keeps the reference's ingredients and amounts (matched to our food database, so nutrition is computed), with the method reworded and a "Source" link. Low-FODMAP versions use the usual swaps and are checked against the low-FODMAP phase. Each recipe stays private until approved.
+  - akispetretzikis.com blocks automated reading, so the references are from the other two sites.
+  - See `docs/implementation/food/reference_dishes.md`.
+  - **Still to do in production:**
+    - generate the recipes;
+    - review and approve them;
+    - run "Load starter list" again for the new exchange foods.
 
 ### 6-C · One Plan story — M · ✅ (aed5d91e2)
 5-J put the draft in the grid on desktop; the client file and phone still disagree.

@@ -107,3 +107,5 @@ Unifying them is a behavior change and was deferred.
   map is computed, stored, read, and aggregated.
 - [`nutrient_badges.md`](nutrient_badges.md) — EU per-serving "High in / Source of"
   nutrient-claim badges derived from `nutrients`, persisted on `recipes.badges`.
+- [`reference_dishes.md`](reference_dishes.md) — the Greek dish catalogue (6-B): dishes tied to a
+  reference recipe, AI-written from it, reviewed before they go public; two-language recipe search.

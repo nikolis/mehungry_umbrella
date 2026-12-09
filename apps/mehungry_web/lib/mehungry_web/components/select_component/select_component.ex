@@ -123,7 +123,15 @@ defmodule MehungryWeb.SelectComponent do
     # re-render landed last decided what the dropdown showed, so typing
     # "chicken" could list "Beef Soup Stock".
     query = Map.get(socket.assigns, :query, "")
-    shown_items = if query == "", do: items, else: search_items(query, items)
+
+    search_also =
+      Map.get(assigns, :search_also) ||
+        for {id, %{also: [_ | _] = names}} <- Map.get(assigns, :item_meta, %{}),
+            into: %{},
+            do: {id, names}
+
+    shown_items =
+      if query == "", do: items, else: search_items(query, items, search_also)
 
     presenting_items = Enum.slice(shown_items, 0..10)
 
@@ -137,6 +145,9 @@ defmodule MehungryWeb.SelectComponent do
       # copy — otherwise each keystroke narrows an already-narrowed list (and a
       # single non-matching character empties it for good).
       |> assign(:all_items, items)
+      # Optional `id => [other names]` the search also matches (6-B: recipe
+      # titles in the other language). Display labels are unchanged.
+      |> assign(:search_also, search_also)
       |> assign(:mode, Map.get(assigns, :mode, :single))
       |> assign(:index, Map.get(assigns, :index, 0))
       |> assign(:presenting_items, presenting_items)
@@ -209,7 +220,7 @@ defmodule MehungryWeb.SelectComponent do
       # A non-text key (Shift, Tab, arrows on some layouts): nothing to re-run.
       {:noreply, socket}
     else
-      items = search_items(value, socket.assigns.all_items)
+      items = search_items(value, socket.assigns.all_items, socket.assigns[:search_also] || %{})
 
       socket =
         socket
@@ -290,12 +301,17 @@ defmodule MehungryWeb.SelectComponent do
     {:noreply, socket}
   end
 
+  # Lower-case, accents dropped, letters of any script kept (6-B: keeping only
+  # a-z turned "φακές" into an empty query, which listed the first recipes
+  # unfiltered). Greek final sigma folds into σ so "φακες" finds "φακές".
   def normalize(str) do
     str
     |> String.downcase()
     |> String.trim()
     |> :unicode.characters_to_nfd_binary()
-    |> String.replace(~r/[^a-z0-9\s]/u, "")
+    |> String.replace(~r/\p{Mn}/u, "")
+    |> String.replace("ς", "σ")
+    |> String.replace(~r/[^\p{L}\p{N}\s]/u, "")
   end
 
   def build_lookup(map) do
@@ -316,7 +332,9 @@ defmodule MehungryWeb.SelectComponent do
   # typing "chi" surfaces "Chicken soup" on the very first characters, which a
   # pure jaro-distance threshold never does for short queries), then typo-tolerant
   # fuzzy matches fill in. Both are accent/case-insensitive via `normalize/1`.
-  def search_items(query, terms) do
+  # `also` maps an id to more names the item answers to (6-B: a recipe's title
+  # in the other language), so "φακές" finds "Lentil soup" and back.
+  def search_items(query, terms, also \\ %{}) do
     normalized_query = normalize(query)
 
     case normalized_query do
@@ -325,15 +343,11 @@ defmodule MehungryWeb.SelectComponent do
 
       nq ->
         terms
-        |> Enum.map(fn {_id, term} = item ->
-          nt = normalize(term)
-
+        |> Enum.map(fn {id, term} = item ->
           score =
-            cond do
-              String.starts_with?(nt, nq) -> 3.0
-              String.contains?(nt, nq) -> 2.0
-              true -> best_word_score(nt, nq)
-            end
+            [term | List.wrap(Map.get(also, id))]
+            |> Enum.map(fn name -> name_score(normalize(name), nq) end)
+            |> Enum.max()
 
           {item, score}
         end)
@@ -343,6 +357,14 @@ defmodule MehungryWeb.SelectComponent do
         |> Enum.sort_by(fn {_item, score} -> -score end)
         |> Enum.map(fn {item, _score} -> item end)
         |> Enum.slice(0..10)
+    end
+  end
+
+  defp name_score(nt, nq) do
+    cond do
+      String.starts_with?(nt, nq) -> 3.0
+      String.contains?(nt, nq) -> 2.0
+      true -> best_word_score(nt, nq)
     end
   end
 

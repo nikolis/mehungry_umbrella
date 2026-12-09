@@ -103,18 +103,44 @@ defmodule MehungryWeb.CalendarLive.Components do
 
   # The picker's items and their thumbnails/subtitles, built once per dialog.
   def recipe_picker(recipes, warnings \\ %{}, locale \\ "en") do
+    titles = recipe_titles(recipes)
+    shown = &(get_in(titles, [&1.id, locale]) || &1.title)
+
     {
-      Enum.map(recipes, &{Integer.to_string(&1.id), &1.title}),
+      Enum.map(recipes, &{Integer.to_string(&1.id), shown.(&1)}),
       Map.new(recipes, fn r ->
         {Integer.to_string(r.id),
          %{
            image_url: r.list_image_url || r.image_url,
            subtitle: recipe_subtitle(r),
            macros: recipe_macros(r),
-           warning: allergy_warning(Map.get(warnings, r.id), locale)
+           warning: allergy_warning(Map.get(warnings, r.id), locale),
+           # The search also answers to the other language's title (6-B):
+           # "φακές" finds "Lentil soup" in an English workspace and back.
+           also: [r.title | Map.values(Map.get(titles, r.id, %{}))] -- [shown.(r)]
          }}
       end)
     }
+  end
+
+  # recipe id => %{"en" => title, "el" => title} from the stored translations.
+  defp recipe_titles([]), do: %{}
+
+  defp recipe_titles(recipes) do
+    ids = Enum.map(recipes, & &1.id)
+
+    for locale <- Mehungry.Languages.Locale.locales(),
+        {id, translation} <- Mehungry.Food.Localization.load_recipe_translations_map(ids, locale),
+        is_binary(translation.title) and translation.title != "",
+        reduce: %{} do
+      acc ->
+        Map.update(
+          acc,
+          id,
+          %{locale => translation.title},
+          &Map.put(&1, locale, translation.title)
+        )
+    end
   end
 
   # "⚠ Contains: Peanuts, kiwi" for a recipe holding the client's allergies (6-A).

@@ -386,6 +386,11 @@ defmodule MehungryWeb.LayoutView do
             label="Recipe times"
           />
           <.admin_link
+            href="/professional/reference-dishes"
+            icon="hero-book-open"
+            label="Greek dishes"
+          />
+          <.admin_link
             href="/professional/snack-nuts"
             icon="hero-sparkles"
             label="Snack foods"

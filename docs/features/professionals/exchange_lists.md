@@ -57,15 +57,20 @@ list.
 
 ## Curation (admin)
 
-`/professional/exchange-foods` (same LiveView, `:manage`): **Load starter list** adds 45 common
-foods (matched by exact USDA name, else the shortest name starting with it; already-added ones are
+`/professional/exchange-foods` (same LiveView, `:manage`): **Load starter list** adds 52 common
+foods (matched by exact USDA name, else the shortest name starting with it — an entry may list
+fallback names, first found wins; already-added ones are
 skipped; unmatched names are reported), each with a short English and Greek name ("Lentils, cooked"
 / "Φακές, βρασμένες") and household measures; search an ingredient and **Add** it to a group (its
 portion is computed); edit the names and measures inline; remove. The printout uses the curated
 short name in the reader's language, then a catalogue translation, then the English short name,
 then the USDA name.
 
-**After deploying: run "Load starter list" once on production.**
+**After deploying: run "Load starter list" once on production.** It was run (44 foods); 6-B added
+whole-grain bread, κεφίρ, γραβιέρα, and lentils / chickpeas / white beans as a **lean-protein
+exchange** too (named "(+1 άμυλο)" / "(+1 starch)": the portion with 7 g protein carries about one
+starch exchange of carbohydrate). Kalamata olives fall back to "Olives, black" (production has no
+Kalamata entry). Running "Load starter list" again adds only the new ones.
 
 ## Data
 

@@ -141,4 +141,29 @@ defmodule Mehungry.Food.ExchangesTest do
       assert Exchanges.normalize_split(%{"starch" => "6"}) == {%{"starch" => 6.0}, %{}}
     end
   end
+
+  test "the starter list adds the Greek staples, legumes in two groups, black olives standing in for Kalamata (6-B)" do
+    with_nutrients("Kefir", %{"Carbohydrate, by difference" => 4.5})
+    with_nutrients("Cheese, gruyere", %{"Protein" => 30.0})
+
+    with_nutrients("Lentils, mature seeds, cooked, boiled, without salt", %{
+      "Carbohydrate, by difference" => 20.0,
+      "Protein" => 9.0
+    })
+
+    with_nutrients("Olives, black", %{"Total lipid (fat)" => 11.0})
+
+    # The test database may hold other starter foods too; only ours are checked.
+    {added, _missing} = Exchanges.seed_starter()
+    assert added >= 5
+
+    foods = Repo.all(Mehungry.Food.ExchangeFood)
+    names = Map.new(foods, &{{&1.name_el, &1.group}, &1})
+
+    assert names[{"Κεφίρ", "milk"}]
+    assert names[{"Γραβιέρα", "meat_high"}].portion_g == 30.0
+    assert names[{"Φακές, βρασμένες", "starch"}]
+    assert names[{"Φακές, βρασμένες (+1 άμυλο)", "meat_lean"}]
+    assert names[{"Ελιές Καλαμών", "fat"}]
+  end
 end
