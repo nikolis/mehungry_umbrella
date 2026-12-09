@@ -39,6 +39,19 @@ defmodule Mehungry.Professionals.ClientAllergiesTest do
       assert Allergens.codes_in_text("kiwi") == {[], []}
     end
 
+    test "tree nuts include mixed and Brazil nuts; Greek φιστίκια count as peanuts too" do
+      names = ["Nuts, mixed nuts, dry roasted", "Nuts, brazilnuts, dried", "Pine nut pesto"]
+      assert [{"nuts", hits}] = Allergens.codes_in_names(names, ["nuts"])
+      assert length(hits) == 3
+
+      {allergens, []} = Allergens.codes_in_text("αλλεργία στα φιστίκια")
+      assert "peanuts" in allergens and "nuts" in allergens
+      {allergens, []} = Allergens.codes_in_text("φυστίκια")
+      assert "peanuts" in allergens
+
+      assert [{"peanuts", _}] = Allergens.codes_in_names(["Φιστίκια ψημένα"], ["peanuts"])
+    end
+
     test "names are matched against allergen terms" do
       assert [{"peanuts", ["Oil, peanut"]}] =
                Allergens.codes_in_names(["Rice, white", "Oil, peanut"], ["peanuts", "fish"])
@@ -65,6 +78,31 @@ defmodule Mehungry.Professionals.ClientAllergiesTest do
       assert Enum.sort(allergies.allergens) == ~w(milk peanuts sesame)
       assert allergies.recorded_allergens == ["milk"]
       assert allergies.unchecked == ["kiwi"]
+    end
+
+    test "a severity word doesn't hide an unknown food, nor a known one hide the next" do
+      allergies =
+        ClientAllergies.for_file(
+          %{
+            allergens: [],
+            intolerances: [],
+            allergy_notes: "Kiwi (severe reaction); milk and mango"
+          },
+          nil
+        )
+
+      assert allergies.unchecked == ["Kiwi (severe reaction)", "mango"]
+      assert allergies.unchecked_terms == ["kiwi", "mango"]
+      assert "milk" in allergies.allergens
+      assert "kiwi" in ClientAllergies.guard_terms(allergies)
+
+      only_reaction =
+        ClientAllergies.for_file(
+          %{allergens: [], intolerances: [], allergy_notes: "anaphylaxis, carries an EpiPen"},
+          nil
+        )
+
+      assert only_reaction.unchecked == []
     end
 
     test "no file, no allergies" do
@@ -158,6 +196,33 @@ defmodule Mehungry.Professionals.ClientAllergiesTest do
       assert PlanDrafts.allergen_hits(draft, ClientAllergies.for_file(nil, nil)) == []
     end
 
+    test "a dish named with a free-text food is flagged and kept out of searches", ctx do
+      recipe = recipe_fixture(ctx.pro, %{title: "Kiwi smoothie"})
+
+      draft =
+        Repo.insert!(%PlanDraft{
+          professional_id: ctx.pro.id,
+          client_id: ctx.client.id,
+          start_date: ~D[2099-03-02],
+          status: "pending",
+          entries: [
+            %{
+              "day_index" => 1,
+              "meal_type" => "breakfast",
+              "items" => [%{"recipe_id" => recipe.id, "servings" => 1}]
+            }
+          ]
+        })
+
+      {:ok, _} = Professionals.set_client_allergies(ctx.record, %{"allergy_notes" => "kiwi"})
+      allergies = ClientMealContext.enforced_allergies(ctx.pro.id, ctx.client.id)
+
+      assert [%{item: "Kiwi smoothie", codes: ["kiwi"]}] =
+               PlanDrafts.allergen_hits(draft, allergies)
+
+      assert "kiwi" in ClientMealContext.resolve(ctx.pro.id, ctx.client.id).allergen_terms
+    end
+
     test "unknown codes are refused", ctx do
       assert {:error, _} = Professionals.set_client_allergies(ctx.record, %{"allergens" => ["x"]})
     end
@@ -179,6 +244,12 @@ defmodule Mehungry.Professionals.ClientAllergiesTest do
       )
 
       assert [%{type: "consent_requested"}] = Mehungry.Notifications.list(ctx.client.id)
+
+      # Once a day: asking again right away sends nothing more.
+      assert {:error, :recently_requested} =
+               Professionals.request_clinical_consent(ctx.pro.id, ctx.client.id)
+
+      assert length(Mehungry.Notifications.list(ctx.client.id)) == 1
     end
 
     test "not for a stranger, or someone who already consented", ctx do

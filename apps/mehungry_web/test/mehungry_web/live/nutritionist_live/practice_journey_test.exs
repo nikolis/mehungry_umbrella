@@ -386,7 +386,7 @@ defmodule MehungryWeb.NutritionistLive.PracticeJourneyTest do
     assert html =~ "need a look before this draft can be approved"
     assert week_meals(client.id, today) == []
 
-    html = render_click(view, "draft_approve", %{"id" => to_string(draft.id), "anyway" => "true"})
+    html = view |> element("#plan-draft-approve") |> render_click()
     assert html =~ "added to the client"
     assert length(week_meals(client.id, today)) == 2
     assert week_meals(nutritionist.id, today) == []

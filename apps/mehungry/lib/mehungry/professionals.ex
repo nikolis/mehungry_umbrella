@@ -3085,6 +3085,10 @@ defmodule Mehungry.Professionals do
       Mehungry.Accounts.managed_unclaimed?(Mehungry.Accounts.get_user!(client_id)) ->
         {:error, :no_login}
 
+      # One request a day: each one is a notification and an email to the client.
+      consent_requested_recently?(professional_id, client_id) ->
+        {:error, :recently_requested}
+
       true ->
         Mehungry.Notifications.emit(client_id, "consent_requested",
           actor_id: professional_id,
@@ -3095,6 +3099,19 @@ defmodule Mehungry.Professionals do
 
         ClientConnectionMailerWorker.enqueue_consent(professional_id, client_id)
     end
+  end
+
+  defp consent_requested_recently?(professional_id, client_id) do
+    since =
+      NaiveDateTime.utc_now() |> NaiveDateTime.add(-86_400) |> NaiveDateTime.truncate(:second)
+
+    Repo.exists?(
+      from(n in Mehungry.Notifications.Notification,
+        where:
+          n.recipient_id == ^client_id and n.type == "consent_requested" and
+            n.subject_id == ^professional_id and n.inserted_at >= ^since
+      )
+    )
   end
 
   def request_questionnaire(professional_id, client_id) do

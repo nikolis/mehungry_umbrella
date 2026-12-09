@@ -78,7 +78,8 @@ A **Food & safety** card on the client file's Overview tab
 - **the allergies the nutritionist records** (5-B), always, at the top: EU-14
   allergens and intolerances ticked on the file, an "other allergies" note,
   allergens found in the intake's free text, and entries that name no known
-  allergen ("Not checked automatically"). They are the nutritionist's own record,
+  allergen ("Checked by dish and ingredient name only": the food words of such
+  an entry are screened by name). They are the nutritionist's own record,
   so AI drafts keep them out **with or without the client's consent**, checking
   every ingredient of a recipe;
 - the client's own answers **only after they grant health-data consent**

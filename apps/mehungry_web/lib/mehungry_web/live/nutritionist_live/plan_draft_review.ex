@@ -164,18 +164,46 @@ defmodule MehungryWeb.NutritionistLive.PlanDraftReview do
         ClientMealContext.enforced_allergies(draft.professional_id, draft.client_id)
       )
 
-    if (issues != [] or hits != []) and params["anyway"] != "true" do
-      {socket
-       |> put_draft(draft)
-       |> Phoenix.LiveView.put_flash(
-         :error,
-         gettext(
-           "Some days need a look before this draft can be approved. See the list above the buttons."
-         )
-       ), :changed}
-    else
-      do_approve(draft, socket)
+    cond do
+      issues == [] and hits == [] ->
+        do_approve(draft, socket)
+
+      # "Approve anyway" carries what the page showed; when the checks have
+      # changed since (an allergy recorded, a meal swapped), it doesn't cover
+      # them and the panel is shown again.
+      params["anyway"] == "true" and params["acknowledged"] == gate_key(issues, hits) ->
+        do_approve(draft, socket)
+
+      params["anyway"] == "true" ->
+        {socket
+         |> put_draft(draft)
+         |> Phoenix.LiveView.put_flash(
+           :error,
+           gettext("The checks on this draft have changed. Look at them again before approving.")
+         ), :changed}
+
+      true ->
+        {socket
+         |> put_draft(draft)
+         |> Phoenix.LiveView.put_flash(
+           :error,
+           gettext(
+             "Some days need a look before this draft can be approved. See the list above the buttons."
+           )
+         ), :changed}
     end
+  end
+
+  @doc """
+  A short fingerprint of the problems a draft's review shows (days outside the
+  range, allergen hits). "Approve anyway" sends it, and approving needs it to
+  match the problems found again on the server.
+  """
+  def gate_key(issues, hits) do
+    {Enum.map(issues, &{&1.date, &1.fit, &1.missing}),
+     Enum.map(hits, &{&1.date, &1.meal_type, &1.item, Enum.sort(&1.codes)})}
+    |> :erlang.phash2()
+    |> Integer.to_string()
   end
 
   defp act("draft_discard", draft, _params, socket) do
@@ -446,6 +474,7 @@ defmodule MehungryWeb.NutritionistLive.PlanDraftReview do
           phx-click="draft_approve"
           phx-value-id={@draft.id}
           phx-value-anyway="true"
+          phx-value-acknowledged={gate_key(@issues, @allergen_hits)}
           phx-disable-with={gettext("Adding…")}
           data-confirm={approve_anyway_confirm(@issues, @allergen_hits)}
         >
@@ -496,6 +525,7 @@ defmodule MehungryWeb.NutritionistLive.PlanDraftReview do
       assigns
       |> assign(:checked_labels, allergy_labels(assigns.allergies, assigns.locale))
       |> assign(:unchecked_labels, unchecked_labels(assigns.allergies, assigns.locale))
+      |> assign(:by_name_labels, by_name_labels(assigns.allergies))
 
     ~H"""
     <div
@@ -536,9 +566,14 @@ defmodule MehungryWeb.NutritionistLive.PlanDraftReview do
           allergens: Enum.join(@checked_labels, ", ")
         )}
       </p>
-      <p :if={@unchecked_labels != []} class="text-status-warn">
+      <p :if={@by_name_labels != []} class="text-status-warn">
         {gettext(
-          "Not checked automatically: %{entries}. Only dish names are screened for these, so check the dishes yourself.",
+          "Checked by name only: %{entries}. Dishes and ingredients named with these words are kept out and flagged, but not the same food under another name, so check the dishes yourself.",
+          entries: Enum.join(@by_name_labels, " · ")
+        )}
+      </p>
+      <p :if={@unchecked_labels != []} class="text-status-warn">
+        {gettext("Not checked automatically: %{entries}. Check the dishes yourself.",
           entries: Enum.join(@unchecked_labels, " · ")
         )}
       </p>
@@ -561,15 +596,19 @@ defmodule MehungryWeb.NutritionistLive.PlanDraftReview do
        |> Enum.map(&intolerance_label(&1, locale)))
   end
 
-  # What the planner can't check against ingredients: free-text entries naming
-  # no known allergen, and intolerances without a food list (fructose, histamine).
+  # What the planner can't check at all: intolerances without a food list
+  # (fructose, histamine).
   defp unchecked_labels(nil, _locale), do: []
 
-  defp unchecked_labels(%{unchecked: unchecked, intolerances: intolerances}, locale) do
-    (intolerances
-     |> Enum.reject(&Mehungry.Food.Allergens.enforced_intolerance?/1)
-     |> Enum.map(&intolerance_label(&1, locale))) ++ unchecked
+  defp unchecked_labels(%{intolerances: intolerances}, locale) do
+    intolerances
+    |> Enum.reject(&Mehungry.Food.Allergens.enforced_intolerance?/1)
+    |> Enum.map(&intolerance_label(&1, locale))
   end
+
+  # Free-text entries naming no known allergen: screened by their words.
+  defp by_name_labels(nil), do: []
+  defp by_name_labels(allergies), do: Map.get(allergies, :unchecked, [])
 
   defp intolerance_label(code, locale),
     do: gettext("%{name} intolerance", name: Mehungry.Food.Allergens.label(code, locale))

@@ -54,6 +54,30 @@ defmodule Mehungry.Professionals.ClinicalSafetyTest do
       end
     end
 
+    test "a visit's measurements get the same plausible ranges" do
+      alias Mehungry.Professionals.ConsultationNote
+
+      for attrs <- [%{weight_kg: "7500"}, %{waist_cm: "850"}, %{muscle_mass_kg: "900"}] do
+        cs =
+          ConsultationNote.changeset(
+            %ConsultationNote{},
+            Map.merge(attrs, %{professional_client_id: 1, visit_date: ~D[2020-01-01]})
+          )
+
+        refute cs.valid?, "expected #{inspect(attrs)} to be refused"
+      end
+
+      cs =
+        ConsultationNote.changeset(%ConsultationNote{}, %{
+          professional_client_id: 1,
+          visit_date: ~D[2020-01-01],
+          weight_kg: "72.5",
+          waist_cm: "85"
+        })
+
+      assert cs.valid?
+    end
+
     test "BMI and BMR are not derived from out-of-range inputs" do
       assert Anthropometrics.bmi(165, 70) == nil
       assert Anthropometrics.bmr_kcal("female", 40, 165, 70) == nil

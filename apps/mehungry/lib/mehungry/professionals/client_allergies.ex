@@ -12,19 +12,30 @@ defmodule Mehungry.Professionals.ClientAllergies do
       `allergies` / `food_intolerances` (e.g. "Peanut allergy (anaphylaxis)" →
       peanuts), via `Food.Allergens.codes_in_text/1`.
 
-  A free-text entry that names no known allergen can't be checked against a
-  recipe's ingredients; it is returned in `unchecked` so the nutritionist is
-  told to check the dishes themselves (the planner still screens dish names for
-  its words).
+  A free-text entry that names no known allergen ("kiwi (severe)") is returned
+  in `unchecked`, so the nutritionist is told to check the dishes themselves,
+  and its food words (reaction and filler words dropped: "kiwi") in
+  `unchecked_terms`: the planner keeps out dishes and ingredients whose names
+  contain them, and the draft check flags them — by name only, so a food under
+  another name still gets through.
   """
 
   alias Mehungry.Food.Allergens
 
   @intake_keys ~w(allergies food_intolerances)
 
-  # Entries that describe the reaction, not a food ("anaphylaxis", "carries an
-  # EpiPen") — not reported as unchecked allergies.
+  # Words that describe the reaction, not a food ("anaphylaxis", "carries an
+  # EpiPen"). An entry made only of these is not an allergy to report; one with
+  # a food left over ("kiwi (severe)") is.
   @reaction ~r/anaphyla|epi-?pen|adrenalin|severe|hives|reaction|rash|swelling|αναφυλα|σοβαρ|αντίδρασ|αντιδρασ|κνίδωσ|κνιδωσ|πρήξιμ|πρηξιμ|αδρεναλ/iu
+
+  # Words around the food in an allergy note ("allergic to", "carries an").
+  @filler ~w(allergy allergies allergic intolerance intolerant intolerances sensitive
+             sensitivity mild very slight some the and with has have carries carry
+             carrying uses use needs need always only also from food foods
+             αλλεργια αλλεργιες αλλεργικος αλλεργικη αλλεργικο δυσανεξια δυσανεξιες
+             ευαισθησια στο στα στη στην στον στις στους και απο εχει παντα μονο
+             ηπια ελαφρια τροφες τροφη)
 
   # What a free-text box holds when the answer is "nothing".
   @non_answers ~w(no none nil nothing n/a na nope - όχι οχι κανένα κανενα καμία καμια τίποτα τιποτα)
@@ -42,6 +53,14 @@ defmodule Mehungry.Professionals.ClientAllergies do
     entries = text_entries(notes) ++ intake_entries(intake)
     found = Enum.map(entries, &{&1, Allergens.codes_in_text(&1)})
 
+    # Entries naming no known allergen, with the food words left in them.
+    unknown =
+      for {text, {[], []}} <- found,
+          words = food_words(text),
+          words != [],
+          uniq: true,
+          do: {text, Enum.join(words, " ")}
+
     %{
       allergens: Enum.uniq(recorded_allergens ++ Enum.flat_map(found, fn {_, {a, _}} -> a end)),
       intolerances:
@@ -49,17 +68,39 @@ defmodule Mehungry.Professionals.ClientAllergies do
       recorded_allergens: recorded_allergens,
       recorded_intolerances: recorded_intolerances,
       notes: notes,
-      unchecked:
-        for({text, {[], []}} <- found, not Regex.match?(@reaction, text), uniq: true, do: text)
+      unchecked: Enum.map(unknown, &elem(&1, 0)),
+      unchecked_terms: unknown |> Enum.map(&elem(&1, 1)) |> Enum.uniq()
     }
   end
 
+  # The words of an entry that may name a food: not the reaction, not filler.
+  defp food_words(text) do
+    ~r/\p{L}+/u
+    |> Regex.scan(text)
+    |> List.flatten()
+    |> Enum.map(&String.downcase/1)
+    |> Enum.reject(fn word ->
+      bare = Allergens.strip_accents(word)
+
+      String.length(word) < 3 or bare in @filler or word in @non_answers or
+        Regex.match?(@reaction, word)
+    end)
+  end
+
   @doc "True when nothing is recorded or found."
-  def none?(%{allergens: [], intolerances: [], unchecked: []}), do: true
+  def none?(%{allergens: [], intolerances: [], unchecked: []} = allergies),
+    do: Map.get(allergies, :unchecked_terms, []) == []
+
   def none?(_), do: false
 
-  @doc "The planner's allergen terms for these allergies (`Allergens.guard_terms/2`)."
-  def guard_terms(%{allergens: a, intolerances: i}), do: Allergens.guard_terms(a, i)
+  @doc """
+  The planner's allergen terms for these allergies (`Allergens.guard_terms/2`),
+  plus the food words of entries naming no known allergen.
+  """
+  def guard_terms(%{allergens: a, intolerances: i} = allergies) do
+    words = Map.get(allergies, :unchecked_terms, [])
+    Enum.uniq(Allergens.guard_terms(a, i) ++ words ++ Enum.map(words, &Allergens.strip_accents/1))
+  end
 
   @doc "Labels of the enforced codes (intolerances marked as such), e.g. for the AI prompt."
   def labels(%{allergens: a, intolerances: i}, locale \\ "en") do
@@ -72,13 +113,14 @@ defmodule Mehungry.Professionals.ClientAllergies do
 
   defp intake_entries(_), do: []
 
-  # One entry per comma / semicolon / line — but a comma inside brackets stays
-  # ("Peanut allergy (anaphylaxis, carries EpiPen)" is one entry).
+  # One entry per comma / semicolon / line / "and" / slash — but not inside
+  # brackets ("Peanut allergy (anaphylaxis, carries EpiPen)" is one entry), so
+  # "milk and kiwi" is two and the kiwi is not hidden behind the milk.
   defp text_entries(list) when is_list(list), do: Enum.flat_map(list, &text_entries/1)
 
   defp text_entries(text) when is_binary(text) do
     text
-    |> String.split(~r/[,;\n](?![^()]*\))/u, trim: true)
+    |> String.split(~r/(?:[,;\n\/&+]|\s(?:and|or|και|ή)\s)(?![^()]*\))/iu, trim: true)
     |> Enum.map(&String.trim/1)
     |> Enum.reject(&(String.length(&1) < 3 or String.downcase(&1) in @non_answers))
   end

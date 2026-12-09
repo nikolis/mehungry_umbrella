@@ -84,22 +84,35 @@ defmodule Mehungry.Professionals.ConsultationNote do
     ])
     |> validate_required([:professional_client_id])
     |> validate_inclusion(:modality, @modalities)
-    |> validate_number(:weight_kg, greater_than: 0)
+    # The same plausible ranges as the intake (5-A): a weight of 7500 would
+    # otherwise land in the progress chart.
+    |> validate_number(:weight_kg,
+      greater_than_or_equal_to: Mehungry.Professionals.Anthropometrics.min_weight_kg(),
+      less_than_or_equal_to: Mehungry.Professionals.Anthropometrics.max_weight_kg(),
+      message: "enter the weight in kg"
+    )
     |> validate_number(:body_fat_percentage,
       greater_than_or_equal_to: 0,
       less_than_or_equal_to: 100
     )
-    |> validate_number(:waist_cm, greater_than: 0)
-    |> validate_number(:muscle_mass_kg, greater_than: 0)
-    |> validate_number(:hands_cm, greater_than: 0)
-    |> validate_number(:glutes_cm, greater_than: 0)
-    |> validate_number(:feet_cm, greater_than: 0)
-    |> validate_number(:arm_cm, greater_than: 0)
-    |> validate_number(:thigh_cm, greater_than: 0)
-    |> validate_number(:calf_cm, greater_than: 0)
+    |> validate_number(:muscle_mass_kg,
+      greater_than: 0,
+      less_than_or_equal_to: Mehungry.Professionals.Anthropometrics.max_weight_kg(),
+      message: "enter the muscle mass in kg"
+    )
+    |> validate_circumferences()
     |> validate_not_future(:visit_date)
     |> foreign_key_constraint(:professional_client_id)
     |> foreign_key_constraint(:appointment_id)
+  end
+
+  # Body circumferences in cm: above zero and below 300 (a value typed in mm
+  # or with a slipped digit is refused rather than charted).
+  defp validate_circumferences(changeset) do
+    Enum.reduce(~w(waist_cm hands_cm glutes_cm feet_cm arm_cm thigh_cm calf_cm)a, changeset, fn f,
+                                                                                                acc ->
+      validate_number(acc, f, greater_than: 0, less_than: 300, message: "enter it in cm")
+    end)
   end
 
   # A visit records a meeting that has happened. Core has no timezone, so it

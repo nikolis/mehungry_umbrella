@@ -6,7 +6,8 @@ defmodule Mehungry.Food.Allergens do
 
   The planner matches these terms as **substrings** of recipe titles and
   ingredient names (`MealPlanCore` curated `avoid_terms`), which is deliberately
-  strict: "egg" also drops "eggplant". A wrongly dropped dish costs variety; a
+  strict: "egg" also drops "eggplant", "nuts" also drops "doughnuts" and USDA's
+  "Nuts, mixed nuts". A wrongly dropped dish costs variety; a
   missed allergen costs safety. Every term is also given without Greek accents,
   so "πίτα" catches "σπανακόπιτα".
 
@@ -31,7 +32,11 @@ defmodule Mehungry.Food.Allergens do
     {"fish", "Fish", "Ψάρια",
      ~w(fish salmon cod tuna sardine anchov mackerel trout bream sea_bass taramas
         ψάρ σολομ μπακαλιάρ τόνο σαρδέλ γαύρ σκουμπρ πέστροφ τσιπούρ λαβράκ ταραμ)},
-    {"peanuts", "Peanuts", "Αράπικα φιστίκια", ~w(peanut groundnut αράπικ φυστικοβούτυρ)},
+    # In everyday Greek "φιστίκια" are often peanuts (and "φιστίκια Αιγίνης"
+    # pistachios), so the word counts for both — a wrongly dropped dish costs
+    # variety, a missed one safety.
+    {"peanuts", "Peanuts", "Αράπικα φιστίκια",
+     ~w(peanut groundnut αράπικ φυστικοβούτυρ φιστικοβούτυρ φιστίκ φυστίκ)},
     {"soy", "Soy", "Σόγια", ~w(soy soya tofu edamame tempeh miso σόγι τόφου)},
     {"milk", "Milk", "Γάλα",
      ~w(milk cheese butter cream yogurt yoghurt feta mozzarella parmesan ricotta mascarpone
@@ -39,7 +44,8 @@ defmodule Mehungry.Food.Allergens do
         γάλα γαλακ τυρ φέτα βούτυρ κρέμα γιαούρτ μυζήθρ γραβιέρ κασέρ ανθότυρ μανούρ μπεσαμέλ)},
     {"nuts", "Tree nuts", "Ξηροί καρποί",
      ~w(almond walnut hazelnut cashew pistachio pecan macadamia praline marzipan
-        αμύγδαλ καρύδ φουντούκ κάσιου φιστίκ πραλίν)},
+        brazil nuts pine_nut pignoli nutella gianduja pesto nut_butter
+        αμύγδαλ καρύδ φουντούκ κάσιου φιστίκ φυστίκ πραλίν κουκουνάρ)},
     {"celery", "Celery", "Σέλινο", ~w(celery celeriac σέλιν)},
     {"mustard", "Mustard", "Μουστάρδα", ~w(mustard μουστάρδ)},
     {"sesame", "Sesame", "Σουσάμι", ~w(sesame tahini halva σουσάμ ταχίν χαλβά)},

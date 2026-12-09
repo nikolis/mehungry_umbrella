@@ -14505,3 +14505,23 @@ msgstr "Οι σύνδεσμοι που στείλατε πριν θα πάψου
 #, elixir-autogen, elixir-format
 msgid "Sent one to the wrong person? Cancel earlier links"
 msgstr "Τον στείλατε σε λάθος άτομο; Ακυρώστε τους προηγούμενους συνδέσμους"
+
+#: lib/mehungry_web/live/nutritionist_live/plan_draft_review.ex
+#, elixir-autogen, elixir-format
+msgid "The checks on this draft have changed. Look at them again before approving."
+msgstr "Οι έλεγχοι αυτού του προσχεδίου άλλαξαν. Δείτε τους ξανά πριν το εγκρίνετε."
+
+#: lib/mehungry_web/live/nutritionist_live/plan_draft_review.ex
+#, elixir-autogen, elixir-format
+msgid "Checked by name only: %{entries}. Dishes and ingredients named with these words are kept out and flagged, but not the same food under another name, so check the dishes yourself."
+msgstr "Έλεγχος μόνο με το όνομα: %{entries}. Πιάτα και υλικά με αυτές τις λέξεις στο όνομα αποκλείονται και επισημαίνονται, όχι όμως το ίδιο τρόφιμο με άλλο όνομα, γι' αυτό ελέγξτε τα πιάτα μόνοι σας."
+
+#: lib/mehungry_web/live/nutritionist_live/plan_draft_review.ex
+#, elixir-autogen, elixir-format
+msgid "Not checked automatically: %{entries}. Check the dishes yourself."
+msgstr "Δεν ελέγχεται αυτόματα: %{entries}. Ελέγξτε τα πιάτα μόνοι σας."
+
+#: lib/mehungry_web/components/food_preferences_components.ex
+#, elixir-autogen, elixir-format
+msgid "Checked by dish and ingredient name only: %{entries}"
+msgstr "Έλεγχος μόνο με το όνομα πιάτου και υλικού: %{entries}"

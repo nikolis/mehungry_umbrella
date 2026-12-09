@@ -118,7 +118,13 @@ the band and the main meals (breakfast/lunch/dinner) it still lacks;
 `PlanDrafts.issues/1` keeps the failing days. With any, the panel lists them
 (noting the AI's own summary is unchecked), Approve turns into a secondary
 **"Approve anyway"** with a confirm, and `draft_approve` without `anyway=true` is
-refused server-side. A failed run is re-shown on mount from the Oban job
+refused server-side. "Approve anyway" also sends a fingerprint of the problems the
+page showed (`PlanDraftReview.gate_key/2`); the server recomputes the day issues
+and allergen hits and approves only when they match, so an allergy recorded (or
+a meal changed) after the page loaded isn't approved under an old confirm — the
+panel is shown again with "The checks on this draft have changed". Saving
+allergies, the intake or the dietary phase on the client file refreshes the
+panel. A failed run is re-shown on mount from the Oban job
 (`NutritionistAgentWorker.last_failure/2`), since its `{:error, _}` broadcast is
 lost on a page that was closed or reconnecting. The client file's AI progress log collapses repeated
 steps ("Searching recipe catalog… ×12"). Approval:
@@ -474,8 +480,17 @@ health-data consent** — they are the nutritionist's own record (owner decision
 (`Food.Allergens.codes_in_text/1`: planner words, labels and common names such as
 "shellfish", "dairy", "coeliac", at word starts, accent-free; a comma inside
 brackets doesn't split an entry, so "Peanut allergy (anaphylaxis, carries EpiPen)"
-→ peanuts). `ClientMealContext.resolve/2` returns `allergies` (labels, shown to the
-model), `allergies_unchecked` and `allergen_terms` (guards only).
+→ peanuts; entries also split on and/και/or/ή, "/", "&" and "+", so "milk and
+kiwi" doesn't hide the kiwi). An entry naming no known allergen is kept as
+`unchecked` and its **food words** — reaction words ("severe", "anaphylaxis",
+"EpiPen"…) and filler ("allergic to", "carries an") dropped, so "Kiwi (severe
+reaction)" → "kiwi" — go into `unchecked_terms`, which join `allergen_terms`
+(with accent-free variants): screened by name in dish titles and ingredient
+names. An entry made only of reaction words is not an allergy. Tree nuts include
+"nuts" (USDA's "Nuts, mixed nuts"), Brazil nuts, pine nuts, pesto, Nutella; the
+Greek "φιστίκια"/"φυστίκια" count as peanuts **and** tree nuts (everyday Greek
+uses them for peanuts). `ClientMealContext.resolve/2` returns `allergies` (labels,
+shown to the model), `allergies_unchecked` and `allergen_terms` (guards only).
 
 **`allergen_terms` guard** (`MealPlanCore.guards/1`): the terms join `avoid_terms`
 (title / food-name substring) **and** `reject_recipes_with_allergens/2` drops a
@@ -489,9 +504,9 @@ use the same guard.
 way — title, ingredient names, food names — so a draft made before an allergy was
 recorded is caught. Hits are listed in red and, like 5-A's day issues, turn
 **Approve** into **Approve anyway** (enforced server-side too). The panel says what
-was checked, and lists free-text entries that name no known allergen (and
-intolerances without a food list) as **"Not checked automatically"** — only dish
-names are screened for those.
+was checked, lists free-text entries that name no known allergen as **"Checked by
+name only"** (a hit is reported under the word, e.g. "kiwi"), and intolerances
+without a food list as **"Not checked automatically"**.
 
 ### What the avoid-foods filter matches against — and its blind spots
 

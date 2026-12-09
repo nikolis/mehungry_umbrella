@@ -50,7 +50,7 @@ defmodule MehungryWeb.NutritionistLive.ClientAllergiesTest do
     assert html =~ "Allergies saved"
     card = view |> element("#recorded-allergies") |> render()
     assert card =~ "Peanuts"
-    assert card =~ "Not checked automatically"
+    assert card =~ "Checked by dish and ingredient name only"
     assert card =~ "kiwi"
 
     record = Professionals.get_client_record_by_user(ctx.nutritionist.id, ctx.client.id)
@@ -140,8 +140,36 @@ defmodule MehungryWeb.NutritionistLive.ClientAllergiesTest do
       render_click(view, "draft_approve", %{"id" => ctx.draft.id})
       assert Repo.get!(PlanDraft, ctx.draft.id).status == "pending"
 
+      # "Approve anyway" without the fingerprint of what the page showed is refused.
       render_click(view, "draft_approve", %{"id" => ctx.draft.id, "anyway" => "true"})
+      assert Repo.get!(PlanDraft, ctx.draft.id).status == "pending"
+
+      view |> element("#plan-draft-approve") |> render_click()
       refute Repo.get!(PlanDraft, ctx.draft.id).status == "pending"
+    end
+
+    test "'Approve anyway' doesn't cover an allergy recorded after the page loaded", ctx do
+      {:ok, view, _html} = live(ctx.conn, "/nutritionist/clients/#{ctx.client.id}?tab=planning")
+      button = view |> element("#plan-draft-approve") |> render()
+      [_, key] = Regex.run(~r/phx-value-acknowledged="([^"]+)"/, button)
+
+      record = Professionals.get_client_record_by_user(ctx.nutritionist.id, ctx.client.id)
+
+      {:ok, _} =
+        Professionals.set_client_allergies(record, %{
+          "allergens" => ["peanuts", "sesame"],
+          "allergy_notes" => "salad"
+        })
+
+      html =
+        render_click(view, "draft_approve", %{
+          "id" => ctx.draft.id,
+          "anyway" => "true",
+          "acknowledged" => key
+        })
+
+      assert html =~ "The checks on this draft have changed"
+      assert Repo.get!(PlanDraft, ctx.draft.id).status == "pending"
     end
 
     test "the printed plan lists the allergies", ctx do

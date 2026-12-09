@@ -489,6 +489,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
        socket
        |> assign(:record, record)
        |> assign_food_safety()
+       |> PlanDraftReview.assign_draft()
        |> put_flash(:info, gettext("Dietary phase saved. New AI drafts follow it."))}
     else
       _ -> {:noreply, put_flash(socket, :error, gettext("Could not save the dietary phase."))}
@@ -859,6 +860,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
              |> load_weight_history()
              |> assign_summary()
              |> assign_food_safety()
+             |> PlanDraftReview.assign_draft()
              |> put_flash(:info, gettext("Dietary history saved."))}
 
           {:error, changeset} ->
@@ -927,6 +929,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
            socket.assigns.client_id
          ) do
       {:error, :already_granted} -> {:noreply, assign_food_safety(socket)}
+      {:error, :recently_requested} -> {:noreply, assign(socket, :consent_requested?, true)}
       {:error, _} -> {:noreply, put_flash(socket, :error, gettext("Could not send the request."))}
       _ -> {:noreply, assign(socket, :consent_requested?, true)}
     end
@@ -948,6 +951,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
        |> assign(:record, record)
        |> assign(:allergies_editing?, false)
        |> assign_food_safety()
+       |> PlanDraftReview.assign_draft()
        |> put_flash(:info, gettext("Allergies saved. AI drafts keep them out."))}
     else
       _ -> {:noreply, put_flash(socket, :error, gettext("Could not save the allergies."))}
@@ -976,7 +980,9 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
              socket.assigns.client_id
            )
          )
-         |> assign_food_safety()}
+         |> assign_food_safety()
+         # What the draft review checks may have changed (5-B).
+         |> PlanDraftReview.assign_draft()}
 
       {:error, _} ->
         {:noreply, put_flash(socket, :error, gettext("Write a note, or pick a food to limit."))}

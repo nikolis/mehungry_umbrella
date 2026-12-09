@@ -11962,3 +11962,23 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "Sent one to the wrong person? Cancel earlier links"
 msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/plan_draft_review.ex
+#, elixir-autogen, elixir-format
+msgid "The checks on this draft have changed. Look at them again before approving."
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/plan_draft_review.ex
+#, elixir-autogen, elixir-format
+msgid "Checked by name only: %{entries}. Dishes and ingredients named with these words are kept out and flagged, but not the same food under another name, so check the dishes yourself."
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/plan_draft_review.ex
+#, elixir-autogen, elixir-format
+msgid "Not checked automatically: %{entries}. Check the dishes yourself."
+msgstr ""
+
+#: lib/mehungry_web/components/food_preferences_components.ex
+#, elixir-autogen, elixir-format
+msgid "Checked by dish and ingredient name only: %{entries}"
+msgstr ""

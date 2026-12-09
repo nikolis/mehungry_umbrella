@@ -757,7 +757,7 @@ defmodule MehungryWeb.FoodPreferencesComponents do
           <b class="text-paprika">{Enum.map_join(@found, ", ", &Allergens.label(&1, @locale))}</b>
         </p>
         <p :if={@allergies.unchecked != []} class="mt-1 text-sm text-status-warn">
-          {gettext("Not checked automatically: %{entries}",
+          {gettext("Checked by dish and ingredient name only: %{entries}",
             entries: Enum.join(@allergies.unchecked, " · ")
           )}
         </p>

@@ -297,8 +297,16 @@ defmodule Mehungry.Professionals.PlanDrafts do
   ingredients' names, or the food's name — the same substring test the planner's
   guards apply. Catches drafts made before an allergy was recorded.
   """
-  def allergen_hits(%PlanDraft{} = draft, %{allergens: allergens, intolerances: intolerances})
-      when allergens != [] or intolerances != [] do
+  def allergen_hits(
+        %PlanDraft{} = draft,
+        %{allergens: allergens, intolerances: intolerances} = allergies
+      )
+      when allergens != [] or intolerances != [] or
+             (is_map_key(allergies, :unchecked_terms) and allergies.unchecked_terms != []) do
+    # Food words of free-text entries naming no known allergen ("kiwi"): a hit
+    # is reported under the word itself.
+    words = Map.get(allergies, :unchecked_terms, [])
+
     entries = entries(draft)
     names = names_for(entries)
     items = Enum.flat_map(entries, & &1.items)
@@ -309,7 +317,9 @@ defmodule Mehungry.Professionals.PlanDrafts do
     for entry <- entries,
         item <- entry.items,
         texts = item_texts(item, names, ingredients_by_recipe),
-        hits = Mehungry.Food.Allergens.codes_in_names(texts, allergens, intolerances),
+        hits =
+          Mehungry.Food.Allergens.codes_in_names(texts, allergens, intolerances) ++
+            word_hits(texts, words),
         hits != [] do
       %{
         date: Date.add(draft.start_date, entry.day_index - 1),
@@ -325,6 +335,16 @@ defmodule Mehungry.Professionals.PlanDrafts do
   end
 
   def allergen_hits(_draft, _allergies), do: []
+
+  defp word_hits(_texts, []), do: []
+
+  defp word_hits(texts, words) do
+    bare = Enum.map(texts, &(&1 |> String.downcase() |> Mehungry.Food.Allergens.strip_accents()))
+
+    for word <- words,
+        Enum.any?(bare, &String.contains?(&1, Mehungry.Food.Allergens.strip_accents(word))),
+        do: {word, []}
+  end
 
   defp item_texts(%{recipe_id: id}, names, by_recipe) when is_integer(id),
     do: [Map.get(names.recipes, id, "") | Map.get(by_recipe, id, [])]

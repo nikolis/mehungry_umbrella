@@ -474,11 +474,13 @@ plus an "other allergies or details" note (`professional_clients.allergens`,
 `intolerances`, `allergy_notes`; `Professionals.set_client_allergies/2`), editable
 before the client has filled in anything. Allergens named in the intake's
 free-text allergy / intolerance fields are shown as "also found", and entries that
-name no known allergen as **Not checked automatically**. These are the
+name no known allergen as **Checked by dish and ingredient name only** (their food
+words — "kiwi" from "Kiwi (severe reaction)" — keep matching dishes and
+ingredients out of AI drafts and are flagged in the review). These are the
 nutritionist's own record, so AI drafts always keep them out — no consent needed
 (`Professionals.ClientAllergies`). Without the client's consent the card offers
 **Request consent** (`Professionals.request_clinical_consent/2`: a
-`consent_requested` notification + email) instead of a dead end, and the
+`consent_requested` notification + email, at most once a day per client) instead of a dead end, and the
 nutritionist's notes stay usable. The draft review flags dishes holding an
 allergen, and the plan printout (`/nutritionist/clients/:id/plan/print`) lists the
 allergies under the header.
