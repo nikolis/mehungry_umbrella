@@ -530,7 +530,7 @@ Earnings counts only Stripe, so with payments off it always shows €0.
 - [ ] Visits move to the Record tab (today "Client Record — Visits" sits on Overview, while Record holds conditions, questionnaire and assessment); Overview becomes the summary plus the latest visit.
 - [ ] Blood pressure (systolic / diastolic) on the visit form, in the progress trend. *(Labs and medications stay in Phase 4.)*
 
-### 6-I · Research list — S · ✅
+### 6-I · Research list — S · ✅ (47fe05520)
 - [x] Conditions with studies first; fold the ~190 with "0 studies" behind "Show all". *(Coverage itself is P1-10.)*
 
 ### 6-J · Phone polish — S · ✅ (0ddc7ab2c)
