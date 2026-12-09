@@ -24,6 +24,9 @@ defmodule Mehungry.Onboarding.Question do
   @scopes ~w(user client_default client)
   @types ~w(value single_choice multi_choice)
   @value_kinds ~w(text number)
+  # Who sees it: the client (their questionnaire) or the clinician only (5-F —
+  # an assessment such as "Observations" is never shown to the client).
+  @audiences ~w(client clinician)
 
   schema "onboarding_questions" do
     field :scope, :string
@@ -36,6 +39,7 @@ defmodule Mehungry.Onboarding.Question do
     field :position, :integer, default: 0
     field :active, :boolean, default: true
     field :source_key, :string
+    field :audience, :string, default: "client"
 
     embeds_many :options, QuestionOption, on_replace: :delete
 
@@ -45,6 +49,11 @@ defmodule Mehungry.Onboarding.Question do
   def scopes, do: @scopes
   def types, do: @types
   def value_kinds, do: @value_kinds
+  def audiences, do: @audiences
+
+  @doc "True when the question is never shown to the client."
+  def clinician_only?(%__MODULE__{audience: "clinician"}), do: true
+  def clinician_only?(_), do: false
 
   def choice_type?(type), do: type in ["single_choice", "multi_choice"]
 
@@ -61,7 +70,8 @@ defmodule Mehungry.Onboarding.Question do
       :required,
       :position,
       :active,
-      :source_key
+      :source_key,
+      :audience
     ])
     |> cast_embed(:options,
       with: &QuestionOption.changeset/2,
@@ -72,6 +82,7 @@ defmodule Mehungry.Onboarding.Question do
     |> validate_inclusion(:scope, @scopes)
     |> validate_inclusion(:question_type, @types)
     |> validate_inclusion(:value_kind, @value_kinds)
+    |> validate_inclusion(:audience, @audiences)
     |> validate_choice_options()
     |> maybe_put_source_key()
   end

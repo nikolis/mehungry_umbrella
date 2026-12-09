@@ -24,6 +24,9 @@ defmodule Mehungry.Health.Condition do
 
   schema "conditions" do
     field :name, :string
+    # The English name when `name` was localized (`Health.localize_conditions/2`),
+    # so a localized list can still be ordered by the English vocabulary.
+    field :base_name, :string, virtual: true
     field :synonyms, {:array, :string}, default: []
     field :category, :string
     field :subcategory, :string

@@ -192,6 +192,33 @@ defmodule MehungryWeb.OnboardingQuestionLive.FormComponent do
             </span>
           </label>
 
+          <%!-- Client questionnaires only (5-F): an assessment item the
+               nutritionist fills in on the client file. --%>
+          <label
+            :if={@question.scope in ["client", "client_default"]}
+            class="flex items-start gap-3 cursor-pointer"
+          >
+            <input type="hidden" name={@form[:audience].name} value="client" />
+            <input
+              type="checkbox"
+              id={@form[:audience].id}
+              name={@form[:audience].name}
+              value="clinician"
+              checked={@form[:audience].value == "clinician"}
+              class="mt-0.5 rounded border-ink-panel2 bg-ink text-paprika focus:ring-2 focus:ring-paprika-soft/40"
+            />
+            <span>
+              <span class="block text-sm font-medium text-parchment">
+                {gettext("Only for me")}
+              </span>
+              <span class="block text-xs text-parchment-dim">
+                {gettext(
+                  "The client never sees it. You fill it in on the client's file, under Your assessment."
+                )}
+              </span>
+            </span>
+          </label>
+
           <label class="flex items-start gap-3 cursor-pointer">
             <input type="hidden" name={@form[:active].name} value="false" />
             <input

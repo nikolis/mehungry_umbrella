@@ -11997,3 +11997,58 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "Swap or remove these meals. Dishes are checked by name and by every ingredient of a recipe."
 msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/client_detail_components.ex
+#, elixir-autogen, elixir-format
+msgid "Add a condition"
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/client_detail_components.ex
+#, elixir-autogen, elixir-format
+msgid "Add a condition — e.g. diabetes, PCOS, E11"
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/client_detail_components.ex
+#, elixir-autogen, elixir-format
+msgid "Common"
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/client_detail_components.ex
+#, elixir-autogen, elixir-format
+msgid "No condition matches “%{query}”."
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/client_detail_components.ex
+#, elixir-autogen, elixir-format
+msgid "Only for me"
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/client_detail_components.ex
+#, elixir-autogen, elixir-format
+msgid "The client never sees it. You fill it in on the client's file, under Your assessment."
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/client_detail_components.ex
+#, elixir-autogen, elixir-format
+msgid "only for you"
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/client_detail_components.ex
+#, elixir-autogen, elixir-format
+msgid "Your assessment"
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/client_detail_components.ex
+#, elixir-autogen, elixir-format
+msgid "Only you see these. They are not part of the client's questionnaire."
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/client_detail_components.ex
+#, elixir-autogen, elixir-format
+msgid "Saved. The client doesn't see these."
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/client_detail_components.ex
+#, elixir-autogen, elixir-format
+msgid "Could not save. Please try again."
+msgstr ""

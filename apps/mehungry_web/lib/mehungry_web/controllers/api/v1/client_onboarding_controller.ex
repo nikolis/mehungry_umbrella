@@ -71,10 +71,8 @@ defmodule MehungryWeb.Api.V1.ClientOnboardingController do
     Enum.map(questions, &JSON.question(&1, Map.get(answers, &1.id), locale))
   end
 
-  defp active_questions(professional_id) do
-    Onboarding.ensure_client_questions(professional_id)
-    Onboarding.list_active_questions("client", professional_id)
-  end
+  # Never the clinician-only questions (5-F).
+  defp active_questions(professional_id), do: Onboarding.list_client_questions(professional_id)
 
   defp uid(conn), do: conn.assigns.current_user.id
   defp to_int(v) when is_integer(v), do: v

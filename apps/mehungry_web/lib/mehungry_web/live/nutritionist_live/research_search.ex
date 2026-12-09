@@ -27,7 +27,7 @@ defmodule MehungryWeb.NutritionistLive.ResearchSearch do
      |> assign(:page_title, gettext("Research"))
      |> assign(:mode, :conditions)
      |> assign(:query, "")
-     |> assign(:catalog, FactMining.conditions_for_search())
+     |> assign(:catalog, localize_entries(FactMining.conditions_for_search()))
      |> assign(:results, [])
      # Tracked, already-mined conditions the current All-research term resolves to
      # — surfaced as a "Browse condition" shortcut above the paper cards.
@@ -93,7 +93,8 @@ defmodule MehungryWeb.NutritionistLive.ResearchSearch do
     end
   end
 
-  # Condition names in the workspace language (5-C).
+  # Condition names in the workspace language (5-C), clinical ones only, each
+  # once, the common ones first (5-F).
   defp localize_entries(entries) do
     named =
       entries
@@ -101,7 +102,10 @@ defmodule MehungryWeb.NutritionistLive.ResearchSearch do
       |> MehungryWeb.ConditionNames.localize()
       |> Map.new(&{&1.id, &1})
 
-    Enum.map(entries, &%{&1 | condition: Map.get(named, &1.condition.id, &1.condition)})
+    entries
+    |> Enum.map(&%{&1 | condition: Map.get(named, &1.condition.id, &1.condition)})
+    # Clinical conditions only, each once, the common ones first (5-F).
+    |> Mehungry.Health.ClinicalConditions.for_picker(& &1.condition)
   end
 
   defp localize_cards(cards) do

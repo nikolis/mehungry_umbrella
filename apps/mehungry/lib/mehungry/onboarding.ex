@@ -41,6 +41,19 @@ defmodule Mehungry.Onboarding do
     |> Repo.all()
   end
 
+  @doc """
+  The questions a client of `professional_id` answers: the nutritionist's
+  active questions (seeded from the template on first use) without the
+  clinician-only ones (5-F).
+  """
+  def list_client_questions(professional_id) do
+    ensure_client_questions(professional_id)
+
+    "client"
+    |> list_active_questions(professional_id)
+    |> Enum.reject(&Question.clinician_only?/1)
+  end
+
   defp scope_query(scope, nil),
     do: from(q in Question, where: q.scope == ^scope and is_nil(q.professional_id))
 
@@ -156,6 +169,7 @@ defmodule Mehungry.Onboarding do
         position: template.position,
         active: template.active,
         source_key: template.source_key,
+        audience: template.audience,
         options: Enum.map(template.options, &Map.from_struct/1)
       })
       |> Repo.insert!()
@@ -221,12 +235,19 @@ defmodule Mehungry.Onboarding do
           prompt_snapshot: question.prompt_en
         })
         |> Repo.insert!(
-          on_conflict:
-            {:replace, [:value_text, :selected_options, :prompt_snapshot, :updated_at]},
+          on_conflict: {:replace, replaced_fields(question)},
           conflict_target: [:question_id, :subject_type, :subject_id]
         )
       end
     end)
+  end
+
+  # A choice question sends no text, so saving it keeps the text answered
+  # before the question became a choice (5-F: smoking, alcohol).
+  defp replaced_fields(%Question{} = question) do
+    if Question.choice_type?(question.question_type),
+      do: [:selected_options, :prompt_snapshot, :updated_at],
+      else: [:value_text, :selected_options, :prompt_snapshot, :updated_at]
   end
 
   # ── Seeds ────────────────────────────────────────────────────────────────────
@@ -237,12 +258,43 @@ defmodule Mehungry.Onboarding do
   — the diet/language/calorie essentials stay hardcoded and the admin adds extras.
   Call from seeds / a release console after migrating.
   """
+  # The template's typed and clinician-only questions (5-F): the assessment
+  # items are the nutritionist's own (recorded on the intake, never asked of the
+  # client); smoking and alcohol are choices.
+  @clinician_keys ~w(observations notes expectations_assessment reason_justification)
+  @template_overrides Map.merge(
+                        Map.new(@clinician_keys, &{&1, %{audience: "clinician"}}),
+                        %{
+                          "smoking" => %{
+                            question_type: "single_choice",
+                            options: [
+                              %{key: "no", label_en: "No", label_el: "Όχι"},
+                              %{key: "yes", label_en: "Yes", label_el: "Ναι"},
+                              %{key: "former", label_en: "Used to", label_el: "Παλαιότερα"}
+                            ]
+                          },
+                          "alcohol" => %{
+                            question_type: "single_choice",
+                            options: [
+                              %{key: "never", label_en: "Never", label_el: "Ποτέ"},
+                              %{
+                                key: "sometimes",
+                                label_en: "Now and then",
+                                label_el: "Περιστασιακά"
+                              },
+                              %{key: "weekly", label_en: "Every week", label_el: "Κάθε εβδομάδα"},
+                              %{key: "daily", label_en: "Every day", label_el: "Κάθε μέρα"}
+                            ]
+                          }
+                        }
+                      )
+
   def seed_defaults do
     if list_questions("client_default") == [] do
       Fields.detail_entries()
       |> Enum.with_index()
       |> Enum.each(fn {{key, en, el}, idx} ->
-        create_question(%{
+        %{
           scope: "client_default",
           prompt_en: en,
           prompt_el: el,
@@ -251,7 +303,9 @@ defmodule Mehungry.Onboarding do
           position: idx,
           source_key: key,
           active: true
-        })
+        }
+        |> Map.merge(Map.get(@template_overrides, key, %{}))
+        |> create_question()
       end)
     end
 

@@ -222,9 +222,15 @@ record per user, so older duplicate records from repeated CSV imports are read-o
 
 *(P2-06.)* The client's conditions show under their name in the client-file header on every tab,
 with the ICD-10 code (`conditions.icd10_code`), next to the dietary phase. The picker on the Record
-tab (`Health.list_client_conditions_options/0`) leaves out the dietary patterns (Mediterranean
-Diet, Low-FODMAP Diet, Anti-Inflammatory — diets, not diagnoses), groups the rest by category and
-shows the code: "Irritable Bowel Syndrome (K58)". A food the client loves that their conditions or
+tab (`Health.list_client_conditions_options/0` → `Health.ClinicalConditions.for_picker/2`, 5-F)
+is a **search box**, not a select: before anything is typed it offers the common conditions
+(type 2 diabetes, PCOS, IBS, hypertension, dyslipidaemia, obesity, prediabetes…, in that order);
+typing filters the rest — in either language with accents ignored ("διαβητης"), by the English
+name, a synonym or the ICD-10 code ("E11") — up to eight matches, each one click to add, shown
+with the code: "Irritable Bowel Syndrome (K58)". Dietary patterns (diets, not diagnoses) and the
+"Foodborne Illness" entries (botulism, lead poisoning…) are left out, and two entries showing the
+same name (e.g. two rows translated to the same Greek) appear once, the coded one kept. The
+nutritionist's research condition list follows the same rules. A food the client loves that their conditions or
 their dietary phase exclude is flagged on the food-preferences card.
 
 
@@ -232,8 +238,8 @@ A nutritionist links conditions on the **User Overview** (`ClientDetail`,
 `/nutritionist/clients/:id`), driven by the `add_condition` / `remove_condition` events
 (→ `Professionals.add_client_condition/2` / `remove_client_condition/2`, reassigning the chip
 list — no changeset round-trip). Conditions render as **one more basic field in the Dietary
-History card**: a "Conditions" label, the linked conditions as chips, and a minimal
-`+ Add condition` `<select>`. Adding the first condition **lazily creates** the
+History card**: a "Conditions" label, the linked conditions as chips, and the condition search
+box (`#condition-picker`, `condition_search` event). Adding the first condition **lazily creates** the
 `ProfessionalClient` record (via `ensure_record/1`) just like recording the first visit.
 
 Because the picker is a fixed list of registry conditions (`Health.list_conditions/0`, minus the

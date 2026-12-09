@@ -178,4 +178,67 @@ defmodule MehungryWeb.NutritionistLive.OnboardingQuestionsTest do
     assert html =~ "What is your main goal?"
     assert html =~ "Lower cholesterol"
   end
+
+  describe "questions only for the nutritionist (5-F)" do
+    setup %{nutritionist: nutritionist} do
+      {:ok, _} =
+        Onboarding.create_question(%{
+          "scope" => "client_default",
+          "prompt_en" => "Observations",
+          "question_type" => "value",
+          "audience" => "clinician"
+        })
+
+      Onboarding.ensure_client_questions(nutritionist.id)
+
+      observations =
+        Enum.find(
+          Onboarding.list_questions("client", nutritionist.id),
+          &(&1.prompt_en == "Observations")
+        )
+
+      %{observations: observations}
+    end
+
+    test "are never shown to the client", %{conn: conn, nutritionist: n, client: client} do
+      {:ok, _} =
+        Professionals.grant_clinical_consent(client.id, Professionals.clinical_consent_version())
+
+      {:ok, _view, html} =
+        conn |> log_in_user(client) |> live(~p"/nutritionist-onboarding/#{n.id}")
+
+      assert html =~ "Reason for visit"
+      refute html =~ "Observations"
+    end
+
+    test "are filled in on the client file, apart from the client's answers", %{
+      conn: conn,
+      nutritionist: n,
+      client: client,
+      record: record,
+      observations: observations
+    } do
+      {:ok, view, _html} =
+        conn |> log_in_user(n) |> live(~p"/nutritionist/clients/#{client.id}?tab=record")
+
+      assert has_element?(view, "#clinician-questions", "Observations")
+
+      view
+      |> form("#clinician-questions-form", %{
+        "answers" => %{to_string(observations.id) => %{"value_text" => "Anxious about weighing"}}
+      })
+      |> render_submit()
+
+      assert Onboarding.get_answers("professional_client", record.id)[observations.id].value_text ==
+               "Anxious about weighing"
+
+      assert has_element?(view, "#clinician-questions textarea", "Anxious about weighing")
+    end
+
+    test "the editor marks and sets them", %{conn: conn, nutritionist: n} do
+      {:ok, view, html} = conn |> log_in_user(n) |> live(~p"/nutritionist/onboarding-questions")
+      assert html =~ "only for you"
+      assert has_element?(view, "#onboarding-questions", "Observations")
+    end
+  end
 end

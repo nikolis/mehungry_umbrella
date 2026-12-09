@@ -54,7 +54,15 @@ defmodule MehungryWeb.NutritionistLive.ClinicalFileTest do
     html = render_patch(view, ~p"/nutritionist/clients/#{client.id}?tab=record")
     assert html =~ "Gout (M10)"
     refute html =~ "Mediterranean Diet"
-    assert html =~ ~s(<optgroup label="Musculoskeletal">)
+    # Gout is a common condition: offered before anything is typed (5-F).
+    assert has_element?(view, "#condition-matches", "Gout (M10)")
+
+    # Food poisoning is not a client's diagnosis, so the search never offers it.
+    Repo.insert!(%Condition{name: "Botulism", category: "Foodborne Illness"})
+    {:ok, view, _html} = live(conn, ~p"/nutritionist/clients/#{client.id}?tab=record")
+    view |> form("#condition-picker form", %{q: "botul"}) |> render_change()
+    refute has_element?(view, "#condition-matches", "Botulism")
+    assert has_element?(view, "#condition-picker", "No condition matches")
   end
 
   test "the visit form has the standard sites, the change since last visit and the ratio",

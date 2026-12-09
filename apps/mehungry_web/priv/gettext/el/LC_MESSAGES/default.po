@@ -14540,3 +14540,53 @@ msgstr "Αυτή την εβδομάδα υπάρχουν πιάτα με αλλ
 #, elixir-autogen, elixir-format
 msgid "Swap or remove these meals. Dishes are checked by name and by every ingredient of a recipe."
 msgstr "Αλλάξτε ή αφαιρέστε αυτά τα γεύματα. Τα πιάτα ελέγχονται με το όνομα και με κάθε υλικό της συνταγής."
+
+#: lib/mehungry_web/live/nutritionist_live/client_detail_components.ex
+#, elixir-autogen, elixir-format
+msgid "Add a condition — e.g. diabetes, PCOS, E11"
+msgstr "Προσθήκη πάθησης — π.χ. διαβήτης, ΣΠΩ, E11"
+
+#: lib/mehungry_web/live/nutritionist_live/client_detail_components.ex
+#, elixir-autogen, elixir-format
+msgid "Common"
+msgstr "Συχνές"
+
+#: lib/mehungry_web/live/nutritionist_live/client_detail_components.ex
+#, elixir-autogen, elixir-format
+msgid "No condition matches “%{query}”."
+msgstr "Καμία πάθηση δεν ταιριάζει με «%{query}»."
+
+#: lib/mehungry_web/live/nutritionist_live/client_detail_components.ex
+#, elixir-autogen, elixir-format
+msgid "Only for me"
+msgstr "Μόνο για μένα"
+
+#: lib/mehungry_web/live/nutritionist_live/client_detail_components.ex
+#, elixir-autogen, elixir-format
+msgid "The client never sees it. You fill it in on the client's file, under Your assessment."
+msgstr "Ο πελάτης δεν τη βλέπει ποτέ. Τη συμπληρώνετε εσείς στον φάκελο του πελάτη, στην ενότητα «Η εκτίμησή σας»."
+
+#: lib/mehungry_web/live/nutritionist_live/client_detail_components.ex
+#, elixir-autogen, elixir-format
+msgid "only for you"
+msgstr "μόνο για εσάς"
+
+#: lib/mehungry_web/live/nutritionist_live/client_detail_components.ex
+#, elixir-autogen, elixir-format
+msgid "Your assessment"
+msgstr "Η εκτίμησή σας"
+
+#: lib/mehungry_web/live/nutritionist_live/client_detail_components.ex
+#, elixir-autogen, elixir-format
+msgid "Only you see these. They are not part of the client's questionnaire."
+msgstr "Αυτά τα βλέπετε μόνο εσείς. Δεν είναι μέρος του ερωτηματολογίου του πελάτη."
+
+#: lib/mehungry_web/live/nutritionist_live/client_detail_components.ex
+#, elixir-autogen, elixir-format
+msgid "Saved. The client doesn't see these."
+msgstr "Αποθηκεύτηκε. Ο πελάτης δεν τα βλέπει."
+
+#: lib/mehungry_web/live/nutritionist_live/client_detail_components.ex
+#, elixir-autogen, elixir-format
+msgid "Could not save. Please try again."
+msgstr "Η αποθήκευση απέτυχε. Δοκιμάστε ξανά."

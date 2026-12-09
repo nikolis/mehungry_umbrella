@@ -3674,9 +3674,8 @@ defmodule Mehungry.Professionals do
   hub and the emails that ask them to fill it in.
   """
   def questionnaire_status(professional_id, user_id) do
-    Mehungry.Onboarding.ensure_client_questions(professional_id)
-
-    case Mehungry.Onboarding.list_active_questions("client", professional_id) do
+    # Only what the client is asked: clinician-only questions don't count (5-F).
+    case Mehungry.Onboarding.list_client_questions(professional_id) do
       [] ->
         nil
 

@@ -269,10 +269,7 @@ defmodule MehungryWeb.NutritionistLive.PracticeJourneyTest do
     # BMI is worked out from the height and weight entered.
     assert_in_delta intake.bmi, 27.2, 0.1
 
-    html =
-      view
-      |> form("form[phx-submit='add_condition']", %{condition_id: condition.id})
-      |> render_submit()
+    html = add_condition(view, condition)
 
     assert html =~ "Journey IBS"
     assert [%{name: "Journey IBS"}] = Professionals.list_client_conditions(record.id)
@@ -553,5 +550,14 @@ defmodule MehungryWeb.NutritionistLive.PracticeJourneyTest do
       ScriptedClient.tool_use("submit_plan", %{"entries" => entries, "rationale" => "A note."}),
       ScriptedClient.end_turn("Done.")
     ])
+  end
+
+  # The condition picker is a search box (5-F): type the name, click the match.
+  defp add_condition(view, condition) do
+    view |> form("#condition-picker form", %{q: condition.name}) |> render_change()
+
+    view
+    |> element("#condition-matches button[phx-value-condition_id='#{condition.id}']")
+    |> render_click()
   end
 end

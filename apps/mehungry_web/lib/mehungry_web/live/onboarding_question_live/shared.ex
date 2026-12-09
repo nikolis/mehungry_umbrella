@@ -65,6 +65,12 @@ defmodule MehungryWeb.OnboardingQuestionLive.Shared do
         </:col>
         <:col :let={{q, _idx}} label={gettext("Question")}>
           <span class="font-medium">{q.prompt_en}</span>
+          <span
+            :if={Mehungry.Onboarding.Question.clinician_only?(q)}
+            class="ml-1.5 inline-flex items-center gap-1 rounded-full bg-ink-panel2 px-2 py-0.5 text-[11px] text-parchment-dim"
+          >
+            <.icon name="hero-eye-slash" class="w-3 h-3" />{gettext("only for you")}
+          </span>
         </:col>
         <:col :let={{q, _idx}} label={gettext("Answer")} class="whitespace-nowrap">
           <span class="text-parchment-dim">{type_label(q)}</span>

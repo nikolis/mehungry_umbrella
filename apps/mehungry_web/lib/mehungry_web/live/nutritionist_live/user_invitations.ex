@@ -31,7 +31,7 @@ defmodule MehungryWeb.NutritionistLive.UserInvitations do
     pid = assignment.professional_id
 
     with {:ok, _record} <- Professionals.questionnaire_access(pid, client_id),
-         [_ | _] <- Onboarding.list_active_questions("client", pid) do
+         [_ | _] <- Onboarding.list_client_questions(pid) do
       pid
     else
       _ -> nil

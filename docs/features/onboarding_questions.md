@@ -48,6 +48,20 @@ question. One generic engine (`Mehungry.Onboarding`) serves two surfaces.
 - **The nutritionist reads these answers** on the client's file, in the same
   "Onboarding answers" panel, listed after the client's sign-up answers
   (`Onboarding.answers_for_client/1`).
+- **Who a question is for** (`questions.audience`, 5-F): `"client"` (default) or
+  `"clinician"` — **"Only for me"** in the question editor, marked "only for you"
+  in the list. A clinician-only question is never shown to the client (web form,
+  `/api/v1`, the hub's answered count — all read `Onboarding.list_client_questions/1`)
+  and is filled in by the nutritionist on the client file's Record tab, in **"Your
+  assessment"** (`clinician_questions_panel`, `save_clinician_answers`), kept out of
+  the "Onboarding answers" panel. The template's assessment items — Observations,
+  Notes, Expectations assessment, Reason justification — are clinician-only.
+- **Typed answers** (5-F): the template asks Age as a number, and Smoking (No /
+  Yes / Used to) and Alcohol (Never / Now and then / Every week / Every day) as
+  choices. Migration `20261209120000` applies this (and the audience) to existing
+  templates and each nutritionist's copy while the question is still the
+  template's. Saving a choice keeps any text answered before the question became
+  one.
 - This is **additive** to the nutritionist's clinical `ClientIntake`
   (anthropometrics / energy); it does not change energy calc or the CSV importer.
 

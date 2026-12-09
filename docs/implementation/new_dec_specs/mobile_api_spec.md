@@ -1877,8 +1877,12 @@ Answers persist against that file (`subject_type: "professional_client"`) and
 surface to the nutritionist on the client file. Prompts/options localize via `Accept-Language`.
 
 #### `GET /api/v1/nutritionists/:professional_id/onboarding` 🔒
-Loads `Onboarding.ensure_client_questions/1` + `list_active_questions("client",
-professional_id)`, merged with the user's existing `get_answers/2`. Requires an
+Loads `Onboarding.list_client_questions/1` (the nutritionist's active questions,
+seeded on first use, **without** the clinician-only ones — `audience: "clinician"`,
+e.g. "Observations", are never sent to the client, 5-F), merged with the user's
+existing `get_answers/2`. `PUT` likewise only stores answers to those questions.
+No shape change: a clinician-only question is simply absent. The template's
+"Smoking" and "Alcohol" are now `single_choice` and "Age" a `number` value. Requires an
 active clinical-data consent — `403 { "errors": { "detail": "consent_required" } }`
 otherwise (see "Clinical-data consent").
 ```json

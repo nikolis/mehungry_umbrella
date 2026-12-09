@@ -31,8 +31,8 @@ defmodule MehungryWeb.ClientOnboardingLive do
       # `record` is nil for a new client the nutritionist has not started a file
       # for yet — it is created on the first save.
       {:ok, record} ->
-        Onboarding.ensure_client_questions(professional_id)
-        questions = Onboarding.list_active_questions("client", professional_id)
+        # Never the clinician-only questions (5-F).
+        questions = Onboarding.list_client_questions(professional_id)
 
         {:ok,
          socket

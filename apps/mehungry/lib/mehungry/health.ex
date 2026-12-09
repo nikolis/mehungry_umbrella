@@ -977,8 +977,12 @@ defmodule Mehungry.Health do
 
       Enum.map(conditions, fn c ->
         case by_id[c.id] do
-          nil -> c
-          t -> %{c | name: t.name || c.name, description: t.description || c.description}
+          nil ->
+            c
+
+          t ->
+            %{c | name: t.name || c.name, description: t.description || c.description}
+            |> Map.put(:base_name, c.name)
         end
       end)
     else

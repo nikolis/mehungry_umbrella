@@ -18,7 +18,11 @@ defmodule Mehungry.OnboardingTest do
       assert q1.position == 0
 
       {:ok, q2} =
-        Onboarding.create_question(%{"scope" => "user", "prompt_en" => "Second", "question_type" => "value"})
+        Onboarding.create_question(%{
+          "scope" => "user",
+          "prompt_en" => "Second",
+          "question_type" => "value"
+        })
 
       assert q2.position == 1
     end
@@ -50,8 +54,19 @@ defmodule Mehungry.OnboardingTest do
 
   describe "list + reorder" do
     setup do
-      {:ok, a} = Onboarding.create_question(%{"scope" => "user", "prompt_en" => "A", "question_type" => "value"})
-      {:ok, b} = Onboarding.create_question(%{"scope" => "user", "prompt_en" => "B", "question_type" => "value"})
+      {:ok, a} =
+        Onboarding.create_question(%{
+          "scope" => "user",
+          "prompt_en" => "A",
+          "question_type" => "value"
+        })
+
+      {:ok, b} =
+        Onboarding.create_question(%{
+          "scope" => "user",
+          "prompt_en" => "B",
+          "question_type" => "value"
+        })
 
       {:ok, c} =
         Onboarding.create_question(%{
@@ -70,7 +85,11 @@ defmodule Mehungry.OnboardingTest do
 
     test "move_question swaps neighbours", %{a: a} do
       assert :ok = Onboarding.move_question(a, :down)
-      assert Onboarding.list_questions("user") |> Enum.map(& &1.prompt_en) |> Enum.take(2) == ["B", "A"]
+
+      assert Onboarding.list_questions("user") |> Enum.map(& &1.prompt_en) |> Enum.take(2) == [
+               "B",
+               "A"
+             ]
 
       # Moving the first item up is a no-op.
       [first | _] = Onboarding.list_questions("user")
@@ -133,7 +152,11 @@ defmodule Mehungry.OnboardingTest do
   describe "answers" do
     setup do
       {:ok, text_q} =
-        Onboarding.create_question(%{"scope" => "user", "prompt_en" => "Goal", "question_type" => "value"})
+        Onboarding.create_question(%{
+          "scope" => "user",
+          "prompt_en" => "Goal",
+          "question_type" => "value"
+        })
 
       {:ok, choice_q} =
         Onboarding.create_question(%{
@@ -160,7 +183,13 @@ defmodule Mehungry.OnboardingTest do
       assert answers[text_q.id].prompt_snapshot == "Goal"
 
       # Re-submit replaces (no duplicate rows).
-      Onboarding.upsert_answers("user", 7, %{to_string(text_q.id) => %{"value_text" => "maintain"}}, [text_q])
+      Onboarding.upsert_answers(
+        "user",
+        7,
+        %{to_string(text_q.id) => %{"value_text" => "maintain"}},
+        [text_q]
+      )
+
       answers = Onboarding.get_answers("user", 7)
       assert answers[text_q.id].value_text == "maintain"
       assert map_size(answers) == 2
@@ -223,6 +252,68 @@ defmodule Mehungry.OnboardingTest do
       assert :ok = Onboarding.seed_defaults()
 
       assert Onboarding.get_question!(stale.id).prompt_el == "Αλλεργίες"
+    end
+  end
+
+  describe "who a question is for, and typed answers (5-F)" do
+    setup do
+      :ok = Onboarding.seed_defaults()
+      %{pid: Mehungry.AccountsFixtures.user_fixture().id}
+    end
+
+    test "the template's assessment items are the clinician's; smoking and alcohol are choices" do
+      by_key = Map.new(Onboarding.list_questions("client_default"), &{&1.source_key, &1})
+
+      for key <- ~w(observations notes expectations_assessment reason_justification) do
+        assert by_key[key].audience == "clinician"
+      end
+
+      assert by_key["allergies"].audience == "client"
+      assert by_key["smoking"].question_type == "single_choice"
+      assert Enum.map(by_key["smoking"].options, & &1.key) == ~w(no yes former)
+      assert by_key["alcohol"].question_type == "single_choice"
+    end
+
+    test "a client is never asked the clinician-only questions", %{pid: pid} do
+      asked = pid |> Onboarding.list_client_questions() |> Enum.map(& &1.source_key)
+
+      refute "observations" in asked
+      assert "allergies" in asked
+
+      # The nutritionist's own copy keeps them (to fill in on the client file).
+      mine = pid |> then(&Onboarding.list_active_questions("client", &1))
+      assert Enum.any?(mine, &(&1.source_key == "observations"))
+    end
+
+    test "saving a choice keeps the text answered before it became one", %{pid: pid} do
+      record =
+        Mehungry.Repo.insert!(%Mehungry.Professionals.ProfessionalClient{
+          professional_id: pid,
+          user_id: pid,
+          full_name: "Test Client"
+        })
+
+      smoking = Enum.find(Onboarding.list_client_questions(pid), &(&1.source_key == "smoking"))
+
+      # An answer typed while it was still a free-text question.
+      Mehungry.Repo.insert!(%Mehungry.Onboarding.Answer{
+        question_id: smoking.id,
+        subject_type: "professional_client",
+        subject_id: record.id,
+        value_text: "10 a day"
+      })
+
+      {:ok, _} =
+        Onboarding.upsert_answers(
+          "professional_client",
+          record.id,
+          %{to_string(smoking.id) => %{"selected_options" => ["yes"]}},
+          [smoking]
+        )
+
+      answer = Onboarding.get_answers("professional_client", record.id)[smoking.id]
+      assert answer.selected_options == ["yes"]
+      assert answer.value_text == "10 a day"
     end
   end
 end

@@ -699,6 +699,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
   attr(:intake_form, :any, default: nil)
   attr(:conditions, :list, default: [])
   attr(:all_conditions, :list, default: [])
+  attr(:condition_query, :string, default: "")
   attr(:onboarding_answers, :list, default: [])
   attr(:onboarding_locale, :string, default: "en")
   attr(:draft_key, :string, default: nil)
@@ -809,12 +810,14 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
             conditions={@conditions}
             dietary_phase={@record && @record.dietary_phase}
             all_conditions={@all_conditions}
+            condition_query={@condition_query}
           />
         <% true -> %>
           <p class="text-parchment-dim text-sm mb-2">{gettext("No dietary history recorded yet.")}</p>
           <.conditions_panel
             conditions={@conditions}
             all_conditions={@all_conditions}
+            condition_query={@condition_query}
             dietary_phase={@record && @record.dietary_phase}
           />
       <% end %>
@@ -866,6 +869,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
   attr(:intake, :any, required: true)
   attr(:conditions, :list, default: [])
   attr(:all_conditions, :list, default: [])
+  attr(:condition_query, :string, default: "")
   attr(:dietary_phase, :string, default: nil)
 
   # Chip label for an assessment — its assessed date, falling back to when it was
@@ -903,6 +907,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
       <.conditions_panel
         conditions={@conditions}
         all_conditions={@all_conditions}
+        condition_query={@condition_query}
         dietary_phase={@dietary_phase}
       />
 
@@ -1225,16 +1230,19 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
   # small label, the linked conditions as pills, and a minimal picker.
   attr(:conditions, :list, default: [])
   attr(:all_conditions, :list, default: [])
+  attr(:condition_query, :string, default: "")
   attr(:dietary_phase, :string, default: nil)
 
   defp conditions_panel(assigns) do
     linked_ids = Enum.map(assigns.conditions, & &1.id)
+    available = Enum.reject(assigns.all_conditions, &(&1.id in linked_ids))
 
     assigns =
-      assign(
-        assigns,
-        :available_conditions,
-        Enum.reject(assigns.all_conditions, &(&1.id in linked_ids))
+      assigns
+      |> assign(:available_conditions, available)
+      |> assign(
+        :condition_matches,
+        Mehungry.Health.ClinicalConditions.search(available, assigns.condition_query)
       )
 
     ~H"""
@@ -1273,27 +1281,48 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
           <% end %>
         <% end %>
 
-        <form
-          :if={not Enum.empty?(@available_conditions)}
-          phx-submit="add_condition"
-          class="inline-flex items-center gap-2"
-        >
-          <select
-            name="condition_id"
-            class="bg-ink border border-ink-panel2 rounded-lg px-2.5 py-1.5 text-parchment text-xs"
+        <%!-- A search box rather than a 150-item select (5-F): the common
+             conditions until something is typed, then what matches — in either
+             language, accents ignored, or by ICD-10 code. --%>
+        <div :if={@available_conditions != []} id="condition-picker" class="basis-full mt-1">
+          <form phx-change="condition_search" phx-submit="condition_search" class="max-w-sm">
+            <label for="condition-search" class="sr-only">{gettext("Add a condition")}</label>
+            <input
+              id="condition-search"
+              type="search"
+              name="q"
+              value={@condition_query}
+              phx-debounce="150"
+              autocomplete="off"
+              placeholder={gettext("Add a condition — e.g. diabetes, PCOS, E11")}
+              class="w-full bg-ink border border-ink-panel2 rounded-lg px-3 py-1.5 text-parchment text-sm"
+            />
+          </form>
+          <p
+            :if={@condition_query == ""}
+            class="mt-2 text-[11px] uppercase tracking-wide text-parchment-dim"
           >
-            <option value="">{gettext("+ Add condition")}</option>
-            <optgroup
-              :for={{category, conditions} <- group_by_category(@available_conditions)}
-              label={category}
-            >
-              <option :for={condition <- conditions} value={condition.id}>
-                {condition_option_label(condition)}
-              </option>
-            </optgroup>
-          </select>
-          <.action variant={:secondary} size={:sm} type="submit">{gettext("Add")}</.action>
-        </form>
+            {gettext("Common")}
+          </p>
+          <ul id="condition-matches" class="mt-1 flex flex-wrap gap-1.5">
+            <li :for={condition <- @condition_matches}>
+              <button
+                type="button"
+                phx-click="add_condition"
+                phx-value-condition_id={condition.id}
+                class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-ink-panel2 text-parchment text-xs hover:border-parchment-dim"
+              >
+                <.icon name="hero-plus" class="w-3 h-3" /> {condition_option_label(condition)}
+              </button>
+            </li>
+          </ul>
+          <p
+            :if={@condition_query != "" and @condition_matches == []}
+            class="mt-1 text-xs text-parchment-dim"
+          >
+            {gettext("No condition matches “%{query}”.", query: @condition_query)}
+          </p>
+        </div>
       </div>
 
       <%!-- A clinical phase AI drafts must respect (P2-05). --%>
@@ -1334,12 +1363,6 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
 
   # Picker groups in registry order (category, then name); conditions with no
   # category go last under "Other".
-  defp group_by_category(conditions) do
-    conditions
-    |> Enum.chunk_by(& &1.category)
-    |> Enum.map(fn [first | _] = group -> {first.category || gettext("Other"), group} end)
-  end
-
   @doc "A condition as a picker option: \"Irritable Bowel Syndrome (K58)\"."
   def condition_option_label(%{icd10_code: code, name: name}) when is_binary(code),
     do: "#{name} (#{code})"
@@ -1875,6 +1898,103 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
         </dl>
       </details>
     </.panel_card>
+    """
+  end
+
+  attr(:questions, :list, required: true)
+  attr(:answers, :map, default: %{})
+  attr(:locale, :string, default: "en")
+
+  @doc """
+  The nutritionist's own questionnaire items (5-F: "Only for me" questions such
+  as Observations): never shown to the client, filled in here.
+  """
+  def clinician_questions_panel(assigns) do
+    ~H"""
+    <.panel_card id="clinician-questions" class="mb-6">
+      <h2 class="text-base font-semibold text-parchment">{gettext("Your assessment")}</h2>
+      <p class="text-xs text-parchment-dim mb-4 inline-flex items-center gap-1">
+        <.icon name="hero-eye-slash" class="w-3.5 h-3.5" />
+        {gettext("Only you see these. They are not part of the client's questionnaire.")}
+      </p>
+      <form id="clinician-questions-form" phx-submit="save_clinician_answers" class="space-y-4">
+        <div :for={q <- @questions}>
+          <label
+            for={"clinician-answer-#{q.id}"}
+            class="block text-xs font-semibold uppercase tracking-wide text-parchment-dim mb-1"
+          >
+            {Mehungry.Onboarding.Question.prompt(q, @locale)}
+          </label>
+          <.clinician_answer_input question={q} answer={Map.get(@answers, q.id)} locale={@locale} />
+        </div>
+        <.action variant={:secondary} size={:sm} type="submit">{gettext("Save")}</.action>
+      </form>
+    </.panel_card>
+    """
+  end
+
+  attr(:question, :any, required: true)
+  attr(:answer, :any, default: nil)
+  attr(:locale, :string, default: "en")
+
+  defp clinician_answer_input(%{question: %{question_type: "single_choice"}} = assigns) do
+    ~H"""
+    <select
+      id={"clinician-answer-#{@question.id}"}
+      name={"answers[#{@question.id}][selected_options][]"}
+      class="w-full max-w-sm bg-ink border border-ink-panel2 rounded-lg px-3 py-1.5 text-parchment text-sm"
+    >
+      <option value="">—</option>
+      <option
+        :for={opt <- @question.options}
+        value={opt.key}
+        selected={@answer && opt.key in (@answer.selected_options || [])}
+      >
+        {Mehungry.Onboarding.QuestionOption.label(opt, @locale)}
+      </option>
+    </select>
+    """
+  end
+
+  defp clinician_answer_input(%{question: %{question_type: "multi_choice"}} = assigns) do
+    ~H"""
+    <div id={"clinician-answer-#{@question.id}"} class="flex flex-wrap gap-3">
+      <input type="hidden" name={"answers[#{@question.id}][selected_options][]"} value="" />
+      <label :for={opt <- @question.options} class="inline-flex items-center gap-1.5 text-sm">
+        <input
+          type="checkbox"
+          name={"answers[#{@question.id}][selected_options][]"}
+          value={opt.key}
+          checked={@answer && opt.key in (@answer.selected_options || [])}
+          class="rounded border-ink-panel2 bg-ink text-paprika"
+        />
+        {Mehungry.Onboarding.QuestionOption.label(opt, @locale)}
+      </label>
+    </div>
+    """
+  end
+
+  defp clinician_answer_input(%{question: %{value_kind: "number"}} = assigns) do
+    ~H"""
+    <input
+      id={"clinician-answer-#{@question.id}"}
+      type="number"
+      step="any"
+      name={"answers[#{@question.id}][value_text]"}
+      value={@answer && @answer.value_text}
+      class="w-full max-w-[10rem] bg-ink border border-ink-panel2 rounded-lg px-3 py-1.5 text-parchment text-sm"
+    />
+    """
+  end
+
+  defp clinician_answer_input(assigns) do
+    ~H"""
+    <textarea
+      id={"clinician-answer-#{@question.id}"}
+      name={"answers[#{@question.id}][value_text]"}
+      rows="2"
+      class="w-full bg-ink border border-ink-panel2 rounded-lg px-3 py-1.5 text-parchment text-sm"
+    >{@answer && @answer.value_text}</textarea>
     """
   end
 

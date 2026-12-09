@@ -130,11 +130,16 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
          )
          |> assign(:questionnaire_sent?, false)
          |> assign(:onboarding_locale, Gettext.get_locale(MehungryWeb.Gettext))
+         |> assign_clinician_questions()
          |> assign_conditions(record)
+         # Clinical, each once, the common ones first (5-F).
          |> assign(
            :all_conditions,
-           MehungryWeb.ConditionNames.localize(Health.list_client_conditions_options())
+           Health.list_client_conditions_options()
+           |> MehungryWeb.ConditionNames.localize()
+           |> Health.ClinicalConditions.for_picker()
          )
+         |> assign(:condition_query, "")
          |> assign(:show_visit_form, false)
          |> assign(:visit_form, nil)
          |> assign(:editing_visit, nil)
@@ -440,6 +445,30 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
   @impl true
   def handle_event("add_condition", %{"condition_id" => ""}, socket), do: {:noreply, socket}
 
+  def handle_event("save_clinician_answers", params, socket) do
+    case ensure_record(socket) do
+      {:ok, socket, record} ->
+        {:ok, _} =
+          Mehungry.Onboarding.upsert_answers(
+            "professional_client",
+            record.id,
+            Map.get(params, "answers", %{}),
+            socket.assigns.clinician_questions
+          )
+
+        {:noreply,
+         socket
+         |> assign_clinician_questions()
+         |> put_flash(:info, gettext("Saved. The client doesn't see these."))}
+
+      {:error, _} ->
+        {:noreply, put_flash(socket, :error, gettext("Could not save. Please try again."))}
+    end
+  end
+
+  def handle_event("condition_search", %{"q" => q}, socket),
+    do: {:noreply, assign(socket, :condition_query, String.slice(q, 0, 80))}
+
   def handle_event("add_condition", %{"condition_id" => condition_id}, socket) do
     # A condition attaches to the client record; create it lazily if this is the
     # first thing recorded for the client.
@@ -450,6 +479,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
         {:noreply,
          socket
          |> assign_conditions(record)
+         |> assign(:condition_query, "")
          |> put_flash(:info, gettext("Condition added."))}
 
       {:error, _} ->
@@ -1804,6 +1834,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
           intake_form={@intake_form}
           conditions={@conditions}
           all_conditions={@all_conditions}
+          condition_query={@condition_query}
           onboarding_answers={@onboarding_answers}
           onboarding_locale={@onboarding_locale}
         />
@@ -1816,6 +1847,12 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
           :if={not @intake_editing?}
           onboarding_answers={@onboarding_answers}
           onboarding_locale={@onboarding_locale}
+        />
+        <.clinician_questions_panel
+          :if={not @intake_editing? and @clinician_questions != []}
+          questions={@clinician_questions}
+          answers={@clinician_answers}
+          locale={@onboarding_locale}
         />
       </div>
 
@@ -1941,9 +1978,38 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
   # What the client told us before the first session: their answers to the
   # platform's sign-up questions, then their answers to this nutritionist's own
   # questionnaire (kept against the client file, so only once a file exists).
+  # What the client answered — the nutritionist's own (clinician-only) answers
+  # are in their own panel (5-F).
   defp onboarding_answers(client_user_id, record) do
-    own = if record, do: Mehungry.Onboarding.answers_for_client(record.id), else: []
+    own =
+      if record,
+        do:
+          record.id
+          |> Mehungry.Onboarding.answers_for_client()
+          |> Enum.reject(fn {q, _a} -> q && Mehungry.Onboarding.Question.clinician_only?(q) end),
+        else: []
+
     Mehungry.Onboarding.answers_for_user(client_user_id) ++ own
+  end
+
+  # The nutritionist's own questionnaire items (5-F): never asked of the client,
+  # filled in here.
+  defp assign_clinician_questions(socket) do
+    professional_id = socket.assigns.current_user.id
+    Mehungry.Onboarding.ensure_client_questions(professional_id)
+
+    questions =
+      "client"
+      |> Mehungry.Onboarding.list_active_questions(professional_id)
+      |> Enum.filter(&Mehungry.Onboarding.Question.clinician_only?/1)
+
+    answers =
+      case socket.assigns.record do
+        nil -> %{}
+        record -> Mehungry.Onboarding.get_answers("professional_client", record.id)
+      end
+
+    assign(socket, clinician_questions: questions, clinician_answers: answers)
   end
 
   # "next" → next week's Monday; anything else → this week's Monday.

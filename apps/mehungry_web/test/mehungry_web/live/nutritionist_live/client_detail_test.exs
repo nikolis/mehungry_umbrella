@@ -292,18 +292,13 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailTest do
     {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client_user.id}?tab=record")
 
     # Adding the first condition lazily creates the client record.
-    view
-    |> form("form[phx-submit='add_condition']", %{condition_id: ibs.id})
-    |> render_submit()
+    add_condition(view, ibs)
 
     record = Professionals.get_client_record_by_user(nutritionist.id, client_user.id)
     assert record
     assert [%{name: "IBS"}] = Professionals.list_client_conditions(record.id)
 
-    html =
-      view
-      |> form("form[phx-submit='add_condition']", %{condition_id: gout.id})
-      |> render_submit()
+    html = add_condition(view, gout)
 
     # Both are listed, each offering a notes link scoped to that condition.
     assert html =~ "IBS"
@@ -1725,5 +1720,14 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailTest do
     # A client with their own login gets no such warning.
     {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client_user.id}?tab=messages")
     refute has_element?(view, "#messages-no-login")
+  end
+
+  # The condition picker is a search box (5-F): type the name, click the match.
+  defp add_condition(view, condition) do
+    view |> form("#condition-picker form", %{q: condition.name}) |> render_change()
+
+    view
+    |> element("#condition-matches button[phx-value-condition_id='#{condition.id}']")
+    |> render_click()
   end
 end
