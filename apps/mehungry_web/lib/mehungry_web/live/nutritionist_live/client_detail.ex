@@ -157,6 +157,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
          |> assign(:note_inserted, nil)
          # Daily exchanges (Phase 4): the plan being edited, and a saved tick.
          |> assign(:exchange_plan, (record && record.exchange_plan) || %{})
+         |> assign(:exchange_meals, (record && record.exchange_meals) || %{})
          |> assign(:exchange_saved?, false)
          |> assign(:unread_count, unread_count)
          |> assign(:messages_visible?, false)
@@ -491,9 +492,12 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
   # Daily exchanges (worklist Phase 4): totals follow the inputs as typed;
   # saving stores them on the client file (created if needed).
   def handle_event("preview_exchange_plan", %{"exchange" => params}, socket) do
+    {plan, meals} = Mehungry.Food.Exchanges.normalize_split(params)
+
     {:noreply,
      socket
-     |> assign(:exchange_plan, Mehungry.Food.Exchanges.normalize_plan(params))
+     |> assign(:exchange_plan, plan)
+     |> assign(:exchange_meals, meals)
      |> assign(:exchange_saved?, false)}
   end
 
@@ -504,6 +508,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
        socket
        |> assign(:record, record)
        |> assign(:exchange_plan, record.exchange_plan)
+       |> assign(:exchange_meals, record.exchange_meals)
        |> assign(:exchange_saved?, true)}
     else
       _ -> {:noreply, put_flash(socket, :error, gettext("Could not save the exchanges."))}
@@ -1919,6 +1924,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
         </.plan_panel>
         <.exchange_plan_panel
           plan={@exchange_plan}
+          meals={@exchange_meals}
           band={Mehungry.Professionals.CalorieBand.band(@summary.intake)}
           saved?={@exchange_saved?}
         />

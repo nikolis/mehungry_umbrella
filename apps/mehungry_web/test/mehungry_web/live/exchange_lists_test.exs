@@ -52,14 +52,16 @@ defmodule MehungryWeb.ExchangeListsTest do
 
     html =
       view
-      |> form("#exchange-plan-form", %{"exchange" => %{"starch" => "6", "fruit" => "3"}})
+      |> form("#exchange-plan-form", %{
+        "exchange" => %{"day" => %{"starch" => "6", "fruit" => "3"}}
+      })
       |> render_change()
 
     # 6 × 80 + 3 × 60 kcal, as typed.
     assert html =~ "660 kcal"
 
     view
-    |> form("#exchange-plan-form", %{"exchange" => %{"starch" => "6", "fruit" => "3"}})
+    |> form("#exchange-plan-form", %{"exchange" => %{"day" => %{"starch" => "6", "fruit" => "3"}}})
     |> render_submit()
 
     record = Professionals.get_client_record_by_user(nutritionist.id, client.id)
@@ -96,5 +98,63 @@ defmodule MehungryWeb.ExchangeListsTest do
     view |> element("#exchange-results button", "Add") |> render_click()
     assert [%{ingredient_id: id}] = Exchanges.foods_by_group()["starch"]
     assert id == bread.id
+  end
+
+  test "the day is split over the meals, and prints per meal (5-G)", %{conn: conn} do
+    {conn, nutritionist, client} = nutritionist_with_client(conn)
+    {:ok, view, _html} = live(conn, ~p"/nutritionist/clients/#{client.id}?tab=planning")
+
+    view
+    |> form("#exchange-plan-form", %{
+      "exchange" => %{
+        "meals" => %{"breakfast" => %{"starch" => "2"}, "lunch" => %{"starch" => "3"}},
+        "day" => %{"fruit" => "2"}
+      }
+    })
+    |> render_submit()
+
+    record = Professionals.get_client_record_by_user(nutritionist.id, client.id)
+    # A split group adds up to its day; one that isn't keeps the day's number.
+    assert record.exchange_plan == %{"starch" => 5.0, "fruit" => 2.0}
+
+    assert record.exchange_meals == %{
+             "breakfast" => %{"starch" => 2.0},
+             "lunch" => %{"starch" => 3.0}
+           }
+
+    {:ok, print, _html} = live(conn, ~p"/nutritionist/clients/#{client.id}/plan/print")
+    table = print |> element("#plan-exchanges table") |> render()
+    assert table =~ "Breakfast"
+    assert table =~ "Lunch"
+    refute table =~ "Dinner"
+  end
+
+  test "a practice changes a portion for itself, and resets it (5-G)", %{conn: conn} do
+    {conn, nutritionist, client} = nutritionist_with_client(conn)
+    [food] = Exchanges.foods_by_group()["starch"]
+    {:ok, view, _html} = live(conn, ~p"/nutritionist/exchange-lists")
+
+    view
+    |> form("#practice-portion-#{food.id}", %{
+      "portion_g" => "40",
+      "measure_en" => "1 thick slice"
+    })
+    |> render_submit()
+
+    row = view |> element("#exchange-food-#{food.id}") |> render()
+    assert row =~ "1 thick slice (40 g)"
+    assert row =~ "standard 1 slice (30 g)"
+
+    # Their printout uses it; the standard list is unchanged for everyone else.
+    {:ok, _} =
+      Professionals.ensure_client_record(nutritionist.id, client)
+      |> then(fn {:ok, r} -> Professionals.set_exchange_plan(r, %{"starch" => "1"}) end)
+
+    {:ok, print, _html} = live(conn, ~p"/nutritionist/clients/#{client.id}/plan/print")
+    assert has_element?(print, "#plan-exchanges", "1 thick slice (40 g)")
+    assert [%{portion_g: 30.0}] = Exchanges.foods_by_group()["starch"]
+
+    view |> element("#exchange-food-#{food.id} button", "Reset to standard") |> render_click()
+    assert view |> element("#exchange-food-#{food.id}") |> render() =~ "1 slice (30 g)"
   end
 end

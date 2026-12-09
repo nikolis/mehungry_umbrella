@@ -14590,3 +14590,58 @@ msgstr "Αποθηκεύτηκε. Ο πελάτης δεν τα βλέπει."
 #, elixir-autogen, elixir-format
 msgid "Could not save. Please try again."
 msgstr "Η αποθήκευση απέτυχε. Δοκιμάστε ξανά."
+
+#: lib/mehungry_web/live/exchange_lists_live.ex
+#, elixir-autogen, elixir-format
+msgid "%{group} at %{meal}"
+msgstr "%{group} στο %{meal}"
+
+#: lib/mehungry_web/live/exchange_lists_live.ex
+#, elixir-autogen, elixir-format
+msgid "%{group} a day"
+msgstr "%{group} την ημέρα"
+
+#: lib/mehungry_web/live/exchange_lists_live.ex
+#, elixir-autogen, elixir-format
+msgid "How many exchanges of each group a day, and how they spread over the meals. A group split over the meals adds up to its day; one that isn't keeps the day's number. They print with the meal plan, with the list of foods for each group."
+msgstr "Πόσα ισοδύναμα από κάθε ομάδα την ημέρα και πώς μοιράζονται στα γεύματα. Μια ομάδα που μοιράζεται στα γεύματα αθροίζεται στην ημέρα· μια που δεν μοιράζεται κρατά τον αριθμό της ημέρας. Τυπώνονται με το πρόγραμμα, μαζί με τη λίστα τροφίμων κάθε ομάδας."
+
+#: lib/mehungry_web/live/exchange_lists_live.ex
+#, elixir-autogen, elixir-format
+msgid "Saved for your practice."
+msgstr "Αποθηκεύτηκε για το γραφείο σας."
+
+#: lib/mehungry_web/live/exchange_lists_live.ex
+#, elixir-autogen, elixir-format
+msgid "Enter a portion in grams."
+msgstr "Δώστε μια μερίδα σε γραμμάρια."
+
+#: lib/mehungry_web/live/exchange_lists_live.ex
+#, elixir-autogen, elixir-format
+msgid "Back to the standard portion."
+msgstr "Επιστροφή στην τυπική μερίδα."
+
+#: lib/mehungry_web/live/exchange_lists_live.ex
+#, elixir-autogen, elixir-format
+msgid "Your practice · standard %{portion}"
+msgstr "Δική σας · τυπική %{portion}"
+
+#: lib/mehungry_web/live/exchange_lists_live.ex
+#, elixir-autogen, elixir-format
+msgid "Change"
+msgstr "Αλλαγή"
+
+#: lib/mehungry_web/live/exchange_lists_live.ex
+#, elixir-autogen, elixir-format
+msgid "Measure"
+msgstr "Μέτρο"
+
+#: lib/mehungry_web/live/exchange_lists_live.ex
+#, elixir-autogen, elixir-format
+msgid "e.g. 1 slice"
+msgstr "π.χ. 1 φέτα"
+
+#: lib/mehungry_web/live/exchange_lists_live.ex
+#, elixir-autogen, elixir-format
+msgid "Reset to standard"
+msgstr "Επαναφορά στην τυπική"

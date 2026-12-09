@@ -2050,6 +2050,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
   # ── Daily exchanges (worklist Phase 4) ───────────────────────────────────────
 
   attr(:plan, :map, required: true)
+  attr(:meals, :map, default: %{})
   # The client's calorie range (CalorieBand) — the same one the Energy card, the
   # calendar and the AI draft use (5-A).
   attr(:band, :any, default: nil)
@@ -2085,26 +2086,80 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
       </div>
       <p class="text-xs text-parchment-dim mb-4">
         {gettext(
-          "How many exchanges of each group a day. They print with the meal plan, with the list of foods for each group."
+          "How many exchanges of each group a day, and how they spread over the meals. A group split over the meals adds up to its day; one that isn't keeps the day's number. They print with the meal plan, with the list of foods for each group."
         )}
       </p>
       <form id="exchange-plan-form" phx-change="preview_exchange_plan" phx-submit="save_exchange_plan">
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <.field
-            :for={g <- Mehungry.Food.Exchanges.groups()}
-            label={MehungryWeb.ExchangeLabels.group_label(g.key)}
-          >
-            <input
-              type="number"
-              name={"exchange[#{g.key}]"}
-              value={format_count(Map.get(@plan, g.key))}
-              min="0"
-              max="30"
-              step="0.5"
-              inputmode="decimal"
-              class="w-full rounded-lg border px-3 py-2 text-sm tabular-nums"
-            />
-          </.field>
+        <%!-- Groups down, meals across, the day last (5-G). --%>
+        <div class="overflow-x-auto -mx-1 px-1">
+          <table id="exchange-grid" class="w-full text-sm">
+            <thead>
+              <tr class="text-left text-[11px] uppercase tracking-wide text-parchment-dim">
+                <th scope="col" class="py-1 pr-2 font-semibold">{gettext("Group")}</th>
+                <th
+                  :for={meal <- Mehungry.Food.Exchanges.meal_keys()}
+                  scope="col"
+                  class="py-1 px-1 font-semibold text-center"
+                >
+                  {MehungryWeb.MealTypeLabels.label(meal)}
+                </th>
+                <th scope="col" class="py-1 pl-2 font-semibold text-center border-l border-ink-panel2">
+                  {gettext("Day")}
+                </th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-ink-panel2">
+              <tr :for={g <- Mehungry.Food.Exchanges.groups()} id={"exchange-row-#{g.key}"}>
+                <th
+                  scope="row"
+                  class="py-1.5 pr-2 text-left font-medium text-parchment whitespace-nowrap"
+                >
+                  {MehungryWeb.ExchangeLabels.group_label(g.key)}
+                </th>
+                <td :for={meal <- Mehungry.Food.Exchanges.meal_keys()} class="py-1.5 px-1">
+                  <input
+                    type="number"
+                    name={"exchange[meals][#{meal}][#{g.key}]"}
+                    value={format_count(get_in(@meals, [meal, g.key]))}
+                    min="0"
+                    max="30"
+                    step="0.5"
+                    inputmode="decimal"
+                    aria-label={
+                      gettext("%{group} at %{meal}",
+                        group: MehungryWeb.ExchangeLabels.group_label(g.key),
+                        meal: MehungryWeb.MealTypeLabels.label(meal)
+                      )
+                    }
+                    class="w-14 rounded-lg border px-2 py-1.5 text-sm tabular-nums text-center"
+                  />
+                </td>
+                <td class="py-1.5 pl-2 text-center border-l border-ink-panel2">
+                  <%= if Mehungry.Food.Exchanges.split_sum(@meals, g.key) do %>
+                    <span class="font-semibold tabular-nums text-parchment">
+                      {format_count(Map.get(@plan, g.key, 0))}
+                    </span>
+                  <% else %>
+                    <input
+                      type="number"
+                      name={"exchange[day][#{g.key}]"}
+                      value={format_count(Map.get(@plan, g.key))}
+                      min="0"
+                      max="30"
+                      step="0.5"
+                      inputmode="decimal"
+                      aria-label={
+                        gettext("%{group} a day",
+                          group: MehungryWeb.ExchangeLabels.group_label(g.key)
+                        )
+                      }
+                      class="w-16 rounded-lg border px-2 py-1.5 text-sm tabular-nums text-center"
+                    />
+                  <% end %>
+                </td>
+              </tr>
+            </tbody>
+          </table>
         </div>
         <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
           <p id="exchange-totals" class="text-sm tabular-nums">

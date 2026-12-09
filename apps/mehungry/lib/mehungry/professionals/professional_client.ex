@@ -40,6 +40,8 @@ defmodule Mehungry.Professionals.ProfessionalClient do
 
     # Daily exchanges per group (`Mehungry.Food.Exchanges`), e.g. %{"starch" => 6.0}.
     field(:exchange_plan, :map, default: %{})
+    # The day's exchanges split per meal (5-G): %{meal_type => %{group => n}}.
+    field(:exchange_meals, :map, default: %{})
 
     # Filled by `list_past_clients/1` and `past_files_for_client/1`.
     field(:last_visit, :date, virtual: true)

@@ -18,7 +18,7 @@ defmodule Mehungry.Food.Exchanges do
   import Ecto.Query
 
   alias Mehungry.Repo
-  alias Mehungry.Food.{ExchangeFood, Ingredient}
+  alias Mehungry.Food.{ExchangeFood, ExchangeFoodOverride, Ingredient}
 
   # key, anchor nutrient, anchor grams, and per-exchange carbs / protein / fat / kcal.
   @groups [
@@ -70,12 +70,12 @@ defmodule Mehungry.Food.Exchanges do
     {"Milk, reduced fat (2%)", "milk", "Milk, 2% fat", "Γάλα 2%", "1 cup", "1 φλιτζάνι"},
     {"Yogurt, plain, low fat", "milk", "Yogurt, low fat", "Γιαούρτι χαμηλών λιπαρών", "3/4 cup",
      "3/4 φλιτζάνι"},
-    {"Spinach, raw", "vegetables", "Spinach, raw", "Σπανάκι, ωμό", "4 cups", "4 φλιτζάνια"},
+    {"Spinach, raw", "vegetables", "Spinach, raw", "Σπανάκι, ωμό", "1 cup", "1 φλιτζάνι"},
     {"Tomatoes, red, ripe, raw, year round average", "vegetables", "Tomato", "Ντομάτα",
      "1 medium", "1 μέτρια"},
     {"Cucumber, peeled, raw", "vegetables", "Cucumber", "Αγγούρι", "2 cups", "2 φλιτζάνια"},
-    {"Lettuce, cos or romaine, raw", "vegetables", "Romaine lettuce", "Μαρούλι", "3 cups",
-     "3 φλιτζάνια"},
+    {"Lettuce, cos or romaine, raw", "vegetables", "Romaine lettuce", "Μαρούλι", "1 cup",
+     "1 φλιτζάνι"},
     {"Broccoli, cooked, boiled, drained, without salt", "vegetables", "Broccoli, cooked",
      "Μπρόκολο, βρασμένο", "1/2 cup", "1/2 φλιτζάνι"},
     {"Carrots, raw", "vegetables", "Carrot", "Καρότο", "1/2 cup", "1/2 φλιτζάνι"},
@@ -102,7 +102,7 @@ defmodule Mehungry.Food.Exchanges do
     {"Olives, ripe, Kalamata, canned or bottled", "fat", "Kalamata olives", "Ελιές Καλαμών",
      "8 olives", "8 ελιές"},
     {"Nuts, almonds", "fat", "Almonds", "Αμύγδαλα", "6 almonds", "6 αμύγδαλα"},
-    {"Nuts, walnuts, english", "fat", "Walnuts", "Καρύδια", "2 halves", "2 μισά"},
+    {"Nuts, walnuts, english", "fat", "Walnuts", "Καρύδια", "4 halves", "4 μισά"},
     {"Avocado, raw", "fat", "Avocado", "Αβοκάντο", "2 tbsp", "2 κ.σ."},
     {"Tahini", "fat", "Tahini", "Ταχίνι", "2 tsp", "2 κ.γ."},
     {"Butter, salted", "fat", "Butter", "Βούτυρο", "1 tsp", "1 κ.γ."}
@@ -119,13 +119,139 @@ defmodule Mehungry.Food.Exchanges do
 
   # ── Foods ───────────────────────────────────────────────────────────────────
 
-  @doc "All curated foods with their ingredient, as `%{group_key => [food]}` in position order."
-  def foods_by_group do
+  @doc """
+  All curated foods with their ingredient, as `%{group_key => [food]}` in
+  position order. With a `professional_id`, that practice's own portions
+  replace the standard ones (the standard kept in `food.standard`) and a food
+  whose name repeats one above it in its group is left out (5-G: two "Feta").
+  """
+  def foods_by_group(professional_id \\ nil) do
+    overrides = overrides_for(professional_id)
+
     ExchangeFood
     |> order_by([f], asc: f.position, asc: f.id)
     |> preload(:ingredient)
     |> Repo.all()
+    |> Enum.map(&apply_override(&1, Map.get(overrides, &1.id)))
     |> Enum.group_by(& &1.group)
+    |> then(fn by_group ->
+      if professional_id,
+        do: Map.new(by_group, fn {g, fs} -> {g, unique_names(fs)} end),
+        else: by_group
+    end)
+  end
+
+  @doc """
+  Foods of a group whose name repeats one above them (same short name, or same
+  catalogue name), for the curation page to point out.
+  """
+  def duplicate_ids(foods) do
+    {_seen, dups} =
+      Enum.reduce(foods, {MapSet.new(), []}, fn f, {seen, dups} ->
+        keys = name_keys(f)
+
+        if Enum.any?(keys, &MapSet.member?(seen, &1)),
+          do: {Enum.into(keys, seen), [f.id | dups]},
+          else: {Enum.into(keys, seen), dups}
+      end)
+
+    MapSet.new(dups)
+  end
+
+  defp unique_names(foods) do
+    dups = duplicate_ids(foods)
+    Enum.reject(foods, &MapSet.member?(dups, &1.id))
+  end
+
+  defp name_keys(f) do
+    [f.name_en, f.name_el, f.ingredient && f.ingredient.name]
+    |> Enum.filter(&present?/1)
+    |> Enum.map(
+      &(&1
+        |> String.downcase()
+        |> Mehungry.Food.Allergens.strip_accents()
+        |> String.trim())
+    )
+  end
+
+  defp overrides_for(nil), do: %{}
+
+  defp overrides_for(professional_id) do
+    ExchangeFoodOverride
+    |> where([o], o.professional_id == ^professional_id)
+    |> Repo.all()
+    |> Map.new(&{&1.exchange_food_id, &1})
+  end
+
+  defp apply_override(food, nil), do: food
+
+  defp apply_override(food, %ExchangeFoodOverride{} = o) do
+    standard = %{
+      portion_g: food.portion_g,
+      measure_en: food.measure_en,
+      measure_el: food.measure_el
+    }
+
+    %{
+      food
+      | portion_g: o.portion_g || food.portion_g,
+        measure_en: if(present?(o.measure_en), do: o.measure_en, else: food.measure_en),
+        measure_el: if(present?(o.measure_el), do: o.measure_el, else: food.measure_el),
+        standard: standard
+    }
+  end
+
+  @doc """
+  A practice's own portion for a food (`portion_g`, `measure_en`,
+  `measure_el`); blank fields keep the standard. Replaces an earlier one.
+  """
+  def set_practice_portion(professional_id, exchange_food_id, attrs) do
+    attrs =
+      attrs
+      |> Map.new(fn {k, v} -> {to_string(k), v} end)
+      |> Map.take(~w(portion_g measure_en measure_el))
+      |> Map.new(fn {k, v} ->
+        {k, if(is_binary(v), do: blank_to_nil(String.trim(v)), else: v)}
+      end)
+      |> Map.update("portion_g", nil, &parse_grams/1)
+
+    existing =
+      Repo.get_by(ExchangeFoodOverride,
+        professional_id: professional_id,
+        exchange_food_id: exchange_food_id
+      ) || %ExchangeFoodOverride{}
+
+    existing
+    |> ExchangeFoodOverride.changeset(
+      Map.merge(attrs, %{
+        "professional_id" => professional_id,
+        "exchange_food_id" => exchange_food_id
+      })
+    )
+    |> Repo.insert_or_update()
+  end
+
+  @doc "Back to the standard portion for this practice."
+  def reset_practice_portion(professional_id, exchange_food_id) do
+    from(o in ExchangeFoodOverride,
+      where: o.professional_id == ^professional_id and o.exchange_food_id == ^exchange_food_id
+    )
+    |> Repo.delete_all()
+
+    :ok
+  end
+
+  defp blank_to_nil(""), do: nil
+  defp blank_to_nil(v), do: v
+
+  defp parse_grams(nil), do: nil
+  defp parse_grams(n) when is_number(n), do: n * 1.0
+
+  defp parse_grams(v) when is_binary(v) do
+    case Float.parse(String.replace(v, ",", ".")) do
+      {n, _} -> n
+      :error -> nil
+    end
   end
 
   @doc """
@@ -134,11 +260,13 @@ defmodule Mehungry.Food.Exchanges do
   nutrient (no portion can be computed).
   """
   def add_food(ingredient_id, group, attrs \\ %{}) do
-    case portion_g(ingredient_id, group) do
+    case standard_portion(ingredient_id, group) do
       nil ->
         {:error, :no_nutrients}
 
-      grams ->
+      {grams, measures} ->
+        attrs = Map.merge(measures, attrs, fn _k, rule, given -> given || rule end)
+
         position =
           (Repo.one(from(f in ExchangeFood, where: f.group == ^group, select: max(f.position))) ||
              0) + 1
@@ -197,10 +325,11 @@ defmodule Mehungry.Food.Exchanges do
 
   @doc """
   The foods of the given groups for printing: names in `locale` where a
-  translation exists. `[%{group: key, foods: [%{name, portion_g, measure_en, measure_el}]}]`.
+  translation exists, with the practice's own portions when `professional_id`
+  is given. `[%{group: key, foods: [%{name, portion_g, measure_en, measure_el}]}]`.
   """
-  def lists_for(group_keys, locale \\ nil) do
-    by_group = foods_by_group()
+  def lists_for(group_keys, locale \\ nil, professional_id \\ nil) do
+    by_group = foods_by_group(professional_id)
     ids = for g <- group_keys, f <- Map.get(by_group, g, []), do: f.ingredient_id
 
     names =
@@ -277,6 +406,34 @@ defmodule Mehungry.Food.Exchanges do
       )
   end
 
+  # Where dietetic convention, not the anchor nutrient, sets the portion (5-G):
+  # cheese counts as a meat exchange by its usual 30 g, and raw leafy
+  # vegetables by volume (1 cup raw) — by carbohydrate alone spinach came out
+  # at "4 cups". `{name pattern, group(s), grams, measures}`.
+  @conventions [
+    {~r/^cheese,(?!.*(cottage|ricotta))/i, ~w(meat_medium meat_high), 30, %{}},
+    {~r/^spinach, raw/i, ~w(vegetables), 30, :cup},
+    {~r/^(arugula|kale), raw/i, ~w(vegetables), 20, :cup},
+    {~r/^lettuce,.*raw/i, ~w(vegetables), 50, :cup}
+  ]
+
+  @doc """
+  The standard portion of an ingredient in `group` as `{grams, measures}`: a
+  dietetic convention where one applies (see `@conventions`), else computed
+  from its anchor nutrient (`portion_g/2`); nil when neither applies.
+  """
+  def standard_portion(ingredient_id, group_key) do
+    name = Repo.one(from(i in Ingredient, where: i.id == ^ingredient_id, select: i.name)) || ""
+
+    case Enum.find(@conventions, fn {re, groups, _, _} ->
+           group_key in groups and Regex.match?(re, name)
+         end) do
+      {_, _, grams, :cup} -> {grams * 1.0, %{measure_en: "1 cup", measure_el: "1 φλιτζάνι"}}
+      {_, _, grams, measures} -> {grams * 1.0, measures}
+      nil -> with g when is_number(g) <- portion_g(ingredient_id, group_key), do: {g, %{}}
+    end
+  end
+
   @doc """
   The grams of an ingredient that make one exchange of `group`, rounded (to
   the gram under 20 g, else to 5 g); nil without the anchor nutrient.
@@ -334,6 +491,46 @@ defmodule Mehungry.Food.Exchanges do
   end
 
   defp clamp(n), do: (min(max(n, 0), 30) * 2) |> round() |> Kernel./(2)
+
+  @doc "The meals a day's exchanges can be split over, in order."
+  def meal_keys, do: Mehungry.History.MealType.ordered()
+
+  @doc """
+  A submitted plan with a per-meal split (5-G): `%{"meals" => %{meal => %{group
+  => n}}, "day" => %{group => n}}` → `{plan, meals}`. A group with exchanges in
+  any meal takes its daily count from their sum; a group split over no meal
+  keeps the daily count typed. A flat `%{group => n}` (no split) is a plan
+  alone.
+  """
+  def normalize_split(%{"meals" => meals} = params) when is_map(meals) do
+    meals =
+      for meal <- meal_keys(),
+          counts = normalize_plan(Map.get(meals, meal, %{})),
+          counts != %{},
+          into: %{},
+          do: {meal, counts}
+
+    day = normalize_plan(Map.get(params, "day", %{}))
+
+    plan =
+      for key <- group_keys(),
+          n = split_sum(meals, key) || Map.get(day, key, 0),
+          n > 0,
+          into: %{},
+          do: {key, min(n, 30.0)}
+
+    {plan, meals}
+  end
+
+  def normalize_split(params), do: {normalize_plan(params), %{}}
+
+  @doc "The sum of a group over the meals, or nil when it is in none."
+  def split_sum(meals, key) do
+    case for({_meal, counts} <- meals, n = Map.get(counts, key), do: n) do
+      [] -> nil
+      ns -> Enum.sum(ns) * 1.0
+    end
+  end
 
   @doc "The day's kcal, carbs, protein and fat a plan adds up to."
   def totals(plan) when is_map(plan) do

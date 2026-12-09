@@ -5,6 +5,11 @@ defmodule MehungryWeb.ExchangeListsLive do
   `/professional/exchange-foods` (`:manage`): load the starter list, add an
   ingredient to a group (its portion is computed from its USDA nutrients),
   set household measures, remove. See `Mehungry.Food.Exchanges`.
+
+  A nutritionist can change a food's portion for their own practice (5-G) —
+  their lists and printouts use it — and reset it to the standard one. Admins
+  see foods whose name repeats another in the group flagged; nutritionists see
+  each name once.
   """
   use MehungryWeb, :live_view
 
@@ -22,7 +27,25 @@ defmodule MehungryWeb.ExchangeListsLive do
      |> load()}
   end
 
-  defp load(socket), do: assign(socket, :foods, Exchanges.foods_by_group())
+  defp load(socket) do
+    if manage?(socket) do
+      foods = Exchanges.foods_by_group()
+
+      socket
+      |> assign(:foods, foods)
+      |> assign(
+        :duplicates,
+        foods
+        |> Map.values()
+        |> Enum.map(&Exchanges.duplicate_ids/1)
+        |> Enum.reduce(MapSet.new(), &MapSet.union/2)
+      )
+    else
+      socket
+      |> assign(:foods, Exchanges.foods_by_group(socket.assigns.current_user.id))
+      |> assign(:duplicates, MapSet.new())
+    end
+  end
 
   defp manage?(socket), do: socket.assigns.live_action == :manage
 
@@ -77,6 +100,31 @@ defmodule MehungryWeb.ExchangeListsLive do
     end
   end
 
+  # A practice's own portion (5-G): the nutritionist's lists and printouts use it.
+  def handle_event("practice_portion", %{"food_id" => id} = params, socket) do
+    with false <- manage?(socket),
+         {food_id, ""} <- Integer.parse(id),
+         {:ok, _} <-
+           Exchanges.set_practice_portion(
+             socket.assigns.current_user.id,
+             food_id,
+             Map.take(params, ~w(portion_g measure_en measure_el))
+           ) do
+      {:noreply, socket |> load() |> put_flash(:info, gettext("Saved for your practice."))}
+    else
+      _ -> {:noreply, put_flash(socket, :error, gettext("Enter a portion in grams."))}
+    end
+  end
+
+  def handle_event("reset_portion", %{"food_id" => id}, socket) do
+    with false <- manage?(socket), {food_id, ""} <- Integer.parse(id) do
+      Exchanges.reset_practice_portion(socket.assigns.current_user.id, food_id)
+      {:noreply, socket |> load() |> put_flash(:info, gettext("Back to the standard portion."))}
+    else
+      _ -> {:noreply, socket}
+    end
+  end
+
   def handle_event("remove", %{"id" => id}, socket) do
     if manage?(socket), do: Exchanges.delete_food(id)
     {:noreply, load(socket)}
@@ -93,7 +141,10 @@ defmodule MehungryWeb.ExchangeListsLive do
         )}
       </p>
 
-      <div :if={@live_action == :manage} class="mb-6 rounded-xl border border-line bg-ink-panel p-4 space-y-3">
+      <div
+        :if={@live_action == :manage}
+        class="mb-6 rounded-xl border border-line bg-ink-panel p-4 space-y-3"
+      >
         <div class="flex flex-wrap items-center gap-3">
           <button
             type="button"
@@ -104,7 +155,12 @@ defmodule MehungryWeb.ExchangeListsLive do
           </button>
           <span class="text-xs text-parchment-dim">Adds the standard foods that exist in the catalogue; skips ones already added.</span>
         </div>
-        <form id="exchange-add" phx-change="search" phx-submit="search" class="flex flex-wrap items-end gap-2">
+        <form
+          id="exchange-add"
+          phx-change="search"
+          phx-submit="search"
+          class="flex flex-wrap items-end gap-2"
+        >
           <label class="text-sm text-parchment">
             Group
             <select name="group" class="ml-1 rounded-lg border px-2 py-1.5 text-sm">
@@ -122,10 +178,19 @@ defmodule MehungryWeb.ExchangeListsLive do
             class="flex-1 min-w-[12rem] rounded-lg border px-3 py-1.5 text-sm"
           />
         </form>
-        <ul :if={@results != []} id="exchange-results" class="divide-y divide-line rounded-lg border border-line">
+        <ul
+          :if={@results != []}
+          id="exchange-results"
+          class="divide-y divide-line rounded-lg border border-line"
+        >
           <li :for={r <- @results} class="flex items-center justify-between gap-3 px-3 py-2 text-sm">
             <span class="text-parchment">{r.name}</span>
-            <button type="button" phx-click="add" phx-value-id={r.id} class="text-paprika hover:underline">
+            <button
+              type="button"
+              phx-click="add"
+              phx-value-id={r.id}
+              class="text-paprika hover:underline"
+            >
               Add
             </button>
           </li>
@@ -172,9 +237,68 @@ defmodule MehungryWeb.ExchangeListsLive do
                 >
                   {f.ingredient.name}
                 </span>
+                <span
+                  :if={MapSet.member?(@duplicates, f.id)}
+                  class="block text-xs text-status-warn"
+                >
+                  Same name as a food above — shown once to nutritionists; remove one.
+                </span>
               </td>
               <td class="py-1.5 pr-3 tabular-nums text-parchment">
                 {portion_text(f)}
+                <span :if={f.standard} class="block text-xs text-parchment-dim">
+                  {gettext("Your practice · standard %{portion}", portion: portion_text(f.standard))}
+                </span>
+                <div :if={@live_action == :show} class="mt-1 flex flex-wrap items-center gap-3">
+                  <details class="group">
+                    <summary class="cursor-pointer list-none text-xs text-paprika hover:underline [&::-webkit-details-marker]:hidden">
+                      {gettext("Change")}
+                    </summary>
+                    <form
+                      id={"practice-portion-#{f.id}"}
+                      phx-submit="practice_portion"
+                      class="mt-1 flex flex-wrap items-end gap-1"
+                    >
+                      <input type="hidden" name="food_id" value={f.id} />
+                      <label class="text-xs text-parchment-dim">
+                        g
+                        <input
+                          type="number"
+                          name="portion_g"
+                          value={trunc(f.portion_g)}
+                          min="1"
+                          max="1000"
+                          step="1"
+                          class="block w-20 rounded border px-2 py-1 text-xs"
+                        />
+                      </label>
+                      <label class="text-xs text-parchment-dim">
+                        {gettext("Measure")}
+                        <input
+                          name={measure_field()}
+                          value={ExchangeLabels.measure(f)}
+                          placeholder={gettext("e.g. 1 slice")}
+                          class="block w-28 rounded border px-2 py-1 text-xs"
+                        />
+                      </label>
+                      <button
+                        type="submit"
+                        class="rounded border border-line px-2 py-1 text-xs text-parchment hover:bg-ink-panel2"
+                      >
+                        {gettext("Save")}
+                      </button>
+                    </form>
+                  </details>
+                  <button
+                    :if={f.standard}
+                    type="button"
+                    phx-click="reset_portion"
+                    phx-value-food_id={f.id}
+                    class="text-xs text-parchment-dim underline underline-offset-2 hover:text-parchment"
+                  >
+                    {gettext("Reset to standard")}
+                  </button>
+                </div>
               </td>
               <td :if={@live_action == :manage} class="py-1.5">
                 <form phx-change="measure" class="grid grid-cols-2 gap-1">
@@ -193,8 +317,18 @@ defmodule MehungryWeb.ExchangeListsLive do
                     placeholder="Όνομα (el)"
                     class="w-full rounded border px-2 py-1 text-xs"
                   />
-                  <input name="measure_en" value={f.measure_en} phx-debounce="600" class="w-28 rounded border px-2 py-1 text-xs" />
-                  <input name="measure_el" value={f.measure_el} phx-debounce="600" class="w-28 rounded border px-2 py-1 text-xs" />
+                  <input
+                    name="measure_en"
+                    value={f.measure_en}
+                    phx-debounce="600"
+                    class="w-28 rounded border px-2 py-1 text-xs"
+                  />
+                  <input
+                    name="measure_el"
+                    value={f.measure_el}
+                    phx-debounce="600"
+                    class="w-28 rounded border px-2 py-1 text-xs"
+                  />
                 </form>
               </td>
               <td :if={@live_action == :manage} class="py-1.5 text-right">
@@ -215,6 +349,10 @@ defmodule MehungryWeb.ExchangeListsLive do
     </div>
     """
   end
+
+  # The measure a nutritionist edits is the one in the page's language.
+  defp measure_field,
+    do: if(Gettext.get_locale(MehungryWeb.Gettext) == "el", do: "measure_el", else: "measure_en")
 
   defp portion_text(f) do
     grams = "#{MehungryWeb.NumFmt.num(trunc(f.portion_g))} g"

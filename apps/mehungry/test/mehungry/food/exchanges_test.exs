@@ -63,4 +63,82 @@ defmodule Mehungry.Food.ExchangesTest do
              fat: 6 * 1
            }
   end
+
+  describe "lists a dietitian trusts (5-G)" do
+    test "cheese is a 30 g meat exchange; raw leafy vegetables are 1 cup" do
+      feta = with_nutrients("Cheese, feta #{System.unique_integer()}", %{"Protein" => 14.2})
+
+      spinach =
+        with_nutrients("Spinach, raw #{System.unique_integer()}", %{
+          "Carbohydrate, by difference" => 3.6
+        })
+
+      cottage =
+        with_nutrients("Cheese, cottage, low fat #{System.unique_integer()}", %{"Protein" => 12.4})
+
+      assert {:ok, %{portion_g: 30.0}} = Exchanges.add_food(feta.id, "meat_high")
+
+      assert {:ok, %{portion_g: 30.0, measure_en: "1 cup"}} =
+               Exchanges.add_food(spinach.id, "vegetables")
+
+      # Cottage cheese stays computed from its protein (7 g at 12.4 g/100 g).
+      assert {:ok, %{portion_g: 55.0}} = Exchanges.add_food(cottage.id, "meat_lean")
+    end
+
+    test "a name repeated in a group is listed once to nutritionists" do
+      a = with_nutrients("Cheese, feta A", %{"Protein" => 14.0})
+      b = with_nutrients("Cheese, feta B", %{"Protein" => 14.0})
+      {:ok, first} = Exchanges.add_food(a.id, "meat_high", %{name_en: "Feta", name_el: "Φέτα"})
+      {:ok, second} = Exchanges.add_food(b.id, "meat_high", %{name_en: "Feta", name_el: "Φέτα"})
+      pro = Mehungry.AccountsFixtures.user_fixture()
+
+      assert MapSet.member?(
+               Exchanges.duplicate_ids(Exchanges.foods_by_group()["meat_high"]),
+               second.id
+             )
+
+      assert [%{id: id}] = Exchanges.foods_by_group(pro.id)["meat_high"]
+      assert id == first.id
+    end
+
+    test "a practice's own portion, then back to the standard" do
+      bread = with_nutrients("Test bread", %{"Carbohydrate, by difference" => 50.0})
+      {:ok, food} = Exchanges.add_food(bread.id, "starch", %{measure_en: "1 slice"})
+      pro = Mehungry.AccountsFixtures.user_fixture()
+      other = Mehungry.AccountsFixtures.user_fixture()
+
+      {:ok, _} =
+        Exchanges.set_practice_portion(pro.id, food.id, %{"portion_g" => "40", "measure_en" => ""})
+
+      [mine] = Exchanges.foods_by_group(pro.id)["starch"]
+      assert mine.portion_g == 40.0 and mine.measure_en == "1 slice"
+      assert mine.standard.portion_g == 30.0
+      assert [%{portion_g: 30.0, standard: nil}] = Exchanges.foods_by_group(other.id)["starch"]
+
+      :ok = Exchanges.reset_practice_portion(pro.id, food.id)
+      assert [%{portion_g: 30.0}] = Exchanges.foods_by_group(pro.id)["starch"]
+    end
+
+    test "a day split over the meals adds up; an unsplit group keeps its day" do
+      {plan, meals} =
+        Exchanges.normalize_split(%{
+          "meals" => %{
+            "breakfast" => %{"starch" => "2", "milk" => "1"},
+            "lunch" => %{"starch" => "2,5"},
+            "dinner" => %{"starch" => "0"}
+          },
+          "day" => %{"fruit" => "3", "starch" => "9"}
+        })
+
+      assert plan == %{"starch" => 4.5, "milk" => 1.0, "fruit" => 3.0}
+
+      assert meals == %{
+               "breakfast" => %{"starch" => 2.0, "milk" => 1.0},
+               "lunch" => %{"starch" => 2.5}
+             }
+
+      # The old flat form still works.
+      assert Exchanges.normalize_split(%{"starch" => "6"}) == {%{"starch" => 6.0}, %{}}
+    end
+  end
 end

@@ -10380,3 +10380,68 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "Could not save. Please try again."
 msgstr ""
+
+#: lib/mehungry_web/live/exchange_lists_live.ex
+#, elixir-autogen, elixir-format
+msgid "Group"
+msgstr ""
+
+#: lib/mehungry_web/live/exchange_lists_live.ex
+#, elixir-autogen, elixir-format
+msgid "Day"
+msgstr ""
+
+#: lib/mehungry_web/live/exchange_lists_live.ex
+#, elixir-autogen, elixir-format
+msgid "%{group} at %{meal}"
+msgstr ""
+
+#: lib/mehungry_web/live/exchange_lists_live.ex
+#, elixir-autogen, elixir-format
+msgid "%{group} a day"
+msgstr ""
+
+#: lib/mehungry_web/live/exchange_lists_live.ex
+#, elixir-autogen, elixir-format
+msgid "How many exchanges of each group a day, and how they spread over the meals. A group split over the meals adds up to its day; one that isn't keeps the day's number. They print with the meal plan, with the list of foods for each group."
+msgstr ""
+
+#: lib/mehungry_web/live/exchange_lists_live.ex
+#, elixir-autogen, elixir-format
+msgid "Saved for your practice."
+msgstr ""
+
+#: lib/mehungry_web/live/exchange_lists_live.ex
+#, elixir-autogen, elixir-format
+msgid "Enter a portion in grams."
+msgstr ""
+
+#: lib/mehungry_web/live/exchange_lists_live.ex
+#, elixir-autogen, elixir-format
+msgid "Back to the standard portion."
+msgstr ""
+
+#: lib/mehungry_web/live/exchange_lists_live.ex
+#, elixir-autogen, elixir-format
+msgid "Your practice · standard %{portion}"
+msgstr ""
+
+#: lib/mehungry_web/live/exchange_lists_live.ex
+#, elixir-autogen, elixir-format
+msgid "Change"
+msgstr ""
+
+#: lib/mehungry_web/live/exchange_lists_live.ex
+#, elixir-autogen, elixir-format
+msgid "Measure"
+msgstr ""
+
+#: lib/mehungry_web/live/exchange_lists_live.ex
+#, elixir-autogen, elixir-format
+msgid "e.g. 1 slice"
+msgstr ""
+
+#: lib/mehungry_web/live/exchange_lists_live.ex
+#, elixir-autogen, elixir-format
+msgid "Reset to standard"
+msgstr ""

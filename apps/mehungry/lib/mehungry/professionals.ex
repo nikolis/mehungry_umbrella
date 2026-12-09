@@ -912,8 +912,11 @@ defmodule Mehungry.Professionals do
   `Mehungry.Food.Exchanges.normalize_plan/1`. An empty plan clears it.
   """
   def set_exchange_plan(%ProfessionalClient{} = record, params) do
+    # With a per-meal split (5-G), the daily counts follow it.
+    {plan, meals} = Mehungry.Food.Exchanges.normalize_split(params)
+
     record
-    |> Ecto.Changeset.change(exchange_plan: Mehungry.Food.Exchanges.normalize_plan(params))
+    |> Ecto.Changeset.change(exchange_plan: plan, exchange_meals: meals)
     |> Repo.update()
   end
 

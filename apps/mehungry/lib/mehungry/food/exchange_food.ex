@@ -16,6 +16,9 @@ defmodule Mehungry.Food.ExchangeFood do
     field(:measure_en, :string)
     field(:measure_el, :string)
     field(:position, :integer, default: 0)
+    # Set when a practice's own portion replaces the standard one (5-G): the
+    # standard grams and measures, kept to show beside it and to reset to.
+    field(:standard, :map, virtual: true)
 
     belongs_to(:ingredient, Mehungry.Food.Ingredient)
 

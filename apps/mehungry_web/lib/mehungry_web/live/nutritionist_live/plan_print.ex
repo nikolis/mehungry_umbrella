@@ -177,6 +177,14 @@ defmodule MehungryWeb.NutritionistLive.PlanPrint do
           <thead class="bg-ink-panel2 text-left text-xs font-semibold text-parchment-dim">
             <tr>
               <th scope="col" class="px-3 py-2">{gettext("Group")}</th>
+              <%!-- Per meal when the nutritionist split the day (5-G). --%>
+              <th
+                :for={meal <- @exchange_meal_keys}
+                scope="col"
+                class="px-2 py-2 text-center"
+              >
+                {MehungryWeb.MealTypeLabels.label(meal, @lang)}
+              </th>
               <th scope="col" class="px-3 py-2 text-right">{gettext("Exchanges a day")}</th>
             </tr>
           </thead>
@@ -184,6 +192,12 @@ defmodule MehungryWeb.NutritionistLive.PlanPrint do
             <tr :for={{key, n} <- @exchange_rows}>
               <td class="px-3 py-1.5 text-parchment">
                 {MehungryWeb.ExchangeLabels.group_label(key)}
+              </td>
+              <td
+                :for={meal <- @exchange_meal_keys}
+                class="px-2 py-1.5 text-center tabular-nums text-parchment"
+              >
+                {meal_count(@exchange_meals, meal, key)}
               </td>
               <td class="px-3 py-1.5 text-right tabular-nums text-parchment">{count_text(n)}</td>
             </tr>
@@ -244,11 +258,30 @@ defmodule MehungryWeb.NutritionistLive.PlanPrint do
     plan = (socket.assigns.record && socket.assigns.record.exchange_plan) || %{}
     keys = Enum.filter(Mehungry.Food.Exchanges.group_keys(), &Map.has_key?(plan, &1))
 
+    meals = (socket.assigns.record && socket.assigns.record.exchange_meals) || %{}
+
     socket
     |> assign(:exchange_plan, plan)
+    |> assign(:exchange_meals, meals)
+    # Only the meals that have exchanges get a column.
+    |> assign(
+      :exchange_meal_keys,
+      Enum.filter(Mehungry.Food.Exchanges.meal_keys(), &Map.has_key?(meals, &1))
+    )
     |> assign(:exchange_rows, Enum.map(keys, &{&1, Map.fetch!(plan, &1)}))
     |> assign(:exchange_totals, Mehungry.Food.Exchanges.totals(plan))
-    |> assign(:exchange_lists, Mehungry.Food.Exchanges.lists_for(keys, lang))
+    # The practice's own portions (5-G).
+    |> assign(
+      :exchange_lists,
+      Mehungry.Food.Exchanges.lists_for(keys, lang, socket.assigns.current_user.id)
+    )
+  end
+
+  defp meal_count(meals, meal, key) do
+    case get_in(meals, [meal, key]) do
+      n when is_number(n) and n > 0 -> count_text(n)
+      _ -> "–"
+    end
   end
 
   defp count_text(n) when is_number(n) and n == trunc(n), do: Integer.to_string(trunc(n))
