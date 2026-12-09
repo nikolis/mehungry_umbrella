@@ -166,6 +166,58 @@ defmodule Mehungry.AI.Agents.ClientPlanRulesTest do
       refute DietaryPhase.excludes?(nil, "garlic")
     end
 
+    test "low-FODMAP covers peas, dried fruit, polyols and soft dairy, but keeps lactose-free" do
+      for name <- [
+            "Peas, green, frozen",
+            "Soybeans, mature seeds",
+            "Hummus, commercial",
+            "Figs, dried",
+            "Raisins, seedless",
+            "Applesauce, canned",
+            "Blackberries, raw",
+            "Buttermilk, low fat",
+            "Cheese, cottage",
+            "Sorbitol",
+            "Syrup, high-fructose corn",
+            "Cabbage, savoy, raw"
+          ],
+          do: assert(DietaryPhase.excludes?("low_fodmap", name), "#{name} should be left out")
+
+      for name <- [
+            "Milk, lactose free",
+            "Yogurt, lactose-free, plain",
+            "Bananas, raw",
+            "Oranges, raw",
+            "Nuts, walnuts"
+          ],
+          do: refute(DietaryPhase.excludes?("low_fodmap", name), "#{name} should stay")
+
+      milk = ingredient_fixture(%{name: "Milk, whole #{System.unique_integer()}"})
+      lf = ingredient_fixture(%{name: "Milk, lactose free #{System.unique_integer()}"})
+      ids = MapSet.new(DietaryPhase.ingredient_ids("low_fodmap"))
+      assert MapSet.member?(ids, milk.id)
+      refute MapSet.member?(ids, lf.id)
+    end
+
+    test "low-FODMAP title words drop legume, mushroom and apple dishes in English and Greek" do
+      titles = [
+        %{t: "Lentil Soup (Greek)"},
+        %{t: "Black Bean Burrito"},
+        %{t: "Ριζότο με Μανιτάρια"},
+        %{t: "Μηλόπιτα"},
+        %{t: "Φάβα Σαντορίνης"},
+        %{t: "Pan-Seared Rib-Eye Steak"},
+        %{t: "Μελιτζάνες ψητές"},
+        %{t: "Pineapple salsa"}
+      ]
+
+      kept =
+        MealPlanCore.reject_avoided_words(titles, DietaryPhase.title_terms("low_fodmap"), & &1.t)
+
+      assert Enum.map(kept, & &1.t) ==
+               ["Pan-Seared Rib-Eye Steak", "Μελιτζάνες ψητές", "Pineapple salsa"]
+    end
+
     test "low-residue title words drop salads but not strawberries or broth" do
       titles = [
         %{t: "Greek salad"},

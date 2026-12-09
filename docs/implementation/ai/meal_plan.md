@@ -317,6 +317,13 @@ model retry when:
     adds a prompt block with what to prefer. `get_client_record` returns
     `dietary_phase` and `dietary_phase_excludes`. A low-residue phase removes the
     nuts, so a run falls back to the open snack search when no curated nut is left.
+    Low-FODMAP list widened 2026-12-09 (peas, soy beans, hummus, falafel, figs, dates,
+    dried fruit, blackberries, persimmon, lychee, applesauce, savoy cabbage, buttermilk,
+    custard, mascarpone, cottage cheese, polyol sweeteners, high-fructose syrup), with
+    English title terms (lentil, bean, chickpea, mushroom, apple…) beside the Greek ones,
+    and a kept-pattern so **lactose-free / lactose-reduced** milk and yogurt stay
+    available. Wheat is only limited in the prompt ("small amounts"), not enforced — a
+    production check on 2026-12-09 drafted three pizzas and two pitas in a week.
 
   `MealPlanCore.composition_block/1` renders the same rules into both agents'
   prompts, so the prompt and the check can't drift.

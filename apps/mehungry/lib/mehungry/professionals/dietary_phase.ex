@@ -101,14 +101,55 @@ defmodule Mehungry.Professionals.DietaryPhase do
       "inulin",
       "chicory",
       "cashews?",
-      "pistachios?"
+      "pistachios?",
+      # Gaps found 2026-12-09 against the usual high-FODMAP lists.
+      "peas",
+      "snow peas?",
+      "sugar snaps?",
+      "soy ?beans?",
+      "soy ?milk",
+      "hummus",
+      "houmous",
+      "falafel",
+      "figs?",
+      "dates",
+      "raisins?",
+      "prunes?",
+      "sultanas?",
+      "currants?",
+      "blackberr(y|ies)",
+      "boysenberr(y|ies)",
+      "persimmons?",
+      "lychees?",
+      "litchis?",
+      "apple ?sauce",
+      "savoy",
+      "buttermilk",
+      "custard",
+      "mascarpone",
+      "cottage",
+      "condensed",
+      "sorbitol",
+      "mannitol",
+      "xylitol",
+      "maltitol",
+      "isomalt",
+      "high[- ]fructose"
     ]
   }
+
+  # Names a phase keeps although a word above matches: lactose-free milk and
+  # yogurt are what a low-FODMAP diet uses instead.
+  @kept %{"low_fodmap" => "lactose[- ](free|reduced)"}
 
   @title_terms %{
     "low_residue" =>
       ~w(salad raw σαλάτα ωμό ωμά ωμή φασόλ φακές ρεβύθ ξηροί καρύδ αμύγδαλ σουσάμ ταχίν πλιγούρ ολικής),
-    "low_fodmap" => ~w(φασόλ φακές ρεβύθ σκόρδ κρεμμύδ)
+    "low_fodmap" =>
+      ~w(φασόλ φακές φακη ρεβύθ ρεβίθ σκόρδ κρεμμύδ μανιτάρ κουνουπίδ σπαράγγ αγκινάρ μήλ μηλόπιτ
+         αχλάδ χούμους φαλάφελ φάβα αρακά γίγαντ μέλι
+         lentil bean chickpea hummus houmous falafel garlic onion mushroom cauliflower asparagus
+         artichoke apple pear mango honey watermelon)
   }
 
   @doc "Every phase a nutritionist can choose, in display order."
@@ -123,8 +164,13 @@ defmodule Mehungry.Professionals.DietaryPhase do
   """
   def ingredient_ids(phase) when phase in @phases do
     pattern = "\\m(" <> Enum.join(@ingredient_words[phase], "|") <> ")\\M"
+    # A pattern nothing matches when the phase keeps no exceptions.
+    kept = Map.get(@kept, phase, "^$x")
 
-    from(i in Ingredient, where: fragment("? ~* ?", i.name, ^pattern), select: i.id)
+    from(i in Ingredient,
+      where: fragment("? ~* ?", i.name, ^pattern) and not fragment("? ~* ?", i.name, ^kept),
+      select: i.id
+    )
     |> Repo.all()
   end
 
@@ -136,7 +182,8 @@ defmodule Mehungry.Professionals.DietaryPhase do
   database. Used to warn when a client's favourite food is off for the phase.
   """
   def excludes?(phase, text) when phase in @phases and is_binary(text) do
-    Regex.match?(~r/\b(#{Enum.join(@ingredient_words[phase], "|")})\b/iu, text)
+    Regex.match?(~r/\b(#{Enum.join(@ingredient_words[phase], "|")})\b/iu, text) and
+      not (Map.has_key?(@kept, phase) and Regex.match?(~r/#{@kept[phase]}/iu, text))
   end
 
   def excludes?(_phase, _text), do: false
@@ -153,8 +200,10 @@ defmodule Mehungry.Professionals.DietaryPhase do
 
   def excluded_foods("low_fodmap"),
     do:
-      "onion, garlic, leek, legumes, high-FODMAP fruit (apple, pear, mango, watermelon, " <>
-        "stone fruit), honey, cauliflower, mushrooms, asparagus, milk and soft dairy, cashews, pistachios"
+      "onion, garlic, leek, legumes (beans, lentils, chickpeas, peas, soy beans, hummus), " <>
+        "high-FODMAP fruit (apple, pear, mango, watermelon, stone fruit, figs, dates, dried " <>
+        "fruit, blackberries), honey and polyol sweeteners, cauliflower, mushrooms, " <>
+        "asparagus, savoy cabbage, milk and soft dairy (lactose-free is fine), cashews, pistachios"
 
   def excluded_foods(_), do: nil
 
