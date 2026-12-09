@@ -106,6 +106,27 @@ Now:
   those too. "φακές" finds "Lentil soup", and "lentil" finds "Φακές σούπα".
 - A query that matches nothing says "No matches".
 
+## Getting the ingredients right (found in a local trial with the real AI)
+
+The first trial run turned "φύλλα δάφνης" (bay leaves) into **black tea**, "ρίγανη" into **dried longans**,
+"πιπέρι" into a **green bell pepper**, and "2 onions" into **2 g** of onion. Two fixes:
+
+- **Ingredient search** (`Food.IngredientSearch`, used by every AI recipe and importer):
+  - USDA files herbs, spices and cheeses under a category word ("Spices, oregano, dried", "Cheese, feta").
+    The relevance filter compared what was typed with a name's **first word** only, so the real spice was
+    filtered out: "oregano" found nothing and "feta" found feijoa.
+  - `head_words/1` now also uses the word after a category word, ranking uses the best-matching typed
+    word, and "dried" no longer marks a spice as a processed form.
+- **Import instructions** (`RecipeAgent` import mode):
+  - Search in English, and accept only a candidate that is the same food; otherwise add the ingredient.
+  - A short Greek glossary of words and measures (κ.σ., κ.γ., φλ., σκελ., λίγο…), and which USDA
+    cheese to search for γραβιέρα, κεφαλοτύρι and μυζήθρα.
+  - A counted item is never entered as grams.
+  - Import runs get 20 agent steps instead of 14, since a 16-line λαδερό ran out of steps.
+
+After the fixes the trial lentil recipe matched the reference line by line. The low-FODMAP fried
+zucchini swapped wheat flour for rice flour and changed nothing else.
+
 ## Related
 
 - Exchange lists: the starter list gained whole-grain bread, κεφίρ and γραβιέρα, plus legumes as a

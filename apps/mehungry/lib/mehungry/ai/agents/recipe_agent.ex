@@ -146,7 +146,9 @@ defmodule Mehungry.AI.Agents.RecipeAgent do
         # Authentic specialty cuisines (e.g. Japanese: mirin, panko, dashi, bonito…)
         # trigger several create_ingredient calls before the recipe can be submitted;
         # 10 iterations could be exhausted mid-resolution (:max_iterations_reached).
-        max_iterations: 14
+        # An import reproduces the source's whole list (a Greek λαδερό or
+        # reference dish has 15+ lines, 6-B), so it gets more.
+        max_iterations: if(context.brief.import_source, do: 20, else: 14)
       )
 
     case result do
@@ -282,8 +284,12 @@ defmodule Mehungry.AI.Agents.RecipeAgent do
     2. For EACH ingredient, call search_ingredient and pick the best matching
        database candidate (prefer whole/raw/plain forms over processed or flavoured
        variants unless the source specifically calls for the processed form).
-    3. If search_ingredient returns no results for an ingredient, call
-       create_ingredient to add it, then use the IDs it returns.
+       Search in ENGLISH with the plain food name ("bay leaf", "oregano, dried",
+       "black pepper"), even when the source is in another language.
+       A candidate must be the SAME food, not a word-alike: "bay leaf" is never
+       tea, oregano is never a fruit, black pepper is never a bell pepper.
+    3. If search_ingredient returns no results — or no candidate is the same
+       food — call create_ingredient to add it, then use the IDs it returns.
     4. Convert each source quantity to one of the ingredient's returned portions.
        Prefer a real portion ("1 cup", "1 medium onion") that matches the source's
        unit; fall back to grams (portion_id 0) when nothing fits. Use ONLY
@@ -292,6 +298,28 @@ defmodule Mehungry.AI.Agents.RecipeAgent do
        recipe ingredient; its id is verified against that name.
     5. Call submit_recipe with the complete recipe to validate and save it.
     6. If submit_recipe returns errors, fix ONLY the reported invalid IDs and resubmit.
+
+    ## Greek sources
+
+    Common words: πιπέρι = black pepper (ground), ρίγανη = dried oregano,
+    δάφνη / φύλλα δάφνης = bay leaves, μαϊντανός = parsley, άνηθος = dill,
+    δυόσμος = mint, σέλινο = celery leaves, πελτές = tomato paste, ξύδι = vinegar,
+    ξερό κρεμμύδι = onion, φρέσκο κρεμμυδάκι = spring onion, φέτα = feta,
+    γραβιέρα = search "gruyere", κεφαλοτύρι = search "romano", ανθότυρο / μυζήθρα
+    = search "ricotta".
+    Measures: κ.σ. = tablespoon, κ.γ. = teaspoon, φλ. = cup (240 ml),
+    σκελ. = clove of garlic (about 5 g each), ματσ. = bunch, γρ./gr = grams.
+    "Λίγο", "λίγη" or "όσο πάρει" means a small amount: use a sensible small
+    quantity (a pinch of salt, 1 tsp of a herb).
+    ντομάτα τριμμένη = grated FRESH tomato: use raw tomatoes by weight
+    (1 cup ≈ 240 g), not juice or canned sauce.
+
+    ## Counted items
+
+    A count ("2 onions", "2 καρότα", "10 πατάτες") is a number of whole items:
+    use a per-item portion ("medium") with that count, or the items' total
+    weight in grams (a medium onion ≈ 110 g, carrot ≈ 60 g, potato ≈ 170 g).
+    NEVER enter the count itself as grams — "2 onions" is not 2 g.
 
     ## Copyright — this part is mandatory
 

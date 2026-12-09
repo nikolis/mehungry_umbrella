@@ -134,14 +134,17 @@ defmodule Mehungry.Food.IngredientSearch do
   end
 
   # Floats to top any candidate whose first word closely matches the search term,
-  # preventing e.g. "Fish herring eggs" outranking "Eggs, whole, raw".
+  # preventing e.g. "Fish herring eggs" outranking "Eggs, whole, raw". Any word
+  # typed counts ("dried oregano" → "Spices, oregano, dried"); the first one
+  # breaks ties.
   @doc false
   def rerank_by_name(results, search_term) do
-    query_first = search_term |> String.downcase() |> String.split(~r/[\s,]+/) |> List.first("")
+    words = search_words(search_term)
+    query_first = List.first(words, "")
 
     Enum.sort_by(results, fn ing ->
-      ing_first = ing.name |> String.downcase() |> String.split(~r/[\s,]+/) |> List.first("")
-      -String.jaro_distance(ing_first, query_first)
+      heads = head_words(ing.name)
+      {-closest(words, heads), -closest([query_first], heads)}
     end)
   end
 
@@ -149,15 +152,34 @@ defmodule Mehungry.Food.IngredientSearch do
   # filtering incidental secondary-ingredient matches.
   @doc false
   def filter_by_name_relevance(ingredients, search_term, threshold \\ 0.6) do
-    search_words =
-      search_term |> String.downcase() |> String.split(~r/[\s,]+/) |> Enum.reject(&(&1 == ""))
+    words = search_words(search_term)
 
     Enum.filter(ingredients, fn ing ->
-      candidate_first =
-        ing.name |> String.downcase() |> String.split(~r/[\s,]+/) |> List.first("")
-
-      Enum.any?(search_words, &(String.jaro_distance(&1, candidate_first) >= threshold))
+      closest(words, head_words(ing.name)) >= threshold
     end)
+  end
+
+  defp closest(words, heads) do
+    for(w <- words, h <- heads, do: String.jaro_distance(w, h)) |> Enum.max(fn -> 0.0 end)
+  end
+
+  defp search_words(term),
+    do: term |> String.downcase() |> String.split(~r/[\s,]+/) |> Enum.reject(&(&1 == ""))
+
+  # The words that name the food: the first, and after a category word the
+  # next one too. USDA files herbs, spices and cheeses as "Spices, oregano,
+  # dried" / "Spices, bay leaf" / "Cheese, feta": with the first word alone,
+  # "oregano" was filtered out, "dried oregano" matched "Longans, dried" and
+  # "feta" matched "Feijoa" (6-B). "cheese" still finds every cheese.
+  @category_prefixes ~w(spices spice cheese)
+
+  @doc false
+  def head_words(name) do
+    case search_words(name) do
+      [prefix, word | _] when prefix in @category_prefixes -> [prefix, word]
+      [word | _] -> [word]
+      [] -> [""]
+    end
   end
 
   # Drops partial/processed forms (yolk, white, powder…) when the search term
@@ -169,9 +191,11 @@ defmodule Mehungry.Food.IngredientSearch do
     Enum.reject(ingredients, fn ing ->
       ing_lower = String.downcase(ing.name)
 
-      Enum.any?(@partial_indicators, fn indicator ->
-        String.contains?(ing_lower, indicator) and not String.contains?(search_lower, indicator)
-      end)
+      # Dried is a spice's normal form ("Spices, oregano, dried"), not a partial one.
+      not String.starts_with?(ing_lower, "spices,") and
+        Enum.any?(@partial_indicators, fn indicator ->
+          String.contains?(ing_lower, indicator) and not String.contains?(search_lower, indicator)
+        end)
     end)
   end
 
