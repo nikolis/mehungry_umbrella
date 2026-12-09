@@ -14749,7 +14749,7 @@ msgstr "Πρότυπα"
 #: lib/mehungry_web/live/meal_blueprint_live/index.ex
 #, elixir-autogen, elixir-format
 msgid "Ready-made weeks — your own and the starter diet patterns — to apply to a client's plan."
-msgstr "Έτοιμες εβδομάδες — δικές σας και τα βασικά διατροφικά πρότυπα — για να εφαρμόσετε στο πρόγραμμα ενός πελάτη."
+msgstr "Έτοιμες εβδομάδες — δικές σας και τα βασικά διατροφικά πρότυπα — για να εφαρμόσετε στο πλάνο ενός πελάτη."
 
 #: lib/mehungry_web/live/meal_blueprint_live/index.ex
 #, elixir-autogen, elixir-format
@@ -14784,12 +14784,12 @@ msgstr "Φτιάξτε ένα στα Πρότυπα →"
 #: lib/mehungry_web/live/meal_blueprint_live/index.ex
 #, elixir-autogen, elixir-format
 msgid "Plan · %{name}"
-msgstr "Πρόγραμμα · %{name}"
+msgstr "Πλάνο · %{name}"
 
 #: lib/mehungry_web/live/meal_blueprint_live/index.ex
 #, elixir-autogen, elixir-format
 msgid "Plan: %{name}"
-msgstr "Πρόγραμμα: %{name}"
+msgstr "Πλάνο: %{name}"
 
 #: lib/mehungry_web/live/meal_blueprint_live/index.ex
 #, elixir-autogen, elixir-format
