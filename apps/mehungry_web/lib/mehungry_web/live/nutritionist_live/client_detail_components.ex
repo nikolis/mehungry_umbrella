@@ -1544,6 +1544,13 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
           @visit.weight_kg
         )} kg</span>
         <span
+          :if={@visit.bp_systolic && @visit.bp_diastolic}
+          class="text-parchment-dim text-xs"
+          title={gettext("Blood pressure")}
+        >
+          {@visit.bp_systolic}/{@visit.bp_diastolic} mmHg
+        </span>
+        <span
           :if={@visit.appointment_id}
           class="inline-flex items-center gap-1 text-basil text-xs"
           title={gettext("Linked to an appointment")}
@@ -1570,6 +1577,18 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
         <% else %>
           <p class="text-parchment-dim text-sm mt-2 italic">{gettext("No notes recorded.")}</p>
         <% end %>
+        <%!-- Everything the visit measured (6-H: the card showed only weight). --%>
+        <div
+          :if={MehungryWeb.VisitMeasurements.readings(@visit) != []}
+          class="mt-3 pt-3 border-t border-ink-panel2"
+        >
+          <p class="text-xs text-parchment-dim mb-1">{gettext("Measurements")}</p>
+          <ul class="flex flex-wrap gap-x-4 gap-y-1 text-sm text-parchment">
+            <li :for={{label, value, unit} <- MehungryWeb.VisitMeasurements.readings(@visit)}>
+              <span class="text-parchment-dim">{label}</span> {MehungryWeb.NumFmt.num(value)} {unit}
+            </li>
+          </ul>
+        </div>
         <div :if={present?(@visit.todo)} class="mt-3 pt-3 border-t border-ink-panel2">
           <p class="text-xs text-parchment-dim mb-1">{gettext("To do")}</p>
           <p class="text-parchment text-sm whitespace-pre-line">{@visit.todo}</p>
@@ -2484,8 +2503,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
     assigns =
       assign(assigns,
         meal_count: Enum.sum(Enum.map(assigns.days, &length(&1.items))),
-        draft_count:
-          assigns.draft_days |> Map.values() |> Enum.map(&length/1) |> Enum.sum(),
+        draft_count: assigns.draft_days |> Map.values() |> Enum.map(&length/1) |> Enum.sum(),
         week_end: Date.add(assigns.week, 6)
       )
 

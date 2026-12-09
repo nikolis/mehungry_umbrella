@@ -11763,6 +11763,10 @@ msgstr ""
 msgid "The session must end after it starts."
 msgstr ""
 
+#: lib/mehungry_web/live/nutritionist_live/appointment_calendar.ex
+msgid "You already have a session starting at exactly this time. Choose another start time."
+msgstr ""
+
 #, elixir-autogen, elixir-format
 msgid "Allergens"
 msgstr ""
@@ -12556,7 +12560,8 @@ msgstr ""
 msgid "Save anyway"
 msgstr ""
 
-msgid "Saved %{saved} of %{all} sessions; check the calendar."
+#: lib/mehungry_web/live/nutritionist_live/appointment_calendar.ex
+msgid "Saved %{saved} of %{all} sessions. Not saved: %{dates}."
 msgstr ""
 
 msgid "Saved 1 session."
@@ -12585,3 +12590,11 @@ msgid "All visits (%{count})"
 msgid_plural "All visits (%{count})"
 msgstr[0] ""
 msgstr[1] ""
+
+#: lib/mehungry_web/live/nutritionist_live/client_calendar.ex
+msgid "This template has dishes with the client's allergies:"
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/client_detail_components.ex
+msgid "Blood pressure"
+msgstr ""

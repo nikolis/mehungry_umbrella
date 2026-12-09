@@ -524,6 +524,19 @@ The persona's #1 reason not to pay; promotes Phase 4's "Greek dishes in the food
 - [x] Repeating follow-ups ("every 2 weeks, 4 times").
 - *Done 2026-12-10. Overlaps are warnings (Save anyway), not refusals — a nutritionist may book a call over a lunch slot on purpose. A repeating series sends one confirmation email per session.*
 
+### 6-C / 6-E / 6-H · Browser check (2026-12-09, branch `nutritionist-browser-check`)
+Checked on screen (Greek, phone width and desktop) after v192; tests had not caught these.
+- New-session dialog: changing the time, service or repeat re-rendered the dialog and **cleared the chosen client, title, notes and repeat**. All are now kept on every change.
+- "+ New" on a day opened from a link (`?date=`) booked **today**, not the day on screen.
+- "Save anyway" on a session starting at the same minute as another failed silently (the booking guard allows one active session per start time). It now says so.
+- A series that couldn't save every date names the dates not saved.
+- "Times" shows only once a repeat is chosen; the repeat box no longer cuts off "Doesn't repeat".
+- "Copy last week" with nothing to copy still offered "Replace the whole week", which would have emptied the week. It now offers only Cancel. The range shows weekdays ("Wed 2 – Sun 6 Dec") since past days are skipped.
+- On a phone the plan tools sit in an even two-column grid.
+- The template preview lists dishes with the client's allergies before applying. A template saved from a week shows its name once.
+- The visit card shows blood pressure beside the weight, and every measurement when opened.
+- Visit-form check messages (blood pressure, cm, muscle mass) are now in Greek.
+
 ### 6-F · Payments taken at the practice — M
 Earnings counts only Stripe, so with payments off it always shows €0.
 - [ ] Record a payment per session (amount, method: cash / card / transfer, paid / unpaid), defaulting to the service price.

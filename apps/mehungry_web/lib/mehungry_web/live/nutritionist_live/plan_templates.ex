@@ -14,7 +14,8 @@ defmodule MehungryWeb.NutritionistLive.PlanTemplates do
     for bp <- MealBlueprints.list_blueprints_for_user(professional_id),
         plan <- MealBlueprints.list_plans_for_blueprint(professional_id, bp.id),
         plan.status == "completed" do
-      {"#{bp.name} — #{plan.name}", plan.id}
+      # A week saved as a template (6-C) has one name for both.
+      {if(bp.name == plan.name, do: bp.name, else: "#{bp.name} — #{plan.name}"), plan.id}
     end
   end
 

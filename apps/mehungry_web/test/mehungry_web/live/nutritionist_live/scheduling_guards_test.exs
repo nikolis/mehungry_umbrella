@@ -42,6 +42,13 @@ defmodule MehungryWeb.NutritionistLive.SchedulingGuardsTest do
   defp new_session(view, attrs) do
     render_click(view, "new_appointment", %{})
 
+    # "Times" shows once a repeat is chosen, as in the browser.
+    if attrs[:repeat_every] do
+      view
+      |> form("#appointment-form", appointment: %{repeat_every: attrs.repeat_every})
+      |> render_change(%{"_target" => ["appointment", "repeat_every"]})
+    end
+
     view
     |> form("#appointment-form",
       appointment:
@@ -77,6 +84,50 @@ defmodule MehungryWeb.NutritionistLive.SchedulingGuardsTest do
 
     assert html =~ "Appointment saved"
     assert count(ctx.pro) == 2
+  end
+
+  test "the dialog keeps what was picked and typed when another field changes", ctx do
+    {:ok, svc} =
+      Professionals.create_service(%{
+        professional_id: ctx.pro.id,
+        name: "Intro",
+        duration_minutes: 15,
+        price_cents: 0
+      })
+
+    {:ok, view, _html} = live(ctx.conn, "/nutritionist/appointments")
+    render_click(view, "new_appointment", %{})
+    refute has_element?(view, "#appointment_repeat_times")
+
+    view
+    |> form("#appointment-form",
+      appointment: %{title: "Kept title", notes: "Kept notes", repeat_every: "2"}
+    )
+    |> render_change(%{"_target" => ["appointment", "repeat_every"]})
+
+    html =
+      view
+      |> form("#appointment-form", appointment: %{professional_service_id: to_string(svc.id)})
+      |> render_change(%{"_target" => ["appointment", "professional_service_id"]})
+
+    assert html =~ ~s(value="Kept title")
+    assert html =~ "Kept notes"
+    assert has_element?(view, "#appointment_repeat_every option[value='2'][selected]")
+    assert has_element?(view, "#appointment_repeat_times")
+  end
+
+  test "Save anyway on a session starting at the same minute says so", ctx do
+    {:ok, view, _html} = live(ctx.conn, "/nutritionist/appointments")
+    html = new_session(view, %{start_minute: "0", end_minute: "30", end_hour: "10"})
+    assert html =~ "This overlaps another session:"
+
+    html =
+      view
+      |> form("#appointment-form", appointment: %{external_client_name: "Walk-in"})
+      |> render_submit()
+
+    assert html =~ "You already have a session starting at exactly this time"
+    assert count(ctx.pro) == 1
   end
 
   test "a session that doesn't overlap saves straight away", ctx do

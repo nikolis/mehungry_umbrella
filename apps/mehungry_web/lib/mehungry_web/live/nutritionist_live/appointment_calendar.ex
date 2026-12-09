@@ -112,7 +112,8 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
         :appointment_changeset,
         new_appointment_changeset(professional_id, preselected_client_id)
       )
-      |> assign(:form_date, Date.to_iso8601(today))
+      # The day on screen: "+ New" books it (was today, even after `?date=`).
+      |> assign(:form_date, Date.to_iso8601(focus))
       |> assign(:form_start_hour, 9)
       |> assign(:form_start_minute, 0)
       |> assign(:form_end_hour, 10)
@@ -564,8 +565,15 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
     end
   end
 
-  def handle_event("appointment_form_change", _params, socket),
-    do: {:noreply, assign(socket, :overlap_warning, nil)}
+  def handle_event("appointment_form_change", params, socket) do
+    socket =
+      case params do
+        %{"appointment" => form} -> sync_form_fields(socket, form)
+        _ -> socket
+      end
+
+    {:noreply, assign(socket, :overlap_warning, nil)}
+  end
 
   @impl true
   def handle_event("delete_appointment", %{"id" => id}, socket) do
@@ -1053,12 +1061,24 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
        put_flash(
          socket,
          :error,
-         gettext("Saved %{saved} of %{all} sessions; check the calendar.",
+         gettext("Saved %{saved} of %{all} sessions. Not saved: %{dates}.",
            saved: length(saved),
-           all: length(occurrences)
+           all: length(occurrences),
+           dates: unsaved_dates(occurrences, results, socket.assigns.tz)
          )
        )}
     end
+  end
+
+  # "Wed 16 Dec, 18:00" for each occurrence that didn't save (usually another
+  # session already starts at that minute).
+  defp unsaved_dates(occurrences, results, tz) do
+    occurrences
+    |> Enum.zip(results)
+    |> Enum.reject(&match?({_, {:ok, _}}, &1))
+    |> Enum.map_join(", ", fn {%{"scheduled_at" => at}, _} ->
+      at |> Mehungry.Time.to_local(tz) |> MehungryWeb.DateFmt.strftime("%a %-d %b, %H:%M")
+    end)
   end
 
   defp persist_appointment(socket, attrs) do
@@ -1097,11 +1117,26 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
         socket = assign(socket, :appointment_changeset, changeset)
 
         # The times are plain selects, not changeset inputs, so say it here.
-        if Keyword.has_key?(changeset.errors, :ends_at),
-          do:
+        cond do
+          Keyword.has_key?(changeset.errors, :ends_at) ->
             {:noreply,
-             put_flash(socket, :error, gettext("The session must end after it starts."))},
-          else: {:noreply, socket}
+             put_flash(socket, :error, gettext("The session must end after it starts."))}
+
+          # Two active sessions can't start at the same minute (the booking
+          # guard); "Save anyway" on an overlap failed silently on it.
+          Keyword.has_key?(changeset.errors, :scheduled_at) ->
+            {:noreply,
+             put_flash(
+               socket,
+               :error,
+               gettext(
+                 "You already have a session starting at exactly this time. Choose another start time."
+               )
+             )}
+
+          true ->
+            {:noreply, socket}
+        end
     end
   end
 
@@ -1242,7 +1277,46 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
     )
     |> assign(:form_end_hour, parse_int(params["end_hour"], socket.assigns.form_end_hour))
     |> assign(:form_end_minute, parse_int(params["end_minute"], socket.assigns.form_end_minute))
+    # The client list marks its option from this: without it, a change that
+    # re-renders the dialog (time, service) reset the chosen client.
+    |> assign(:modal_client_id, form_client_id(params, socket.assigns.modal_client_id))
+    |> keep_typed_text(params)
+    |> assign(
+      :form_repeat_every,
+      Map.get(params, "repeat_every", socket.assigns[:form_repeat_every])
+    )
+    |> assign(
+      :form_repeat_times,
+      Map.get(params, "repeat_times", socket.assigns[:form_repeat_times])
+    )
   end
+
+  # What was typed in the title, notes and external name goes into the form's
+  # changeset: the inputs render from it, so a change that re-renders the
+  # dialog (time, service, client) blanked them otherwise.
+  @typed_fields %{
+    "title" => :title,
+    "notes" => :notes,
+    "external_client_name" => :external_client_name
+  }
+
+  defp keep_typed_text(socket, params) do
+    typed =
+      for {key, field} <- @typed_fields,
+          Map.has_key?(params, key),
+          into: %{},
+          do: {field, params[key]}
+
+    if typed == %{},
+      do: socket,
+      else: update(socket, :appointment_changeset, &Ecto.Changeset.change(&1, typed))
+  end
+
+  # "client_id" missing (an external client): keep; "" (back to "Select
+  # client…"): none; else the chosen id.
+  defp form_client_id(%{"client_id" => ""}, _current), do: nil
+  defp form_client_id(%{"client_id" => id}, current), do: parse_int(id, current)
+  defp form_client_id(_params, current), do: current
 
   defp parse_int(value, fallback) do
     case Integer.parse(to_string(value)) do
@@ -2393,7 +2467,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
                 name="appointment[external_client_name]"
                 aria-label={gettext("External client name")}
                 x-bind:disabled="clientType !== 'external'"
-                value={@editing_appointment && @editing_appointment.external_client_name}
+                value={Ecto.Changeset.get_field(@appointment_changeset, :external_client_name)}
                 placeholder={gettext("Client name (external)")}
                 class="w-full bg-ink-panel2 border border-ink-panel2 rounded-lg px-3 py-2 text-parchment text-sm focus:outline-none focus:border-paprika"
               />
@@ -2439,7 +2513,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
               <select
                 id="appointment_repeat_every"
                 name="appointment[repeat_every]"
-                class="rounded-lg border border-ink-panel2 bg-ink px-3 py-2 text-sm text-parchment"
+                class="min-w-48 rounded-lg border border-ink-panel2 bg-ink pl-3 pr-9 py-2 text-sm text-parchment"
               >
                 <option value="">{gettext("Doesn't repeat")}</option>
                 <option value="1" selected={assigns[:form_repeat_every] == "1"}>
@@ -2453,7 +2527,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
                 </option>
               </select>
             </label>
-            <label class="block">
+            <label :if={assigns[:form_repeat_every] not in [nil, ""]} class="block">
               <span class="block text-sm text-parchment-dim mb-1">{gettext("Times")}</span>
               <input
                 id="appointment_repeat_times"

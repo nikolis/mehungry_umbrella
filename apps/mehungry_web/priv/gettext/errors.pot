@@ -104,3 +104,23 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "must be after the start time"
 msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "enter it in cm"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "enter the muscle mass in kg"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "enter the systolic (upper) value in mmHg"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "enter the diastolic (lower) value in mmHg"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "must be lower than the systolic value"
+msgstr ""

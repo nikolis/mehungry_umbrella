@@ -10884,7 +10884,7 @@ msgstr ""
 msgid "Save anyway"
 msgstr ""
 
-msgid "Saved %{saved} of %{all} sessions; check the calendar."
+msgid "Saved %{saved} of %{all} sessions. Not saved: %{dates}."
 msgstr ""
 
 msgid "Saved 1 session."

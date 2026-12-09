@@ -14306,6 +14306,10 @@ msgstr "τίποτα προγραμματισμένο"
 msgid "The session must end after it starts."
 msgstr "Η συνεδρία πρέπει να τελειώνει μετά την έναρξή της."
 
+#: lib/mehungry_web/live/nutritionist_live/appointment_calendar.ex
+msgid "You already have a session starting at exactly this time. Choose another start time."
+msgstr "Έχετε ήδη συνεδρία που ξεκινά ακριβώς αυτή την ώρα. Επιλέξτε άλλη ώρα έναρξης."
+
 #, elixir-autogen, elixir-format
 msgid "Allergens"
 msgstr "Αλλεργιογόνα"
@@ -15058,8 +15062,9 @@ msgstr "Επικαλύπτεται με άλλη συνεδρία:"
 msgid "Save anyway"
 msgstr "Αποθήκευση παρ' όλα αυτά"
 
-msgid "Saved %{saved} of %{all} sessions; check the calendar."
-msgstr "Αποθηκεύτηκαν %{saved} από %{all} συνεδρίες· ελέγξτε το ημερολόγιο."
+#: lib/mehungry_web/live/nutritionist_live/appointment_calendar.ex
+msgid "Saved %{saved} of %{all} sessions. Not saved: %{dates}."
+msgstr "Αποθηκεύτηκαν %{saved} από %{all} συνεδρίες. Δεν αποθηκεύτηκαν: %{dates}."
 
 msgid "Saved 1 session."
 msgid_plural "Saved %{count} sessions, every %{weeks} week(s)."
@@ -15087,3 +15092,11 @@ msgid "All visits (%{count})"
 msgid_plural "All visits (%{count})"
 msgstr[0] "Όλες οι επισκέψεις (%{count})"
 msgstr[1] "Όλες οι επισκέψεις (%{count})"
+
+#: lib/mehungry_web/live/nutritionist_live/client_calendar.ex
+msgid "This template has dishes with the client's allergies:"
+msgstr "Αυτό το πρότυπο έχει πιάτα με αλλεργίες του πελάτη:"
+
+#: lib/mehungry_web/live/nutritionist_live/client_detail_components.ex
+msgid "Blood pressure"
+msgstr "Αρτηριακή πίεση"

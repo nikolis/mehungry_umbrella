@@ -71,5 +71,10 @@ defmodule MehungryWeb.NutritionistLive.BloodPressureTest do
 
     assert MehungryWeb.MeasurementChart.metric_label("bp_diastolic") ==
              "Blood pressure (diastolic)"
+
+    # The visit card shows it beside the weight, and every reading when open.
+    {:ok, view, _html} = live(ctx.conn, "/nutritionist/clients/#{ctx.client.id}")
+    assert has_element?(view, "#latest-visit", "131/85 mmHg")
+    assert has_element?(view, "#latest-visit", "Measurements")
   end
 end

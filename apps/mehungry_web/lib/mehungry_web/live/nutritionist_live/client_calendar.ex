@@ -982,11 +982,11 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
             <.icon name="hero-wrench-screwdriver" class="w-4 h-4" /> {gettext("Plan tools")}
             <.icon name="hero-chevron-down" class="w-3.5 h-3.5" />
           </button>
-          <div id="plan-toolbar" class="max-md:hidden flex flex-wrap justify-end gap-2">
+          <div id="plan-toolbar" class="max-md:hidden max-md:mt-2 flex flex-wrap justify-end gap-2">
             <.link
               id="plan-exchanges-link"
               navigate={~p"/nutritionist/clients/#{@client_id}?tab=planning" <> "#exchange-plan"}
-              class="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-ink-panel2 text-parchment-dim hover:text-parchment text-sm font-medium transition-colors"
+              class="flex items-center gap-1.5 px-3 py-1.5 max-md:flex-1 max-md:basis-40 max-md:justify-center max-md:rounded-xl max-md:text-left rounded-full border border-ink-panel2 text-parchment-dim hover:text-parchment text-sm font-medium transition-colors"
             >
               <.icon name="hero-scale" class="w-4 h-4" /> {gettext("Exchanges")}
             </.link>
@@ -995,14 +995,14 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
               navigate={
                 ~p"/nutritionist/clients/#{@client_id}/plan/print?#{[week: Date.to_iso8601(viewed_week(assigns))]}"
               }
-              class="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-ink-panel2 text-parchment-dim hover:text-parchment text-sm font-medium transition-colors"
+              class="flex items-center gap-1.5 px-3 py-1.5 max-md:flex-1 max-md:basis-40 max-md:justify-center max-md:rounded-xl max-md:text-left rounded-full border border-ink-panel2 text-parchment-dim hover:text-parchment text-sm font-medium transition-colors"
             >
               <.icon name="hero-printer" class="w-4 h-4" /> {gettext("Print")}
             </.link>
           </div>
         </div>
         <div :if={@week_open?} class="px-3 sm:px-4 pt-2">
-          <div id="plan-tools-row" class="max-md:hidden flex flex-wrap justify-end gap-2">
+          <div id="plan-tools-row" class="max-md:hidden max-md:mt-2 flex flex-wrap justify-end gap-2">
             <button
               type="button"
               id="apply-template-toggle"
@@ -1012,7 +1012,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
                 Phoenix.LiveView.JS.toggle(to: "#apply-template-panel")
                 |> Phoenix.LiveView.JS.toggle_attribute({"aria-expanded", "true", "false"})
               }
-              class="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-ink-panel2 text-parchment-dim hover:text-parchment hover:border-basil/40 text-sm font-medium transition-colors"
+              class="flex items-center gap-1.5 px-3 py-1.5 max-md:flex-1 max-md:basis-40 max-md:justify-center max-md:rounded-xl max-md:text-left rounded-full border border-ink-panel2 text-parchment-dim hover:text-parchment hover:border-basil/40 text-sm font-medium transition-colors"
             >
               <.icon name="hero-clipboard-document-list" class="w-4 h-4" />
               {gettext("Apply template")}
@@ -1021,7 +1021,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
               type="button"
               id="copy-last-week"
               phx-click="copy_week_open"
-              class="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-ink-panel2 text-parchment-dim hover:text-parchment hover:border-basil/40 text-sm font-medium transition-colors"
+              class="flex items-center gap-1.5 px-3 py-1.5 max-md:flex-1 max-md:basis-40 max-md:justify-center max-md:rounded-xl max-md:text-left rounded-full border border-ink-panel2 text-parchment-dim hover:text-parchment hover:border-basil/40 text-sm font-medium transition-colors"
             >
               <.icon name="hero-document-duplicate" class="w-4 h-4" />
               {gettext("Copy last week")}
@@ -1035,7 +1035,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
                 Phoenix.LiveView.JS.toggle(to: "#save-template-panel")
                 |> Phoenix.LiveView.JS.toggle_attribute({"aria-expanded", "true", "false"})
               }
-              class="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-ink-panel2 text-parchment-dim hover:text-parchment hover:border-basil/40 text-sm font-medium transition-colors"
+              class="flex items-center gap-1.5 px-3 py-1.5 max-md:flex-1 max-md:basis-40 max-md:justify-center max-md:rounded-xl max-md:text-left rounded-full border border-ink-panel2 text-parchment-dim hover:text-parchment hover:border-basil/40 text-sm font-medium transition-colors"
             >
               <.icon name="hero-bookmark" class="w-4 h-4" />
               {gettext("Save as template")}
@@ -1050,7 +1050,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
                 |> Phoenix.LiveView.JS.toggle_attribute({"aria-expanded", "true", "false"})
                 |> Phoenix.LiveView.JS.toggle_class("bg-basil/10")
               }
-              class="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-basil/40 text-basil-soft hover:text-basil hover:border-basil text-sm font-medium transition-colors"
+              class="flex items-center gap-1.5 px-3 py-1.5 max-md:flex-1 max-md:basis-40 max-md:justify-center max-md:rounded-xl max-md:text-left rounded-full border border-basil/40 text-basil-soft hover:text-basil hover:border-basil text-sm font-medium transition-colors"
             >
               <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path
@@ -1151,6 +1151,18 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
                     @template_preview.replaces
                   )}
                 </p>
+                <div
+                  :if={@template_preview.allergy_hits != []}
+                  id="template-allergy-hits"
+                  class="mb-2 rounded-lg border border-status-crit/40 bg-status-crit/10 p-2 text-sm"
+                >
+                  <p class="font-semibold text-status-crit">
+                    {gettext("This template has dishes with the client's allergies:")}
+                  </p>
+                  <ul class="mt-1 text-xs text-parchment space-y-0.5">
+                    <li :for={hit <- @template_preview.allergy_hits}>{hit}</li>
+                  </ul>
+                </div>
                 <ol class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-2">
                   <li
                     :for={day <- @template_preview.days}
@@ -1591,6 +1603,11 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
     copying = Map.put(copying, :source, count.(copying.from))
 
     cond do
+      # Nothing to bring: say so and stop. Offering "Replace the whole week"
+      # here would empty the week and copy nothing.
+      copying.span == :week and copying.source == 0 ->
+        assign(socket, :copying, Map.put(copying, :step, :confirm))
+
       existing > 0 ->
         assign(socket, :copying, Map.merge(copying, %{step: :mode, existing: existing}))
 
@@ -1646,6 +1663,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
 
       %{
         days: days,
+        allergy_hits: template_allergy_hits(meals, start, socket.assigns.client_allergies),
         replaces:
           History.count_user_meals_in_date_range(
             socket.assigns.client_id,
@@ -1660,6 +1678,23 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
 
   defp template_preview(_socket, _params), do: nil
 
+  # "Sat 12 · Apple Banana Salad with Peanuts — Peanuts" for each template dish
+  # holding one of the client's allergies, so it shows before applying.
+  defp template_allergy_hits(meals, start, allergies) do
+    recipes = meals |> Enum.map(& &1.recipe) |> Enum.reject(&is_nil/1) |> Enum.uniq_by(& &1.id)
+    hits = Mehungry.Professionals.CalendarAllergens.recipe_hits(recipes, allergies)
+
+    for m <- Enum.sort_by(meals, & &1.day_index),
+        m.recipe,
+        codes = Map.get(hits, m.recipe.id),
+        codes do
+      names = allergen_labels(codes)
+      day = start |> Date.add(m.day_index - 1) |> MehungryWeb.DateFmt.strftime("%a %-d")
+      "#{day} · #{m.recipe.title} — #{names}"
+    end
+    |> Enum.uniq()
+  end
+
   defp owned_plan(pro, id) do
     {:ok, Mehungry.MealBlueprints.get_plan!(pro, id)}
   rescue
@@ -1671,14 +1706,15 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
     recipe ++ Enum.map(m.ingredients, &(&1.ingredient && &1.ingredient.name))
   end
 
-  # "1–7 Dec" for the days a copy reads or writes.
+  # "Wed 2 – Sun 6 Dec" for the days a copy reads or writes. The weekdays show
+  # that a week copied mid-week starts today (past days are skipped).
   defp copy_range(from, days) do
     to = Date.add(from, days - 1)
 
     if from == to,
-      do: MehungryWeb.DateFmt.strftime(from, "%-d %b"),
+      do: MehungryWeb.DateFmt.strftime(from, "%a %-d %b"),
       else:
-        "#{MehungryWeb.DateFmt.strftime(from, "%-d")}–#{MehungryWeb.DateFmt.strftime(to, "%-d %b")}"
+        "#{MehungryWeb.DateFmt.strftime(from, "%a %-d")} – #{MehungryWeb.DateFmt.strftime(to, "%a %-d %b")}"
   end
 
   defp copy_error(:overlap), do: gettext("Choose another day to copy onto.")

@@ -108,10 +108,14 @@ defmodule MehungryWeb.NutritionistLive.PlanStoryTest do
 
   test "Copy last week says how many meals; nothing to copy says so", ctx do
     today = Date.utc_today()
+    # A meal already this week: with nothing to copy, no "Replace the whole
+    # week" is offered (it would empty the week and copy nothing).
+    meal!(ctx, today)
     {:ok, view, _html} = live(ctx.conn, "/nutritionist/clients/#{ctx.client.id}/plan/#{today}")
     html = view |> element("#copy-last-week") |> render_click()
     assert html =~ "has no meals to copy."
     refute has_element?(view, "#copy-week-confirm")
+    refute html =~ "Replace the whole week"
   end
 
   test "a week saved as a template, then previewed before it is applied", ctx do
@@ -127,7 +131,8 @@ defmodule MehungryWeb.NutritionistLive.PlanStoryTest do
     assert html =~ "Saved as the template “Gut-friendly week”"
 
     [{label, plan_id}] = MehungryWeb.NutritionistLive.PlanTemplates.options(ctx.pro.id)
-    assert label =~ "Gut-friendly week"
+    # One name, not "Gut-friendly week — Gut-friendly week".
+    assert label == "Gut-friendly week"
     assert length(MealBlueprints.list_plan_meals(plan_id)) == 2
 
     # Previewing it onto the same week: its days, and the 2 meals it replaces.
@@ -148,5 +153,35 @@ defmodule MehungryWeb.NutritionistLive.PlanStoryTest do
     {:ok, view, _html} = live(ctx.conn, "/nutritionist/clients/#{ctx.client.id}/plan/#{monday}")
     html = view |> element("#save-template-panel") |> render_submit(%{"name" => "Empty"})
     assert html =~ "This week has no meals to save."
+  end
+
+  test "the template preview names dishes with the client's allergies", ctx do
+    peanut = recipe_fixture(ctx.pro, %{title: "Peanut noodle salad", servings: 2})
+    monday = Date.add(Date.beginning_of_week(Date.utc_today()), 7)
+
+    {:ok, _} =
+      History.create_user_meal(%{
+        user_id: ctx.client.id,
+        title: "Lunch",
+        meal_type: "lunch",
+        start_dt: NaiveDateTime.new!(monday, ~T[13:00:00]),
+        end_dt: NaiveDateTime.new!(monday, ~T[13:30:00]),
+        recipe_user_meals: [%{recipe_id: peanut.id, consume_portions: 1, cooking_portions: 2}]
+      })
+
+    record = Professionals.get_client_record_by_user(ctx.pro.id, ctx.client.id)
+    record |> Ecto.Changeset.change(allergens: ["peanuts"]) |> Repo.update!()
+
+    {:ok, view, _html} = live(ctx.conn, "/nutritionist/clients/#{ctx.client.id}/plan/#{monday}")
+    view |> element("#save-template-panel") |> render_submit(%{"name" => "Peanut week"})
+    [{_label, plan_id}] = MehungryWeb.NutritionistLive.PlanTemplates.options(ctx.pro.id)
+
+    view
+    |> element("#apply-template-form")
+    |> render_change(%{
+      "assign" => %{"plan_id" => to_string(plan_id), "start_date" => Date.to_iso8601(monday)}
+    })
+
+    assert has_element?(view, "#template-allergy-hits", "Peanut noodle salad")
   end
 end
