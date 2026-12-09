@@ -118,7 +118,7 @@ defmodule MehungryWeb.NutritionistLive.Invitations do
   defp invite_error_message(:email_failed),
     do:
       gettext(
-        "We couldn't send the email. You can share a claim link from your Clients page instead."
+        "We couldn't send the email. You can send them their link from their client file instead."
       )
 
   defp invite_error_message(:already_invited),

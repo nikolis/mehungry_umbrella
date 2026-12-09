@@ -427,7 +427,7 @@ defmodule MehungryWeb.NutritionistLive.Clients do
               />
               <p class="text-parchment-dim text-xs mt-1">
                 {gettext(
-                  "Creates a login-less account you can plan for right away. Share the claim link to let them log in later — all their data carries over."
+                  "Creates a client you can plan for right away. Send them their link later so they can log in — everything you've added carries over."
                 )}
               </p>
             </div>

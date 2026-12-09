@@ -576,6 +576,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
 
   # ── Client details (record PII) ─────────────────────────────────────────────────
 
+
   # Edit the record's PII in place, creating the record first if needed — the
   # platform user is implied by the client being viewed, so there is no picker.
   @impl true
@@ -585,7 +586,10 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
         {:noreply,
          socket
          |> assign(:show_client_form, true)
-         |> assign(:client_form, to_form(Professionals.change_client_record(record), as: :client))}
+         |> assign(
+           :client_form,
+           to_form(Professionals.change_client_record(without_placeholder(record)), as: :client)
+         )}
 
       {:error, reason} ->
         Logger.error("Could not open client record: #{inspect(reason)}")
@@ -1212,6 +1216,12 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
     else
       _ -> {:noreply, put_flash(socket, :error, gettext("Could not save the allergies."))}
     end
+  end
+
+  # An older file may hold a login-less client's internal stand-in address; the
+  # edit form shows it as empty (6-D).
+  defp without_placeholder(%{email: email} = record) do
+    if Mehungry.Accounts.placeholder_email?(email), do: %{record | email: nil}, else: record
   end
 
   defp ensure_record(%{assigns: %{record: nil}} = socket) do

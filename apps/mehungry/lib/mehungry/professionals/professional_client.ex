@@ -75,6 +75,10 @@ defmodule Mehungry.Professionals.ProfessionalClient do
       :postal_code,
       :work_schedule
     ])
+    # A login-less client's internal stand-in address is not theirs (5-D / 6-D).
+    |> update_change(:email, fn email ->
+      if Mehungry.Accounts.placeholder_email?(email), do: nil, else: email
+    end)
     |> validate_required([:professional_id, :user_id, :full_name])
     |> foreign_key_constraint(:professional_id)
     |> foreign_key_constraint(:user_id)

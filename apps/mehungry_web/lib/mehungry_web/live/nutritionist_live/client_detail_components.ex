@@ -2077,7 +2077,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
         class="mb-3 text-xs rounded-lg border border-ink-panel2 bg-ink-panel2/40 text-parchment-dim px-3 py-2"
       >
         {gettext(
-          "This client has no login yet, so they can't read messages here until they claim their account (Clients → Get claim link)."
+          "This client isn't connected yet, so they can't read messages here. Send them their link with “Get their link” at the top of this page."
         )}
       </p>
       <.message_thread

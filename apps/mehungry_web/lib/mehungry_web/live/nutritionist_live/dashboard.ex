@@ -256,7 +256,7 @@ defmodule MehungryWeb.NutritionistLive.Dashboard do
                       {person_name(appt, @full_names)}
                     </p>
                     <p class="text-parchment-dim text-sm truncate">
-                      {MehungryWeb.SessionTitle.for_professional(appt)}<span :if={
+                      {MehungryWeb.SessionTitle.for_professional(appt, person_name(appt, @full_names))}<span :if={
                         modality_label(appt)
                       }> · {modality_label(appt)}</span>
                     </p>

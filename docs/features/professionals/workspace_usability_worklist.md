@@ -499,12 +499,13 @@ The persona's #1 reason not to pay; promotes Phase 4's "Greek dishes in the food
 - [ ] "Apply template" previews the template's seven days and "replaces N meals" before Apply (the Planning tab had this before 5-J).
 - [ ] Remove the client file's fill-the-week handlers left unreachable by 5-J (`copy_week*`, `preview_assign`, `assign_plan`, `ai_assist*`, `plan_method`, `assign_plan_panel`, `ai_assist_panel`) and their assigns.
 
-### 6-D · 5-D slips — S
-- [ ] The edit-details form shows `managed-…@clients.m3hungry.invalid`.
-- [ ] The Move… confirmation names "maria.k.test" instead of the client's full name.
-- [ ] The Move toast says "Ο πελάτης ενημερώθηκε" for a client with no real address.
-- [ ] Messages still says "Get claim link" / "Σύνδεσμος διεκδίκησης" (pre-5-D wording).
-- [ ] Session titles repeat the name ("Aoife Byrne / Aoife Byrne — follow-up").
+### 6-D · 5-D slips — S · ✅
+- [x] The edit-details form shows `managed-…@clients.m3hungry.invalid`.
+- [x] The Move… confirmation names "maria.k.test" instead of the client's full name.
+- [x] The Move toast says "Ο πελάτης ενημερώθηκε" for a client with no real address.
+- [x] Messages still says "Get claim link" / "Σύνδεσμος διεκδίκησης" (pre-5-D wording).
+- [x] Session titles repeat the name ("Aoife Byrne / Aoife Byrne — follow-up").
+- *Done 2026-12-10: the edit form shows a stand-in address as empty and the file never stores one (`ProfessionalClient.changeset`; prod had none); the appointment calendar names clients with the nutritionist's full names everywhere (`client_display/2`, `appt_party_label/2`); "Moved. The client has been told…" only with a real address; Messages / Add client / invitation-error texts use 5-D's "Get their link"; `SessionTitle.for_professional/2` drops a leading copy of the name shown beside it (Today and the calendar).*
 
 ### 6-E · Scheduling guards — M
 - [ ] Warn when a new or moved session overlaps another (the same client was booked twice for overlapping times on 16 Dec).

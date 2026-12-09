@@ -4264,8 +4264,8 @@ msgstr "Δημιουργήστε πρώτα το δημόσιο προφίλ σ�
 
 #: lib/mehungry_web/live/nutritionist_live/clients.ex:379
 #, elixir-autogen, elixir-format
-msgid "Creates a login-less account you can plan for right away. Share the claim link to let them log in later — all their data carries over."
-msgstr "Δημιουργεί έναν λογαριασμό χωρίς σύνδεση για τον οποίο μπορείτε να σχεδιάσετε αμέσως. Μοιραστείτε τον σύνδεσμο διεκδίκησης ώστε να μπορέσει να συνδεθεί αργότερα — όλα τα δεδομένα του μεταφέρονται."
+msgid "Creates a client you can plan for right away. Send them their link later so they can log in — everything you've added carries over."
+msgstr "Δημιουργεί έναν πελάτη για τον οποίο μπορείτε να σχεδιάσετε αμέσως. Στείλτε του αργότερα τον σύνδεσμό του για να συνδεθεί — ό,τι έχετε προσθέσει μεταφέρεται."
 
 #: lib/mehungry_web/live/nutritionist_live/appointment_calendar.ex:1157
 #: lib/mehungry_web/live/profile_live/index.ex:1316
@@ -12392,8 +12392,8 @@ msgstr "Εισαγάγετε έγκυρη διεύθυνση email."
 
 #: lib/mehungry_web/live/nutritionist_live/invitations.ex
 #, elixir-autogen, elixir-format
-msgid "We couldn't send the email. You can share a claim link from your Clients page instead."
-msgstr "Δεν μπορέσαμε να στείλουμε το email. Μπορείτε να μοιραστείτε σύνδεσμο διεκδίκησης από τη σελίδα Πελάτες."
+msgid "We couldn't send the email. You can send them their link from their client file instead."
+msgstr "Δεν μπορέσαμε να στείλουμε το email. Μπορείτε να του στείλετε τον σύνδεσμό του από τον φάκελο του πελάτη."
 
 #: lib/mehungry_web/live/nutritionist_live/dashboard.ex
 #, elixir-autogen, elixir-format
@@ -12551,8 +12551,8 @@ msgstr "Λ %{g} g"
 
 #: lib/mehungry_web/live/nutritionist_live/client_detail_components.ex
 #, elixir-autogen, elixir-format
-msgid "This client has no login yet, so they can't read messages here until they claim their account (Clients → Get claim link)."
-msgstr "Ο πελάτης δεν έχει ακόμη λογαριασμό, οπότε δεν μπορεί να διαβάσει μηνύματα εδώ μέχρι να διεκδικήσει τον λογαριασμό του (Πελάτες → Σύνδεσμος διεκδίκησης)."
+msgid "This client isn't connected yet, so they can't read messages here. Send them their link with “Get their link” at the top of this page."
+msgstr "Ο πελάτης δεν έχει συνδεθεί ακόμη, οπότε δεν μπορεί να διαβάσει μηνύματα εδώ. Στείλτε του τον σύνδεσμό του με το «Λήψη συνδέσμου πελάτη» στην κορυφή αυτής της σελίδας."
 
 #: lib/mehungry_web/live/components/appointment_booking_component.ex
 #, elixir-autogen, elixir-format

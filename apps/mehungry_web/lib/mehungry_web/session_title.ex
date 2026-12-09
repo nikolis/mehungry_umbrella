@@ -15,6 +15,30 @@ defmodule MehungryWeb.SessionTitle do
   # The booking default in every language it has been stored in.
   @booking_default ~r/^(Consultation with|Συνεδρία με) /u
 
+  @doc """
+  `for_professional/1` for a row that already shows the person's name: a title
+  that starts with that name ("Aoife Byrne — follow-up") drops it, so the row
+  doesn't read "Aoife Byrne · Aoife Byrne — follow-up" (6-D).
+  """
+  def for_professional(appointment, beside_name) do
+    title = for_professional(appointment)
+
+    with name when is_binary(name) and name != "" <- beside_name,
+         rest =
+           Regex.replace(
+             ~r/^\s*#{Regex.escape(String.trim(name))}\s*(?:[—–:·|\/-]\s*)?/iu,
+             title,
+             ""
+           ),
+         true <- rest != title and String.trim(rest) != "" do
+      upcase_first(rest)
+    else
+      _ -> title
+    end
+  end
+
+  defp upcase_first(<<first::utf8, rest::binary>>), do: String.upcase(<<first::utf8>>) <> rest
+
   def for_professional(appointment) do
     title = Map.get(appointment, :title)
 

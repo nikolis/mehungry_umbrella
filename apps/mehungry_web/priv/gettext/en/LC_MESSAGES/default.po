@@ -4265,7 +4265,7 @@ msgstr ""
 
 #: lib/mehungry_web/live/nutritionist_live/clients.ex:379
 #, elixir-autogen, elixir-format
-msgid "Creates a login-less account you can plan for right away. Share the claim link to let them log in later — all their data carries over."
+msgid "Creates a client you can plan for right away. Send them their link later so they can log in — everything you've added carries over."
 msgstr ""
 
 #: lib/mehungry_web/live/nutritionist_live/appointment_calendar.ex:1157
@@ -10790,3 +10790,9 @@ msgid "%{count} food left out of these lists for the client's allergies: %{foods
 msgid_plural "%{count} foods left out of these lists for the client's allergies: %{foods}."
 msgstr[0] ""
 msgstr[1] ""
+
+msgid "This client isn't connected yet, so they can't read messages here. Send them their link with “Get their link” at the top of this page."
+msgstr ""
+
+msgid "We couldn't send the email. You can send them their link from their client file instead."
+msgstr ""

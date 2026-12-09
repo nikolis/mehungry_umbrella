@@ -37,6 +37,8 @@ Three schemas, owned by the flat `Professionals` context (migrations `2026090400
   (`Professionals.ClientAllergies`). `allergy_dismissed` (6-A, migration `20261209180000`,
   `{:array, :string}`, default `[]`): the suggestions the nutritionist dismissed
   (`"allergen:nuts"`, `"entry:<text>"`).
+- `email` never holds a login-less client's internal `@clients.m3hungry.invalid`
+  stand-in: the changeset drops it, and the edit form shows an older one as empty (6-D).
 - `has_many :intakes`, `has_many :consultation_notes`.
 - **One file per nutritionist + client** (6-N, migration `20261210090000`): a unique
   index on `(professional_id, user_id)`. The migration merged existing duplicates into

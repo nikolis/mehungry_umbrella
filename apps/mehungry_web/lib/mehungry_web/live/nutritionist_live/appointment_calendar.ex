@@ -253,7 +253,8 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
              |> refresh()
              |> put_flash(
                :info,
-               if(appt.client_id,
+               # Only a client with a real address is told (6-D).
+               if(appt.client_id && MehungryWeb.ClientNames.email(appt.client),
                  do: gettext("Moved. The client has been told the new time."),
                  else: gettext("Moved.")
                )
@@ -333,7 +334,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
        |> assign(:measurement_record_id, record.id)
        |> assign(:measurement_appointment_id, appt.id)
        |> assign(:measurement_context, %{
-         client: client_display(user),
+         client: client_display(user, socket.assigns.full_names),
          date: local_date(appt.scheduled_at, socket.assigns.tz)
        })
        |> assign(:measurement_form, to_form(Professionals.change_consultation_note(note)))}
@@ -970,6 +971,15 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
     )
   end
 
+  # The name the nutritionist gave the client on their file wins (6-D: the
+  # Move dialog said "maria.k.test").
+  defp client_display(user, full_names) do
+    case user && Map.get(full_names || %{}, user.id) do
+      name when is_binary(name) and name != "" -> name
+      _ -> client_display(user)
+    end
+  end
+
   defp client_display(%{name: name}) when is_binary(name) and name != "", do: name
 
   # A request names the person, not their address — and never a managed
@@ -991,13 +1001,14 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
   defp client_display(_), do: gettext("Client")
 
   # Party label for an appointment: a linked client, else the external name.
-  defp appt_party_label(%Appointment{client: %{} = client}), do: client_display(client)
+  defp appt_party_label(%Appointment{client: %{} = client}, full_names),
+    do: client_display(client, full_names)
 
-  defp appt_party_label(%Appointment{external_client_name: name})
+  defp appt_party_label(%Appointment{external_client_name: name}, _full_names)
        when is_binary(name) and name != "",
        do: name
 
-  defp appt_party_label(_), do: gettext("Client")
+  defp appt_party_label(_, _full_names), do: gettext("Client")
 
   defp professional_name(%{display_name: name}, _user) when is_binary(name) and name != "",
     do: name
@@ -1359,6 +1370,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
 
   # One appointment on an hourly grid (day or week view).
   attr(:appt, :any, required: true)
+  attr(:full_names, :map, default: %{})
   attr(:lane, :integer, default: 0)
   attr(:lanes, :integer, default: 1)
   attr(:compact, :boolean, default: false)
@@ -1387,17 +1399,23 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
       data-appt-id={@appt.id}
       aria-label={
         "#{MehungryWeb.DateFmt.strftime(@appt.scheduled_at, "%H:%M")} · " <>
-          "#{MehungryWeb.SessionTitle.for_professional(@appt)} · #{appt_party_label(@appt)}"
+          "#{MehungryWeb.SessionTitle.for_professional(@appt, appt_party_label(@appt, @full_names))} · #{appt_party_label(@appt, @full_names)}"
       }
       title={@appt.status in ~w(requested accepted) && gettext("Drag to move, or click to edit")}
     >
       <span class="flex items-center gap-1 text-[11px] font-semibold leading-tight">
         <.status_icon status={@appt.status} class="w-3 h-3" />
         <span class="tabular-nums">{MehungryWeb.DateFmt.strftime(@appt.scheduled_at, "%H:%M")}</span>
-        <span :if={not @compact} class="truncate">· {MehungryWeb.SessionTitle.for_professional(@appt)}</span>
+        <span :if={not @compact} class="truncate">· {MehungryWeb.SessionTitle.for_professional(
+          @appt,
+          appt_party_label(@appt, @full_names)
+        )}</span>
         <.modality_icon appointment={@appt} class="w-3 h-3 ml-auto" />
       </span>
-      <span class="block text-[11px] leading-tight truncate opacity-90">{appt_party_label(@appt)}</span>
+      <span class="block text-[11px] leading-tight truncate opacity-90">{appt_party_label(
+        @appt,
+        @full_names
+      )}</span>
     </div>
     """
   end
@@ -1409,6 +1427,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
   attr(:availabilities, :list, required: true)
   attr(:today, :any, required: true)
   attr(:closed, :map, default: %{})
+  attr(:full_names, :map, default: %{})
 
   defp week_view(assigns) do
     ~H"""
@@ -1481,7 +1500,13 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
               </div>
               <div class="absolute inset-x-0.5 top-0 bottom-0 pointer-events-none">
                 <%= for {appt, lane, lanes} <- day_appointment_layout(day_appointments(@appointments, day)) do %>
-                  <.appointment_block appt={appt} lane={lane} lanes={lanes} compact />
+                  <.appointment_block
+                    full_names={@full_names}
+                    appt={appt}
+                    lane={lane}
+                    lanes={lanes}
+                    compact
+                  />
                 <% end %>
               </div>
             </div>
@@ -1495,6 +1520,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
   # The next two weeks as a list, grouped by day — the view that reads best on a phone.
   attr(:appointments, :list, required: true)
   attr(:today, :any, required: true)
+  attr(:full_names, :map, default: %{})
 
   defp agenda_view(assigns) do
     assigns =
@@ -1546,8 +1572,8 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
                 <.status_icon status={appt.status} />{status_label(appt.status)}
               </span>
               <span class="order-last basis-full sm:order-none sm:basis-auto min-w-0 sm:flex-1 text-sm text-parchment truncate">
-                {MehungryWeb.SessionTitle.for_professional(appt)}
-                <span class="text-parchment-dim">· {appt_party_label(appt)}</span>
+                {MehungryWeb.SessionTitle.for_professional(appt, appt_party_label(appt, @full_names))}
+                <span class="text-parchment-dim">· {appt_party_label(appt, @full_names)}</span>
               </span>
               <span class="ml-auto text-parchment-dim"><.modality_icon
                 appointment={appt}
@@ -1625,8 +1651,9 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
                   {gettext("Cancelled by client")}
                 </p>
                 <p class="text-parchment text-sm font-medium truncate">
-                  {client_display(c.appointment.client)} · {MehungryWeb.SessionTitle.for_professional(
-                    c.appointment
+                  {client_display(c.appointment.client, @full_names)} · {MehungryWeb.SessionTitle.for_professional(
+                    c.appointment,
+                    client_display(c.appointment.client, @full_names)
                   )}
                 </p>
                 <div class="flex items-center gap-2">
@@ -1659,7 +1686,10 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
                   >
                     <input type="hidden" name="appointment_id" value={req.id} />
                     <p class="text-parchment text-sm font-medium truncate">
-                      {appt_party_label(req)} · {MehungryWeb.SessionTitle.for_professional(req)}
+                      {appt_party_label(req, @full_names)} · {MehungryWeb.SessionTitle.for_professional(
+                        req,
+                        appt_party_label(req, @full_names)
+                      )}
                     </p>
                     <p
                       :if={non_client_booker?(req, @clients)}
@@ -1931,11 +1961,13 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
                   availabilities={@availabilities}
                   today={@today}
                   closed={Map.new(week_days(@selected_date), &{&1, closed_label(&1, @days_off, @tz)})}
+                  full_names={@full_names}
                 />
               <% "agenda" -> %>
                 <.agenda_view
                   appointments={range_appointments(@appointments, agenda_dates(@selected_date))}
                   today={@today}
+                  full_names={@full_names}
                 />
               <% _ -> %>
                 <!-- Hourly agenda -->
@@ -1987,7 +2019,12 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
                     <!-- Appointment blocks (overlapping ones split into side-by-side lanes) -->
                     <div class="absolute left-14 right-2 top-0 bottom-0 pointer-events-none">
                       <%= for {appt, lane, lanes} <- day_appointment_layout(appts) do %>
-                        <.appointment_block appt={appt} lane={lane} lanes={lanes} />
+                        <.appointment_block
+                          full_names={@full_names}
+                          appt={appt}
+                          lane={lane}
+                          lanes={lanes}
+                        />
                       <% end %>
                     </div>
                   </div>
@@ -2037,7 +2074,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
       >
         <p class="text-sm text-parchment">
           {gettext("%{who} — from %{from} to %{to}.",
-            who: appt_party_label(@pending_move.appt),
+            who: appt_party_label(@pending_move.appt, @full_names),
             from:
               @pending_move.appt.scheduled_at
               |> Mehungry.Time.to_local(@tz)
@@ -2083,7 +2120,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
           >
             <input type="hidden" name="appointment[client_id]" value={@editing_appointment.client_id} />
             <p class="text-parchment text-sm font-medium">
-              {client_display(@editing_appointment.client)}
+              {client_display(@editing_appointment.client, @full_names)}
             </p>
             <p class="text-amber-200 text-xs">
               {gettext(
