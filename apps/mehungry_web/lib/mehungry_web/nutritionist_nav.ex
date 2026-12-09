@@ -39,7 +39,7 @@ defmodule MehungryWeb.NutritionistNav do
          item("/nutritionist/research", "hero-academic-cap", gettext("Research")),
          item("/nutritionist/research/notes", "hero-bookmark", gettext("My notes")),
          item("/nutritionist/exchange-lists", "hero-scale", gettext("Exchange lists")),
-         item("/nutritionist/blueprints", "hero-clipboard-document-list", gettext("Blueprints"))
+         item("/nutritionist/blueprints", "hero-clipboard-document-list", gettext("Templates"))
        ]},
       {gettext("Get found"),
        [

@@ -158,9 +158,9 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
           <.action
             variant={:secondary}
             size={:sm}
-            href={"/nutritionist/clients/#{@client_id}/calendar"}
+            href={"/nutritionist/clients/#{@client_id}/plan"}
           >
-            <.icon name="hero-calendar-days" class="w-4 h-4" /> {gettext("View Plan")}
+            <.icon name="hero-calendar-days" class="w-4 h-4" /> {gettext("Plan")}
           </.action>
           <.action
             variant={:secondary}
@@ -185,10 +185,10 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
           </summary>
           <div class="absolute right-0 z-20 mt-1 w-56 rounded-lg border border-ink-panel2 bg-ink-panel shadow-lg py-1">
             <a
-              href={"/nutritionist/clients/#{@client_id}/calendar"}
+              href={"/nutritionist/clients/#{@client_id}/plan"}
               class="flex items-center gap-2 px-3 py-2 text-sm text-parchment hover:bg-ink-panel2"
             >
-              <.icon name="hero-calendar-days" class="w-4 h-4" /> {gettext("View Plan")}
+              <.icon name="hero-calendar-days" class="w-4 h-4" /> {gettext("Plan")}
             </a>
             <a
               href={"/nutritionist/appointments?client_id=#{@client_id}"}
@@ -2461,7 +2461,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
         <.action
           variant={:secondary}
           size={:sm}
-          navigate={~p"/nutritionist/clients/#{@client_id}/calendar/#{Date.to_iso8601(@week)}"}
+          navigate={~p"/nutritionist/clients/#{@client_id}/plan/#{Date.to_iso8601(@week)}"}
         >
           <.icon name="hero-pencil-square" class="w-4 h-4" /> {gettext("Edit in calendar")}
         </.action>
@@ -2701,7 +2701,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
         <p class="text-parchment-dim text-sm">
           {gettext("You have no completed plans yet.")}
           <.link navigate={~p"/nutritionist/blueprints"} class="text-basil hover:underline">
-            {gettext("Build one in Meal Blueprints →")}
+            {gettext("Make one in Templates →")}
           </.link>
         </p>
       <% else %>

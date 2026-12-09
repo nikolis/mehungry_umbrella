@@ -28,7 +28,7 @@ defmodule MehungryWeb.MealBlueprintLiveTest do
     seed_blueprint(user, "Cutting week")
 
     {:ok, _live, html} = live(conn, ~p"/nutritionist/blueprints")
-    assert html =~ "Meal Blueprints"
+    assert html =~ "Templates"
     assert html =~ "Cutting week"
   end
 

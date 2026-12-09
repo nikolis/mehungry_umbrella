@@ -30,31 +30,33 @@ defmodule MehungryWeb.MealBlueprintLive.Index do
       <div class="container max-w-3xl mx-auto px-4 py-8">
         <div class="flex items-center justify-between mb-6">
           <div>
-            <h1 class="text-2xl font-display font-medium text-parchment">Meal Blueprints</h1>
+            <h1 class="text-2xl font-display font-medium text-parchment">{gettext("Templates")}</h1>
             <p class="text-parchment-dim text-sm mt-1">
-              Reusable typical-day nutritional targets you can plan against.
+              {gettext(
+                "Ready-made weeks — your own and the starter diet patterns — to apply to a client's plan."
+              )}
             </p>
           </div>
           <div class="flex items-center gap-2">
             <button
               type="button"
               phx-click="add_diet_patterns"
-              data-confirm="Add the starter diet-pattern blueprints you don't already have?"
+              data-confirm={gettext("Add the starter diet patterns you don't already have?")}
               class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-ink-panel2 text-parchment hover:bg-ink-panel transition"
             >
-              + Starter diet patterns
+              + {gettext("Starter diet patterns")}
             </button>
             <.link
               patch={~p"/nutritionist/blueprints/new"}
               class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-paprika hover:bg-paprika-soft text-ink font-bold transition"
             >
-              + New blueprint
+              + {gettext("New template")}
             </.link>
           </div>
         </div>
 
         <div :if={@blueprints == []} class="text-center text-parchment-dim py-20">
-          You don't have any blueprints yet. Create your first one.
+          {gettext("You don't have any templates yet. Create one, or add the starter diet patterns.")}
         </div>
 
         <div class="space-y-3">
@@ -115,7 +117,7 @@ defmodule MehungryWeb.MealBlueprintLive.Index do
                 <button
                   phx-click="delete"
                   phx-value-id={bp.id}
-                  data-confirm="Delete this blueprint?"
+                  data-confirm={gettext("Delete this template?")}
                   class="px-3 py-1.5 rounded-lg text-sm text-parchment-dim hover:text-paprika transition"
                 >
                   Delete
@@ -251,7 +253,9 @@ defmodule MehungryWeb.MealBlueprintLive.Index do
         show
         on_cancel={JS.patch(~p"/nutritionist/blueprints")}
       >
-        <h2 class="text-lg font-display font-medium text-parchment mb-4">New blueprint</h2>
+        <h2 class="text-lg font-display font-medium text-parchment mb-4">
+          {gettext("New template")}
+        </h2>
         <.simple_form for={@new_form} phx-submit="create">
           <.input field={@new_form[:name]} type="text" label="Name" placeholder="e.g. Cutting week" />
           <:actions>
@@ -564,7 +568,7 @@ defmodule MehungryWeb.MealBlueprintLive.Index do
     socket =
       socket
       |> assign(:user, user)
-      |> assign(:page_title, "Meal Blueprints")
+      |> assign(:page_title, gettext("Templates"))
       |> assign(:new_form, to_form(%{"name" => ""}, as: :blueprint))
       # Safe empty defaults so the disconnected (first-paint) render is valid; the
       # real per-user data is loaded once the socket connects (this is a private,

@@ -120,7 +120,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
           else:
             push_patch(socket,
               to:
-                "/nutritionist/clients/#{socket.assigns.client_id}/calendar/#{Date.to_iso8601(start)}"
+                "/nutritionist/clients/#{socket.assigns.client_id}/plan/#{Date.to_iso8601(start)}"
             )
 
       _ ->
@@ -197,7 +197,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
       _ ->
         socket
         |> put_flash(:error, gettext("Meal not found."))
-        |> push_patch(to: "/nutritionist/clients/#{socket.assigns.client_id}/calendar")
+        |> push_patch(to: "/nutritionist/clients/#{socket.assigns.client_id}/plan")
     end
   end
 
@@ -210,7 +210,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
       nil ->
         socket
         |> put_flash(:error, gettext("Meal not found."))
-        |> push_patch(to: "/nutritionist/clients/#{client_id}/calendar")
+        |> push_patch(to: "/nutritionist/clients/#{client_id}/plan")
 
       group ->
         week = Date.beginning_of_week(hd(group.dates))
@@ -258,13 +258,13 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
       is_nil(user_meal) ->
         socket
         |> put_flash(:error, gettext("Meal not found."))
-        |> push_patch(to: "/nutritionist/clients/#{socket.assigns.client_id}/calendar")
+        |> push_patch(to: "/nutritionist/clients/#{socket.assigns.client_id}/plan")
 
       user_meal.meal_group_id && not past_date?(user_meal.start_dt) ->
         # A day of a group is changed only through its group.
         push_patch(socket,
           to:
-            "/nutritionist/clients/#{socket.assigns.client_id}/calendar/group/#{user_meal.meal_group_id}"
+            "/nutritionist/clients/#{socket.assigns.client_id}/plan/group/#{user_meal.meal_group_id}"
         )
 
       true ->
@@ -315,7 +315,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
       :error,
       gettext("You can't assign meals on a past date — pick today or a future day.")
     )
-    |> push_patch(to: "/nutritionist/clients/#{socket.assigns.client_id}/calendar")
+    |> push_patch(to: "/nutritionist/clients/#{socket.assigns.client_id}/plan")
   end
 
   @impl true
@@ -323,7 +323,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
     client_id = socket.assigns.client_id
 
     {:noreply,
-     push_patch(socket, to: "/nutritionist/clients/#{client_id}/calendar/#{start_date}/#{title}")}
+     push_patch(socket, to: "/nutritionist/clients/#{client_id}/plan/#{start_date}/#{title}")}
   end
 
   # The meal dialog (`CalendarLive.MealFormComponent`) saved a new or edited
@@ -364,7 +364,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
   @impl true
   def handle_info({:particular_date, %{"date" => date}}, socket) do
     client_id = socket.assigns.client_id
-    {:noreply, push_patch(socket, to: "/nutritionist/clients/#{client_id}/calendar/#{date}")}
+    {:noreply, push_patch(socket, to: "/nutritionist/clients/#{client_id}/plan/#{date}")}
   end
 
   # ── AI draft progress (NutritionistAgentWorker → PubSub) ─────────────────────
@@ -631,21 +631,21 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
   @impl true
   def handle_event("go_to_date", %{"date" => date}, socket) do
     client_id = socket.assigns.client_id
-    {:noreply, push_patch(socket, to: "/nutritionist/clients/#{client_id}/calendar/#{date}")}
+    {:noreply, push_patch(socket, to: "/nutritionist/clients/#{client_id}/plan/#{date}")}
   end
 
   @impl true
   def handle_event("edit_group", %{"group" => group_id}, socket) do
     {:noreply,
      push_patch(socket,
-       to: "/nutritionist/clients/#{socket.assigns.client_id}/calendar/group/#{group_id}"
+       to: "/nutritionist/clients/#{socket.assigns.client_id}/plan/group/#{group_id}"
      )}
   end
 
   def handle_event("edit_modal", %{"id" => id}, socket) do
     client_id = socket.assigns.client_id
 
-    {:noreply, push_patch(socket, to: "/nutritionist/clients/#{client_id}/calendar/edit/#{id}")}
+    {:noreply, push_patch(socket, to: "/nutritionist/clients/#{client_id}/plan/edit/#{id}")}
   end
 
   # In-cell add from the editor grid: open the add-meal modal pre-set to that day
@@ -660,7 +660,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
     {:noreply,
      push_patch(socket,
        to:
-         "/nutritionist/clients/#{socket.assigns.client_id}/calendar/#{Date.to_iso8601(week)}/add/#{meal_type}"
+         "/nutritionist/clients/#{socket.assigns.client_id}/plan/#{Date.to_iso8601(week)}/add/#{meal_type}"
      )}
   end
 
@@ -679,7 +679,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
       {:noreply,
        socket
        |> assign(:pending_meal_type, meal_type)
-       |> push_patch(to: "/nutritionist/clients/#{client_id}/calendar/#{date}/Meal")}
+       |> push_patch(to: "/nutritionist/clients/#{client_id}/plan/#{date}/Meal")}
     end
   end
 
@@ -722,7 +722,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
   @impl true
   def handle_event("close-modal", _params, socket) do
     client_id = socket.assigns.client_id
-    {:noreply, push_patch(socket, to: "/nutritionist/clients/#{client_id}/calendar")}
+    {:noreply, push_patch(socket, to: "/nutritionist/clients/#{client_id}/plan")}
   end
 
   @impl true
@@ -731,7 +731,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
     <div class="bg-ink min-h-screen">
       <.modal
         :if={@live_action in [:new, :edit, :add_days, :edit_group]}
-        on_cancel={JS.patch("/nutritionist/clients/#{@client_id}/calendar")}
+        on_cancel={JS.patch("/nutritionist/clients/#{@client_id}/plan")}
         id="client_calendar_modal"
         show
       >
@@ -748,7 +748,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
             current_user={@client}
             actor_id={@current_user.id}
             current_language={@current_language}
-            return_to={"/nutritionist/clients/#{@client_id}/calendar"}
+            return_to={"/nutritionist/clients/#{@client_id}/plan"}
             adapt_meal_id={@live_action == :edit && !@read_only && @user_meal.id}
             add_days={@live_action in [:add_days, :edit_group] && @add_days}
             read_only={@read_only}
@@ -845,7 +845,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
           items={[
             {gettext("Clients"), ~p"/nutritionist/clients"},
             {@client_name, ~p"/nutritionist/clients/#{@client_id}"},
-            {gettext("Meal plan"), nil}
+            {gettext("Plan"), nil}
           ]}
         />
       </div>
@@ -1050,7 +1050,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
 
   # Back to the calendar on the week being viewed.
   defp week_path(socket) do
-    base = "/nutritionist/clients/#{socket.assigns.client_id}/calendar"
+    base = "/nutritionist/clients/#{socket.assigns.client_id}/plan"
 
     case socket.assigns[:particular_date] do
       date when is_binary(date) -> "#{base}/#{date}"
@@ -1148,7 +1148,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
   end
 
   defp calendar_title(client_name),
-    do: gettext("%{name}'s Meal Plan", name: client_name)
+    do: gettext("Plan · %{name}", name: client_name)
 
   defp current_calendar_date(socket) do
     case socket.assigns[:particular_date] do
@@ -1172,7 +1172,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
   defp back_to_meal(socket, {:meal, meal_id, _old_recipe_id}),
     do:
       push_patch(socket,
-        to: "/nutritionist/clients/#{socket.assigns.client_id}/calendar/edit/#{meal_id}"
+        to: "/nutritionist/clients/#{socket.assigns.client_id}/plan/edit/#{meal_id}"
       )
 
   defp back_to_meal(socket, _context), do: socket
@@ -1203,7 +1203,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
           History.portions_eaten(meal_id, recipe_id)
         )
       )
-      |> push_patch(to: "/nutritionist/clients/#{client_id}/calendar")
+      |> push_patch(to: "/nutritionist/clients/#{client_id}/plan")
     else
       # The meal was saved already: close the dialog rather than leave it on a
       # stale form (saving that again would duplicate the new rows).

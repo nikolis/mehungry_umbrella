@@ -57,7 +57,7 @@ defmodule MehungryWeb.NutritionistLive.PlanPanelTest do
 
     assert has_element?(
              view,
-             ~s(#plan-panel a[href="/nutritionist/clients/#{client.id}/calendar/#{week}"])
+             ~s(#plan-panel a[href="/nutritionist/clients/#{client.id}/plan/#{week}"])
            )
 
     # Empty history / ratings cards are hidden.
@@ -119,13 +119,13 @@ defmodule MehungryWeb.NutritionistLive.PlanPanelTest do
 
     assert has_element?(
              view,
-             ~s(#plan-panel a[href="/nutritionist/clients/#{client.id}/calendar/#{week}"])
+             ~s(#plan-panel a[href="/nutritionist/clients/#{client.id}/plan/#{week}"])
            )
 
     assert {:error, {:live_redirect, %{to: to}}} =
-             live(conn, "/nutritionist/clients/#{client.id}/calendar")
+             live(conn, "/nutritionist/clients/#{client.id}/plan")
 
-    assert to == "/nutritionist/clients/#{client.id}/calendar/#{week}"
+    assert to == "/nutritionist/clients/#{client.id}/plan/#{week}"
   end
 
   test "the nutritionist sets a dietary phase on the Record tab; the AI tab shows it", %{

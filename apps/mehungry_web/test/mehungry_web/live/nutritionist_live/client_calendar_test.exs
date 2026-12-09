@@ -68,8 +68,8 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
       conn: conn,
       client: client
     } do
-      {:ok, view, html} = live(conn, "/nutritionist/clients/#{client.id}/calendar")
-      assert html =~ "Meal plan"
+      {:ok, view, html} = live(conn, "/nutritionist/clients/#{client.id}/plan")
+      assert html =~ "Plan"
       # The week grid lays meal-type rows out with per-cell "add" controls.
       assert html =~ "Breakfast"
       assert has_element?(view, ~s(button[phx-click="add_cell"]))
@@ -98,7 +98,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
           ]
         })
 
-      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}/calendar")
+      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}/plan")
       grid = view |> element(~s([style*="grid-template-columns"])) |> render()
 
       assert grid =~ ~r/0\.5 portions · \d+ kcal/
@@ -109,7 +109,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
       conn: conn,
       client: client
     } do
-      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}/calendar")
+      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}/plan")
       today = Date.utc_today() |> Date.to_iso8601()
 
       # Today's breakfast cell is empty → its "+ add" routes through `add_cell`
@@ -122,7 +122,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
       |> render_click()
 
       path = assert_patch(view)
-      assert path =~ ~r{^/nutritionist/clients/#{client.id}/calendar/.+}
+      assert path =~ ~r{^/nutritionist/clients/#{client.id}/plan/.+}
 
       # ...and the modal only renders for the :new/:edit live actions, so its
       # presence proves the whole create-meal chain resolved.
@@ -136,7 +136,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
       today = Date.utc_today() |> Date.to_iso8601()
 
       {:ok, view, _html} =
-        live(conn, "/nutritionist/clients/#{client.id}/calendar/#{today}/breakfast")
+        live(conn, "/nutritionist/clients/#{client.id}/plan/#{today}/breakfast")
 
       assert has_element?(view, "#client_calendar_modal")
     end
@@ -145,7 +145,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
   describe "meal dialog" do
     setup %{client: client} do
       date = Date.add(Date.utc_today(), 1)
-      %{date: date, path: "/nutritionist/clients/#{client.id}/calendar/#{date}/Meal"}
+      %{date: date, path: "/nutritionist/clients/#{client.id}/plan/#{date}/Meal"}
     end
 
     test "explains itself on a phone: search hint, Cook / Eat, Unsorted (5-H)", %{
@@ -188,7 +188,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
     } do
       # Today: always on the week the grid opens on, and never locked.
       date = Date.utc_today()
-      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}/calendar")
+      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}/plan")
 
       # (Today's add button is on both the desktop grid and the phone day view.)
       render_click(view, "add_cell", %{"date" => Date.to_iso8601(date), "type" => "lunch"})
@@ -204,7 +204,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
       client: client
     } do
       date = Date.utc_today()
-      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}/calendar")
+      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}/plan")
 
       label = "Add a meal — Lunch, " <> Calendar.strftime(date, "%A %-d %B")
 
@@ -244,7 +244,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
       conn: conn,
       client: client
     } do
-      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}/calendar")
+      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}/plan")
 
       assert has_element?(
                view,
@@ -258,7 +258,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
       client: client
     } do
       past = Date.utc_today() |> Date.beginning_of_week() |> Date.add(-14)
-      {:ok, view, html} = live(conn, "/nutritionist/clients/#{client.id}/calendar/#{past}")
+      {:ok, view, html} = live(conn, "/nutritionist/clients/#{client.id}/plan/#{past}")
 
       refute html =~ "AI draft week"
       refute has_element?(view, ~s(button[phx-click="add_cell"]))
@@ -267,7 +267,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
       view |> element("button", "This week") |> render_click()
 
       this_week = Date.utc_today() |> Date.beginning_of_week()
-      assert_patch(view, "/nutritionist/clients/#{client.id}/calendar/#{this_week}")
+      assert_patch(view, "/nutritionist/clients/#{client.id}/plan/#{this_week}")
       assert render(view) =~ "AI draft week"
     end
   end
@@ -298,7 +298,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
       meal: meal
     } do
       {:ok, view, html} =
-        live(conn, "/nutritionist/clients/#{client.id}/calendar/edit/#{meal.id}")
+        live(conn, "/nutritionist/clients/#{client.id}/plan/edit/#{meal.id}")
 
       assert html =~ "This day has passed"
       assert has_element?(view, "#client_calendar_modal")
@@ -309,13 +309,13 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
 
     test "the grid lets you open them", %{conn: conn, client: client, meal: meal} do
       date = NaiveDateTime.to_date(meal.start_dt)
-      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}/calendar/#{date}")
+      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}/plan/#{date}")
 
       assert has_element?(view, ~s(button[phx-click="edit_modal"][phx-value-id="#{meal.id}"]))
     end
 
     test "can't be deleted by a direct event", %{conn: conn, client: client, meal: meal} do
-      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}/calendar")
+      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}/plan")
 
       render_hook(view, "delete_user_meal", %{"id" => Integer.to_string(meal.id)})
 
@@ -328,7 +328,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
       conn: conn,
       client: client
     } do
-      {:ok, view, html} = live(conn, "/nutritionist/clients/#{client.id}/calendar")
+      {:ok, view, html} = live(conn, "/nutritionist/clients/#{client.id}/plan")
 
       # The trigger + its (collapsed) prompt panel are present, tailored to the client.
       assert html =~ "AI draft week"
@@ -345,7 +345,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
       meal = client_meal(client)
 
       {:ok, view, _html} =
-        live(conn, "/nutritionist/clients/#{client.id}/calendar/edit/#{meal.id}")
+        live(conn, "/nutritionist/clients/#{client.id}/plan/edit/#{meal.id}")
 
       assert has_element?(view, "#client_calendar_modal")
     end
@@ -360,9 +360,9 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
       # The guard patches back to the plain calendar with a flash, which
       # LiveViewTest surfaces as a live_redirect — the modal is never shown.
       assert {:error, {:live_redirect, %{to: to, flash: flash}}} =
-               live(conn, "/nutritionist/clients/#{client.id}/calendar/edit/#{foreign_meal.id}")
+               live(conn, "/nutritionist/clients/#{client.id}/plan/edit/#{foreign_meal.id}")
 
-      assert to == "/nutritionist/clients/#{client.id}/calendar"
+      assert to == "/nutritionist/clients/#{client.id}/plan"
       assert flash["error"] =~ "Meal not found"
     end
 
@@ -370,13 +370,13 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
       meal = client_meal(client)
 
       {:ok, view, _html} =
-        live(conn, "/nutritionist/clients/#{client.id}/calendar/edit/#{meal.id}")
+        live(conn, "/nutritionist/clients/#{client.id}/plan/edit/#{meal.id}")
 
       # What `CalendarLive.MealFormComponent` sends after a successful save;
       # with no handler the LiveView crashed and reopened the dialog.
       send(view.pid, {:meal_saved, %{return_to: "/ignored", flash: nil}})
 
-      assert_patch(view, "/nutritionist/clients/#{client.id}/calendar")
+      assert_patch(view, "/nutritionist/clients/#{client.id}/plan")
       refute has_element?(view, "#client_calendar_modal")
       assert render(view) =~ "Meal saved."
     end
@@ -386,12 +386,12 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
       client: client
     } do
       meal = client_meal(client)
-      path = "/nutritionist/clients/#{client.id}/calendar/edit/#{meal.id}"
+      path = "/nutritionist/clients/#{client.id}/plan/edit/#{meal.id}"
 
       {:ok, view, _html} = live(conn, path)
       view |> element(~s(button[phx-click="delete_user_meal"])) |> render_click()
 
-      assert_patch(view, "/nutritionist/clients/#{client.id}/calendar")
+      assert_patch(view, "/nutritionist/clients/#{client.id}/plan")
       refute has_element?(view, "#client_calendar_modal")
       assert render(view) =~ "Meal deleted."
       assert Repo.get(Mehungry.History.UserMeal, meal.id) == nil
@@ -434,7 +434,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
           added_by: nutritionist.id
         )
 
-      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}/calendar")
+      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}/plan")
 
       assert has_element?(
                view,
@@ -458,7 +458,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
       from = NaiveDateTime.to_date(meal.start_dt)
       to = Date.add(from, 1)
 
-      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}/calendar")
+      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}/plan")
 
       view
       |> element(~s(button[phx-click="copy_day_open"][phx-value-date="#{from}"]))
@@ -477,7 +477,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
     end
 
     defp open_days_dialog(conn, client, type \\ "lunch") do
-      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}/calendar")
+      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}/plan")
 
       view
       |> element(
@@ -578,7 +578,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
       week = Date.beginning_of_week(ctx.today)
 
       {:ok, view, _html} =
-        live(ctx.conn, "/nutritionist/clients/#{ctx.client.id}/calendar/#{week}/add/dinner")
+        live(ctx.conn, "/nutritionist/clients/#{ctx.client.id}/plan/#{week}/add/dinner")
 
       assert has_element?(view, "#client_calendar_modal", "Add to Dinner")
 
@@ -593,15 +593,15 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
       assert {:error, {_, %{to: to}}} =
                live(
                  ctx.conn,
-                 "/nutritionist/clients/#{ctx.client.id}/calendar/#{week}/add/brunch"
+                 "/nutritionist/clients/#{ctx.client.id}/plan/#{week}/add/brunch"
                )
 
-      assert to == "/nutritionist/clients/#{ctx.client.id}/calendar"
+      assert to == "/nutritionist/clients/#{ctx.client.id}/plan"
 
       past = Date.add(week, -7)
 
       assert {:error, {_, %{to: _}}} =
-               live(ctx.conn, "/nutritionist/clients/#{ctx.client.id}/calendar/#{past}/add/lunch")
+               live(ctx.conn, "/nutritionist/clients/#{ctx.client.id}/plan/#{past}/add/lunch")
     end
   end
 
@@ -631,7 +631,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
     end
 
     test "the days show a link and the meal label lists the group", ctx do
-      {:ok, view, _html} = live(ctx.conn, "/nutritionist/clients/#{ctx.client.id}/calendar")
+      {:ok, view, _html} = live(ctx.conn, "/nutritionist/clients/#{ctx.client.id}/plan")
 
       assert has_element?(view, ~s(button[aria-label*="part of a group"]))
 
@@ -643,10 +643,10 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
 
     test "a day of the group opens the group, not the single meal", ctx do
       [meal | _] = ctx.meals
-      group_path = "/nutritionist/clients/#{ctx.client.id}/calendar/group/#{ctx.group_id}"
+      group_path = "/nutritionist/clients/#{ctx.client.id}/plan/group/#{ctx.group_id}"
 
       assert {:error, {:live_redirect, %{to: ^group_path}}} =
-               live(ctx.conn, "/nutritionist/clients/#{ctx.client.id}/calendar/edit/#{meal.id}")
+               live(ctx.conn, "/nutritionist/clients/#{ctx.client.id}/plan/edit/#{meal.id}")
 
       {:ok, view, _html} = live(ctx.conn, group_path)
       assert has_element?(view, "#client_calendar_modal", "on several days")
@@ -661,7 +661,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
 
     test "saving the group rewrites its days; an unticked day loses the meal", ctx do
       {:ok, view, _html} =
-        live(ctx.conn, "/nutritionist/clients/#{ctx.client.id}/calendar/group/#{ctx.group_id}")
+        live(ctx.conn, "/nutritionist/clients/#{ctx.client.id}/plan/group/#{ctx.group_id}")
 
       [first | rest] = ctx.days
 
@@ -699,7 +699,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
 
     test "ungroup and delete group", ctx do
       {:ok, view, _html} =
-        live(ctx.conn, "/nutritionist/clients/#{ctx.client.id}/calendar/group/#{ctx.group_id}")
+        live(ctx.conn, "/nutritionist/clients/#{ctx.client.id}/plan/group/#{ctx.group_id}")
 
       view |> element(~s(button[phx-click="ungroup"])) |> render_click()
       assert MealGroups.get(ctx.client.id, ctx.group_id) == nil
@@ -722,7 +722,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
         )
 
       {:ok, view, _html} =
-        live(ctx.conn, "/nutritionist/clients/#{ctx.client.id}/calendar/group/#{m.meal_group_id}")
+        live(ctx.conn, "/nutritionist/clients/#{ctx.client.id}/plan/group/#{m.meal_group_id}")
 
       view |> element(~s(button[phx-click="delete_group"])) |> render_click()
       assert MealGroups.get(ctx.client.id, m.meal_group_id) == nil
@@ -730,7 +730,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
 
     test "a single day of a group can't be deleted on its own", ctx do
       [meal | _] = ctx.meals
-      {:ok, view, _html} = live(ctx.conn, "/nutritionist/clients/#{ctx.client.id}/calendar")
+      {:ok, view, _html} = live(ctx.conn, "/nutritionist/clients/#{ctx.client.id}/plan")
 
       html = render_hook(view, "delete_user_meal", %{"id" => to_string(meal.id)})
 
@@ -772,7 +772,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
         })
 
       {:ok, view, _html} =
-        live(conn, "/nutritionist/clients/#{client.id}/calendar/edit/#{meal.id}")
+        live(conn, "/nutritionist/clients/#{client.id}/plan/edit/#{meal.id}")
 
       for index <- [0, 1] do
         Phoenix.LiveView.send_update(view.pid, MehungryWeb.CalendarLive.MealFormComponent,
@@ -799,7 +799,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
       meal = client_meal(client)
 
       {:ok, view, _html} =
-        live(conn, "/nutritionist/clients/#{client.id}/calendar/edit/#{meal.id}")
+        live(conn, "/nutritionist/clients/#{client.id}/plan/edit/#{meal.id}")
 
       # The page re-sends the dialog its attrs (add_days is `false` outside the
       # several-days mode) whenever one of them changes.
@@ -822,7 +822,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
       today = Date.utc_today()
 
       {:ok, view, _html} =
-        live(conn, "/nutritionist/clients/#{client.id}/calendar/#{today}/Meal")
+        live(conn, "/nutritionist/clients/#{client.id}/plan/#{today}/Meal")
 
       html =
         view
@@ -844,7 +844,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
       today = Date.utc_today()
 
       {:ok, view, _html} =
-        live(conn, "/nutritionist/clients/#{client.id}/calendar/#{today}/Meal")
+        live(conn, "/nutritionist/clients/#{client.id}/plan/#{today}/Meal")
 
       view
       |> form("#client_calendar_modal form")
@@ -861,7 +861,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
       {:ok, view, _html} =
         live(
           conn,
-          "/nutritionist/clients/#{client.id}/calendar/#{Date.beginning_of_week(today)}/add/dinner"
+          "/nutritionist/clients/#{client.id}/plan/#{Date.beginning_of_week(today)}/add/dinner"
         )
 
       view
@@ -887,7 +887,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
       from = NaiveDateTime.to_date(meal.start_dt)
       to = Date.add(from, 3)
 
-      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}/calendar")
+      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}/plan")
 
       view
       |> element(~s(button[phx-click="copy_day_open"][phx-value-date="#{from}"]))
@@ -916,7 +916,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
           free_food_user_meals: [%{name: "Toast", grams: 50.0, nutrients_per_100g: %{}}]
         })
 
-      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}/calendar")
+      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}/plan")
 
       view
       |> element(~s(button[phx-click="copy_day_open"][phx-value-date="#{from}"]))
@@ -944,7 +944,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
           free_food_user_meals: [%{name: "Soup", grams: 300.0, nutrients_per_100g: %{}}]
         })
 
-      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}/calendar")
+      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}/plan")
       html = view |> element("#copy-last-week") |> render_click()
 
       assert html =~ "Copied 1 meal from last week."
@@ -987,7 +987,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
           meal_group_id: old.meal_group_id
         )
 
-      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}/calendar")
+      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}/plan")
       view |> element("#copy-last-week") |> render_click()
 
       [copy] = History.list_user_meals_in_range(client.id, today, today)
@@ -998,7 +998,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
       meal = client_meal(client)
       day = NaiveDateTime.to_date(meal.start_dt)
 
-      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}/calendar")
+      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}/plan")
 
       view
       |> element(~s(button[phx-click="copy_day_open"][phx-value-date="#{day}"]))
@@ -1014,7 +1014,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
       meal = client_meal(client)
       from = NaiveDateTime.to_date(meal.start_dt)
 
-      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}/calendar")
+      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}/plan")
 
       view
       |> element(~s(button[phx-click="copy_day_open"][phx-value-date="#{from}"]))
@@ -1060,7 +1060,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
         })
 
       {:ok, view, _html} =
-        live(conn, "/nutritionist/clients/#{client.id}/calendar/edit/#{meal.id}")
+        live(conn, "/nutritionist/clients/#{client.id}/plan/edit/#{meal.id}")
 
       view |> form("#client_calendar_modal form") |> render_submit(%{"then_adapt" => "0"})
 
@@ -1107,7 +1107,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
         })
 
       {:ok, view, _html} =
-        live(conn, "/nutritionist/clients/#{client.id}/calendar/edit/#{meal.id}")
+        live(conn, "/nutritionist/clients/#{client.id}/plan/edit/#{meal.id}")
 
       view |> form("#client_calendar_modal form") |> render_submit(%{"then_adapt" => "0"})
       view |> form("#client-macro-adapter form", target: @target) |> render_submit()
@@ -1140,7 +1140,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
       meal = client_meal(client)
 
       {:ok, view, _html} =
-        live(conn, "/nutritionist/clients/#{client.id}/calendar/edit/#{meal.id}")
+        live(conn, "/nutritionist/clients/#{client.id}/plan/edit/#{meal.id}")
 
       view
       |> element(~s(button[phx-click="set_mode"][phx-value-mode="ingredient"]))
@@ -1160,7 +1160,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
       meal = client_meal(client)
 
       {:ok, view, _html} =
-        live(conn, "/nutritionist/clients/#{client.id}/calendar/edit/#{meal.id}")
+        live(conn, "/nutritionist/clients/#{client.id}/plan/edit/#{meal.id}")
 
       view
       |> element(~s(button[phx-click="set_mode"][phx-value-mode="ingredient"]))
@@ -1196,7 +1196,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
         })
 
       {:ok, view, _html} =
-        live(conn, "/nutritionist/clients/#{client.id}/calendar/edit/#{meal.id}")
+        live(conn, "/nutritionist/clients/#{client.id}/plan/edit/#{meal.id}")
 
       # "Adapt to macros" submits the meal (saving what was typed) first.
       view
@@ -1237,7 +1237,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
       # Re-opening the meal shows the adapted copy, although it is left out of
       # every recipe list (it used to come up empty).
       {:ok, view, _html} =
-        live(conn, "/nutritionist/clients/#{client.id}/calendar/edit/#{meal.id}")
+        live(conn, "/nutritionist/clients/#{client.id}/plan/edit/#{meal.id}")
 
       assert has_element?(
                view,
@@ -1263,7 +1263,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
         })
 
       {:ok, view, _html} =
-        live(conn, "/nutritionist/clients/#{client.id}/calendar/edit/#{meal.id}")
+        live(conn, "/nutritionist/clients/#{client.id}/plan/edit/#{meal.id}")
 
       view |> form("#client_calendar_modal form") |> render_submit(%{"then_adapt" => "0"})
 
@@ -1294,7 +1294,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
           ]
         })
 
-      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}/calendar")
+      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}/plan")
 
       render_hook(view, "draft_adapt_item", %{
         "id" => to_string(draft.id),
@@ -1334,7 +1334,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
           ]
         })
 
-      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}/calendar")
+      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}/plan")
 
       view
       |> element(~s(button[phx-click="draft_adapt_item"][phx-value-index="0"]))
@@ -1378,7 +1378,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
           ]
         })
 
-      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}/calendar")
+      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}/plan")
 
       html =
         render_hook(view, "draft_adapt_item", %{
@@ -1411,7 +1411,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
         })
 
       {:ok, view, _html} =
-        live(conn, "/nutritionist/clients/#{client.id}/calendar/edit/#{meal.id}")
+        live(conn, "/nutritionist/clients/#{client.id}/plan/edit/#{meal.id}")
 
       view |> form("#client_calendar_modal form") |> render_submit(%{"then_adapt" => "0"})
 

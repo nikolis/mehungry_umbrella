@@ -46,7 +46,7 @@ defmodule MehungryWeb.NutritionistLive.ClientIdentityTest do
     assert status =~ "Connected"
     assert status =~ client.email
 
-    {:ok, _view, html} = live(ctx.conn, "/nutritionist/clients/#{client.id}/calendar")
+    {:ok, _view, html} = live(ctx.conn, "/nutritionist/clients/#{client.id}/plan")
     assert html =~ "Μαρία Κωνσταντίνου"
   end
 

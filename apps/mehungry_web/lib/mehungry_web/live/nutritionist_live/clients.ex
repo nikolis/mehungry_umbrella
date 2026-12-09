@@ -1054,7 +1054,7 @@ defmodule MehungryWeb.NutritionistLive.Clients do
         phx-key="Escape"
       >
         <.link
-          navigate={~p"/nutritionist/clients/#{@row.client.id}/calendar"}
+          navigate={~p"/nutritionist/clients/#{@row.client.id}/plan"}
           class="flex items-center gap-2 px-3 py-2 text-parchment hover:bg-ink-panel2"
         >
           <.icon name="hero-calendar-days" class="w-4 h-4" /> {gettext("View plan")}

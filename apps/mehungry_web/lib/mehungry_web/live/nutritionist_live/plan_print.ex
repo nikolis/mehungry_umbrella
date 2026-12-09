@@ -55,7 +55,7 @@ defmodule MehungryWeb.NutritionistLive.PlanPrint do
      |> assign_exchanges(lang)
      |> assign(:allergies, allergy_lines(socket.assigns, lang))
      |> assign(:today, MehungryWeb.LocalTime.today(socket.assigns[:tz]))
-     |> assign(:page_title, gettext("Meal plan: %{name}", name: client_name(socket.assigns)))}
+     |> assign(:page_title, gettext("Plan: %{name}", name: client_name(socket.assigns)))}
   end
 
   @impl true
@@ -66,7 +66,8 @@ defmodule MehungryWeb.NutritionistLive.PlanPrint do
         <MehungryWeb.NutritionistNav.breadcrumbs items={[
           {gettext("Clients"), ~p"/nutritionist/clients"},
           {client_name(assigns), ~p"/nutritionist/clients/#{@client_id}?tab=planning"},
-          {gettext("Meal plan"), nil}
+          {gettext("Plan"), ~p"/nutritionist/clients/#{@client_id}/plan"},
+          {gettext("Print"), nil}
         ]} />
         <div class="flex flex-wrap items-center gap-2">
           <.link

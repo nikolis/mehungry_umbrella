@@ -14740,3 +14740,58 @@ msgstr "αναφέρουν πτυχίο, αριθμό άδειας ή τον σ�
 #, elixir-autogen, elixir-format
 msgid "have a short bio about their practice"
 msgstr "έχουν ένα σύντομο κείμενο για το γραφείο τους"
+
+#: lib/mehungry_web/live/meal_blueprint_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Templates"
+msgstr "Πρότυπα"
+
+#: lib/mehungry_web/live/meal_blueprint_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Ready-made weeks — your own and the starter diet patterns — to apply to a client's plan."
+msgstr "Έτοιμες εβδομάδες — δικές σας και τα βασικά διατροφικά πρότυπα — για να εφαρμόσετε στο πρόγραμμα ενός πελάτη."
+
+#: lib/mehungry_web/live/meal_blueprint_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Add the starter diet patterns you don't already have?"
+msgstr "Να προστεθούν τα βασικά διατροφικά πρότυπα που δεν έχετε ήδη;"
+
+#: lib/mehungry_web/live/meal_blueprint_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Starter diet patterns"
+msgstr "Βασικά διατροφικά πρότυπα"
+
+#: lib/mehungry_web/live/meal_blueprint_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "New template"
+msgstr "Νέο πρότυπο"
+
+#: lib/mehungry_web/live/meal_blueprint_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "You don't have any templates yet. Create one, or add the starter diet patterns."
+msgstr "Δεν έχετε ακόμη πρότυπα. Φτιάξτε ένα ή προσθέστε τα βασικά διατροφικά πρότυπα."
+
+#: lib/mehungry_web/live/meal_blueprint_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Delete this template?"
+msgstr "Διαγραφή αυτού του προτύπου;"
+
+#: lib/mehungry_web/live/meal_blueprint_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Make one in Templates →"
+msgstr "Φτιάξτε ένα στα Πρότυπα →"
+
+#: lib/mehungry_web/live/meal_blueprint_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Plan · %{name}"
+msgstr "Πρόγραμμα · %{name}"
+
+#: lib/mehungry_web/live/meal_blueprint_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Plan: %{name}"
+msgstr "Πρόγραμμα: %{name}"
+
+#: lib/mehungry_web/live/meal_blueprint_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Print"
+msgstr "Εκτύπωση"

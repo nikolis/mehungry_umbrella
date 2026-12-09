@@ -218,7 +218,7 @@ defmodule MehungryWeb.NutritionistLive.ClientAllergiesTest do
     test "flags a dish holding an allergen, however it got there", ctx do
       put_on_calendar(ctx, Date.utc_today())
 
-      {:ok, view, _html} = live(ctx.conn, "/nutritionist/clients/#{ctx.client.id}/calendar")
+      {:ok, view, _html} = live(ctx.conn, "/nutritionist/clients/#{ctx.client.id}/plan")
       alert = view |> element("#calendar-allergen-hits") |> render()
       assert alert =~ "Asian salad"
       assert alert =~ "Peanuts"
@@ -228,12 +228,12 @@ defmodule MehungryWeb.NutritionistLive.ClientAllergiesTest do
       next_monday = Date.add(Date.beginning_of_week(Date.utc_today()), 7)
       put_on_calendar(ctx, next_monday)
 
-      {:ok, view, _html} = live(ctx.conn, "/nutritionist/clients/#{ctx.client.id}/calendar")
+      {:ok, view, _html} = live(ctx.conn, "/nutritionist/clients/#{ctx.client.id}/plan")
       refute has_element?(view, "#calendar-allergen-hits")
 
       render_patch(
         view,
-        "/nutritionist/clients/#{ctx.client.id}/calendar/#{Date.to_iso8601(next_monday)}"
+        "/nutritionist/clients/#{ctx.client.id}/plan/#{Date.to_iso8601(next_monday)}"
       )
 
       assert has_element?(view, "#calendar-allergen-hits")

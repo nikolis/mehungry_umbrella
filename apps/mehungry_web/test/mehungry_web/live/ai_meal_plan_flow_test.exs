@@ -227,7 +227,7 @@ defmodule MehungryWeb.AiMealPlanFlowTest do
       nutritionist: nutritionist,
       client: client
     } do
-      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}/calendar")
+      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}/plan")
 
       html = render_submit(view, "ai_plan_week", %{"prompt" => "Mediterranean"})
 
@@ -253,7 +253,7 @@ defmodule MehungryWeb.AiMealPlanFlowTest do
       client: client
     } do
       log_meal(client.id, Date.utc_today(), "lunch")
-      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}/calendar")
+      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}/plan")
 
       html = render_submit(view, "ai_plan_week", %{"prompt" => ""})
 
@@ -271,7 +271,7 @@ defmodule MehungryWeb.AiMealPlanFlowTest do
       nutritionist: nutritionist,
       client: client
     } do
-      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}/calendar")
+      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}/plan")
       topic = NutritionistAgentWorker.topic(nutritionist.id)
       save_draft(nutritionist, client, "Lentil draft bowl")
 
@@ -294,7 +294,7 @@ defmodule MehungryWeb.AiMealPlanFlowTest do
       client: client
     } do
       draft = save_draft(nutritionist, client, "Lentil draft bowl")
-      {:ok, view, html} = live(conn, "/nutritionist/clients/#{client.id}/calendar")
+      {:ok, view, html} = live(conn, "/nutritionist/clients/#{client.id}/plan")
 
       assert html =~ "Draft · not visible to the client"
       assert html =~ "Lentil draft bowl"
@@ -344,7 +344,7 @@ defmodule MehungryWeb.AiMealPlanFlowTest do
     test "another nutritionist's draft id is refused", %{conn: conn, client: client} do
       other = Mehungry.AccountsFixtures.user_fixture()
       draft = save_draft(other, client, "Someone else's bowl")
-      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}/calendar")
+      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}/plan")
 
       html = render_click(view, "draft_approve", %{"id" => to_string(draft.id)})
       assert html =~ "no longer awaiting review"
@@ -355,7 +355,7 @@ defmodule MehungryWeb.AiMealPlanFlowTest do
       conn: conn,
       client: client
     } do
-      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}/calendar")
+      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}/plan")
       render_submit(view, "ai_plan_week", %{"prompt" => "Mediterranean"})
       assert render(view) =~ "Planning…"
 

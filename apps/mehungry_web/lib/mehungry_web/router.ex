@@ -475,6 +475,14 @@ defmodule MehungryWeb.Router do
       live("/records/:id", NutritionistLive.ClientRecord, :show)
       live("/clients/:id", NutritionistLive.ClientDetail, :show)
       live("/clients/:id/plan/print", NutritionistLive.PlanPrint, :show)
+      # The client's Plan (5-J). `/plan` is the name; the `/calendar` routes
+      # below stay so earlier links and bookmarks keep working.
+      live("/clients/:id/plan", NutritionistLive.ClientCalendar, :index)
+      live("/clients/:id/plan/edit/:meal_id", NutritionistLive.ClientCalendar, :edit)
+      live("/clients/:id/plan/group/:group_id", NutritionistLive.ClientCalendar, :edit_group)
+      live("/clients/:id/plan/:date", NutritionistLive.ClientCalendar, :particular)
+      live("/clients/:id/plan/:date/:title", NutritionistLive.ClientCalendar, :new)
+      live("/clients/:id/plan/:date/add/:meal_type", NutritionistLive.ClientCalendar, :add_days)
       live("/clients/:id/calendar", NutritionistLive.ClientCalendar, :index)
       live("/clients/:id/calendar/edit/:meal_id", NutritionistLive.ClientCalendar, :edit)
       # A meal set on several days, edited as one (`History.MealGroups`).
