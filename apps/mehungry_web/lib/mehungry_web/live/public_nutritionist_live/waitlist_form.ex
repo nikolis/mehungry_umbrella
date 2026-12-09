@@ -46,7 +46,7 @@ defmodule MehungryWeb.PublicNutritionistLive.WaitlistForm do
       <% else %>
         <h2 id="find-help-heading" class="text-xl font-display font-bold text-parchment mb-2">
           <%= if @filtered and @city do %>
-            {gettext("No nutritionist in %{city} yet", city: @city)}
+            {gettext("No nutritionist in %{city} yet", city: MehungryWeb.CityNames.localize(@city))}
           <% else %>
             {gettext("Looking for a nutritionist?")}
           <% end %>

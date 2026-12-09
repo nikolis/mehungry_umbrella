@@ -44,6 +44,58 @@ defmodule MehungryWeb.LayoutView do
   attr(:url_locale_present, :boolean, default: false)
   attr(:offer_language_choice, :boolean, default: false)
 
+  attr(:variant, :atom,
+    default: :dialog,
+    doc:
+      ":dialog (full screen) or :banner — a strip at the top in the page flow that " <>
+        "covers nothing (public nutritionist pages, 6-G: a visitor from Google saw a wall first)"
+  )
+
+  def language_chooser(%{variant: :banner} = assigns) do
+    ~H"""
+    <div
+      :if={show_language_chooser?(assigns)}
+      id="language-chooser"
+      x-data="{ open: !window.localStorage.getItem('langChosen'), choose() { window.localStorage.setItem('langChosen', '1') } }"
+      x-show="open"
+      x-cloak
+      role="region"
+      aria-label="Language / Γλώσσα"
+      class="border-b border-line bg-ink-panel2/60"
+    >
+      <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 text-sm">
+        <span class="text-parchment-dim">Read in · Διαβάστε στα</span>
+        <a
+          href="/users/language/en"
+          x-bind:href="'/users/language/en?return_to=' + encodeURIComponent(window.location.pathname + window.location.search)"
+          @click="choose()"
+          lang="en"
+          class="font-semibold text-paprika hover:underline"
+        >
+          English
+        </a>
+        <a
+          href="/users/language/el"
+          x-bind:href="'/users/language/el?return_to=' + encodeURIComponent(window.location.pathname + window.location.search)"
+          @click="choose()"
+          lang="el"
+          class="font-semibold text-paprika hover:underline"
+        >
+          Ελληνικά
+        </a>
+        <button
+          type="button"
+          @click="choose(); open = false"
+          aria-label="Close / Κλείσιμο"
+          class="ml-auto rounded p-1 text-parchment-dim hover:text-parchment"
+        >
+          <.icon name="hero-x-mark" class="h-4 w-4" />
+        </button>
+      </div>
+    </div>
+    """
+  end
+
   def language_chooser(assigns) do
     ~H"""
     <div
@@ -101,9 +153,13 @@ defmodule MehungryWeb.LayoutView do
   nutritionist workspace.
   """
   def cookie_banner_shown?(conn) do
-    conn.assigns[:cookie_consent] == :pending and
-      not String.starts_with?(conn.request_path, "/nutritionist")
+    conn.assigns[:cookie_consent] == :pending and not workspace_path?(conn.request_path)
   end
+
+  # The nutritionist workspace — not the public `/nutritionists` directory and
+  # profiles, which a plain `starts_with?("/nutritionist")` also caught (6-G).
+  defp workspace_path?(path),
+    do: path == "/nutritionist" or String.starts_with?(path, "/nutritionist/")
 
   attr(:conn, :any, required: true)
 
@@ -164,6 +220,19 @@ defmodule MehungryWeb.LayoutView do
           </form>
         </div>
       </div>
+      <%!-- The banner's height as --cookie-banner-h, so bars fixed to the
+           bottom (the profile's Book bar on a phone, 6-G) sit above it. --%>
+      <script>
+        (function () {
+          var el = document.getElementById("cookie-consent-banner");
+          if (!el) return;
+          var set = function () {
+            document.documentElement.style.setProperty("--cookie-banner-h", el.offsetHeight + "px");
+          };
+          set();
+          if (window.ResizeObserver) new ResizeObserver(set).observe(el);
+        })();
+      </script>
     <% end %>
     """
   end

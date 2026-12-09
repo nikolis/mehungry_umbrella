@@ -426,7 +426,7 @@ defmodule MehungryWeb.NutritionistLive.PracticeJourneyTest do
 
     # ── 11. Follow-up: booked from the hub, accepted, then cancelled ───────────
     {:ok, view, html} = live(client_conn, "/en/my-nutritionist")
-    assert html =~ "Book an appointment"
+    assert html =~ "Book a session"
 
     [next_slot | _] = Professionals.available_slots(nutritionist.id, today, Date.add(today, 30))
     refute next_slot == slot

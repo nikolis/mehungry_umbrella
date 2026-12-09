@@ -2376,7 +2376,7 @@ defmodule MehungryWeb.CoreComponents do
         <p :if={@profile.city} class="flex items-center gap-1 text-sm text-parchment-dim mt-3">
           <.icon name="hero-map-pin" class="w-4 h-4 flex-none" />
           <span>
-            {@profile.city}<span :if={MehungryWeb.PracticeLabels.modality_label(@profile)}> · {MehungryWeb.PracticeLabels.modality_label(
+            {MehungryWeb.CityNames.localize(@profile.city)}<span :if={MehungryWeb.PracticeLabels.modality_label(@profile)}> · {MehungryWeb.PracticeLabels.modality_label(
               @profile
             )}</span>
           </span>
@@ -2425,7 +2425,7 @@ defmodule MehungryWeb.CoreComponents do
       <.nutritionist_identity profile={@profile} />
       <div class="flex flex-wrap items-center gap-x-4 gap-y-1 mt-3 text-sm text-parchment-dim">
         <span :if={@profile.city} class="inline-flex items-center gap-1">
-          <.icon name="hero-map-pin" class="w-4 h-4 flex-none" />{@profile.city}
+          <.icon name="hero-map-pin" class="w-4 h-4 flex-none" />{MehungryWeb.CityNames.localize(@profile.city)}
         </span>
         <span :if={@profile.consultation_fee_cents}>
           {nutritionist_fee_label(@profile.consultation_fee_cents)}

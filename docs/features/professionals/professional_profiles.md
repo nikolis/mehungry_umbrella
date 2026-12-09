@@ -84,6 +84,16 @@ the bottom (`#profile-sticky-book`). Directory cards end with the price, the nex
 **Book** link to `#booking`; the city carries a map-pin icon (no 📍 emoji). The nutritionists'
 public pages open **light** like the workspace unless the visitor chose otherwise.
 
+6-G (2026-12-10): on these pages the first-visit language choice is a **strip above the header**
+(`language_chooser variant={:banner}`), not the full-screen dialog the rest of the public site
+uses — a visitor from Google sees the nutritionist first. Booking has **one label**, "Book a
+session", everywhere (header, phone bar, booking card, its dialog); the last step stays "Confirm
+request". The phone's Book bar sits above the cookie banner (`--cookie-banner-h`, set by the
+banner). Cities are written in the page's language (`MehungryWeb.CityNames`: "Rethymno" →
+"Ρέθυμνο" on Greek pages and the reverse, the main Greek and Cypriot cities; others as typed) —
+display only, the filter keeps the stored value. The cookie banner is now shown on `/nutritionists`
+pages too: its workspace exception matched `/nutritionists` as well as `/nutritionist/…`.
+
 **Personal short link (`/@handle`)** — an optional, user-chosen vanity handle, distinct from the
 auto-generated `slug` so the stable SEO URL never changes. `handle` is `[a-z0-9_]{3,30}`
 (trimmed + downcased on write, blank clears it), uniqueness-constrained, and refuses a

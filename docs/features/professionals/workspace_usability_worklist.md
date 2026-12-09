@@ -519,11 +519,12 @@ Earnings counts only Stripe, so with payments off it always shows €0.
 - [ ] Earnings includes recorded payments with a monthly total; unpaid sessions listed.
 - [ ] One currency format per locale ("€50.00" next to "50,00 €").
 
-### 6-G · Public pages that don't block — S–M
-- [ ] Replace the full-screen "Choose your language" popup that logged-out visitors get on `/nutritionists` and profile pages with a banner that doesn't block the page (a visitor from Google sees a wall first).
-- [ ] One label for the booking button on the profile (three different ones today).
-- [ ] On a phone the sticky Book bar is hidden behind the cookie banner — stack them.
-- [ ] Greek city names in the Greek directory ("Rethymno" → "Ρέθυμνο").
+### 6-G · Public pages that don't block — S–M · ✅
+- [x] Replace the full-screen "Choose your language" popup that logged-out visitors get on `/nutritionists` and profile pages with a banner that doesn't block the page (a visitor from Google sees a wall first).
+- [x] One label for the booking button on the profile (three different ones today).
+- [x] On a phone the sticky Book bar is hidden behind the cookie banner — stack them.
+- [x] Greek city names in the Greek directory ("Rethymno" → "Ρέθυμνο").
+- *Done 2026-12-10: language strip above the header on directory/profile/article pages; "Book a session" everywhere; Book bar above the cookie banner; `MehungryWeb.CityNames` for city display. Found on the way: the cookie banner never showed on unprefixed `/nutritionists` pages (the workspace check matched them) — fixed.*
 
 ### 6-H · Client file layout and visit form — M
 - [ ] Visits move to the Record tab (today "Client Record — Visits" sits on Overview, while Record holds conditions, questionnaire and assessment); Overview becomes the summary plus the latest visit.

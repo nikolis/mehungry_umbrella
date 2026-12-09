@@ -22,7 +22,7 @@ defmodule MehungryWeb.AppointmentBookingComponent do
     * `:current_user` — the viewer (nil → the wizard prompts to log in)
     * `:return_path` — path Stripe returns to (without the `?booking=…` query)
     * `:payments_enabled` — whether paid bookings are live
-    * `:variant` — `:card` (default, a "Book a consultation" panel) or `:button`
+    * `:variant` — `:card` (default, a "Book a session" panel) or `:button`
   """
   use MehungryWeb, :live_component
 
@@ -362,7 +362,7 @@ defmodule MehungryWeb.AppointmentBookingComponent do
             class="px-3 py-1.5 rounded-lg bg-paprika text-ink text-sm font-medium hover:opacity-90 transition inline-flex items-center gap-1.5"
           >
             <.icon name="hero-calendar-days" class="w-4 h-4 flex-none" />
-            {gettext("Book an appointment")}
+            {gettext("Book a session")}
           </button>
           <p :if={@slots_by_date == []} class="text-xs text-parchment-dim">
             {gettext("No open times in the next %{days} days — check back soon.",
@@ -372,7 +372,7 @@ defmodule MehungryWeb.AppointmentBookingComponent do
         <% _ -> %>
           <div class="bg-ink-panel border border-ink-panel2 rounded-xl p-5 sticky top-4">
             <h2 class="font-display font-semibold text-parchment mb-1">
-              {gettext("Book a consultation")}
+              {gettext("Book a session")}
             </h2>
             <%= if @slots_by_date == [] do %>
               <p class="text-sm text-parchment-dim mt-2">
@@ -392,7 +392,7 @@ defmodule MehungryWeb.AppointmentBookingComponent do
                 class="w-full inline-flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-lg bg-paprika hover:bg-paprika-soft text-ink font-medium text-sm transition"
               >
                 <.icon name="hero-calendar-days" class="w-4 h-4 flex-none" />
-                {gettext("Request an appointment")}
+                {gettext("Book a session")}
               </button>
               <p :if={is_nil(@current_user)} class="text-xs text-parchment-dim mt-3">
                 {gettext("You'll be asked to log in to confirm.")}
@@ -456,7 +456,7 @@ defmodule MehungryWeb.AppointmentBookingComponent do
               </div>
             <% true -> %>
               <h3 class="text-lg font-display font-semibold text-parchment mb-1">
-                {gettext("Request an appointment")}
+                {gettext("Book a session")}
               </h3>
               <p class="text-sm text-parchment-dim mb-5">
                 {gettext("%{name} will confirm by email before it's booked.",

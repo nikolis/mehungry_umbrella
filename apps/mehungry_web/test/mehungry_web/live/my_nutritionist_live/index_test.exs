@@ -85,7 +85,7 @@ defmodule MehungryWeb.MyNutritionistLive.IndexTest do
 
     {:ok, view, html} = live(conn, "/en/my-nutritionist")
 
-    assert html =~ "Book an appointment"
+    assert html =~ "Book a session"
 
     today = Date.utc_today()
     [slot | _] = Professionals.available_slots(professional.id, today, Date.add(today, 30))

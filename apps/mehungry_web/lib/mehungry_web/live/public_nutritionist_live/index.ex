@@ -198,7 +198,7 @@ defmodule MehungryWeb.PublicNutritionistLive.Index do
     {title, description} =
       cond do
         city ->
-          {gettext("Nutritionists in %{city}", city: city),
+          {gettext("Nutritionists in %{city}", city: MehungryWeb.CityNames.localize(city)),
            gettext(
              "Find qualified nutritionists and dietitians in %{city}. Browse profiles, specializations and book a consultation on M3Hungry.",
              city: city
@@ -259,7 +259,8 @@ defmodule MehungryWeb.PublicNutritionistLive.Index do
         </p>
       <% else %>
         <h1 class="text-3xl font-display font-bold text-parchment mb-2">
-          {(@city && gettext("Nutritionists in %{city}", city: @city)) ||
+          {(@city &&
+              gettext("Nutritionists in %{city}", city: MehungryWeb.CityNames.localize(@city))) ||
             gettext("Find a Nutritionist")}
         </h1>
         <p class="text-parchment-dim mb-6">
@@ -282,7 +283,9 @@ defmodule MehungryWeb.PublicNutritionistLive.Index do
           class="border border-ink-panel2 rounded-lg px-3 py-2 text-sm bg-ink-panel text-parchment focus:outline-none focus:border-paprika"
         >
           <option value="">{gettext("All cities")}</option>
-          <option :for={c <- @cities} value={c} selected={c == @city}>{c}</option>
+          <option :for={c <- @cities} value={c} selected={c == @city}>
+            {MehungryWeb.CityNames.localize(c)}
+          </option>
         </select>
         <select
           name="topic"

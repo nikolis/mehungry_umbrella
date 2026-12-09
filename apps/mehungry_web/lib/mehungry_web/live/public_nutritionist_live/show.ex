@@ -174,7 +174,7 @@ defmodule MehungryWeb.PublicNutritionistLive.Show do
         do:
           gettext("%{name} — Nutritionist in %{city}",
             name: display_name(profile),
-            city: profile.city
+            city: MehungryWeb.CityNames.localize(profile.city)
           ),
         else: gettext("%{name} — Nutritionist", name: display_name(profile))
 
@@ -265,10 +265,12 @@ defmodule MehungryWeb.PublicNutritionistLive.Show do
   @impl true
   def render(assigns) do
     ~H"""
-    <%!-- On a phone, Book stays at the bottom of the screen (5-I). --%>
+    <%!-- On a phone, Book stays at the bottom of the screen (5-I), above the
+         cookie banner while that is shown (6-G). --%>
     <div
       id="profile-sticky-book"
-      class="lg:hidden fixed inset-x-0 bottom-0 z-30 border-t border-ink-panel2 bg-ink-panel/95 backdrop-blur px-4 py-3 flex items-center justify-between gap-3"
+      style="bottom: var(--cookie-banner-h, 0px)"
+      class="lg:hidden fixed inset-x-0 z-30 border-t border-ink-panel2 bg-ink-panel/95 backdrop-blur px-4 py-3 flex items-center justify-between gap-3"
     >
       <span class="min-w-0 text-xs text-parchment-dim truncate">
         {MehungryWeb.BookingSummary.next_slot(@booking)}
@@ -300,7 +302,9 @@ defmodule MehungryWeb.PublicNutritionistLive.Show do
           <p class="text-lg text-parchment-dim">{@profile.specialization}</p>
           <p :if={@profile.city} class="flex items-center gap-1 text-parchment-dim mt-1">
             <.icon name="hero-map-pin" class="w-4 h-4 flex-none" />
-            {[@profile.city, @profile.region] |> Enum.reject(&is_nil/1) |> Enum.join(", ")}
+            {[MehungryWeb.CityNames.localize(@profile.city), @profile.region]
+            |> Enum.reject(&is_nil/1)
+            |> Enum.join(", ")}
           </p>
           <p
             :if={PracticeLabels.modality_label(@profile) || @profile.languages != []}

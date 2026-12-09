@@ -219,7 +219,8 @@ defmodule MehungryWeb.PublicNutritionistLiveTest do
       assert body =~ "<title>Maria Papadaki — Διατροφολόγος, Αθήνα"
 
       body = build_conn() |> get("/en/nutritionists/#{profile.slug}") |> html_response(200)
-      assert body =~ "<title>Maria Papadaki — Nutritionist in Αθήνα"
+      # The city in the page's language (6-G).
+      assert body =~ "<title>Maria Papadaki — Nutritionist in Athens"
     end
 
     test "the JSON-LD url is the canonical www + locale address", %{conn: conn} do
@@ -272,7 +273,7 @@ defmodule MehungryWeb.PublicNutritionistLiveTest do
     } do
       {:ok, view, html} = live(conn, ~p"/nutritionists/#{profile.slug}")
 
-      assert html =~ "Request an appointment"
+      assert html =~ "Book a session"
       # The wizard itself is open to visitors: days to pick from, no log-in wall.
       refute html =~ "Log in to continue"
 
