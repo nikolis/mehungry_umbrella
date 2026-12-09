@@ -66,6 +66,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
          |> assign(:user_meals, user_meals)
          |> assign(:recipes, recipes)
          |> assign(:particular_date, nil)
+         |> assign_allergen_hits(Date.beginning_of_week(Date.utc_today()))
          |> assign(:calendar_view, "week_view")
          |> assign(:calorie_target, calorie_target)
          |> assign(:pending_meal_type, nil)
@@ -518,13 +519,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
       when event in ["draft_remove_entry", "draft_undo_remove", "draft_approve", "draft_discard"] do
     case PlanDraftReview.handle_event(event, params, socket) do
       {socket, :approved} ->
-        user_meals =
-          load_and_format_user_meals(socket.assigns.client_id, current_calendar_date(socket))
-
-        {:noreply,
-         socket
-         |> assign(:user_meals, user_meals)
-         |> push_event("create_meals", %{meals: user_meals})}
+        {:noreply, reload_meals(socket)}
 
       {socket, _} ->
         {:noreply, socket}
@@ -967,6 +962,10 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
           />
         </div>
 
+        <div :if={@allergen_hits != []} class="px-3 sm:px-4 pt-3">
+          <.calendar_allergen_hits hits={@allergen_hits} />
+        </div>
+
         <.live_component
           module={MehungryWeb.CalendarLive.Calendar.Editor}
           id={:new}
@@ -1038,11 +1037,14 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
   end
 
   defp reload_meals(socket) do
-    user_meals =
-      load_and_format_user_meals(socket.assigns.client_id, current_calendar_date(socket))
+    date = current_calendar_date(socket)
+    user_meals = load_and_format_user_meals(socket.assigns.client_id, date)
+    before = socket.assigns[:allergen_hits] || []
 
     socket
     |> assign(:user_meals, user_meals)
+    |> assign_allergen_hits(Date.beginning_of_week(date))
+    |> warn_new_allergen_hits(before)
     |> push_event("create_meals", %{meals: user_meals})
   end
 
@@ -1070,7 +1072,79 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
       )
     end
 
-    assign(socket, :week_open?, PlanDrafts.week_open?(week_start))
+    socket
+    |> assign(:week_open?, PlanDrafts.week_open?(week_start))
+    |> assign_allergen_hits(week_start)
+  end
+
+  # Meals on the viewed week holding one of the client's allergies, however
+  # they got there (by hand, a copy, an adapted recipe, a swap after approving).
+  # A save that adds one says so at once.
+  defp assign_allergen_hits(socket, week_start) do
+    hits =
+      Mehungry.Professionals.CalendarAllergens.hits(
+        socket.assigns.current_user.id,
+        socket.assigns.client_id,
+        week_start,
+        Date.add(week_start, 6)
+      )
+
+    assign(socket, :allergen_hits, hits)
+  end
+
+  defp warn_new_allergen_hits(socket, before) do
+    seen = MapSet.new(before, &{&1.meal_id, &1.item})
+    new = Enum.reject(socket.assigns.allergen_hits, &MapSet.member?(seen, {&1.meal_id, &1.item}))
+
+    case new do
+      [] ->
+        socket
+
+      [hit | _] ->
+        put_flash(
+          socket,
+          :error,
+          gettext("%{item} contains %{allergens}, one of the client's allergies.",
+            item: hit.item,
+            allergens: allergen_labels(hit.codes)
+          )
+        )
+    end
+  end
+
+  defp allergen_labels(codes) do
+    locale = Gettext.get_locale(MehungryWeb.Gettext)
+    Enum.map_join(codes, ", ", &Mehungry.Food.Allergens.label(&1, locale))
+  end
+
+  attr(:hits, :list, required: true)
+
+  defp calendar_allergen_hits(assigns) do
+    ~H"""
+    <div
+      id="calendar-allergen-hits"
+      role="alert"
+      class="rounded-xl border border-status-crit/40 bg-status-crit/10 p-3 text-sm"
+    >
+      <p class="font-semibold text-status-crit inline-flex items-center gap-1.5">
+        <.icon name="hero-exclamation-triangle" class="w-4 h-4" />
+        {gettext("This week has dishes with the client's allergies")}
+      </p>
+      <ul class="mt-1 space-y-0.5">
+        <li :for={hit <- @hits} class="text-parchment">
+          {MehungryWeb.DateFmt.strftime(hit.date, "%a %-d %b")} · {MehungryWeb.MealTypeLabels.label(
+            hit.meal_type
+          )} · <b>{hit.item}</b>
+          <span class="text-status-crit">— {allergen_labels(hit.codes)}</span>
+        </li>
+      </ul>
+      <p class="mt-1 text-xs text-parchment-dim">
+        {gettext(
+          "Swap or remove these meals. Dishes are checked by name and by every ingredient of a recipe."
+        )}
+      </p>
+    </div>
+    """
   end
 
   defp calendar_title(client_name),

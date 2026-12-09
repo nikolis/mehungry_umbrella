@@ -180,4 +180,63 @@ defmodule MehungryWeb.NutritionistLive.ClientAllergiesTest do
       assert html =~ "Peanuts"
     end
   end
+
+  describe "the client calendar" do
+    setup ctx do
+      peanut = ingredient_fixture(%{name: "Peanuts, roasted #{System.unique_integer()}"})
+      mu = measurement_unit_fixture()
+
+      recipe =
+        recipe_fixture(ctx.nutritionist, %{
+          title: "Asian salad",
+          recipe_ingredients: [
+            %{ingredient_id: peanut.id, measurement_unit_id: mu.id, quantity: 30}
+          ]
+        })
+
+      {:ok, record} = Professionals.ensure_client_record(ctx.nutritionist.id, ctx.client)
+      {:ok, _} = Professionals.set_client_allergies(record, %{"allergens" => ["peanuts"]})
+      %{recipe: recipe}
+    end
+
+    defp put_on_calendar(ctx, date) do
+      {:ok, meal} =
+        Mehungry.History.create_user_meal(%{
+          user_id: ctx.client.id,
+          title: "Lunch",
+          meal_type: "lunch",
+          start_dt: NaiveDateTime.new!(date, ~T[13:00:00]),
+          end_dt: NaiveDateTime.new!(date, ~T[13:30:00]),
+          recipe_user_meals: [
+            %{recipe_id: ctx.recipe.id, consume_portions: 1, cooking_portions: 1}
+          ]
+        })
+
+      meal
+    end
+
+    test "flags a dish holding an allergen, however it got there", ctx do
+      put_on_calendar(ctx, Date.utc_today())
+
+      {:ok, view, _html} = live(ctx.conn, "/nutritionist/clients/#{ctx.client.id}/calendar")
+      alert = view |> element("#calendar-allergen-hits") |> render()
+      assert alert =~ "Asian salad"
+      assert alert =~ "Peanuts"
+    end
+
+    test "a week without one shows no warning, and the warning follows the week", ctx do
+      next_monday = Date.add(Date.beginning_of_week(Date.utc_today()), 7)
+      put_on_calendar(ctx, next_monday)
+
+      {:ok, view, _html} = live(ctx.conn, "/nutritionist/clients/#{ctx.client.id}/calendar")
+      refute has_element?(view, "#calendar-allergen-hits")
+
+      render_patch(
+        view,
+        "/nutritionist/clients/#{ctx.client.id}/calendar/#{Date.to_iso8601(next_monday)}"
+      )
+
+      assert has_element?(view, "#calendar-allergen-hits")
+    end
+  end
 end

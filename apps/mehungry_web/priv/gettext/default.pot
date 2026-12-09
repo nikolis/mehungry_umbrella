@@ -11982,3 +11982,18 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "Checked by dish and ingredient name only: %{entries}"
 msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/client_calendar.ex
+#, elixir-autogen, elixir-format
+msgid "%{item} contains %{allergens}, one of the client's allergies."
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/client_calendar.ex
+#, elixir-autogen, elixir-format
+msgid "This week has dishes with the client's allergies"
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/client_calendar.ex
+#, elixir-autogen, elixir-format
+msgid "Swap or remove these meals. Dishes are checked by name and by every ingredient of a recipe."
+msgstr ""

@@ -14525,3 +14525,18 @@ msgstr "Δεν ελέγχεται αυτόματα: %{entries}. Ελέγξτε �
 #, elixir-autogen, elixir-format
 msgid "Checked by dish and ingredient name only: %{entries}"
 msgstr "Έλεγχος μόνο με το όνομα πιάτου και υλικού: %{entries}"
+
+#: lib/mehungry_web/live/nutritionist_live/client_calendar.ex
+#, elixir-autogen, elixir-format
+msgid "%{item} contains %{allergens}, one of the client's allergies."
+msgstr "Το «%{item}» περιέχει %{allergens}, μία από τις αλλεργίες του πελάτη."
+
+#: lib/mehungry_web/live/nutritionist_live/client_calendar.ex
+#, elixir-autogen, elixir-format
+msgid "This week has dishes with the client's allergies"
+msgstr "Αυτή την εβδομάδα υπάρχουν πιάτα με αλλεργίες του πελάτη"
+
+#: lib/mehungry_web/live/nutritionist_live/client_calendar.ex
+#, elixir-autogen, elixir-format
+msgid "Swap or remove these meals. Dishes are checked by name and by every ingredient of a recipe."
+msgstr "Αλλάξτε ή αφαιρέστε αυτά τα γεύματα. Τα πιάτα ελέγχονται με το όνομα και με κάθε υλικό της συνταγής."

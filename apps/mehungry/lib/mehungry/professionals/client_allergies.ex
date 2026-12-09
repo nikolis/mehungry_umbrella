@@ -102,6 +102,32 @@ defmodule Mehungry.Professionals.ClientAllergies do
     Enum.uniq(Allergens.guard_terms(a, i) ++ words ++ Enum.map(words, &Allergens.strip_accents/1))
   end
 
+  @doc """
+  The allergen / intolerance codes these allergies find in `names` (a dish's
+  title, its ingredients' names), plus the food words of entries naming no known
+  allergen, reported as the word itself ("kiwi"). The one check behind the
+  draft review and the client calendar.
+  """
+  def codes_in_names(names, %{allergens: a, intolerances: i} = allergies) do
+    codes = names |> Allergens.codes_in_names(a, i) |> Enum.map(&elem(&1, 0))
+    bare = Enum.map(names, &(&1 |> to_string() |> String.downcase() |> Allergens.strip_accents()))
+
+    words =
+      for word <- Map.get(allergies, :unchecked_terms, []),
+          Enum.any?(bare, &String.contains?(&1, Allergens.strip_accents(word))),
+          do: word
+
+    codes ++ words
+  end
+
+  def codes_in_names(_names, _allergies), do: []
+
+  @doc "True when there is something to check a dish against."
+  def checkable?(%{allergens: a, intolerances: i} = allergies),
+    do: a != [] or i != [] or Map.get(allergies, :unchecked_terms, []) != []
+
+  def checkable?(_), do: false
+
   @doc "Labels of the enforced codes (intolerances marked as such), e.g. for the AI prompt."
   def labels(%{allergens: a, intolerances: i}, locale \\ "en") do
     Enum.map(a, &Allergens.label(&1, locale)) ++

@@ -194,18 +194,6 @@ defmodule MehungryWeb.NutritionistLive.PlanDraftReview do
     end
   end
 
-  @doc """
-  A short fingerprint of the problems a draft's review shows (days outside the
-  range, allergen hits). "Approve anyway" sends it, and approving needs it to
-  match the problems found again on the server.
-  """
-  def gate_key(issues, hits) do
-    {Enum.map(issues, &{&1.date, &1.fit, &1.missing}),
-     Enum.map(hits, &{&1.date, &1.meal_type, &1.item, Enum.sort(&1.codes)})}
-    |> :erlang.phash2()
-    |> Integer.to_string()
-  end
-
   defp act("draft_discard", draft, _params, socket) do
     {:ok, _} = PlanDrafts.discard(draft)
 
@@ -218,6 +206,18 @@ defmodule MehungryWeb.NutritionistLive.PlanDraftReview do
   end
 
   defp act(_event, _draft, _params, socket), do: {socket, :noop}
+
+  @doc """
+  A short fingerprint of the problems a draft's review shows (days outside the
+  range, allergen hits). "Approve anyway" sends it, and approving needs it to
+  match the problems found again on the server.
+  """
+  def gate_key(issues, hits) do
+    {Enum.map(issues, &{&1.date, &1.fit, &1.missing}),
+     Enum.map(hits, &{&1.date, &1.meal_type, &1.item, Enum.sort(&1.codes)})}
+    |> :erlang.phash2()
+    |> Integer.to_string()
+  end
 
   defp do_approve(draft, socket) do
     case PlanDrafts.approve(draft) do

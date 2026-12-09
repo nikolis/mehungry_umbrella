@@ -508,6 +508,15 @@ was checked, lists free-text entries that name no known allergen as **"Checked b
 name only"** (a hit is reported under the word, e.g. "kiwi"), and intolerances
 without a food list as **"Not checked automatically"**.
 
+**On the calendar** (`Professionals.CalendarAllergens.hits/4`): the client
+calendar checks the meals of the week shown with the same test
+(`ClientAllergies.codes_in_names/2` — dish title, every ingredient of a recipe,
+a food logged on its own), however they got there: added or edited by hand, a
+copied day or week, an adapted recipe, a dish swapped after approving. Hits are
+listed above the calendar (`#calendar-allergen-hits`), and a save that adds one
+says so in an error flash ("Satay bowl contains Peanuts, one of the client's
+allergies."). It warns; it doesn't block the save.
+
 ### What the avoid-foods filter matches against — and its blind spots
 
 `reject_avoided/3` is a **case-insensitive substring** test (`String.contains?`)

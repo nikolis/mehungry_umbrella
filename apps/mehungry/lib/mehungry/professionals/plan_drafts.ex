@@ -297,16 +297,13 @@ defmodule Mehungry.Professionals.PlanDrafts do
   ingredients' names, or the food's name — the same substring test the planner's
   guards apply. Catches drafts made before an allergy was recorded.
   """
-  def allergen_hits(
-        %PlanDraft{} = draft,
-        %{allergens: allergens, intolerances: intolerances} = allergies
-      )
-      when allergens != [] or intolerances != [] or
-             (is_map_key(allergies, :unchecked_terms) and allergies.unchecked_terms != []) do
-    # Food words of free-text entries naming no known allergen ("kiwi"): a hit
-    # is reported under the word itself.
-    words = Map.get(allergies, :unchecked_terms, [])
+  def allergen_hits(%PlanDraft{} = draft, allergies) do
+    if Mehungry.Professionals.ClientAllergies.checkable?(allergies),
+      do: draft_allergen_hits(draft, allergies),
+      else: []
+  end
 
+  defp draft_allergen_hits(draft, allergies) do
     entries = entries(draft)
     names = names_for(entries)
     items = Enum.flat_map(entries, & &1.items)
@@ -317,33 +314,19 @@ defmodule Mehungry.Professionals.PlanDrafts do
     for entry <- entries,
         item <- entry.items,
         texts = item_texts(item, names, ingredients_by_recipe),
-        hits =
-          Mehungry.Food.Allergens.codes_in_names(texts, allergens, intolerances) ++
-            word_hits(texts, words),
-        hits != [] do
+        codes = Mehungry.Professionals.ClientAllergies.codes_in_names(texts, allergies),
+        codes != [] do
       %{
         date: Date.add(draft.start_date, entry.day_index - 1),
         meal_type: entry.meal_type,
         item: label(item, names),
-        codes: Enum.map(hits, &elem(&1, 0))
+        codes: codes
       }
     end
     |> Enum.sort_by(
       &{Date.to_iso8601(&1.date),
        Enum.find_index(MealType.ordered(), fn t -> t == &1.meal_type end)}
     )
-  end
-
-  def allergen_hits(_draft, _allergies), do: []
-
-  defp word_hits(_texts, []), do: []
-
-  defp word_hits(texts, words) do
-    bare = Enum.map(texts, &(&1 |> String.downcase() |> Mehungry.Food.Allergens.strip_accents()))
-
-    for word <- words,
-        Enum.any?(bare, &String.contains?(&1, Mehungry.Food.Allergens.strip_accents(word))),
-        do: {word, []}
   end
 
   defp item_texts(%{recipe_id: id}, names, by_recipe) when is_integer(id),
