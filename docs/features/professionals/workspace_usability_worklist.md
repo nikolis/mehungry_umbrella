@@ -508,7 +508,7 @@ The persona's #1 reason not to pay; promotes Phase 4's "Greek dishes in the food
 - [x] Session titles repeat the name ("Aoife Byrne / Aoife Byrne — follow-up").
 - *Done 2026-12-10: the edit form shows a stand-in address as empty and the file never stores one (`ProfessionalClient.changeset`; prod had none); the appointment calendar names clients with the nutritionist's full names everywhere (`client_display/2`, `appt_party_label/2`); "Moved. The client has been told…" only with a real address; Messages / Add client / invitation-error texts use 5-D's "Get their link"; `SessionTitle.for_professional/2` drops a leading copy of the name shown beside it (Today and the calendar).*
 
-### 6-E · Scheduling guards — M · ✅
+### 6-E · Scheduling guards — M · ✅ (ad5de1b8a)
 - [x] Warn when a new or moved session overlaps another (the same client was booked twice for overlapping times on 16 Dec).
 - [x] Warn when time off covers a confirmed appointment, and list the sessions to move.
 - [x] Service / length choice when the nutritionist creates a session (moved here from 5-A's open item).
