@@ -499,7 +499,7 @@ The persona's #1 reason not to pay; promotes Phase 4's "Greek dishes in the food
 - [ ] "Apply template" previews the template's seven days and "replaces N meals" before Apply (the Planning tab had this before 5-J).
 - [ ] Remove the client file's fill-the-week handlers left unreachable by 5-J (`copy_week*`, `preview_assign`, `assign_plan`, `ai_assist*`, `plan_method`, `assign_plan_panel`, `ai_assist_panel`) and their assigns.
 
-### 6-D · 5-D slips — S · ✅
+### 6-D · 5-D slips — S · ✅ (068ba7ac0)
 - [x] The edit-details form shows `managed-…@clients.m3hungry.invalid`.
 - [x] The Move… confirmation names "maria.k.test" instead of the client's full name.
 - [x] The Move toast says "Ο πελάτης ενημερώθηκε" for a client with no real address.
