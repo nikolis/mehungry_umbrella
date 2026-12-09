@@ -1419,4 +1419,98 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
       refute Repo.get_by(Mehungry.Food.Recipe, adapted_from_recipe_id: secret.id)
     end
   end
+
+  describe "the Plan toolbar (5-J)" do
+    defp template_plan(nutritionist) do
+      alias Mehungry.MealBlueprints
+
+      {:ok, bp} =
+        MealBlueprints.create_blueprint(
+          MealBlueprints.default_blueprint_attrs(nutritionist.id, "UC Weekly")
+        )
+
+      {:ok, plan} =
+        MealBlueprints.create_plan(%{
+          name: "Week 1",
+          start_date: Date.utc_today(),
+          status: "generating",
+          blueprint_id: bp.id,
+          user_id: nutritionist.id
+        })
+
+      recipe = recipe_fixture(nutritionist)
+
+      {:ok, plan} =
+        MealBlueprints.store_plan_meals(plan, [
+          %{
+            day_index: 1,
+            meal_type: "breakfast",
+            recipe_id: recipe.id,
+            cooking_portions: 2,
+            ingredient_id: nil,
+            quantity: nil,
+            measurement_unit_id: nil,
+            ingredient_portion_id: nil
+          }
+        ])
+
+      plan
+    end
+
+    test "applies a template to the client's plan", %{
+      conn: conn,
+      nutritionist: nutritionist,
+      client: client
+    } do
+      plan = template_plan(nutritionist)
+      start = Date.add(Date.beginning_of_week(Date.utc_today()), 7)
+
+      {:ok, view, html} = live(conn, "/nutritionist/clients/#{client.id}/plan/#{start}")
+      assert html =~ "UC Weekly — Week 1"
+
+      html =
+        view
+        |> form("#apply-template-form", %{
+          "assign" => %{"plan_id" => to_string(plan.id), "start_date" => Date.to_iso8601(start)}
+        })
+        |> render_submit()
+
+      assert html =~ "Added 1 meals"
+      assert [_] = History.list_user_meals_in_range(client.id, start, Date.add(start, 6))
+    end
+
+    test "a template can't start in the past", %{
+      conn: conn,
+      nutritionist: nutritionist,
+      client: client
+    } do
+      plan = template_plan(nutritionist)
+      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}/plan")
+
+      html =
+        render_submit(view, "assign_plan", %{
+          "assign" => %{
+            "plan_id" => to_string(plan.id),
+            "start_date" => Date.to_iso8601(Date.add(Date.utc_today(), -3))
+          }
+        })
+
+      assert html =~ "can&#39;t be in the past"
+    end
+
+    test "without templates it points to Templates; exchanges and print are a click away", %{
+      conn: conn,
+      client: client
+    } do
+      {:ok, view, html} = live(conn, "/nutritionist/clients/#{client.id}/plan")
+      assert html =~ "Make one in Templates"
+
+      assert has_element?(
+               view,
+               ~s(#plan-exchanges-link[href="/nutritionist/clients/#{client.id}?tab=planning#exchange-plan"])
+             )
+
+      assert has_element?(view, "#plan-print-link")
+    end
+  end
 end

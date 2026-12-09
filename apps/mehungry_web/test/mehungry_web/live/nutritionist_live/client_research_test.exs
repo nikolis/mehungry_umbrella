@@ -105,13 +105,15 @@ defmodule MehungryWeb.NutritionistLive.ClientResearchTest do
 
     {:ok, view, _html} = live(conn, ~p"/nutritionist/clients/#{client.id}")
 
-    view
-    |> element(~s|#research-note-#{note.id} button[phx-value-to="plan"]|)
-    |> render_click()
+    # The AI brief is on the Plan (5-J): the note opens it there.
+    {:ok, plan, _html} =
+      view
+      |> element(~s|#research-note-#{note.id} button[phx-value-to="plan"]|)
+      |> render_click()
+      |> follow_redirect(conn)
 
-    assert_patch(view, ~p"/nutritionist/clients/#{client.id}?tab=planning")
-    assert has_element?(view, "#note-hint-plan")
-    assert has_element?(view, ~s|[name=preferences][value="Low purine dinners."]|)
+    assert has_element?(plan, "#note-hint-plan")
+    assert plan |> element("#ai-brief") |> render() =~ "Low purine dinners."
   end
 
   test "another nutritionist's note id does nothing", %{conn: conn, client: client, gout: gout} do

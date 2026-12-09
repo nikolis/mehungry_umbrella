@@ -12277,3 +12277,53 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "Print"
 msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/client_calendar.ex
+#, elixir-autogen, elixir-format
+msgid "Exchanges"
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/client_calendar.ex
+#, elixir-autogen, elixir-format
+msgid "Apply template"
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/client_calendar.ex
+#, elixir-autogen, elixir-format
+msgid "No templates yet."
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/client_calendar.ex
+#, elixir-autogen, elixir-format
+msgid "Puts a template's week on %{name}'s plan from the day you pick. Meals already on those days are replaced."
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/client_calendar.ex
+#, elixir-autogen, elixir-format
+msgid "Template"
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/client_calendar.ex
+#, elixir-autogen, elixir-format
+msgid "Apply"
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/client_calendar.ex
+#, elixir-autogen, elixir-format
+msgid "Copy last week, apply a template or draft the week with AI on the plan."
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/client_calendar.ex
+#, elixir-autogen, elixir-format
+msgid "Open the plan"
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/client_calendar.ex
+#, elixir-autogen, elixir-format
+msgid "An AI draft for the week of %{date} is waiting for your review."
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/client_calendar.ex
+#, elixir-autogen, elixir-format
+msgid "Review it on the plan"
+msgstr ""

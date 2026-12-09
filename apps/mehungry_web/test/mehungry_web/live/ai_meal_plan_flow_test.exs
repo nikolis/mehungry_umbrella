@@ -315,13 +315,16 @@ defmodule MehungryWeb.AiMealPlanFlowTest do
                History.list_calendar_user_meals(client.id, Date.utc_today(), Date.utc_today())
     end
 
-    test "client file: a draft can be trimmed and discarded without touching the calendar", %{
+    test "plan: a draft can be trimmed and discarded without touching the calendar", %{
       conn: conn,
       nutritionist: nutritionist,
       client: client
     } do
       draft = save_draft(nutritionist, client, "Lentil draft bowl", 2)
-      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}?tab=planning")
+
+      # Drafts are reviewed on the Plan, on the draft's week (5-J).
+      {:ok, view, _html} =
+        live(conn, "/nutritionist/clients/#{client.id}/plan/#{Date.to_iso8601(draft.start_date)}")
 
       assert render(view) =~ "plan-draft-review"
       render_click(view, "draft_remove_entry", %{"id" => to_string(draft.id), "index" => "0"})
@@ -371,29 +374,19 @@ defmodule MehungryWeb.AiMealPlanFlowTest do
       assert html =~ "Meal plan generation failed. Please try again."
     end
 
-    test "client file: a draft that died silently stops spinning", %{conn: conn, client: client} do
-      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}?tab=planning")
-      render_submit(view, "ai_assist", %{"preferences" => "", "week" => "this"})
-
-      Repo.update_all(Oban.Job, set: [state: "discarded"])
-      send(view.pid, :ai_liveness_confirm)
-
-      assert render(view) =~ "Meal plan generation failed. Please try again."
-    end
-
-    test "client file: AI Assist asks first when the chosen week has meals", %{
+    test "plan: the AI draft asks first when the week has meals", %{
       conn: conn,
       client: client
     } do
       log_meal(client.id, Date.utc_today(), "dinner")
-      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}?tab=planning")
+      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}/plan")
 
-      html = render_submit(view, "ai_assist", %{"preferences" => "low-carb", "week" => "this"})
+      html = render_submit(view, "ai_plan_week", %{"prompt" => "low-carb"})
 
       assert html =~ "meal-plan-mode-prompt"
       refute_enqueued(worker: NutritionistAgentWorker)
 
-      render_click(view, "ai_assist_mode", %{"mode" => "fill_gaps"})
+      render_click(view, "ai_plan_mode", %{"mode" => "fill_gaps"})
 
       assert_enqueued(
         worker: NutritionistAgentWorker,

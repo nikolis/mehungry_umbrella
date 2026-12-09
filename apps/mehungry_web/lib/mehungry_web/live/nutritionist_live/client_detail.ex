@@ -551,19 +551,23 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
       nil ->
         {:noreply, socket}
 
+      %{} = note when to == "plan" ->
+        # The AI brief is on the Plan (5-J): open it there with the note in.
+        brief = append_draft("", String.trim(note.body || ""), "plan") |> String.slice(0, 1000)
+
+        {:noreply,
+         push_navigate(socket,
+           to: ~p"/nutritionist/clients/#{socket.assigns.client_id}/plan?#{[brief: brief]}"
+         )}
+
       note ->
         text = String.trim(note.body || "")
 
-        {field, tab} =
-          if to == "message", do: {:message_body, "messages"}, else: {:ai_preferences, "planning"}
-
         {:noreply,
          socket
-         |> assign(field, append_draft(socket.assigns[field], text, to))
+         |> assign(:message_body, append_draft(socket.assigns[:message_body], text, to))
          |> assign(:note_inserted, to)
-         # The brief lives under "Draft with AI" — open that method.
-         |> then(&if(to == "plan", do: assign(&1, :plan_method, "ai"), else: &1))
-         |> push_patch(to: ~p"/nutritionist/clients/#{socket.assigns.client_id}?tab=#{tab}")}
+         |> push_patch(to: ~p"/nutritionist/clients/#{socket.assigns.client_id}?tab=messages")}
     end
   end
 
@@ -1878,50 +1882,31 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
       <!-- ── Planning: plans, AI, ratings ──────────────────────────────────── -->
       <div :if={@tab == "planning"}>
         <.note_draft_hint :if={@note_inserted == "plan"} id="note-hint-plan" />
-        <PlanDraftReview.review
-          :if={@plan_draft}
-          draft={@plan_draft}
-          preview={@plan_draft_preview}
-          nutrition={@plan_draft_nutrition}
-          band={@plan_draft_band}
-          check={@plan_draft_check}
-          allergies={@plan_draft_allergies}
-          allergen_hits={@plan_draft_allergen_hits}
-          undo={@plan_draft_undo}
-          client_name={ClientNames.name(@client, @record)}
-          class="mb-6"
-        />
+        <%!-- The draft is reviewed and approved on the Plan, in the week it
+             fills (5-J) — not repeated here. --%>
+        <.draft_waiting :if={@plan_draft} draft={@plan_draft} client_id={@client_id} />
+        <div
+          :if={@ai_running and is_nil(@plan_draft)}
+          id="ai-drafting"
+          class="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-ink-panel2 bg-ink-panel px-4 py-3"
+        >
+          <p class="text-sm text-parchment inline-flex items-center gap-2">
+            <.icon name="hero-arrow-path" class="w-4 h-4 animate-spin motion-reduce:animate-none" />
+            {gettext("Drafting in progress…")}
+          </p>
+          <.action
+            variant={:secondary}
+            size={:sm}
+            navigate={~p"/nutritionist/clients/#{@client_id}/plan"}
+          >
+            {gettext("Open the plan")}
+          </.action>
+        </div>
         <.plan_panel
           week={@plan_week}
           client_id={@client_id}
           days={@plan_days}
-          previous_count={@plan_previous_count}
-          method={@plan_method}
-          copy_pending={@copy_pending}
-        >
-          <:template>
-            <.assign_plan_panel
-              plan_options={@plan_options}
-              assign_plan_form={@assign_plan_form}
-              client_name={ClientNames.name(@client, @record)}
-              assign_confirm_msg={@assign_confirm_msg}
-              plan_preview={@plan_preview}
-            />
-          </:template>
-          <:ai>
-            <.ai_assist_panel
-              ai_running={@ai_running}
-              ai_steps={@ai_steps}
-              ai_result={@ai_result}
-              ai_error={@ai_error}
-              ai_preferences={@ai_preferences}
-              ai_pending={@ai_pending}
-              client_id={@client_id}
-              week={@plan_week}
-              dietary_phase={@record && @record.dietary_phase}
-            />
-          </:ai>
-        </.plan_panel>
+        />
         <.exchange_plan_panel
           plan={@exchange_plan}
           meals={@exchange_meals}

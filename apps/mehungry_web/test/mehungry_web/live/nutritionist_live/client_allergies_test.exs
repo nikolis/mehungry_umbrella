@@ -130,7 +130,11 @@ defmodule MehungryWeb.NutritionistLive.ClientAllergiesTest do
     end
 
     test "is flagged, and a plain approve is refused", ctx do
-      {:ok, view, _html} = live(ctx.conn, "/nutritionist/clients/#{ctx.client.id}?tab=planning")
+      {:ok, view, _html} =
+        live(
+          ctx.conn,
+          "/nutritionist/clients/#{ctx.client.id}/plan/#{Date.to_iso8601(ctx.draft.start_date)}"
+        )
 
       flagged = view |> element("#plan-draft-allergens") |> render()
       assert flagged =~ "Asian salad"
@@ -149,7 +153,12 @@ defmodule MehungryWeb.NutritionistLive.ClientAllergiesTest do
     end
 
     test "'Approve anyway' doesn't cover an allergy recorded after the page loaded", ctx do
-      {:ok, view, _html} = live(ctx.conn, "/nutritionist/clients/#{ctx.client.id}?tab=planning")
+      {:ok, view, _html} =
+        live(
+          ctx.conn,
+          "/nutritionist/clients/#{ctx.client.id}/plan/#{Date.to_iso8601(ctx.draft.start_date)}"
+        )
+
       button = view |> element("#plan-draft-approve") |> render()
       [_, key] = Regex.run(~r/phx-value-acknowledged="([^"]+)"/, button)
 

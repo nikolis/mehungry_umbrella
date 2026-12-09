@@ -356,15 +356,15 @@ defmodule MehungryWeb.NutritionistLive.PracticeJourneyTest do
     recipe = searchable_recipe(nutritionist, "journey lentil bowl")
     script_plan(recipe, [{today, "Lunch"}, {today, "Dinner"}])
 
-    {:ok, view, _html} = live(pro_conn, "/nutritionist/clients/#{client.id}?tab=planning")
+    # The AI draft is started and reviewed on the client's Plan (5-J).
+    {:ok, view, _html} = live(pro_conn, "/nutritionist/clients/#{client.id}/plan")
 
     view
-    |> form("#ai-assist-form", %{preferences: "low-FODMAP, no onion"})
+    |> form("#ai-plan-form", %{prompt: "low-FODMAP, no onion"})
     |> render_submit()
 
-    # The draft runs as a background job; the prompt form gives way to progress.
-    refute has_element?(view, "#ai-assist-form")
-    assert render(view) =~ "Drafting in progress"
+    # The draft runs as a background job.
+    assert render(view) =~ "Planning…"
     assert_enqueued(worker: NutritionistAgentWorker, args: %{"client_id" => client.id})
 
     run_draft_job()

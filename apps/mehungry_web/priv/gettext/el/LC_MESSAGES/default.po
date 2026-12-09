@@ -14795,3 +14795,48 @@ msgstr "Πλάνο: %{name}"
 #, elixir-autogen, elixir-format
 msgid "Print"
 msgstr "Εκτύπωση"
+
+#: lib/mehungry_web/live/nutritionist_live/client_calendar.ex
+#, elixir-autogen, elixir-format
+msgid "Exchanges"
+msgstr "Ισοδύναμα"
+
+#: lib/mehungry_web/live/nutritionist_live/client_calendar.ex
+#, elixir-autogen, elixir-format
+msgid "No templates yet."
+msgstr "Δεν υπάρχουν ακόμη πρότυπα."
+
+#: lib/mehungry_web/live/nutritionist_live/client_calendar.ex
+#, elixir-autogen, elixir-format
+msgid "Puts a template's week on %{name}'s plan from the day you pick. Meals already on those days are replaced."
+msgstr "Βάζει την εβδομάδα ενός προτύπου στο πλάνο του/της %{name} από την ημέρα που επιλέγετε. Τα γεύματα που υπάρχουν ήδη σε εκείνες τις ημέρες αντικαθίστανται."
+
+#: lib/mehungry_web/live/nutritionist_live/client_calendar.ex
+#, elixir-autogen, elixir-format
+msgid "Template"
+msgstr "Πρότυπο"
+
+#: lib/mehungry_web/live/nutritionist_live/client_calendar.ex
+#, elixir-autogen, elixir-format
+msgid "Apply"
+msgstr "Εφαρμογή"
+
+#: lib/mehungry_web/live/nutritionist_live/client_calendar.ex
+#, elixir-autogen, elixir-format
+msgid "Copy last week, apply a template or draft the week with AI on the plan."
+msgstr "Αντιγράψτε την προηγούμενη εβδομάδα, εφαρμόστε ένα πρότυπο ή φτιάξτε προσχέδιο με AI στο πλάνο."
+
+#: lib/mehungry_web/live/nutritionist_live/client_calendar.ex
+#, elixir-autogen, elixir-format
+msgid "Open the plan"
+msgstr "Άνοιγμα πλάνου"
+
+#: lib/mehungry_web/live/nutritionist_live/client_calendar.ex
+#, elixir-autogen, elixir-format
+msgid "An AI draft for the week of %{date} is waiting for your review."
+msgstr "Ένα προσχέδιο AI για την εβδομάδα της %{date} περιμένει τον έλεγχό σας."
+
+#: lib/mehungry_web/live/nutritionist_live/client_calendar.ex
+#, elixir-autogen, elixir-format
+msgid "Review it on the plan"
+msgstr "Ελέγξτε το στο πλάνο"

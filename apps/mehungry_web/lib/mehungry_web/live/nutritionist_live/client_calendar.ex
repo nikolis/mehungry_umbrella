@@ -65,6 +65,11 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
          |> assign(:client_id, client_id)
          |> assign(:user_meals, user_meals)
          |> assign(:recipes, recipes)
+         # The templates "Apply template" offers (5-J).
+         |> assign(
+           :plan_options,
+           MehungryWeb.NutritionistLive.PlanTemplates.options(professional_id)
+         )
          |> assign(:particular_date, nil)
          |> assign_allergen_hits(Date.beginning_of_week(Date.utc_today()))
          |> assign(:calendar_view, "week_view")
@@ -83,6 +88,15 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
          |> assign(:week_open?, true)
          |> assign(:ai_plan_pending, nil)
          |> assign(:ai_plan_result, nil)
+         |> assign(:ai_brief, nil)
+         # AI drafts follow the client's dietary phase (P2-05); shown in the AI panel.
+         |> assign(
+           :dietary_phase,
+           case Professionals.get_client_record_by_user(professional_id, client_id) do
+             %{dietary_phase: phase} -> phase
+             _ -> nil
+           end
+         )
          |> assign(:ai_quota_exceeded, false)
          |> assign(:child_ids, [])
          # The recipe being adapted to the client's macros (Food.MacroAdapter):
@@ -102,8 +116,18 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
 
   @impl true
   def handle_params(params, _uri, socket) do
-    {:noreply, apply_action(socket, socket.assigns.live_action, params)}
+    {:noreply,
+     socket
+     |> assign_brief(params["brief"])
+     |> apply_action(socket.assigns.live_action, params)}
   end
+
+  # A research note sent here with "Use in the plan" (P2-10, 5-J): it opens the
+  # AI panel with the note as the brief, to be put in the nutritionist's words.
+  defp assign_brief(socket, brief) when is_binary(brief) and brief != "",
+    do: assign(socket, :ai_brief, String.slice(brief, 0, 1000))
+
+  defp assign_brief(socket, _brief), do: socket
 
   # With an AI draft waiting for review, open on the draft's week so the
   # calendar below the review shows the days it would fill (P1-09).
@@ -567,6 +591,22 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
   # "Copy last week": the previous week onto this one. Past days are
   # read-only, so only the days from today on are filled.
   @impl true
+  def handle_event("assign_plan", %{"assign" => params}, socket) do
+    case MehungryWeb.NutritionistLive.PlanTemplates.apply(
+           socket.assigns.current_user.id,
+           socket.assigns.client,
+           params["plan_id"],
+           params["start_date"]
+         ) do
+      {:ok, message} ->
+        History.broadcast_meals_changed(socket.assigns.client_id)
+        {:noreply, socket |> reload_meals() |> put_flash(:info, message)}
+
+      {:error, message} ->
+        {:noreply, put_flash(socket, :error, message)}
+    end
+  end
+
   def handle_event("copy_week_open", _params, socket) do
     week = Date.beginning_of_week(current_calendar_date(socket))
     skip = week |> Date.diff(Date.utc_today()) |> Kernel.*(-1) |> max(0)
@@ -853,8 +893,44 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
       <!-- Week-grid plan editor -->
       <div class="bg-ink">
         <!-- AI draft (tailored to the client's recorded profile) -->
-        <div :if={@week_open?} class="px-3 sm:px-4 pt-3">
-          <div class="flex justify-end gap-2">
+        <%!-- One toolbar for the week (5-J): fill it (copy, template, AI) while it
+             is open; its exchanges and printout always. --%>
+        <div class="px-3 sm:px-4 pt-3">
+          <div id="plan-toolbar" class="flex flex-wrap justify-end gap-2">
+            <.link
+              id="plan-exchanges-link"
+              navigate={~p"/nutritionist/clients/#{@client_id}?tab=planning" <> "#exchange-plan"}
+              class="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-ink-panel2 text-parchment-dim hover:text-parchment text-sm font-medium transition-colors"
+            >
+              <.icon name="hero-scale" class="w-4 h-4" /> {gettext("Exchanges")}
+            </.link>
+            <.link
+              id="plan-print-link"
+              navigate={
+                ~p"/nutritionist/clients/#{@client_id}/plan/print?#{[week: Date.to_iso8601(viewed_week(assigns))]}"
+              }
+              class="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-ink-panel2 text-parchment-dim hover:text-parchment text-sm font-medium transition-colors"
+            >
+              <.icon name="hero-printer" class="w-4 h-4" /> {gettext("Print")}
+            </.link>
+          </div>
+        </div>
+        <div :if={@week_open?} class="px-3 sm:px-4 pt-2">
+          <div class="flex flex-wrap justify-end gap-2">
+            <button
+              type="button"
+              id="apply-template-toggle"
+              aria-controls="apply-template-panel"
+              aria-expanded="false"
+              phx-click={
+                Phoenix.LiveView.JS.toggle(to: "#apply-template-panel")
+                |> Phoenix.LiveView.JS.toggle_attribute({"aria-expanded", "true", "false"})
+              }
+              class="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-ink-panel2 text-parchment-dim hover:text-parchment hover:border-basil/40 text-sm font-medium transition-colors"
+            >
+              <.icon name="hero-clipboard-document-list" class="w-4 h-4" />
+              {gettext("Apply template")}
+            </button>
             <button
               type="button"
               id="copy-last-week"
@@ -888,9 +964,75 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
             </button>
           </div>
           <div
-            id="nutri-ai-panel"
+            id="apply-template-panel"
             class="hidden mt-2 bg-ink-panel border border-ink-panel2 rounded-xl p-4"
           >
+            <h3 class="font-medium text-parchment text-sm mb-1">{gettext("Apply template")}</h3>
+            <%= if @plan_options == [] do %>
+              <p class="text-parchment-dim text-sm">
+                {gettext("No templates yet.")}
+                <.link navigate={~p"/nutritionist/blueprints"} class="text-paprika hover:underline">
+                  {gettext("Make one in Templates →")}
+                </.link>
+              </p>
+            <% else %>
+              <p class="text-parchment-dim/70 text-xs mb-3 max-w-prose">
+                {gettext(
+                  "Puts a template's week on %{name}'s plan from the day you pick. Meals already on those days are replaced.",
+                  name: @client_name
+                )}
+              </p>
+              <form
+                id="apply-template-form"
+                phx-submit="assign_plan"
+                class="flex flex-col sm:flex-row sm:items-end gap-3"
+              >
+                <label class="flex-1 text-xs text-parchment-dim">
+                  {gettext("Template")}
+                  <select
+                    name="assign[plan_id]"
+                    class="mt-1 block w-full rounded-lg border px-2 py-1.5 text-sm"
+                  >
+                    <option :for={{label, id} <- @plan_options} value={id}>{label}</option>
+                  </select>
+                </label>
+                <label class="text-xs text-parchment-dim">
+                  {gettext("From")}
+                  <input
+                    type="date"
+                    name="assign[start_date]"
+                    value={Date.to_iso8601(Enum.max([viewed_week(assigns), Date.utc_today()], Date))}
+                    min={Date.to_iso8601(Date.utc_today())}
+                    class="mt-1 block rounded-lg border px-2 py-1.5 text-sm"
+                  />
+                </label>
+                <button
+                  type="submit"
+                  class="px-4 py-2 rounded-lg bg-paprika hover:bg-paprika-soft text-ink font-semibold text-sm"
+                >
+                  {gettext("Apply")}
+                </button>
+              </form>
+            <% end %>
+          </div>
+          <div
+            id="nutri-ai-panel"
+            class={[
+              "mt-2 bg-ink-panel border border-ink-panel2 rounded-xl p-4",
+              is_nil(@ai_brief) && "hidden"
+            ]}
+          >
+            <div
+              :if={@ai_brief}
+              id="note-hint-plan"
+              class="mb-3 flex items-start justify-between gap-3 rounded-lg border border-basil/40 bg-basil/10 px-3 py-2 text-sm text-parchment"
+            >
+              <p>
+                {gettext(
+                  "Added from your research notes. Put it in your own words before you send it — nothing has been sent."
+                )}
+              </p>
+            </div>
             <h3 class="font-medium text-parchment text-sm mb-1">
               {gettext("Draft %{name}'s week with AI", name: @client_name)}
             </h3>
@@ -899,15 +1041,21 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
                 "The draft is tailored to this client's recorded profile — goal, health conditions, calorie target, diet, and foods to avoid — and covers today onward. You can leave this page while it runs. Nothing reaches the client until you review and approve the draft."
               )}
             </p>
-            <form phx-submit="ai_plan_week" class="flex flex-col sm:flex-row gap-3">
+            <p id="ai-dietary-phase" class="text-xs text-parchment-dim mb-3">
+              {gettext("Dietary phase")}: {MehungryWeb.NutritionistLive.ClientDetailComponents.dietary_phase_label(
+                @dietary_phase
+              ) || gettext("None")}
+            </p>
+            <form id="ai-plan-form" phx-submit="ai_plan_week" class="flex flex-col sm:flex-row gap-3">
               <textarea
                 name="prompt"
+                id="ai-brief"
                 rows="2"
                 placeholder={
                   gettext("Optional extra guidance… e.g. 'Mediterranean, 5 meals/day, no pork'")
                 }
                 class="flex-1 bg-ink text-parchment rounded-lg p-3 text-sm resize-none border border-ink-panel2 focus:border-basil focus:outline-none"
-              ></textarea>
+              >{@ai_brief}</textarea>
               <button
                 type="submit"
                 disabled={@ai_plan_generating or not is_nil(@ai_plan_pending)}
@@ -1149,6 +1297,10 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
 
   defp calendar_title(client_name),
     do: gettext("Plan · %{name}", name: client_name)
+
+  # The Monday of the week on screen, from the template's assigns.
+  defp viewed_week(assigns),
+    do: %{assigns: assigns} |> current_calendar_date() |> Date.beginning_of_week()
 
   defp current_calendar_date(socket) do
     case socket.assigns[:particular_date] do

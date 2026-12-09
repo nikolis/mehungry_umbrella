@@ -2395,16 +2395,40 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
     """
   end
 
+  attr(:draft, :any, required: true)
+  attr(:client_id, :any, required: true)
+
+  @doc "A pending AI draft, pointing to the Plan where it is reviewed (5-J)."
+  def draft_waiting(assigns) do
+    ~H"""
+    <div
+      id="draft-waiting"
+      class="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-status-warn/40 bg-status-warn/10 px-4 py-3"
+    >
+      <p class="text-sm text-parchment">
+        <.icon name="hero-sparkles" class="w-4 h-4 text-status-warn" />
+        {gettext("An AI draft for the week of %{date} is waiting for your review.",
+          date: MehungryWeb.DateFmt.strftime(@draft.start_date, "%-d %b")
+        )}
+      </p>
+      <.action
+        variant={:primary}
+        size={:sm}
+        navigate={
+          ~p"/nutritionist/clients/#{@client_id}/plan/#{Date.to_iso8601(Date.beginning_of_week(@draft.start_date))}"
+        }
+      >
+        {gettext("Review it on the plan")}
+      </.action>
+    </div>
+    """
+  end
+
   # ── Planning: one Plan panel (worklist P2-05) ─────────────────────────────────
 
   attr(:week, Date, required: true)
   attr(:client_id, :any, required: true)
   attr(:days, :list, required: true)
-  attr(:previous_count, :integer, required: true)
-  attr(:method, :string, required: true)
-  attr(:copy_pending, :any, default: nil)
-  slot(:template, required: true)
-  slot(:ai, required: true)
 
   @doc """
   The client's week and the three ways to fill it: copy last week, apply a
@@ -2459,11 +2483,12 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
           <.icon name="hero-printer" class="w-4 h-4" /> {gettext("Print plan")}
         </.action>
         <.action
-          variant={:secondary}
+          id="open-plan"
+          variant={:primary}
           size={:sm}
           navigate={~p"/nutritionist/clients/#{@client_id}/plan/#{Date.to_iso8601(@week)}"}
         >
-          <.icon name="hero-pencil-square" class="w-4 h-4" /> {gettext("Edit in calendar")}
+          <.icon name="hero-calendar-days" class="w-4 h-4" /> {gettext("Open the plan")}
         </.action>
       </div>
 
@@ -2490,73 +2515,11 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
         </li>
       </ol>
 
-      <%!-- Three ways to fill the week --%>
-      <div
-        role="tablist"
-        aria-label={gettext("Fill this week")}
-        class="flex flex-wrap gap-1 border-b border-ink-panel2 mb-4"
-      >
-        <button
-          :for={
-            {method, label} <- [
-              {"copy", gettext("Copy last week")},
-              {"template", gettext("Apply template")},
-              {"ai", gettext("Draft with AI")}
-            ]
-          }
-          type="button"
-          role="tab"
-          id={"plan-tab-#{method}"}
-          aria-selected={to_string(@method == method)}
-          phx-click="plan_method"
-          phx-value-method={method}
-          class={[
-            "px-3 py-2 -mb-px border-b-2 text-sm font-medium transition-colors",
-            if(@method == method,
-              do: "border-paprika text-parchment",
-              else: "border-transparent text-parchment-dim hover:text-parchment"
-            )
-          ]}
-        >
-          {label}
-        </button>
-      </div>
-
-      <div :if={@method == "copy"} id="plan-method-copy">
-        <%= cond do %>
-          <% @previous_count == 0 -> %>
-            <p class="text-parchment-dim text-sm">
-              {gettext("The week before (%{from} – %{to}) has no meals to copy.",
-                from: MehungryWeb.DateFmt.strftime(Date.add(@week, -7), "%b %-d"),
-                to: MehungryWeb.DateFmt.strftime(Date.add(@week, -1), "%b %-d")
-              )}
-            </p>
-          <% @copy_pending -> %>
-            <MehungryWeb.MealPlanModePrompt.mode_prompt
-              existing={@copy_pending}
-              whose={:client}
-              mode_event="copy_week_mode"
-              cancel_event="copy_week_cancel"
-            />
-          <% true -> %>
-            <p class="text-parchment-dim text-sm mb-3">
-              {ngettext(
-                "Copies the %{count} meal of %{from} – %{to} onto the same days of this week. Each meal keeps its recipe, portions and time.",
-                "Copies the %{count} meals of %{from} – %{to} onto the same days of this week. Each meal keeps its recipe, portions and time.",
-                @previous_count,
-                count: @previous_count,
-                from: MehungryWeb.DateFmt.strftime(Date.add(@week, -7), "%b %-d"),
-                to: MehungryWeb.DateFmt.strftime(Date.add(@week, -1), "%b %-d")
-              )}
-            </p>
-            <.action variant={:secondary} size={:sm} phx-click="copy_week">
-              <.icon name="hero-document-duplicate" class="w-4 h-4" /> {gettext("Copy last week")}
-            </.action>
-        <% end %>
-      </div>
-
-      <div :if={@method == "template"}>{render_slot(@template)}</div>
-      <div :if={@method == "ai"}>{render_slot(@ai)}</div>
+      <%!-- Filling the week — copy last week, a template, an AI draft — and
+           the meal-by-meal grid are on the Plan (5-J). --%>
+      <p class="text-parchment-dim text-sm">
+        {gettext("Copy last week, apply a template or draft the week with AI on the plan.")}
+      </p>
     </.panel_card>
     """
   end
