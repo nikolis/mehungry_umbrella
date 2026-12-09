@@ -122,6 +122,21 @@ client will be emailed; **Move** keeps the appointment's length and goes through
 email + new `.ics` to the client); **Keep the old time** does nothing. A time in the past is refused.
 Clicking a block still opens the edit form, which remains the keyboard-accessible way to change a time.
 
+### Scheduling guards (6-E, 2026-12-10)
+
+- **Overlaps.** Saving a new or edited session that overlaps another live one (requested or
+  accepted; a session with no end counts as an hour — `Professionals.overlapping_appointments/4`)
+  keeps the form open with "This overlaps another session:" and the clashes; **Save anyway**
+  saves it. The **Move** dialog (drag or "Move…") names what the new time overlaps too.
+- **Time off.** Adding days off on the Availability page lists the confirmed sessions that fall
+  on them ("move or cancel them"), each linking to that day on the calendar
+  (`Professionals.appointments_on_days/4`; `/nutritionist/appointments?date=` opens on a day).
+- **Service and length.** A new session can name one of the practice's services; picking it sets
+  the end time from the service's length and stores `professional_service_id`.
+- **Repeating follow-ups.** A new session can repeat every 1, 2 or 4 weeks, 2–12 times. Each
+  session is saved and confirmed like a single one (a client with an address gets an email and
+  invite per session); overlaps across the series are named before saving.
+
 ## Flow
 
 1. **Request** — logged-in visitor picks a **service** (the booking modal lists the active

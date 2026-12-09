@@ -10853,3 +10853,46 @@ msgid "Applying replaces 1 meal already on these days."
 msgid_plural "Applying replaces %{count} meals already on these days."
 msgstr[0] ""
 msgstr[1] ""
+
+msgid "Service"
+msgstr ""
+
+msgid "— None —"
+msgstr ""
+
+msgid "Repeat"
+msgstr ""
+
+msgid "Doesn't repeat"
+msgstr ""
+
+msgid "Every week"
+msgstr ""
+
+msgid "Every 2 weeks"
+msgstr ""
+
+msgid "Every 4 weeks"
+msgstr ""
+
+msgid "Times"
+msgstr ""
+
+msgid "This overlaps another session:"
+msgstr ""
+
+msgid "Save anyway"
+msgstr ""
+
+msgid "Saved %{saved} of %{all} sessions; check the calendar."
+msgstr ""
+
+msgid "Saved 1 session."
+msgid_plural "Saved %{count} sessions, every %{weeks} week(s)."
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "1 confirmed session falls on this time off — move or cancel it:"
+msgid_plural "%{count} confirmed sessions fall on this time off — move or cancel them:"
+msgstr[0] ""
+msgstr[1] ""

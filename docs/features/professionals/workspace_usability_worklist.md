@@ -508,11 +508,12 @@ The persona's #1 reason not to pay; promotes Phase 4's "Greek dishes in the food
 - [x] Session titles repeat the name ("Aoife Byrne / Aoife Byrne — follow-up").
 - *Done 2026-12-10: the edit form shows a stand-in address as empty and the file never stores one (`ProfessionalClient.changeset`; prod had none); the appointment calendar names clients with the nutritionist's full names everywhere (`client_display/2`, `appt_party_label/2`); "Moved. The client has been told…" only with a real address; Messages / Add client / invitation-error texts use 5-D's "Get their link"; `SessionTitle.for_professional/2` drops a leading copy of the name shown beside it (Today and the calendar).*
 
-### 6-E · Scheduling guards — M
-- [ ] Warn when a new or moved session overlaps another (the same client was booked twice for overlapping times on 16 Dec).
-- [ ] Warn when time off covers a confirmed appointment, and list the sessions to move.
-- [ ] Service / length choice when the nutritionist creates a session (moved here from 5-A's open item).
-- [ ] Repeating follow-ups ("every 2 weeks, 4 times").
+### 6-E · Scheduling guards — M · ✅
+- [x] Warn when a new or moved session overlaps another (the same client was booked twice for overlapping times on 16 Dec).
+- [x] Warn when time off covers a confirmed appointment, and list the sessions to move.
+- [x] Service / length choice when the nutritionist creates a session (moved here from 5-A's open item).
+- [x] Repeating follow-ups ("every 2 weeks, 4 times").
+- *Done 2026-12-10. Overlaps are warnings (Save anyway), not refusals — a nutritionist may book a call over a lunch slot on purpose. A repeating series sends one confirmation email per session.*
 
 ### 6-F · Payments taken at the practice — M
 Earnings counts only Stripe, so with payments off it always shows €0.

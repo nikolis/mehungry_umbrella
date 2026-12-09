@@ -15027,3 +15027,46 @@ msgid "Applying replaces 1 meal already on these days."
 msgid_plural "Applying replaces %{count} meals already on these days."
 msgstr[0] "Η εφαρμογή αντικαθιστά 1 γεύμα που υπάρχει ήδη αυτές τις μέρες."
 msgstr[1] "Η εφαρμογή αντικαθιστά %{count} γεύματα που υπάρχουν ήδη αυτές τις μέρες."
+
+msgid "Service"
+msgstr "Υπηρεσία"
+
+msgid "— None —"
+msgstr "— Καμία —"
+
+msgid "Repeat"
+msgstr "Επανάληψη"
+
+msgid "Doesn't repeat"
+msgstr "Χωρίς επανάληψη"
+
+msgid "Every week"
+msgstr "Κάθε εβδομάδα"
+
+msgid "Every 2 weeks"
+msgstr "Κάθε 2 εβδομάδες"
+
+msgid "Every 4 weeks"
+msgstr "Κάθε 4 εβδομάδες"
+
+msgid "Times"
+msgstr "Φορές"
+
+msgid "This overlaps another session:"
+msgstr "Επικαλύπτεται με άλλη συνεδρία:"
+
+msgid "Save anyway"
+msgstr "Αποθήκευση παρ' όλα αυτά"
+
+msgid "Saved %{saved} of %{all} sessions; check the calendar."
+msgstr "Αποθηκεύτηκαν %{saved} από %{all} συνεδρίες· ελέγξτε το ημερολόγιο."
+
+msgid "Saved 1 session."
+msgid_plural "Saved %{count} sessions, every %{weeks} week(s)."
+msgstr[0] "Αποθηκεύτηκε 1 συνεδρία."
+msgstr[1] "Αποθηκεύτηκαν %{count} συνεδρίες, κάθε %{weeks} εβδομάδα(ες)."
+
+msgid "1 confirmed session falls on this time off — move or cancel it:"
+msgid_plural "%{count} confirmed sessions fall on this time off — move or cancel them:"
+msgstr[0] "1 επιβεβαιωμένη συνεδρία πέφτει σε αυτές τις μέρες — μετακινήστε ή ακυρώστε τη:"
+msgstr[1] "%{count} επιβεβαιωμένες συνεδρίες πέφτουν σε αυτές τις μέρες — μετακινήστε ή ακυρώστε τις:"

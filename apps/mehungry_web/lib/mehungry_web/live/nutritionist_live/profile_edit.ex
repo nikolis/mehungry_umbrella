@@ -105,8 +105,20 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
 
   def handle_event("add_day_off", %{"blocked_date" => params}, socket) do
     case Professionals.create_blocked_date(socket.assigns.current_user.id, params) do
-      {:ok, _} -> {:noreply, assign_days_off(socket)}
-      {:error, changeset} -> {:noreply, assign(socket, :day_off_form, to_form(changeset))}
+      {:ok, blocked} ->
+        # 6-E: confirmed sessions on the new time off are listed to move.
+        stranded =
+          Professionals.appointments_on_days(
+            socket.assigns.current_user.id,
+            blocked.starts_on,
+            blocked.ends_on,
+            (socket.assigns.profile && socket.assigns.profile.timezone) || "Etc/UTC"
+          )
+
+        {:noreply, socket |> assign_days_off() |> assign(:day_off_conflicts, stranded)}
+
+      {:error, changeset} ->
+        {:noreply, assign(socket, :day_off_form, to_form(changeset))}
     end
   end
 
@@ -157,6 +169,7 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
     socket
     |> assign(:days_off, Professionals.list_blocked_dates(socket.assigns.current_user.id))
     |> assign(:day_off_form, to_form(Professionals.change_blocked_date()))
+    |> assign(:day_off_conflicts, [])
   end
 
   defp to_int(v) when is_integer(v), do: v
@@ -883,6 +896,37 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
             </button>
           </li>
         </ul>
+
+        <div
+          :if={@day_off_conflicts != []}
+          id="day-off-conflicts"
+          role="alert"
+          class="mb-4 rounded-lg border border-status-warn/50 bg-status-warn/10 px-3 py-2 text-sm"
+        >
+          <p class="font-semibold text-parchment">
+            {ngettext(
+              "1 confirmed session falls on this time off — move or cancel it:",
+              "%{count} confirmed sessions fall on this time off — move or cancel them:",
+              length(@day_off_conflicts)
+            )}
+          </p>
+          <ul class="mt-1 space-y-0.5 text-xs">
+            <li :for={appt <- @day_off_conflicts}>
+              <.link
+                navigate={
+                  ~p"/nutritionist/appointments?#{[date: Date.to_iso8601(Mehungry.Time.to_local(appt.scheduled_at, @profile.timezone || "Etc/UTC") |> NaiveDateTime.to_date())]}"
+                }
+                class="text-paprika hover:underline"
+              >
+                {MehungryWeb.ClientNames.name(appt.client)} · {Mehungry.Time.to_local(
+                  appt.scheduled_at,
+                  @profile.timezone || "Etc/UTC"
+                )
+                |> MehungryWeb.DateFmt.strftime("%a %-d %b, %H:%M")}
+              </.link>
+            </li>
+          </ul>
+        </div>
 
         <.form
           for={@day_off_form}

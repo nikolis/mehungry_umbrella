@@ -1946,6 +1946,44 @@ defmodule Mehungry.Professionals do
     )
   end
 
+  @doc """
+  The professional's live sessions (requested or accepted) that overlap
+  `starts`..`ends` (UTC), other than `except_id` — what a new, edited or moved
+  session would clash with (6-E). A session without an end counts as an hour.
+  Client preloaded.
+  """
+  def overlapping_appointments(professional_id, starts, ends, except_id \\ nil) do
+    from(a in Appointment,
+      where: a.professional_id == ^professional_id,
+      where: a.status in ~w(requested accepted),
+      where: a.scheduled_at < ^ends,
+      where:
+        fragment("coalesce(?, ? + interval '1 hour')", a.ends_at, a.scheduled_at) > ^starts,
+      order_by: a.scheduled_at,
+      preload: [:client]
+    )
+    |> then(fn q -> if except_id, do: where(q, [a], a.id != ^except_id), else: q end)
+    |> Repo.all()
+  end
+
+  @doc """
+  Confirmed sessions that fall on `from`..`to` (dates in `tz`) — what time off
+  over those days would leave stranded (6-E). Client preloaded.
+  """
+  def appointments_on_days(professional_id, %Date{} = from, %Date{} = to, tz \\ "Etc/UTC") do
+    starts = Mehungry.Time.to_utc(NaiveDateTime.new!(from, ~T[00:00:00]), tz)
+    ends = Mehungry.Time.to_utc(NaiveDateTime.new!(Date.add(to, 1), ~T[00:00:00]), tz)
+
+    from(a in Appointment,
+      where: a.professional_id == ^professional_id,
+      where: a.status == "accepted",
+      where: a.scheduled_at >= ^starts and a.scheduled_at < ^ends,
+      order_by: a.scheduled_at,
+      preload: [:client]
+    )
+    |> Repo.all()
+  end
+
   @doc "Add a day off or a range of days off. `ends_on` defaults to `starts_on`."
   def create_blocked_date(professional_id, attrs) do
     attrs = Map.new(attrs, fn {k, v} -> {to_string(k), v} end)

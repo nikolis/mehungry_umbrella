@@ -39,7 +39,14 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
     tz = Mehungry.Time.tz(profile)
     today = Mehungry.Time.local_today(tz)
 
-    appointments = month_appointments(professional_id, today, today, tz)
+    # `?date=` opens on that day (6-E: the sessions to move off new time off).
+    focus =
+      case Date.from_iso8601(to_string(params["date"] || "")) do
+        {:ok, date} -> date
+        _ -> today
+      end
+
+    appointments = month_appointments(professional_id, focus, focus, tz)
 
     clients = Professionals.list_clients(professional_id)
 
@@ -84,9 +91,13 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
       |> assign(:tz, tz)
       # A dragged appointment waiting for "Move" / "Keep" (Phase 4).
       |> assign(:pending_move, nil)
+      # 6-E: what a new / edited session clashes with (nil until a save finds
+      # some), and the practice's services for the new-session form.
+      |> assign(:overlap_warning, nil)
+      |> assign(:services, Professionals.list_active_services(professional_id))
       |> assign(:today, today)
-      |> assign(:current_month, today)
-      |> assign(:selected_date, today)
+      |> assign(:current_month, focus)
+      |> assign(:selected_date, focus)
       |> assign(:show_modal, not is_nil(preselected_client_id))
       |> assign(:day_busy, [])
       |> assign(:show_measurement_modal, false)
@@ -182,6 +193,8 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
      |> assign(:form_end_minute, 0)
      |> assign(:show_modal, true)
      |> assign(:editing_appointment, nil)
+     |> assign(form_service_id: nil, form_repeat_every: nil, form_repeat_times: nil)
+     |> assign(:overlap_warning, nil)
      |> assign(:appointment_changeset, changeset)}
   end
 
@@ -212,10 +225,26 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
          false <- NaiveDateTime.compare(new_local, old_local) == :eq do
       appt = Mehungry.Repo.preload(appt, :client)
 
+      length_s =
+        NaiveDateTime.diff(
+          appt.ends_at || NaiveDateTime.add(appt.scheduled_at, 3600),
+          appt.scheduled_at
+        )
+
+      new_start = Mehungry.Time.to_utc(new_local, tz)
+
+      clashes =
+        Professionals.overlapping_appointments(
+          socket.assigns.current_user.id,
+          new_start,
+          NaiveDateTime.add(new_start, length_s),
+          appt.id
+        )
+
       # From the dialog's "Move…": the confirmation replaces the dialog.
       {:noreply,
        socket
-       |> assign(:pending_move, %{appt: appt, to: new_local})
+       |> assign(:pending_move, %{appt: appt, to: new_local, clashes: clashes})
        |> assign(show_modal: false, editing_appointment: nil)}
     else
       _ -> {:noreply, socket}
@@ -441,10 +470,41 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
     # form with what the user actually submitted. These fields are bound to
     # form_* assigns, not the changeset, so without this they snap back to the
     # stale modal-open values (title/notes survive via the changeset).
-    socket = sync_form_fields(socket, params)
+    socket =
+      socket
+      |> sync_form_fields(params)
+      # Kept so "Save anyway" resubmits the same series and service (6-E).
+      |> assign(
+        form_service_id: params["professional_service_id"],
+        form_repeat_every: params["repeat_every"],
+        form_repeat_times: params["repeat_times"]
+      )
 
     if manual_client_allowed?(socket, attrs) do
-      persist_appointment(socket, attrs)
+      occurrences = occurrences(attrs, params, socket.assigns.editing_appointment)
+      clashes = clashes(socket, occurrences)
+
+      cond do
+        # 6-E: an overlap is said before saving; "Save anyway" resubmits.
+        clashes != [] and params["confirm_overlap"] != "true" ->
+          # Keep what was typed, so "Save anyway" resubmits it.
+          changeset =
+            Professionals.change_appointment(
+              socket.assigns.editing_appointment || %Appointment{},
+              attrs
+            )
+
+          {:noreply,
+           socket
+           |> assign(:appointment_changeset, changeset)
+           |> assign(:overlap_warning, clashes)}
+
+        length(occurrences) > 1 ->
+          persist_series(socket, occurrences, params)
+
+        true ->
+          persist_appointment(socket, attrs)
+      end
     else
       {:noreply, put_flash(socket, :error, gettext("Select one of your own clients."))}
     end
@@ -477,7 +537,35 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
      |> assign(:form_end_minute, rem(new_end, 60))}
   end
 
-  def handle_event("appointment_form_change", _params, socket), do: {:noreply, socket}
+  # Picking a service sets the session's length (6-E).
+  def handle_event(
+        "appointment_form_change",
+        %{"_target" => ["appointment", "professional_service_id"], "appointment" => params},
+        socket
+      ) do
+    a = socket.assigns
+    service = Enum.find(a.services, &(to_string(&1.id) == params["professional_service_id"]))
+
+    socket = socket |> sync_form_fields(params) |> assign(:overlap_warning, nil)
+
+    case service do
+      %{duration_minutes: minutes} when is_integer(minutes) and minutes > 0 ->
+        start = a.form_start_hour * 60 + a.form_start_minute
+        new_end = min(start + minutes, 22 * 60 + 45)
+
+        {:noreply,
+         socket
+         |> assign(:form_end_hour, div(new_end, 60))
+         |> assign(:form_end_minute, rem(new_end, 60))
+         |> assign(:form_service_id, params["professional_service_id"])}
+
+      _ ->
+        {:noreply, assign(socket, :form_service_id, params["professional_service_id"])}
+    end
+  end
+
+  def handle_event("appointment_form_change", _params, socket),
+    do: {:noreply, assign(socket, :overlap_warning, nil)}
 
   @impl true
   def handle_event("delete_appointment", %{"id" => id}, socket) do
@@ -885,6 +973,94 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
     |> put_flash(:error, gettext("Appointment not found."))
   end
 
+  # The sessions a save creates: one, or — for a new session set to repeat
+  # ("every 2 weeks, 4 times", 6-E) — the series, each the same length.
+  defp occurrences(attrs, params, editing) do
+    every = parse_int(params["repeat_every"], 0)
+    times = params["repeat_times"] |> parse_int(1) |> max(1) |> min(12)
+
+    case attrs do
+      %{"scheduled_at" => %NaiveDateTime{} = start, "ends_at" => %NaiveDateTime{} = ends}
+      when is_nil(editing) and every in [1, 2, 4] and times > 1 ->
+        for i <- 0..(times - 1) do
+          shift = i * every * 7 * 86_400
+
+          %{
+            attrs
+            | "scheduled_at" => NaiveDateTime.add(start, shift),
+              "ends_at" => NaiveDateTime.add(ends, shift)
+          }
+        end
+
+      _ ->
+        [attrs]
+    end
+  end
+
+  # `[{occurrence start, clashing appointment}]` across the occurrences.
+  defp clashes(socket, occurrences) do
+    except = socket.assigns.editing_appointment && socket.assigns.editing_appointment.id
+
+    for %{"scheduled_at" => %NaiveDateTime{} = starts, "ends_at" => %NaiveDateTime{} = ends} <-
+          occurrences,
+        NaiveDateTime.compare(ends, starts) == :gt,
+        other <-
+          Professionals.overlapping_appointments(
+            socket.assigns.current_user.id,
+            starts,
+            ends,
+            except
+          ),
+        do: other
+  end
+
+  # A repeating session: each one is saved and confirmed like a single one.
+  defp persist_series(socket, occurrences, params) do
+    results = Enum.map(occurrences, &Professionals.create_professional_appointment/1)
+    saved = for {:ok, appt} <- results, do: appt
+
+    for appt <- saved, appt.client_id do
+      appt = Mehungry.Repo.preload(appt, :client)
+
+      AppointmentMailerWorker.enqueue("accepted", appt.id, %{
+        professional_name: socket.assigns.professional_name,
+        client_name: client_display(appt.client),
+        cta_url: socket.assigns.public_url
+      })
+    end
+
+    socket =
+      socket
+      |> assign(:appointments, reload_appointments(socket))
+      |> assign(:show_modal, false)
+      |> assign(:editing_appointment, nil)
+      |> assign(:overlap_warning, nil)
+
+    if length(saved) == length(occurrences) do
+      {:noreply,
+       put_flash(
+         socket,
+         :info,
+         ngettext(
+           "Saved 1 session.",
+           "Saved %{count} sessions, every %{weeks} week(s).",
+           length(saved),
+           weeks: params["repeat_every"]
+         )
+       )}
+    else
+      {:noreply,
+       put_flash(
+         socket,
+         :error,
+         gettext("Saved %{saved} of %{all} sessions; check the calendar.",
+           saved: length(saved),
+           all: length(occurrences)
+         )
+       )}
+    end
+  end
+
   defp persist_appointment(socket, attrs) do
     result =
       case socket.assigns.editing_appointment do
@@ -914,6 +1090,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
          |> assign(:appointments, appointments)
          |> assign(:show_modal, false)
          |> assign(:editing_appointment, nil)
+         |> assign(:overlap_warning, nil)
          |> put_flash(:info, gettext("Appointment saved."))}
 
       {:error, changeset} ->
@@ -2090,6 +2267,23 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
         >
           {gettext("The client gets an email with the new time and a fresh calendar invite.")}
         </p>
+        <div
+          :if={@pending_move[:clashes] not in [nil, []]}
+          id="move-overlap"
+          role="alert"
+          class="mt-3 rounded-lg border border-status-warn/50 bg-status-warn/10 px-3 py-2 text-sm"
+        >
+          <p class="font-semibold text-parchment">{gettext("This overlaps another session:")}</p>
+          <ul class="mt-1 text-parchment-dim text-xs">
+            <li :for={other <- @pending_move.clashes}>
+              {appt_party_label(other, @full_names)} · {Mehungry.Time.to_local(
+                other.scheduled_at,
+                @tz
+              )
+              |> MehungryWeb.DateFmt.strftime("%a %-d %b, %H:%M")}
+            </li>
+          </ul>
+        </div>
         <div class="mt-5 flex justify-end gap-2">
           <.action variant={:secondary} size={:sm} phx-click="cancel_move">
             {gettext("Keep the old time")}
@@ -2219,6 +2413,60 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
             />
           </div>
 
+          <%!-- The service sets the length; a new session can repeat (6-E). --%>
+          <div :if={is_nil(@editing_appointment) and @services != []}>
+            <label for="appointment_service" class="block text-sm text-parchment-dim mb-1">
+              {gettext("Service")}
+            </label>
+            <select
+              id="appointment_service"
+              name="appointment[professional_service_id]"
+              class="w-full rounded-lg border border-ink-panel2 bg-ink px-3 py-2 text-sm text-parchment"
+            >
+              <option value="">{gettext("— None —")}</option>
+              <option
+                :for={svc <- @services}
+                value={svc.id}
+                selected={to_string(svc.id) == assigns[:form_service_id]}
+              >
+                {svc.name}{if svc.duration_minutes, do: " · #{svc.duration_minutes} min"}
+              </option>
+            </select>
+          </div>
+          <div :if={is_nil(@editing_appointment)} class="flex flex-wrap items-end gap-3">
+            <label class="block">
+              <span class="block text-sm text-parchment-dim mb-1">{gettext("Repeat")}</span>
+              <select
+                id="appointment_repeat_every"
+                name="appointment[repeat_every]"
+                class="rounded-lg border border-ink-panel2 bg-ink px-3 py-2 text-sm text-parchment"
+              >
+                <option value="">{gettext("Doesn't repeat")}</option>
+                <option value="1" selected={assigns[:form_repeat_every] == "1"}>
+                  {gettext("Every week")}
+                </option>
+                <option value="2" selected={assigns[:form_repeat_every] == "2"}>
+                  {gettext("Every 2 weeks")}
+                </option>
+                <option value="4" selected={assigns[:form_repeat_every] == "4"}>
+                  {gettext("Every 4 weeks")}
+                </option>
+              </select>
+            </label>
+            <label class="block">
+              <span class="block text-sm text-parchment-dim mb-1">{gettext("Times")}</span>
+              <input
+                id="appointment_repeat_times"
+                type="number"
+                name="appointment[repeat_times]"
+                min="2"
+                max="12"
+                value={assigns[:form_repeat_times] || "4"}
+                class="w-20 rounded-lg border border-ink-panel2 bg-ink px-3 py-2 text-sm text-parchment"
+              />
+            </label>
+          </div>
+
           <!-- In person / online -->
           <div>
             <label for="appointment_modality" class="block text-sm text-parchment-dim mb-1">{gettext(
@@ -2340,6 +2588,28 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
             </div>
           <% end %>
 
+          <%!-- 6-E: what this session overlaps, before it is saved. --%>
+          <div
+            :if={@overlap_warning}
+            id="overlap-warning"
+            role="alert"
+            class="rounded-lg border border-status-warn/50 bg-status-warn/10 px-3 py-2 text-sm"
+          >
+            <p class="font-semibold text-parchment">
+              {gettext("This overlaps another session:")}
+            </p>
+            <ul class="mt-1 text-parchment-dim text-xs space-y-0.5">
+              <li :for={other <- @overlap_warning}>
+                {appt_party_label(other, @full_names)} · {Mehungry.Time.to_local(
+                  other.scheduled_at,
+                  @tz
+                )
+                |> MehungryWeb.DateFmt.strftime("%a %-d %b, %H:%M")}
+              </li>
+            </ul>
+            <input type="hidden" name="appointment[confirm_overlap]" value="true" />
+          </div>
+
           <!-- Footer actions -->
           <div class="pt-2 flex flex-wrap gap-3">
             <.action
@@ -2348,7 +2618,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
               phx-disable-with={gettext("Saving...")}
               class="flex-1"
             >
-              {gettext("Save Appointment")}
+              {if @overlap_warning, do: gettext("Save anyway"), else: gettext("Save Appointment")}
             </.action>
             <%= if @editing_appointment && @editing_appointment.status == "accepted" do %>
               <.action
