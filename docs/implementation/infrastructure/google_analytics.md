@@ -30,6 +30,10 @@ When `CLARITY_PROJECT_ID` is set (`:clarity_project_id`), `head.html.heex` loads
 
 Because every listener in `app.js` (`phx:page-loading-stop` page views, `phx:ga_event` custom events) guards on `typeof gtag === "function"`, omitting the script cleanly no-ops all tracking — no other wiring changes.
 
+### Headless / automated browsers
+
+The `gtag.js` loader and the Clarity tag are wrapped in `if (!navigator.webdriver) { … }` in `head.html.heex`. Headless browsers and automation drivers (Puppeteer, Playwright, Selenium, chromedriver) set `navigator.webdriver = true`, so for them `gtag.js` is never requested and `gtag` is never defined — no hit reaches GA4. This is the gtag.js equivalent of a GTM "blocking trigger" on the GA4 tag (we don't use GTM). It only stops bots that admit to being automated; scrapers that hide the flag still show up and must be handled with GA4's built-in bot filtering or data filters. Our own Wallaby tests run under chromedriver, so they don't send GA hits either.
+
 ## SPA page views
 
 This is a LiveView SPA — after the first full load, navigation happens via websocket patches, not new HTTP requests, so GA's automatic page_view (which only fires once, at script load) can't see in-app navigation on its own. Fix: `send_page_view: false` in the `gtag('config', ...)` call above, plus a manual `page_view` fired from a global listener in `assets/js/app.js` on the native LiveView lifecycle event `phx:page-loading-stop` (fires after every full load, `live_navigate`, and `live_patch`, once the URL/title have updated). This is the single source of all page_view events — do not re-enable `send_page_view` without removing this listener, or every navigation will double-count.

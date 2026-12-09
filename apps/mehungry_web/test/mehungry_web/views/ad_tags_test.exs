@@ -33,4 +33,13 @@ defmodule MehungryWeb.AdTagsTest do
     assert html =~ "clarity.ms/tag/"
     assert html =~ "clar1ty"
   end
+
+  test "GA and Clarity only load when the browser is not automated", %{conn: conn} do
+    conn = post(conn, "/cookie-consent/accept") |> recycle()
+    html = page(conn)
+    # gtag.js is injected from a script guarded on navigator.webdriver, not a static tag.
+    refute html =~ ~s(<script async src="https://www.googletagmanager.com)
+    assert html =~ "if (!navigator.webdriver)"
+    assert length(String.split(html, "if (!navigator.webdriver)")) == 3
+  end
 end
