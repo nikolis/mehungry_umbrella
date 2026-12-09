@@ -50,6 +50,15 @@ defmodule Mehungry.AI.Agents.MealPlanCore do
   @max_calorie_rejections 2
 
   def model, do: @model
+
+  @doc """
+  Output-token cap for one planner turn. The week is submitted in one
+  `submit_plan` call (up to 35 meals, several items each, plus a rationale),
+  which outgrew 4,096 tokens — a production draft stopped with
+  `:max_tokens_reached` on 2026-12-09. 12,000 fits Haiku's output in
+  `AI.Client`'s 90-second read timeout.
+  """
+  def max_tokens, do: 12_000
   def history_days, do: @history_days
   def slots, do: @slots
 

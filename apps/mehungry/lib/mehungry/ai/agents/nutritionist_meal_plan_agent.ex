@@ -74,7 +74,7 @@ defmodule Mehungry.AI.Agents.NutritionistMealPlanAgent do
           acc,
           telemetry_metadata: %{agent: "nutritionist_meal_plan"},
           model: MealPlanCore.model(),
-          max_tokens: 4096,
+          max_tokens: MealPlanCore.max_tokens(),
           max_iterations: 16
         )
       end)

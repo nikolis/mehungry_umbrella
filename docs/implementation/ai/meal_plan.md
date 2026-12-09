@@ -194,7 +194,7 @@ Both are **tool-use loops** built on `AI.Agent`, running on **Haiku 4.5**
 pure accumulator (no process state). `UserMealPlanAgent.run/4` returns
 `{:ok, entries}`; `NutritionistMealPlanAgent.run/4` returns
 `{:ok, %{entries, rationale, summary}}`; both return `{:error, reason}` on
-failure. Config: `max_tokens: 4096`, `max_iterations` 14 / 16, telemetry-tagged
+failure. Config: `max_tokens: MealPlanCore.max_tokens()` (12,000; was 4,096 until a production draft stopped with `:max_tokens_reached` on 2026-12-09), `max_iterations` 14 / 16, telemetry-tagged
 `agent: "user_meal_plan"` / `"nutritionist_meal_plan"`.
 
 **One submit retry.** A run that ends without calling `submit_plan` — the model
