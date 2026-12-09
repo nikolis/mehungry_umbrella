@@ -199,6 +199,10 @@ Filtered hits are ranked by similarity, then study count desc, then name. Openin
 with no digested research lands on the results page's "No digested research for this condition
 yet." empty state (not a dead end). (`conditions_with_research/1` — the with-research-only catalog
 — is retained for other callers but no longer backs the landing.)
+Since 6-I (2026-12-10) the conditions **with** studies are listed first (in the common-first
+order of 5-F), and the ones with none yet fold under a closed **"Show all — N conditions without
+studies yet"** (`#conditions-without-studies`, dimmed rows). The fold opens while a search is
+typed, so a matching condition is never hidden.
 
 **Filter + sort toolbar** (above the groups): one-click metadata filters — **Full text**
 (open-access outline present), **MEDLINE-indexed** (`JournalAuthority.medline_indexed?`),

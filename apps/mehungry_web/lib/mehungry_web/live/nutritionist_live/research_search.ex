@@ -93,6 +93,32 @@ defmodule MehungryWeb.NutritionistLive.ResearchSearch do
     end
   end
 
+  defp with_studies(catalog), do: Enum.filter(catalog, &(&1.study_count > 0))
+  defp without_studies(catalog), do: Enum.reject(catalog, &(&1.study_count > 0))
+
+  attr :entry, :map, required: true
+
+  defp catalog_row(assigns) do
+    ~H"""
+    <li class="border-b border-line">
+      <.link
+        navigate={~p"/nutritionist/research/#{@entry.condition.id}"}
+        class="flex items-center justify-between gap-3 px-2 py-2.5 rounded-md hover:bg-ink-panel2 transition"
+      >
+        <span class={[
+          "font-medium",
+          if(@entry.study_count > 0, do: "text-parchment", else: "text-parchment-dim")
+        ]}>
+          {@entry.condition.name}
+        </span>
+        <span class="text-xs text-parchment-dim shrink-0">
+          {ngettext("%{count} study", "%{count} studies", @entry.study_count)}
+        </span>
+      </.link>
+    </li>
+    """
+  end
+
   # Condition names in the workspace language (5-C), clinical ones only, each
   # once, the common ones first (5-F).
   defp localize_entries(entries) do
@@ -274,20 +300,30 @@ defmodule MehungryWeb.NutritionistLive.ResearchSearch do
         </p>
 
         <%!-- Compact rows in two columns (worklist 3-C 9): ~190 conditions as
-             cards made a 14,000px page. --%>
+             cards made a 14,000px page. Conditions with studies first; the ones
+             with none yet fold under "Show all" (6-I) — open while searching, so
+             a typed condition is never hidden. --%>
         <ul id="condition-catalog" class="grid sm:grid-cols-2 gap-x-6 border-t border-line">
-          <li :for={entry <- @catalog} class="border-b border-line">
-            <.link
-              navigate={~p"/nutritionist/research/#{entry.condition.id}"}
-              class="flex items-center justify-between gap-3 px-2 py-2.5 rounded-md hover:bg-ink-panel2 transition"
-            >
-              <span class="text-parchment font-medium">{entry.condition.name}</span>
-              <span class="text-xs text-parchment-dim shrink-0">
-                {ngettext("%{count} study", "%{count} studies", entry.study_count)}
-              </span>
-            </.link>
-          </li>
+          <.catalog_row :for={entry <- with_studies(@catalog)} entry={entry} />
         </ul>
+
+        <details
+          :if={without_studies(@catalog) != []}
+          id="conditions-without-studies"
+          class="mt-4"
+          open={@query != "" or with_studies(@catalog) == []}
+        >
+          <summary class="cursor-pointer text-sm font-medium text-paprika">
+            {ngettext(
+              "Show all — %{count} condition without studies yet",
+              "Show all — %{count} conditions without studies yet",
+              length(without_studies(@catalog))
+            )}
+          </summary>
+          <ul class="mt-2 grid sm:grid-cols-2 gap-x-6 border-t border-line">
+            <.catalog_row :for={entry <- without_studies(@catalog)} entry={entry} />
+          </ul>
+        </details>
       </div>
 
       <%!-- ── All-research mode (global, one card per PMID) ─────────────────── --%>

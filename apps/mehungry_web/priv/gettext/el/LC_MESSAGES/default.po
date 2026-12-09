@@ -14970,3 +14970,8 @@ msgid "%{count} food left out of these lists for the client's allergies: %{foods
 msgid_plural "%{count} foods left out of these lists for the client's allergies: %{foods}."
 msgstr[0] "%{count} τρόφιμο αφαιρέθηκε από τις λίστες λόγω των αλλεργιών του πελάτη: %{foods}."
 msgstr[1] "%{count} τρόφιμα αφαιρέθηκαν από τις λίστες λόγω των αλλεργιών του πελάτη: %{foods}."
+
+msgid "Show all — %{count} condition without studies yet"
+msgid_plural "Show all — %{count} conditions without studies yet"
+msgstr[0] "Όλες — %{count} πάθηση χωρίς μελέτες ακόμη"
+msgstr[1] "Όλες — %{count} παθήσεις χωρίς μελέτες ακόμη"

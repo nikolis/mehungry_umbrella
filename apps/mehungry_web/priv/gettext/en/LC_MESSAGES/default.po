@@ -10796,3 +10796,8 @@ msgstr ""
 
 msgid "We couldn't send the email. You can send them their link from their client file instead."
 msgstr ""
+
+msgid "Show all — %{count} condition without studies yet"
+msgid_plural "Show all — %{count} conditions without studies yet"
+msgstr[0] ""
+msgstr[1] ""

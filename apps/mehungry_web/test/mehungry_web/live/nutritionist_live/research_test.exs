@@ -18,7 +18,9 @@ defmodule MehungryWeb.NutritionistLive.ResearchTest do
 
   setup %{conn: conn} do
     nutritionist = Mehungry.AccountsFixtures.user_fixture()
-    {:ok, _} = Subscriptions.upsert_subscription(nutritionist.id, %{tier: "pro", status: "active"})
+
+    {:ok, _} =
+      Subscriptions.upsert_subscription(nutritionist.id, %{tier: "pro", status: "active"})
 
     {:ok, _profile} =
       Professionals.create_professional_profile(%{
@@ -115,6 +117,31 @@ defmodule MehungryWeb.NutritionistLive.ResearchTest do
     refute has_element?(view, link)
   end
 
+  test "conditions with studies come first; the rest fold under Show all (6-I)", %{
+    conn: conn,
+    condition: condition
+  } do
+    {:ok, empty} = Mehungry.Health.create_condition(%{name: "Crohn's Disease"})
+
+    {:ok, view, _html} = live(conn, ~p"/nutritionist/research")
+
+    assert has_element?(
+             view,
+             ~s(#condition-catalog a[href="/nutritionist/research/#{condition.id}"])
+           )
+
+    refute has_element?(view, ~s(#condition-catalog a[href="/nutritionist/research/#{empty.id}"]))
+
+    folded = view |> element("#conditions-without-studies") |> render()
+    assert folded =~ "Show all"
+    assert folded =~ "Crohn"
+    refute folded =~ ~s(<details id="conditions-without-studies" class="mt-4" open)
+
+    # Searching opens the fold, so a typed condition is never hidden.
+    view |> element("#research-search-form") |> render_change(%{"q" => "crohn"})
+    assert view |> element("#conditions-without-studies") |> render() =~ "open"
+  end
+
   test "conditions search tolerates word order and auto-corrects typos", %{
     conn: conn,
     condition: condition
@@ -177,7 +204,10 @@ defmodule MehungryWeb.NutritionistLive.ResearchTest do
     refute html =~ "curcumin improved remission"
   end
 
-  test "offers the sort control with the fact-derived options", %{conn: conn, condition: condition} do
+  test "offers the sort control with the fact-derived options", %{
+    conn: conn,
+    condition: condition
+  } do
     {:ok, view, _html} = live(conn, ~p"/nutritionist/research/#{condition.id}")
 
     assert has_element?(view, "select#sort option[value=newest]")
@@ -289,7 +319,8 @@ defmodule MehungryWeb.NutritionistLive.ResearchTest do
       condition: condition
     } do
       # A paper whose ONLY finding is contradicted — hidden under the default filter.
-      {:ok, _} = Literature.upsert_study(%{pmid: 60_003, title: "Zinc and flares", journal: "Gut"})
+      {:ok, _} =
+        Literature.upsert_study(%{pmid: 60_003, title: "Zinc and flares", journal: "Gut"})
 
       mine_fact(condition, 60_003, %{
         fact_id: "zn1",
@@ -390,7 +421,9 @@ defmodule MehungryWeb.NutritionistLive.ResearchTest do
       {:ok, view, _html} = live(conn, ~p"/nutritionist/research")
 
       view |> element(~s(button[phx-value-mode="papers"])) |> render_click()
-      html = view |> element("#research-search-form") |> render_change(%{"q" => "ulcerative colitis"})
+
+      html =
+        view |> element("#research-search-form") |> render_change(%{"q" => "ulcerative colitis"})
 
       assert html =~ "Tracked condition"
       assert html =~ "Browse Ulcerative Colitis"
@@ -495,13 +528,18 @@ defmodule MehungryWeb.NutritionistLive.ResearchTest do
       assert all_html =~ "Colitis note."
       assert all_html =~ "Gout note."
 
-      {:ok, _v, filtered} = live(conn, ~p"/nutritionist/research/notes?condition_id=#{condition.id}")
+      {:ok, _v, filtered} =
+        live(conn, ~p"/nutritionist/research/notes?condition_id=#{condition.id}")
+
       assert filtered =~ "Colitis note."
       refute filtered =~ "Gout note."
       assert filtered =~ condition.name
 
       {:ok, empty} = Mehungry.Health.create_condition(%{name: "Histamine Intolerance"})
-      {:ok, _v, empty_html} = live(conn, ~p"/nutritionist/research/notes?condition_id=#{empty.id}")
+
+      {:ok, _v, empty_html} =
+        live(conn, ~p"/nutritionist/research/notes?condition_id=#{empty.id}")
+
       assert empty_html =~ "No notes saved for Histamine Intolerance"
       assert empty_html =~ "Histamine Intolerance research"
     end
@@ -550,11 +588,18 @@ defmodule MehungryWeb.NutritionistLive.ResearchTest do
       assert MapSet.member?(keys, {study.id, "k1"})
     end
 
-    test "the reader redirects when the study has no full text", %{conn: conn, condition: condition} do
+    test "the reader redirects when the study has no full text", %{
+      conn: conn,
+      condition: condition
+    } do
       {:ok, no_ft} = Literature.upsert_study(%{pmid: 55_777, title: "Abstract only"})
 
       %StudyCondition{}
-      |> StudyCondition.changeset(%{study_id: no_ft.id, condition_id: condition.id, search_term: "x"})
+      |> StudyCondition.changeset(%{
+        study_id: no_ft.id,
+        condition_id: condition.id,
+        search_term: "x"
+      })
       |> Repo.insert!()
 
       assert {:error, {:live_redirect, %{to: to}}} =
@@ -571,7 +616,11 @@ defmodule MehungryWeb.NutritionistLive.ResearchTest do
       Literature.upsert_study(%{pmid: 55_500, title: "Full-text fiber trial", journal: "Gut"})
 
     %StudyCondition{}
-    |> StudyCondition.changeset(%{study_id: study.id, condition_id: condition.id, search_term: "diet"})
+    |> StudyCondition.changeset(%{
+      study_id: study.id,
+      condition_id: condition.id,
+      search_term: "diet"
+    })
     |> Repo.insert!()
 
     {:ok, _} =
