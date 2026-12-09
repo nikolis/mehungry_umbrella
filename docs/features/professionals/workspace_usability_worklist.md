@@ -550,7 +550,7 @@ Earnings counts only Stripe, so with payments off it always shows €0.
 - [x] **Low-FODMAP wheat:** only limited in the prompt; a prod draft had 3 pizzas + 2 pitas in a week. *(Owner chose: drop big wheat dishes by title — pizza, pita, pasta, lasagne, pastitsio, couscous, bulgur, orzo… — unless the title says gluten-free. Branch `low-fodmap-wheat`.)*
 - *Done 2026-12-10: the tab-bar padding was already right after 5-K (measured: last card ends 40 px above the bar); it now adds the iPhone safe area. Chart axis text 6 → 10 px at 390 px, no label clipped (`mh-axis-chart`). Day strip: a 7-column grid — Sunday measured at 389 px against a 362 px strip before, fits at 44 px wide now (Plan editor and calendar reader).*
 
-### 6-K · Greek leftovers — S · ✅
+### 6-K · Greek leftovers — S · ✅ (4ef646fd4)
 - [x] Condition names still English in places, the AI draft summary is English, and food names on the printout (5-C's open data gap — needs the translation hub runs on prod).
 - *Done 2026-12-10. Condition names: production has all 193 Greek names; the review ran on the **local dev database, which has none** (0 of 199) — so most "English" names were data. Code gaps fixed: the template editor's condition list, the template card's condition chip, the legacy paper reader. The AI draft summary is written in the workspace language (rationale by the model, the fixed lines in Greek). Printout food names: no code — `History.request_week_translations/3` (5-C) translates a week's missing names when it is printed; they appear on the next print.*
 - *Follow-up: the template editor's own labels ("Condition (disease)", "None", …) are not translated at all.*
