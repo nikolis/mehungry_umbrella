@@ -543,6 +543,10 @@ Earnings counts only Stripe, so with payments off it always shows €0.
 ### 6-M · A listed practice (not code)
 - [ ] Production has no public profile, so `/nutritionists` shows only the waitlist. Publish a real or demo practice end to end (profile → credential → availability → services → publish) and confirm it lists with price, next free time and Book — the Google Ads test needs somewhere to land.
 
+### 6-N · One file per client — S
+- [ ] **Duplicate client files** for one nutritionist + client: prod practice 2 / user 1 has files 1 and 2, created 6 minutes apart on 2026-10-25. Everything (planner, client file, print) reads the newest, so whatever is set on the older one is silently ignored. Merge duplicates (intakes, visits, conditions, notes onto one) and add a unique index on `(professional_id, user_id)`.
+- [ ] **Low-FODMAP wheat:** only limited in the prompt; a prod draft had 3 pizzas + 2 pitas in a week. Decide whether the phase drops large wheat dishes (pizza, pasta, pita) by title, or caps them per week.
+
 ### 6-K · Greek leftovers — S
 - [ ] Condition names still English in places, the AI draft summary is English, and food names on the printout (5-C's open data gap — needs the translation hub runs on prod).
 
