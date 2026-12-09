@@ -636,15 +636,10 @@ defmodule MehungryWeb.FoodPreferencesComponents do
   attr :editing?, :boolean, default: false
   attr :locale, :string, default: "en"
 
-  # The allergies the nutritionist records on the file: chips (and anything
-  # found in the intake's free text) or the edit form.
+  # The allergies the nutritionist records on the file: chips, the suggestions
+  # to confirm (6-A), or the edit form.
   defp recorded_allergies(assigns) do
-    assigns =
-      assign(assigns,
-        found:
-          (assigns.allergies.allergens -- assigns.allergies.recorded_allergens) ++
-            (assigns.allergies.intolerances -- assigns.allergies.recorded_intolerances)
-      )
+    assigns = assign(assigns, :suggestions, Map.get(assigns.allergies, :suggestions, []))
 
     ~H"""
     <div id="recorded-allergies" class="mb-4 rounded-lg border border-ink-panel2 p-3">
@@ -752,10 +747,47 @@ defmodule MehungryWeb.FoodPreferencesComponents do
           </span>
         </div>
         <p :if={@allergies.notes} class="mt-1 text-sm text-parchment">{@allergies.notes}</p>
-        <p :if={@found != []} class="mt-1 text-sm text-parchment-dim">
-          {gettext("Also found in the intake or your notes:")}
-          <b class="text-paprika">{Enum.map_join(@found, ", ", &Allergens.label(&1, @locale))}</b>
-        </p>
+        <div :if={@suggestions != []} id="allergy-suggestions" class="mt-3">
+          <p class="text-sm font-semibold text-status-warn">{gettext("Suggested — confirm")}</p>
+          <p class="text-xs text-parchment-dim">
+            {gettext(
+              "Found in free text or the client's answers. AI drafts already keep them out; the printed plan shows them once you confirm."
+            )}
+          </p>
+          <ul class="mt-1 divide-y divide-ink-panel2">
+            <li
+              :for={s <- @suggestions}
+              id={"allergy-suggestion-#{suggestion_dom_id(s.key)}"}
+              class="flex flex-wrap items-center gap-2 py-1.5 text-sm"
+            >
+              <span class="font-medium text-parchment">{suggestion_label(s, @locale)}</span>
+              <span :if={s.text && s.kind != :entry} class="text-parchment-dim">“{s.text}”</span>
+              <span class="text-xs text-parchment-dim">
+                · {Enum.map_join(s.sources, ", ", &suggestion_source/1)}
+              </span>
+              <span class="ml-auto flex gap-1">
+                <button
+                  type="button"
+                  phx-click="confirm_allergy"
+                  phx-value-key={s.key}
+                  phx-value-text={s.text}
+                  class="min-h-[32px] rounded-lg border border-paprika px-3 text-xs font-semibold text-paprika"
+                >
+                  {gettext("Confirm")}
+                </button>
+                <button
+                  :if={:client not in s.sources}
+                  type="button"
+                  phx-click="dismiss_allergy"
+                  phx-value-key={s.key}
+                  class="min-h-[32px] rounded-lg px-3 text-xs text-parchment-dim"
+                >
+                  {gettext("Dismiss")}
+                </button>
+              </span>
+            </li>
+          </ul>
+        </div>
         <p :if={@allergies.unchecked != []} class="mt-1 text-sm text-status-warn">
           {gettext("Checked by dish and ingredient name only: %{entries}",
             entries: Enum.join(@allergies.unchecked, " · ")
@@ -770,6 +802,19 @@ defmodule MehungryWeb.FoodPreferencesComponents do
     </div>
     """
   end
+
+  defp suggestion_label(%{kind: :allergen, code: code}, locale), do: Allergens.label(code, locale)
+
+  defp suggestion_label(%{kind: :intolerance, code: code}, locale),
+    do: gettext("%{name} intolerance", name: Allergens.label(code, locale))
+
+  defp suggestion_label(%{kind: :entry, text: text}, _locale), do: text
+
+  defp suggestion_source(:notes), do: gettext("your note")
+  defp suggestion_source(:intake), do: gettext("intake")
+  defp suggestion_source(:client), do: gettext("the client's answers")
+
+  defp suggestion_dom_id(key), do: key |> :erlang.phash2() |> Integer.to_string()
 
   # `[{group, [{level, food}]}]` in group order, loves first.
   defp grouped_marks(summary) do

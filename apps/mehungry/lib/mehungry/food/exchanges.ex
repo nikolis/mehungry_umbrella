@@ -326,7 +326,9 @@ defmodule Mehungry.Food.Exchanges do
   @doc """
   The foods of the given groups for printing: names in `locale` where a
   translation exists, with the practice's own portions when `professional_id`
-  is given. `[%{group: key, foods: [%{name, portion_g, measure_en, measure_el}]}]`.
+  is given. `[%{group: key, foods: [%{name, portion_g, measure_en, measure_el,
+  match_names}]}]` — `match_names` are every name the food goes by, for the
+  allergy check (6-A).
   """
   def lists_for(group_keys, locale \\ nil, professional_id \\ nil) do
     by_group = foods_by_group(professional_id)
@@ -349,7 +351,17 @@ defmodule Mehungry.Food.Exchanges do
               name: display_name(f, locale, Map.get(names, f.ingredient_id)),
               portion_g: f.portion_g,
               measure_en: f.measure_en,
-              measure_el: f.measure_el
+              measure_el: f.measure_el,
+              match_names:
+                Enum.reject(
+                  [
+                    f.name_en,
+                    f.name_el,
+                    f.ingredient && f.ingredient.name,
+                    Map.get(names, f.ingredient_id)
+                  ],
+                  &(&1 in [nil, ""])
+                )
             }
           end)
       }

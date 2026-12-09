@@ -15,6 +15,17 @@ defmodule Mehungry.Food.Allergens do
   `fructose`, `histamine` and `other` are told to the planner and the nutritionist
   but not filtered: their food lists are too individual to guess.
 
+  A food that is logged or named as one item hides what it is made of, so the
+  common compound foods carry their allergens by name (worklist 6-A): hummus →
+  sesame; pesto → tree nuts, milk; baklava → tree nuts, gluten; tzatziki → milk;
+  Worcestershire → fish; soy sauce → soy, gluten; satay → peanuts; nougat →
+  tree nuts; granola / muesli → tree nuts, gluten; beer → gluten; spanakopita,
+  tiropita, moussaka, pastitsio → gluten, milk, eggs.
+
+  "Φιστίκια" alone counts as both peanuts and tree nuts (in everyday Greek it is
+  either), but "αράπικα φιστίκια" and "φιστικοβούτυρο" are peanuts only and
+  "φιστίκια Αιγίνης" pistachios only (`@only_one`).
+
   The planner still cannot see every ingredient of every dish, so the person and
   their nutritionist should always check a plan.
   """
@@ -22,33 +33,40 @@ defmodule Mehungry.Food.Allergens do
   @allergens [
     {"gluten", "Gluten", "Γλουτένη",
      ~w(wheat flour bread pasta spaghetti noodle barley rye couscous bulgur semolina seitan pita
-        filo phyllo cracker biscuit cake croissant pie trahana rusk orzo
+        filo phyllo cracker biscuit cake croissant pie trahana rusk orzo soy_sauce beer granola
+        muesli baklava spanakopita tiropita moussaka pastitsio
         σιτάρ σιταρ αλεύρ αλευρ ψωμ μακαρόν μακαρον ζυμαρικ κριθάρ κριθαρ σίκαλ σικαλ πλιγούρ
-        πλιγουρ σιμιγδάλ σιμιγδαλ πίτα φύλλο τραχαν παξιμάδ παξιμαδ κουσκούς χυλοπίτ μπισκότ κέικ)},
+        πλιγουρ σιμιγδάλ σιμιγδαλ πίτα φύλλο τραχαν παξιμάδ παξιμαδ κουσκούς χυλοπίτ μπισκότ κέικ
+        μπίρα μπύρα μούσλι μπακλαβ μουσακ παστίτσ)},
     {"crustaceans", "Crustaceans", "Οστρακοειδή",
      ~w(shrimp prawn crab lobster crayfish langoustine γαρίδ καβούρ αστακ καραβίδ)},
     {"eggs", "Eggs", "Αυγά",
-     ~w(egg mayonnaise meringue omelet frittata αυγ αβγ μαγιονέζ ομελέτ μαρέγκ)},
+     ~w(egg mayonnaise meringue omelet frittata spanakopita tiropita moussaka pastitsio
+        αυγ αβγ μαγιονέζ ομελέτ μαρέγκ σπανακόπιτ τυρόπιτ μουσακ παστίτσ)},
     {"fish", "Fish", "Ψάρια",
-     ~w(fish salmon cod tuna sardine anchov mackerel trout bream sea_bass taramas
+     ~w(fish salmon cod tuna sardine anchov mackerel trout bream sea_bass taramas worcestershire
         ψάρ σολομ μπακαλιάρ τόνο σαρδέλ γαύρ σκουμπρ πέστροφ τσιπούρ λαβράκ ταραμ)},
     # In everyday Greek "φιστίκια" are often peanuts (and "φιστίκια Αιγίνης"
     # pistachios), so the word counts for both — a wrongly dropped dish costs
     # variety, a missed one safety.
     {"peanuts", "Peanuts", "Αράπικα φιστίκια",
-     ~w(peanut groundnut αράπικ φυστικοβούτυρ φιστικοβούτυρ φιστίκ φυστίκ)},
+     ~w(peanut groundnut satay αράπικ φυστικοβούτυρ φιστικοβούτυρ φιστίκ φυστίκ)},
     {"soy", "Soy", "Σόγια", ~w(soy soya tofu edamame tempeh miso σόγι τόφου)},
     {"milk", "Milk", "Γάλα",
      ~w(milk cheese butter cream yogurt yoghurt feta mozzarella parmesan ricotta mascarpone
-        halloumi ghee whey casein kefir bechamel béchamel
-        γάλα γαλακ τυρ φέτα βούτυρ κρέμα γιαούρτ μυζήθρ γραβιέρ κασέρ ανθότυρ μανούρ μπεσαμέλ)},
+        halloumi ghee whey casein kefir bechamel béchamel tzatziki pesto spanakopita tiropita
+        moussaka pastitsio
+        γάλα γαλακ τυρ φέτα βούτυρ κρέμα γιαούρτ μυζήθρ γραβιέρ κασέρ ανθότυρ μανούρ μπεσαμέλ
+        τζατζίκ σπανακόπιτ μουσακ παστίτσ)},
     {"nuts", "Tree nuts", "Ξηροί καρποί",
      ~w(almond walnut hazelnut cashew pistachio pecan macadamia praline marzipan
-        brazil nuts pine_nut pignoli nutella gianduja pesto nut_butter
-        αμύγδαλ καρύδ φουντούκ κάσιου φιστίκ φυστίκ πραλίν κουκουνάρ)},
+        brazil nuts pine_nut pignoli nutella gianduja pesto nut_butter baklava nougat granola
+        muesli
+        αμύγδαλ καρύδ φουντούκ κάσιου φιστίκ φυστίκ πραλίν κουκουνάρ μπακλαβ μαντολάτ μούσλι)},
     {"celery", "Celery", "Σέλινο", ~w(celery celeriac σέλιν)},
     {"mustard", "Mustard", "Μουστάρδα", ~w(mustard μουστάρδ)},
-    {"sesame", "Sesame", "Σουσάμι", ~w(sesame tahini halva σουσάμ ταχίν χαλβά)},
+    {"sesame", "Sesame", "Σουσάμι",
+     ~w(sesame tahini halva hummus houmous σουσάμ ταχίν χαλβά χούμους)},
     {"sulphites", "Sulphites", "Θειώδη", ~w(wine sulphite sulfite κρασ θειώδ)},
     {"lupin", "Lupin", "Λούπινο", ~w(lupin λούπιν)},
     {"molluscs", "Molluscs", "Μαλάκια",
@@ -136,6 +154,22 @@ defmodule Mehungry.Food.Allergens do
     {"sulphites", :allergen, ~w(sulfite sulphite sulfur)}
   ]
 
+  # Phrases holding a shared token ("φιστίκ") that name one allergen only: the
+  # phrase is taken out of the text before the *other* allergen is looked for.
+  # Matched on lower-case, accent-free text.
+  @only_one %{
+    "nuts" => [
+      ~r/αραπικ\p{L}*\s+φ[ιυ]στικ\p{L}*/u,
+      ~r/φ[ιυ]στικ\p{L}*\s+αραπικ\p{L}*/u,
+      ~r/φ[ιυ]στικοβουτυρ\p{L}*/u
+    ],
+    "peanuts" => [~r/φ[ιυ]στικ\p{L}*\s+αιγιν\p{L}*/u]
+  }
+
+  # The text with the phrases that name another allergen (not `code`) blanked.
+  defp without_other(text, code),
+    do: Enum.reduce(Map.get(@only_one, code, []), text, &Regex.replace(&1, &2, " "))
+
   @doc """
   The allergen and intolerance codes a free-text note names ("Peanut allergy
   (anaphylaxis)", "αλλεργία στο σουσάμι"), as `{allergens, intolerances}`.
@@ -147,7 +181,7 @@ defmodule Mehungry.Food.Allergens do
 
     allergens =
       for {code, en, el, terms} <- @allergens,
-          named?(words, [en, el | terms] ++ alias_words(code, :allergen)),
+          named?(without_other(words, code), [en, el | terms] ++ alias_words(code, :allergen)),
           do: code
 
     intolerances =
@@ -170,14 +204,19 @@ defmodule Mehungry.Food.Allergens do
   substring test the planner's guards apply.
   """
   def codes_in_names(names, allergens, intolerances \\ []) do
-    lowered = Enum.map(names, &{&1, normalize(&1)})
+    lowered = Enum.map(names, &{&1, normalize(to_string(&1))})
 
     for {code, terms} <-
           Enum.map(List.wrap(allergens), &{&1, guard_terms([&1])}) ++
             Enum.map(List.wrap(intolerances), &{&1, guard_terms([], [&1])}),
         terms != [],
         hits =
-          for({name, low} <- lowered, Enum.any?(terms, &String.contains?(low, &1)), do: name),
+          for(
+            {name, low} <- lowered,
+            low = without_other(low, code),
+            Enum.any?(terms, &String.contains?(low, &1)),
+            do: name
+          ),
         hits != [],
         do: {code, Enum.uniq(hits)}
   end

@@ -102,7 +102,7 @@ defmodule MehungryWeb.CalendarLive.Components do
   end
 
   # The picker's items and their thumbnails/subtitles, built once per dialog.
-  def recipe_picker(recipes) do
+  def recipe_picker(recipes, warnings \\ %{}, locale \\ "en") do
     {
       Enum.map(recipes, &{Integer.to_string(&1.id), &1.title}),
       Map.new(recipes, fn r ->
@@ -110,10 +110,25 @@ defmodule MehungryWeb.CalendarLive.Components do
          %{
            image_url: r.list_image_url || r.image_url,
            subtitle: recipe_subtitle(r),
-           macros: recipe_macros(r)
+           macros: recipe_macros(r),
+           warning: allergy_warning(Map.get(warnings, r.id), locale)
          }}
       end)
     }
+  end
+
+  # "⚠ Contains: Peanuts, kiwi" for a recipe holding the client's allergies (6-A).
+  defp allergy_warning(nil, _locale), do: nil
+
+  defp allergy_warning(codes, locale) do
+    names =
+      Enum.map_join(codes, ", ", fn code ->
+        if code in (Mehungry.Food.Allergens.codes() ++ Mehungry.Food.Allergens.intolerance_codes()),
+          do: Mehungry.Food.Allergens.label(code, locale),
+          else: code
+      end)
+
+    "⚠ " <> gettext("Contains: %{allergens}", allergens: names)
   end
 
   # "P 14 g · C 6 g · F 8 g per serving": a nutritionist picks by macros, not

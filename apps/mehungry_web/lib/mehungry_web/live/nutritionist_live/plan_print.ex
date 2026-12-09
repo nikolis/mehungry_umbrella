@@ -52,8 +52,8 @@ defmodule MehungryWeb.NutritionistLive.PlanPrint do
      |> assign(:lang, lang)
      |> assign(:week, monday)
      |> assign(:days, History.week_plan(socket.assigns.client_id, monday, lang))
+     |> assign_allergies(lang)
      |> assign_exchanges(lang)
-     |> assign(:allergies, allergy_lines(socket.assigns, lang))
      |> assign(:today, MehungryWeb.LocalTime.today(socket.assigns[:tz]))
      |> assign(:page_title, gettext("Plan: %{name}", name: client_name(socket.assigns)))}
   end
@@ -132,6 +132,20 @@ defmodule MehungryWeb.NutritionistLive.PlanPrint do
       >
         <b class="text-paprika">{gettext("Allergies and intolerances:")}</b>
         {Enum.join(@allergies, " · ")}
+      </p>
+      <p
+        :if={@allergy_suggestions != []}
+        id="plan-allergy-suggestions"
+        class="no-print mb-5 rounded-lg border border-status-warn/60 px-3 py-2 text-sm text-parchment"
+      >
+        {gettext("Not printed until you confirm them on the client file:")}
+        <b>{Enum.join(@allergy_suggestions, " · ")}</b>
+        <.link
+          navigate={"/nutritionist/clients/#{@client_id}#recorded-allergies"}
+          class="ml-1 text-paprika underline"
+        >
+          {gettext("Review")}
+        </.link>
       </p>
 
       <p
@@ -227,32 +241,76 @@ defmodule MehungryWeb.NutritionistLive.PlanPrint do
             </ul>
           </div>
         </div>
+        <p
+          :if={@exchange_left_out != []}
+          id="exchange-allergy-note"
+          class="mt-3 text-xs text-parchment-dim"
+        >
+          {ngettext(
+            "%{count} food left out of these lists for the client's allergies: %{foods}.",
+            "%{count} foods left out of these lists for the client's allergies: %{foods}.",
+            length(@exchange_left_out),
+            foods: Enum.join(@exchange_left_out, ", ")
+          )}
+        </p>
       </section>
     </div>
     """
   end
 
-  # The client's allergies as printed lines: the allergens and intolerances the
-  # drafts keep out, the nutritionist's note, and free-text entries naming no
-  # known allergen.
-  defp allergy_lines(assigns, lang) do
+  # 6-A: the printed allergy lines are the nutritionist's record only — each
+  # recorded allergen with what their note says about it, then the rest of the
+  # note. Suggestions are listed on screen (not printed) until confirmed. The
+  # exchange lists are checked against everything the drafts enforce.
+  defp assign_allergies(socket, lang) do
     allergies =
       Mehungry.Professionals.ClientMealContext.enforced_allergies(
-        assigns.current_user.id,
-        assigns.client_id
+        socket.assigns.current_user.id,
+        socket.assigns.client_id
       )
 
-    labels =
-      Enum.map(allergies.allergens, &Mehungry.Food.Allergens.label(&1, lang)) ++
-        Enum.map(
-          allergies.intolerances,
-          &gettext("%{name} intolerance", name: Mehungry.Food.Allergens.label(&1, lang))
-        )
+    labeler = fn
+      :allergen, code ->
+        Mehungry.Food.Allergens.label(code, lang)
 
-    notes = allergies.notes
-    from_intake = Enum.reject(allergies.unchecked, &(notes && String.contains?(notes, &1)))
+      :intolerance, code ->
+        gettext("%{name} intolerance", name: Mehungry.Food.Allergens.label(code, lang))
+    end
 
-    Enum.uniq(labels ++ List.wrap(notes) ++ from_intake)
+    suggestions =
+      for s <- allergies.suggestions do
+        case s do
+          %{kind: :entry, text: text} -> text
+          %{kind: kind, code: code} -> labeler.(kind, code)
+        end
+      end
+
+    socket
+    |> assign(:enforced_allergies, allergies)
+    |> assign(:allergies, Mehungry.Professionals.ClientAllergies.print_lines(allergies, labeler))
+    |> assign(:allergy_suggestions, suggestions)
+  end
+
+  # Drops exchange foods the client must avoid; `{lists, left_out_names}`.
+  defp without_allergens(lists, allergies) do
+    alias Mehungry.Professionals.ClientAllergies
+
+    if ClientAllergies.checkable?(allergies) do
+      {kept, out} =
+        Enum.map_reduce(lists, [], fn list, out ->
+          {bad, ok} =
+            Enum.split_with(
+              list.foods,
+              &(ClientAllergies.codes_in_names(&1.match_names, allergies) != [])
+            )
+
+          {%{list | foods: ok}, out ++ Enum.map(bad, & &1.name)}
+        end)
+
+      {Enum.reject(kept, &(&1.foods == [])), Enum.uniq(out)}
+    else
+      {lists, []}
+    end
   end
 
   defp assign_exchanges(socket, lang) do
@@ -271,11 +329,15 @@ defmodule MehungryWeb.NutritionistLive.PlanPrint do
     )
     |> assign(:exchange_rows, Enum.map(keys, &{&1, Map.fetch!(plan, &1)}))
     |> assign(:exchange_totals, Mehungry.Food.Exchanges.totals(plan))
-    # The practice's own portions (5-G).
-    |> assign(
-      :exchange_lists,
-      Mehungry.Food.Exchanges.lists_for(keys, lang, socket.assigns.current_user.id)
-    )
+    # The practice's own portions (5-G), without the client's allergens (6-A).
+    |> then(fn socket ->
+      {lists, left_out} =
+        keys
+        |> Mehungry.Food.Exchanges.lists_for(lang, socket.assigns.current_user.id)
+        |> without_allergens(socket.assigns.enforced_allergies)
+
+      socket |> assign(:exchange_lists, lists) |> assign(:exchange_left_out, left_out)
+    end)
   end
 
   defp meal_count(meals, meal, key) do

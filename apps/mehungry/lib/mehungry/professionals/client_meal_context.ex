@@ -91,7 +91,7 @@ defmodule Mehungry.Professionals.ClientMealContext do
         else: nil
 
     {limits, notes} = food_notes(record)
-    allergies = ClientAllergies.for_file(record, intake)
+    allergies = ClientAllergies.for_file(record, intake, food_prefs)
 
     %{
       has_record: not is_nil(record),
@@ -224,22 +224,8 @@ defmodule Mehungry.Professionals.ClientMealContext do
   health-data consent — the same set the AI draft is guarded by, so the draft
   review can check a draft against it.
   """
-  def enforced_allergies(professional_id, client_id) do
-    allergies = Professionals.client_allergies(professional_id, client_id)
-
-    case Professionals.clinical_consent_granted?(client_id) &&
-           Accounts.food_preferences_summary(client_id) do
-      %{allergens: own_allergens, intolerances: own_intolerances} ->
-        %{
-          allergies
-          | allergens: Enum.uniq(allergies.allergens ++ own_allergens),
-            intolerances: Enum.uniq(allergies.intolerances ++ own_intolerances)
-        }
-
-      _ ->
-        allergies
-    end
-  end
+  def enforced_allergies(professional_id, client_id),
+    do: Professionals.client_allergies(professional_id, client_id)
 
   @doc """
   The calorie range a plan for `client_id` must land in, as seen by

@@ -717,6 +717,12 @@ defmodule MehungryWeb.SelectComponent do
       >
         {@meta.macros}
       </div>
+      <div
+        :if={@meta[:warning] not in [nil, ""]}
+        class="allergy-warning truncate text-xs font-semibold text-paprika"
+      >
+        {@meta.warning}
+      </div>
     </div>
     """
   end

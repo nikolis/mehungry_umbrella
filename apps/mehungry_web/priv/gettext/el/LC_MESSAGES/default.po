@@ -14935,3 +14935,38 @@ msgstr "Φτιάξτε πρώτα τη δημόσια σελίδα σας — ό
 #, elixir-autogen, elixir-format
 msgid "Public page →"
 msgstr "Δημόσια σελίδα →"
+
+msgid "Suggested — confirm"
+msgstr "Προτείνεται — επιβεβαιώστε"
+
+msgid "your note"
+msgstr "η σημείωσή σας"
+
+msgid "the client's answers"
+msgstr "οι απαντήσεις του πελάτη"
+
+msgid "Added to the allergies you recorded."
+msgstr "Προστέθηκε στις αλλεργίες που καταγράψατε."
+
+msgid "Suggestion dismissed. AI drafts no longer keep it out."
+msgstr "Η πρόταση απορρίφθηκε. Τα προσχέδια AI δεν το αποκλείουν πια."
+
+msgid "Not printed until you confirm them on the client file:"
+msgstr "Δεν τυπώνονται μέχρι να τα επιβεβαιώσετε στον φάκελο του πελάτη:"
+
+msgid "Review"
+msgstr "Έλεγχος"
+
+msgid "Holds one of the client's allergies"
+msgstr "Περιέχει μία από τις αλλεργίες του πελάτη"
+
+msgid "Contains: %{allergens}"
+msgstr "Περιέχει: %{allergens}"
+
+msgid "Found in free text or the client's answers. AI drafts already keep them out; the printed plan shows them once you confirm."
+msgstr "Βρέθηκαν σε ελεύθερο κείμενο ή στις απαντήσεις του πελάτη. Τα προσχέδια AI ήδη τα αποκλείουν· το τυπωμένο πλάνο τα δείχνει όταν τα επιβεβαιώσετε."
+
+msgid "%{count} food left out of these lists for the client's allergies: %{foods}."
+msgid_plural "%{count} foods left out of these lists for the client's allergies: %{foods}."
+msgstr[0] "%{count} τρόφιμο αφαιρέθηκε από τις λίστες λόγω των αλλεργιών του πελάτη: %{foods}."
+msgstr[1] "%{count} τρόφιμα αφαιρέθηκαν από τις λίστες λόγω των αλλεργιών του πελάτη: %{foods}."

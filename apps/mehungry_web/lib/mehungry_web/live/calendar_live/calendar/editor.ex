@@ -61,6 +61,9 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
        # A pending AI draft's meals, shown in their cells as "draft" (5-J):
        # %{{date, meal_type} => [label]}. Nutritionist Plan only.
        draft_items: Map.get(assigns, :draft_items) || %{},
+       # Meals holding one of the client's allergies, marked in their cell
+       # (6-A). Nutritionist Plan only.
+       allergen_meal_ids: MapSet.new(Map.get(assigns, :allergen_meal_ids) || []),
        current_language: language
      )}
   end
@@ -258,6 +261,7 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
               :for={day <- @days}
               items={@cells[{day, type}]}
               drafts={Map.get(@draft_items, {day, type}, [])}
+              allergen_meal_ids={@allergen_meal_ids}
               date_str={Calendar.strftime(day, "%Y-%m-%d")}
               type_str={type || ""}
               past={past?(day, @today)}
@@ -385,7 +389,10 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
                       item.by_client && "border border-dashed border-parchment-dim/40"
                     ]}
                   >
-                    <.chip_text item={item} />
+                    <.chip_text
+                      item={item}
+                      allergen={MapSet.member?(@allergen_meal_ids, item.meal_id)}
+                    />
                   </button>
                 <% else %>
                   <button
@@ -407,7 +414,10 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
                       )
                     ]}
                   >
-                    <.chip_text item={item} />
+                    <.chip_text
+                      item={item}
+                      allergen={MapSet.member?(@allergen_meal_ids, item.meal_id)}
+                    />
                   </button>
                 <% end %>
               <% end %>
@@ -465,10 +475,18 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
   # A meal chip's text: the title (with a person icon when the client logged
   # it) and, below, what is eaten and its kcal.
   attr :item, :map, required: true
+  attr :allergen, :boolean, default: false
 
   defp chip_text(assigns) do
     ~H"""
     <span class="flex items-center gap-1">
+      <span
+        :if={@allergen}
+        class="allergen-mark shrink-0 font-bold text-paprika"
+        title={gettext("Holds one of the client's allergies")}
+      >
+        ⚠<span class="sr-only">{gettext("Holds one of the client's allergies")}</span>
+      </span>
       <.icon :if={@item.by_client} name="hero-user" class="w-3 h-3 shrink-0 opacity-70" />
       <.icon :if={@item[:group_id]} name="hero-link" class="w-3 h-3 shrink-0 opacity-70" />
       <span class="truncate">{@item.title}</span>
@@ -491,6 +509,7 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
   attr :past, :boolean, required: true
   attr :where, :string, required: true, doc: "slot and day, for screen readers"
   attr :drafts, :list, default: [], doc: "labels of a pending AI draft's items here (5-J)"
+  attr :allergen_meal_ids, :any, default: MapSet.new(), doc: "meals holding an allergy (6-A)"
 
   defp cell(assigns) do
     ~H"""
@@ -524,7 +543,7 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
               item.by_client && "border border-dashed border-parchment-dim/40"
             ]}
           >
-            <.chip_text item={item} />
+            <.chip_text item={item} allergen={MapSet.member?(@allergen_meal_ids, item.meal_id)} />
           </button>
         <% else %>
           <button
@@ -542,7 +561,7 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
               )
             ]}
           >
-            <.chip_text item={item} />
+            <.chip_text item={item} allergen={MapSet.member?(@allergen_meal_ids, item.meal_id)} />
           </button>
         <% end %>
       <% end %>

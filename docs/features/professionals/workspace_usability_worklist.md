@@ -446,7 +446,7 @@ Planning is split: the Planning tab's draft card sits above a panel saying "Noth
 - [ ] "Schedule" is untranslated in the Greek phone tab bar.
 
 ### Verify on prod (no code)
-- [ ] Re-run a client AI draft against the real catalogue after 5-A/5-B (P1-09's prod check). *(2026-12-09: the run on the owner's test client (peanut allergy, low-FODMAP, 1,800 kcal) stopped with `:max_tokens_reached` — the week no longer fits 4,096 output tokens. Fix on branch `meal-plan-output-tokens` 8d32a63c8 (12,000); re-run after it deploys. The test settings were removed again.)*
+- [x] Re-run a client AI draft against the real catalogue after 5-A/5-B (P1-09's prod check). *(2026-12-09: the run on the owner's test client (peanut allergy, low-FODMAP, 1,800 kcal) stopped with `:max_tokens_reached` — the week no longer fits 4,096 output tokens. Fix 8d32a63c8 (12,000) deployed v187; **re-run passed**: a full week (35 meals), no peanut anywhere, allergen check clean. **But the low-FODMAP phase was not followed**: apples, pears, cashews, lentil soup ×3, black-bean burrito, wheat pita and tortilla pizza, and the summary calls the legumes "well-tolerated" — the 45-recipe catalogue has no low-FODMAP mains (P2-05), and the phase rules let high-FODMAP fruit, nuts and legumes through. Test settings removed again.)*
 - [x] Research coverage for T2D, PCOS, IBS, hypertension (P1-10). *(2026-12-09: Hypertension, PCOS and Dyslipidemia had 0 studies; mined through the owner's miner from the dev machine and loaded with the same wipe-and-insert as "Mine facts" (no `condition_fact_mining_runs` row): Hypertension 97 studies / 1,426 facts, PCOS 88 / 1,125, Dyslipidemia 93 / 1,179 — level with T2D 98 and IBS 90. The miner at `nikolishome.duckdns.org:8001` is unreachable from Fly (inbound ports on the home IP blocked), so the admin "Mine facts" button fails until the router forwards it.)*
 - [x] Exchange-list starter foods loaded in prod 2026-12-09: 44 of 45 (Kalamata olives not found in the catalogue).
 - [x] Greek condition names: 193 of 193 translated in prod.
@@ -470,16 +470,17 @@ Planning is split: the Planning tab's draft card sits above a panel saying "Noth
 > and coverage (**P1-10**), swap-a-meal (**P1-09**), labs + medications, myDATA invoices,
 > message attachments, Viber reminders (**Phase 4**), the nav regrouping (**5-K**).
 
-### 6-A · Allergies agree everywhere — M
+### 6-A · Allergies agree everywhere — M · ✅
 The draft check and the calendar enforce allergies; the printout and the inferred list don't.
-- [ ] **Filter printed exchange lists by the client's allergies.** On `/nutritionist/clients/80/plan/print` the allergy box says "Αράπικα φιστίκια · Ξηροί καρποί · Λακτόζη" while the fat list offers Αμύγδαλα / Καρύδια and the milk list Γάλα 1%/2%. Drop (or mark ⚠) every exchange item matching the client's allergens, on screen and in print.
-- [ ] **Peanuts are not tree nuts.** "αράπικα φιστίκια" also matches tree nuts, because the token `φιστίκ` is in both lists in `Food.Allergens` (peanuts and tree nuts). "Αράπικα" means peanuts only; keep the double match only for bare "φιστίκια".
-- [ ] **Inferred allergies are suggestions, not facts.** An allergen derived from free text is shown as "Suggested — confirm" on the file and is never printed until the nutritionist ticks it.
-- [ ] **Free-text allergy parsing:** split on full stops too ("έχει EpiPen. Ακτινίδιο (σοβαρή)" is one screened term today), and map Greek food words to catalogue names (ακτινίδιο → kiwi) before the by-name check, since the catalogue names are English.
-- [ ] Mark the allergen meal's own cell in the Plan grid (today only the banner above), and mark allergen recipes in the meal-dialog picker before one is chosen.
-- [ ] **One allergy record.** Allergies live in three places: the file's structured card, free-text questionnaire answers and the client's own food preferences. The card is the one record, questionnaire/preference answers feed it as suggestions, and each entry shows its source.
-- [ ] **Compound foods** (open from 5-B): a food logged as one item hides its allergens. Add the common ones to `Food.Allergens` terms, each with a test: hummus → sesame; pesto → tree nuts, milk; baklava → tree nuts, gluten; tzatziki → milk; Worcestershire → fish; soy sauce → soy, gluten; satay → peanuts; nougat → tree nuts; granola / muesli → tree nuts, gluten; beer → gluten; spanakopita / tiropita → gluten, milk, eggs.
-- [ ] **Severity on the printout** (open from 5-B): print the allergy note in the nutritionist's own words next to the allergen ("Peanuts — anaphylaxis, carries an EpiPen").
+- [x] **Filter printed exchange lists by the client's allergies.** On `/nutritionist/clients/80/plan/print` the allergy box says "Αράπικα φιστίκια · Ξηροί καρποί · Λακτόζη" while the fat list offers Αμύγδαλα / Καρύδια and the milk list Γάλα 1%/2%. Drop (or mark ⚠) every exchange item matching the client's allergens, on screen and in print.
+- [x] **Peanuts are not tree nuts.** "αράπικα φιστίκια" also matches tree nuts, because the token `φιστίκ` is in both lists in `Food.Allergens` (peanuts and tree nuts). "Αράπικα" means peanuts only; keep the double match only for bare "φιστίκια".
+- [x] **Inferred allergies are suggestions, not facts.** An allergen derived from free text is shown as "Suggested — confirm" on the file and is never printed until the nutritionist ticks it.
+- [x] **Free-text allergy parsing:** split on full stops too ("έχει EpiPen. Ακτινίδιο (σοβαρή)" is one screened term today), and map Greek food words to catalogue names (ακτινίδιο → kiwi) before the by-name check, since the catalogue names are English.
+- [x] Mark the allergen meal's own cell in the Plan grid (today only the banner above), and mark allergen recipes in the meal-dialog picker before one is chosen.
+- [x] **One allergy record.** Allergies live in three places: the file's structured card, free-text questionnaire answers and the client's own food preferences. The card is the one record, questionnaire/preference answers feed it as suggestions, and each entry shows its source.
+- [x] **Compound foods** (open from 5-B): a food logged as one item hides its allergens. Add the common ones to `Food.Allergens` terms, each with a test: hummus → sesame; pesto → tree nuts, milk; baklava → tree nuts, gluten; tzatziki → milk; Worcestershire → fish; soy sauce → soy, gluten; satay → peanuts; nougat → tree nuts; granola / muesli → tree nuts, gluten; beer → gluten; spanakopita / tiropita → gluten, milk, eggs.
+- [x] **Severity on the printout** (open from 5-B): print the allergy note in the nutritionist's own words next to the allergen ("Peanuts — anaphylaxis, carries an EpiPen").
+- *Done 2026-12-09 (branch `nutritionist-p6-a`, migration `20261209180000`). Pending suggestions stay enforced (only dismissing stops it); the client's own answers can't be dismissed. Exchange items are left out (with a note listing them), not marked ⚠. The Greek → English lookup is by ingredient translation stems — best effort, by name.*
 
 ### 6-B · Greek food in plans — L
 The persona's #1 reason not to pay; promotes Phase 4's "Greek dishes in the food database".

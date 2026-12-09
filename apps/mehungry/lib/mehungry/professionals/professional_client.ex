@@ -37,6 +37,8 @@ defmodule Mehungry.Professionals.ProfessionalClient do
     field(:allergens, {:array, :string}, default: [])
     field(:intolerances, {:array, :string}, default: [])
     field(:allergy_notes, :string)
+    # Allergy suggestions the nutritionist dismissed (6-A): "allergen:nuts", "entry:kiwi".
+    field(:allergy_dismissed, {:array, :string}, default: [])
 
     # Daily exchanges per group (`Mehungry.Food.Exchanges`), e.g. %{"starch" => 6.0}.
     field(:exchange_plan, :map, default: %{})

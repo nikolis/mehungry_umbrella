@@ -133,7 +133,17 @@ defmodule MehungryWeb.CalendarLive.MealFormComponent do
       |> assign(:recipe_user_meals, incomplete_user_meals)
       |> assign(:recipes, recipes)
       |> then(fn s ->
-        {items, meta} = Components.recipe_picker(recipes)
+        # On a nutritionist's client Plan, recipes holding one of the client's
+        # allergies are marked in the picker before one is chosen (6-A).
+        warnings =
+          case assigns[:allergies] do
+            nil -> %{}
+            allergies -> Mehungry.Professionals.CalendarAllergens.recipe_hits(recipes, allergies)
+          end
+
+        {items, meta} =
+          Components.recipe_picker(recipes, warnings, assigns[:current_language] || "en")
+
         assign(s, recipe_items: items, recipe_meta: meta)
       end)
       |> assign(:gram_options, gram_options)

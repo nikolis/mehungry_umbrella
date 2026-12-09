@@ -17,10 +17,21 @@ defmodule Mehungry.Professionals.ClientAllergies do
   and its food words (reaction and filler words dropped: "kiwi") in
   `unchecked_terms`: the planner keeps out dishes and ingredients whose names
   contain them, and the draft check flags them — by name only, so a food under
-  another name still gets through.
+  another name still gets through. Greek food words are also looked up as
+  English catalogue words (`Food.GreekFoodNames`: "ακτινίδιο" → "kiwifruit").
+
+  **One record, with suggestions (worklist 6-A).** What the nutritionist ticked
+  is the record. Everything inferred — an allergen found in their own note or
+  the intake's free text, the client's own answers (with consent), a food named
+  only in the intake — is a **suggestion** with its source, shown on the file as
+  "Suggested — confirm". Confirming ticks it (or, for a food with no allergen
+  code, copies it into the note); dismissing stops it being suggested and
+  enforced. Pending suggestions are still enforced — a missed allergen costs
+  safety — but only the record and the nutritionist's own note are printed.
+  The client's own answers can be confirmed but not dismissed.
   """
 
-  alias Mehungry.Food.Allergens
+  alias Mehungry.Food.{Allergens, GreekFoodNames}
 
   @intake_keys ~w(allergies food_intolerances)
 
@@ -41,36 +52,146 @@ defmodule Mehungry.Professionals.ClientAllergies do
   @non_answers ~w(no none nil nothing n/a na nope - όχι οχι κανένα κανενα καμία καμια τίποτα τιποτα)
 
   @doc """
-  `%{allergens, intolerances, recorded_allergens, recorded_intolerances, notes,
-  unchecked}` for a client file and its current intake (either may be nil).
-  `allergens` / `intolerances` are what is enforced (ticked ∪ found in text).
+  The allergies on a client file, from the `record`, its current `intake` and
+  (with consent) the client's own answers `own` (`%{allergens, intolerances}`,
+  or nil):
+
+    * `allergens` / `intolerances` — what is enforced: the record plus every
+      suggestion not dismissed;
+    * `recorded_allergens` / `recorded_intolerances` / `notes` — the record;
+    * `suggestions` — `[%{key, kind, code, text, sources}]`, `kind` `:allergen`,
+      `:intolerance` or `:entry` (a food with no allergen code), `sources` among
+      `:notes`, `:intake`, `:client`;
+    * `unchecked` / `unchecked_terms` — entries naming no known allergen, and
+      their food words (with English catalogue words for Greek ones), checked by
+      name.
   """
-  def for_file(record, intake) do
+  def for_file(record, intake, own \\ nil) do
     recorded_allergens = (record && record.allergens) || []
     recorded_intolerances = (record && record.intolerances) || []
     notes = record && record.allergy_notes
+    dismissed = (record && Map.get(record, :allergy_dismissed)) || []
 
-    entries = text_entries(notes) ++ intake_entries(intake)
-    found = Enum.map(entries, &{&1, Allergens.codes_in_text(&1)})
+    entries =
+      Enum.map(text_entries(notes), &{&1, :notes}) ++
+        Enum.map(intake_entries(intake), &{&1, :intake})
+
+    found =
+      Enum.map(entries, fn {text, source} -> {text, source, Allergens.codes_in_text(text)} end)
+
+    code_suggestions =
+      (for({text, source, {a, _}} <- found, code <- a, do: {:allergen, code, source, text}) ++
+         for({text, source, {_, i}} <- found, code <- i, do: {:intolerance, code, source, text}) ++
+         for(code <- own_codes(own, :allergens), do: {:allergen, code, :client, nil}) ++
+         for(code <- own_codes(own, :intolerances), do: {:intolerance, code, :client, nil}))
+      |> Enum.reject(fn {kind, code, _, _} ->
+        code in if(kind == :allergen, do: recorded_allergens, else: recorded_intolerances)
+      end)
+      |> Enum.group_by(fn {kind, code, _, _} -> {kind, code} end)
+      |> Enum.map(fn {{kind, code}, hits} ->
+        %{
+          key: "#{kind}:#{code}",
+          kind: kind,
+          code: code,
+          text:
+            hits
+            |> Enum.map(&elem(&1, 3))
+            |> Enum.reject(&is_nil/1)
+            |> Enum.uniq()
+            |> Enum.join(" · ")
+            |> blank_nil(),
+          sources: hits |> Enum.map(&elem(&1, 2)) |> Enum.uniq()
+        }
+      end)
+      # The client's own answers can't be dismissed by the nutritionist.
+      |> Enum.reject(&(&1.key in dismissed and :client not in &1.sources))
+      |> Enum.sort_by(&{&1.kind != :allergen, &1.code})
 
     # Entries naming no known allergen, with the food words left in them.
     unknown =
-      for {text, {[], []}} <- found,
+      for {text, source, {[], []}} <- found,
           words = food_words(text),
           words != [],
+          source == :notes or entry_key(text) not in dismissed,
           uniq: true,
-          do: {text, Enum.join(words, " ")}
+          do: {text, source, words}
+
+    # A food named only in the intake is a suggestion; one in the note is the record.
+    entry_suggestions =
+      for {text, :intake, _words} <- unknown,
+          !(notes && String.contains?(String.downcase(notes), String.downcase(text))),
+          uniq: true,
+          do: %{key: entry_key(text), kind: :entry, code: nil, text: text, sources: [:intake]}
+
+    words = unknown |> Enum.flat_map(&elem(&1, 2)) |> Enum.uniq()
 
     %{
-      allergens: Enum.uniq(recorded_allergens ++ Enum.flat_map(found, fn {_, {a, _}} -> a end)),
+      allergens:
+        Enum.uniq(
+          recorded_allergens ++ for(%{kind: :allergen, code: c} <- code_suggestions, do: c)
+        ),
       intolerances:
-        Enum.uniq(recorded_intolerances ++ Enum.flat_map(found, fn {_, {_, i}} -> i end)),
+        Enum.uniq(
+          recorded_intolerances ++ for(%{kind: :intolerance, code: c} <- code_suggestions, do: c)
+        ),
       recorded_allergens: recorded_allergens,
       recorded_intolerances: recorded_intolerances,
       notes: notes,
-      unchecked: Enum.map(unknown, &elem(&1, 0)),
-      unchecked_terms: unknown |> Enum.map(&elem(&1, 1)) |> Enum.uniq()
+      suggestions: code_suggestions ++ entry_suggestions,
+      unchecked: unknown |> Enum.map(&elem(&1, 0)) |> Enum.uniq(),
+      unchecked_terms: Enum.uniq(words ++ GreekFoodNames.english_words(words))
     }
+  end
+
+  @doc "The key a free-text entry is dismissed under."
+  def entry_key(text), do: "entry:" <> (text |> String.downcase() |> String.trim())
+
+  defp own_codes(nil, _key), do: []
+  defp own_codes(own, key), do: Map.get(own, key) || []
+
+  defp blank_nil(""), do: nil
+  defp blank_nil(text), do: text
+
+  @doc """
+  The lines a printed plan shows (6-A): each recorded allergen and intolerance,
+  with the note entry that names it ("Peanuts — anaphylaxis, carries an
+  EpiPen"), then the rest of the nutritionist's note in their own words.
+  Suggestions are not printed until confirmed.
+  """
+  def print_lines(%{recorded_allergens: a, recorded_intolerances: i, notes: notes}, labeler) do
+    entries = text_entries(notes)
+
+    {lines, used} =
+      Enum.map_reduce(
+        Enum.map(a, &{:allergen, &1}) ++ Enum.map(i, &{:intolerance, &1}),
+        [],
+        fn {kind, code}, used ->
+          named =
+            Enum.filter(entries, fn entry ->
+              {ea, ei} = Allergens.codes_in_text(entry)
+              code in if(kind == :allergen, do: ea, else: ei)
+            end)
+
+          detail =
+            named |> Enum.map(&severity_text/1) |> Enum.reject(&(&1 == "")) |> Enum.join("; ")
+
+          label = labeler.(kind, code)
+          {if(detail == "", do: label, else: label <> " — " <> detail), used ++ named}
+        end
+      )
+
+    lines ++ Enum.reject(entries, &(&1 in used))
+  end
+
+  def print_lines(_allergies, _labeler), do: []
+
+  # What an entry says beyond naming the allergen: the reaction / severity, or
+  # the entry itself when it names more than that.
+  defp severity_text(entry) do
+    case Regex.run(~r/\(([^)]*)\)/u, entry) do
+      [_, inside] -> String.trim(inside)
+      _ -> if food_words(entry) == [] or Regex.match?(@reaction, entry), do: entry, else: ""
+    end
   end
 
   # The words of an entry that may name a food: not the reaction, not filler.
@@ -139,14 +260,16 @@ defmodule Mehungry.Professionals.ClientAllergies do
 
   defp intake_entries(_), do: []
 
-  # One entry per comma / semicolon / line / "and" / slash — but not inside
+  # One entry per comma / semicolon / full stop / line / "and" / slash — but not inside
   # brackets ("Peanut allergy (anaphylaxis, carries EpiPen)" is one entry), so
   # "milk and kiwi" is two and the kiwi is not hidden behind the milk.
   defp text_entries(list) when is_list(list), do: Enum.flat_map(list, &text_entries/1)
 
   defp text_entries(text) when is_binary(text) do
     text
-    |> String.split(~r/(?:[,;\n\/&+]|\s(?:and|or|και|ή)\s)(?![^()]*\))/iu, trim: true)
+    |> String.split(~r/(?:[,;\n\/&+]|\.(?=\s|$)|\s(?:and|or|και|ή)\s)(?![^()]*\))/iu,
+      trim: true
+    )
     |> Enum.map(&String.trim/1)
     |> Enum.reject(&(String.length(&1) < 3 or String.downcase(&1) in @non_answers))
   end

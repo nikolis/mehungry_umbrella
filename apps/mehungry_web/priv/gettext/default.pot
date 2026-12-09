@@ -12427,3 +12427,38 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "Public page →"
 msgstr ""
+
+msgid "Suggested — confirm"
+msgstr ""
+
+msgid "your note"
+msgstr ""
+
+msgid "the client's answers"
+msgstr ""
+
+msgid "Added to the allergies you recorded."
+msgstr ""
+
+msgid "Suggestion dismissed. AI drafts no longer keep it out."
+msgstr ""
+
+msgid "Not printed until you confirm them on the client file:"
+msgstr ""
+
+msgid "Review"
+msgstr ""
+
+msgid "Holds one of the client's allergies"
+msgstr ""
+
+msgid "Contains: %{allergens}"
+msgstr ""
+
+msgid "Found in free text or the client's answers. AI drafts already keep them out; the printed plan shows them once you confirm."
+msgstr ""
+
+msgid "%{count} food left out of these lists for the client's allergies: %{foods}."
+msgid_plural "%{count} foods left out of these lists for the client's allergies: %{foods}."
+msgstr[0] ""
+msgstr[1] ""

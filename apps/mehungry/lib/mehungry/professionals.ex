@@ -974,12 +974,62 @@ defmodule Mehungry.Professionals do
 
   @doc """
   The allergies a nutritionist's drafts for `client_id` enforce
-  (`ClientAllergies.for_file/2` over the file and its current intake).
+  (`ClientAllergies.for_file/3` over the file, its current intake and — with
+  health-data consent — the client's own answers), with the suggestions to
+  confirm (6-A).
   """
   def client_allergies(professional_id, client_id) do
     record = get_client_record_by_user(professional_id, client_id)
     intake = record && get_current_intake(record.id)
-    Mehungry.Professionals.ClientAllergies.for_file(record, intake)
+
+    own =
+      if clinical_consent_granted?(client_id),
+        do: Mehungry.Accounts.food_preferences_summary(client_id),
+        else: nil
+
+    Mehungry.Professionals.ClientAllergies.for_file(record, intake, own)
+  end
+
+  @doc """
+  Confirms an allergy suggestion on the file (6-A): an allergen or intolerance
+  is ticked; a food with no allergen code is added to the allergy note.
+  `key` is a suggestion's key ("allergen:nuts", "entry:kiwi (severe)").
+  """
+  def confirm_allergy_suggestion(%ProfessionalClient{} = record, key, text \\ nil) do
+    dismissed = List.delete(record.allergy_dismissed || [], key)
+
+    changes =
+      case String.split(key, ":", parts: 2) do
+        ["allergen", code] ->
+          %{allergens: Enum.uniq((record.allergens || []) ++ [code])}
+
+        ["intolerance", code] ->
+          %{intolerances: Enum.uniq((record.intolerances || []) ++ [code])}
+
+        ["entry", _] when is_binary(text) ->
+          %{allergy_notes: append_note(record.allergy_notes, text)}
+
+        _ ->
+          %{}
+      end
+
+    record
+    |> ProfessionalClient.allergies_changeset(changes)
+    |> Ecto.Changeset.put_change(:allergy_dismissed, dismissed)
+    |> Repo.update()
+  end
+
+  defp append_note(nil, text), do: text
+  defp append_note("", text), do: text
+  defp append_note(notes, text), do: notes <> "; " <> text
+
+  @doc "Dismisses an allergy suggestion: it is no longer suggested or enforced (6-A)."
+  def dismiss_allergy_suggestion(%ProfessionalClient{} = record, key) when is_binary(key) do
+    record
+    |> Ecto.Changeset.change(
+      allergy_dismissed: Enum.uniq((record.allergy_dismissed || []) ++ [key])
+    )
+    |> Repo.update()
   end
 
   @doc "Whether a file belongs to someone who is no longer the nutritionist's client."

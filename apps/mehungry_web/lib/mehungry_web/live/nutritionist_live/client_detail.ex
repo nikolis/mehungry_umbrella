@@ -997,6 +997,23 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
     end
   end
 
+  # 6-A: a suggestion from free text or the client's answers, confirmed or dismissed.
+  def handle_event("confirm_allergy", %{"key" => key} = params, socket),
+    do:
+      allergy_suggestion(
+        socket,
+        &Professionals.confirm_allergy_suggestion(&1, key, params["text"]),
+        gettext("Added to the allergies you recorded.")
+      )
+
+  def handle_event("dismiss_allergy", %{"key" => key}, socket),
+    do:
+      allergy_suggestion(
+        socket,
+        &Professionals.dismiss_allergy_suggestion(&1, key),
+        gettext("Suggestion dismissed. AI drafts no longer keep it out.")
+      )
+
   def handle_event("add_food_note", %{"food_note" => params}, socket) do
     attrs =
       case params["target"] do
@@ -1183,6 +1200,20 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
   end
 
   # Lazily create the client's ProfessionalClient record on the first visit.
+  defp allergy_suggestion(socket, update, message) do
+    with {:ok, socket, record} <- ensure_record(socket),
+         {:ok, record} <- update.(record) do
+      {:noreply,
+       socket
+       |> assign(:record, record)
+       |> assign_food_safety()
+       |> PlanDraftReview.assign_draft()
+       |> put_flash(:info, message)}
+    else
+      _ -> {:noreply, put_flash(socket, :error, gettext("Could not save the allergies."))}
+    end
+  end
+
   defp ensure_record(%{assigns: %{record: nil}} = socket) do
     case Professionals.ensure_client_record(socket.assigns.current_user.id, socket.assigns.client) do
       {:ok, record} -> {:ok, assign(socket, :record, record), record}

@@ -482,7 +482,8 @@ Feature doc: `docs/features/food_preferences.md`.
 ### Allergies the nutritionist records (5-B, 2026-12-08)
 
 A nutritionist's client draft also enforces the allergies on the client **file**
-(`Professionals.ClientAllergies.for_file/2`), **with or without the client's
+(`Professionals.ClientAllergies.for_file/3` — the record, its suggestions not
+dismissed (6-A), and with consent the client's own answers), **with or without the client's
 health-data consent** — they are the nutritionist's own record (owner decision,
 2026-12-08). Sources: the EU-14 allergen / intolerance codes ticked on the file
 (`professional_clients.allergens` / `intolerances`), and codes named in free text

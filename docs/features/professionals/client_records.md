@@ -34,7 +34,9 @@ Three schemas, owned by the flat `Professionals` context (migrations `2026090400
 - Recorded allergies (5-B, migration `20261208120000`): `allergens` and `intolerances`
   (`{:array, :string}` of `Food.Allergens` codes, default `[]`) and `allergy_notes` (text) —
   set by `Professionals.set_client_allergies/2`, enforced by every AI draft
-  (`Professionals.ClientAllergies`).
+  (`Professionals.ClientAllergies`). `allergy_dismissed` (6-A, migration `20261209180000`,
+  `{:array, :string}`, default `[]`): the suggestions the nutritionist dismissed
+  (`"allergen:nuts"`, `"entry:<text>"`).
 - `has_many :intakes`, `has_many :consultation_notes`.
 
 ### `ClientIntake` — table `client_intakes`
@@ -495,6 +497,31 @@ nutritionist's own record, so AI drafts always keep them out — no consent need
 nutritionist's notes stay usable. The draft review flags dishes holding an
 allergen, and the plan printout (`/nutritionist/clients/:id/plan/print`) lists the
 allergies under the header.
+
+**One allergy record, with suggestions (6-A, 2026-12-09).** What the nutritionist
+ticked is the record. Everything inferred — an allergen named in their own note or in
+the intake's free text, the client's own answers (with consent), a food named only in
+the intake — is listed under **Suggested — confirm** with its source ("your note",
+"intake", "the client's answers"). **Confirm** ticks it (a food with no allergen code is
+copied into the note); **Dismiss** stops it being suggested and enforced
+(`Professionals.confirm_allergy_suggestion/3`, `dismiss_allergy_suggestion/2`). Pending
+suggestions are still enforced by drafts and checks — a missed allergen costs safety —
+and the client's own answers can be confirmed but not dismissed. The printout prints
+only the record: each recorded allergen with what the note says about it ("Tree nuts —
+anaphylaxis, carries an EpiPen"), then the rest of the note in the nutritionist's
+words (`ClientAllergies.print_lines/2`); unconfirmed suggestions are listed on screen
+only. Its **exchange lists leave out** foods holding an enforced allergy and say which.
+On the Plan, a meal holding an allergy is marked ⚠ in its own cell, and the meal
+dialog's recipe picker marks such recipes ("⚠ Contains: Peanuts") before one is chosen
+(`CalendarAllergens.recipe_hits/2`).
+
+Matching (6-A): "αράπικα φιστίκια" / "φιστικοβούτυρο" are peanuts only and "φιστίκια
+Αιγίνης" tree nuts only (bare "φιστίκια" stays both); common compound foods carry their
+allergens (hummus → sesame, pesto → tree nuts + milk, baklava, tzatziki, Worcestershire,
+soy sauce, satay, nougat, granola / muesli, beer, spanakopita / tiropita / moussaka /
+pastitsio); free text also splits on full stops; Greek food words in an allergy note
+are looked up through the Greek ingredient translations as English catalogue words
+("ακτινίδιο" → "kiwifruit", `Food.GreekFoodNames`).
 
 ## The payoff — the client file feeds the AI meal-plan draft
 

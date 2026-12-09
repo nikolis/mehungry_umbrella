@@ -793,6 +793,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
             adapt_meal_id={@live_action == :edit && !@read_only && @user_meal.id}
             add_days={@live_action in [:add_days, :edit_group] && @add_days}
             read_only={@read_only}
+            allergies={@client_allergies}
             title_id="client_calendar_modal-title"
           />
         </div>
@@ -1136,6 +1137,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
           id={:new}
           user_meals={@user_meals}
           draft_items={draft_items(@plan_draft_preview)}
+          allergen_meal_ids={Enum.map(@allergen_hits, & &1.meal_id)}
           particular_date={@particular_date}
           calendar_view={@calendar_view}
           user={@client}
@@ -1249,15 +1251,23 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
   # they got there (by hand, a copy, an adapted recipe, a swap after approving).
   # A save that adds one says so at once.
   defp assign_allergen_hits(socket, week_start) do
-    hits =
-      Mehungry.Professionals.CalendarAllergens.hits(
+    allergies =
+      Mehungry.Professionals.ClientMealContext.enforced_allergies(
         socket.assigns.current_user.id,
+        socket.assigns.client_id
+      )
+
+    hits =
+      Mehungry.Professionals.CalendarAllergens.hits_for(
+        allergies,
         socket.assigns.client_id,
         week_start,
         Date.add(week_start, 6)
       )
 
-    assign(socket, :allergen_hits, hits)
+    socket
+    |> assign(:client_allergies, allergies)
+    |> assign(:allergen_hits, hits)
   end
 
   # Whether the week the nutritionist sent has reached the client (5-J).

@@ -18,11 +18,36 @@ defmodule Mehungry.Professionals.CalendarAllergens do
   `from` and `to` (inclusive), by date. Empty when nothing is recorded.
   """
   def hits(professional_id, client_id, %Date{} = from, %Date{} = to) do
-    allergies = ClientMealContext.enforced_allergies(professional_id, client_id)
+    professional_id
+    |> ClientMealContext.enforced_allergies(client_id)
+    |> hits_for(client_id, from, to)
+  end
 
+  @doc "`hits/4` with the allergies already loaded."
+  def hits_for(allergies, client_id, %Date{} = from, %Date{} = to) do
     if ClientAllergies.checkable?(allergies),
       do: meal_hits(History.list_calendar_user_meals(client_id, from, to), allergies),
       else: []
+  end
+
+  @doc """
+  `%{recipe_id => [code or food word]}` for the recipes holding one of
+  `allergies` — title and every ingredient, the same test (6-A: marks them in
+  the meal dialog's picker before one is chosen).
+  """
+  def recipe_hits(recipes, allergies) do
+    if ClientAllergies.checkable?(allergies) do
+      by_recipe = Food.ingredient_names_by_recipe(Enum.map(recipes, & &1.id))
+
+      for r <- recipes,
+          codes =
+            ClientAllergies.codes_in_names([r.title | Map.get(by_recipe, r.id, [])], allergies),
+          codes != [],
+          into: %{},
+          do: {r.id, codes}
+    else
+      %{}
+    end
   end
 
   defp meal_hits(meals, allergies) do
