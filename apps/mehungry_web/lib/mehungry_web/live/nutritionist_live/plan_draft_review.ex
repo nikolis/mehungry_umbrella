@@ -296,6 +296,9 @@ defmodule MehungryWeb.NutritionistLive.PlanDraftReview do
       |> assign(:locale, Gettext.get_locale(MehungryWeb.Gettext))
       |> assign(:checked, Map.new(assigns.check, &{&1.date, &1}))
       |> assign(:issues, PlanDrafts.issues(assigns.check))
+      # Days that passed while the draft waited: approval skips them, so they
+      # are not checked — say so instead of leaving them unflagged (6-C).
+      |> assign(:today, Date.utc_today())
       |> then(&assign(&1, :blocked?, &1.issues != [] or &1.allergen_hits != []))
 
     ~H"""
@@ -359,69 +362,89 @@ defmodule MehungryWeb.NutritionistLive.PlanDraftReview do
         </p>
       </div>
 
-      <ol class="space-y-3">
-        <li :for={day <- @preview} class="rounded-lg bg-ink-panel border border-ink-panel2 p-3">
-          <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 mb-1.5">
-            <p class="text-parchment text-sm font-medium">
-              {Locale.day_name(day.date, @locale)}
-              <span class="text-parchment-dim font-normal">
-                {MehungryWeb.DateFmt.strftime(day.date, "%d/%m")}
-              </span>
-            </p>
-            <.day_totals totals={Map.get(@nutrition, day.date)} checked={@checked[day.date]} />
-          </div>
-          <ul class="divide-y divide-ink-panel2">
-            <li :for={meal <- day.meals} class="flex items-start gap-3 py-1.5">
-              <span class="w-28 shrink-0 text-parchment-dim text-xs pt-0.5">
-                {MealTypeLabels.label(meal.meal_type)}
-              </span>
-              <span class="flex-1 text-parchment text-sm">
-                <%= for {{label, recipe_id}, i} <- Enum.with_index(Enum.zip(meal.items, meal.recipe_ids)) do %>
-                  <span :if={i > 0} class="text-parchment-dim">+</span>
-                  <%= if recipe_id do %>
-                    <a
-                      href={"/#{@locale}/browse/#{recipe_id}"}
-                      target="_blank"
-                      rel="noopener"
-                      class="hover:text-paprika underline decoration-ink-panel2 underline-offset-2"
-                    >{label}</a>
-                    <button
-                      :if={@adapt_event}
-                      type="button"
-                      phx-click={@adapt_event}
-                      phx-value-id={@draft.id}
-                      phx-value-index={meal.index}
-                      phx-value-recipe={recipe_id}
-                      class="ml-0.5 align-middle text-parchment-dim hover:text-basil"
-                      title={gettext("Adapt to macros")}
-                      aria-label={gettext("Adapt %{recipe} to macros", recipe: label)}
-                    >
-                      <.icon name="hero-adjustments-horizontal" class="w-3.5 h-3.5" />
-                    </button>
-                  <% else %>
-                    {label}
+      <%!-- The grid below already shows the draft in its cells, so the day list
+           is folded (6-C: the Plan showed the draft twice). It is where meals
+           are removed or adapted, so it stays one tap away. --%>
+      <details id="plan-draft-days" class="group">
+        <summary class="mb-2 cursor-pointer text-sm font-medium text-paprika">
+          {gettext("Show the draft day by day — remove or adapt a meal")}
+        </summary>
+        <ol class="space-y-3">
+          <li
+            :for={day <- @preview}
+            class={[
+              "rounded-lg bg-ink-panel border border-ink-panel2 p-3",
+              Date.compare(day.date, @today) == :lt && "opacity-60"
+            ]}
+          >
+            <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 mb-1.5">
+              <p class="text-parchment text-sm font-medium">
+                {Locale.day_name(day.date, @locale)}
+                <span class="text-parchment-dim font-normal">
+                  {MehungryWeb.DateFmt.strftime(day.date, "%d/%m")}
+                </span>
+                <span
+                  :if={Date.compare(day.date, @today) == :lt}
+                  class="past-day ml-1 rounded bg-ink-panel2 px-1.5 py-0.5 text-[11px] font-normal text-parchment-dim"
+                >
+                  {gettext("Passed — not added on approval")}
+                </span>
+              </p>
+              <.day_totals totals={Map.get(@nutrition, day.date)} checked={@checked[day.date]} />
+            </div>
+            <ul class="divide-y divide-ink-panel2">
+              <li :for={meal <- day.meals} class="flex items-start gap-3 py-1.5">
+                <span class="w-28 shrink-0 text-parchment-dim text-xs pt-0.5">
+                  {MealTypeLabels.label(meal.meal_type)}
+                </span>
+                <span class="flex-1 text-parchment text-sm">
+                  <%= for {{label, recipe_id}, i} <- Enum.with_index(Enum.zip(meal.items, meal.recipe_ids)) do %>
+                    <span :if={i > 0} class="text-parchment-dim">+</span>
+                    <%= if recipe_id do %>
+                      <a
+                        href={"/#{@locale}/browse/#{recipe_id}"}
+                        target="_blank"
+                        rel="noopener"
+                        class="hover:text-paprika underline decoration-ink-panel2 underline-offset-2"
+                      >{label}</a>
+                      <button
+                        :if={@adapt_event}
+                        type="button"
+                        phx-click={@adapt_event}
+                        phx-value-id={@draft.id}
+                        phx-value-index={meal.index}
+                        phx-value-recipe={recipe_id}
+                        class="ml-0.5 align-middle text-parchment-dim hover:text-basil"
+                        title={gettext("Adapt to macros")}
+                        aria-label={gettext("Adapt %{recipe} to macros", recipe: label)}
+                      >
+                        <.icon name="hero-adjustments-horizontal" class="w-3.5 h-3.5" />
+                      </button>
+                    <% else %>
+                      {label}
+                    <% end %>
                   <% end %>
-                <% end %>
-              </span>
-              <button
-                type="button"
-                phx-click="draft_remove_entry"
-                phx-value-id={@draft.id}
-                phx-value-index={meal.index}
-                class="shrink-0 text-parchment-dim hover:text-paprika text-xs"
-                aria-label={
-                  gettext("Remove %{meal} on %{day} from the draft",
-                    meal: MealTypeLabels.label(meal.meal_type),
-                    day: Locale.day_name(day.date, @locale)
-                  )
-                }
-              >
-                <.icon name="hero-x-mark" class="w-4 h-4" />
-              </button>
-            </li>
-          </ul>
-        </li>
-      </ol>
+                </span>
+                <button
+                  type="button"
+                  phx-click="draft_remove_entry"
+                  phx-value-id={@draft.id}
+                  phx-value-index={meal.index}
+                  class="shrink-0 text-parchment-dim hover:text-paprika text-xs"
+                  aria-label={
+                    gettext("Remove %{meal} on %{day} from the draft",
+                      meal: MealTypeLabels.label(meal.meal_type),
+                      day: Locale.day_name(day.date, @locale)
+                    )
+                  }
+                >
+                  <.icon name="hero-x-mark" class="w-4 h-4" />
+                </button>
+              </li>
+            </ul>
+          </li>
+        </ol>
+      </details>
 
       <div
         :if={@issues != []}

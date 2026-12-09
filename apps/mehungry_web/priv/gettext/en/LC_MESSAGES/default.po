@@ -10801,3 +10801,55 @@ msgid "Show all — %{count} condition without studies yet"
 msgid_plural "Show all — %{count} conditions without studies yet"
 msgstr[0] ""
 msgstr[1] ""
+
+msgid "Review draft"
+msgstr ""
+
+msgid "Nothing on the client's calendar yet — the AI draft below waits for your review."
+msgstr ""
+
+msgid "The AI draft's total for this day, once approved"
+msgstr ""
+
+msgid "Passed — not added on approval"
+msgstr ""
+
+msgid "Show the draft day by day — remove or adapt a meal"
+msgstr ""
+
+msgid "Plan tools"
+msgstr ""
+
+msgid "%{from} has no meals to copy."
+msgstr ""
+
+msgid "Save as template"
+msgstr ""
+
+msgid "Template name"
+msgstr ""
+
+msgid "Save template"
+msgstr ""
+
+msgid "Saves this week's meals as a template you can apply to any client. The client's name is not part of it."
+msgstr ""
+
+msgid "Saved as the template “%{name}”."
+msgstr ""
+
+msgid "This week has no meals to save."
+msgstr ""
+
+msgid "Could not save the template."
+msgstr ""
+
+msgid "Copies 1 meal from %{from} onto %{to}."
+msgid_plural "Copies %{count} meals from %{from} onto %{to}."
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Applying replaces 1 meal already on these days."
+msgid_plural "Applying replaces %{count} meals already on these days."
+msgstr[0] ""
+msgstr[1] ""

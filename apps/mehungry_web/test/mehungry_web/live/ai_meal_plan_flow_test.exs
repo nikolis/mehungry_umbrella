@@ -394,15 +394,14 @@ defmodule MehungryWeb.AiMealPlanFlowTest do
       )
     end
 
-    test "client file: drafting the Plan panel's next week plans that Monday, with no prompt for an empty week",
+    # The client file's own drafting form went in 5-J; these run on the Plan (6-C).
+    test "plan: drafting next week plans that Monday, with no prompt for an empty week",
          %{conn: conn, client: client} do
       log_meal(client.id, Date.utc_today(), "dinner")
       next_monday = Date.add(Date.beginning_of_week(Date.utc_today()), 7)
 
-      {:ok, view, _html} =
-        live(conn, "/nutritionist/clients/#{client.id}?tab=planning&week=#{next_monday}")
-
-      html = render_submit(view, "ai_assist", %{"preferences" => "", "week" => "#{next_monday}"})
+      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}/plan/#{next_monday}")
+      html = render_submit(view, "ai_plan_week", %{"prompt" => ""})
 
       refute html =~ "meal-plan-mode-prompt"
 
@@ -412,17 +411,17 @@ defmodule MehungryWeb.AiMealPlanFlowTest do
       )
     end
 
-    test "client file: the client-plan quota is enforced", %{
+    test "plan: the client-plan quota is enforced", %{
       conn: conn,
       nutritionist: nutritionist,
       client: client
     } do
       for _ <- 1..40, do: Subscriptions.record_usage(nutritionist.id, "nutritionist_meal_plan")
 
-      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}?tab=planning")
-      html = render_submit(view, "ai_assist", %{"preferences" => "", "week" => "this"})
+      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}/plan")
+      html = render_submit(view, "ai_plan_week", %{"prompt" => ""})
 
-      assert html =~ "reached your AI client-plan limit"
+      assert html =~ "reached your AI meal plan limit"
       refute_enqueued(worker: NutritionistAgentWorker)
     end
   end

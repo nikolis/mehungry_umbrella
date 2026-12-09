@@ -2418,7 +2418,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
           ~p"/nutritionist/clients/#{@client_id}/plan/#{Date.to_iso8601(Date.beginning_of_week(@draft.start_date))}"
         }
       >
-        {gettext("Review it on the plan")}
+        {gettext("Review draft")}
       </.action>
     </div>
     """
@@ -2430,15 +2430,24 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
   attr(:client_id, :any, required: true)
   attr(:days, :list, required: true)
 
+  attr(:draft_days, :map,
+    default: %{},
+    doc: "`%{date => [%{meal_type, items}]}` — a pending AI draft's meals this week (6-C)"
+  )
+
   @doc """
   The client's week and the three ways to fill it: copy last week, apply a
   saved template, or draft with AI. Editing a meal happens on the calendar,
-  which opens on the same week.
+  which opens on the same week. A pending draft's meals show in their days,
+  marked "Draft" (6-C), so the week never reads "Nothing planned" under a
+  banner saying a draft for it is waiting.
   """
   def plan_panel(assigns) do
     assigns =
       assign(assigns,
         meal_count: Enum.sum(Enum.map(assigns.days, &length(&1.items))),
+        draft_count:
+          assigns.draft_days |> Map.values() |> Enum.map(&length/1) |> Enum.sum(),
         week_end: Date.add(assigns.week, 6)
       )
 
@@ -2493,11 +2502,14 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
       </div>
 
       <%!-- What is on the client's calendar this week --%>
-      <p :if={@meal_count == 0} class="text-parchment-dim text-sm mb-4">
+      <p :if={@meal_count == 0 and @draft_count == 0} class="text-parchment-dim text-sm mb-4">
         {gettext("Nothing planned for this week yet.")}
       </p>
+      <p :if={@meal_count == 0 and @draft_count > 0} class="text-parchment-dim text-sm mb-4">
+        {gettext("Nothing on the client's calendar yet — the AI draft below waits for your review.")}
+      </p>
       <ol
-        :if={@meal_count > 0}
+        :if={@meal_count > 0 or @draft_count > 0}
         id="plan-week-days"
         class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-2 mb-4"
       >
@@ -2505,11 +2517,26 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
           <p class="text-xs font-semibold text-parchment mb-1">
             {MehungryWeb.DateFmt.strftime(day.date, "%a %-d")}
           </p>
-          <p :if={day.items == []} class="text-xs text-parchment-dim">—</p>
+          <p
+            :if={day.items == [] and Map.get(@draft_days, day.date, []) == []}
+            class="text-xs text-parchment-dim"
+          >
+            —
+          </p>
           <ul class="space-y-0.5">
             <li :for={item <- day.items} class="text-xs min-w-0">
               <span class="text-parchment-dim">{MehungryWeb.MealTypeLabels.label(item.meal_type)}</span>
               <span class="block text-parchment truncate" title={item.title}>{item.title}</span>
+            </li>
+            <li
+              :for={meal <- Map.get(@draft_days, day.date, [])}
+              class="draft-meal text-xs min-w-0 rounded border border-dashed border-paprika/60 px-1"
+            >
+              <span class="text-paprika font-semibold">{gettext("Draft")}</span>
+              <span class="text-parchment-dim">· {MehungryWeb.MealTypeLabels.label(meal.meal_type)}</span>
+              <span class="block text-parchment truncate" title={Enum.join(meal.items, ", ")}>
+                {Enum.join(meal.items, ", ")}
+              </span>
             </li>
           </ul>
         </li>
@@ -2526,211 +2553,6 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
 
   defp plan_week_path(client_id, %Date{} = week),
     do: ~p"/nutritionist/clients/#{client_id}?tab=planning&week=#{Date.to_iso8601(week)}"
-
-  # ── Zone 3 (right): AI meal-plan assistant ───────────────────────────────────────────
-
-  attr(:ai_running, :boolean, default: false)
-  attr(:ai_steps, :list, default: [])
-  attr(:ai_result, :any, default: nil)
-  attr(:ai_error, :any, default: nil)
-  attr(:ai_preferences, :string, default: "")
-  attr(:ai_pending, :any, default: nil)
-  attr(:client_id, :any, required: true)
-  attr(:week, Date, required: true)
-  attr(:dietary_phase, :string, default: nil)
-
-  # Draft with AI, one of the Plan panel's three ways to fill a week (P2-05).
-  # It drafts the panel's week; the draft is reviewed before reaching the client.
-  def ai_assist_panel(assigns) do
-    assigns = assign(assigns, :state, ai_state(assigns))
-
-    ~H"""
-    <div id="plan-method-ai">
-      <div class="flex items-start justify-between gap-3 mb-3">
-        <p class="text-parchment-dim text-sm">
-          {gettext(
-            "Drafts this week from the client's file. You review the draft before anything reaches their calendar."
-          )}
-        </p>
-        <.link
-          :if={@state == :idle}
-          patch={~p"/nutritionist/clients/#{@client_id}?tab=record"}
-          id="ai-dietary-phase"
-          class="shrink-0 text-xs px-2 py-1 rounded-full bg-ink-panel2 text-parchment-dim hover:text-parchment"
-        >
-          {gettext("Dietary phase")}: {dietary_phase_label(@dietary_phase) || gettext("None")}
-        </.link>
-        <button
-          :if={@state in [:done, :error]}
-          phx-click="ai_dismiss"
-          class="text-parchment-dim hover:text-parchment text-xs"
-        >
-          {gettext("Dismiss")}
-        </button>
-      </div>
-
-      <!-- Idle: the prompt form -->
-      <.form
-        :if={@state == :idle}
-        for={%{}}
-        id="ai-assist-form"
-        phx-submit="ai_assist"
-        class="flex gap-2"
-      >
-        <input
-          type="text"
-          name="preferences"
-          value={@ai_preferences}
-          placeholder={gettext("Dietary notes for this client, e.g. 'low-carb, avoid shellfish'")}
-          class="flex-1 bg-ink-panel2 border border-ink-panel2 rounded-lg px-3 py-2 text-parchment text-sm placeholder-parchment-dim focus:outline-none focus:border-paprika"
-        />
-        <input type="hidden" name="week" value={Date.to_iso8601(@week)} />
-        <.action
-          variant={:secondary}
-          size={:sm}
-          type="submit"
-          class="whitespace-nowrap"
-          disabled={not is_nil(@ai_pending)}
-        >
-          {gettext("Draft 7-day Plan")}
-        </.action>
-      </.form>
-
-      <!-- The chosen week already has meals: fill gaps or replace? -->
-      <MehungryWeb.MealPlanModePrompt.mode_prompt
-        :if={@state == :idle and @ai_pending}
-        existing={@ai_pending.existing}
-        whose={:client}
-        mode_event="ai_assist_mode"
-        cancel_event="ai_assist_cancel"
-      />
-
-      <!-- Running / streamed steps -->
-      <%!-- Repeats of the same step (the planner searches the catalogue many
-            times) show once, with a count. --%>
-      <div :if={@ai_running or @ai_steps != []} class="space-y-1.5 mt-2" aria-live="polite">
-        <div
-          :for={{{step, times}, idx} <- Enum.with_index(collapse_steps(@ai_steps))}
-          class="flex items-center gap-2"
-        >
-          <%= if idx == length(collapse_steps(@ai_steps)) - 1 and @ai_running do %>
-            <span class="w-2 h-2 rounded-full bg-basil animate-pulse shrink-0"></span>
-          <% else %>
-            <.icon name="hero-check" class="w-3.5 h-3.5 text-basil shrink-0" />
-          <% end %>
-          <span class={[
-            "text-sm",
-            if(idx == length(collapse_steps(@ai_steps)) - 1 and @ai_running,
-              do: "text-parchment",
-              else: "text-parchment-dim"
-            )
-          ]}>
-            {step}
-            <span :if={times > 1} class="text-parchment-dim tabular-nums">×{times}</span>
-          </span>
-        </div>
-      </div>
-
-      <!-- A finished draft shows as the review panel above (PlanDraftReview). -->
-
-      <!-- Error -->
-      <div
-        :if={@state == :error}
-        class="mt-3 p-3 bg-error-500/15 border border-error-500/40 rounded-lg"
-      >
-        <p class="text-error-500 text-sm">{@ai_error}</p>
-      </div>
-      <.action :if={@state == :error} variant={:ghost} size={:sm} phx-click="ai_dismiss" class="mt-2">
-        {gettext("Try again")}
-      </.action>
-    </div>
-    """
-  end
-
-  # ── Zone 3 (right): assign a saved plan ──────────────────────────────────────────────
-
-  attr(:plan_options, :list, default: [])
-  attr(:assign_plan_form, :any, required: true)
-  attr(:client_name, :string, default: nil)
-  attr(:assign_confirm_msg, :string, default: nil)
-  attr(:plan_preview, :any, default: nil)
-
-  # Apply template, one of the Plan panel's three ways to fill a week (P2-05):
-  # one of the nutritionist's finished blueprint plans, laid onto the calendar.
-  def assign_plan_panel(assigns) do
-    ~H"""
-    <div id="plan-method-template">
-      <%= if @plan_options == [] do %>
-        <p class="text-parchment-dim text-sm">
-          {gettext("You have no completed plans yet.")}
-          <.link navigate={~p"/nutritionist/blueprints"} class="text-basil hover:underline">
-            {gettext("Make one in Templates →")}
-          </.link>
-        </p>
-      <% else %>
-        <p class="text-parchment-dim text-sm mb-3">
-          {gettext(
-            "Lay one of your saved plans (from Blueprints) onto %{name}'s calendar. The plan's 7 days start from the chosen date —",
-            name: @client_name
-          )}
-          <span class="text-paprika-soft">{gettext("any meals already on that week are replaced.")}</span>
-        </p>
-        <.form
-          for={@assign_plan_form}
-          id="assign-plan-form"
-          phx-change="preview_assign"
-          phx-submit="assign_plan"
-          class="flex flex-wrap items-end gap-3"
-        >
-          <div class="flex-1 min-w-[12rem]">
-            <label class="block text-sm text-parchment-dim mb-1">{gettext("Plan")}</label>
-            <.input
-              field={@assign_plan_form[:plan_id]}
-              type="select"
-              prompt={gettext("Choose a plan…")}
-              options={@plan_options}
-            />
-          </div>
-          <div>
-            <label class="block text-sm text-parchment-dim mb-1">{gettext("Start date")}</label>
-            <.input field={@assign_plan_form[:start_date]} type="date" />
-          </div>
-          <.action
-            variant={:secondary}
-            size={:sm}
-            type="submit"
-            phx-disable-with={gettext("Adding…")}
-            data-confirm={@assign_confirm_msg}
-          >
-            {gettext("Add to calendar")}
-          </.action>
-        </.form>
-
-        <!-- What this plan lays down — shown before the replace, not after -->
-        <div :if={@plan_preview} class="mt-4 pt-4 border-t border-ink-panel2">
-          <p class="text-[11px] uppercase tracking-wide font-semibold text-parchment-dim mb-2">
-            {gettext("This plan lays down")}
-          </p>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3">
-            <div :for={day <- @plan_preview}>
-              <p class="text-xs font-semibold text-parchment mb-1">
-                {gettext("Day %{n}", n: day.day)}
-              </p>
-              <ul class="space-y-0.5">
-                <li :for={item <- day.items} class="text-xs text-parchment-dim flex gap-1.5">
-                  <span class="text-paprika-soft shrink-0">
-                    {MehungryWeb.MealTypeLabels.label(item.meal_type)}
-                  </span>
-                  <span class="text-parchment truncate">{item.title}</span>
-                </li>
-              </ul>
-            </div>
-          </div>
-        </div>
-      <% end %>
-    </div>
-    """
-  end
 
   # ── Zone 4: history (appointments / ratings / plans) ──────────────────────────────────
 
@@ -2911,11 +2733,6 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
 
   # ── presentation-only helpers (moved out of the LiveView) ─────────────────────────────
 
-  # Consecutive identical progress steps as `{step, times}`.
-  defp collapse_steps(steps) do
-    steps |> Enum.chunk_by(& &1) |> Enum.map(&{hd(&1), length(&1)})
-  end
-
   def present?(val), do: is_binary(val) and String.trim(val) != ""
 
   def modality_label("phone"), do: gettext("Phone")
@@ -2965,13 +2782,6 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
   end
 
   # ── tiny presentation utilities ───────────────────────────────────────────────────────
-
-  # Precedence error > done > running > idle, so the three AI flags can never
-  # render a contradictory combination.
-  defp ai_state(%{ai_error: e}) when not is_nil(e), do: :error
-  defp ai_state(%{ai_result: r}) when not is_nil(r), do: :done
-  defp ai_state(%{ai_running: true}), do: :running
-  defp ai_state(_), do: :idle
 
   # WHO adult BMI classes (worklist 3-C 2): named, with an icon, never colour alone.
   defp bmi_class_label(:underweight), do: gettext("Underweight")

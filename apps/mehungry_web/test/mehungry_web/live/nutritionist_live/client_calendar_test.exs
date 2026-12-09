@@ -946,6 +946,9 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
 
       {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}/plan")
       html = view |> element("#copy-last-week") |> render_click()
+      # It says what it will copy first (6-C).
+      assert html =~ "Copies 1 meal from"
+      html = view |> element("#copy-week-confirm") |> render_click()
 
       assert html =~ "Copied 1 meal from last week."
       assert [%{meal_type: "dinner"}] = History.list_user_meals_in_range(client.id, today, today)
@@ -989,6 +992,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
 
       {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}/plan")
       view |> element("#copy-last-week") |> render_click()
+      view |> element("#copy-week-confirm") |> render_click()
 
       [copy] = History.list_user_meals_in_range(client.id, today, today)
       assert is_binary(copy.meal_group_id) and copy.meal_group_id != old.meal_group_id

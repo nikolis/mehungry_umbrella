@@ -14975,3 +14975,55 @@ msgid "Show all — %{count} condition without studies yet"
 msgid_plural "Show all — %{count} conditions without studies yet"
 msgstr[0] "Όλες — %{count} πάθηση χωρίς μελέτες ακόμη"
 msgstr[1] "Όλες — %{count} παθήσεις χωρίς μελέτες ακόμη"
+
+msgid "Review draft"
+msgstr "Έλεγχος προσχεδίου"
+
+msgid "Nothing on the client's calendar yet — the AI draft below waits for your review."
+msgstr "Τίποτα ακόμη στο ημερολόγιο του πελάτη — το προσχέδιο AI παρακάτω περιμένει τον έλεγχό σας."
+
+msgid "The AI draft's total for this day, once approved"
+msgstr "Το σύνολο του προσχεδίου AI για αυτή τη μέρα, μόλις εγκριθεί"
+
+msgid "Passed — not added on approval"
+msgstr "Πέρασε — δεν προστίθεται με την έγκριση"
+
+msgid "Show the draft day by day — remove or adapt a meal"
+msgstr "Το προσχέδιο ανά ημέρα — αφαίρεση ή προσαρμογή γεύματος"
+
+msgid "Plan tools"
+msgstr "Εργαλεία πλάνου"
+
+msgid "%{from} has no meals to copy."
+msgstr "Το διάστημα %{from} δεν έχει γεύματα για αντιγραφή."
+
+msgid "Save as template"
+msgstr "Αποθήκευση ως πρότυπο"
+
+msgid "Template name"
+msgstr "Όνομα προτύπου"
+
+msgid "Save template"
+msgstr "Αποθήκευση προτύπου"
+
+msgid "Saves this week's meals as a template you can apply to any client. The client's name is not part of it."
+msgstr "Αποθηκεύει τα γεύματα της εβδομάδας ως πρότυπο που μπορείτε να εφαρμόσετε σε οποιονδήποτε πελάτη. Το όνομα του πελάτη δεν περιλαμβάνεται."
+
+msgid "Saved as the template “%{name}”."
+msgstr "Αποθηκεύτηκε ως το πρότυπο «%{name}»."
+
+msgid "This week has no meals to save."
+msgstr "Αυτή η εβδομάδα δεν έχει γεύματα για αποθήκευση."
+
+msgid "Could not save the template."
+msgstr "Δεν ήταν δυνατή η αποθήκευση του προτύπου."
+
+msgid "Copies 1 meal from %{from} onto %{to}."
+msgid_plural "Copies %{count} meals from %{from} onto %{to}."
+msgstr[0] "Αντιγράφει 1 γεύμα από %{from} στις %{to}."
+msgstr[1] "Αντιγράφει %{count} γεύματα από %{from} στις %{to}."
+
+msgid "Applying replaces 1 meal already on these days."
+msgid_plural "Applying replaces %{count} meals already on these days."
+msgstr[0] "Η εφαρμογή αντικαθιστά 1 γεύμα που υπάρχει ήδη αυτές τις μέρες."
+msgstr[1] "Η εφαρμογή αντικαθιστά %{count} γεύματα που υπάρχουν ήδη αυτές τις μέρες."

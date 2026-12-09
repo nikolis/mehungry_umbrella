@@ -108,6 +108,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
          # :pick (choose the target day) or :mode (fill gaps or replace); nil
          # when no copy is under way.
          |> assign(:copying, nil)
+         |> assign(:template_preview, nil)
          |> assign(:add_days, nil)
          |> assign(:read_only, false)
          |> PlanDraftReview.assign_draft()
@@ -592,6 +593,41 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
   # "Copy last week": the previous week onto this one. Past days are
   # read-only, so only the days from today on are filled.
   @impl true
+  # "Apply template": the chosen template's days and what it would replace,
+  # before Apply (6-C).
+  def handle_event("preview_template", %{"assign" => params}, socket) do
+    {:noreply, assign(socket, :template_preview, template_preview(socket, params))}
+  end
+
+  # "Save as template": the viewed week becomes a template (6-C).
+  def handle_event("save_week_template", %{"name" => name}, socket) do
+    name = String.trim(name || "")
+    week = viewed_week(socket.assigns)
+
+    case name != "" &&
+           Mehungry.MealBlueprints.save_week_as_template(
+             socket.assigns.current_user.id,
+             socket.assigns.client_id,
+             week,
+             name
+           ) do
+      {:ok, _} ->
+        {:noreply,
+         socket
+         |> assign(
+           :plan_options,
+           MehungryWeb.NutritionistLive.PlanTemplates.options(socket.assigns.current_user.id)
+         )
+         |> put_flash(:info, gettext("Saved as the template “%{name}”.", name: name))}
+
+      {:error, :empty_week} ->
+        {:noreply, put_flash(socket, :error, gettext("This week has no meals to save."))}
+
+      _ ->
+        {:noreply, put_flash(socket, :error, gettext("Could not save the template."))}
+    end
+  end
+
   def handle_event("assign_plan", %{"assign" => params}, socket) do
     case MehungryWeb.NutritionistLive.PlanTemplates.apply(
            socket.assigns.current_user.id,
@@ -809,6 +845,37 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
         <p id="client_copy_modal-description" class="text-parchment-dim text-xs mt-1">
           {gettext("Each meal keeps its recipes, portions and meal slot.")}
         </p>
+        <p
+          :if={@copying.span == :week and @copying.step in [:confirm, :mode]}
+          id="copy-week-count"
+          class="mt-3 text-sm text-parchment"
+        >
+          <%= if Map.get(@copying, :source, 0) > 0 do %>
+            {ngettext(
+              "Copies 1 meal from %{from} onto %{to}.",
+              "Copies %{count} meals from %{from} onto %{to}.",
+              @copying.source,
+              from: copy_range(@copying.from, @copying.days),
+              to: copy_range(@copying.to, @copying.days)
+            )}
+          <% else %>
+            {gettext("%{from} has no meals to copy.", from: copy_range(@copying.from, @copying.days))}
+          <% end %>
+        </p>
+        <div :if={@copying.step == :confirm} class="mt-4 flex justify-end gap-2">
+          <.action variant={:secondary} size={:sm} phx-click="copy_cancel">
+            {gettext("Cancel")}
+          </.action>
+          <.action
+            :if={Map.get(@copying, :source, 0) > 0}
+            id="copy-week-confirm"
+            size={:sm}
+            phx-click="copy_mode"
+            phx-value-mode="fill_gaps"
+          >
+            {gettext("Copy")}
+          </.action>
+        </div>
         <form
           :if={@copying.step == :pick}
           id="copy-day-form"
@@ -898,7 +965,24 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
         <%!-- One toolbar for the week (5-J): fill it (copy, template, AI) while it
              is open; its exchanges and printout always. --%>
         <div class="px-3 sm:px-4 pt-3">
-          <div id="plan-toolbar" class="flex flex-wrap justify-end gap-2">
+          <%!-- On a phone the five plan tools sit behind one button, so the
+               week comes first (6-C). --%>
+          <button
+            type="button"
+            id="plan-tools-toggle"
+            aria-controls="plan-toolbar plan-tools-row"
+            aria-expanded="false"
+            phx-click={
+              Phoenix.LiveView.JS.toggle_class("max-md:hidden", to: "#plan-toolbar")
+              |> Phoenix.LiveView.JS.toggle_class("max-md:hidden", to: "#plan-tools-row")
+              |> Phoenix.LiveView.JS.toggle_attribute({"aria-expanded", "true", "false"})
+            }
+            class="md:hidden flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-ink-panel2 text-parchment text-sm font-medium"
+          >
+            <.icon name="hero-wrench-screwdriver" class="w-4 h-4" /> {gettext("Plan tools")}
+            <.icon name="hero-chevron-down" class="w-3.5 h-3.5" />
+          </button>
+          <div id="plan-toolbar" class="max-md:hidden flex flex-wrap justify-end gap-2">
             <.link
               id="plan-exchanges-link"
               navigate={~p"/nutritionist/clients/#{@client_id}?tab=planning" <> "#exchange-plan"}
@@ -918,7 +1002,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
           </div>
         </div>
         <div :if={@week_open?} class="px-3 sm:px-4 pt-2">
-          <div class="flex flex-wrap justify-end gap-2">
+          <div id="plan-tools-row" class="max-md:hidden flex flex-wrap justify-end gap-2">
             <button
               type="button"
               id="apply-template-toggle"
@@ -944,6 +1028,20 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
             </button>
             <button
               type="button"
+              id="save-template-toggle"
+              aria-controls="save-template-panel"
+              aria-expanded="false"
+              phx-click={
+                Phoenix.LiveView.JS.toggle(to: "#save-template-panel")
+                |> Phoenix.LiveView.JS.toggle_attribute({"aria-expanded", "true", "false"})
+              }
+              class="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-ink-panel2 text-parchment-dim hover:text-parchment hover:border-basil/40 text-sm font-medium transition-colors"
+            >
+              <.icon name="hero-bookmark" class="w-4 h-4" />
+              {gettext("Save as template")}
+            </button>
+            <button
+              type="button"
               id="nutri-ai-toggle"
               aria-controls="nutri-ai-panel"
               aria-expanded="false"
@@ -965,6 +1063,34 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
               {gettext("AI draft week")}
             </button>
           </div>
+          <%!-- This week as a new template, to apply to other clients (6-C). --%>
+          <form
+            id="save-template-panel"
+            phx-submit="save_week_template"
+            class="hidden mt-2 bg-ink-panel border border-ink-panel2 rounded-xl p-4 flex flex-wrap items-end gap-3"
+          >
+            <label class="block min-w-0 flex-1">
+              <span class="block text-xs text-parchment-dim mb-1">{gettext("Template name")}</span>
+              <input
+                type="text"
+                name="name"
+                required
+                maxlength="120"
+                value={
+                  gettext("Week of %{date}",
+                    date: MehungryWeb.DateFmt.strftime(viewed_week(assigns), "%-d %b")
+                  )
+                }
+                class="w-full rounded-lg border border-ink-panel2 bg-ink px-3 py-2 text-parchment text-sm"
+              />
+            </label>
+            <.action type="submit" size={:sm}>{gettext("Save template")}</.action>
+            <p class="basis-full text-xs text-parchment-dim">
+              {gettext(
+                "Saves this week's meals as a template you can apply to any client. The client's name is not part of it."
+              )}
+            </p>
+          </form>
           <div
             id="apply-template-panel"
             class="hidden mt-2 bg-ink-panel border border-ink-panel2 rounded-xl p-4"
@@ -986,6 +1112,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
               </p>
               <form
                 id="apply-template-form"
+                phx-change="preview_template"
                 phx-submit="assign_plan"
                 class="flex flex-col sm:flex-row sm:items-end gap-3"
               >
@@ -1015,6 +1142,35 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
                   {gettext("Apply")}
                 </button>
               </form>
+              <%!-- The template's seven days, and what applying it replaces (6-C). --%>
+              <div :if={@template_preview} id="template-preview" class="mt-3">
+                <p :if={@template_preview.replaces > 0} class="mb-2 text-sm text-status-warn">
+                  {ngettext(
+                    "Applying replaces 1 meal already on these days.",
+                    "Applying replaces %{count} meals already on these days.",
+                    @template_preview.replaces
+                  )}
+                </p>
+                <ol class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-2">
+                  <li
+                    :for={day <- @template_preview.days}
+                    class="rounded-lg bg-ink-panel2/60 p-2 min-w-0"
+                  >
+                    <p class="text-xs font-semibold text-parchment mb-1">
+                      {MehungryWeb.DateFmt.strftime(day.date, "%a %-d")}
+                    </p>
+                    <p :if={day.meals == []} class="text-xs text-parchment-dim">—</p>
+                    <ul class="space-y-0.5">
+                      <li :for={{type, labels} <- day.meals} class="text-xs min-w-0">
+                        <span class="text-parchment-dim">{MehungryWeb.MealTypeLabels.label(type)}</span>
+                        <span class="block text-parchment truncate" title={Enum.join(labels, ", ")}>
+                          {Enum.join(labels, ", ")}
+                        </span>
+                      </li>
+                    </ul>
+                  </li>
+                </ol>
+              </div>
             <% end %>
           </div>
           <div
@@ -1137,6 +1293,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
           id={:new}
           user_meals={@user_meals}
           draft_items={draft_items(@plan_draft_preview)}
+          draft_macros={@plan_draft_nutrition}
           allergen_meal_ids={Enum.map(@allergen_hits, & &1.meal_id)}
           particular_date={@particular_date}
           calendar_view={@calendar_view}
@@ -1421,16 +1578,29 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
   # Copies straight away onto empty days; onto days with meals only after the
   # nutritionist picks fill gaps or replace (the same choice as the AI draft).
   defp start_copy(socket, copying) do
-    existing =
+    count = fn from ->
       History.count_user_meals_in_date_range(
         socket.assigns.client_id,
-        copying.to,
-        Date.add(copying.to, copying.days - 1)
+        from,
+        Date.add(from, copying.days - 1)
       )
+    end
 
-    if existing > 0,
-      do: assign(socket, :copying, Map.merge(copying, %{step: :mode, existing: existing})),
-      else: run_copy(socket, copying, :fill_gaps)
+    existing = count.(copying.to)
+    # How many meals the copy brings (6-C: "Copy last week" said nothing).
+    copying = Map.put(copying, :source, count.(copying.from))
+
+    cond do
+      existing > 0 ->
+        assign(socket, :copying, Map.merge(copying, %{step: :mode, existing: existing}))
+
+      # A week is copied after saying how many meals it brings.
+      copying.span == :week ->
+        assign(socket, :copying, Map.put(copying, :step, :confirm))
+
+      true ->
+        run_copy(socket, copying, :fill_gaps)
+    end
   end
 
   defp run_copy(socket, %{from: from, to: to, days: days} = copying, mode) do
@@ -1448,6 +1618,67 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
         |> assign(:copying, nil)
         |> put_flash(:error, copy_error(reason))
     end
+  end
+
+  defp template_preview(socket, %{"plan_id" => plan_id, "start_date" => start}) do
+    pro = socket.assigns.current_user.id
+    order = Mehungry.History.MealType.ordered()
+
+    with {id, ""} <- Integer.parse(to_string(plan_id)),
+         {:ok, start} <- Date.from_iso8601(to_string(start)),
+         {:ok, plan} <- owned_plan(pro, id) do
+      meals = Mehungry.MealBlueprints.list_plan_meals(plan.id)
+
+      days =
+        for i <- 1..7 do
+          %{
+            date: Date.add(start, i - 1),
+            meals:
+              meals
+              |> Enum.filter(&(&1.day_index == i))
+              |> Enum.group_by(& &1.meal_type, &plan_meal_labels/1)
+              |> Enum.sort_by(fn {type, _} -> Enum.find_index(order, &(&1 == type)) || 99 end)
+              |> Enum.map(fn {type, labels} ->
+                {type, labels |> List.flatten() |> Enum.reject(&is_nil/1)}
+              end)
+          }
+        end
+
+      %{
+        days: days,
+        replaces:
+          History.count_user_meals_in_date_range(
+            socket.assigns.client_id,
+            start,
+            Date.add(start, 6)
+          )
+      }
+    else
+      _ -> nil
+    end
+  end
+
+  defp template_preview(_socket, _params), do: nil
+
+  defp owned_plan(pro, id) do
+    {:ok, Mehungry.MealBlueprints.get_plan!(pro, id)}
+  rescue
+    Ecto.NoResultsError -> :error
+  end
+
+  defp plan_meal_labels(m) do
+    recipe = if m.recipe, do: [m.recipe.title], else: []
+    recipe ++ Enum.map(m.ingredients, &(&1.ingredient && &1.ingredient.name))
+  end
+
+  # "1–7 Dec" for the days a copy reads or writes.
+  defp copy_range(from, days) do
+    to = Date.add(from, days - 1)
+
+    if from == to,
+      do: MehungryWeb.DateFmt.strftime(from, "%-d %b"),
+      else:
+        "#{MehungryWeb.DateFmt.strftime(from, "%-d")}–#{MehungryWeb.DateFmt.strftime(to, "%-d %b")}"
   end
 
   defp copy_error(:overlap), do: gettext("Choose another day to copy onto.")

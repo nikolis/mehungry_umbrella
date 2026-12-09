@@ -1144,6 +1144,114 @@ defmodule Mehungry.MealBlueprints do
     }
   end
 
+  @doc """
+  Saves a client's calendar week (from `week`, a Monday, for 7 days) as a new
+  template owned by `owner_id` (6-C: "Save this week as a template"): a
+  blueprint named `name` with one completed plan holding the week's meals —
+  each recipe (a leftover keeps `cooking_portions: 0`) and loose food. A
+  recipe that is a client's private adapted copy is saved as its original, so
+  the template can be applied to anyone.
+
+  `{:ok, %{blueprint: bp, plan: plan}}`, `{:error, :empty_week}` or `{:error, reason}`.
+  """
+  def save_week_as_template(owner_id, client_id, %Date{} = week, name) when is_binary(name) do
+    rows =
+      client_id
+      |> Mehungry.History.list_calendar_user_meals(week, Date.add(week, 6))
+      |> Enum.flat_map(&calendar_meal_rows(&1, week))
+
+    if rows == [] do
+      {:error, :empty_week}
+    else
+      Repo.transaction(fn ->
+        with {:ok, blueprint} <- create_blueprint(default_blueprint_attrs(owner_id, name)),
+             {:ok, plan} <-
+               create_plan(%{
+                 name: name,
+                 start_date: week,
+                 status: "generating",
+                 blueprint_id: blueprint.id,
+                 user_id: owner_id
+               }),
+             :ok <- insert_plan_rows(plan, rows),
+             {:ok, plan} <-
+               update_plan(plan, %{
+                 status: "completed",
+                 meals_count:
+                   rows |> Enum.map(&{&1.day_index, &1.meal_type}) |> Enum.uniq() |> length()
+               }) do
+          %{blueprint: blueprint, plan: plan}
+        else
+          {:error, reason} -> Repo.rollback(reason)
+        end
+      end)
+    end
+  end
+
+  defp insert_plan_rows(plan, rows) do
+    Enum.reduce_while(rows, :ok, fn attrs, :ok ->
+      %BlueprintPlanMeal{}
+      |> BlueprintPlanMeal.changeset(Map.put(attrs, :blueprint_plan_id, plan.id))
+      |> Repo.insert()
+      |> case do
+        {:ok, _} -> {:cont, :ok}
+        {:error, changeset} -> {:halt, {:error, changeset}}
+      end
+    end)
+  end
+
+  # One `BlueprintPlanMeal` row per recipe of a calendar meal (the first carries
+  # its loose foods), or one row of foods only — the shape `plan_meal_rows/2`
+  # gives a generated meal.
+  defp calendar_meal_rows(meal, week) do
+    meal_type = if MealType.valid?(meal.meal_type), do: meal.meal_type
+    day_index = Date.diff(NaiveDateTime.to_date(meal.start_dt), week) + 1
+
+    if is_nil(meal_type) or day_index not in 1..7 do
+      []
+    else
+      base = %{day_index: day_index, meal_type: meal_type}
+
+      foods =
+        for i <- meal.ingredient_user_meals, is_integer(i.ingredient_id) do
+          %{
+            ingredient_id: i.ingredient_id,
+            quantity: i.quantity,
+            measurement_unit_id: i.measurement_unit_id,
+            ingredient_portion_id: i.ingredient_portion_id
+          }
+        end
+
+      recipes =
+        for r <- meal.recipe_user_meals, id = template_recipe_id(r), is_integer(id) do
+          %{
+            recipe_id: id,
+            cooking_portions: if(r.cooking == false, do: 0, else: r.cooking_portions || 2)
+          }
+        end
+
+      case recipes do
+        [] when foods == [] ->
+          []
+
+        [] ->
+          [Map.put(base, :ingredients, foods)]
+
+        [first | rest] ->
+          [
+            Map.merge(base, Map.put(first, :ingredients, foods))
+            | Enum.map(rest, &Map.merge(base, Map.put(&1, :ingredients, [])))
+          ]
+      end
+    end
+  end
+
+  defp template_recipe_id(%{recipe: %{meal_only: true, adapted_from_recipe_id: original}})
+       when is_integer(original),
+       do: original
+
+  defp template_recipe_id(%{recipe_id: id}), do: id
+
   @doc "True once a plan has been imported to the calendar at least once."
   def plan_imported?(%BlueprintPlan{imported_at: imported_at}), do: not is_nil(imported_at)
 

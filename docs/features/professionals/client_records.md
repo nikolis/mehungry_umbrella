@@ -301,7 +301,8 @@ back/forward/deep-links work):
 - **Planning** — (worklist P2-05, reshaped in 5-J) the week at a glance (`?week=` Monday; ‹ ›
   move a week; default: the pending AI draft's week, else this week) — what is on the client's
   calendar that week (`History.week_summary/2`) — with **Open the plan** and **Print plan**, a
-  pending AI draft as one line linking to its week on the Plan ("Review it on the plan"), a
+  pending AI draft as one line linking to its week on the Plan ("Review draft") and its meals
+  in their days, marked **Draft** (6-C — the week no longer reads "Nothing planned" under it), a
   running draft as "Drafting in progress…", the **Daily exchanges** and the plan history.
   Filling the week happens on the client's **Plan** (`/nutritionist/clients/:id/plan`): its
   toolbar has **Copy last week** (`History.copy_week/4`), **Apply template** (a finished
@@ -316,8 +317,20 @@ back/forward/deep-links work):
   becomes a secondary **"Approve anyway"** with a confirmation; a plain approve is refused
   server-side too (worklist 5-A). A run that **failed** while the page was closed or reconnecting
   still shows its message on return (`NutritionistAgentWorker.last_failure/2`, the last hour,
-  unless a draft was stored since). The panel opens on
-  Copy when last week has meals, else Template when the nutritionist has saved plans, else AI.
+  unless a draft was stored since).
+
+  **One Plan story (6-C, 2026-12-10).** The Plan shows a draft once: in the grid (and the
+  phone's day view) as Draft chips, with the draft's day totals in the Totals row; the review's
+  day-by-day list — where a meal is removed or adapted — is folded under "Show the draft day by
+  day". Days that passed while the draft waited are labelled "Passed — not added on approval"
+  (they are not checked; approval skips them). On a phone the five tools sit behind one **Plan
+  tools** button. **Copy last week** first says how many meals it copies ("Copies 6 meals from
+  1–7 Dec onto 8–14 Dec"; or that last week has none). **Save as template** keeps the viewed
+  week as a new template for any client (`MealBlueprints.save_week_as_template/4`: a blueprint
+  with one completed plan; leftovers kept; a client's private adapted recipe saved as its
+  original; no client name). **Apply template** previews the template's seven days from the
+  chosen date and how many meals it replaces before Apply. The client file's own
+  fill-the-week handlers and panels (unreachable since 5-J) were removed.
   The meal-plan history and ratings cards show only when they have something in them.
   The **visit form** is grouped as a session runs (P2-06): *Session* (date, visit number, modality,
   linked appointment) · *Measurements* (unit inside each field; under it, the change since the last

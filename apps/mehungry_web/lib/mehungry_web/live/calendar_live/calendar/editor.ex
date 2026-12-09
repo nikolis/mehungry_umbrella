@@ -64,6 +64,9 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
        # Meals holding one of the client's allergies, marked in their cell
        # (6-A). Nutritionist Plan only.
        allergen_meal_ids: MapSet.new(Map.get(assigns, :allergen_meal_ids) || []),
+       # A pending draft's day totals (`%{date => macro summary}`), shown in the
+       # Totals row where the calendar has none yet (6-C).
+       draft_macros: Map.get(assigns, :draft_macros) || %{},
        current_language: language
      )}
   end
@@ -279,6 +282,7 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
           <.totals
             :for={day <- @days}
             macro={@day_macros[day]}
+            draft={@draft_macros[day]}
             target={@calorie_target}
           />
         </div>
@@ -373,6 +377,18 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
               </button>
             </div>
             <div class="p-2 space-y-1.5">
+              <%!-- A pending AI draft's meals for this day, as in the week grid
+                   (6-C: the phone showed "No meals" under a waiting draft). --%>
+              <span
+                :for={label <- Map.get(@draft_items, {@focus, type}, [])}
+                class="draft-chip block w-full rounded px-2 py-1.5 text-sm border border-dashed border-paprika/60 bg-paprika/5 text-parchment"
+                title={gettext("AI draft — review and approve it above")}
+              >
+                <span class="block text-[0.65rem] font-semibold uppercase tracking-wide text-paprika">
+                  {gettext("Draft")}
+                </span>
+                <span class="block truncate">{label}</span>
+              </span>
               <%= for item <- @cells[{@focus, type}] do %>
                 <%= if @focus_past do %>
                   <button
@@ -422,7 +438,10 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
                   </button>
                 <% end %>
               <% end %>
-              <p :if={@cells[{@focus, type}] == []} class="text-parchment-dim/40 text-xs px-1 py-0.5">
+              <p
+                :if={@cells[{@focus, type}] == [] and Map.get(@draft_items, {@focus, type}, []) == []}
+                class="text-parchment-dim/40 text-xs px-1 py-0.5"
+              >
                 {gettext("No meals")}
               </p>
             </div>
@@ -597,11 +616,20 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
 
   # A day's totals cell: energy vs the client's target (coloured) + P/C/F.
   attr :macro, :any, required: true
+  attr :draft, :any, default: nil, doc: "the pending draft's totals for the day (6-C)"
   attr :target, :any, default: nil
 
   defp totals(assigns) do
     ~H"""
     <div class="bg-ink px-1 py-2 text-center [font-variant-numeric:tabular-nums]">
+      <div
+        :if={@draft && is_nil(@macro)}
+        class="draft-total text-sm font-bold text-paprika"
+        title={gettext("The AI draft's total for this day, once approved")}
+      >
+        {@draft.energy_kcal}
+        <span class="block text-[0.6rem] font-semibold uppercase tracking-wide">{gettext("Draft")}</span>
+      </div>
       <%= if @macro do %>
         <div class={["text-sm font-bold", kcal_class(@macro.energy_kcal, @target)]}>
           {@macro.energy_kcal}<span :if={@target && @macro.energy_kcal > @target * 1.05}>▲</span>
@@ -609,7 +637,7 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
         <.target_meter :if={@target} kcal={@macro.energy_kcal} target={@target} />
         <div class="text-parchment-dim text-[0.62rem] leading-tight">{macro_line(@macro)}</div>
       <% else %>
-        <div class="text-parchment-dim/40 text-sm">—</div>
+        <div :if={is_nil(@draft)} class="text-parchment-dim/40 text-sm">—</div>
       <% end %>
     </div>
     """

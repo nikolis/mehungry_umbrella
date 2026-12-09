@@ -13,7 +13,6 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
   alias Mehungry.Health
   alias Mehungry.History
   alias Mehungry.Plans, as: PlansCtx
-  alias Mehungry.MealBlueprints
   alias Mehungry.Professionals.Anthropometrics
   alias MehungryWeb.ClientNames
   alias MehungryWeb.DraftKeeper
@@ -117,9 +116,6 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
              else: NutritionistAgentWorker.last_failure(professional_id, client_id_int)
            )
          )
-         |> assign(:ai_preferences, "")
-         # The request parked while the nutritionist picks fill-gaps vs replace.
-         |> assign(:ai_pending, nil)
          |> PlanDraftReview.assign_draft()
          |> assign(:record, record)
          |> assign(:onboarding_answers, onboarding_answers(client_id_int, record))
@@ -147,9 +143,6 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
          |> assign(:client_form, nil)
          |> assign(:intake_editing?, false)
          |> assign(:intake_form, nil)
-         |> assign(:plan_options, load_plan_options(professional_id))
-         |> assign(:assign_plan_form, new_assign_plan_form())
-         |> assign(:assign_confirm_msg, nil)
          |> assign(:messages, messages)
          |> assign(:message_body, "")
          # Where a research note was just put as a draft (P2-10): "message",
@@ -165,14 +158,10 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
          |> assign(:goal_editing?, false)
          |> assign(:target_editing?, false)
          |> assign(:reference_visit, nil)
-         |> assign(:plan_preview, nil)
          |> assign(:plan_week, nil)
-         |> assign(:plan_method, nil)
-         |> assign(:copy_pending, nil)
          |> load_intake()
          |> load_visits()
          |> load_weight_history()
-         |> assign_plan_preview(Date.utc_today())
          |> assign(:food_reminded?, false)
          |> assign(:consent_requested?, false)
          |> assign(:allergies_editing?, false)
@@ -276,39 +265,9 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
   end
 
   defp load_plan_week(socket, week) do
-    client_id = socket.assigns.client_id
-
-    previous_count =
-      History.list_user_meals_in_range(client_id, Date.add(week, -7), Date.add(week, -1))
-      |> length()
-
-    start = Enum.max([week, Date.utc_today()], Date)
-
     socket
     |> assign(:plan_week, week)
-    |> assign(:plan_days, History.week_summary(client_id, week))
-    |> assign(:plan_previous_count, previous_count)
-    |> assign(:copy_pending, nil)
-    |> assign(
-      :plan_method,
-      socket.assigns.plan_method || default_plan_method(socket, previous_count)
-    )
-    |> assign(
-      :assign_plan_form,
-      to_form(%{"plan_id" => "", "start_date" => Date.to_iso8601(start)}, as: :assign)
-    )
-    |> assign(:plan_preview, nil)
-    |> assign_plan_preview(start)
-  end
-
-  # Open on the quickest way to fill a week: repeat last week if there is one,
-  # else a saved template, else the AI.
-  defp default_plan_method(socket, previous_count) do
-    cond do
-      previous_count > 0 -> "copy"
-      socket.assigns.plan_options != [] -> "template"
-      true -> "ai"
-    end
+    |> assign(:plan_days, History.week_summary(socket.assigns.client_id, week))
   end
 
   defp reload_plan_week(socket),
@@ -333,85 +292,6 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
   defp apply_tab(socket, tab), do: assign(socket, tab: tab, messages_visible?: false)
 
   # ── AI Assist events ──────────────────────────────────────────────────────────
-
-  # `NutritionistMealPlanAgent` drafts the chosen week onto the client's calendar
-  # as an Oban job (leaving this page does not cancel it). When that week already
-  # has meals the nutritionist first chooses fill-gaps vs replace.
-  @impl true
-  def handle_event("ai_assist", %{"preferences" => prefs} = params, socket) do
-    start_date = ai_week_start(params["week"])
-
-    request = %{
-      preferences: prefs,
-      start_date: start_date,
-      existing: NutritionistAgentWorker.existing_meal_count(socket.assigns.client_id, start_date)
-    }
-
-    socket = assign(socket, :ai_preferences, prefs)
-
-    if request.existing > 0 do
-      {:noreply, assign(socket, :ai_pending, request)}
-    else
-      {:noreply, start_ai_assist(socket, request, :fill_gaps)}
-    end
-  end
-
-  # The nutritionist's answer to "this week already has meals".
-  @impl true
-  def handle_event("ai_assist_mode", %{"mode" => mode}, socket) do
-    case socket.assigns.ai_pending do
-      nil ->
-        {:noreply, socket}
-
-      request ->
-        mode = Mehungry.AI.MealPlanGenerator.parse_mode(mode)
-        {:noreply, start_ai_assist(socket, request, mode)}
-    end
-  end
-
-  @impl true
-  def handle_event("ai_assist_cancel", _params, socket) do
-    {:noreply, assign(socket, :ai_pending, nil)}
-  end
-
-  @impl true
-  def handle_event("plan_method", %{"method" => method}, socket)
-      when method in ~w(copy template ai) do
-    {:noreply, socket |> assign(:plan_method, method) |> assign(:copy_pending, nil)}
-  end
-
-  # Copy last week: straight away onto an empty week; onto a week with meals
-  # only after the nutritionist picks fill-gaps or replace.
-  @impl true
-  def handle_event("copy_week", _params, socket) do
-    week = socket.assigns.plan_week
-    existing = Enum.sum(Enum.map(socket.assigns.plan_days, &length(&1.items)))
-
-    if existing > 0,
-      do: {:noreply, assign(socket, :copy_pending, existing)},
-      else: {:noreply, copy_previous_week(socket, week, :fill_gaps)}
-  end
-
-  @impl true
-  def handle_event("copy_week_mode", %{"mode" => mode}, socket) do
-    mode = Mehungry.AI.MealPlanGenerator.parse_mode(mode)
-    {:noreply, copy_previous_week(socket, socket.assigns.plan_week, mode)}
-  end
-
-  @impl true
-  def handle_event("copy_week_cancel", _params, socket) do
-    {:noreply, assign(socket, :copy_pending, nil)}
-  end
-
-  @impl true
-  def handle_event("ai_dismiss", _params, socket) do
-    {:noreply,
-     socket
-     |> assign(:ai_running, false)
-     |> assign(:ai_steps, [])
-     |> assign(:ai_result, nil)
-     |> assign(:ai_error, nil)}
-  end
 
   # Review of the stored AI draft (remove a meal / approve / discard).
   @impl true
@@ -629,46 +509,6 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
   end
 
   # ── Assign a saved plan to THIS client's calendar ───────────────────────────────
-
-  # As the chosen plan/week changes, recompute two previews: the destructive
-  # confirm (only when that week already has meals to replace) and the 7-day
-  # meal digest, so the nutritionist sees what they're about to lay down before
-  # a replace — not a blind pick.
-  @impl true
-  def handle_event("preview_assign", %{"assign" => params}, socket) do
-    {:noreply,
-     socket
-     |> assign(:assign_plan_form, to_form(params, as: :assign))
-     |> assign_plan_preview(params["start_date"])
-     |> assign_plan_digest(params["plan_id"])}
-  end
-
-  @impl true
-  def handle_event("assign_plan", %{"assign" => params}, socket) do
-    professional_id = socket.assigns.current_user.id
-    client = socket.assigns.client
-
-    with {plan_id, ""} <- Integer.parse(params["plan_id"] || ""),
-         {:ok, start_date} <- Date.from_iso8601(params["start_date"] || ""),
-         :ok <- not_in_past(start_date),
-         %_{} = plan <- safe_get_plan(professional_id, plan_id) do
-      {:ok, created, skipped, deleted} =
-        MealBlueprints.import_plan_to_calendar(client.id, plan, start_date,
-          added_by: socket.assigns.current_user.id
-        )
-
-      {:noreply,
-       socket
-       |> reload_plan_week()
-       |> put_flash(:info, assign_plan_message(created, skipped, deleted, client))}
-    else
-      {:error, :past} ->
-        {:noreply, put_flash(socket, :error, gettext("The start date can't be in the past."))}
-
-      _ ->
-        {:noreply, put_flash(socket, :error, gettext("Pick a plan and a valid start date."))}
-    end
-  end
 
   # ── Visit (consultation note) events ────────────────────────────────────────────
 
@@ -1223,6 +1063,18 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
     if Mehungry.Accounts.placeholder_email?(email), do: %{record | email: nil}, else: record
   end
 
+  # The pending draft's meals in the panel's week, by date (6-C).
+  defp draft_days(nil, _week), do: %{}
+
+  defp draft_days(draft, week) do
+    week_end = Date.add(week, 6)
+
+    for %{date: date, meals: meals} <- Mehungry.Professionals.PlanDrafts.preview(draft),
+        Date.compare(date, week) != :lt and Date.compare(date, week_end) != :gt,
+        into: %{},
+        do: {date, meals}
+  end
+
   defp ensure_record(%{assigns: %{record: nil}} = socket) do
     case Professionals.ensure_client_record(socket.assigns.current_user.id, socket.assigns.client) do
       {:ok, record} -> {:ok, assign(socket, :record, record), record}
@@ -1363,116 +1215,6 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
     do: Ecto.Changeset.put_change(changeset, :modality, "online")
 
   defp prefill_modality(changeset, _appointment), do: changeset
-
-  # Select options for every importable (status "completed") plan the
-  # nutritionist owns, labelled "Blueprint — Plan", newest plan first.
-  defp load_plan_options(professional_id) do
-    for bp <- MealBlueprints.list_blueprints_for_user(professional_id),
-        plan <- MealBlueprints.list_plans_for_blueprint(professional_id, bp.id),
-        plan.status == "completed" do
-      {"#{bp.name} — #{plan.name}", plan.id}
-    end
-  end
-
-  defp new_assign_plan_form do
-    to_form(%{"plan_id" => "", "start_date" => Date.to_iso8601(Date.utc_today())}, as: :assign)
-  end
-
-  # Owner-scoped plan fetch — `get_plan!/2` raises if the plan isn't this
-  # professional's, so a nutritionist can only push their own plans.
-  defp safe_get_plan(professional_id, plan_id) do
-    MealBlueprints.get_plan!(professional_id, plan_id)
-  rescue
-    Ecto.NoResultsError -> nil
-  end
-
-  # Reject a start date in the past, mirroring the guard the client calendar
-  # enforces for manually-added meals.
-  defp not_in_past(date) do
-    if Date.compare(date, Date.utc_today()) == :lt, do: {:error, :past}, else: :ok
-  end
-
-  # The destructive-confirm message for the "Add to calendar" button, or nil when
-  # the target week has no meals to replace (so the button submits straight away).
-  defp assign_plan_preview(socket, start_date) do
-    msg =
-      case parse_date(start_date) do
-        {:ok, date} ->
-          count =
-            History.list_user_meals_in_range(socket.assigns.client_id, date, Date.add(date, 6))
-            |> length()
-
-          if count > 0 do
-            ngettext(
-              "This replaces %{count} meal already on that week. Continue?",
-              "This replaces %{count} meals already on that week. Continue?",
-              count,
-              count: count
-            )
-          end
-
-        :error ->
-          nil
-      end
-
-    assign(socket, :assign_confirm_msg, msg)
-  end
-
-  # The 7-day meal digest for the chosen plan — `[%{day, items: [%{meal_type,
-  # title}]}]` — so the nutritionist sees what a plan lays down before replacing
-  # a week. Owner-scoped (`safe_get_plan`); nil clears the preview.
-  defp assign_plan_digest(socket, plan_id) do
-    professional_id = socket.assigns.current_user.id
-
-    digest =
-      with {id, ""} <- Integer.parse(plan_id || ""),
-           %_{} = plan <- safe_get_plan(professional_id, id) do
-        build_plan_digest(plan.id)
-      else
-        _ -> nil
-      end
-
-    assign(socket, :plan_preview, digest)
-  end
-
-  defp build_plan_digest(plan_id) do
-    MealBlueprints.list_plan_meals(plan_id)
-    |> Enum.group_by(& &1.day_index)
-    |> Enum.sort_by(fn {day, _meals} -> day end)
-    |> Enum.map(fn {day, meals} ->
-      %{day: day, items: Enum.map(meals, &%{meal_type: &1.meal_type, title: plan_meal_title(&1)})}
-    end)
-  end
-
-  defp plan_meal_title(%{recipe: %{title: title}}) when is_binary(title), do: title
-
-  defp plan_meal_title(%{ingredients: [%{ingredient: %{name: name}} | _]}) when is_binary(name),
-    do: name
-
-  defp plan_meal_title(_), do: gettext("—")
-
-  defp parse_date(%Date{} = date), do: {:ok, date}
-  defp parse_date(str) when is_binary(str), do: Date.from_iso8601(str)
-  defp parse_date(_), do: :error
-
-  defp assign_plan_message(created, skipped, deleted, client) do
-    whose = ClientNames.name(client)
-
-    [
-      gettext("Added %{created} meals to %{whose}'s calendar", created: created, whose: whose),
-      deleted > 0 &&
-        ngettext(
-          ", replacing %{count} existing meal that week",
-          ", replacing %{count} existing meals that week",
-          deleted,
-          count: deleted
-        ),
-      skipped > 0 && gettext(" (%{skipped} skipped)", skipped: skipped),
-      "."
-    ]
-    |> Enum.reject(&(&1 == false))
-    |> Enum.join()
-  end
 
   defp assign_visit_form(socket, changeset),
     do: assign(socket, :visit_form, to_form(changeset))
@@ -1946,6 +1688,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
           week={@plan_week}
           client_id={@client_id}
           days={@plan_days}
+          draft_days={draft_days(@plan_draft, @plan_week)}
         />
         <.exchange_plan_panel
           plan={@exchange_plan}
@@ -2041,98 +1784,6 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
       end
 
     assign(socket, clinician_questions: questions, clinician_answers: answers)
-  end
-
-  # "next" → next week's Monday; anything else → this week's Monday.
-  # The Plan panel's week (ISO Monday); never a week already over.
-  defp ai_week_start(week) do
-    this_week = Date.beginning_of_week(Date.utc_today())
-
-    case week && Date.from_iso8601(week) do
-      {:ok, date} -> Enum.max([Date.beginning_of_week(date), this_week], Date)
-      _ -> this_week
-    end
-  end
-
-  defp copy_previous_week(socket, week, mode) do
-    client = socket.assigns.client
-
-    case History.copy_week(client.id, Date.add(week, -7), week, mode,
-           added_by: socket.assigns.current_user.id
-         ) do
-      {:ok, %{copied: copied, deleted: deleted}} ->
-        copied_week_flash(socket, copied, deleted)
-
-      {:error, reason} ->
-        message =
-          case reason do
-            :past_day -> gettext("Past days can't be changed.")
-            _ -> gettext("The meals could not be copied. Nothing was changed.")
-          end
-
-        socket |> assign(:copy_pending, nil) |> put_flash(:error, message)
-    end
-  end
-
-  # Days of this week that are already over are never changed by the copy.
-  defp copied_week_flash(socket, copied, deleted) do
-    message =
-      if deleted > 0,
-        do:
-          ngettext(
-            "Copied %{count} meal onto this week, replacing the meals that were there.",
-            "Copied %{count} meals onto this week, replacing the meals that were there.",
-            copied,
-            count: copied
-          ),
-        else:
-          ngettext(
-            "Copied %{count} meal onto this week.",
-            "Copied %{count} meals onto this week.",
-            copied,
-            count: copied
-          )
-
-    socket |> reload_plan_week() |> put_flash(:info, message)
-  end
-
-  defp start_ai_assist(socket, request, mode) do
-    socket = assign(socket, :ai_pending, nil)
-
-    case NutritionistAgentWorker.start(%{
-           professional_id: socket.assigns.current_user.id,
-           client_id: socket.assigns.client_id,
-           preferences: request.preferences,
-           start_date: request.start_date,
-           mode: mode,
-           # The summary in the workspace language (6-K).
-           language: Gettext.get_locale(MehungryWeb.Gettext)
-         }) do
-      {:ok, _job} ->
-        # Something to read straight away — the job may wait in the queue
-        # before its first step arrives.
-        socket
-        |> assign(:ai_running, true)
-        |> assign(:ai_steps, [gettext("Drafting in progress…")])
-        |> assign(:ai_result, nil)
-        |> assign(:ai_error, nil)
-
-      {:error, :quota_exceeded} ->
-        put_flash(
-          socket,
-          :error,
-          gettext("You've reached your AI client-plan limit for this month.")
-        )
-
-      {:error, :already_running} ->
-        socket
-        |> assign(:ai_running, true)
-        |> put_flash(:info, gettext("A draft for this client is already in progress."))
-
-      {:error, reason} ->
-        Logger.error("Nutritionist AI assistant could not start: #{inspect(reason)}")
-        put_flash(socket, :error, gettext("Could not start the AI assistant. Please try again."))
-    end
   end
 
   defp claim_link(socket, opts) do

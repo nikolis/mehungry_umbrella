@@ -488,16 +488,17 @@ The persona's #1 reason not to pay; promotes Phase 4's "Greek dishes in the food
 - [ ] **A Greek everyday-dish catalogue** the planner and the meal dialog draw from (φακές, φασολάδα, γεμιστά, ψάρι πλακί, χόρτα…, with the meal roles set), so an AI draft doesn't offer Ambrosia and Anytime Pizza to a UC client in a low-residue phase. Source and licence to decide (curated by hand / imported / AI-generated and reviewed).
 - [ ] Fuller exchange lists: whole-grain bread, γραβιέρα, κεφίρ, legumes as a protein exchange.
 
-### 6-C · One Plan story — M
+### 6-C · One Plan story — M · ✅
 5-J put the draft in the grid on desktop; the client file and phone still disagree.
-- [ ] The client file's Planning tab counts draft meals: no "Nothing planned for this week yet" under a banner saying a draft for that week is waiting; one "Review draft" button.
-- [ ] On a phone the Plan's day view shows draft meals (today "No meals" while the desktop grid shows them).
-- [ ] The Plan page shows the draft once: drop the separate day list when the grid shows it, or collapse it.
-- [ ] Draft review: label past days (a 279 kcal Tuesday that has passed isn't flagged while later days are) and flag all days by the same rule; fill the grid's Totals row (shows "—" for every day).
-- [ ] On a phone, the five Plan tool buttons go into one menu so content comes first.
-- [ ] "Save this week as a template"; "Copy last week" says how many meals it will copy.
-- [ ] "Apply template" previews the template's seven days and "replaces N meals" before Apply (the Planning tab had this before 5-J).
-- [ ] Remove the client file's fill-the-week handlers left unreachable by 5-J (`copy_week*`, `preview_assign`, `assign_plan`, `ai_assist*`, `plan_method`, `assign_plan_panel`, `ai_assist_panel`) and their assigns.
+- [x] The client file's Planning tab counts draft meals: no "Nothing planned for this week yet" under a banner saying a draft for that week is waiting; one "Review draft" button.
+- [x] On a phone the Plan's day view shows draft meals (today "No meals" while the desktop grid shows them).
+- [x] The Plan page shows the draft once: drop the separate day list when the grid shows it, or collapse it.
+- [x] Draft review: label past days (a 279 kcal Tuesday that has passed isn't flagged while later days are) and flag all days by the same rule; fill the grid's Totals row (shows "—" for every day).
+- [x] On a phone, the five Plan tool buttons go into one menu so content comes first.
+- [x] "Save this week as a template"; "Copy last week" says how many meals it will copy.
+- [x] "Apply template" previews the template's seven days and "replaces N meals" before Apply (the Planning tab had this before 5-J).
+- [x] Remove the client file's fill-the-week handlers left unreachable by 5-J (`copy_week*`, `preview_assign`, `assign_plan`, `ai_assist*`, `plan_method`, `assign_plan_panel`, `ai_assist_panel`) and their assigns.
+- *Done 2026-12-10. Past days are labelled rather than flagged: approval skips them, so checking them would flag days nothing will be added to. The draft's day list is folded (not dropped) because removing / adapting a meal happens there. "Copy last week" now always confirms with the count (a copy onto an empty week used to run at once).*
 
 ### 6-D · 5-D slips — S · ✅ (068ba7ac0)
 - [x] The edit-details form shows `managed-…@clients.m3hungry.invalid`.
