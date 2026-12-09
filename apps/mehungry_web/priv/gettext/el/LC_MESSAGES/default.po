@@ -15070,3 +15070,20 @@ msgid "1 confirmed session falls on this time off — move or cancel it:"
 msgid_plural "%{count} confirmed sessions fall on this time off — move or cancel them:"
 msgstr[0] "1 επιβεβαιωμένη συνεδρία πέφτει σε αυτές τις μέρες — μετακινήστε ή ακυρώστε τη:"
 msgstr[1] "%{count} επιβεβαιωμένες συνεδρίες πέφτουν σε αυτές τις μέρες — μετακινήστε ή ακυρώστε τις:"
+
+msgid "Latest visit"
+msgstr "Τελευταία επίσκεψη"
+
+msgid "Visits"
+msgstr "Επισκέψεις"
+
+msgid "Blood pressure (systolic)"
+msgstr "Αρτηριακή πίεση (συστολική)"
+
+msgid "Blood pressure (diastolic)"
+msgstr "Αρτηριακή πίεση (διαστολική)"
+
+msgid "All visits (%{count})"
+msgid_plural "All visits (%{count})"
+msgstr[0] "Όλες οι επισκέψεις (%{count})"
+msgstr[1] "Όλες οι επισκέψεις (%{count})"

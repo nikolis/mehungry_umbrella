@@ -56,6 +56,9 @@ defmodule MehungryWeb.MeasurementChart do
     {"calf_cm", {"Calf", "cm"}},
     {"bmi", {"BMI", nil}},
     {"bmr_kcal", {"BMR", "kcal"}},
+    # Blood pressure (6-H).
+    {"bp_systolic", {"Blood pressure (systolic)", "mmHg"}},
+    {"bp_diastolic", {"Blood pressure (diastolic)", "mmHg"}},
     # Earlier, non-standard sites: charted only where readings exist.
     {"hands_cm", {"Hands", "cm"}},
     {"feet_cm", {"Feet", "cm"}}
@@ -86,7 +89,9 @@ defmodule MehungryWeb.MeasurementChart do
     # A lower waist-to-hip ratio means less central fat.
     "waist_hip_ratio" => :down,
     "bmi" => :down,
-    "bmr_kcal" => :none
+    "bmr_kcal" => :none,
+    "bp_systolic" => :down,
+    "bp_diastolic" => :down
   }
 
   @doc "All metric keys in display order."
@@ -112,6 +117,8 @@ defmodule MehungryWeb.MeasurementChart do
   defp translate_label("Mid-upper arm"), do: gettext("Mid-upper arm")
   defp translate_label("Thigh"), do: gettext("Thigh")
   defp translate_label("Calf"), do: gettext("Calf")
+  defp translate_label("Blood pressure (systolic)"), do: gettext("Blood pressure (systolic)")
+  defp translate_label("Blood pressure (diastolic)"), do: gettext("Blood pressure (diastolic)")
   defp translate_label("Feet"), do: gettext("Feet")
   defp translate_label("BMI"), do: gettext("BMI")
   defp translate_label("BMR"), do: gettext("BMR")

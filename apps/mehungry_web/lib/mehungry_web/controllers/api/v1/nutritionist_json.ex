@@ -342,6 +342,8 @@ defmodule MehungryWeb.Api.V1.NutritionistJSON do
     arm_cm: {"Mid-upper arm", "cm"},
     thigh_cm: {"Thigh", "cm"},
     calf_cm: {"Calf", "cm"},
+    bp_systolic: {"Blood pressure (systolic)", "mmHg"},
+    bp_diastolic: {"Blood pressure (diastolic)", "mmHg"},
     hands_cm: {"Hands", "cm"},
     feet_cm: {"Feet", "cm"},
     bmi: {"BMI", nil},

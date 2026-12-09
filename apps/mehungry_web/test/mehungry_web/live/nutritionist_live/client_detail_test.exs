@@ -57,7 +57,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailTest do
     assert html =~ "Last visit"
   end
 
-  test "existing visits are shown with basic info in the overview", %{
+  test "the latest visit is on the overview; all visits on the Record tab (6-H)", %{
     conn: conn,
     nutritionist: nutritionist,
     client_user: client_user
@@ -78,13 +78,15 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailTest do
         body: "Detailed private notes here"
       })
 
-    {:ok, _view, html} = live(conn, "/nutritionist/clients/#{client_user.id}")
+    {:ok, view, html} = live(conn, "/nutritionist/clients/#{client_user.id}")
 
-    assert html =~ "Client Record — Visits"
-    assert html =~ "Visit 1"
+    assert has_element?(view, "#latest-visit", "Visit 1")
+    refute has_element?(view, "#visits")
     assert html =~ "Phone"
-    # Full notes are present in the DOM (hidden until expand).
     assert html =~ "Detailed private notes here"
+
+    {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client_user.id}?tab=record")
+    assert has_element?(view, "#visits", "Visit 1")
   end
 
   test "recording a new visit lazily creates a client record and the note", %{

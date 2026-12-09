@@ -1947,6 +1947,8 @@ consented user with no records yet receives; see "Clinical-data consent").
     { "key": "calf_cm", "label": "Calf", "unit": "cm" },
     { "key": "bmi", "label": "BMI", "unit": null },
     { "key": "bmr_kcal", "label": "BMR", "unit": "kcal" },
+    { "key": "bp_systolic", "label": "Blood pressure (systolic)", "unit": "mmHg" },
+    { "key": "bp_diastolic", "label": "Blood pressure (diastolic)", "unit": "mmHg" },
     { "key": "hands_cm", "label": "Hands", "unit": "cm" },
     { "key": "feet_cm", "label": "Feet", "unit": "cm" }
   ],
@@ -1965,7 +1967,8 @@ consented user with no records yet receives; see "Clinical-data consent").
 additive: `glutes_cm` is now labelled "Hip" (same key, same values); new keys `waist_hip_ratio`
 (computed waist ÷ hip, no unit), `arm_cm`, `thigh_cm`, `calf_cm`; `hands_cm`/`feet_cm` moved to the
 end of the list. Clients should render `metrics` in the order given and skip metrics with no
-values.)* Returns an
+values.)* *(2026-12-10, 6-H — additive: new keys `bp_systolic` / `bp_diastolic` (integer mmHg, from
+visits; `null` on intake rows), after `bmr_kcal`.)* Returns an
 empty `history` (not `404`) when the user has no nutritionist records.
 
 ### Router additions

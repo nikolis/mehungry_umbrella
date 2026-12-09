@@ -23,7 +23,10 @@ defmodule MehungryWeb.VisitMeasurements do
     {:muscle_mass_kg, "kg"},
     {:arm_cm, "cm"},
     {:thigh_cm, "cm"},
-    {:calf_cm, "cm"}
+    {:calf_cm, "cm"},
+    # Blood pressure (6-H).
+    {:bp_systolic, "mmHg"},
+    {:bp_diastolic, "mmHg"}
   ]
 
   @legacy [{:hands_cm, "cm"}, {:feet_cm, "cm"}]
@@ -41,6 +44,8 @@ defmodule MehungryWeb.VisitMeasurements do
   def label(:arm_cm), do: gettext("Mid-upper arm")
   def label(:thigh_cm), do: gettext("Thigh")
   def label(:calf_cm), do: gettext("Calf")
+  def label(:bp_systolic), do: gettext("Blood pressure (systolic)")
+  def label(:bp_diastolic), do: gettext("Blood pressure (diastolic)")
   def label(:hands_cm), do: gettext("Hands")
   def label(:feet_cm), do: gettext("Feet")
   def label(:bmi), do: gettext("BMI")

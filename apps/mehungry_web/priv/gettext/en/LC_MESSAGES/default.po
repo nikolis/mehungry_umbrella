@@ -10896,3 +10896,20 @@ msgid "1 confirmed session falls on this time off — move or cancel it:"
 msgid_plural "%{count} confirmed sessions fall on this time off — move or cancel them:"
 msgstr[0] ""
 msgstr[1] ""
+
+msgid "Latest visit"
+msgstr ""
+
+msgid "Visits"
+msgstr ""
+
+msgid "Blood pressure (systolic)"
+msgstr ""
+
+msgid "Blood pressure (diastolic)"
+msgstr ""
+
+msgid "All visits (%{count})"
+msgid_plural "All visits (%{count})"
+msgstr[0] ""
+msgstr[1] ""

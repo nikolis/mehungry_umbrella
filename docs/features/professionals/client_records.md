@@ -40,6 +40,11 @@ Three schemas, owned by the flat `Professionals` context (migrations `2026090400
 - `email` never holds a login-less client's internal `@clients.m3hungry.invalid`
   stand-in: the changeset drops it, and the edit form shows an older one as empty (6-D).
 - `has_many :intakes`, `has_many :consultation_notes`.
+- Visits (`ConsultationNote`) also record **blood pressure** (6-H, migration `20261210110000`):
+  `bp_systolic` / `bp_diastolic`, integer mmHg, 60–260 / 30–160 with systolic above diastolic;
+  on the visit form (`MehungryWeb.VisitMeasurements`) and in the progress trend
+  (`Professionals.measurement_metrics/0`). The **visits list lives on the Record tab**; Overview
+  shows the latest visit with "All visits (N)" and "+ New visit".
 - **One file per nutritionist + client** (6-N, migration `20261210090000`): a unique
   index on `(professional_id, user_id)`. The migration merged existing duplicates into
   the newest file (the one every page already read): visits, intakes, food notes,

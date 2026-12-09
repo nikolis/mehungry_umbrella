@@ -4052,6 +4052,8 @@ defmodule Mehungry.Professionals do
     :calf_cm,
     :bmi,
     :bmr_kcal,
+    :bp_systolic,
+    :bp_diastolic,
     :hands_cm,
     :feet_cm
   ]
@@ -4092,7 +4094,9 @@ defmodule Mehungry.Professionals do
           calf_cm: nil,
           waist_hip_ratio: nil,
           bmi: i.bmi,
-          bmr_kcal: i.bmr_kcal
+          bmr_kcal: i.bmr_kcal,
+          bp_systolic: nil,
+          bp_diastolic: nil
         }
       end)
 
@@ -4115,7 +4119,9 @@ defmodule Mehungry.Professionals do
           calf_cm: n.calf_cm,
           waist_hip_ratio: Anthropometrics.waist_hip_ratio(n.waist_cm, n.glutes_cm),
           bmi: n.bmi,
-          bmr_kcal: n.bmr_kcal
+          bmr_kcal: n.bmr_kcal,
+          bp_systolic: n.bp_systolic,
+          bp_diastolic: n.bp_diastolic
         }
       end)
 

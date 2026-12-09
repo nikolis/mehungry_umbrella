@@ -32,6 +32,9 @@ defmodule Mehungry.Professionals.ConsultationNote do
     field :arm_cm, :float
     field :thigh_cm, :float
     field :calf_cm, :float
+    # Blood pressure in mmHg (6-H).
+    field :bp_systolic, :integer
+    field :bp_diastolic, :integer
     field :bmi, :float
     field :bmr_kcal, :integer
     field :details, :map, default: %{}
@@ -78,6 +81,8 @@ defmodule Mehungry.Professionals.ConsultationNote do
       :arm_cm,
       :thigh_cm,
       :calf_cm,
+      :bp_systolic,
+      :bp_diastolic,
       :bmi,
       :bmr_kcal,
       :details
@@ -101,9 +106,35 @@ defmodule Mehungry.Professionals.ConsultationNote do
       message: "enter the muscle mass in kg"
     )
     |> validate_circumferences()
+    |> validate_blood_pressure()
     |> validate_not_future(:visit_date)
     |> foreign_key_constraint(:professional_client_id)
     |> foreign_key_constraint(:appointment_id)
+  end
+
+  # Blood pressure in mmHg, within what a cuff reads, systolic above diastolic
+  # (the two typed the wrong way round is the usual slip).
+  defp validate_blood_pressure(changeset) do
+    changeset =
+      changeset
+      |> validate_number(:bp_systolic,
+        greater_than_or_equal_to: 60,
+        less_than_or_equal_to: 260,
+        message: "enter the systolic (upper) value in mmHg"
+      )
+      |> validate_number(:bp_diastolic,
+        greater_than_or_equal_to: 30,
+        less_than_or_equal_to: 160,
+        message: "enter the diastolic (lower) value in mmHg"
+      )
+
+    case {get_field(changeset, :bp_systolic), get_field(changeset, :bp_diastolic)} do
+      {sys, dia} when is_integer(sys) and is_integer(dia) and sys <= dia ->
+        add_error(changeset, :bp_diastolic, "must be lower than the systolic value")
+
+      _ ->
+        changeset
+    end
   end
 
   # Body circumferences in cm: above zero and below 300 (a value typed in mm

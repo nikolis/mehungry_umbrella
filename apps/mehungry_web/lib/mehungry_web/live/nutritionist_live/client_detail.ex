@@ -1604,7 +1604,8 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
           client_id={@client_id}
         />
 
-        <.visits_panel visits={@visits} record={@record} />
+        <%!-- The visits live on the Record tab (6-H); here, the latest one. --%>
+        <.latest_visit visits={@visits} client_id={@client_id} />
 
         <.appointment_history
           appointments={@appointments}
@@ -1615,6 +1616,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
 
       <!-- ── Record: the clinical file ─────────────────────────────────────── -->
       <div :if={@tab == "record"}>
+        <.visits_panel visits={@visits} record={@record} />
         <.intake_panel
           record={@record}
           intake={@intake}

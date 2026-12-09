@@ -1434,18 +1434,56 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
   # ── Zone 3 (left): visits ───────────────────────────────────────────────────────────
 
   attr(:visits, :list, required: true)
+  attr(:client_id, :any, required: true)
+
+  @doc """
+  The Overview's latest visit (6-H): the newest one, opened, with a link to all
+  visits on the Record tab and "+ New visit".
+  """
+  def latest_visit(assigns) do
+    assigns = assign(assigns, :latest, List.first(assigns.visits))
+
+    ~H"""
+    <.panel_card id="latest-visit" class="mb-6">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <h2 class="text-base font-semibold text-parchment inline-flex items-center gap-2">
+          <.icon name="hero-document-text" class="w-4 h-4 text-basil" />
+          {gettext("Latest visit")}
+        </h2>
+        <div class="flex items-center gap-3">
+          <.link
+            :if={length(@visits) > 1}
+            patch={~p"/nutritionist/clients/#{@client_id}?tab=record" <> "#visits"}
+            class="text-sm text-paprika hover:underline"
+          >
+            {ngettext("All visits (%{count})", "All visits (%{count})", length(@visits))}
+          </.link>
+          <.action variant={:secondary} size={:sm} phx-click="new_visit">
+            {gettext("+ New visit")}
+          </.action>
+        </div>
+      </div>
+      <p :if={is_nil(@latest)} class="text-parchment-dim text-sm">
+        {gettext("No visits recorded yet.")}
+      </p>
+      <.visit_row :if={@latest} visit={@latest} open={true} />
+    </.panel_card>
+    """
+  end
+
+  attr(:visits, :list, required: true)
   attr(:record, :any, default: nil)
 
   def visits_panel(assigns) do
     assigns = assign(assigns, :newest_id, newest_visit_id(assigns.visits))
 
     ~H"""
-    <.panel_card class="mb-6">
+    <.panel_card id="visits" class="mb-6">
       <div class="flex items-center justify-between mb-4">
         <div>
           <h2 class="text-base font-semibold text-parchment inline-flex items-center gap-2">
             <.icon name="hero-document-text" class="w-4 h-4 text-basil" />
-            {gettext("Client Record — Visits")}
+            {gettext("Visits")}
           </h2>
           <.link
             :if={@record}
