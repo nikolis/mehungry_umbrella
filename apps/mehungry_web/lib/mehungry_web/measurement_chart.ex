@@ -339,7 +339,7 @@ defmodule MehungryWeb.MeasurementChart do
         else: metric_label(metric)
 
     svg =
-      ~s(<svg viewBox="0 0 #{@w} #{@h}" class="mh-chart w-full h-auto block" font-family="ui-sans-serif, system-ui, sans-serif" role="img" aria-label="#{title} over time">) <>
+      ~s(<svg viewBox="0 0 #{@w} #{@h}" class="mh-chart mh-axis-chart w-full h-auto block" font-family="ui-sans-serif, system-ui, sans-serif" role="img" aria-label="#{title} over time">) <>
         area_gradient_def() <>
         band_svg(band, {lo, hi}, y_of, plot_w, unit) <>
         gridlines_svg(lo, hi, y_of, plot_w) <>

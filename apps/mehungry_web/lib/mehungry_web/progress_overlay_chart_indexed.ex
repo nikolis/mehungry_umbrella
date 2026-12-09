@@ -107,7 +107,7 @@ defmodule MehungryWeb.ProgressOverlayChartIndexed do
     title = Enum.map_join(indexed, ", ", & &1.label)
 
     svg =
-      ~s(<svg viewBox="0 0 #{@w} #{@h}" class="mh-chart w-full h-auto block" font-family="ui-sans-serif, system-ui, sans-serif" role="img" aria-label="#{esc(title)}, indexed to each series' first reading">) <>
+      ~s(<svg viewBox="0 0 #{@w} #{@h}" class="mh-chart mh-axis-chart w-full h-auto block" font-family="ui-sans-serif, system-ui, sans-serif" role="img" aria-label="#{esc(title)}, indexed to each series' first reading">) <>
         gridlines_svg(plot_w, y_lo, y_hi, y_of) <>
         baseline_svg(plot_w, y_of) <>
         Enum.map_join(indexed, &series_svg(&1, x_of, y_of, direct)) <>

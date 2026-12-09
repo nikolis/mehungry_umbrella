@@ -247,3 +247,11 @@
   .theme-toggle svg,
   .theme-toggle.is-switching svg { transition: none; animation: none; }
 }
+
+/* Axis text on the progress charts (MeasurementChart, ProgressOverlayChartIndexed,
+   6-J). They draw in a 680-unit viewBox with 11-unit text, which shrinks to ~5 px
+   on a phone; CSS beats the presentation attribute, so narrow screens get bigger
+   text (18 units ≈ 8–9 px there). The margins and the 64-unit date spacing fit it. */
+@media (max-width: 640px) {
+  .mh-axis-chart text { font-size: 18px; }
+}

@@ -131,7 +131,8 @@ defmodule MehungryWeb.CalendarLive.Calendar.Reader do
 
       <!-- Week strip: meal count + on-target dot per day -->
       <div class="px-3 sm:px-4">
-        <div class="flex gap-1.5 overflow-x-auto pb-1">
+        <%!-- Seven columns that always fit (6-J). --%>
+        <div class="grid grid-cols-7 gap-1 pb-1">
           <button
             :for={day <- @days}
             type="button"
@@ -140,7 +141,7 @@ defmodule MehungryWeb.CalendarLive.Calendar.Reader do
             phx-value-date={Calendar.strftime(day, "%Y-%m-%d")}
             aria-current={day == @focus && "true"}
             class={[
-              "flex-1 min-w-[2.9rem] rounded-lg border px-1 py-1.5 text-center transition-colors",
+              "min-w-0 rounded-lg border px-0.5 py-1.5 text-center transition-colors",
               if(day == @focus,
                 do: "border-paprika bg-paprika/10",
                 else: "border-ink-panel2 bg-ink-panel hover:border-paprika/40"

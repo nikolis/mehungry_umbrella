@@ -367,6 +367,12 @@ a server-side `user_profiles.theme` column is a possible later step.
   `ProgressOverlayChartIndexed`, calendar `PieChart`); their token-hex
   `fill`/`stroke` attributes are repainted with the tokens in light mode
   (presentation attributes can't take `var()`, but CSS beats them).
+- The progress charts (`MeasurementChart`, `ProgressOverlayChartIndexed`) also carry
+  `mh-axis-chart`: their 11-unit axis text in a 680-unit viewBox is ~5 px on a phone, so
+  below 640 px `theme.css` sets it to 18 units (≈ 8–9 px; 6-J).
+- Phone day strips (Plan editor, calendar reader) are `grid grid-cols-7` with `min-w-0`
+  buttons — a minimum width per day made them scroll and cut off Sunday (6-J). The
+  workspace `<main>` pads the bottom by `6rem + env(safe-area-inset-bottom)` for the tab bar.
 - `--sc-*` (SelectComponent) get token values in light mode on every page.
 
 **Writing new UI:** use the tokens only — `text-parchment` (not `text-white`)

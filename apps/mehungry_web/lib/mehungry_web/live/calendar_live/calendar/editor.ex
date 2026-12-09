@@ -286,8 +286,9 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
 
       <!-- Focus-day view (phones) -->
       <div class="md:hidden px-3">
-        <!-- Day picker -->
-        <div class="flex gap-1.5 overflow-x-auto pb-1">
+        <!-- Day picker: seven columns that always fit (6-J — with a minimum
+             width per day the strip scrolled and cut off Sunday). -->
+        <div class="grid grid-cols-7 gap-1 pb-1">
           <button
             :for={day <- @days}
             type="button"
@@ -295,7 +296,7 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
             phx-click="focus-day"
             phx-value-date={Calendar.strftime(day, "%Y-%m-%d")}
             class={[
-              "flex-1 min-w-[2.9rem] rounded-lg border px-1 py-1.5 text-center transition-colors",
+              "min-w-0 rounded-lg border px-0.5 py-1.5 text-center transition-colors",
               if(day == @focus,
                 do: "border-paprika bg-paprika/10",
                 else: "border-ink-panel2 bg-ink-panel"

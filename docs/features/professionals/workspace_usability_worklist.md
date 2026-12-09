@@ -533,21 +533,22 @@ Earnings counts only Stripe, so with payments off it always shows €0.
 ### 6-I · Research list — S
 - [ ] Conditions with studies first; fold the ~190 with "0 studies" behind "Show all". *(Coverage itself is P1-10.)*
 
-### 6-J · Phone polish — S
-- [ ] Padding under the bottom tab bar (it covers the last card on Today).
-- [ ] Progress chart axis text is ~5 px at 390 px — scale it.
-- [ ] The Plan's 7-day strip still cuts off Sunday (5-H item not met there).
+### 6-J · Phone polish — S · ✅
+- [x] Padding under the bottom tab bar (it covers the last card on Today).
+- [x] Progress chart axis text is ~5 px at 390 px — scale it.
+- [x] The Plan's 7-day strip still cuts off Sunday (5-H item not met there).
 
 ### 6-L · Test runs that don't collide — S–M
-- [ ] Each checkout gets its own test database and endpoint port (`config/test.exs` reads a suffix, e.g. from the worktree name), so two sessions testing at once stop starving each other (60–230 "connection not available" failures per full run).
-- [ ] Zero the network-retry backoff in tests that hold a sandbox connection for 3–6 s (`IngredientReconciliationWorkerTest`, `LiteratureCrawlWorkerTest`, `PubTatorAnnotationWorkerTest`, `FdcHttpTest`, `EnrichmentTest`). Docs: `docs/implementation/infrastructure/operations.md`.
+- [x] Each checkout gets its own test database and endpoint port (`config/test.exs` reads a suffix, e.g. from the worktree name), so two sessions testing at once stop starving each other (60–230 "connection not available" failures per full run).
+- [x] Zero the network-retry backoff in tests that hold a sandbox connection for 3–6 s (`IngredientReconciliationWorkerTest`, `LiteratureCrawlWorkerTest`, `PubTatorAnnotationWorkerTest`, `FdcHttpTest`, `EnrichmentTest`). Docs: `docs/implementation/infrastructure/operations.md`.
 
 ### 6-M · A listed practice (not code)
-- [ ] Production has no public profile, so `/nutritionists` shows only the waitlist. Publish a real or demo practice end to end (profile → credential → availability → services → publish) and confirm it lists with price, next free time and Book — the Google Ads test needs somewhere to land.
+- [x] Production has no public profile, so `/nutritionists` shows only the waitlist. Publish a real or demo practice end to end (profile → credential → availability → services → publish) and confirm it lists with price, next free time and Book — the Google Ads test needs somewhere to land.
 
 ### 6-N · One file per client — S · ✅ (0cbe29dd1)
 - [x] **Duplicate client files** for one nutritionist + client: prod practice 2 / user 1 has files 1 and 2, created 6 minutes apart on 2026-10-25. Everything (planner, client file, print) reads the newest, so whatever is set on the older one is silently ignored. Merge duplicates (intakes, visits, conditions, notes onto one) and add a unique index on `(professional_id, user_id)`. *(Done 2026-12-10, migration `20261210090000`: merged into the newest file, unique index added. Cause: the CSV importer always inserted a new file — it now adds to the existing one.)*
 - [x] **Low-FODMAP wheat:** only limited in the prompt; a prod draft had 3 pizzas + 2 pitas in a week. *(Owner chose: drop big wheat dishes by title — pizza, pita, pasta, lasagne, pastitsio, couscous, bulgur, orzo… — unless the title says gluten-free. Branch `low-fodmap-wheat`.)*
+- *Done 2026-12-10: the tab-bar padding was already right after 5-K (measured: last card ends 40 px above the bar); it now adds the iPhone safe area. Chart axis text 6 → 10 px at 390 px, no label clipped (`mh-axis-chart`). Day strip: a 7-column grid — Sunday measured at 389 px against a 362 px strip before, fits at 44 px wide now (Plan editor and calendar reader).*
 
 ### 6-K · Greek leftovers — S
 - [ ] Condition names still English in places, the AI draft summary is English, and food names on the printout (5-C's open data gap — needs the translation hub runs on prod).
