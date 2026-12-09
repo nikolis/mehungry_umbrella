@@ -488,7 +488,7 @@ The persona's #1 reason not to pay; promotes Phase 4's "Greek dishes in the food
 - [ ] **A Greek everyday-dish catalogue** the planner and the meal dialog draw from (φακές, φασολάδα, γεμιστά, ψάρι πλακί, χόρτα…, with the meal roles set), so an AI draft doesn't offer Ambrosia and Anytime Pizza to a UC client in a low-residue phase. Source and licence to decide (curated by hand / imported / AI-generated and reviewed).
 - [ ] Fuller exchange lists: whole-grain bread, γραβιέρα, κεφίρ, legumes as a protein exchange.
 
-### 6-C · One Plan story — M · ✅
+### 6-C · One Plan story — M · ✅ (aed5d91e2)
 5-J put the draft in the grid on desktop; the client file and phone still disagree.
 - [x] The client file's Planning tab counts draft meals: no "Nothing planned for this week yet" under a banner saying a draft for that week is waiting; one "Review draft" button.
 - [x] On a phone the Plan's day view shows draft meals (today "No meals" while the desktop grid shows them).
