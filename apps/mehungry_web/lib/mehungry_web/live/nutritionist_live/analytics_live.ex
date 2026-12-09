@@ -33,6 +33,9 @@ defmodule MehungryWeb.NutritionistLive.AnalyticsLive do
       |> assign(:payments_enabled, Professionals.consultation_payments_enabled?())
       |> assign(:range, "month")
       |> assign(:dimension, "service")
+      # Counted on the first render too — the same number as Today's "Active
+      # clients" (5-E), never a 0 placeholder.
+      |> assign(:client_count, Professionals.count_clients(socket.assigns.current_user.id))
 
     socket = if connected?(socket), do: load_analytics(socket), else: assign_placeholders(socket)
     {:ok, socket}
@@ -70,7 +73,6 @@ defmodule MehungryWeb.NutritionistLive.AnalyticsLive do
     |> assign(:net_cents, net)
     |> assign(:in_flight_cents, in_flight)
     |> assign(:pending_count, Professionals.count_pending_requests(pid))
-    |> assign(:client_count, Professionals.count_clients(pid))
     |> assign(:appts_this_week, this_week_count(appts_series))
     |> assign(:outcome, outcome)
     |> assign(:breakdown, breakdown)
@@ -89,7 +91,6 @@ defmodule MehungryWeb.NutritionistLive.AnalyticsLive do
     |> assign(:net_cents, 0)
     |> assign(:in_flight_cents, 0)
     |> assign(:pending_count, 0)
-    |> assign(:client_count, 0)
     |> assign(:appts_this_week, 0)
     |> assign(:outcome, empty)
     |> assign(:breakdown, [])

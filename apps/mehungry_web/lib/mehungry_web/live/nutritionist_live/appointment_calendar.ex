@@ -1362,7 +1362,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
       <p class="flex items-center gap-1 text-[11px] font-semibold leading-tight">
         <.status_icon status={@appt.status} class="w-3 h-3" />
         <span class="tabular-nums">{MehungryWeb.DateFmt.strftime(@appt.scheduled_at, "%H:%M")}</span>
-        <span :if={not @compact} class="truncate">· {@appt.title}</span>
+        <span :if={not @compact} class="truncate">· {MehungryWeb.SessionTitle.for_professional(@appt)}</span>
         <.modality_icon appointment={@appt} class="w-3 h-3 ml-auto" />
       </p>
       <p class="text-[11px] leading-tight truncate opacity-90">{appt_party_label(@appt)}</p>
@@ -1513,7 +1513,8 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
               <.status_icon status={appt.status} />{status_label(appt.status)}
             </span>
             <span class="order-last basis-full sm:order-none sm:basis-auto min-w-0 sm:flex-1 text-sm text-parchment truncate">
-              {appt.title} <span class="text-parchment-dim">· {appt_party_label(appt)}</span>
+              {MehungryWeb.SessionTitle.for_professional(appt)}
+              <span class="text-parchment-dim">· {appt_party_label(appt)}</span>
             </span>
             <span class="ml-auto text-parchment-dim"><.modality_icon
               appointment={appt}
@@ -1590,7 +1591,9 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
                   {gettext("Cancelled by client")}
                 </p>
                 <p class="text-parchment text-sm font-medium truncate">
-                  {client_display(c.appointment.client)} · {c.appointment.title}
+                  {client_display(c.appointment.client)} · {MehungryWeb.SessionTitle.for_professional(
+                    c.appointment
+                  )}
                 </p>
                 <div class="flex items-center gap-2">
                   <p class="text-parchment-dim text-xs line-through flex-1">
@@ -1622,7 +1625,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
                   >
                     <input type="hidden" name="appointment_id" value={req.id} />
                     <p class="text-parchment text-sm font-medium truncate">
-                      {appt_party_label(req)} · {req.title}
+                      {appt_party_label(req)} · {MehungryWeb.SessionTitle.for_professional(req)}
                     </p>
                     <p
                       :if={non_client_booker?(req, @clients)}

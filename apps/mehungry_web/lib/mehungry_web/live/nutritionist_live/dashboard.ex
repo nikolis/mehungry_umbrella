@@ -33,10 +33,31 @@ defmodule MehungryWeb.NutritionistLive.Dashboard do
       |> assign(:payments_enabled, Professionals.consultation_payments_enabled?())
       |> assign(:net_earnings_cents, Professionals.net_earnings_cents(user.id))
       |> assign(:setup_steps, setup_steps)
-      |> assign(:setup_complete?, Enum.all?(setup_steps, & &1.done))
+      |> assign_setup_state()
       |> assign(:page_title, gettext("Today"))
 
     {:ok, socket}
+  end
+
+  @impl true
+  def handle_event("hide_setup", _params, socket) do
+    case Professionals.hide_setup_checklist(socket.assigns.current_user.id) do
+      {:ok, profile} -> {:noreply, socket |> assign(:profile, profile) |> assign_setup_state()}
+      {:error, _} -> {:noreply, socket}
+    end
+  end
+
+  # The card shows in full while there is real setting up left; once hidden, or
+  # with at most one step to go, it is one line that opens on a tap (5-E).
+  defp assign_setup_state(socket) do
+    steps = socket.assigns.setup_steps
+    left = Enum.reject(steps, & &1.done)
+    hidden? = match?(%{setup_hidden_at: %DateTime{}}, socket.assigns.profile)
+
+    socket
+    |> assign(:setup_complete?, left == [])
+    |> assign(:setup_collapsed?, hidden? or length(left) <= 1)
+    |> assign(:next_step, List.first(left))
   end
 
   # The activation path a nutritionist walks to a fully usable practice. Every
@@ -131,43 +152,74 @@ defmodule MehungryWeb.NutritionistLive.Dashboard do
         </p>
       </div>
 
-      <!-- Activation checklist (until the practice is fully set up) -->
-      <div
+      <!-- Activation checklist (until the practice is fully set up). One line
+           once hidden or nearly done (5-E); it opens on a tap. -->
+      <details
         :if={not @setup_complete?}
         id="setup-checklist"
-        class="bg-ink-panel border border-ink-panel2 rounded-xl p-4 mb-6"
+        open={not @setup_collapsed?}
+        class="group bg-ink-panel border border-ink-panel2 rounded-xl mb-6"
       >
-        <p class="text-parchment font-medium">{gettext("Set up your practice")}</p>
-        <p class="text-parchment-dim text-sm mb-3">
-          {gettext("%{done} of %{total} done",
-            done: Enum.count(@setup_steps, & &1.done),
-            total: length(@setup_steps)
-          )}
-        </p>
-        <ul class="divide-y divide-ink-panel2">
-          <li :for={step <- @setup_steps} class="flex items-center justify-between gap-3 py-2">
-            <div class="flex items-center gap-2 min-w-0">
+        <summary class="flex items-center justify-between gap-3 p-4 cursor-pointer list-none">
+          <span class="min-w-0">
+            <span class="text-parchment font-medium">{gettext("Set up your practice")}</span>
+            <span class="text-parchment-dim text-sm">
+              · {gettext("%{done} of %{total} done",
+                done: Enum.count(@setup_steps, & &1.done),
+                total: length(@setup_steps)
+              )}
+            </span>
+          </span>
+          <span class="flex items-center gap-3 flex-shrink-0">
+            <a
+              :if={@setup_collapsed? && @next_step}
+              id="setup-next-step"
+              href={@next_step.href}
+              class="hidden sm:inline text-sm font-medium text-paprika hover:text-paprika-soft whitespace-nowrap"
+            >
+              {@next_step.cta} →
+            </a>
+            <.icon
+              name="hero-chevron-down"
+              class="h-4 w-4 text-parchment-dim transition-transform group-open:rotate-180"
+            />
+          </span>
+        </summary>
+        <div class="px-4 pb-4">
+          <ul class="divide-y divide-ink-panel2">
+            <li :for={step <- @setup_steps} class="flex items-center justify-between gap-3 py-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <%= if step.done do %>
+                  <.icon name="hero-check-circle-solid" class="h-5 w-5 text-basil flex-shrink-0" />
+                  <span class="text-parchment-dim text-sm">{step.label}</span>
+                <% else %>
+                  <span class="h-5 w-5 rounded-full border border-parchment-dim/40 flex-shrink-0"></span>
+                  <span class="text-parchment text-sm">{step.label}</span>
+                <% end %>
+              </div>
               <%= if step.done do %>
-                <.icon name="hero-check-circle-solid" class="h-5 w-5 text-basil flex-shrink-0" />
-                <span class="text-parchment-dim text-sm truncate">{step.label}</span>
+                <span class="text-xs text-parchment-dim whitespace-nowrap">{gettext("Done")}</span>
               <% else %>
-                <span class="h-5 w-5 rounded-full border border-parchment-dim/40 flex-shrink-0"></span>
-                <span class="text-parchment text-sm truncate">{step.label}</span>
+                <a
+                  href={step.href}
+                  class="text-sm font-medium text-paprika hover:text-paprika-soft whitespace-nowrap"
+                >
+                  {step.cta} →
+                </a>
               <% end %>
-            </div>
-            <%= if step.done do %>
-              <span class="text-xs text-parchment-dim whitespace-nowrap">{gettext("Done")}</span>
-            <% else %>
-              <a
-                href={step.href}
-                class="text-sm font-medium text-paprika hover:text-paprika-soft whitespace-nowrap"
-              >
-                {step.cta} →
-              </a>
-            <% end %>
-          </li>
-        </ul>
-      </div>
+            </li>
+          </ul>
+          <button
+            :if={@profile && is_nil(@profile.setup_hidden_at)}
+            id="hide-setup"
+            type="button"
+            phx-click="hide_setup"
+            class="mt-2 text-xs text-parchment-dim hover:text-parchment underline underline-offset-2"
+          >
+            {gettext("Hide for now")}
+          </button>
+        </div>
+      </details>
 
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
         <!-- Today & tomorrow -->
@@ -190,34 +242,52 @@ defmodule MehungryWeb.NutritionistLive.Dashboard do
               <h3 class="text-[11px] uppercase tracking-wide font-semibold text-parchment-dim mt-3 mb-1">
                 {if day == :today, do: gettext("Today"), else: gettext("Tomorrow")}
               </h3>
-              <.data_table
-                id={"sessions-#{day}"}
-                rows={Enum.map(sessions, & &1.appointment)}
-                row_id={&"session-#{&1.id}"}
-              >
-                <:col :let={appt} label={gettext("Time")} class="w-16">
-                  <span class="font-semibold tabular-nums">
+              <ul id={"sessions-#{day}"} class="divide-y divide-ink-panel2">
+                <li
+                  :for={%{appointment: appt} <- sessions}
+                  id={"session-#{appt.id}"}
+                  class="flex flex-wrap items-start gap-x-3 gap-y-1.5 py-2.5"
+                >
+                  <span class="w-12 pt-0.5 font-semibold tabular-nums text-parchment">
                     {MehungryWeb.LocalTime.strftime(appt.scheduled_at, @tz, "%H:%M")}
                   </span>
-                </:col>
-                <:col :let={appt} label={gettext("Client")}>
-                  <span class="font-medium">{person_name(appt, @full_names)}</span>
-                </:col>
-                <:col :let={appt} label={gettext("Session")}>
-                  <span class="text-parchment-dim">
-                    {appt.title}<span :if={modality_label(appt)}> · {modality_label(appt)}</span>
-                  </span>
-                </:col>
-                <:action :let={appt}>
-                  <a
-                    :if={appt.client_id && MapSet.member?(@client_ids, appt.client_id)}
-                    href={"/nutritionist/clients/#{appt.client_id}"}
-                    class="text-sm text-paprika hover:text-paprika-soft whitespace-nowrap"
-                  >
-                    {gettext("Open file")}
-                  </a>
-                </:action>
-              </.data_table>
+                  <div class="min-w-0 flex-1">
+                    <p class="font-medium text-parchment truncate">
+                      {person_name(appt, @full_names)}
+                    </p>
+                    <p class="text-parchment-dim text-sm truncate">
+                      {MehungryWeb.SessionTitle.for_professional(appt)}<span :if={
+                        modality_label(appt)
+                      }> · {modality_label(appt)}</span>
+                    </p>
+                  </div>
+                  <div class="w-full sm:w-auto pl-[3.75rem] sm:pl-0 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                    <a
+                      :if={client?(appt, @client_ids)}
+                      href={"/nutritionist/clients/#{appt.client_id}"}
+                      class="text-paprika hover:text-paprika-soft whitespace-nowrap"
+                    >
+                      {gettext("Open file")}
+                    </a>
+                    <a
+                      :if={day == :today and client?(appt, @client_ids)}
+                      href={"/nutritionist/clients/#{appt.client_id}?tab=record&log_visit=#{appt.id}"}
+                      class="text-paprika hover:text-paprika-soft whitespace-nowrap"
+                    >
+                      {gettext("Log visit")}
+                    </a>
+                    <a
+                      :if={meeting_url(appt)}
+                      href={meeting_url(appt)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="inline-flex items-center gap-1 text-paprika hover:text-paprika-soft whitespace-nowrap"
+                    >
+                      <.icon name="hero-video-camera" class="h-4 w-4" /> {gettext("Join call")}
+                    </a>
+                  </div>
+                </li>
+              </ul>
             <% end %>
           <% end %>
           <p class="text-parchment-dim text-xs mt-3">
@@ -358,6 +428,16 @@ defmodule MehungryWeb.NutritionistLive.Dashboard do
       _ -> nil
     end
   end
+
+  # Only actual clients have a file to open or a visit to log; someone who
+  # merely booked does not ("Client not found").
+  defp client?(%{client_id: id}, client_ids) when is_integer(id),
+    do: MapSet.member?(client_ids, id)
+
+  defp client?(_appt, _client_ids), do: false
+
+  defp meeting_url(%{meeting_url: "http" <> _ = url}), do: url
+  defp meeting_url(_appt), do: nil
 
   defp attention_empty?(o),
     do: o.requests == [] and o.drafts == [] and o.unread == [] and o.quiet == []

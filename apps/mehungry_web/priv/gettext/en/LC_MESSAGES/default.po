@@ -10260,3 +10260,18 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "Open client file"
 msgstr ""
+
+#: lib/mehungry_web/session_title.ex
+#, elixir-autogen, elixir-format
+msgid "Consultation"
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/dashboard.ex
+#, elixir-autogen, elixir-format
+msgid "Hide for now"
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/dashboard.ex
+#, elixir-autogen, elixir-format
+msgid "Join call"
+msgstr ""

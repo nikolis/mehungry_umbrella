@@ -392,11 +392,12 @@ The nutritionist can't tell whether a client sees what they send.
 - [x] "Get claim link" returns the existing valid link instead of invalidating it each time.
 - Done as: `MehungryWeb.ClientNames` + `Professionals.client_full_names/1` everywhere a client is named; header status Connected / Not connected yet + "Get their link"; "Add client" menu (create / invite by email / import), Invitations off the sidebar (still the invite page, with a breadcrumb back); a pending-invitations line on My Clients; earlier claim links stay valid (tokens are stored hashed, so the old link can't be shown again — instead it's no longer revoked). Not done: the invitations page itself is still a separate page (reached only from the menu).
 
-### 5-E · Today dashboard on a phone — S–M
-- [ ] Session rows show the client's name (or the booker's name, never the raw email) and the session title from the client, not "Consultation with <nutritionist>"; add the row actions (Open file · Log visit · Join call).
-- [ ] The "Set up your practice" card collapses to one line once dismissed or ≥ 5 of 6 done.
-- [ ] Show tomorrow's sessions under today's.
-- [ ] Analytics "active clients" uses the same definition as the dashboard (dashboard 4, analytics 0).
+### 5-E · Today dashboard on a phone — S–M · ✅
+- [x] Session rows show the client's name (or the booker's name, never the raw email) and the session title from the client, not "Consultation with <nutritionist>"; add the row actions (Open file · Log visit · Join call). *(Rows instead of a table, so they read on a phone. `MehungryWeb.SessionTitle.for_professional/1`: the service booked, else "Consultation" for the booking default (EN or EL), else the title as written — also in the calendar, the client file's appointment list and its visit form. "Log visit" is offered for today's sessions with actual clients and opens `/nutritionist/clients/:id?tab=record&log_visit=<appointment id>`: the visit form linked to that meeting, or the note already logged for it; another nutritionist's appointment id does nothing. "Join call" when the appointment has a meeting link.)*
+- [x] The "Set up your practice" card collapses to one line once dismissed or ≥ 5 of 6 done. *(A `<details>` that opens on a tap; the folded line shows the next step's link. "Hide for now" stores `professional_profiles.setup_hidden_at` (migration `20261209090000`), so it stays folded on every device.)*
+- [x] Show tomorrow's sessions under today's. *(Already the case since P1-07 — "Today" then "Tomorrow".)*
+- [x] Analytics "active clients" uses the same definition as the dashboard (dashboard 4, analytics 0). *(Both already used `count_clients/1`; Analytics showed its 0 placeholder until the page connected. It is now counted on the first render.)*
+- Note: the sidebar entry is still called "Dashboard" while the page is "Today"; that is left for the navigation rework (5-K).
 
 ### 5-F · Pickers and the questionnaire — S–M
 - [ ] Conditions picker: searchable combobox, de-duplicated ("Diabetes Mellitus" ×2), food-poisoning / non-clinical entries excluded; common conditions (T2D, PCOS, IBS, hypertension, dyslipidaemia, obesity) first. Same for the research condition list.

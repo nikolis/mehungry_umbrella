@@ -33,6 +33,9 @@ One row per user (`unique_index(:user_id)`). Beyond the original `specialization
   (set on `/nutritionist/payments`): name, length, description and price. Without online payments
   (`consultation_payments_enabled?` and the profile `payable?`) the price reads
   **"€50.00 · pay at the practice"**; the free intro reads "Free".
+- **Workspace state:** `setup_hidden_at` — when the nutritionist hid the "Set up your
+  practice" card on Today (5-E); set only by `Professionals.hide_setup_checklist/1`, never by the
+  profile form. Not public, not on `/api/v1`.
 - **Contact/location:** `city` (tidied on save — trimmed, spaces collapsed, each word
   title-cased, `ProfessionalProfile.normalize_city_name/1`, so "athens " and "ATHENS" are one
   directory city; migration `20261206140000` applied the same rule to existing rows), `region`, `office_address`, `phone`, `contact_email`,

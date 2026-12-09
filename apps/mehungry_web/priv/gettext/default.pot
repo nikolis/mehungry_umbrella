@@ -11932,3 +11932,18 @@ msgid "1 person you invited hasn't joined yet."
 msgid_plural "%{count} people you invited haven't joined yet."
 msgstr[0] ""
 msgstr[1] ""
+
+#: lib/mehungry_web/session_title.ex
+#, elixir-autogen, elixir-format
+msgid "Consultation"
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/dashboard.ex
+#, elixir-autogen, elixir-format
+msgid "Hide for now"
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/dashboard.ex
+#, elixir-autogen, elixir-format
+msgid "Join call"
+msgstr ""

@@ -66,8 +66,16 @@ Booking/ICS flow: [`professionals/appointments_booking.md`](professionals/appoin
 - **Dashboard ("Today")** — `/nutritionist` (`NutritionistLive.Dashboard`), built
   for the first look of the morning, phone-first, from one core call
   `Professionals.today_overview/2` (in the nutritionist's timezone):
-  **Sessions** — accepted appointments today and tomorrow with local times, each
-  with "Open file" for actual clients, plus the total confirmed ahead;
+  **Sessions** — accepted appointments today and tomorrow with local times, as
+  rows that fit a phone: the client's name (from the file, else the booker's),
+  the session named the nutritionist's way (`MehungryWeb.SessionTitle`: the
+  service booked, else "Consultation" — never the client-facing "Consultation
+  with <you>" title, which stays in the client's emails; the same name is used
+  in the calendar and on the client file), and the actions **Open file** and
+  **Log visit** (today's sessions; opens the client file with
+  `?log_visit=<appointment id>`, the visit form already linked to that meeting,
+  or the note already logged for it) for actual clients, and **Join call** when
+  the session has a meeting link — plus the total confirmed ahead (5-E);
   **Needs your attention** — booking requests to answer, AI meal-plan drafts to
   approve (`PlanDrafts.list_pending_for_professional/1`, each linking to the
   client's Planning tab), unread messages per client (to the Messages tab), and
@@ -77,7 +85,10 @@ Booking/ICS flow: [`professionals/appointments_booking.md`](professionals/appoin
   badge with the number of requests waiting. Above it all, an **activation
   checklist** (create profile → set timezone → publish → first client → draft a
   client's week with AI; completed steps marked "Done") self-ticks until the
-  practice is set up. The last
+  practice is set up. It folds to one line ("Set up your practice · 5 of 6
+  done", with the next step's link) once at most one step is left or the
+  nutritionist pressed **Hide for now** (`Professionals.hide_setup_checklist/1`,
+  `professional_profiles.setup_hidden_at`); it opens on a tap (5-E). The last
   step is the advertised feature: it opens the first client's Planning tab (the
   client list when there is none) and ticks once any client draft exists
   (`PlanDrafts.any_for_professional?/1`). The "Net Earnings" tile shows only

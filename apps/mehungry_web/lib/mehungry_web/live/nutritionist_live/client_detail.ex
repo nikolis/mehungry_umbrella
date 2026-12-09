@@ -185,7 +185,50 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
   @impl true
   def handle_params(params, _uri, socket) do
     tab = if params["tab"] in @valid_tabs, do: params["tab"], else: "overview"
-    {:noreply, socket |> assign_plan_week(params["week"]) |> apply_tab(tab)}
+
+    {:noreply,
+     socket
+     |> assign_plan_week(params["week"])
+     |> apply_tab(tab)
+     |> open_visit_for_appointment(params["log_visit"])}
+  end
+
+  # "Log visit" on a Today session (5-E): `?log_visit=<appointment id>` opens the
+  # visit form for that meeting — the note already logged for it, else a new one
+  # dated and linked to it. Only this client's appointments count (the list is
+  # scoped to this professional and client), so a forged id does nothing.
+  defp open_visit_for_appointment(socket, nil), do: socket
+
+  defp open_visit_for_appointment(socket, id) do
+    with {appt_id, ""} <- Integer.parse(id),
+         %{} = appt <- Enum.find(socket.assigns.appointments, &(&1.id == appt_id)) do
+      case Enum.find(socket.assigns.visits, &(&1.appointment_id == appt_id)) do
+        nil ->
+          changeset =
+            %ConsultationNote{
+              visit_number: next_visit_number(socket.assigns.visits),
+              visit_date: MehungryWeb.LocalTime.local_date(appt.scheduled_at, socket.assigns.tz),
+              modality: "in_person"
+            }
+            |> Professionals.change_consultation_note(%{appointment_id: appt.id})
+            |> prefill_modality(appt)
+
+          socket
+          |> assign(:show_visit_form, true)
+          |> assign(:editing_visit, nil)
+          |> assign(:reference_visit, reference_visit(socket.assigns.visits, nil))
+          |> assign_visit_form(changeset)
+
+        note ->
+          socket
+          |> assign(:show_visit_form, true)
+          |> assign(:editing_visit, note)
+          |> assign(:reference_visit, reference_visit(socket.assigns.visits, note))
+          |> assign_visit_form(Professionals.change_consultation_note(note))
+      end
+    else
+      _ -> socket
+    end
   end
 
   # ── Planning: the Plan panel's week (worklist P2-05) ──────────────────────────

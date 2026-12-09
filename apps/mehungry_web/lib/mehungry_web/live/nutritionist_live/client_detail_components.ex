@@ -240,7 +240,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
           )}
         </p>
         <p class="text-parchment font-medium truncate">
-          {@next_session.title}
+          {MehungryWeb.SessionTitle.for_professional(@next_session)}
           <span class="text-parchment-dim font-normal">· {appointment_modality(@next_session)}</span>
         </p>
       </div>
@@ -2608,7 +2608,9 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
     ~H"""
     <div class="border-b border-ink-panel2 pb-3 last:border-0">
       <div class="flex items-start justify-between">
-        <p class="text-parchment text-sm font-medium">{@appt.title}</p>
+        <p class="text-parchment text-sm font-medium">
+          {MehungryWeb.SessionTitle.for_professional(@appt)}
+        </p>
         <span class="text-parchment-dim text-xs shrink-0 ml-2 tabular-nums">
           {MehungryWeb.LocalTime.strftime(@appt.scheduled_at, @tz, "%b %d, %Y · %H:%M")}
         </span>
@@ -2738,7 +2740,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
 
   defp appointment_options(appointments, tz) do
     for a <- appointments do
-      {"#{MehungryWeb.LocalTime.strftime(a.scheduled_at, tz, "%b %d, %Y · %H:%M")} — #{a.title}",
+      {"#{MehungryWeb.LocalTime.strftime(a.scheduled_at, tz, "%b %d, %Y · %H:%M")} — #{MehungryWeb.SessionTitle.for_professional(a)}",
        a.id}
     end
   end

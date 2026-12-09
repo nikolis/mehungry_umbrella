@@ -43,6 +43,25 @@ defmodule Mehungry.Professionals do
     Repo.get_by(ProfessionalProfile, user_id: user_id)
   end
 
+  @doc """
+  Hides the "Set up your practice" card on Today (5-E): it then shows as one
+  line. A nutritionist without a profile has nothing to hide it on — the first
+  step is creating one.
+  """
+  def hide_setup_checklist(user_id) do
+    case get_professional_profile(user_id) do
+      nil ->
+        {:error, :no_profile}
+
+      profile ->
+        profile
+        |> Ecto.Changeset.change(
+          setup_hidden_at: DateTime.utc_now() |> DateTime.truncate(:second)
+        )
+        |> Repo.update()
+    end
+  end
+
   def get_professional_profile!(user_id) do
     Repo.get_by!(ProfessionalProfile, user_id: user_id)
   end
@@ -1428,7 +1447,7 @@ defmodule Mehungry.Professionals do
       from(a in Appointment,
         where: a.professional_id == ^professional_id and a.client_id == ^client_id,
         order_by: [desc: a.scheduled_at],
-        preload: [professional: :user_profile]
+        preload: [:service, professional: :user_profile]
       )
     )
   end
@@ -1474,7 +1493,7 @@ defmodule Mehungry.Professionals do
           where: a.professional_id == ^professional_id and a.status == "accepted",
           where: a.scheduled_at >= ^from and a.scheduled_at < ^until,
           order_by: [asc: a.scheduled_at],
-          preload: [client: :user_profile]
+          preload: [:service, client: :user_profile]
         )
       )
       |> Enum.map(fn a ->

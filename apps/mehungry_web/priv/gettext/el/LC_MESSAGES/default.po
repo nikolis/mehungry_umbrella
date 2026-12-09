@@ -14475,3 +14475,18 @@ msgid "1 person you invited hasn't joined yet."
 msgid_plural "%{count} people you invited haven't joined yet."
 msgstr[0] "1 άτομο που προσκαλέσατε δεν έχει μπει ακόμη."
 msgstr[1] "%{count} άτομα που προσκαλέσατε δεν έχουν μπει ακόμη."
+
+#: lib/mehungry_web/session_title.ex
+#, elixir-autogen, elixir-format
+msgid "Consultation"
+msgstr "Συνεδρία"
+
+#: lib/mehungry_web/live/nutritionist_live/dashboard.ex
+#, elixir-autogen, elixir-format
+msgid "Hide for now"
+msgstr "Απόκρυψη προς το παρόν"
+
+#: lib/mehungry_web/live/nutritionist_live/dashboard.ex
+#, elixir-autogen, elixir-format
+msgid "Join call"
+msgstr "Σύνδεση στην κλήση"

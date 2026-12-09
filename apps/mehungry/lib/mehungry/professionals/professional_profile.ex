@@ -59,6 +59,9 @@ defmodule Mehungry.Professionals.ProfessionalProfile do
     field(:consultation_fee_eur, :decimal, virtual: true)
     field(:stripe_connect_account_id, :string)
     field(:stripe_charges_enabled, :boolean, default: false)
+    # When the "Set up your practice" card on Today was hidden (5-E); set by
+    # `Professionals.hide_setup_checklist/1`, never through the profile form.
+    field(:setup_hidden_at, :utc_datetime)
 
     belongs_to(:user, Mehungry.Accounts.User)
 
