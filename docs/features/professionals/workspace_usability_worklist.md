@@ -533,7 +533,7 @@ Earnings counts only Stripe, so with payments off it always shows €0.
 ### 6-I · Research list — S
 - [ ] Conditions with studies first; fold the ~190 with "0 studies" behind "Show all". *(Coverage itself is P1-10.)*
 
-### 6-J · Phone polish — S · ✅
+### 6-J · Phone polish — S · ✅ (0ddc7ab2c)
 - [x] Padding under the bottom tab bar (it covers the last card on Today).
 - [x] Progress chart axis text is ~5 px at 390 px — scale it.
 - [x] The Plan's 7-day strip still cuts off Sunday (5-H item not met there).
