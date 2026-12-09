@@ -519,7 +519,7 @@ Earnings counts only Stripe, so with payments off it always shows €0.
 - [ ] Earnings includes recorded payments with a monthly total; unpaid sessions listed.
 - [ ] One currency format per locale ("€50.00" next to "50,00 €").
 
-### 6-G · Public pages that don't block — S–M · ✅
+### 6-G · Public pages that don't block — S–M · ✅ (4e027bf61)
 - [x] Replace the full-screen "Choose your language" popup that logged-out visitors get on `/nutritionists` and profile pages with a banner that doesn't block the page (a visitor from Google sees a wall first).
 - [x] One label for the booking button on the profile (three different ones today).
 - [x] On a phone the sticky Book bar is hidden behind the cookie banner — stack them.
