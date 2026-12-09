@@ -3632,8 +3632,8 @@ defmodule Mehungry.Professionals do
 
   @doc """
   Maps every platform user the professional has a client record for to that
-  record — `%{user_id => %ProfessionalClient{}}`. Most recently created wins on
-  duplicates (e.g. repeated CSV imports), matching `get_client_record_by_user/2`.
+  record — `%{user_id => %ProfessionalClient{}}` (one file per client since
+  6-N; the newest wins if old data ever had two, matching `get_client_record_by_user/2`).
   Batched so a client roster can show per-client file status without N+1 queries.
   """
   @doc """
@@ -3780,12 +3780,22 @@ defmodule Mehungry.Professionals do
         # it is not the client's, so it never goes into their file.
         email = if Mehungry.Accounts.placeholder_email?(user.email), do: nil, else: user.email
 
-        create_client_record(%{
+        %{
           professional_id: professional_id,
           user_id: user.id,
           full_name: user.name || email || "Client",
           email: email
-        })
+        }
+        |> create_client_record()
+        |> case do
+          # Two requests created it at once: the other one won (6-N).
+          {:error,
+           %Ecto.Changeset{errors: [{:professional_id, {_, [constraint: :unique] ++ _}} | _]}} ->
+            {:ok, get_client_record_by_user(professional_id, user.id)}
+
+          result ->
+            result
+        end
 
       record ->
         {:ok, record}

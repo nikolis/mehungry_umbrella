@@ -78,6 +78,10 @@ defmodule Mehungry.Professionals.ProfessionalClient do
     |> validate_required([:professional_id, :user_id, :full_name])
     |> foreign_key_constraint(:professional_id)
     |> foreign_key_constraint(:user_id)
+    # One file per nutritionist + client (6-N).
+    |> unique_constraint([:professional_id, :user_id],
+      name: :professional_clients_professional_id_user_id_index
+    )
   end
 
   @doc "The nutritionist's recorded allergies, intolerances and allergy note."

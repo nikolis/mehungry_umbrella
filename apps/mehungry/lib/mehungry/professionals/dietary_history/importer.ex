@@ -1,7 +1,10 @@
 defmodule Mehungry.Professionals.DietaryHistory.Importer do
   @moduledoc """
-  Imports a parsed dietary-history CSV into a new `ProfessionalClient` with its
-  `ClientIntake` and `ConsultationNote`s, all owned by a professional.
+  Imports a parsed dietary-history CSV into the client's `ProfessionalClient`
+  file with its `ClientIntake` and `ConsultationNote`s, all owned by a
+  professional. When the nutritionist already keeps a file for the client, the
+  sheet is added to it — its empty fields filled, nothing overwritten — instead
+  of a second file (worklist 6-N: one file per client).
 
   Parsing is delegated to `DietaryHistory.CsvParser`; this module owns the IO
   (file read) and the DB write (a single `Ecto.Multi`).
@@ -64,10 +67,20 @@ defmodule Mehungry.Professionals.DietaryHistory.Importer do
 
     multi =
       Ecto.Multi.new()
-      |> Ecto.Multi.insert(
-        :client,
-        ProfessionalClient.changeset(%ProfessionalClient{}, client_attrs)
-      )
+      |> Ecto.Multi.run(:client, fn repo, _changes ->
+        case repo.get_by(ProfessionalClient,
+               professional_id: professional_id,
+               user_id: client_attrs.user_id
+             ) do
+          nil ->
+            repo.insert(ProfessionalClient.changeset(%ProfessionalClient{}, client_attrs))
+
+          existing ->
+            repo.update(
+              ProfessionalClient.changeset(existing, only_empty(existing, client_attrs))
+            )
+        end
+      end)
       |> Ecto.Multi.insert(:intake, fn %{client: client} ->
         ClientIntake.changeset(
           %ClientIntake{},
@@ -95,6 +108,16 @@ defmodule Mehungry.Professionals.DietaryHistory.Importer do
       {:error, step, reason, changes} ->
         {:error, step, reason, changes}
     end
+  end
+
+  # The sheet's values for the fields the existing file leaves empty.
+  defp only_empty(existing, attrs) do
+    for {key, value} <- attrs,
+        key not in [:professional_id, :user_id],
+        Map.has_key?(existing, key),
+        Map.get(existing, key) in [nil, ""],
+        into: %{},
+        do: {key, value}
   end
 
   defp ensure_name(%{full_name: name} = attrs, opts) do

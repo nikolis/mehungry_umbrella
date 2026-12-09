@@ -1308,28 +1308,25 @@ defmodule Mehungry.ProfessionalsTest do
       assert map[client_b.id].id == rec_b.id
     end
 
-    test "most recently created record wins on duplicate imports for a user" do
+    test "one file per client: a second create is refused (6-N)" do
       professional = user_fixture()
       client = user_fixture()
 
-      {:ok, _old} =
+      {:ok, only} =
         Professionals.create_client_record(%{
           professional_id: professional.id,
           user_id: client.id,
-          full_name: "Old"
+          full_name: "Only"
         })
 
-      {:ok, newer} =
-        Professionals.create_client_record(%{
-          professional_id: professional.id,
-          user_id: client.id,
-          full_name: "Newer"
-        })
+      assert {:error, _} =
+               Professionals.create_client_record(%{
+                 professional_id: professional.id,
+                 user_id: client.id,
+                 full_name: "Second"
+               })
 
-      map = Professionals.records_by_user_id(professional.id)
-
-      assert map[client.id].id == newer.id
-      assert map[client.id].full_name == "Newer"
+      assert Professionals.records_by_user_id(professional.id)[client.id].id == only.id
     end
 
     test "returns an empty map for a professional with no records" do

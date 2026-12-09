@@ -38,6 +38,13 @@ Three schemas, owned by the flat `Professionals` context (migrations `2026090400
   `{:array, :string}`, default `[]`): the suggestions the nutritionist dismissed
   (`"allergen:nuts"`, `"entry:<text>"`).
 - `has_many :intakes`, `has_many :consultation_notes`.
+- **One file per nutritionist + client** (6-N, migration `20261210090000`): a unique
+  index on `(professional_id, user_id)`. The migration merged existing duplicates into
+  the newest file (the one every page already read): visits, intakes, food notes,
+  condition links and questionnaire answers moved over, empty fields were filled from
+  the older file, allergy codes united. The CSV import adds to an existing file (fills
+  only its empty fields) instead of creating a second; `ensure_client_record/2` returns
+  the winner when two requests create the file at once.
 
 ### `ClientIntake` — table `client_intakes`
 A baseline assessment (the intake form filled at the first appointment); `has_many` off the
