@@ -332,7 +332,7 @@ are rebuilt only once.
 - [ ] Encrypt the Google OAuth tokens (`appointments_booking.md` → Token storage).
 - [ ] *(2026-12-08 review)* Plan-PDF extras: general instructions, signature, next appointment.
 - [ ] *(2026-12-08 review)* Low-FODMAP and low-GI dietary phases for the planner.
-- [ ] *(2026-12-08 review)* Greek dishes in the food database; import clients from Athlisis.
+- [ ] *(2026-12-08 review)* ~~Greek dishes in the food database~~ (promoted to **6-B**); import clients from Athlisis.
 
 ## Phase 5 — Review round 2 (2026-12-08)
 
@@ -434,14 +434,104 @@ Planning is split: the Planning tab's draft card sits above a panel saying "Noth
 - [x] A "delivered / seen by client" state on an approved week. *("Sent to … on … · Seen …" / "Not opened yet" on the Plan; `client_seen_at`, migration `20261209160000`, set when the client opens the week on the web or the app.)*
 - Docs: `client_records.md`, `docs/implementation/ai/meal_plan.md`.
 
-### 5-K · Navigation — M · after 5-J · ✅ (084dc2c67)
+### 5-K · Navigation — M · after 5-J · ✅ (084dc2c67) · regrouping open (review round 3)
 - [x] Sidebar from 15 items to 7: **Today · Schedule · Clients · Messages · Library** (Research + My notes, Templates, Articles) **· Grow** (Public page, Analytics) **· Settings** (Profile, Availability, Services & payments, Questionnaire, Exchange lists, Invitations). Today it overflows at 900 px height. *(`NutritionistNav.entries/0`; Library / Grow / Settings fold out, open on the current page's group. Messages is a new page listing every conversation. "Public page" in Grow is the profile editor, so Settings has no separate "Profile". Payments is now "Services & payments".)*
 - [x] Phone: bottom tab bar Today · Schedule · Clients · Messages · More. *(More opens the sidebar; the profile and template editors' sticky save bars sit above it.)*
 - [x] Split the 5,700 px profile editor into Profile / Availability / Services (prices move here from Payments). *(Public page `/nutritionist/profile` and Availability `/nutritionist/availability` — one LiveView, two pages; services and prices were already on the Payments page, now "Services & payments". The dashboard's "Set your timezone" step goes to Availability.)*
 
+**Regrouping (review round 3, 2026-12-09).** The designer agreed with Today · Schedule · Clients · Messages and with the phone tab bar ending in More. It disagreed with Library and Grow: Templates is a planning tool, not reading; Articles is how a nutritionist gets found; "Analytics" here is earnings. Settings also mixes weekly tasks (exchange lists, questionnaire) with set-once ones, and folded groups hide what exists.
+- [ ] Seven entries: **Today · Schedule** (Availability as a tab of it) **· Clients** (Invitations folded in) **· Messages · Plans & tools** (Templates, Exchange lists, Questionnaire) **· Research** (with My notes) **· Practice** (Public page, Articles, Services & prices, Earnings, Account).
+- [ ] Each page's title matches its nav label. Today: Schedule → page "Appointments"; Public page → "My Professional Profile"; Services & payments → "Payments"; Analytics → "Earnings & pipeline"; the client file's "Planning" tab vs the "Plan" page and "Open the plan" button (rename the tab to **Plan**).
+- [ ] Invitations has one home (today the breadcrumb says Clients and the sidebar highlights Settings).
+- [ ] "Schedule" is untranslated in the Greek phone tab bar.
+
 ### Verify on prod (no code)
 - [ ] Re-run a client AI draft against the real catalogue after 5-A/5-B (P1-09's prod check).
 - [ ] Research coverage for T2D, PCOS, IBS, hypertension (P1-10).
+
+---
+
+## Phase 6 — Review round 3 (2026-12-09)
+
+> **Where this came from.** A third review on 2026-12-09, against the build with 5-A..5-K:
+> a practising-dietitian persona (Athens, T2D / PCOS / IBS caseload) used the local app in the
+> browser, mostly in Greek and partly at phone width, and a product designer captured every
+> screen at 1440 px and 390 px, logged in and out. **Verdict:** "not yet, but close". Clinical
+> safety now holds (approve gate, recorded allergies enforced, implausible measurements
+> refused, exchanges per meal, Greek printout); 5-G and 5-I read as done. What stops payment
+> now is the **food the plans are built from** (not Greek, not searchable in Greek), a
+> **handout that contradicts its own allergy box**, and **planning that still shows the same
+> week two ways**. Full reports were kept out of the repo; the findings are folded in below.
+>
+> Groups are in the order to build them, one branch each from `origin/master`
+> (`nutritionist-p6-<letter>`). Already listed elsewhere and not repeated: research quality
+> and coverage (**P1-10**), swap-a-meal (**P1-09**), labs + medications, myDATA invoices,
+> message attachments, Viber reminders (**Phase 4**), the nav regrouping (**5-K**).
+
+### 6-A · Allergies agree everywhere — M
+The draft check and the calendar enforce allergies; the printout and the inferred list don't.
+- [ ] **Filter printed exchange lists by the client's allergies.** On `/nutritionist/clients/80/plan/print` the allergy box says "Αράπικα φιστίκια · Ξηροί καρποί · Λακτόζη" while the fat list offers Αμύγδαλα / Καρύδια and the milk list Γάλα 1%/2%. Drop (or mark ⚠) every exchange item matching the client's allergens, on screen and in print.
+- [ ] **Peanuts are not tree nuts.** "αράπικα φιστίκια" also matches tree nuts, because the token `φιστίκ` is in both lists in `Food.Allergens` (peanuts and tree nuts). "Αράπικα" means peanuts only; keep the double match only for bare "φιστίκια".
+- [ ] **Inferred allergies are suggestions, not facts.** An allergen derived from free text is shown as "Suggested — confirm" on the file and is never printed until the nutritionist ticks it.
+- [ ] **Free-text allergy parsing:** split on full stops too ("έχει EpiPen. Ακτινίδιο (σοβαρή)" is one screened term today), and map Greek food words to catalogue names (ακτινίδιο → kiwi) before the by-name check, since the catalogue names are English.
+- [ ] Mark the allergen meal's own cell in the Plan grid (today only the banner above), and mark allergen recipes in the meal-dialog picker before one is chosen.
+- [ ] **One allergy record.** Allergies live in three places: the file's structured card, free-text questionnaire answers and the client's own food preferences. The card is the one record, questionnaire/preference answers feed it as suggestions, and each entry shows its source.
+- Still open from 5-B: allergens inside compound foods (hummus, pesto) and severity on the printout.
+
+### 6-B · Greek food in plans — L
+The persona's #1 reason not to pay; promotes Phase 4's "Greek dishes in the food database".
+- [ ] **Greek recipe search in the meal dialog.** "φακές" (the placeholder's own example) and "κοτόπουλο" return an unfiltered list (Anytime Pizza, Apple Banana Salad, Apple Cake); "chicken" finds 2 recipes, "lentil" none. Search recipe titles in both languages (Greek translation + English), and show "no matches" instead of the unfiltered list.
+- [ ] **A Greek everyday-dish catalogue** the planner and the meal dialog draw from (φακές, φασολάδα, γεμιστά, ψάρι πλακί, χόρτα…, with the meal roles set), so an AI draft doesn't offer Ambrosia and Anytime Pizza to a UC client in a low-residue phase. Source and licence to decide (curated by hand / imported / AI-generated and reviewed).
+- [ ] Fuller exchange lists: whole-grain bread, γραβιέρα, κεφίρ, legumes as a protein exchange.
+
+### 6-C · One Plan story — M
+5-J put the draft in the grid on desktop; the client file and phone still disagree.
+- [ ] The client file's Planning tab counts draft meals: no "Nothing planned for this week yet" under a banner saying a draft for that week is waiting; one "Review draft" button.
+- [ ] On a phone the Plan's day view shows draft meals (today "No meals" while the desktop grid shows them).
+- [ ] The Plan page shows the draft once: drop the separate day list when the grid shows it, or collapse it.
+- [ ] Draft review: label past days (a 279 kcal Tuesday that has passed isn't flagged while later days are) and flag all days by the same rule; fill the grid's Totals row (shows "—" for every day).
+- [ ] On a phone, the five Plan tool buttons go into one menu so content comes first.
+- [ ] "Save this week as a template"; "Copy last week" says how many meals it will copy.
+
+### 6-D · 5-D slips — S
+- [ ] The edit-details form shows `managed-…@clients.m3hungry.invalid`.
+- [ ] The Move… confirmation names "maria.k.test" instead of the client's full name.
+- [ ] The Move toast says "Ο πελάτης ενημερώθηκε" for a client with no real address.
+- [ ] Messages still says "Get claim link" / "Σύνδεσμος διεκδίκησης" (pre-5-D wording).
+- [ ] Session titles repeat the name ("Aoife Byrne / Aoife Byrne — follow-up").
+
+### 6-E · Scheduling guards — M
+- [ ] Warn when a new or moved session overlaps another (the same client was booked twice for overlapping times on 16 Dec).
+- [ ] Warn when time off covers a confirmed appointment, and list the sessions to move.
+- [ ] Service / length choice when the nutritionist creates a session (moved here from 5-A's open item).
+- [ ] Repeating follow-ups ("every 2 weeks, 4 times").
+
+### 6-F · Payments taken at the practice — M
+Earnings counts only Stripe, so with payments off it always shows €0.
+- [ ] Record a payment per session (amount, method: cash / card / transfer, paid / unpaid), defaulting to the service price.
+- [ ] Earnings includes recorded payments with a monthly total; unpaid sessions listed.
+- [ ] One currency format per locale ("€50.00" next to "50,00 €").
+
+### 6-G · Public pages that don't block — S–M
+- [ ] Replace the full-screen "Choose your language" popup that logged-out visitors get on `/nutritionists` and profile pages with a banner that doesn't block the page (a visitor from Google sees a wall first).
+- [ ] One label for the booking button on the profile (three different ones today).
+- [ ] On a phone the sticky Book bar is hidden behind the cookie banner — stack them.
+- [ ] Greek city names in the Greek directory ("Rethymno" → "Ρέθυμνο").
+
+### 6-H · Client file layout and visit form — M
+- [ ] Visits move to the Record tab (today "Client Record — Visits" sits on Overview, while Record holds conditions, questionnaire and assessment); Overview becomes the summary plus the latest visit.
+- [ ] Blood pressure (systolic / diastolic) on the visit form, in the progress trend. *(Labs and medications stay in Phase 4.)*
+
+### 6-I · Research list — S
+- [ ] Conditions with studies first; fold the ~190 with "0 studies" behind "Show all". *(Coverage itself is P1-10.)*
+
+### 6-J · Phone polish — S
+- [ ] Padding under the bottom tab bar (it covers the last card on Today).
+- [ ] Progress chart axis text is ~5 px at 390 px — scale it.
+- [ ] The Plan's 7-day strip still cuts off Sunday (5-H item not met there).
+
+### 6-K · Greek leftovers — S
+- [ ] Condition names still English in places, the AI draft summary is English, and food names on the printout (5-C's open data gap — needs the translation hub runs on prod).
 
 ---
 
