@@ -588,6 +588,133 @@ Earnings counts only Stripe, so with payments off it always shows €0.
 - [x] Condition names still English in places, the AI draft summary is English, and food names on the printout (5-C's open data gap — needs the translation hub runs on prod).
 - *Done 2026-12-10. Condition names: production has all 193 Greek names; the review ran on the **local dev database, which has none** (0 of 199) — so most "English" names were data. Code gaps fixed: the template editor's condition list, the template card's condition chip, the legacy paper reader. The AI draft summary is written in the workspace language (rationale by the model, the fixed lines in Greek). Printout food names: no code — `History.request_week_translations/3` (5-C) translates a week's missing names when it is printed; they appear on the next print.*
 - *Follow-up: the template editor's own labels ("Condition (disease)", "None", …) are not translated at all.*
+
+## Phase 7 — Review round 4 (2026-12-09)
+
+> **Where this came from.** A fourth review on 2026-12-09 against master `6f5be4c60`
+> (6-A..6-N, 6-B built but its recipes not generated): a practising-dietitian persona
+> (Athens, T2D / PCOS / IBS / UC caseload) worked through a full week in the browser, mostly
+> in Greek and partly at 390 px, and a product designer reviewed every workspace and public
+> screen at 1440 px and 390 px, EN and EL, light and dark. **Verdict:** "not yet", closer
+> than round 3. Allergy enforcement, the honest AI review, the visit form (BP, hips, WHR),
+> the scheduling guards, the roster and the clinical printout now hold. What stops payment:
+> **the calendar crashes on a 15-minute session**, **plans are still not Greek enough to
+> hand over**, and **payments taken at the practice can't be recorded** (6-F). Full reports
+> were kept out of the repo; the findings are folded in below.
+>
+> **Data caveat.** The local database had 28 recipes (11 public), research for 3
+> conditions, no Greek condition names and none of 6-B's 77 reference dishes, so items marked
+> *(verify on prod)* may be data, not code.
+>
+> Groups are in the order to build them, one branch each from `origin/master`
+> (`nutritionist-p7-<letter>`). Already listed elsewhere and not repeated: payments taken at
+> the practice (**6-F**, now the top non-bug item), research relevance and coverage
+> (**P1-10**), labs + medications, myDATA receipts, Viber sharing (**Phase 4**), VegaLite →
+> server SVG and Alpine removal (**Front-end debt**).
+
+### 7-A · Calendar crash on short sessions — S · blocker
+- [ ] `/nutritionist/appointments` crashes for any session shorter than ~25 min, including the seeded "Free 15-minute intro". `appointment_calendar.ex:1407` — `max((bottom - top) / 60 * @hour_px, 22)` returns the **integer** 22, and `Float.round(22, 1)` (line 1413) raises `FunctionClauseError`. Saving shows no toast, clicking that day bounces back to today, a full load gives the 500 page. Use `22.0`; check the other `Float.round` at line 1506. Test with a 15-minute session in day and week views.
+
+### 7-B · Allergies on every surface — S–M
+6-A made the check agree; the display still doesn't.
+- [ ] ⚠ + allergen name on **every** view of a meal: the client file's Planning-tab week glance (Maria's "Apple Banana Salad with Peanuts" is unflagged there, red on the Plan), the AI-draft grid chips (only the card above lists them) and the print preview.
+- [ ] Allergy chips use the `crit` token and a ⚠, not action orange (3-C rule 2).
+- [ ] The intake "Αλλεργίες" field and the clinical record printout (`/nutritionist/records/:id`) read from the structured card, with the free text as a note beneath. Today the intake shows English free text "Peanut allergy (anaphylaxis, carries EpiPen)" and the record printout omits lactose and kiwi, while the plan printout has them.
+- [ ] Explain a deliberate pass: plain strained yogurt for a lactose-intolerant client passes unflagged while milk is dropped from her exchange list — say "low lactose" so it doesn't read as a miss.
+- [ ] Fold the card's two system notices ("AI drafts always exclude them…", "The client has no login yet…") into one line with ⓘ, below the nutritionist's notes.
+
+### 7-C · Greek food in plan and print — M–L
+- [ ] Food and recipe names in the Plan grid, the allergy banner and the printout in the workspace language (the meal dialog already shows "Σαλάτα Κοτόπουλου"; the grid shows "Chicken Salad", "Yogurt, Greek, plain, lowfat"). *(verify on prod — 6-K's translate-on-print may cover the printout once run)*
+- [ ] Ingredient search finds nothing for γραβιέρα, κεφίρ, χόρτα (βλίτα, ραδίκια), ψωμί ολικής άλεσης, παξιμάδι κριθαρένιο, αράπικα φιστίκια as a food. "ελαιόλαδο" should lead with extra-virgin; "αυγό" ranks "Παστα σπιτική… με αυγό" above the egg. *(verify on prod)*
+- [ ] Wrong emoji: "κοτόπουλο κνήμη" 🌾, "κοτόπουλο μπούτι" 🌿.
+- [ ] Exchange lists in Greek units: grams, κ.σ./κ.γ., pieces — not "1/3 φλιτζάνι (55 g)". Greek dairy in the milk group (στραγγιστό 2%, κεφίρ, γάλα χωρίς λακτόζη; a lactose-intolerant client is left with one item) instead of the US reduced-fat exchange.
+- [ ] Production: 6-B's reference dishes generated, approved and public; "Load starter list" re-run (6-B's open steps). The persona's searches for φακές, φασολάδα, γεμιστά, μουσακάς, μπριάμ, πλακί, τζατζίκι, γλυκοπατάτα all returned nothing locally.
+
+### 7-D · AI draft: running, failed, brief — M
+- [ ] A run that fails is invisible: the PCOS draft was discarded after ~2 min with `:max_iterations_reached` and the Plan, Planning tab and Today showed nothing. Show "drafting…" and "failed" on all three.
+- [ ] The failure message is English and dumps internal stems ("Foods excluded for this client: peanut, groundnut, satay, αράπικ, αραπικ, φυστικοβουτυρ… (+27 more)"). Write it in the workspace language and make it actionable ("Too few lactose- and peanut-free lunches; add dishes or relax …").
+- [ ] A free-text brief in the AI-draft dialog ("low GI, 1700 kcal, legumes twice a week, fasting Wed/Fri").
+- [ ] The dialog says "covers from today on" even when another week is open.
+
+### 7-E · Draft review on the Plan — M
+The screen where the nutritionist signs off food for a patient is the busiest in the product.
+- [ ] "Approve anyway" / "Reject" render as bare text in the light theme (dark has a border; light border token missing — WCAG 1.4.11). Approve = primary, or danger with a confirm naming the flagged meals; Reject = bordered secondary.
+- [ ] Drop the per-chip "ΠΡΟΣΧΕΔΙΟ" label (35 repeats + every day total); the dashed border and one legend item say it.
+- [ ] Flatten the three nested cards (draft → kcal warning → allergens) into one panel with a checklist (⚠ 5 days under the minimum · ⚠ 3 meals contain peanuts), each row expandable.
+- [ ] Standard page header with an H1 ("Plan — Aoife Byrne"), not the green breadcrumb strip; single-chevron week nav in it (the floating shadowed « » pill is the only one of its kind).
+- [ ] Toolbar: AI draft week as the primary; Apply template / Copy last week / Save as template under "Week ▾"; Exchanges and Print at the right.
+- [ ] Grid text ≥ 12 px (day headers 9.6, slot labels 9.9, chip meta 9.8, chip text 11.5 px).
+- [ ] Cells: one neutral background, today marked in the header (not salmon brand colour), past days dimmed.
+- [ ] Past days: decide whether a draft covers them at all (the reviewer saw Mon/Tue drafted, 279 kcal, while 6-C labels them). Lean: don't draft past days.
+- [ ] Don't show the model's calorie claim ("around 1,800 kcal") above day totals of 600–714 kcal; show the computed range.
+
+### 7-F · Greek and wording — S–M
+- [ ] `/upgrade` is entirely English ("Your Pro plan", "Current plan", "Manage subscription"…) — the paywall page.
+- [ ] The questionnaire's 30 seeded prompts are English in the Greek workspace ("Reason for visit", "GI function"…) — seed EN+EL in `client_default` or translate on snapshot; check existing snapshots.
+- [ ] Claim page `/claim/:token` English for a Greek client and shows the username ("take over the account maria.k.test").
+- [ ] "Νέο session" (new-service dialog, `/nutritionist/payments`); seed the free intro in Greek ("Δωρεάν γνωριμία 15′").
+- [ ] One profession term: "Βρείτε διαιτολόγο" vs "Είστε διατροφολόγος;", and both inside one paragraph on the profile editor. These are different regulated titles in Greece; use the profile's stated title.
+- [ ] Cancel dialog buttons "Ακύρωση" | "Ακύρωση ραντεβού" → "Πίσω" | "Ακύρωση ραντεβού".
+- [ ] "Διατροφική φάση: Κανένα" → "Καμία"; "Ο/Η Sarah Murphy θα επιβεβαιώσει" → "Θα λάβετε επιβεβαίωση με email"; "Προτεινόμενα" on a single saved research item.
+- [ ] English leaks: "Έσοδα & pipeline", "Office:" on the public profile, "Greece" in the country select, "Dublin" in the Greek directory, the theme-toggle `aria-label`, the template editor labels (6-K follow-up).
+- [ ] Research: a Greek query ("ινοσιτόλη", "ψευδάργυρος") finds nothing while English does — translate the query or say "search in English".
+
+### 7-G · One name, one frame (finishes 5-K) — M
+- [ ] Nav label = H1 = `<title>`: Schedule → "Appointments", Clients → "My Clients", Public page → "My Professional Profile", Analytics → "Earnings & pipeline" / "Αναλυτικά στοιχεία" (three names).
+- [ ] Client tab "Planning" → "Plan".
+- [ ] Invitations has one home (nav: Settings; breadcrumb: Clients).
+- [ ] Regroup the nav: Today · Schedule (+Availability, booking link) · Clients (+Invitations) · Messages · Plans & tools (Templates, Exchange lists, Questionnaire) · Research (+My notes) · Practice (Public page, Articles, Services & prices, Earnings, Payouts, Account); groups expanded on desktop; "Back to app" → "Consumer site" in the account menu.
+- [ ] One `<.page_header>` (breadcrumb, H1, subtitle, actions) and one left-aligned frame. Today there are four: left 7xl (Today, Clients, client file, Plan…), centred 3xl (Payments, Profile, Availability, Templates), centred 5xl (Research, My notes, Invitations), Analytics with extra top padding.
+- [ ] Templates (`/nutritionist/blueprints`) still uses the consumer `MealBlueprintLive` skin (buttons wrapping to three lines); empty state gets the two actions.
+- [ ] Body text renders in `system-ui`; the spec says Inter with a Greek subset — ship it or change the spec.
+
+### 7-H · Accessibility — S–M
+- [ ] **No focus ring on any link** (sidebar, logo, EN/EL switch, breadcrumb, chips): `:focus-visible` with `outline-style: none`. Buttons use three colours (`#2B5F9E`, `#B8461A`, `#E8622C`). One `--c-focus` ring everywhere; find what overrides `assets/css/app.css:55` for `<a>`. WCAG 2.4.7; 3-A not met.
+- [ ] Nothing under 12 px (3-A): besides the Plan grid, Analytics axis 10 px, eyebrow labels (ΣΤΟΧΟΣ, BMI, ΑΥΡΙΟ) and phone tab labels 11 px.
+- [ ] Programmatic labels: booking-link input, invitation email/message/query, Android app link, research `q`, the clients-table messages column header.
+- [ ] Status legend and appointment badges read twice ("Accepted Accepted") — `aria-hidden` the icon.
+- [ ] Touch targets ≥ 44 px at 390 px: "+ Add hours" 16 px, research "source" 16 px, note delete 16×24, questionnaire arrows 20×24, Plan week nav 20×20, visit Edit/Delete 20–28 px, Schedule view switch 24 px; whole-chip toggles instead of 16 px checkboxes (profile topics/languages, availability days).
+
+### 7-I · Visit form and clinical numbers — S–M
+- [ ] Implausible weight (900): the error is drawn over the input on desktop, and "γράψτε το βάρος σε kg" is wrong — say "outside the plausible range (20–350 kg)". The live "▲ 819.1 kg" delta needs warning styling. Errors below the field, left, in `crit`.
+- [ ] Sticky save on the visit modal (~1,400 px) and the Record "Your assessment" form; modality select truncates ("Με φυσική πα…").
+- [ ] WHR tile rounds to 0,8 while the visit says 0,85 — the female cut-off; 2 decimals.
+- [ ] Deltas on progress tiles are "since first record" but unlabelled (fat ▲0,1 after a drop this visit); hips show "– 0 cm" on a first value. Label them, "first measurement" for a first value.
+- [ ] BP as "128/84 mmHg" everywhere (Greek printout and trend list show two items).
+- [ ] Record printout: "(1–3 ημέρες/εβδ,)" — the decimal localiser runs over a text cell.
+- [ ] Progress chart: plain line with markers, a minimum Y span (81.4–82.7 kg axis for a 1 kg change), the healthy band drawn as a band when in range, its label not over the last point, the latest point's colour in the legend; BMR out of the KPI row (to the Energy card).
+- [ ] Weight colour by the client's goal, not direction (client list: Niamh, iron-deficiency anaemia, ▲0.7 kg in red).
+
+### 7-J · Scheduling slips — S
+- [ ] Time-off warning shows "maria.k.test · Δευ 14 Δεκ" (`/nutritionist/availability`) — the 6-D fix missed it.
+- [ ] Picking a service in "+ Νέο" doesn't fill the title, so save fails with a tiny overlapping "δεν μπορεί να είναι κενό"; the placeholder "Αρχική συνεδρία" looks like a value.
+- [ ] Phone: Schedule defaults to Agenda, the mini-month collapses into the date header, the day grid starts at the first available hour; short date header ("Τετ 9 Δεκ").
+- [ ] "Connect Google Calendar" leaves the header after the first visit (into Availability).
+- [ ] Availability: "Copy Monday to weekdays"; the "existing clients book instantly" policy at the top.
+- [ ] Europe/Athens near the top of the timezone list.
+
+### 7-K · Public path and profile editor — M
+- [ ] `/for-nutritionists` and `/welcome` (the Google Ads landing) open with the language modal stacked over the cookie banner. Default from `Accept-Language`, switch in the header (as 6-G did for the directory).
+- [ ] Profile editor: flag missing topics / languages / paid service as gaps (`directory_gaps/1`) — the demo practice is public with none, so its card looks unfinished. The 16 px "Public" checkbox becomes a labelled switch with a state line and a confirm on turning off; sticky save bar aligned with the form.
+- [ ] Services & payments leads with Services (empty state "Add your first paid session"), then Stripe; "Free 15-minute intro" appears twice there.
+- [ ] Directory card holds its height and shows "Free intro call" with no paid price; one booking label ("Κράτηση" vs "Κλείστε ραντεβού").
+- [ ] Profile: hero CTA only, the side card becomes a 3-slot preview; "You'll be asked to log in" moves to the last step; booking day strip gets a scroll affordance; summary in the 5-H format ("Fri 11 Dec", not "Friday Dec 11, 09:00 GMT") plus the visitor's local time.
+- [ ] Landing is dark while public pages and the workspace are light — decide.
+
+### 7-L · Screen polish — M
+- [ ] Today: the attention card sizes to its content ("Nothing waiting" when empty) and sits above Sessions; "Set up your practice · 5 of 6" names the missing step; €0.00 earnings shown as "No paid sessions yet · Set prices".
+- [ ] Clients: "Not connected yet" only where it blocks something, as a warn badge; whole phone card as the link.
+- [ ] Client file: Overview's upcoming list shows status and modality and doesn't duplicate the next-appointment banner; phone notes row stacked; "Printable record →" once on Record; one primary of Edit / New assessment.
+- [ ] Planning tab exchanges grid: computed figures read-only, inputs only where set directly, with a caption; "Save exchanges" primary; explanation behind ⓘ.
+- [ ] Meal-dialog deep link `/plan/:date/:slot` keeps the slot on reload (opens "Χωρίς κατηγορία").
+- [ ] Messages: unread dot/bold, "Message a client" action. Research: the practice's client conditions first; My notes link a note to its client. Invitations: Invite before "Share the Android app"; helper text muted, not orange.
+- [ ] Questionnaire: show only "Hidden" exceptions; compact phone list. Exchange lists: one table (aligned columns), edit on row instead of 51 "Change" links.
+- [ ] Analytics: "New vs returning" segmented control wraps.
+
+### 7-M · Review setup (not code) — S
+- [ ] A seeded **connected** demo client with a login, so the next round can see the client's hub and calendar (nobody could this round).
+- [ ] Reviewers can't share the chrome-devtools browser, and the account-level language switch makes two reviewers override each other — give each its own practice login or run them one after another.
+- [ ] Local DB lacks 6-B's dishes and Greek condition names; seed them (or review against a prod snapshot).
 ---
 
 ## Front-end debt (pick up alongside Phase 3)
