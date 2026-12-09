@@ -10665,3 +10665,18 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "AI draft — review and approve it above"
 msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/client_calendar.ex
+#, elixir-autogen, elixir-format
+msgid "Sent to %{name} on %{date}"
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/client_calendar.ex
+#, elixir-autogen, elixir-format
+msgid "Seen %{when}"
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/client_calendar.ex
+#, elixir-autogen, elixir-format
+msgid "Not opened yet"
+msgstr ""

@@ -1073,6 +1073,9 @@ Weekly planner. A day groups `UserMeal`s by `meal_type`
 Unsorted, shown last). Backed by `History` + `History.UserMeal`.
 
 ### `GET /api/v1/meals?start=2026-08-10&end=2026-08-16` 🔒
+Reading a range (and `GET /meals/day/:date`) also tells the nutritionist the client has
+opened a week they sent: approved drafts overlapping it get `client_seen_at` the first time
+(`PlanDrafts.mark_seen/3`, 2026-12-09, worklist 5-J). No change to the response.
 ```json
 { "data": {
   "range": {"start":"2026-08-10","end":"2026-08-16"},

@@ -426,12 +426,12 @@ The nutritionist can't tell whether a client sees what they send.
 - [x] Listing quality: only profiles with a dietitian/nutritionist profession and a complete profile appear under "certified dietitians" (an unverified "Life Coach" with a joke bio is listed today); add PCOS to the topic list. *(The title must say dietitian / nutritionist (EN or EL) and at least one credential must be stated; the editor explains what's missing (`directory_gaps/1`). Note: the owner's own "Life Coach" test profile leaves the directory. PCOS added to the topics.)*
 - [x] Public pages follow the same light/dark default as the workspace. *(The nutritionists' public pages open light; the visitor's own choice still wins. The rest of the consumer site stays dark by default — changing that is a separate product decision.)*
 
-### 5-J · One Plan surface per client — L
+### 5-J · One Plan surface per client — L · ✅
 Planning is split: the Planning tab's draft card sits above a panel saying "Nothing planned this week"; the client calendar repeats the draft card with different actions; blueprints, exchanges and the macro adapter live elsewhere.
-- [ ] One per-client **Plan** view: the week grid shows draft meals inline (marked "draft"), with the approve gate from 5-A; copy last week / apply template / AI draft / exchanges / print in one toolbar; the macro adapter opens from a meal.
-- [ ] One name for it everywhere ("Plan"), replacing "View Plan", "…'s Meal Plan", "Meal plan" and `/calendar`.
-- [ ] Merge blueprints, "apply template" and starter diet patterns into one **Templates** concept.
-- [ ] A "delivered / seen by client" state on an approved week.
+- [x] One per-client **Plan** view: the week grid shows draft meals inline (marked "draft"), with the approve gate from 5-A; copy last week / apply template / AI draft / exchanges / print in one toolbar; the macro adapter opens from a meal. *(The client calendar is the Plan: its toolbar has Copy last week, Apply template (moved here, `PlanTemplates`), AI draft week, Exchanges and Print; a pending draft's meals show as dashed Draft chips in the grid, with the review card (and its gate) above; the macro adapter already opened from a meal. The Planning tab keeps the week at a glance, Open the plan, a one-line "draft waiting", exchanges and history. Not carried over: the Planning tab's preview of a template's meals before applying it.)*
+- [x] One name for it everywhere ("Plan"), replacing "View Plan", "…'s Meal Plan", "Meal plan" and `/calendar`. *(`/nutritionist/clients/:id/plan`; the `/calendar` routes still answer for old links. The printed document keeps "Meal plan" as its heading for the client.)*
+- [x] Merge blueprints, "apply template" and starter diet patterns into one **Templates** concept. *(Sidebar and page "Templates" (the page is now translated), starter diet patterns on it, "Apply template" on the Plan picks from them.)*
+- [x] A "delivered / seen by client" state on an approved week. *("Sent to … on … · Seen …" / "Not opened yet" on the Plan; `client_seen_at`, migration `20261209160000`, set when the client opens the week on the web or the app.)*
 - Docs: `client_records.md`, `docs/implementation/ai/meal_plan.md`.
 
 ### 5-K · Navigation — M · after 5-J

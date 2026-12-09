@@ -72,6 +72,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
          )
          |> assign(:particular_date, nil)
          |> assign_allergen_hits(Date.beginning_of_week(Date.utc_today()))
+         |> assign(:delivery, nil)
          |> assign(:calendar_view, "week_view")
          |> assign(:calorie_target, calorie_target)
          |> assign(:pending_meal_type, nil)
@@ -1110,6 +1111,22 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
           />
         </div>
 
+        <%!-- An approved week: sent, and whether the client has opened it (5-J). --%>
+        <p :if={@delivery} id="plan-delivery" class="px-3 sm:px-4 pt-3 text-sm text-parchment-dim">
+          <.icon name="hero-paper-airplane" class="w-4 h-4 inline" />
+          {gettext("Sent to %{name} on %{date}",
+            name: @client_name,
+            date: MehungryWeb.LocalTime.strftime(@delivery.approved_at, @tz, "%a %-d %b")
+          )}
+          <%= if @delivery.client_seen_at do %>
+            ·
+            <span class="text-status-ok">{gettext("Seen %{when}",
+              when: MehungryWeb.LocalTime.strftime(@delivery.client_seen_at, @tz, "%a %-d %b, %H:%M")
+            )}</span>
+          <% else %>
+            · {gettext("Not opened yet")}
+          <% end %>
+        </p>
         <div :if={@allergen_hits != []} class="px-3 sm:px-4 pt-3">
           <.calendar_allergen_hits hits={@allergen_hits} />
         </div>
@@ -1193,6 +1210,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
     socket
     |> assign(:user_meals, user_meals)
     |> assign_allergen_hits(Date.beginning_of_week(date))
+    |> assign_delivery(Date.beginning_of_week(date))
     |> warn_new_allergen_hits(before)
     |> push_event("create_meals", %{meals: user_meals})
   end
@@ -1224,6 +1242,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
     socket
     |> assign(:week_open?, PlanDrafts.week_open?(week_start))
     |> assign_allergen_hits(week_start)
+    |> assign_delivery(week_start)
   end
 
   # Meals on the viewed week holding one of the client's allergies, however
@@ -1239,6 +1258,15 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
       )
 
     assign(socket, :allergen_hits, hits)
+  end
+
+  # Whether the week the nutritionist sent has reached the client (5-J).
+  defp assign_delivery(socket, week_start) do
+    assign(
+      socket,
+      :delivery,
+      PlanDrafts.delivery(socket.assigns.current_user.id, socket.assigns.client_id, week_start)
+    )
   end
 
   defp warn_new_allergen_hits(socket, before) do

@@ -981,6 +981,9 @@ defmodule MehungryWeb.CalendarLive.Index do
   defp load_and_format_user_meals(user_id, %Date{} = date, locale) do
     {first, last} = week_bounds(date)
 
+    # A week their nutritionist sent is now seen (5-J: "Sent … · Seen …").
+    Mehungry.Professionals.PlanDrafts.mark_seen(user_id, first, last)
+
     History.list_calendar_user_meals(user_id, first, last)
     |> History.format_user_meals(locale)
   end

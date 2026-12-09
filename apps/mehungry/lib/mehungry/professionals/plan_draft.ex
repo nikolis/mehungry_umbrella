@@ -28,6 +28,9 @@ defmodule Mehungry.Professionals.PlanDraft do
     field :summary, :string
     field :status, :string, default: "pending"
     field :approved_at, :utc_datetime
+    # When the client first opened this week on their calendar (5-J); set by
+    # `PlanDrafts.mark_seen/3`, never by the changeset.
+    field :client_seen_at, :utc_datetime
     field :meals_created, :integer
 
     belongs_to :professional, User

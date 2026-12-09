@@ -535,4 +535,29 @@ defmodule MehungryWeb.Api.V1.MealTest do
       assert conn |> get(~p"/api/v1/meals/plan-with-ai/#{job.id}") |> json_response(404)
     end
   end
+
+  test "opening a week marks the nutritionist's approved draft for it as seen (5-J)", %{
+    conn: conn,
+    user: user
+  } do
+    pro = Mehungry.AccountsFixtures.user_fixture()
+    week = Date.beginning_of_week(Date.utc_today())
+
+    draft =
+      Mehungry.Repo.insert!(%Mehungry.Professionals.PlanDraft{
+        professional_id: pro.id,
+        client_id: user.id,
+        start_date: week,
+        status: "approved",
+        approved_at: DateTime.utc_now() |> DateTime.truncate(:second),
+        entries: []
+      })
+
+    get(
+      conn,
+      "/api/v1/meals?start=#{Date.to_iso8601(week)}&end=#{Date.to_iso8601(Date.add(week, 6))}"
+    )
+
+    assert Mehungry.Repo.reload!(draft).client_seen_at
+  end
 end

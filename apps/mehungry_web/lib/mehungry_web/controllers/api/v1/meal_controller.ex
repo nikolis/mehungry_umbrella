@@ -24,12 +24,18 @@ defmodule MehungryWeb.Api.V1.MealController do
     with {:ok, start_date} <- parse_date(params["start"]),
          {:ok, end_date} <- parse_date(params["end"]) do
       meals = History.list_user_meals_in_range(uid(conn), start_date, end_date)
+      # A week their nutritionist sent is now seen (5-J), as on the web calendar.
+      Mehungry.Professionals.PlanDrafts.mark_seen(uid(conn), start_date, end_date)
       json(conn, MealJSON.range(meals, start_date, end_date))
     end
   end
 
   def day(conn, %{"date" => date}) do
     meals = History.list_history_user_meals_for_user(uid(conn), date)
+
+    with {:ok, d} <- Date.from_iso8601(to_string(date)),
+         do: Mehungry.Professionals.PlanDrafts.mark_seen(uid(conn), d, d)
+
     json(conn, MealJSON.day(meals, date))
   end
 

@@ -446,6 +446,43 @@ defmodule Mehungry.Professionals.PlanDrafts do
   `{:error, :not_pending | :not_assigned | :week_in_past | :no_meals_created |
   :replace_failed}`. On an error the draft stays pending, except `:not_pending`.
   """
+  @doc """
+  The client opened their calendar on `from`..`to` (5-J): approved drafts whose
+  week overlaps it and that they hadn't seen are marked seen now. One update;
+  later views leave the first time alone.
+  """
+  def mark_seen(client_id, %Date{} = from, %Date{} = to) do
+    now = DateTime.utc_now() |> DateTime.truncate(:second)
+
+    {count, _} =
+      from(d in PlanDraft,
+        where:
+          d.client_id == ^client_id and d.status == "approved" and is_nil(d.client_seen_at) and
+            d.start_date <= ^to and d.start_date >= ^Date.add(from, -6)
+      )
+      |> Repo.update_all(set: [client_seen_at: now])
+
+    count
+  end
+
+  @doc """
+  The latest approved draft of `professional_id` for `client_id` whose week
+  overlaps the week starting `week_start` — when it was sent and whether the
+  client has opened it — or nil.
+  """
+  def delivery(professional_id, client_id, %Date{} = week_start) do
+    from(d in PlanDraft,
+      where:
+        d.professional_id == ^professional_id and d.client_id == ^client_id and
+          d.status == "approved" and d.start_date <= ^Date.add(week_start, 6) and
+          d.start_date >= ^Date.add(week_start, -6),
+      order_by: [desc: d.approved_at],
+      limit: 1,
+      select: %{approved_at: d.approved_at, client_seen_at: d.client_seen_at}
+    )
+    |> Repo.one()
+  end
+
   def approve(%PlanDraft{id: id}) do
     id
     |> approve_in_transaction()

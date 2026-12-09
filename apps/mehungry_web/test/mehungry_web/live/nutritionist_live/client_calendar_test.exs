@@ -1534,6 +1534,35 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
       refute has_element?(view, ".draft-chip")
     end
 
+    test "an approved week says when it was sent and whether the client opened it", %{
+      conn: conn,
+      nutritionist: nutritionist,
+      client: client
+    } do
+      week = Date.beginning_of_week(Date.utc_today())
+
+      Repo.insert!(%Mehungry.Professionals.PlanDraft{
+        professional_id: nutritionist.id,
+        client_id: client.id,
+        start_date: week,
+        status: "approved",
+        approved_at: DateTime.utc_now() |> DateTime.truncate(:second),
+        entries: []
+      })
+
+      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}/plan")
+      assert view |> element("#plan-delivery") |> render() =~ "Not opened yet"
+
+      # The client opens their calendar on that week.
+      client_conn = Phoenix.ConnTest.build_conn() |> log_in_user(client)
+      {:ok, _client_view, _html} = live(client_conn, "/en/calendar")
+
+      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}/plan")
+      delivery = view |> element("#plan-delivery") |> render()
+      assert delivery =~ "Seen"
+      refute delivery =~ "Not opened yet"
+    end
+
     test "without templates it points to Templates; exchanges and print are a click away", %{
       conn: conn,
       client: client

@@ -287,13 +287,18 @@ back/forward/deep-links work):
 - **Record** (the clinical file) — the Dietary History intake + conditions, and the client's
   onboarding answers.
 - **Messages** — the full-height thread (its tab label carries the unread badge).
-- **Planning** — one **Plan panel** (worklist P2-05) around a week (`?week=` Monday; ‹ › move a
-  week; default: the pending AI draft's week, else this week). It shows what is on the client's
-  calendar that week (`History.week_summary/2`) with **Edit in calendar** (the client calendar
-  opened on that week), and three ways to fill it: **Copy last week** (`History.copy_week/4`,
-  meal by meal with recipes, portions and times; onto a week that has meals it asks fill-gaps or
-  replace first), **Apply template** (a finished blueprint plan, as before) and **Draft with AI**
-  (the agent drafts that week; the draft waits for review above the panel). The review checks
+- **Planning** — (worklist P2-05, reshaped in 5-J) the week at a glance (`?week=` Monday; ‹ ›
+  move a week; default: the pending AI draft's week, else this week) — what is on the client's
+  calendar that week (`History.week_summary/2`) — with **Open the plan** and **Print plan**, a
+  pending AI draft as one line linking to its week on the Plan ("Review it on the plan"), a
+  running draft as "Drafting in progress…", the **Daily exchanges** and the plan history.
+  Filling the week happens on the client's **Plan** (`/nutritionist/clients/:id/plan`): its
+  toolbar has **Copy last week** (`History.copy_week/4`), **Apply template** (a finished
+  template — a blueprint plan, the starter diet patterns included —
+  `NutritionistLive.PlanTemplates`), **AI draft week** (with the client's dietary phase shown),
+  **Exchanges** and **Print**; the week grid shows a pending draft's meals as **Draft** chips
+  and an approved week says whether the client has opened it. "Use in the plan" on a research
+  note opens the Plan's AI panel with the note in its brief (`?brief=`). The review checks
   every remaining day of the week as it will be once approved (`PlanDrafts.check/3`: the draft
   plus, in fill-gaps mode, the meals already on the calendar) against the calorie range and for
   missing breakfast / lunch / dinner. When any day fails, the problems are listed and **Approve**

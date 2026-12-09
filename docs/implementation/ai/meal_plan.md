@@ -100,7 +100,17 @@ pending draft — `Mehungry.Professionals.PlanDraft`, table
 unique index allows one `pending` draft per nutritionist + client, and a newer
 draft discards the older one). The client sees nothing.
 
-Both nutritionist pages render the shared review panel
+**One Plan (2026-12-09, worklist 5-J).** The draft is reviewed on the client's **Plan**
+(`/nutritionist/clients/:id/plan`, `NutritionistLive.ClientCalendar`; the `/calendar` routes
+stay for old links), opened on the draft's week; the week grid shows the draft's meals in
+their cells as dashed **Draft** chips (`draft_items` on the shared calendar `Editor`). The
+client file's Planning tab only says a draft is waiting, with a link to that week on the Plan.
+After approval the Plan shows **"Sent to … on … · Seen …"** or **"Not opened yet"**
+(`PlanDrafts.delivery/3`; `nutritionist_plan_drafts.client_seen_at`, migration
+`20261209160000`, set by `PlanDrafts.mark_seen/3` the first time the client opens that week on
+the web calendar or through `GET /api/v1/meals`).
+
+The review panel
 (`MehungryWeb.NutritionistLive.PlanDraftReview`): each day's drafted meals with
 recipe/food names, the recipes linked (`PlanDrafts.preview/1`, `recipe_ids`);
 **each day's kcal / protein / carbs / fat** (`PlanDrafts.day_nutrition/1`, computed
