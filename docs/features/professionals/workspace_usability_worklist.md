@@ -446,8 +446,10 @@ Planning is split: the Planning tab's draft card sits above a panel saying "Noth
 - [ ] "Schedule" is untranslated in the Greek phone tab bar.
 
 ### Verify on prod (no code)
-- [ ] Re-run a client AI draft against the real catalogue after 5-A/5-B (P1-09's prod check).
-- [ ] Research coverage for T2D, PCOS, IBS, hypertension (P1-10).
+- [ ] Re-run a client AI draft against the real catalogue after 5-A/5-B (P1-09's prod check). *(2026-12-09: the run on the owner's test client (peanut allergy, low-FODMAP, 1,800 kcal) stopped with `:max_tokens_reached` — the week no longer fits 4,096 output tokens. Fix on branch `meal-plan-output-tokens` 8d32a63c8 (12,000); re-run after it deploys. The test settings were removed again.)*
+- [ ] Research coverage for T2D, PCOS, IBS, hypertension (P1-10). *(2026-12-09: T2D 98 studies, IBS 90, obesity 100; Hypertension, PCOS and Dyslipidemia had 0 — being mined. The miner at `nikolishome.duckdns.org:8001` is up but unreachable from Fly — inbound ports on the home IP are blocked — so the admin "Mine facts" button fails until the router forwards it.)*
+- [x] Exchange-list starter foods loaded in prod 2026-12-09: 44 of 45 (Kalamata olives not found in the catalogue).
+- [x] Greek condition names: 193 of 193 translated in prod.
 
 ---
 
@@ -476,7 +478,8 @@ The draft check and the calendar enforce allergies; the printout and the inferre
 - [ ] **Free-text allergy parsing:** split on full stops too ("έχει EpiPen. Ακτινίδιο (σοβαρή)" is one screened term today), and map Greek food words to catalogue names (ακτινίδιο → kiwi) before the by-name check, since the catalogue names are English.
 - [ ] Mark the allergen meal's own cell in the Plan grid (today only the banner above), and mark allergen recipes in the meal-dialog picker before one is chosen.
 - [ ] **One allergy record.** Allergies live in three places: the file's structured card, free-text questionnaire answers and the client's own food preferences. The card is the one record, questionnaire/preference answers feed it as suggestions, and each entry shows its source.
-- Still open from 5-B: allergens inside compound foods (hummus, pesto) and severity on the printout.
+- [ ] **Compound foods** (open from 5-B): a food logged as one item hides its allergens. Add the common ones to `Food.Allergens` terms, each with a test: hummus → sesame; pesto → tree nuts, milk; baklava → tree nuts, gluten; tzatziki → milk; Worcestershire → fish; soy sauce → soy, gluten; satay → peanuts; nougat → tree nuts; granola / muesli → tree nuts, gluten; beer → gluten; spanakopita / tiropita → gluten, milk, eggs.
+- [ ] **Severity on the printout** (open from 5-B): print the allergy note in the nutritionist's own words next to the allergen ("Peanuts — anaphylaxis, carries an EpiPen").
 
 ### 6-B · Greek food in plans — L
 The persona's #1 reason not to pay; promotes Phase 4's "Greek dishes in the food database".
@@ -492,6 +495,8 @@ The persona's #1 reason not to pay; promotes Phase 4's "Greek dishes in the food
 - [ ] Draft review: label past days (a 279 kcal Tuesday that has passed isn't flagged while later days are) and flag all days by the same rule; fill the grid's Totals row (shows "—" for every day).
 - [ ] On a phone, the five Plan tool buttons go into one menu so content comes first.
 - [ ] "Save this week as a template"; "Copy last week" says how many meals it will copy.
+- [ ] "Apply template" previews the template's seven days and "replaces N meals" before Apply (the Planning tab had this before 5-J).
+- [ ] Remove the client file's fill-the-week handlers left unreachable by 5-J (`copy_week*`, `preview_assign`, `assign_plan`, `ai_assist*`, `plan_method`, `assign_plan_panel`, `ai_assist_panel`) and their assigns.
 
 ### 6-D · 5-D slips — S
 - [ ] The edit-details form shows `managed-…@clients.m3hungry.invalid`.
@@ -529,6 +534,13 @@ Earnings counts only Stripe, so with payments off it always shows €0.
 - [ ] Padding under the bottom tab bar (it covers the last card on Today).
 - [ ] Progress chart axis text is ~5 px at 390 px — scale it.
 - [ ] The Plan's 7-day strip still cuts off Sunday (5-H item not met there).
+
+### 6-L · Test runs that don't collide — S–M
+- [ ] Each checkout gets its own test database and endpoint port (`config/test.exs` reads a suffix, e.g. from the worktree name), so two sessions testing at once stop starving each other (60–230 "connection not available" failures per full run).
+- [ ] Zero the network-retry backoff in tests that hold a sandbox connection for 3–6 s (`IngredientReconciliationWorkerTest`, `LiteratureCrawlWorkerTest`, `PubTatorAnnotationWorkerTest`, `FdcHttpTest`, `EnrichmentTest`). Docs: `docs/implementation/infrastructure/operations.md`.
+
+### 6-M · A listed practice (not code)
+- [ ] Production has no public profile, so `/nutritionists` shows only the waitlist. Publish a real or demo practice end to end (profile → credential → availability → services → publish) and confirm it lists with price, next free time and Book — the Google Ads test needs somewhere to land.
 
 ### 6-K · Greek leftovers — S
 - [ ] Condition names still English in places, the AI draft summary is English, and food names on the printout (5-C's open data gap — needs the translation hub runs on prod).
