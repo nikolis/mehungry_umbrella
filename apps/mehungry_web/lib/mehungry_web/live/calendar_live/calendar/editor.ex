@@ -58,6 +58,9 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
        this_week?: first == Date.beginning_of_week(Date.utc_today()),
        week_past?: Date.compare(last, Date.utc_today()) == :lt,
        device_width: Map.get(assigns, :device_width),
+       # A pending AI draft's meals, shown in their cells as "draft" (5-J):
+       # %{{date, meal_type} => [label]}. Nutritionist Plan only.
+       draft_items: Map.get(assigns, :draft_items) || %{},
        current_language: language
      )}
   end
@@ -254,6 +257,7 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
             <.cell
               :for={day <- @days}
               items={@cells[{day, type}]}
+              drafts={Map.get(@draft_items, {day, type}, [])}
               date_str={Calendar.strftime(day, "%Y-%m-%d")}
               type_str={type || ""}
               past={past?(day, @today)}
@@ -486,6 +490,7 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
   attr :type_str, :string, required: true
   attr :past, :boolean, required: true
   attr :where, :string, required: true, doc: "slot and day, for screen readers"
+  attr :drafts, :list, default: [], doc: "labels of a pending AI draft's items here (5-J)"
 
   defp cell(assigns) do
     ~H"""
@@ -493,6 +498,18 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
       "group p-1 min-h-[3.2rem] flex flex-col gap-1",
       (@past && "bg-ink-panel") || "bg-ink"
     ]}>
+      <%!-- What the pending AI draft would put here — not on the client's
+           calendar until approved (the review above). --%>
+      <span
+        :for={label <- @drafts}
+        class="draft-chip block w-full rounded px-1.5 py-1 text-[0.72rem] border border-dashed border-paprika/60 bg-paprika/5 text-parchment"
+        title={gettext("AI draft — review and approve it above")}
+      >
+        <span class="block text-[0.65rem] font-semibold uppercase tracking-wide text-paprika">
+          {gettext("Draft")}
+        </span>
+        <span class="block truncate">{label}</span>
+      </span>
       <%= for item <- @items do %>
         <%= if @past do %>
           <%!-- Past meals open read-only (the page shows them, never saves). --%>

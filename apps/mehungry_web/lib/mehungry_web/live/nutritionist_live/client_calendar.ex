@@ -1118,6 +1118,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
           module={MehungryWeb.CalendarLive.Calendar.Editor}
           id={:new}
           user_meals={@user_meals}
+          draft_items={draft_items(@plan_draft_preview)}
           particular_date={@particular_date}
           calendar_view={@calendar_view}
           user={@client}
@@ -1297,6 +1298,17 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
 
   defp calendar_title(client_name),
     do: gettext("Plan · %{name}", name: client_name)
+
+  # A pending draft's meals by cell, for the grid to show as "draft" (5-J).
+  defp draft_items(preview) when is_list(preview) do
+    for %{date: date, meals: meals} <- preview,
+        %{meal_type: type, items: items} <- meals,
+        reduce: %{} do
+      acc -> Map.update(acc, {date, type}, items, &(&1 ++ items))
+    end
+  end
+
+  defp draft_items(_preview), do: %{}
 
   # The Monday of the week on screen, from the template's assigns.
   defp viewed_week(assigns),

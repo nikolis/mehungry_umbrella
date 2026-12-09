@@ -10655,3 +10655,13 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "Review it on the plan"
 msgstr ""
+
+#: lib/mehungry_web/live/calendar_live/calendar/editor.ex
+#, elixir-autogen, elixir-format
+msgid "Draft"
+msgstr ""
+
+#: lib/mehungry_web/live/calendar_live/calendar/editor.ex
+#, elixir-autogen, elixir-format
+msgid "AI draft — review and approve it above"
+msgstr ""

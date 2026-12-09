@@ -14840,3 +14840,8 @@ msgstr "Ένα προσχέδιο AI για την εβδομάδα της %{dat
 #, elixir-autogen, elixir-format
 msgid "Review it on the plan"
 msgstr "Ελέγξτε το στο πλάνο"
+
+#: lib/mehungry_web/live/calendar_live/calendar/editor.ex
+#, elixir-autogen, elixir-format
+msgid "AI draft — review and approve it above"
+msgstr "Προσχέδιο AI — ελέγξτε και εγκρίνετέ το παραπάνω"

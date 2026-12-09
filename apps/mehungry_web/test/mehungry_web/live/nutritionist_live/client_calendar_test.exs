@@ -1498,6 +1498,42 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
       assert html =~ "can&#39;t be in the past"
     end
 
+    test "a pending draft's meals show in the week grid, marked draft", %{
+      conn: conn,
+      nutritionist: nutritionist,
+      client: client
+    } do
+      recipe = recipe_fixture(nutritionist, %{title: "Draft lentil bowl"})
+      week = Date.add(Date.beginning_of_week(Date.utc_today()), 7)
+
+      Repo.insert!(%Mehungry.Professionals.PlanDraft{
+        professional_id: nutritionist.id,
+        client_id: client.id,
+        start_date: week,
+        status: "pending",
+        entries: [
+          %{
+            "day_index" => 2,
+            "meal_type" => "lunch",
+            "items" => [%{"recipe_id" => recipe.id, "servings" => 1}]
+          }
+        ]
+      })
+
+      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}/plan/#{week}")
+      chip = view |> element(".draft-chip") |> render()
+      assert chip =~ "Draft"
+      assert chip =~ "Draft lentil bowl"
+
+      # Not on the client's calendar, and not shown on another week.
+      assert History.list_user_meals_in_range(client.id, week, Date.add(week, 6)) == []
+
+      {:ok, view, _html} =
+        live(conn, "/nutritionist/clients/#{client.id}/plan/#{Date.add(week, 7)}")
+
+      refute has_element?(view, ".draft-chip")
+    end
+
     test "without templates it points to Templates; exchanges and print are a click away", %{
       conn: conn,
       client: client
