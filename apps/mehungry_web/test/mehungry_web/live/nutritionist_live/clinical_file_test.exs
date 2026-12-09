@@ -129,7 +129,7 @@ defmodule MehungryWeb.NutritionistLive.ClinicalFileTest do
 
   test "the client-details form uses email and tel inputs", %{conn: conn, client: client} do
     {:ok, view, _html} = live(conn, ~p"/nutritionist/clients/#{client.id}")
-    view |> element("button", "Edit details") |> render_click()
+    view |> element("#edit-client-details") |> render_click()
     assert has_element?(view, ~s(input[type="email"][name*="email"]))
     assert has_element?(view, ~s(input[type="tel"][name*="phone"]))
   end

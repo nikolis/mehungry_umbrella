@@ -12116,6 +12116,8 @@ msgstr ""
 #: lib/mehungry_web/live/exchange_lists_live.ex
 #, elixir-autogen, elixir-format
 msgid "Reset to standard"
+msgstr ""
+
 #: lib/mehungry_web/live/nutritionist_live/appointment_calendar.ex
 #, elixir-autogen, elixir-format
 msgid "Move…"

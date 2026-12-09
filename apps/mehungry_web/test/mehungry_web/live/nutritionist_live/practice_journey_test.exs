@@ -229,7 +229,7 @@ defmodule MehungryWeb.NutritionistLive.PracticeJourneyTest do
 
     # ── 6. The nutritionist opens the file: personal details ───────────────────
     {:ok, view, _html} = live(pro_conn, "/nutritionist/clients/#{client.id}")
-    view |> element("button", "Edit details") |> render_click()
+    view |> element("#edit-client-details") |> render_click()
 
     html =
       view

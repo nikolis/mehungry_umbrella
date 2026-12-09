@@ -138,7 +138,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailTest do
 
     {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client_user.id}")
 
-    view |> element("button", "Edit details") |> render_click()
+    view |> element("#edit-client-details") |> render_click()
 
     record = Professionals.get_client_record_by_user(nutritionist.id, client_user.id)
     assert record

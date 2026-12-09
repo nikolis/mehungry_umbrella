@@ -14645,6 +14645,7 @@ msgstr "π.χ. 1 φέτα"
 #, elixir-autogen, elixir-format
 msgid "Reset to standard"
 msgstr "Επαναφορά στην τυπική"
+
 #: lib/mehungry_web/live/nutritionist_live/appointment_calendar.ex
 #, elixir-autogen, elixir-format
 msgid "Move…"

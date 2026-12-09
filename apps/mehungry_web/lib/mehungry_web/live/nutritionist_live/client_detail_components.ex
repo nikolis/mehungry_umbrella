@@ -169,7 +169,12 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
           >
             {gettext("Schedule Appointment")}
           </.action>
-          <.action variant={:secondary} size={:sm} phx-click="edit_client_details">
+          <.action
+            id="edit-client-details"
+            variant={:secondary}
+            size={:sm}
+            phx-click="edit_client_details"
+          >
             {gettext("Edit details")}
           </.action>
         </div>
