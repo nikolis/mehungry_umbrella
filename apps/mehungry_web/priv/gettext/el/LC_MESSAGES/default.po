@@ -14685,3 +14685,58 @@ msgstr "Χωρίς κατηγορία: τρώγεται κάποια στιγμ�
 #, elixir-autogen, elixir-format
 msgid "This meal ≈ %{kcal} kcal"
 msgstr "Αυτό το γεύμα ≈ %{kcal} kcal"
+
+#: lib/mehungry_web/booking_summary.ex
+#, elixir-autogen, elixir-format
+msgid "PCOS"
+msgstr "Σύνδρομο πολυκυστικών ωοθηκών (ΣΠΩ)"
+
+#: lib/mehungry_web/booking_summary.ex
+#, elixir-autogen, elixir-format
+msgid "Book a session"
+msgstr "Κλείστε ραντεβού"
+
+#: lib/mehungry_web/booking_summary.ex
+#, elixir-autogen, elixir-format
+msgid "From %{amount}"
+msgstr "Από %{amount}"
+
+#: lib/mehungry_web/booking_summary.ex
+#, elixir-autogen, elixir-format
+msgid "Free intro call"
+msgstr "Δωρεάν γνωριμία"
+
+#: lib/mehungry_web/booking_summary.ex
+#, elixir-autogen, elixir-format
+msgid "Next free: %{when}"
+msgstr "Επόμενο ελεύθερο: %{when}"
+
+#: lib/mehungry_web/booking_summary.ex
+#, elixir-autogen, elixir-format
+msgid "No free times in the next 3 weeks"
+msgstr "Καμία ελεύθερη ώρα τις επόμενες 3 εβδομάδες"
+
+#: lib/mehungry_web/booking_summary.ex
+#, elixir-autogen, elixir-format
+msgid "Book"
+msgstr "Κράτηση"
+
+#: lib/mehungry_web/booking_summary.ex
+#, elixir-autogen, elixir-format
+msgid "Your page is public, but not in the directory yet. It lists dietitians and nutritionists who:"
+msgstr "Η σελίδα σας είναι δημόσια, αλλά δεν εμφανίζεται ακόμη στον κατάλογο. Ο κατάλογος δείχνει διαιτολόγους-διατροφολόγους που:"
+
+#: lib/mehungry_web/booking_summary.ex
+#, elixir-autogen, elixir-format
+msgid "say so in their title — e.g. \"Clinical dietitian\" or \"Διαιτολόγος - Διατροφολόγος\""
+msgstr "το γράφουν στον τίτλο τους — π.χ. \"Κλινικός διαιτολόγος\" ή \"Διαιτολόγος - Διατροφολόγος\""
+
+#: lib/mehungry_web/booking_summary.ex
+#, elixir-autogen, elixir-format
+msgid "give a degree, a licence number or the register they belong to (Credentials, below)"
+msgstr "αναφέρουν πτυχίο, αριθμό άδειας ή τον σύλλογο-μητρώο όπου ανήκουν (Πιστοποιήσεις, παρακάτω)"
+
+#: lib/mehungry_web/booking_summary.ex
+#, elixir-autogen, elixir-format
+msgid "have a short bio about their practice"
+msgstr "έχουν ένα σύντομο κείμενο για το γραφείο τους"

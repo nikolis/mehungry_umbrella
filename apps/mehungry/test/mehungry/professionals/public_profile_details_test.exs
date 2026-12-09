@@ -21,7 +21,8 @@ defmodule Mehungry.Professionals.PublicProfileDetailsTest do
         display_name: "Someone",
         city: "Athens",
         bio: "Clinical dietitian helping people eat well.",
-        is_public: true
+        is_public: true,
+        degree: "BSc Nutrition and Dietetics"
       }
       |> Map.merge(attrs)
       |> Professionals.create_professional_profile()
@@ -154,6 +155,73 @@ defmodule Mehungry.Professionals.PublicProfileDetailsTest do
     test "no shared topic or only \"other\" matches nobody" do
       assert NutritionistWaitlist.matches(entry(%{topics: ["kidney"], city: "Athens"})) == []
       assert NutritionistWaitlist.matches(entry(%{topics: ["other"], city: "Athens"})) == []
+    end
+  end
+
+  describe "who the directory lists (5-I)" do
+    test "a dietitian title and a stated credential; a life coach is left out" do
+      profile(%{display_name: "Dietitian With Degree"})
+
+      profile(%{
+        display_name: "Greek Title",
+        specialization: "Διαιτολόγος - Διατροφολόγος",
+        degree: nil,
+        licence_number: "Α-1"
+      })
+
+      coach = profile(%{display_name: "Life Coach", specialization: "Life Coach", degree: nil})
+      no_cred = profile(%{display_name: "No Credential", degree: nil})
+
+      assert names(Professionals.list_public_professionals()) == [
+               "Dietitian With Degree",
+               "Greek Title"
+             ]
+
+      assert Professionals.directory_gaps(coach) == [:profession, :credential]
+      assert Professionals.directory_gaps(no_cred) == [:credential]
+    end
+
+    test "PCOS is a topic" do
+      assert "pcos" in ProfessionalProfile.specialties()
+      profile(%{display_name: "PCOS Help", specialties: ["pcos"]})
+      assert names(Professionals.list_public_professionals(%{topic: "pcos"})) == ["PCOS Help"]
+    end
+
+    test "the booking summary: lowest per-session price, free intro, next free slot" do
+      p = profile(%{display_name: "Booked", timezone: "Etc/UTC"})
+
+      {:ok, _} =
+        Professionals.create_service(%{
+          professional_id: p.user_id,
+          kind: "session",
+          name: "Session",
+          duration_minutes: 60,
+          price_cents: 6000
+        })
+
+      {:ok, _} =
+        Professionals.create_service(%{
+          professional_id: p.user_id,
+          kind: "package",
+          name: "Five",
+          duration_minutes: 60,
+          price_cents: 25_000,
+          session_count: 5
+        })
+
+      {:ok, _} =
+        Professionals.create_service(%{professional_id: p.user_id, kind: "intro", name: "Hello"})
+
+      rows =
+        for dow <- 0..6, do: %{day_of_week: dow, start_time: ~T[09:00:00], end_time: ~T[11:00:00]}
+
+      {:ok, _} = Professionals.replace_availabilities(p.user_id, rows)
+
+      summary = Professionals.booking_summary(p.user_id)
+      assert summary.from_cents == 5000
+      assert summary.free_intro?
+      assert %NaiveDateTime{} = summary.next_slot
+      assert NaiveDateTime.compare(summary.next_slot, NaiveDateTime.utc_now()) == :gt
     end
   end
 end

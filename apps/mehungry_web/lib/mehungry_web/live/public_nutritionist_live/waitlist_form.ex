@@ -204,6 +204,7 @@ defmodule MehungryWeb.PublicNutritionistLive.WaitlistForm do
   @doc "Display label for a topic key."
   def topic_label("weight"), do: gettext("Weight management")
   def topic_label("blood_sugar"), do: gettext("Blood sugar / diabetes")
+  def topic_label("pcos"), do: gettext("PCOS")
   def topic_label("cholesterol_heart"), do: gettext("Cholesterol & heart health")
   def topic_label("digestion"), do: gettext("Digestion / IBS")
   def topic_label("kidney"), do: gettext("Kidney health")

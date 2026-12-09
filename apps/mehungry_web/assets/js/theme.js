@@ -12,7 +12,12 @@
 // The nutritionist workspace keeps its own choice, default light (worklist 3-B).
 const WORKSPACE = /^\/nutritionist(\/|$)/.test(window.location.pathname)
 const KEY = WORKSPACE ? "mh-theme-workspace" : "mh-theme"
-const DEFAULT = WORKSPACE ? "light" : "dark"
+// The nutritionists' public pages (directory, profiles, their articles) open
+// light like the workspace they are made in (5-I); the rest of the site is dark.
+// A visitor's own saved choice wins everywhere. Same rule as head.html.heex.
+const PRO_PUBLIC = /^\/((en|el)\/)?nutritionists(\/|$)/
+const defaultTheme = () =>
+  WORKSPACE || PRO_PUBLIC.test(window.location.pathname) ? "light" : "dark"
 const COLORS = { light: "#F4EEDD", dark: "#17140F" }
 const root = document.documentElement
 const media = window.matchMedia ? window.matchMedia("(prefers-color-scheme: light)") : null
@@ -21,12 +26,16 @@ function locked() {
   return root.hasAttribute("data-theme-locked")
 }
 
-function readPref() {
+function storedPref() {
   try {
-    return localStorage.getItem(KEY) || DEFAULT
+    return localStorage.getItem(KEY)
   } catch (_e) {
-    return DEFAULT
+    return null
   }
+}
+
+function readPref() {
+  return storedPref() || defaultTheme()
 }
 
 function writePref(pref) {
@@ -119,6 +128,12 @@ export function initTheme() {
 
   // Controls rendered by a LiveView after load need their state painted.
   window.addEventListener("phx:page-loading-stop", () => {
+    // Live navigation in or out of the nutritionists' public pages: without a
+    // saved choice, follow that page's default (the head script only runs on a
+    // full load).
+    if (!locked() && !storedPref() && root.getAttribute("data-theme-pref") !== defaultTheme()) {
+      apply(defaultTheme())
+    }
     if (!locked()) syncControls(readPref(), root.getAttribute("data-theme"))
     syncDensity()
   })

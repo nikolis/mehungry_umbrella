@@ -87,6 +87,8 @@ defmodule MehungryWeb.NutritionistLive.PracticeJourneyTest do
       professional_profile: %{
         display_name: "Dr. Journey Nutri",
         specialization: "Clinical dietitian",
+        # The directory lists a profile with a stated credential (5-I).
+        degree: "BSc Nutrition and Dietetics",
         bio: "Twenty years helping people with digestive conditions eat well.",
         city: "Athens",
         specialties: ["digestion"],

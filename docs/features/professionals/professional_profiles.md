@@ -65,6 +65,25 @@ records are kept). Renewing brings everything back. The owner account is never h
 **Publishing** is gated: `is_public` requires `display_name`, `city` and `bio`
 (`validate_public_completeness/1`) so a live page always renders well and ranks locally.
 
+**Who the directory lists (2026-12-09, worklist 5-I).** The directory promises "qualified
+nutritionists and dietitians", so `listable_profiles_query/0` also needs the **professional title
+(`specialization`) to say dietitian / nutritionist** (English or Greek: diet, nutri, διαιτ,
+διατροφ) and **at least one stated credential** — `degree`, `licence_number` or
+`registration_body`. Nothing is verified. A public page that doesn't qualify still works by its link
+(and `/@handle`); the profile editor says what's missing (`#directory-gaps`, from
+`Professionals.directory_gaps/1`: `:profession`, `:credential`, `:bio`). The sitemap, city list and
+waitlist matching use the same query.
+
+**Booking up front (5-I).** `Professionals.booking_summary/2` gives the lowest per-session price (a
+package divided by its sessions; else the profile's consultation fee), whether a free intro is
+offered, and the next bookable slot in three weeks; `MehungryWeb.BookingSummary` words it ("From
+€50 · pay at the practice", "Free intro call", "Next free: Thu 11 Dec, 10:00"). The profile shows it
+with a **Book a session** button under the name (`#profile-booking-summary`); the booking card is
+`#booking`, sticky on a wide screen, and on a phone a bar with the next free time and Book stays at
+the bottom (`#profile-sticky-book`). Directory cards end with the price, the next free time and a
+**Book** link to `#booking`; the city carries a map-pin icon (no 📍 emoji). The nutritionists'
+public pages open **light** like the workspace unless the visitor chose otherwise.
+
 **Personal short link (`/@handle`)** — an optional, user-chosen vanity handle, distinct from the
 auto-generated `slug` so the stable SEO URL never changes. `handle` is `[a-z0-9_]{3,30}`
 (trimmed + downcased on write, blank clears it), uniqueness-constrained, and refuses a

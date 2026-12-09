@@ -420,11 +420,11 @@ The nutritionist can't tell whether a client sees what they send.
 - [x] Visit notes shown once; the empty "24-hour recall" heading not printed; the progress-chart caption names only measurements the visit form records. *(The visit's summary preview hides once the visit is open; the printable record prints the recall only when something was recorded; the caption lists `VisitMeasurements.form_labels/0`.)*
 - [x] Profile handle field shows the real host, not `localhost/@`. *(From `SeoUrls.base_url/0`, like the link under it.)*
 
-### 5-I · Public profile and directory that convert — M
-- [ ] Sticky Book button on the profile (phone and desktop); show paid session prices ("pay at the practice" while payments are off), the next free slot, specialty chips and the photo above the fold.
-- [ ] Directory cards: price from, next free slot, Book button; no 📍 emoji.
-- [ ] Listing quality: only profiles with a dietitian/nutritionist profession and a complete profile appear under "certified dietitians" (an unverified "Life Coach" with a joke bio is listed today); add PCOS to the topic list.
-- [ ] Public pages follow the same light/dark default as the workspace.
+### 5-I · Public profile and directory that convert — M · ✅
+- [x] Sticky Book button on the profile (phone and desktop); show paid session prices ("pay at the practice" while payments are off), the next free slot, specialty chips and the photo above the fold. *(`Professionals.booking_summary/2` + `MehungryWeb.BookingSummary`: "Book a session · From €50 · pay at the practice · Free intro call · Next free: …" under the name; the booking card is `#booking`, sticky on desktop; a bottom bar with Book on a phone. Photo, chips and the services list were already there.)*
+- [x] Directory cards: price from, next free slot, Book button; no 📍 emoji. *(Card footer with price, next free time and Book → `#booking`; map-pin icon, also on the hub's card.)*
+- [x] Listing quality: only profiles with a dietitian/nutritionist profession and a complete profile appear under "certified dietitians" (an unverified "Life Coach" with a joke bio is listed today); add PCOS to the topic list. *(The title must say dietitian / nutritionist (EN or EL) and at least one credential must be stated; the editor explains what's missing (`directory_gaps/1`). Note: the owner's own "Life Coach" test profile leaves the directory. PCOS added to the topics.)*
+- [x] Public pages follow the same light/dark default as the workspace. *(The nutritionists' public pages open light; the visitor's own choice still wins. The rest of the consumer site stays dark by default — changing that is a separate product decision.)*
 
 ### 5-J · One Plan surface per client — L
 Planning is split: the Planning tab's draft card sits above a panel saying "Nothing planned this week"; the client calendar repeats the draft card with different actions; blueprints, exchanges and the macro adapter live elsewhere.

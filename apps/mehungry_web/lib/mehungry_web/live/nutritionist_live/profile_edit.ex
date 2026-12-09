@@ -353,6 +353,32 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
               "A display name, city and short bio are required to publish. Public profiles appear in the nutritionist directory and search engines."
             )}
           </p>
+          <%!-- Public but not in the directory (5-I): say what is missing. --%>
+          <% gaps = Mehungry.Professionals.directory_gaps(@profile) -- [:not_public] %>
+          <div
+            :if={@profile && @profile.is_public && gaps != []}
+            id="directory-gaps"
+            class="basis-full rounded-lg border border-status-warn/40 bg-status-warn/10 px-3 py-2 text-xs text-parchment"
+          >
+            <p class="font-semibold">
+              {gettext(
+                "Your page is public, but not in the directory yet. It lists dietitians and nutritionists who:"
+              )}
+            </p>
+            <ul class="mt-1 list-disc pl-5 space-y-0.5">
+              <li :if={:profession in gaps}>
+                {gettext(
+                  "say so in their title — e.g. \"Clinical dietitian\" or \"Διαιτολόγος - Διατροφολόγος\""
+                )}
+              </li>
+              <li :if={:credential in gaps}>
+                {gettext(
+                  "give a degree, a licence number or the register they belong to (Credentials, below)"
+                )}
+              </li>
+              <li :if={:bio in gaps}>{gettext("have a short bio about their practice")}</li>
+            </ul>
+          </div>
         </div>
 
         <!-- Public details -->

@@ -11,7 +11,8 @@ defmodule Mehungry.NutritionistWaitlist.Entry do
 
   alias Mehungry.Accounts.User
 
-  @topics ~w(weight blood_sugar cholesterol_heart digestion kidney pregnancy
+  # PCOS added in 5-I (a common reason to see a dietitian).
+  @topics ~w(weight blood_sugar pcos cholesterol_heart digestion kidney pregnancy
              food_allergies sports healthy_eating other)
   @statuses ~w(waiting contacted matched)
   @locales ~w(en el)
@@ -95,8 +96,11 @@ defmodule Mehungry.NutritionistWaitlist.Entry do
   # The checkbox group sends a hidden "" so the key is always present.
   defp clean_topics(changeset) do
     case get_change(changeset, :topics) do
-      nil -> changeset
-      list -> put_change(changeset, :topics, list |> Enum.reject(&(&1 in [nil, ""])) |> Enum.uniq())
+      nil ->
+        changeset
+
+      list ->
+        put_change(changeset, :topics, list |> Enum.reject(&(&1 in [nil, ""])) |> Enum.uniq())
     end
   end
 
@@ -128,8 +132,11 @@ defmodule Mehungry.NutritionistWaitlist.Entry do
 
   defp put_canonical_email(changeset) do
     case get_field(changeset, :email) do
-      email when is_binary(email) -> put_change(changeset, :canonical_email, User.canonical_email(email))
-      _ -> changeset
+      email when is_binary(email) ->
+        put_change(changeset, :canonical_email, User.canonical_email(email))
+
+      _ ->
+        changeset
     end
   end
 

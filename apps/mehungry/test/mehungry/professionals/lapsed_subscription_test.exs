@@ -22,7 +22,8 @@ defmodule Mehungry.Professionals.LapsedSubscriptionTest do
         city: "Athens",
         bio: "Clinical dietitian helping clients eat well.",
         handle: "lapsing",
-        is_public: true
+        is_public: true,
+        degree: "BSc Nutrition and Dietetics"
       })
 
     {:ok, _} =

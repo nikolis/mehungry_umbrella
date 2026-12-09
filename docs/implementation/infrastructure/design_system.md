@@ -126,7 +126,10 @@ errors stay until closed.
 **Workspace theme layer (2026-12-06, worklist 3-B).** The head script marks
 `/nutritionist…` pages with `<html data-workspace>` and reads their theme from their own
 key, `mh-theme-workspace` (default **light**; consumer pages keep `mh-theme`, default
-dark; `assets/js/theme.js` uses the same rule). `theme.css` then layers, without
+dark; `assets/js/theme.js` uses the same rule). The nutritionists' public pages
+(`/nutritionists…`, `/:locale/nutritionists…` — directory, profiles, articles) default to
+**light** too (worklist 5-I) but keep the visitor's `mh-theme` choice when there is one;
+`theme.js` re-applies the page's default after a live navigation in or out of them. `theme.css` then layers, without
 forking the token names:
 - `[data-theme="light"][data-workspace]` — the spec's "clinical paper" values (bg
   `#F7F5F0`, surface `#FFF`, rule `#E2DDD1`, text `#1C1A16`, muted `#5E5849`, action

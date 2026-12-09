@@ -28,7 +28,8 @@ defmodule MehungryWeb.PublicNutritionistLiveTest do
         display_name: "Maria Papadaki",
         city: "Rethymno",
         bio: "Twenty years helping families in Crete eat well.",
-        is_public: true
+        is_public: true,
+        degree: "BSc Nutrition and Dietetics"
       }
       |> Map.merge(attrs)
       |> Professionals.create_professional_profile()
@@ -164,7 +165,8 @@ defmodule MehungryWeb.PublicNutritionistLiveTest do
           licence_number: "A-1234"
         })
 
-      {_user, plain} = public_profile(%{display_name: "No Register", registration_number: "999"})
+      {_user, plain} =
+        public_profile(%{display_name: "No Register", registration_number: "999", degree: nil})
 
       html = conn |> get("/en/nutritionists/#{registered.slug}") |> html_response(200)
       assert html =~ "profile-credentials"
@@ -570,6 +572,42 @@ defmodule MehungryWeb.PublicNutritionistLiveTest do
       view
       |> element(~s|form[phx-submit="confirm_booking"]|)
       |> render_submit(%{"notes" => notes})
+    end
+  end
+
+  describe "booking up front (5-I)" do
+    test "the profile shows price, next free time and Book at the top, and on a phone at the bottom",
+         %{conn: conn} do
+      {user, profile} = public_profile(%{display_name: "Up Front", timezone: "Etc/UTC"})
+      with_availability(user)
+
+      {:ok, _} =
+        Professionals.create_service(%{
+          professional_id: user.id,
+          kind: "session",
+          name: "Session",
+          duration_minutes: 60,
+          price_cents: 5000
+        })
+
+      {:ok, view, _html} = live(conn, ~p"/nutritionists/#{profile.slug}")
+      summary = view |> element("#profile-booking-summary") |> render()
+      assert summary =~ "Book a session"
+      assert summary =~ "From"
+      assert summary =~ "pay at the practice"
+      assert summary =~ "Next free:"
+      assert has_element?(view, "#profile-sticky-book a[href='#booking']")
+      assert has_element?(view, "#booking")
+    end
+
+    test "directory cards carry Book and the next free time, without the pin emoji", %{conn: conn} do
+      {user, profile} = public_profile(%{display_name: "Card Person"})
+      with_availability(user)
+
+      {:ok, _view, html} = live(conn, ~p"/nutritionists")
+      assert html =~ ~s(href="/nutritionists/#{profile.slug}#booking")
+      assert html =~ "Next free:"
+      refute html =~ "📍"
     end
   end
 end

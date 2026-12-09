@@ -39,8 +39,8 @@ onboard.
   explains what is stored, why, and for how long, with a one-click removal link
   (`/nutritionist-waitlist/remove/:token`).
 
-Topics (`Mehungry.NutritionistWaitlist.Entry.topics/0`): weight, blood sugar / diabetes,
-cholesterol & heart, digestion / IBS, kidney, pregnancy & breastfeeding, food allergies &
+Topics (`Mehungry.NutritionistWaitlist.Entry.topics/0`): weight, blood sugar / diabetes, PCOS
+(added 2026-12-09, 5-I), cholesterol & heart, digestion / IBS, kidney, pregnancy & breastfeeding, food allergies &
 intolerances, sports performance, eating healthier in general, something else. They are broad
 goals, never diagnoses, and the page gives no advice — the condition-content rule (YMYL) stands.
 

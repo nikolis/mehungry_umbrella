@@ -147,7 +147,9 @@ ga_enabled =
         the wrong theme. Choice lives in localStorage "mh-theme"
         (light | dark | system, default dark); the nutritionist workspace
         (/nutritionist…) keeps its own choice in "mh-theme-workspace", default
-        light (worklist 3-B). A layout that sets data-theme-locked on <html>
+        light (worklist 3-B). The nutritionists' public pages (/nutritionists…,
+        directory, profiles, articles) open light too, under "mh-theme" so a
+        visitor's own choice wins (5-I). A layout that sets data-theme-locked on <html>
         (admin, dev) always stays dark.
         Runtime switching: assets/js/theme.js. Tokens: assets/css/theme.css. --%>
   <meta name="theme-color" content="#17140F" id="mh-theme-color" />
@@ -156,7 +158,8 @@ ga_enabled =
       var d = document.documentElement;
       if (d.hasAttribute("data-theme-locked")) return;
       var ws = /^\/nutritionist(\/|$)/.test(location.pathname);
-      var p = ws ? "light" : "dark";
+      var pro = /^\/((en|el)\/)?nutritionists(\/|$)/.test(location.pathname);
+      var p = (ws || pro) ? "light" : "dark";
       try { p = localStorage.getItem(ws ? "mh-theme-workspace" : "mh-theme") || p; } catch (e) {}
       if (ws) {
         d.setAttribute("data-workspace", "");

@@ -151,7 +151,8 @@ defmodule MehungryWeb.NutritionistWaitlistLiveTest do
           bio: "Clinical dietitian for diabetes.",
           specialties: entry.topics -- ["other"],
           consults_online: true,
-          is_public: true
+          is_public: true,
+          degree: "BSc Nutrition and Dietetics"
         })
 
       conn = log_in_user(conn, user_fixture(%{email: @admin_email}))

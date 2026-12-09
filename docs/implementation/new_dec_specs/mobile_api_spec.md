@@ -1514,7 +1514,9 @@ slots/articles), `Api.V1.AppointmentController` (client appointments), and
 Mirrors `PublicNutritionistLive.Index`. Filters `?city=`, `?q=` (free text),
 `?topic=` (one of the specialty codes below), `?language=` (ISO 639-1, e.g. `el`) and
 `?mode=` (`in_person` | `online`); unknown values are ignored; paginated (§1.3).
-Profiles with a blank or placeholder bio ("test", "asdf"…) are not listed. Delegates to `Professionals.list_public_professionals/1` (only
+Profiles with a blank or placeholder bio ("test", "asdf"…) are not listed, nor (5-I,
+2026-12-09) ones whose `specialization` doesn't say dietitian / nutritionist (English or Greek)
+or that state no credential (`degree`, `licence_number` or `registration_body`). Delegates to `Professionals.list_public_professionals/1` (only
 `is_public` rows whose owner's Pro subscription hasn't ended — a lapsed nutritionist is
 left out here, `GET /nutritionists/:slug` and its sub-routes answer 404, and booking them
 via `POST /appointments` answers 404 too; see `Professionals.listable_profiles_query/0`).
@@ -1544,8 +1546,9 @@ know whether booking a paid service will require card authorization. When it is
 `false`, show paid services' prices as **"pay at the practice"** (as the web profile does).
 
 **Practice + credentials (added 2026-12-06, P2-07, additive):** `specialties` — codes from
-the waitlist topic vocabulary `weight | blood_sugar | cholesterol_heart | digestion | kidney |
-pregnancy | food_allergies | sports | healthy_eating` (label them client-side); `languages` —
+the waitlist topic vocabulary `weight | blood_sugar | pcos | cholesterol_heart | digestion | kidney |
+pregnancy | food_allergies | sports | healthy_eating` (label them client-side; `pcos` added
+2026-12-09, 5-I); `languages` —
 ISO 639-1 codes (show each in its own language: `el` → "Ελληνικά"); `consults_in_person` /
 `consults_online` booleans; `degree`, `licence_number`, `registration_body`,
 `registration_number` — self-declared strings or `null`. The directory entries carry

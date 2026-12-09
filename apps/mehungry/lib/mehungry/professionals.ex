@@ -169,11 +169,43 @@ defmodule Mehungry.Professionals do
   # sitemap (P2-07). The page itself stays reachable by its link.
   @junk_bio_pattern "^[[:space:][:punct:]]*(test(ing)?|asdf+|qwert[yz]?|lorem ipsum.*|x+|a+|\\.+|-+|tbd|todo)?[[:space:][:punct:]]*$"
 
+  # The directory promises "qualified nutritionists and dietitians" (5-I): a
+  # profile is listed when its professional title says dietitian / nutritionist
+  # (in English or Greek) and it states at least one credential — a degree, a
+  # licence number or a register. Nothing is verified; a life coach with no
+  # credential isn't listed (their page still works by its link).
+  @profession_pattern "(diet|nutri|διαιτ|διατροφ|Διαιτ|Διατροφ)"
+
   defp directory_ready(query) do
     from(p in query,
       where: not is_nil(p.bio),
-      where: fragment("? !~* ?", p.bio, ^@junk_bio_pattern)
+      where: fragment("? !~* ?", p.bio, ^@junk_bio_pattern),
+      where: fragment("coalesce(?, '') ~* ?", p.specialization, ^@profession_pattern),
+      where:
+        fragment("coalesce(btrim(?), '') <> ''", p.degree) or
+          fragment("coalesce(btrim(?), '') <> ''", p.licence_number) or
+          fragment("coalesce(btrim(?), '') <> ''", p.registration_body)
     )
+  end
+
+  @doc """
+  Why a public profile is not in the directory (5-I): `[]` when it is listed,
+  else any of `:not_public`, `:bio`, `:profession`, `:credential`. Mirrors
+  `listable_profiles_query/0`'s profile rules (a lapsed subscription aside).
+  """
+  def directory_gaps(nil), do: [:not_public]
+
+  def directory_gaps(%ProfessionalProfile{} = p) do
+    present? = &(is_binary(&1) and String.trim(&1) != "")
+
+    [
+      {:not_public, p.is_public != true},
+      {:bio, not present?.(p.bio) or Regex.match?(~r/#{@junk_bio_pattern}/i, p.bio || "")},
+      {:profession, not Regex.match?(~r/#{@profession_pattern}/iu, p.specialization || "")},
+      {:credential, not Enum.any?([p.degree, p.licence_number, p.registration_body], present?)}
+    ]
+    |> Enum.filter(&elem(&1, 1))
+    |> Enum.map(&elem(&1, 0))
   end
 
   @doc """
@@ -1871,6 +1903,44 @@ defmodule Mehungry.Professionals do
     )
     |> Enum.flat_map(fn {first, last} -> Enum.to_list(Date.range(first, last)) end)
     |> MapSet.new()
+  end
+
+  @doc """
+  What a visitor needs to decide to book (5-I), for the public profile and the
+  directory cards: `%{from_cents, free_intro?, next_slot, tz}` — the lowest
+  price of a paid session (a package counted per session; else the profile's
+  consultation fee; nil when nothing is priced), whether a free intro is
+  offered, and the first bookable slot in the next `days` (UTC, nil when none),
+  with the nutritionist's timezone to show it in.
+  """
+  def booking_summary(professional_id, days \\ 21) do
+    profile = get_professional_profile(professional_id)
+    services = list_active_services(professional_id)
+
+    per_session =
+      for s <- services,
+          s.kind != "intro",
+          is_integer(s.price_cents) and s.price_cents > 0,
+          do:
+            if(s.kind == "package",
+              do: div(s.price_cents, max(s.session_count || 1, 1)),
+              else: s.price_cents
+            )
+
+    from_cents =
+      case per_session do
+        [] -> profile && profile.consultation_fee_cents
+        prices -> Enum.min(prices)
+      end
+
+    today = Date.utc_today()
+
+    %{
+      from_cents: from_cents,
+      free_intro?: Enum.any?(services, &(&1.kind == "intro")),
+      next_slot: professional_id |> available_slots(today, Date.add(today, days)) |> List.first(),
+      tz: Mehungry.Time.tz(profile)
+    }
   end
 
   @doc """

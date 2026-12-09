@@ -49,6 +49,8 @@ defmodule MehungryWeb.PublicNutritionistLive.Show do
          |> assign_viewer_recipe_state()
          |> assign(:payments_enabled, Professionals.consultation_payments_enabled?())
          |> assign(:services, Professionals.list_active_services(profile.user_id))
+         # Price, free intro and next free time, near the top (5-I).
+         |> assign(:booking, Professionals.booking_summary(profile.user_id))
          |> assign(:resume, nil)
          |> assign_seo(profile), layout: {MehungryWeb.LayoutView, :directory_live}}
     end
@@ -263,7 +265,22 @@ defmodule MehungryWeb.PublicNutritionistLive.Show do
   @impl true
   def render(assigns) do
     ~H"""
-    <div class="max-w-4xl mx-auto px-4 py-8">
+    <%!-- On a phone, Book stays at the bottom of the screen (5-I). --%>
+    <div
+      id="profile-sticky-book"
+      class="lg:hidden fixed inset-x-0 bottom-0 z-30 border-t border-ink-panel2 bg-ink-panel/95 backdrop-blur px-4 py-3 flex items-center justify-between gap-3"
+    >
+      <span class="min-w-0 text-xs text-parchment-dim truncate">
+        {MehungryWeb.BookingSummary.next_slot(@booking)}
+      </span>
+      <a
+        href="#booking"
+        class="flex-shrink-0 inline-flex items-center gap-1.5 rounded-lg bg-paprika px-4 py-2 text-sm font-semibold text-ink"
+      >
+        {gettext("Book a session")}
+      </a>
+    </div>
+    <div class="max-w-4xl mx-auto px-4 pt-8 pb-28 lg:pb-8">
       <!-- Header -->
       <div class="flex flex-col sm:flex-row gap-6 items-start mb-8">
         <img
@@ -310,6 +327,24 @@ defmodule MehungryWeb.PublicNutritionistLive.Show do
               {PracticeLabels.specialty_label(topic)}
             </li>
           </ul>
+          <%!-- What it costs and when they're free, with Book, above the fold (5-I). --%>
+          <div id="profile-booking-summary" class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+            <a
+              href="#booking"
+              class="inline-flex items-center gap-1.5 rounded-lg bg-paprika px-4 py-2 text-sm font-semibold text-ink hover:bg-paprika-soft"
+            >
+              <.icon name="hero-calendar-days" class="w-4 h-4" /> {gettext("Book a session")}
+            </a>
+            <span class="text-sm text-parchment">
+              {[
+                MehungryWeb.BookingSummary.price(@booking, paid_online?(@profile, @payments_enabled)),
+                MehungryWeb.BookingSummary.intro(@booking)
+              ]
+              |> Enum.reject(&is_nil/1)
+              |> Enum.join(" · ")}
+            </span>
+            <span class="text-sm text-parchment-dim">{MehungryWeb.BookingSummary.next_slot(@booking)}</span>
+          </div>
           <div class="flex flex-wrap gap-4 mt-3 text-sm">
             <%!-- The number as plain text (copyable, readable), dialable. --%>
             <a
@@ -418,8 +453,8 @@ defmodule MehungryWeb.PublicNutritionistLive.Show do
           </p>
         </div>
 
-        <!-- Booking -->
-        <div class="lg:col-span-1">
+        <!-- Booking: stays in view on a wide screen (5-I). -->
+        <div id="booking" class="lg:col-span-1 scroll-mt-6 lg:sticky lg:top-6 lg:self-start">
           <.live_component
             module={MehungryWeb.AppointmentBookingComponent}
             id="public-profile-booking"

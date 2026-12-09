@@ -52,7 +52,8 @@ defmodule Mehungry.ProfessionalsTest do
           city: "Rethymno",
           bio: "Clinical dietitian.",
           is_public: true,
-          handle: "  Maria_P  "
+          handle: "  Maria_P  ",
+          degree: "BSc Nutrition and Dietetics"
         })
 
       # Trimmed + downcased on write.
@@ -166,7 +167,8 @@ defmodule Mehungry.ProfessionalsTest do
         Professionals.create_professional_profile(%{
           user_id: user.id,
           specialization: "Dietitian",
-          is_public: true
+          is_public: true,
+          degree: "BSc Nutrition and Dietetics"
         })
 
       refute changeset.valid?
@@ -184,7 +186,8 @@ defmodule Mehungry.ProfessionalsTest do
           display_name: "Public One",
           city: "Rethymno",
           bio: "Hello",
-          is_public: true
+          is_public: true,
+          degree: "BSc Nutrition and Dietetics"
         })
 
       {:ok, _} =
@@ -402,7 +405,9 @@ defmodule Mehungry.ProfessionalsTest do
         Professionals.update_professional_profile(profile, %{
           is_public: true,
           city: "Athens",
-          bio: "Clinical dietitian helping clients eat well."
+          bio: "Clinical dietitian helping clients eat well.",
+          degree: "BSc Nutrition and Dietetics",
+          specialization: "Dietitian"
         })
 
       fetched = Professionals.get_published_article_by_slug(article.slug)

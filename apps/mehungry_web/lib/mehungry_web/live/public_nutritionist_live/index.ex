@@ -32,6 +32,7 @@ defmodule MehungryWeb.PublicNutritionistLive.Index do
     {:ok,
      socket
      |> assign(:cities, Professionals.list_professional_cities())
+     |> assign(:payments_enabled, Professionals.consultation_payments_enabled?())
      |> assign(:client_ip, client_ip(socket))
      |> assign(:turnstile_site_key, Turnstile.site_key())
      |> assign(:waitlist_submitted, false)
@@ -62,6 +63,11 @@ defmodule MehungryWeb.PublicNutritionistLive.Index do
      |> assign(:filters, filters)
      |> assign(:filtered?, filtered?)
      |> assign(:profiles, profiles)
+     # Price, free intro and next free time on each card (5-I).
+     |> assign(
+       :bookings,
+       Map.new(profiles, &{&1.user_id, Professionals.booking_summary(&1.user_id)})
+     )
      |> assign(:directory_empty?, directory_empty?)
      |> assign(:waitlist_source, if(params["from"] == "food", do: "food_page", else: "directory"))
      |> maybe_init_waitlist(profiles, filters)
@@ -346,7 +352,13 @@ defmodule MehungryWeb.PublicNutritionistLive.Index do
         />
       <% else %>
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          <.nutritionist_card :for={p <- @profiles} profile={p} variant={:directory_link} />
+          <.nutritionist_card
+            :for={p <- @profiles}
+            profile={p}
+            variant={:directory_link}
+            booking={Map.get(@bookings, p.user_id)}
+            paid_online={@payments_enabled and Mehungry.Professionals.ProfessionalProfile.payable?(p)}
+          />
         </div>
       <% end %>
     </div>

@@ -19,7 +19,8 @@ defmodule MehungryWeb.Api.V1.MyNutritionistTest do
             specialization: "Clinical dietitian",
             bio: "Short bio",
             city: "Rethymno",
-            is_public: true
+            is_public: true,
+            degree: "BSc Nutrition and Dietetics"
           },
           attrs
         )

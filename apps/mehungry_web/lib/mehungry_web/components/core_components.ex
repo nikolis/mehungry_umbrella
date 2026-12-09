@@ -2356,36 +2356,66 @@ defmodule MehungryWeb.CoreComponents do
   attr(:profile, :map, required: true)
   attr(:variant, :atom, default: :directory_link, values: [:directory_link, :preview])
   attr(:class, :string, default: nil)
+
+  attr(:booking, :map,
+    default: nil,
+    doc: "`Professionals.booking_summary/2`: price, free intro, next free time + Book (5-I)"
+  )
+
+  attr(:paid_online, :boolean, default: false)
   slot(:actions)
 
   def nutritionist_card(%{variant: :directory_link} = assigns) do
     ~H"""
-    <.link
-      navigate={~p"/nutritionists/#{@profile.slug}"}
-      class={[
-        "block bg-ink-panel border border-ink-panel2 rounded-xl p-5 hover:border-paprika/40 transition",
-        @class
-      ]}
-    >
-      <.nutritionist_identity profile={@profile} />
-      <p :if={@profile.city} class="text-sm text-parchment-dim mt-3">
-        📍 {@profile.city}<span :if={MehungryWeb.PracticeLabels.modality_label(@profile)}> · {MehungryWeb.PracticeLabels.modality_label(
-          @profile
-        )}</span>
-      </p>
-      <ul :if={(@profile.specialties || []) != []} class="flex flex-wrap gap-1.5 mt-2">
-        <li
-          :for={topic <- Enum.take(@profile.specialties, 3)}
-          class="rounded-full border border-ink-panel2 px-2 py-0.5 text-xs text-parchment-dim"
+    <div class={[
+      "flex flex-col bg-ink-panel border border-ink-panel2 rounded-xl hover:border-paprika/40 transition",
+      @class
+    ]}>
+      <.link navigate={~p"/nutritionists/#{@profile.slug}"} class="block flex-1 p-5">
+        <.nutritionist_identity profile={@profile} />
+        <p :if={@profile.city} class="flex items-center gap-1 text-sm text-parchment-dim mt-3">
+          <.icon name="hero-map-pin" class="w-4 h-4 flex-none" />
+          <span>
+            {@profile.city}<span :if={MehungryWeb.PracticeLabels.modality_label(@profile)}> · {MehungryWeb.PracticeLabels.modality_label(
+              @profile
+            )}</span>
+          </span>
+        </p>
+        <ul :if={(@profile.specialties || []) != []} class="flex flex-wrap gap-1.5 mt-2">
+          <li
+            :for={topic <- Enum.take(@profile.specialties, 3)}
+            class="rounded-full border border-ink-panel2 px-2 py-0.5 text-xs text-parchment-dim"
+          >
+            {MehungryWeb.PracticeLabels.specialty_label(topic)}
+          </li>
+          <li :if={length(@profile.specialties) > 3} class="px-1 py-0.5 text-xs text-parchment-dim">
+            +{length(@profile.specialties) - 3}
+          </li>
+        </ul>
+        <p :if={@profile.bio} class="text-sm text-parchment-dim mt-2 line-clamp-3">{@profile.bio}</p>
+      </.link>
+      <%!-- Price, next free time and Book on the card (5-I). --%>
+      <div
+        :if={@booking}
+        class="flex flex-wrap items-center justify-between gap-2 border-t border-ink-panel2 px-5 py-3"
+      >
+        <span class="min-w-0 text-xs">
+          <span
+            :if={MehungryWeb.BookingSummary.price(@booking, @paid_online)}
+            class="block text-parchment"
+          >
+            {MehungryWeb.BookingSummary.price(@booking, @paid_online)}
+          </span>
+          <span class="block text-parchment-dim">{MehungryWeb.BookingSummary.next_slot(@booking)}</span>
+        </span>
+        <.link
+          navigate={~p"/nutritionists/#{@profile.slug}" <> "#booking"}
+          class="flex-shrink-0 rounded-lg bg-paprika px-3 py-1.5 text-sm font-semibold text-ink hover:bg-paprika-soft"
         >
-          {MehungryWeb.PracticeLabels.specialty_label(topic)}
-        </li>
-        <li :if={length(@profile.specialties) > 3} class="px-1 py-0.5 text-xs text-parchment-dim">
-          +{length(@profile.specialties) - 3}
-        </li>
-      </ul>
-      <p :if={@profile.bio} class="text-sm text-parchment-dim mt-2 line-clamp-3">{@profile.bio}</p>
-    </.link>
+          {gettext("Book")}
+        </.link>
+      </div>
+    </div>
     """
   end
 
@@ -2394,7 +2424,9 @@ defmodule MehungryWeb.CoreComponents do
     <div class={["bg-ink-panel border border-ink-panel2 rounded-xl p-5", @class]}>
       <.nutritionist_identity profile={@profile} />
       <div class="flex flex-wrap items-center gap-x-4 gap-y-1 mt-3 text-sm text-parchment-dim">
-        <span :if={@profile.city}>📍 {@profile.city}</span>
+        <span :if={@profile.city} class="inline-flex items-center gap-1">
+          <.icon name="hero-map-pin" class="w-4 h-4 flex-none" />{@profile.city}
+        </span>
         <span :if={@profile.consultation_fee_cents}>
           {nutritionist_fee_label(@profile.consultation_fee_cents)}
         </span>

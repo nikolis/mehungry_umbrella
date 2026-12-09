@@ -282,4 +282,28 @@ defmodule MehungryWeb.NutritionistLive.ProfileEditTest do
       assert html =~ "View public profile"
     end
   end
+
+  test "a public page not in the directory says what's missing (5-I)", %{
+    conn: conn,
+    nutritionist: user
+  } do
+    create_profile(user.id, %{is_public: true, specialization: "Life Coach"})
+
+    {:ok, view, _html} = live(conn, ~p"/nutritionist/profile")
+    gaps = view |> element("#directory-gaps") |> render()
+    assert gaps =~ "say so in their title"
+    assert gaps =~ "give a degree, a licence number"
+
+    {:ok, _} =
+      Professionals.update_professional_profile(
+        Professionals.get_professional_profile(user.id),
+        %{
+          specialization: "Clinical dietitian",
+          degree: "BSc Dietetics"
+        }
+      )
+
+    {:ok, view, _html} = live(conn, ~p"/nutritionist/profile")
+    refute has_element?(view, "#directory-gaps")
+  end
 end

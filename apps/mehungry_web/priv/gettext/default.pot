@@ -12162,3 +12162,63 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "This meal ≈ %{kcal} kcal"
 msgstr ""
+
+#: lib/mehungry_web/booking_summary.ex
+#, elixir-autogen, elixir-format
+msgid "PCOS"
+msgstr ""
+
+#: lib/mehungry_web/booking_summary.ex
+#, elixir-autogen, elixir-format
+msgid "Book a session"
+msgstr ""
+
+#: lib/mehungry_web/booking_summary.ex
+#, elixir-autogen, elixir-format
+msgid "From %{amount}"
+msgstr ""
+
+#: lib/mehungry_web/booking_summary.ex
+#, elixir-autogen, elixir-format
+msgid "%{price} · pay at the practice"
+msgstr ""
+
+#: lib/mehungry_web/booking_summary.ex
+#, elixir-autogen, elixir-format
+msgid "Free intro call"
+msgstr ""
+
+#: lib/mehungry_web/booking_summary.ex
+#, elixir-autogen, elixir-format
+msgid "Next free: %{when}"
+msgstr ""
+
+#: lib/mehungry_web/booking_summary.ex
+#, elixir-autogen, elixir-format
+msgid "No free times in the next 3 weeks"
+msgstr ""
+
+#: lib/mehungry_web/booking_summary.ex
+#, elixir-autogen, elixir-format
+msgid "Book"
+msgstr ""
+
+#: lib/mehungry_web/booking_summary.ex
+#, elixir-autogen, elixir-format
+msgid "Your page is public, but not in the directory yet. It lists dietitians and nutritionists who:"
+msgstr ""
+
+#: lib/mehungry_web/booking_summary.ex
+#, elixir-autogen, elixir-format
+msgid "say so in their title — e.g. \"Clinical dietitian\" or \"Διαιτολόγος - Διατροφολόγος\""
+msgstr ""
+
+#: lib/mehungry_web/booking_summary.ex
+#, elixir-autogen, elixir-format
+msgid "give a degree, a licence number or the register they belong to (Credentials, below)"
+msgstr ""
+
+#: lib/mehungry_web/booking_summary.ex
+#, elixir-autogen, elixir-format
+msgid "have a short bio about their practice"
+msgstr ""
