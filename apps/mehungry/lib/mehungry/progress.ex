@@ -517,7 +517,10 @@ defmodule Mehungry.Progress do
         calf_cm: nil,
         waist_hip_ratio: nil,
         bmi: e.bmi,
-        bmr_kcal: e.bmr_kcal
+        bmr_kcal: e.bmr_kcal,
+        # Recorded at a nutritionist's visit only (6-H).
+        bp_systolic: nil,
+        bp_diastolic: nil
       }
     end)
   end
