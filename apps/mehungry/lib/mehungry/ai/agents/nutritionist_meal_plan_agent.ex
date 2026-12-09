@@ -115,6 +115,13 @@ defmodule Mehungry.AI.Agents.NutritionistMealPlanAgent do
 
   # ── system prompt ─────────────────────────────────────────────────────────────
 
+  # The rationale (and the closing message) in the nutritionist's language; food
+  # names and ids stay as the tools return them.
+  defp language_note(%{language: "el"}),
+    do: " — write the rationale, and your final message, in Greek (Ελληνικά)"
+
+  defp language_note(_acc), do: ""
+
   defp system_prompt(preferences, %{start_date: start_date, guards: guards, mode: mode} = acc) do
     end_date = Date.add(start_date, 6)
     first_day = acc.first_day
@@ -150,7 +157,7 @@ defmodule Mehungry.AI.Agents.NutritionistMealPlanAgent do
     7. #{snack_step(acc)}
     8. Draft the plan — one entry per date and slot, each with its items — adding
        up each day's calories
-    9. Call submit_plan with the entries and a 2–3 sentence professional rationale
+    9. Call submit_plan with the entries and a 2–3 sentence professional rationale#{language_note(acc)}
     10. If submit_plan returns errors, fix them and resubmit
 
     RULES:
@@ -309,6 +316,8 @@ defmodule Mehungry.AI.Agents.NutritionistMealPlanAgent do
       # A client's past days hold what they actually ate; a draft never plans them.
       first_day: first_day(start_date),
       mode: Keyword.get(opts, :mode) || :fill_gaps,
+      # The nutritionist's workspace language: the rationale is written in it (6-K).
+      language: Keyword.get(opts, :language) || "en",
       context: context,
       # The range each planned day must total inside (nil ⇒ no calorie check),
       # plus what is already on the calendar on days a fill-gaps draft adds to.

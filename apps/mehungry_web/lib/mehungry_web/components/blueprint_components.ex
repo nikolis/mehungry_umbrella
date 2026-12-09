@@ -48,7 +48,7 @@ defmodule MehungryWeb.BlueprintComponents do
             :if={@blueprint.condition}
             class="text-[11px] px-2 py-0.5 rounded-full bg-paprika/15 text-paprika-soft"
           >
-            {@blueprint.condition.name}
+            {MehungryWeb.ConditionNames.localize(@blueprint.condition).name}
           </span>
           <span class="text-[11px] px-2 py-0.5 rounded-full bg-ink-panel2 text-parchment-dim">
             Typical day · 5 meals

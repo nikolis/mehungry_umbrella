@@ -1169,7 +1169,9 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
            client_id: socket.assigns.client_id,
            preferences: request.prompt,
            start_date: request.start_date,
-           mode: mode
+           mode: mode,
+           # The summary in the workspace language (6-K).
+           language: Gettext.get_locale(MehungryWeb.Gettext)
          }) do
       {:ok, _job} ->
         assign(socket, ai_plan_generating: true, ai_plan_result: nil, ai_quota_exceeded: false)

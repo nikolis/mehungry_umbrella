@@ -71,6 +71,8 @@ defmodule Mehungry.ObanWorkers.NutritionistAgentWorker do
     * `:preferences` — the nutritionist's free-text guidance (default `""`)
     * `:start_date` — first day of the plan week (default: this week's Monday)
     * `:mode` — `:fill_gaps` (default) or `:replace_week`
+    * `:language` — the nutritionist's workspace language (`"en"` default,
+      `"el"`): the draft's summary is written in it (6-K)
 
   Returns `{:ok, job}`, `{:error, :quota_exceeded}`, `{:error, :already_running}`,
   `{:error, :week_in_past}`, or `{:error, reason}`.
@@ -90,7 +92,8 @@ defmodule Mehungry.ObanWorkers.NutritionistAgentWorker do
         client_id: client_id,
         preferences: Map.get(params, :preferences) || "",
         start_date: Date.to_iso8601(start_date),
-        mode: to_string(mode)
+        mode: to_string(mode),
+        language: language(Map.get(params, :language))
       }
       |> new()
       |> Oban.insert()
@@ -118,6 +121,8 @@ defmodule Mehungry.ObanWorkers.NutritionistAgentWorker do
 
     start_date = parse_start_date(args["start_date"])
     mode = MealPlanGenerator.parse_mode(args["mode"])
+    # Jobs queued before 6-K carry no language: English, as they were.
+    lang = language(args["language"])
     notify = fn event -> broadcast(professional_id, client_id, event) end
 
     notify.({:started, client_name})
@@ -133,7 +138,7 @@ defmodule Mehungry.ObanWorkers.NutritionistAgentWorker do
 
     result =
       try do
-        draft(professional_id, client_id, preferences, start_date, mode, on_event)
+        draft(professional_id, client_id, preferences, start_date, mode, on_event, lang)
       rescue
         exception ->
           Logger.error(
@@ -167,8 +172,8 @@ defmodule Mehungry.ObanWorkers.NutritionistAgentWorker do
   # Generate, store as the client's pending draft (the calendar is untouched
   # until the nutritionist approves), then meter the nutritionist — only when
   # the draft has meals.
-  defp draft(professional_id, client_id, preferences, start_date, mode, on_event) do
-    opts = [on_event: on_event, start_date: start_date, mode: mode]
+  defp draft(professional_id, client_id, preferences, start_date, mode, on_event, lang) do
+    opts = [on_event: on_event, start_date: start_date, mode: mode, language: lang]
     # A client's past days are never planned — see `plannable?/1`.
     from = NutritionistMealPlanAgent.first_day(start_date)
 
@@ -176,7 +181,7 @@ defmodule Mehungry.ObanWorkers.NutritionistAgentWorker do
          {:ok, plan} <-
            NutritionistMealPlanAgent.run(professional_id, client_id, preferences, opts),
          [_ | _] = entries <- upcoming(plan.entries, start_date, from),
-         summary = summary_text(plan, length(entries)),
+         summary = summary_text(plan, length(entries), lang),
          {:ok, _draft} <-
            PlanDrafts.save_pending(%{
              professional_id: professional_id,
@@ -219,18 +224,38 @@ defmodule Mehungry.ObanWorkers.NutritionistAgentWorker do
     )
   end
 
-  defp summary_text(plan, count) do
+  defp summary_text(plan, count, lang) do
     note = if String.trim(plan.rationale) != "", do: plan.rationale, else: plan.summary
 
+    drafted =
+      tr(
+        lang,
+        "#{count} meals drafted — review them, then approve to add them to the client's calendar.",
+        "#{count} γεύματα στο προσχέδιο — ελέγξτε τα και εγκρίνετε για να μπουν στο ημερολόγιο του πελάτη."
+      )
+
     String.trim(
-      "#{note}\n\n#{count} meals drafted — review them, then approve to add them to the client's calendar.#{calorie_note(plan)}#{excluded_note(plan.avoided)}"
+      "#{note}\n\n#{drafted}#{calorie_note(plan, lang)}#{excluded_note(plan.avoided, lang)}"
     )
   end
 
+  # The workspace languages a summary is written in (core has no Gettext; the
+  # appointment emails use the same two-language approach).
+  defp language(lang) when lang in ["el", :el], do: "el"
+  defp language(_lang), do: "en"
+
+  defp tr("el", _en, el), do: el
+  defp tr(_lang, en, _el), do: en
+
   # The band the draft was held to, and — honestly — any day it could not bring
   # inside it (a thin catalogue), so the nutritionist knows where to adjust.
-  defp calorie_note(%{calorie_band: %{min: min, max: max}} = plan) do
-    range = "\nCalorie range per day: #{min}–#{max} kcal."
+  defp calorie_note(%{calorie_band: %{min: min, max: max}} = plan, lang) do
+    range =
+      tr(
+        lang,
+        "\nCalorie range per day: #{min}–#{max} kcal.",
+        "\nΕύρος θερμίδων ανά ημέρα: #{min}–#{max} kcal."
+      )
 
     case Map.get(plan, :calorie_warnings, []) do
       [] ->
@@ -238,11 +263,17 @@ defmodule Mehungry.ObanWorkers.NutritionistAgentWorker do
 
       warnings ->
         days = Enum.map_join(warnings, ", ", &"#{&1.date} (#{&1.total} kcal)")
-        range <> " ⚠ Outside the range, adjust by hand: #{days}."
+
+        range <>
+          tr(
+            lang,
+            " ⚠ Outside the range, adjust by hand: #{days}.",
+            " ⚠ Εκτός εύρους, διορθώστε με το χέρι: #{days}."
+          )
     end
   end
 
-  defp calorie_note(_plan), do: ""
+  defp calorie_note(_plan, _lang), do: ""
 
   # A draft that could not be built from what the avoid list left over should
   # say so: the nutritionist can then fix a loose intake entry.
@@ -260,12 +291,21 @@ defmodule Mehungry.ObanWorkers.NutritionistAgentWorker do
 
   defp failure_text(reason, _professional_id, _client_id), do: MealPlanCore.error_message(reason)
 
-  defp excluded_note([]), do: ""
+  defp excluded_note(terms, lang \\ "en")
+  defp excluded_note([], _lang), do: ""
 
-  defp excluded_note(terms) do
+  defp excluded_note(terms, lang) do
     shown = terms |> Enum.take(15) |> Enum.join(", ")
-    more = if length(terms) > 15, do: " (+#{length(terms) - 15} more)", else: ""
-    "\nFoods excluded for this client: #{shown}#{more}."
+    extra = length(terms) - 15
+
+    more =
+      if extra > 0, do: tr(lang, " (+#{extra} more)", " (+#{extra} ακόμη)"), else: ""
+
+    tr(
+      lang,
+      "\nFoods excluded for this client: #{shown}#{more}.",
+      "\nΤρόφιμα που αποκλείονται για τον πελάτη: #{shown}#{more}."
+    )
   end
 
   defp parse_start_date(iso) when is_binary(iso) do

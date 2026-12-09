@@ -156,6 +156,23 @@ defmodule Mehungry.ObanWorkers.NutritionistAgentWorkerTest do
       assert summary =~ "2 meals drafted"
     end
 
+    test "the summary is written in the nutritionist's language (6-K)", ctx do
+      recipe = searchable_recipe(ctx.professional, "worker greek bowl")
+      script_plan(recipe, [{ctx.today, "Lunch"}])
+      subscribe(ctx)
+
+      assert {:ok, job} = start(ctx, %{start_date: ctx.today, language: "el"})
+      assert job.args.language == "el" or job.args["language"] == "el"
+
+      assert :ok =
+               perform(ctx, %{"start_date" => Date.to_iso8601(ctx.today), "language" => "el"})
+
+      client_id = ctx.client.id
+      assert_receive {:nutritionist_agent, ^client_id, {:done, summary}}
+      assert summary =~ "1 γεύματα στο προσχέδιο"
+      refute summary =~ "meals drafted"
+    end
+
     test "fill-gaps keeps a meal already on the calendar even if the model plans that cell",
          ctx do
       recipe = searchable_recipe(ctx.professional, "worker gap bowl")

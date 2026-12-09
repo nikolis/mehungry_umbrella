@@ -576,7 +576,6 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
 
   # ── Client details (record PII) ─────────────────────────────────────────────────
 
-
   # Edit the record's PII in place, creating the record first if needed — the
   # platform user is implied by the client being viewed, so there is no picker.
   @impl true
@@ -2105,7 +2104,9 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
            client_id: socket.assigns.client_id,
            preferences: request.preferences,
            start_date: request.start_date,
-           mode: mode
+           mode: mode,
+           # The summary in the workspace language (6-K).
+           language: Gettext.get_locale(MehungryWeb.Gettext)
          }) do
       {:ok, _job} ->
         # Something to read straight away — the job may wait in the queue

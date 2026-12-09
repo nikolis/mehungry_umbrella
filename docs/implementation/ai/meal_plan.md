@@ -490,6 +490,15 @@ turns it into:
 
 Feature doc: `docs/features/food_preferences.md`.
 
+### The draft summary's language (6-K, 2026-12-10)
+
+`NutritionistAgentWorker.start/1` takes `:language` (the workspace's Gettext locale,
+`"en"` / `"el"`, passed by the client file and the Plan page) and stores it in the job.
+The agent is told to write its rationale and closing message in Greek when it is
+`"el"`, and the worker's own lines ("N meals drafted…", the calorie range, the
+excluded foods) have Greek versions (`tr/3` — core has no Gettext). Jobs queued
+without it stay English.
+
 ### Allergies the nutritionist records (5-B, 2026-12-08)
 
 A nutritionist's client draft also enforces the allergies on the client **file**

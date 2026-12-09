@@ -529,7 +529,11 @@ defmodule MehungryWeb.MealBlueprintLive.Editor do
   end
 
   defp condition_items do
-    Enum.map(Health.list_conditions(), &{to_string(&1.id), &1.name})
+    # In the workspace language (6-K), alphabetical in it.
+    Health.list_conditions()
+    |> MehungryWeb.ConditionNames.localize()
+    |> Enum.sort_by(&String.downcase(&1.name))
+    |> Enum.map(&{to_string(&1.id), &1.name})
   end
 
   # ── events ────────────────────────────────────────────────────────────────
