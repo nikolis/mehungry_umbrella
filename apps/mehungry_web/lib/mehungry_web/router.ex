@@ -465,9 +465,12 @@ defmodule MehungryWeb.Router do
       live("/", NutritionistLive.Dashboard, :index)
       live("/analytics", NutritionistLive.AnalyticsLive, :index)
       live("/profile", NutritionistLive.ProfileEdit, :edit)
+      # The profile editor's availability part, on its own page (5-K).
+      live("/availability", NutritionistLive.ProfileEdit, :availability)
       live("/payments", NutritionistLive.Payments, :index)
       live("/invitations", NutritionistLive.Invitations, :index)
       live("/onboarding-questions", NutritionistLive.OnboardingQuestions, :index)
+      live("/messages", NutritionistLive.Messages, :index)
       live("/clients", NutritionistLive.Clients, :index)
       live("/clients/import", NutritionistLive.Clients, :import)
       # Legacy roster path — the Records page folded into Clients; redirect bookmarks.

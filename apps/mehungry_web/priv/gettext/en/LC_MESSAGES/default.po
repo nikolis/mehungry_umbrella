@@ -10680,3 +10680,78 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "Not opened yet"
 msgstr ""
+
+#: lib/mehungry_web/nutritionist_nav.ex
+#, elixir-autogen, elixir-format
+msgid "Schedule"
+msgstr ""
+
+#: lib/mehungry_web/nutritionist_nav.ex
+#, elixir-autogen, elixir-format
+msgid "Library"
+msgstr ""
+
+#: lib/mehungry_web/nutritionist_nav.ex
+#, elixir-autogen, elixir-format
+msgid "Grow"
+msgstr ""
+
+#: lib/mehungry_web/nutritionist_nav.ex
+#, elixir-autogen, elixir-format
+msgid "Public page"
+msgstr ""
+
+#: lib/mehungry_web/nutritionist_nav.ex
+#, elixir-autogen, elixir-format
+msgid "Services & payments"
+msgstr ""
+
+#: lib/mehungry_web/nutritionist_nav.ex
+#, elixir-autogen, elixir-format
+msgid "Availability"
+msgstr ""
+
+#: lib/mehungry_web/nutritionist_nav.ex
+#, elixir-autogen, elixir-format
+msgid "More"
+msgstr ""
+
+#: lib/mehungry_web/nutritionist_nav.ex
+#, elixir-autogen, elixir-format
+msgid "Main"
+msgstr ""
+
+#: lib/mehungry_web/nutritionist_nav.ex
+#, elixir-autogen, elixir-format
+msgid "Your conversations with clients, newest first."
+msgstr ""
+
+#: lib/mehungry_web/nutritionist_nav.ex
+#, elixir-autogen, elixir-format
+msgid "No messages yet. Write to a client from their file, on the Messages tab."
+msgstr ""
+
+#: lib/mehungry_web/nutritionist_nav.ex
+#, elixir-autogen, elixir-format
+msgid "You:"
+msgstr ""
+
+#: lib/mehungry_web/nutritionist_nav.ex
+#, elixir-autogen, elixir-format
+msgid "When clients can book you: your timezone, weekly hours and days off."
+msgstr ""
+
+#: lib/mehungry_web/nutritionist_nav.ex
+#, elixir-autogen, elixir-format
+msgid "Save availability"
+msgstr ""
+
+#: lib/mehungry_web/nutritionist_nav.ex
+#, elixir-autogen, elixir-format
+msgid "Set up your public page first — your name, city and a short bio."
+msgstr ""
+
+#: lib/mehungry_web/nutritionist_nav.ex
+#, elixir-autogen, elixir-format
+msgid "Public page →"
+msgstr ""

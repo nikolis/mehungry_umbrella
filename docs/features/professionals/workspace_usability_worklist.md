@@ -434,10 +434,10 @@ Planning is split: the Planning tab's draft card sits above a panel saying "Noth
 - [x] A "delivered / seen by client" state on an approved week. *("Sent to … on … · Seen …" / "Not opened yet" on the Plan; `client_seen_at`, migration `20261209160000`, set when the client opens the week on the web or the app.)*
 - Docs: `client_records.md`, `docs/implementation/ai/meal_plan.md`.
 
-### 5-K · Navigation — M · after 5-J
-- [ ] Sidebar from 15 items to 7: **Today · Schedule · Clients · Messages · Library** (Research + My notes, Templates, Articles) **· Grow** (Public page, Analytics) **· Settings** (Profile, Availability, Services & payments, Questionnaire, Exchange lists, Invitations). Today it overflows at 900 px height.
-- [ ] Phone: bottom tab bar Today · Schedule · Clients · Messages · More.
-- [ ] Split the 5,700 px profile editor into Profile / Availability / Services (prices move here from Payments).
+### 5-K · Navigation — M · after 5-J · ✅
+- [x] Sidebar from 15 items to 7: **Today · Schedule · Clients · Messages · Library** (Research + My notes, Templates, Articles) **· Grow** (Public page, Analytics) **· Settings** (Profile, Availability, Services & payments, Questionnaire, Exchange lists, Invitations). Today it overflows at 900 px height. *(`NutritionistNav.entries/0`; Library / Grow / Settings fold out, open on the current page's group. Messages is a new page listing every conversation. "Public page" in Grow is the profile editor, so Settings has no separate "Profile". Payments is now "Services & payments".)*
+- [x] Phone: bottom tab bar Today · Schedule · Clients · Messages · More. *(More opens the sidebar; the profile and template editors' sticky save bars sit above it.)*
+- [x] Split the 5,700 px profile editor into Profile / Availability / Services (prices move here from Payments). *(Public page `/nutritionist/profile` and Availability `/nutritionist/availability` — one LiveView, two pages; services and prices were already on the Payments page, now "Services & payments". The dashboard's "Set your timezone" step goes to Availability.)*
 
 ### Verify on prod (no code)
 - [ ] Re-run a client AI draft against the real catalogue after 5-A/5-B (P1-09's prod check).

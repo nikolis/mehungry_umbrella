@@ -92,20 +92,27 @@ Booking/ICS flow: [`professionals/appointments_booking.md`](professionals/appoin
   step is the advertised feature: it opens the first client's Planning tab (the
   client list when there is none) and ticks once any client draft exists
   (`PlanDrafts.any_for_professional?/1`). The "Net Earnings" tile shows only
-  while consultation payments are on. The workspace **sidebar** is grouped by
-  job (worklist P2-02): **Today** (Dashboard, Appointments) · **Clients** (My
-  Clients — Invitations are reached from its "Add client" menu, 5-D — and
-  Questionnaire) · **Knowledge** (Research, My notes,
-  Blueprints) · **Get found** (Public profile, Articles) · **Business**
-  (Analytics, Payments). The entries live in `MehungryWeb.NutritionistNav`;
+  while consultation payments are on. The workspace **sidebar** has seven
+  entries (worklist 5-K, 2026-12-09; was 15 in five groups): **Today** · **Schedule**
+  (appointments, with the pending-requests badge) · **Clients** · **Messages** (every
+  conversation, newest first, with unread counts — `NutritionistLive.Messages`,
+  `/nutritionist/messages`, `Professionals.message_threads/1`) · **Library** (Research, My
+  notes, Templates, Articles) · **Grow** (Public page — the profile editor —, Analytics) ·
+  **Settings** (Availability, Services & payments, Questionnaire, Exchange lists,
+  Invitations). Library, Grow and Settings fold out; the one holding the current page is open.
+  The profile editor is two pages: **Public page** (`/nutritionist/profile`) and
+  **Availability** (`/nutritionist/availability` — timezone, weekly hours, days off; same
+  LiveView, `:availability` action). On a phone a **bottom tab bar** has Today · Schedule ·
+  Clients · Messages · More (More opens the sidebar). The entries live in
+  `MehungryWeb.NutritionistNav` (`entries/0`, `items/0`, `tabs/0`);
   links are live `navigate`s, and the entry for the current page is marked
   (`aria-current="page"`, paprika bar) from the `:nav_path` that
   `NutritionistAuthLive` assigns on every `handle_params`. On a phone the
   sidebar is a slide-in menu opened from a top app bar that shows the
   section's name (menu button with `aria-expanded`; Esc, the backdrop or ✕
   close it). Pages below an entry show breadcrumbs instead of a "Back"
-  link — Clients › Maria › Meal plan, Research › condition › Paper,
-  Articles › title, Blueprints › name. A client the
+  link — Clients › Maria › Plan, Research › condition › Paper,
+  Articles › title, Templates › name. A client the
   nutritionist created (no login yet) shows "No login yet — created by you"
   in the client-file header, never the internal placeholder address.
 - **Clients / records** — `/nutritionist/clients` (`NutritionistLive.Clients`):

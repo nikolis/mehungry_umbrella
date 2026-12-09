@@ -1291,6 +1291,30 @@ defmodule Mehungry.Professionals do
     )
   end
 
+  @doc """
+  The nutritionist's conversations, newest first (5-K, the Messages page): one
+  `%{client, last, unread}` per current client with at least one message — the
+  latest message and how many from the client are unread.
+  """
+  def message_threads(professional_id) do
+    latest =
+      from(m in AssignmentMessage,
+        join: a in TutorClientAssignment,
+        on: a.professional_id == m.professional_id and a.client_id == m.client_id,
+        where: m.professional_id == ^professional_id,
+        distinct: m.client_id,
+        order_by: [asc: m.client_id, desc: m.inserted_at, desc: m.id],
+        preload: [client: :user_profile]
+      )
+      |> Repo.all()
+
+    unread = unread_counts_by_client(professional_id)
+
+    latest
+    |> Enum.map(&%{client: &1.client, last: &1, unread: Map.get(unread, &1.client_id, 0)})
+    |> Enum.sort_by(&{&1.last.inserted_at, &1.last.id}, :desc)
+  end
+
   @doc "Per-client unread counts for a professional's roster — `%{client_id => count}`."
   def unread_counts_by_client(professional_id) do
     Repo.all(

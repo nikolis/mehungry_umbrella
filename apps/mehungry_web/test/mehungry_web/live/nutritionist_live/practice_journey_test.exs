@@ -93,10 +93,18 @@ defmodule MehungryWeb.NutritionistLive.PracticeJourneyTest do
         city: "Athens",
         specialties: ["digestion"],
         languages: ["el", "en"],
-        # UTC keeps the slot arithmetic below identical to stored times.
-        timezone: "Etc/UTC",
         is_public: "true"
       }
+    )
+    |> render_submit()
+
+    # Hours and timezone are on their own page (5-K).
+    {:ok, view, _html} = live(pro_conn, "/nutritionist/availability")
+
+    view
+    |> form("form[phx-submit='save']",
+      # UTC keeps the slot arithmetic below identical to stored times.
+      professional_profile: %{timezone: "Etc/UTC"}
     )
     |> render_submit(%{
       "availability" =>

@@ -14860,3 +14860,78 @@ msgstr "Το είδε %{when}"
 #, elixir-autogen, elixir-format
 msgid "Not opened yet"
 msgstr "Δεν το έχει ανοίξει ακόμη"
+
+#: lib/mehungry_web/nutritionist_nav.ex
+#, elixir-autogen, elixir-format
+msgid "Schedule"
+msgstr "Ραντεβού"
+
+#: lib/mehungry_web/nutritionist_nav.ex
+#, elixir-autogen, elixir-format
+msgid "Library"
+msgstr "Βιβλιοθήκη"
+
+#: lib/mehungry_web/nutritionist_nav.ex
+#, elixir-autogen, elixir-format
+msgid "Grow"
+msgstr "Ανάπτυξη"
+
+#: lib/mehungry_web/nutritionist_nav.ex
+#, elixir-autogen, elixir-format
+msgid "Public page"
+msgstr "Δημόσια σελίδα"
+
+#: lib/mehungry_web/nutritionist_nav.ex
+#, elixir-autogen, elixir-format
+msgid "Services & payments"
+msgstr "Υπηρεσίες & πληρωμές"
+
+#: lib/mehungry_web/nutritionist_nav.ex
+#, elixir-autogen, elixir-format
+msgid "Availability"
+msgstr "Διαθεσιμότητα"
+
+#: lib/mehungry_web/nutritionist_nav.ex
+#, elixir-autogen, elixir-format
+msgid "More"
+msgstr "Περισσότερα"
+
+#: lib/mehungry_web/nutritionist_nav.ex
+#, elixir-autogen, elixir-format
+msgid "Main"
+msgstr "Κύριο μενού"
+
+#: lib/mehungry_web/nutritionist_nav.ex
+#, elixir-autogen, elixir-format
+msgid "Your conversations with clients, newest first."
+msgstr "Οι συνομιλίες σας με πελάτες, πρώτα οι πιο πρόσφατες."
+
+#: lib/mehungry_web/nutritionist_nav.ex
+#, elixir-autogen, elixir-format
+msgid "No messages yet. Write to a client from their file, on the Messages tab."
+msgstr "Δεν υπάρχουν ακόμη μηνύματα. Γράψτε σε έναν πελάτη από τον φάκελό του, στην καρτέλα Μηνύματα."
+
+#: lib/mehungry_web/nutritionist_nav.ex
+#, elixir-autogen, elixir-format
+msgid "You:"
+msgstr "Εσείς:"
+
+#: lib/mehungry_web/nutritionist_nav.ex
+#, elixir-autogen, elixir-format
+msgid "When clients can book you: your timezone, weekly hours and days off."
+msgstr "Πότε μπορούν να κλείσουν ραντεβού οι πελάτες: ζώνη ώρας, εβδομαδιαίο ωράριο και ημέρες εκτός."
+
+#: lib/mehungry_web/nutritionist_nav.ex
+#, elixir-autogen, elixir-format
+msgid "Save availability"
+msgstr "Αποθήκευση διαθεσιμότητας"
+
+#: lib/mehungry_web/nutritionist_nav.ex
+#, elixir-autogen, elixir-format
+msgid "Set up your public page first — your name, city and a short bio."
+msgstr "Φτιάξτε πρώτα τη δημόσια σελίδα σας — όνομα, πόλη και ένα σύντομο κείμενο."
+
+#: lib/mehungry_web/nutritionist_nav.ex
+#, elixir-autogen, elixir-format
+msgid "Public page →"
+msgstr "Δημόσια σελίδα →"

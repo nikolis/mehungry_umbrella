@@ -419,13 +419,65 @@ defmodule MehungryWeb.LayoutView do
   end
 
   attr(:current_user, :any, default: nil)
+  attr(:nav_path, :string, default: nil)
+
+  @doc """
+  The phone's bottom tab bar (worklist 5-K): Today, Schedule, Clients,
+  Messages, and More, which opens the full sidebar.
+  """
+  def nutritionist_tabbar(assigns) do
+    assigns =
+      assigns
+      |> assign(:tabs, MehungryWeb.NutritionistNav.tabs())
+      |> assign(:active, MehungryWeb.NutritionistNav.active_href(assigns.nav_path))
+      |> assign(:badges, nutritionist_badges(assigns.current_user))
+
+    ~H"""
+    <nav
+      id="nutritionist_tabbar"
+      aria-label={gettext("Main")}
+      class="workspace-nav md:hidden fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-ink-panel2 bg-ink-panel text-parchment pb-[env(safe-area-inset-bottom)]"
+    >
+      <.link
+        :for={tab <- @tabs}
+        navigate={tab.href}
+        aria-current={tab.href == @active && "page"}
+        class={[
+          "relative flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium",
+          if(tab.href == @active, do: "text-paprika", else: "text-parchment-dim")
+        ]}
+      >
+        <.icon name={tab.icon} class="w-5 h-5" />
+        <span>{tab.label}</span>
+        <span
+          :if={Map.get(@badges, tab.badge, 0) > 0}
+          class="absolute top-1 right-1/4 min-w-[1.1rem] rounded-full bg-paprika px-1 text-[10px] font-bold text-ink tabular-nums"
+        >
+          {Map.get(@badges, tab.badge)}
+        </span>
+      </.link>
+      <button
+        type="button"
+        id="nutritionist_more_button"
+        aria-controls="nav_bar_nutritionist"
+        class="flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium text-parchment-dim"
+        phx-click={open_nutritionist_nav()}
+      >
+        <.icon name="hero-ellipsis-horizontal" class="w-5 h-5" />
+        <span>{gettext("More")}</span>
+      </button>
+    </nav>
+    """
+  end
+
+  attr(:current_user, :any, default: nil)
   attr(:current_language, :string, default: "en")
   attr(:nav_path, :string, default: nil)
 
   def nutritionist_sidebar(assigns) do
     assigns =
       assigns
-      |> assign(:sections, MehungryWeb.NutritionistNav.sections())
+      |> assign(:entries, MehungryWeb.NutritionistNav.entries())
       |> assign(:active, MehungryWeb.NutritionistNav.active_href(assigns.nav_path))
       |> assign(:badges, nutritionist_badges(assigns.current_user))
 
@@ -464,23 +516,47 @@ defmodule MehungryWeb.LayoutView do
       </div>
 
       <div class="flex-1 px-3 py-3 space-y-4 overflow-y-auto">
-        <%!-- Grouped by the job each page serves (worklist P2-02). --%>
-        <div :for={{heading, items} <- @sections}>
-          <h2 class="px-3 mb-1 text-[11px] font-semibold text-parchment-dim/80 uppercase tracking-wider">
-            {heading}
-          </h2>
-          <ul class="space-y-0.5">
-            <li :for={item <- items}>
+        <%!-- Seven entries (worklist 5-K): four pages, then three groups that
+             fold out — open on the group of the page you're on. --%>
+        <ul class="space-y-0.5">
+          <li :for={entry <- @entries}>
+            <%= if Map.has_key?(entry, :group) do %>
+              <details
+                class="group/nav"
+                open={Enum.any?(entry.items, &(&1.href == @active))}
+                id={"nav-group-#{entry.icon}"}
+              >
+                <summary class="list-none [&::-webkit-details-marker]:hidden flex items-center gap-3 px-3 py-2 rounded-r-lg border-l-[3px] border-transparent text-sm font-medium text-parchment-dim hover:text-parchment hover:bg-ink-panel2 cursor-pointer">
+                  <.icon name={entry.icon} class="w-5 h-5 flex-shrink-0" />
+                  <span class="flex-1">{entry.group}</span>
+                  <.icon
+                    name="hero-chevron-down"
+                    class="w-4 h-4 transition-transform group-open/nav:rotate-180"
+                  />
+                </summary>
+                <ul class="mt-0.5 space-y-0.5 pl-4">
+                  <li :for={item <- entry.items}>
+                    <.nutritionist_link
+                      href={item.href}
+                      icon={item.icon}
+                      label={item.label}
+                      active={item.href == @active}
+                      badge={Map.get(@badges, item.badge, 0)}
+                    />
+                  </li>
+                </ul>
+              </details>
+            <% else %>
               <.nutritionist_link
-                href={item.href}
-                icon={item.icon}
-                label={item.label}
-                active={item.href == @active}
-                badge={Map.get(@badges, item.badge, 0)}
+                href={entry.href}
+                icon={entry.icon}
+                label={entry.label}
+                active={entry.href == @active}
+                badge={Map.get(@badges, entry.badge, 0)}
               />
-            </li>
-          </ul>
-        </div>
+            <% end %>
+          </li>
+        </ul>
       </div>
 
       <div class="px-5 py-4 border-t border-ink-panel2 space-y-3">
@@ -562,7 +638,7 @@ defmodule MehungryWeb.LayoutView do
         :if={@badge > 0}
         class="ml-auto min-w-5 h-5 px-1.5 inline-flex items-center justify-center rounded-full bg-status-crit text-white text-[11px] font-bold tabular-nums"
       >
-        {@badge}<span class="sr-only"> {gettext("new")}</span>
+        {@badge}<span class="sr-only">{gettext("new")}</span>
       </span>
     </.link>
     """

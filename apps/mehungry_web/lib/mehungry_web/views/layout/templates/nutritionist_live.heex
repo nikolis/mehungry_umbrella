@@ -86,8 +86,10 @@
 
     <.confirm_dialog />
 
-    <main id="main-content" tabindex="-1" class="flex-1 w-full max-w-7xl p-4 md:p-8 focus:outline-none">
+    <main id="main-content" tabindex="-1" class="flex-1 w-full max-w-7xl p-4 pb-24 md:p-8 focus:outline-none">
       {@inner_content}
     </main>
   </div>
+  <%!-- Phone: Today · Schedule · Clients · Messages · More (5-K). --%>
+  <.nutritionist_tabbar current_user={assigns[:current_user]} nav_path={assigns[:nav_path]} />
 </div>

@@ -274,7 +274,7 @@ defmodule MehungryWeb.MealBlueprintLive.Editor do
             </div>
           </.inputs_for>
 
-          <div class="sticky bottom-0 bg-ink/90 backdrop-blur py-3 flex justify-end gap-2">
+          <div class="sticky bottom-14 md:bottom-0 bg-ink/90 backdrop-blur py-3 flex justify-end gap-2">
             <.link
               navigate={~p"/nutritionist/blueprints"}
               class="px-4 py-2 rounded-lg text-parchment-dim hover:text-parchment"

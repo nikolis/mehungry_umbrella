@@ -1,7 +1,7 @@
 defmodule MehungryWeb.NutritionistLive.NavigationTest do
   @moduledoc """
-  The workspace navigation (worklist P2-02): grouped sidebar with the current
-  page marked, the phone top bar, breadcrumbs on deep pages, and the retired
+  The workspace navigation (worklist P2-02, 5-K): seven sidebar entries with
+  the current page marked, the phone tab bar, the phone top bar, breadcrumbs on deep pages, and the retired
   `/nutritionist/conditions` URLs landing on Research.
   """
   use MehungryWeb.ConnCase
@@ -37,21 +37,39 @@ defmodule MehungryWeb.NutritionistLive.NavigationTest do
     %{conn: log_in_user(conn, nutritionist), nutritionist: nutritionist}
   end
 
-  test "the sidebar is grouped and marks the current page", %{conn: conn} do
+  test "the sidebar has seven entries and marks the current page (5-K)", %{conn: conn} do
     {:ok, view, html} = live(conn, ~p"/nutritionist/clients")
 
-    for heading <- ["Today", "Clients", "Knowledge", "Get found", "Business"] do
-      assert html =~ heading
+    for label <- ["Today", "Schedule", "Clients", "Messages", "Library", "Grow", "Settings"] do
+      assert html =~ label
     end
 
+    assert length(NutritionistNav.entries()) == 7
     assert html =~ "Questionnaire"
-    assert html =~ "Public profile"
-    refute html =~ "Onboarding Qs"
+    assert html =~ "Public page"
     refute html =~ "Back to dashboard"
 
-    assert has_element?(view, ~s(#nav_bar_nutritionist a[aria-current="page"]), "My Clients")
-    refute has_element?(view, ~s(#nav_bar_nutritionist a[aria-current="page"]), "Dashboard")
+    assert has_element?(view, ~s(#nav_bar_nutritionist a[aria-current="page"]), "Clients")
+    refute has_element?(view, ~s(#nav_bar_nutritionist a[aria-current="page"]), "Today")
     assert has_element?(view, ~s(#nav_bar_nutritionist a[href="/nutritionist/research/notes"]))
+    # The group holding the current page is open; the others are folded.
+    refute has_element?(view, "#nav_bar_nutritionist details[open]")
+  end
+
+  test "a page inside a group opens that group", %{conn: conn} do
+    {:ok, view, _html} = live(conn, ~p"/nutritionist/research")
+    assert has_element?(view, "#nav_bar_nutritionist details[open]", "Library")
+    assert has_element?(view, ~s(#nav_bar_nutritionist a[aria-current="page"]), "Research")
+  end
+
+  test "the phone has a bottom tab bar with More", %{conn: conn} do
+    {:ok, view, _html} = live(conn, ~p"/nutritionist")
+
+    for label <- ["Today", "Schedule", "Clients", "Messages", "More"] do
+      assert has_element?(view, "#nutritionist_tabbar", label)
+    end
+
+    assert has_element?(view, ~s(#nutritionist_tabbar a[aria-current="page"]), "Today")
   end
 
   test "the phone top bar names the section and has an accessible menu button", %{conn: conn} do
@@ -62,12 +80,12 @@ defmodule MehungryWeb.NutritionistLive.NavigationTest do
              ~s(#nutritionist_menu_button[aria-label="Open menu"][aria-expanded="false"][aria-controls="nav_bar_nutritionist"])
            )
 
-    assert has_element?(view, "header", "Appointments")
+    assert has_element?(view, "header", "Schedule")
   end
 
   test "the active entry follows live navigation", %{conn: conn} do
     {:ok, view, _html} = live(conn, ~p"/nutritionist")
-    assert has_element?(view, ~s(a[aria-current="page"]), "Dashboard")
+    assert has_element?(view, ~s(#nav_bar_nutritionist a[aria-current="page"]), "Today")
 
     {:ok, view, _html} =
       view
@@ -75,7 +93,7 @@ defmodule MehungryWeb.NutritionistLive.NavigationTest do
       |> render_click()
       |> follow_redirect(conn)
 
-    assert has_element?(view, ~s(a[aria-current="page"]), "Analytics")
+    assert has_element?(view, ~s(#nav_bar_nutritionist a[aria-current="page"]), "Analytics")
   end
 
   test "the client file shows Clients › name", %{conn: conn, nutritionist: nutritionist} do

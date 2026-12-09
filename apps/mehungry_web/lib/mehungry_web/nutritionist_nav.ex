@@ -12,47 +12,57 @@ defmodule MehungryWeb.NutritionistNav do
   use Gettext, backend: MehungryWeb.Gettext
 
   @doc """
-  The sidebar, grouped by the job each page serves. `:badge` names a count the
-  sidebar looks up (`:unread` messages, `:pending` booking requests);
-  `:also` lists other path prefixes that belong to the same entry.
+  The sidebar (worklist 5-K): seven entries — Today, Schedule, Clients and
+  Messages, then the Library, Grow and Settings groups that fold out to their
+  pages. Each entry is an item (`%{href, icon, label, badge, prefixes}`) or a
+  group (`%{group: label, icon, items}`). `:badge` names a count the sidebar
+  looks up (`:unread` messages, `:pending` booking requests); `:also` lists other
+  path prefixes that belong to the same item.
   """
-  def sections do
+  def entries do
     [
-      {gettext("Today"),
-       [
-         item("/nutritionist", "hero-squares-2x2", gettext("Dashboard")),
-         item("/nutritionist/appointments", "hero-calendar-days", gettext("Appointments"),
-           badge: :pending
-         )
-       ]},
-      {gettext("Clients"),
-       [
-         # Invitations are reached from "Add client" on My Clients (5-D).
-         item("/nutritionist/clients", "hero-user-group", gettext("My Clients"),
-           badge: :unread,
-           also: ["/nutritionist/records", "/nutritionist/invitations"]
-         ),
-         item("/nutritionist/onboarding-questions", "hero-queue-list", gettext("Questionnaire"))
-       ]},
-      {gettext("Knowledge"),
-       [
-         item("/nutritionist/research", "hero-academic-cap", gettext("Research")),
-         item("/nutritionist/research/notes", "hero-bookmark", gettext("My notes")),
-         item("/nutritionist/exchange-lists", "hero-scale", gettext("Exchange lists")),
-         item("/nutritionist/blueprints", "hero-clipboard-document-list", gettext("Templates"))
-       ]},
-      {gettext("Get found"),
-       [
-         item("/nutritionist/profile", "hero-identification", gettext("Public profile")),
-         item("/nutritionist/articles", "hero-document-text", gettext("Articles"))
-       ]},
-      {gettext("Business"),
-       [
-         item("/nutritionist/analytics", "hero-chart-bar", gettext("Analytics")),
-         item("/nutritionist/payments", "hero-banknotes", gettext("Payments"))
-       ]}
+      item("/nutritionist", "hero-sun", gettext("Today")),
+      item("/nutritionist/appointments", "hero-calendar-days", gettext("Schedule"),
+        badge: :pending
+      ),
+      item("/nutritionist/clients", "hero-user-group", gettext("Clients"),
+        also: ["/nutritionist/records"]
+      ),
+      item("/nutritionist/messages", "hero-chat-bubble-left-right", gettext("Messages"),
+        badge: :unread
+      ),
+      group(gettext("Library"), "hero-book-open", [
+        item("/nutritionist/research", "hero-academic-cap", gettext("Research")),
+        item("/nutritionist/research/notes", "hero-bookmark", gettext("My notes")),
+        item("/nutritionist/blueprints", "hero-clipboard-document-list", gettext("Templates")),
+        item("/nutritionist/articles", "hero-document-text", gettext("Articles"))
+      ]),
+      group(gettext("Grow"), "hero-arrow-trending-up", [
+        item("/nutritionist/profile", "hero-identification", gettext("Public page")),
+        item("/nutritionist/analytics", "hero-chart-bar", gettext("Analytics"))
+      ]),
+      group(gettext("Settings"), "hero-cog-6-tooth", [
+        item("/nutritionist/availability", "hero-clock", gettext("Availability")),
+        item("/nutritionist/payments", "hero-banknotes", gettext("Services & payments")),
+        item("/nutritionist/onboarding-questions", "hero-queue-list", gettext("Questionnaire")),
+        item("/nutritionist/exchange-lists", "hero-scale", gettext("Exchange lists")),
+        item("/nutritionist/invitations", "hero-envelope", gettext("Invitations"))
+      ])
     ]
   end
+
+  @doc "Every item, groups flattened."
+  def items do
+    Enum.flat_map(entries(), fn
+      %{group: _, items: items} -> items
+      item -> [item]
+    end)
+  end
+
+  @doc "The phone's bottom tabs (5-K); \"More\" opens the sidebar."
+  def tabs, do: Enum.take(entries(), 4)
+
+  defp group(label, icon, items), do: %{group: label, icon: icon, items: items}
 
   defp item(href, icon, label, opts \\ []) do
     %{
@@ -72,8 +82,7 @@ defmodule MehungryWeb.NutritionistNav do
   def active_href(nil), do: nil
 
   def active_href(path) do
-    sections()
-    |> Enum.flat_map(fn {_heading, items} -> items end)
+    items()
     |> Enum.flat_map(fn i -> Enum.map(i.prefixes, &{&1, i.href}) end)
     |> Enum.filter(fn {prefix, _href} -> matches?(path, prefix) end)
     |> Enum.max_by(fn {prefix, _href} -> String.length(prefix) end, fn -> nil end)
@@ -90,9 +99,7 @@ defmodule MehungryWeb.NutritionistNav do
   def active_label(path) do
     href = active_href(path)
 
-    Enum.find_value(sections(), gettext("Nutritionist Panel"), fn {_heading, items} ->
-      Enum.find_value(items, &(&1.href == href && &1.label))
-    end)
+    Enum.find_value(items(), gettext("Nutritionist Panel"), &(&1.href == href && &1.label))
   end
 
   @doc """

@@ -96,7 +96,7 @@ defmodule MehungryWeb.NutritionistLive.ProfileEditTest do
 
   describe "timezone" do
     test "the picker lists IANA zones and flags a profile with none saved", %{conn: conn} do
-      {:ok, _view, html} = live(conn, "/nutritionist/profile")
+      {:ok, _view, html} = live(conn, "/nutritionist/availability")
 
       assert html =~ ~s(<option value="Europe/London">)
       assert html =~ "treated as UTC"
@@ -105,16 +105,12 @@ defmodule MehungryWeb.NutritionistLive.ProfileEditTest do
     test "saving stores the chosen timezone", %{conn: conn, nutritionist: nutritionist} do
       create_profile(nutritionist.id)
 
-      {:ok, view, _html} = live(conn, "/nutritionist/profile")
+      {:ok, view, _html} = live(conn, "/nutritionist/availability")
 
       html =
         view
         |> form("#profile-form",
-          professional_profile: %{
-            "display_name" => "Dr. Test",
-            "specialization" => "Clinical",
-            "timezone" => "Europe/London"
-          }
+          professional_profile: %{"timezone" => "Europe/London"}
         )
         |> render_submit()
 
@@ -181,7 +177,7 @@ defmodule MehungryWeb.NutritionistLive.ProfileEditTest do
   describe "weekly hours, days off and saving (P2-08)" do
     test "a split shift saves as two windows on the day", %{conn: conn, nutritionist: n} do
       create_profile(n.id)
-      {:ok, view, html} = live(conn, "/nutritionist/profile")
+      {:ok, view, html} = live(conn, "/nutritionist/availability")
 
       # Native selects from 06:00 to 22:00; a day that is off has disabled selects.
       assert html =~ ~s(<option value="06:00")
@@ -197,7 +193,6 @@ defmodule MehungryWeb.NutritionistLive.ProfileEditTest do
 
       view
       |> form("#profile-form", %{
-        "professional_profile" => %{"display_name" => "Dr. Test"},
         "availability" => %{
           "1" => %{
             "enabled" => "true",
@@ -218,7 +213,7 @@ defmodule MehungryWeb.NutritionistLive.ProfileEditTest do
 
     test "overlapping hours are refused and nothing is saved", %{conn: conn, nutritionist: n} do
       create_profile(n.id)
-      {:ok, view, _html} = live(conn, "/nutritionist/profile")
+      {:ok, view, _html} = live(conn, "/nutritionist/availability")
 
       view
       |> form("#profile-form", %{"availability" => %{"2" => %{"enabled" => "true"}}})
@@ -229,7 +224,6 @@ defmodule MehungryWeb.NutritionistLive.ProfileEditTest do
       html =
         view
         |> form("#profile-form", %{
-          "professional_profile" => %{"display_name" => "Changed"},
           "availability" => %{
             "2" => %{
               "enabled" => "true",
@@ -249,7 +243,7 @@ defmodule MehungryWeb.NutritionistLive.ProfileEditTest do
 
     test "days off are added and removed straight away", %{conn: conn, nutritionist: n} do
       create_profile(n.id)
-      {:ok, view, _html} = live(conn, "/nutritionist/profile")
+      {:ok, view, _html} = live(conn, "/nutritionist/availability")
       day = Date.add(Date.utc_today(), 10)
 
       view

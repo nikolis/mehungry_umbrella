@@ -91,7 +91,7 @@ defmodule MehungryWeb.NutritionistLive.Dashboard do
       %{
         label: gettext("Set your timezone"),
         done: not is_nil(profile && profile.timezone),
-        href: "/nutritionist/profile",
+        href: "/nutritionist/availability",
         cta: gettext("Set timezone")
       },
       %{

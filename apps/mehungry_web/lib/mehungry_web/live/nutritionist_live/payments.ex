@@ -31,7 +31,7 @@ defmodule MehungryWeb.NutritionistLive.Payments do
 
     {:ok,
      socket
-     |> assign(:page_title, gettext("Payments"))
+     |> assign(:page_title, gettext("Services & payments"))
      |> assign(:profile, profile)
      |> assign(:service_form, nil)
      |> assign(:editing_id, nil)
@@ -283,7 +283,9 @@ defmodule MehungryWeb.NutritionistLive.Payments do
   def render(assigns) do
     ~H"""
     <div class="max-w-3xl mx-auto pb-16">
-      <h1 class="text-2xl font-display font-bold text-parchment mb-6">{gettext("Payments")}</h1>
+      <h1 class="text-2xl font-display font-bold text-parchment mb-6">
+        {gettext("Services & payments")}
+      </h1>
 
       <!-- Online payment is not live yet: say so, and offer no payout setup -->
       <section

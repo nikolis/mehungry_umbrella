@@ -58,6 +58,17 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
     {:ok, socket}
   end
 
+  # Two pages of one editor (5-K): the public profile, and availability.
+  @impl true
+  def handle_params(_params, _uri, socket) do
+    title =
+      if socket.assigns.live_action == :availability,
+        do: gettext("Availability"),
+        else: gettext("My Professional Profile")
+
+    {:noreply, assign(socket, :page_title, title)}
+  end
+
   # Used by the TimezoneDefault hook only when the browser's zone can't be read.
   defp fallback_zone do
     if Gettext.get_locale(MehungryWeb.Gettext) == "el", do: "Europe/Athens", else: nil
@@ -291,7 +302,7 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
     ~H"""
     <div class="max-w-3xl mx-auto">
       <div
-        :if={@just_saved and @profile.is_public and @profile.slug}
+        :if={@just_saved and @live_action != :availability and @profile.is_public and @profile.slug}
         id="saved-banner"
         class="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-basil/30 bg-basil/10 px-4 py-3"
       >
@@ -313,76 +324,97 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
         phx-submit="save"
         class="space-y-8"
       >
-        <%!-- Header: the title and the Draft / Public switch (worklist 3-C 10). --%>
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <h1 class="text-2xl font-display font-bold text-parchment">
-            {gettext("My Professional Profile")}
-          </h1>
-          <div class="flex items-center gap-3">
-            <a
-              :if={@profile.slug && @profile.is_public}
-              href={~p"/nutritionists/#{@profile.slug}"}
-              target="_blank"
-              class="text-sm text-paprika hover:text-paprika-soft"
+        <%= if @live_action == :availability do %>
+          <div>
+            <h1 class="text-2xl font-display font-bold text-parchment">{gettext("Availability")}</h1>
+            <p class="text-parchment-dim text-sm mt-1">
+              {gettext("When clients can book you: your timezone, weekly hours and days off.")}
+            </p>
+            <p
+              :if={is_nil(@profile.id)}
+              id="availability-needs-profile"
+              class="mt-3 rounded-lg border border-status-warn/40 bg-status-warn/10 px-3 py-2 text-sm text-parchment"
             >
-              {gettext("View public page →")}
-            </a>
-            <label
-              id="publish-switch"
-              class="inline-flex items-center gap-2 rounded-full border border-line bg-ink-panel px-3 py-1.5 text-sm cursor-pointer"
-            >
-              <input type="hidden" name={f[:is_public].name} value="false" />
-              <input
-                type="checkbox"
-                name={f[:is_public].name}
-                value="true"
-                checked={Phoenix.HTML.Form.normalize_value("checkbox", f[:is_public].value)}
-                class="rounded"
-              />
-              <%= if Phoenix.HTML.Form.normalize_value("checkbox", f[:is_public].value) do %>
-                <.icon name="hero-globe-alt" class="w-4 h-4 text-status-ok" />
-                <span class="font-medium text-parchment">{gettext("Public")}</span>
-              <% else %>
-                <.icon name="hero-eye-slash" class="w-4 h-4 text-parchment-dim" />
-                <span class="font-medium text-parchment">{gettext("Draft")}</span>
-              <% end %>
-            </label>
+              {gettext("Set up your public page first — your name, city and a short bio.")}
+              <.link navigate={~p"/nutritionist/profile"} class="text-paprika hover:underline">
+                {gettext("Public page →")}
+              </.link>
+            </p>
           </div>
-          <p class="basis-full text-parchment-dim text-xs">
-            {gettext(
-              "A display name, city and short bio are required to publish. Public profiles appear in the nutritionist directory and search engines."
-            )}
-          </p>
-          <%!-- Public but not in the directory (5-I): say what is missing. --%>
-          <% gaps = Mehungry.Professionals.directory_gaps(@profile) -- [:not_public] %>
-          <div
-            :if={@profile && @profile.is_public && gaps != []}
-            id="directory-gaps"
-            class="basis-full rounded-lg border border-status-warn/40 bg-status-warn/10 px-3 py-2 text-xs text-parchment"
-          >
-            <p class="font-semibold">
+        <% else %>
+          <%!-- Header: the title and the Draft / Public switch (worklist 3-C 10). --%>
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <h1 class="text-2xl font-display font-bold text-parchment">
+              {gettext("My Professional Profile")}
+            </h1>
+            <div class="flex items-center gap-3">
+              <a
+                :if={@profile.slug && @profile.is_public}
+                href={~p"/nutritionists/#{@profile.slug}"}
+                target="_blank"
+                class="text-sm text-paprika hover:text-paprika-soft"
+              >
+                {gettext("View public page →")}
+              </a>
+              <label
+                id="publish-switch"
+                class="inline-flex items-center gap-2 rounded-full border border-line bg-ink-panel px-3 py-1.5 text-sm cursor-pointer"
+              >
+                <input type="hidden" name={f[:is_public].name} value="false" />
+                <input
+                  type="checkbox"
+                  name={f[:is_public].name}
+                  value="true"
+                  checked={Phoenix.HTML.Form.normalize_value("checkbox", f[:is_public].value)}
+                  class="rounded"
+                />
+                <%= if Phoenix.HTML.Form.normalize_value("checkbox", f[:is_public].value) do %>
+                  <.icon name="hero-globe-alt" class="w-4 h-4 text-status-ok" />
+                  <span class="font-medium text-parchment">{gettext("Public")}</span>
+                <% else %>
+                  <.icon name="hero-eye-slash" class="w-4 h-4 text-parchment-dim" />
+                  <span class="font-medium text-parchment">{gettext("Draft")}</span>
+                <% end %>
+              </label>
+            </div>
+            <p class="basis-full text-parchment-dim text-xs">
               {gettext(
-                "Your page is public, but not in the directory yet. It lists dietitians and nutritionists who:"
+                "A display name, city and short bio are required to publish. Public profiles appear in the nutritionist directory and search engines."
               )}
             </p>
-            <ul class="mt-1 list-disc pl-5 space-y-0.5">
-              <li :if={:profession in gaps}>
+            <%!-- Public but not in the directory (5-I): say what is missing. --%>
+            <% gaps = Mehungry.Professionals.directory_gaps(@profile) -- [:not_public] %>
+            <div
+              :if={@profile && @profile.is_public && gaps != []}
+              id="directory-gaps"
+              class="basis-full rounded-lg border border-status-warn/40 bg-status-warn/10 px-3 py-2 text-xs text-parchment"
+            >
+              <p class="font-semibold">
                 {gettext(
-                  "say so in their title — e.g. \"Clinical dietitian\" or \"Διαιτολόγος - Διατροφολόγος\""
+                  "Your page is public, but not in the directory yet. It lists dietitians and nutritionists who:"
                 )}
-              </li>
-              <li :if={:credential in gaps}>
-                {gettext(
-                  "give a degree, a licence number or the register they belong to (Credentials, below)"
-                )}
-              </li>
-              <li :if={:bio in gaps}>{gettext("have a short bio about their practice")}</li>
-            </ul>
+              </p>
+              <ul class="mt-1 list-disc pl-5 space-y-0.5">
+                <li :if={:profession in gaps}>
+                  {gettext(
+                    "say so in their title — e.g. \"Clinical dietitian\" or \"Διαιτολόγος - Διατροφολόγος\""
+                  )}
+                </li>
+                <li :if={:credential in gaps}>
+                  {gettext(
+                    "give a degree, a licence number or the register they belong to (Credentials, below)"
+                  )}
+                </li>
+                <li :if={:bio in gaps}>{gettext("have a short bio about their practice")}</li>
+              </ul>
+            </div>
           </div>
-        </div>
-
+        <% end %>
         <!-- Public details -->
-        <section class="bg-ink-panel border border-ink-panel2 rounded-xl p-6 space-y-4">
+        <section
+          :if={@live_action != :availability}
+          class="bg-ink-panel border border-ink-panel2 rounded-xl p-6 space-y-4"
+        >
           <h2 class="text-lg font-semibold text-parchment">
             {gettext("Public details")}
           </h2>
@@ -527,6 +559,7 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
 
         <!-- Practice: what you help with, languages, how you meet clients -->
         <section
+          :if={@live_action != :availability}
           id="practice-details"
           class="bg-ink-panel border border-ink-panel2 rounded-xl p-6 space-y-5"
         >
@@ -586,6 +619,7 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
 
         <!-- Credentials -->
         <section
+          :if={@live_action != :availability}
           id="credentials"
           class="bg-ink-panel border border-ink-panel2 rounded-xl p-6 space-y-4"
         >
@@ -627,7 +661,10 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
         </section>
 
         <!-- Personal short link -->
-        <section class="bg-ink-panel border border-ink-panel2 rounded-xl p-6 space-y-4">
+        <section
+          :if={@live_action != :availability}
+          class="bg-ink-panel border border-ink-panel2 rounded-xl p-6 space-y-4"
+        >
           <h2 class="text-lg font-semibold text-parchment">
             {gettext("Personal short link")}
           </h2>
@@ -662,7 +699,10 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
         </section>
 
         <!-- Contact & location -->
-        <section class="bg-ink-panel border border-ink-panel2 rounded-xl p-6 space-y-4">
+        <section
+          :if={@live_action != :availability}
+          class="bg-ink-panel border border-ink-panel2 rounded-xl p-6 space-y-4"
+        >
           <h2 class="text-lg font-semibold text-parchment">
             {gettext("Contact & location")}
           </h2>
@@ -708,8 +748,11 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
           </div>
         </section>
 
-        <!-- Availability -->
-        <section class="bg-ink-panel border border-ink-panel2 rounded-xl p-6 space-y-4">
+        <!-- Availability (its own page since 5-K: /nutritionist/availability) -->
+        <section
+          :if={@live_action == :availability}
+          class="bg-ink-panel border border-ink-panel2 rounded-xl p-6 space-y-4"
+        >
           <h2 class="text-lg font-semibold text-parchment">
             {gettext("Weekly availability")}
           </h2>
@@ -782,7 +825,7 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
         <%!-- Sticky save bar: always reachable, says whether anything is unsaved. --%>
         <div
           id="save-bar"
-          class="sticky bottom-0 z-20 -mx-4 md:-mx-8 flex items-center justify-end gap-4 border-t border-line bg-ink-panel/95 px-4 md:px-8 py-3 backdrop-blur"
+          class="sticky bottom-14 md:bottom-0 z-20 -mx-4 md:-mx-8 flex items-center justify-end gap-4 border-t border-line bg-ink-panel/95 px-4 md:px-8 py-3 backdrop-blur"
         >
           <p id="save-state" role="status" class="mr-auto flex items-center gap-1.5 text-sm">
             <%= if @dirty? do %>
@@ -798,13 +841,16 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
             phx-disable-with={gettext("Saving…")}
             class="px-5 py-2.5 rounded-lg bg-paprika hover:bg-paprika-soft text-ink font-medium text-sm transition"
           >
-            {gettext("Save profile")}
+            {if @live_action == :availability,
+              do: gettext("Save availability"),
+              else: gettext("Save profile")}
           </button>
         </div>
       </.form>
 
       <!-- Days off: saved straight away, outside the profile form -->
       <section
+        :if={@live_action == :availability}
         id="days-off"
         class="mt-8 bg-ink-panel border border-ink-panel2 rounded-xl p-6 space-y-4"
       >
