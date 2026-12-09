@@ -18,7 +18,19 @@ fields.
 
 ## `Food.IngredientSearch` — ranked prefix + fuzzy
 
-The preferred, ranked search. Its public entry is `search/3`:
+The preferred, ranked search. Its public entry is `search/3`. `search_relevant/3`
+(used by the AI recipe agent and the importers) then:
+- reranks by how closely a typed word matches the food's **head words**;
+- drops candidates with no close head word;
+- drops partial forms (yolk, powder, dried…) unless the search names them.
+
+The head word is a name's first word, plus the next word after a category word
+(`spices`, `spice`, `cheese`). That way "oregano" finds "Spices, oregano, dried" and
+"feta" finds "Cheese, feta", while "cheese" still finds every cheese. "Dried" is not
+a partial form for a spice (6-B; before this, "dried oregano" matched dried
+longans).
+
+`search/3`:
 
 ```elixir
 search(search_term, classes \\ [], owner_id \\ nil)
