@@ -22,10 +22,19 @@ defmodule MehungryWeb.DateNumFmtTest do
       assert DateFmt.strftime(~D[2026-12-05], "%B %Y", "el") == "Δεκέμβριος 2026"
     end
 
-    test "English is unchanged, nil stays nil, numeric formats are the same in both" do
-      assert DateFmt.strftime(~D[2026-05-05], "%b %d, %Y", "en") == "May 05, 2026"
+    test "one form per kind of date, day first in both languages (5-H); nil stays nil" do
+      d = ~D[2026-05-05]
+
+      for format <- ["%b %d, %Y", "%b %-d, %Y", "%d/%m/%Y"] do
+        assert DateFmt.strftime(d, format, "en") == "5 May 2026"
+        assert DateFmt.strftime(d, format, "el") == "5 Μαΐ 2026"
+      end
+
+      assert DateFmt.strftime(d, "%d/%m", "en") == "5 May"
+      assert DateFmt.strftime(d, "%a, %b %d", "en") == "Tue 5 May"
+      assert DateFmt.strftime(d, "%A, %B %-d, %Y", "en") == "Tuesday 5 May 2026"
       assert DateFmt.strftime(nil, "%b %d", "el") == nil
-      assert DateFmt.strftime(~D[2026-05-05], "%d/%m/%Y", "el") == "05/05/2026"
+      assert DateFmt.strftime(~N[2026-05-05 09:30:00], "%H:%M", "el") == "09:30"
     end
 
     test "follows the Gettext locale when none is given" do

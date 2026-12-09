@@ -12116,4 +12116,27 @@ msgstr ""
 #: lib/mehungry_web/live/exchange_lists_live.ex
 #, elixir-autogen, elixir-format
 msgid "Reset to standard"
+#: lib/mehungry_web/live/nutritionist_live/appointment_calendar.ex
+#, elixir-autogen, elixir-format
+msgid "Move…"
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/appointment_calendar.ex
+#, elixir-autogen, elixir-format
+msgid "New day"
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/appointment_calendar.ex
+#, elixir-autogen, elixir-format
+msgid "New time"
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/appointment_calendar.ex
+#, elixir-autogen, elixir-format
+msgid "Move"
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/appointment_calendar.ex
+#, elixir-autogen, elixir-format
+msgid "Not enough data yet — the measurements taken at visits (%{measurements}) chart here once there are at least two readings."
 msgstr ""

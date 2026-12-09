@@ -111,7 +111,7 @@ defmodule MehungryWeb.CalendarLive.Calendar.Reader do
             <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" />
           </.nav_btn>
           <h3 class="flex-1 min-w-0 text-center text-sm sm:text-lg font-display font-medium text-parchment whitespace-nowrap truncate px-1">
-            {day_name(@focus, @current_language)}, {Calendar.strftime(@focus, "%d")} {month_short(
+            {day_name(@focus, @current_language)}, {Calendar.strftime(@focus, "%-d")} {month_short(
               @focus,
               @current_language
             )}
@@ -225,7 +225,7 @@ defmodule MehungryWeb.CalendarLive.Calendar.Reader do
               }
             >
               <span class="font-semibold text-parchment text-sm">{day_name(day, @current_language)}</span>
-              <span class="text-parchment-dim text-xs">{Calendar.strftime(day, "%d")} {month_short(
+              <span class="text-parchment-dim text-xs">{Calendar.strftime(day, "%-d")} {month_short(
                 day,
                 @current_language
               )}</span>
@@ -365,7 +365,7 @@ defmodule MehungryWeb.CalendarLive.Calendar.Reader do
     ~H"""
     <div class="rounded-xl border border-ink-panel2 bg-gradient-to-b from-basil/10 to-transparent px-4 py-3 flex flex-wrap items-center gap-x-4 gap-y-1.5">
       <span class="font-display font-medium text-parchment text-base">
-        {today_label(@date)} · {day_name(@date, @current_language)} {Calendar.strftime(@date, "%d")}
+        {today_label(@date)} · {day_name(@date, @current_language)} {Calendar.strftime(@date, "%-d")}
       </span>
       <%= if @macro do %>
         <span class="font-bold [font-variant-numeric:tabular-nums]">

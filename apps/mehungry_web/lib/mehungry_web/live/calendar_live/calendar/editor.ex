@@ -109,10 +109,10 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
             </svg>
           </button>
           <h3 class="text-center text-base font-display font-medium text-parchment [font-variant-numeric:tabular-nums]">
-            {gettext("Week of")} {Calendar.strftime(@first, "%d")} {month_short(
+            {gettext("Week of")} {Calendar.strftime(@first, "%-d")} {month_short(
               @first,
               @current_language
-            )} – {Calendar.strftime(@last, "%d")} {month_short(@last, @current_language)}
+            )} – {Calendar.strftime(@last, "%-d")} {month_short(@last, @current_language)}
           </h3>
           <button
             type="button"
@@ -168,7 +168,7 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
               {day_name_short(day, @current_language)}
             </div>
             <div class="text-sm font-bold text-parchment [font-variant-numeric:tabular-nums]">
-              {Calendar.strftime(day, "%d")}
+              {Calendar.strftime(day, "%-d")}
             </div>
             <%!-- Copy this day's meals onto another day (the page asks which). --%>
             <button
@@ -301,7 +301,7 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
               {day_name_short(day, @current_language)}
             </div>
             <div class="text-sm font-bold text-parchment [font-variant-numeric:tabular-nums] leading-tight">
-              {Calendar.strftime(day, "%d")}
+              {Calendar.strftime(day, "%-d")}
             </div>
             <span class={[
               "inline-block w-1 h-1 rounded-full mt-0.5",

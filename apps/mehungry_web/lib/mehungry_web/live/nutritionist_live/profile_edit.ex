@@ -33,7 +33,9 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
       |> assign(:short_link_base, MehungryWeb.SeoUrls.base_url())
       |> assign(:dirty?, false)
       |> assign(:expanded, MapSet.new())
-      |> assign(:short_link_host, URI.parse(MehungryWeb.Endpoint.url()).host)
+      # The public host, like the link below — never the server it runs on
+      # ("localhost" in development, the Fly hostname in production) (5-H).
+      |> assign(:short_link_host, URI.parse(MehungryWeb.SeoUrls.base_url()).host)
       |> assign(
         :changeset,
         Professionals.change_professional_profile(profile, %{user_id: user.id})

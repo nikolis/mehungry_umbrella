@@ -478,7 +478,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailTest do
       })
 
     {:ok, view, html} = live(conn, "/nutritionist/clients/#{client_user.id}")
-    assert html =~ "Jan 16, 2026 · 01:30"
+    assert html =~ "16 Jan 2026 · 01:30"
 
     view |> element("button", "New visit") |> render_click()
 
@@ -1310,8 +1310,8 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailTest do
     {:ok, view, html} = live(conn, "/nutritionist/clients/#{client_user.id}?tab=record")
 
     # Both assessment dates are offered; the latest shows by default.
-    assert html =~ "Jan 10, 2026"
-    assert html =~ "Jun 10, 2026"
+    assert html =~ "10 Jan 2026"
+    assert html =~ "10 Jun 2026"
     assert html =~ "New goal"
 
     # Switching to the older one shows it read-only.
@@ -1495,7 +1495,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailTest do
 
     assert html =~ "Maria Papadaki"
     assert html =~ "Registered with ΠΣΔΔ · 1234"
-    assert html =~ "Born 20/05/1990"
+    assert html =~ "Born 20 May 1990"
     assert html =~ "Printed on"
     assert html =~ "Visit 2"
     assert html =~ "Weight 80 kg"
@@ -1575,8 +1575,8 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailTest do
     # the visit list but doesn't take its place.
     [_, card] = String.split(html, "Last visit", parts: 2)
     [last_visit_card, next_steps_card] = String.split(card, "Next steps", parts: 2)
-    assert last_visit_card =~ Calendar.strftime(measured_on, "%b %d, %Y")
-    refute last_visit_card =~ Calendar.strftime(future_on, "%b %d, %Y")
+    assert last_visit_card =~ Calendar.strftime(measured_on, "%-d %b %Y")
+    refute last_visit_card =~ Calendar.strftime(future_on, "%-d %b %Y")
     assert next_steps_card =~ "Cut sugary drinks"
   end
 

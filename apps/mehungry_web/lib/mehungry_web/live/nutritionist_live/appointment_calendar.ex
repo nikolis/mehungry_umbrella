@@ -191,6 +191,15 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
   # length. Moving goes through update_appointment/2, which re-arms the 24-hour
   # reminder, re-pushes the Google event and emails the client the new time.
   @impl true
+  # The dialog's "Move…" form names the appointment `appointment_id`.
+  def handle_event("propose_move", %{"appointment_id" => id} = params, socket),
+    do:
+      handle_event(
+        "propose_move",
+        Map.put(params, "id", id) |> Map.delete("appointment_id"),
+        socket
+      )
+
   def handle_event("propose_move", %{"id" => id, "date" => date, "time" => time}, socket) do
     tz = socket.assigns.tz
 
@@ -202,7 +211,12 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
          old_local = Mehungry.Time.to_local(appt.scheduled_at, tz),
          false <- NaiveDateTime.compare(new_local, old_local) == :eq do
       appt = Mehungry.Repo.preload(appt, :client)
-      {:noreply, assign(socket, :pending_move, %{appt: appt, to: new_local})}
+
+      # From the dialog's "Move…": the confirmation replaces the dialog.
+      {:noreply,
+       socket
+       |> assign(:pending_move, %{appt: appt, to: new_local})
+       |> assign(show_modal: false, editing_appointment: nil)}
     else
       _ -> {:noreply, socket}
     end
@@ -1058,6 +1072,10 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
     {date_str, start_local.hour, start_local.minute, end_local.hour, end_local.minute}
   end
 
+  defp pad2(n) when is_integer(n), do: n |> Integer.to_string() |> String.pad_leading(2, "0")
+  defp pad2(n) when is_binary(n), do: String.pad_leading(n, 2, "0")
+  defp pad2(_), do: "00"
+
   defp calendar_days(month_date) do
     first = %{month_date | day: 1}
     last = Date.end_of_month(first)
@@ -1347,10 +1365,18 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
 
   defp appointment_block(assigns) do
     ~H"""
+    <%!-- Opens with the keyboard too (5-H): focusable, a button to assistive
+         tech, Enter opens it. A <div>, not a <button>: Firefox can't start a
+         drag on a button, and dragging still moves it ("Move…" in its dialog
+         does the same without a mouse). --%>
     <div
       id={"appt-#{@appt.id}"}
+      role="button"
+      tabindex="0"
+      phx-keydown="edit_appointment"
+      phx-key="Enter"
       class={[
-        "absolute rounded-md px-1.5 py-1 overflow-hidden cursor-pointer shadow-sm pointer-events-auto",
+        "absolute block text-left rounded-md px-1.5 py-1 overflow-hidden cursor-pointer shadow-sm pointer-events-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-paprika",
         appt_block_class(@appt.status)
       ]}
       style={appointment_block_style(@appt, @lane, @lanes)}
@@ -1359,15 +1385,19 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
       phx-stop-propagation
       draggable={to_string(@appt.status in ~w(requested accepted))}
       data-appt-id={@appt.id}
+      aria-label={
+        "#{MehungryWeb.DateFmt.strftime(@appt.scheduled_at, "%H:%M")} · " <>
+          "#{MehungryWeb.SessionTitle.for_professional(@appt)} · #{appt_party_label(@appt)}"
+      }
       title={@appt.status in ~w(requested accepted) && gettext("Drag to move, or click to edit")}
     >
-      <p class="flex items-center gap-1 text-[11px] font-semibold leading-tight">
+      <span class="flex items-center gap-1 text-[11px] font-semibold leading-tight">
         <.status_icon status={@appt.status} class="w-3 h-3" />
         <span class="tabular-nums">{MehungryWeb.DateFmt.strftime(@appt.scheduled_at, "%H:%M")}</span>
         <span :if={not @compact} class="truncate">· {MehungryWeb.SessionTitle.for_professional(@appt)}</span>
         <.modality_icon appointment={@appt} class="w-3 h-3 ml-auto" />
-      </p>
-      <p class="text-[11px] leading-tight truncate opacity-90">{appt_party_label(@appt)}</p>
+      </span>
+      <span class="block text-[11px] leading-tight truncate opacity-90">{appt_party_label(@appt)}</span>
     </div>
     """
   end
@@ -1490,38 +1520,40 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
           {MehungryWeb.DateFmt.strftime(date, "%A %-d %B")}
         </h4>
         <ul class="divide-y divide-ink-panel2 border border-ink-panel2 rounded-lg">
-          <li
-            :for={appt <- appts}
-            id={"agenda-appt-#{appt.id}"}
-            phx-click="edit_appointment"
-            phx-value-id={appt.id}
-            class={[
-              "flex flex-wrap items-center gap-x-3 gap-y-0.5 px-3 py-2 cursor-pointer hover:bg-ink-panel2/40",
-              appt.status in ["declined", "cancelled", "no_show"] && "opacity-60"
-            ]}
-          >
-            <span class="w-24 flex-shrink-0 text-sm text-parchment tabular-nums">
-              {MehungryWeb.DateFmt.strftime(appt.scheduled_at, "%H:%M")}<span :if={appt.ends_at}>–{MehungryWeb.DateFmt.strftime(
-                appt.ends_at,
-                "%H:%M"
-              )}</span>
-            </span>
-            <span class={[
-              "flex items-center gap-1 w-28 flex-shrink-0 text-xs",
-              appt.status == "requested" && "text-amber-400",
-              appt.status == "accepted" && "text-basil",
-              appt.status not in ["requested", "accepted"] && "text-parchment-dim"
-            ]}>
-              <.status_icon status={appt.status} />{status_label(appt.status)}
-            </span>
-            <span class="order-last basis-full sm:order-none sm:basis-auto min-w-0 sm:flex-1 text-sm text-parchment truncate">
-              {MehungryWeb.SessionTitle.for_professional(appt)}
-              <span class="text-parchment-dim">· {appt_party_label(appt)}</span>
-            </span>
-            <span class="ml-auto text-parchment-dim"><.modality_icon
-              appointment={appt}
-              class="w-4 h-4"
-            /></span>
+          <li :for={appt <- appts} id={"agenda-appt-#{appt.id}"}>
+            <%!-- A button, so the keyboard opens it too (5-H). --%>
+            <button
+              type="button"
+              phx-click="edit_appointment"
+              phx-value-id={appt.id}
+              class={[
+                "w-full text-left flex flex-wrap items-center gap-x-3 gap-y-0.5 px-3 py-2 cursor-pointer hover:bg-ink-panel2/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-paprika",
+                appt.status in ["declined", "cancelled", "no_show"] && "opacity-60"
+              ]}
+            >
+              <span class="w-24 flex-shrink-0 text-sm text-parchment tabular-nums">
+                {MehungryWeb.DateFmt.strftime(appt.scheduled_at, "%H:%M")}<span :if={appt.ends_at}>–{MehungryWeb.DateFmt.strftime(
+                  appt.ends_at,
+                  "%H:%M"
+                )}</span>
+              </span>
+              <span class={[
+                "flex items-center gap-1 w-28 flex-shrink-0 text-xs",
+                appt.status == "requested" && "text-amber-400",
+                appt.status == "accepted" && "text-basil",
+                appt.status not in ["requested", "accepted"] && "text-parchment-dim"
+              ]}>
+                <.status_icon status={appt.status} />{status_label(appt.status)}
+              </span>
+              <span class="order-last basis-full sm:order-none sm:basis-auto min-w-0 sm:flex-1 text-sm text-parchment truncate">
+                {MehungryWeb.SessionTitle.for_professional(appt)}
+                <span class="text-parchment-dim">· {appt_party_label(appt)}</span>
+              </span>
+              <span class="ml-auto text-parchment-dim"><.modality_icon
+                appointment={appt}
+                class="w-4 h-4"
+              /></span>
+            </button>
           </li>
         </ul>
       </section>
@@ -1599,7 +1631,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
                 </p>
                 <div class="flex items-center gap-2">
                   <p class="text-parchment-dim text-xs line-through flex-1">
-                    {Calendar.strftime(c.appointment.scheduled_at, "%a %b %-d, %H:%M")}
+                    {MehungryWeb.DateFmt.strftime(c.appointment.scheduled_at, "%a %-d %b, %H:%M")}
                   </p>
                   <button
                     type="button"
@@ -2337,6 +2369,47 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
             </.action>
           </div>
         </.form>
+
+        <%!-- Moving without dragging (5-H): touch and keyboard. It goes through
+             the same confirmation as a drag, which tells the client. --%>
+        <details
+          :if={@editing_appointment && @editing_appointment.status in ~w(requested accepted)}
+          id="move-appointment"
+          class="mt-4 pt-4 border-t border-ink-panel2"
+        >
+          <summary class="cursor-pointer text-sm font-medium text-paprika hover:underline">
+            {gettext("Move…")}
+          </summary>
+          <form
+            id="move-appointment-form"
+            phx-submit="propose_move"
+            class="mt-3 flex flex-wrap items-end gap-3"
+          >
+            <input type="hidden" name="appointment_id" value={@editing_appointment.id} />
+            <label class="text-xs text-parchment-dim">
+              {gettext("New day")}
+              <input
+                type="date"
+                name="date"
+                value={@form_date}
+                required
+                class="block rounded-lg border px-2 py-1.5 text-sm"
+              />
+            </label>
+            <label class="text-xs text-parchment-dim">
+              {gettext("New time")}
+              <input
+                type="time"
+                name="time"
+                step="900"
+                value={"#{pad2(@form_start_hour)}:#{pad2(@form_start_minute)}"}
+                required
+                class="block rounded-lg border px-2 py-1.5 text-sm"
+              />
+            </label>
+            <.action type="submit" variant={:secondary} size={:sm}>{gettext("Move")}</.action>
+          </form>
+        </details>
       </.modal>
 
       <.modal

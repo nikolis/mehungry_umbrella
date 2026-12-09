@@ -91,7 +91,7 @@ defmodule MehungryWeb.NutritionistLive.ClientRosterTest do
 
     row = view |> element("#client-row-#{anna.id}") |> render()
     assert row =~ "Type 2 Diabetes"
-    assert row =~ "Nov 20, 2026"
+    assert row =~ "20 Nov 2026"
     assert row =~ "79.5 kg"
     assert row =~ "2.5 kg"
     assert row =~ ~s(href="/nutritionist/clients/#{anna.id}")

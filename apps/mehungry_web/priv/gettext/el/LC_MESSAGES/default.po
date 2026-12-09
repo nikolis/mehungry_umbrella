@@ -14645,3 +14645,22 @@ msgstr "π.χ. 1 φέτα"
 #, elixir-autogen, elixir-format
 msgid "Reset to standard"
 msgstr "Επαναφορά στην τυπική"
+#: lib/mehungry_web/live/nutritionist_live/appointment_calendar.ex
+#, elixir-autogen, elixir-format
+msgid "Move…"
+msgstr "Μετακίνηση…"
+
+#: lib/mehungry_web/live/nutritionist_live/appointment_calendar.ex
+#, elixir-autogen, elixir-format
+msgid "New day"
+msgstr "Νέα ημέρα"
+
+#: lib/mehungry_web/live/nutritionist_live/appointment_calendar.ex
+#, elixir-autogen, elixir-format
+msgid "New time"
+msgstr "Νέα ώρα"
+
+#: lib/mehungry_web/live/nutritionist_live/appointment_calendar.ex
+#, elixir-autogen, elixir-format
+msgid "Not enough data yet — the measurements taken at visits (%{measurements}) chart here once there are at least two readings."
+msgstr "Δεν υπάρχουν ακόμη αρκετά δεδομένα — οι μετρήσεις των επισκέψεων (%{measurements}) εμφανίζονται εδώ σε γράφημα μόλις υπάρξουν τουλάχιστον δύο μετρήσεις."

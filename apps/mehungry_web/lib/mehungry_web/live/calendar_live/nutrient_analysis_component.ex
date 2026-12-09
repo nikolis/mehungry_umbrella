@@ -51,7 +51,7 @@ defmodule MehungryWeb.NutrientAnalysisComponent do
         {gettext("Nutrition detail")}
       </h3>
       <p class="text-parchment-dim/70 text-xs mb-3">
-        {Calendar.strftime(@date, "%A, %d %b %Y")}
+        {MehungryWeb.DateFmt.strftime(@date, "%A %-d %B %Y")}
       </p>
 
       <div class="bg-ink-panel border border-ink-panel2 rounded-xl overflow-hidden">

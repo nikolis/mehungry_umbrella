@@ -28,6 +28,9 @@ defmodule MehungryWeb.VisitMeasurements do
 
   @legacy [{:hands_cm, "cm"}, {:feet_cm, "cm"}]
 
+  @doc "The names of what the visit form records, in its order (5-H: the chart caption)."
+  def form_labels, do: Enum.map(@inputs, fn {field, _unit} -> label(field) end)
+
   @doc "The reader-facing name of a measurement field."
   def label(:weight_kg), do: gettext("Weight")
   def label(:body_fat_percentage), do: gettext("Body fat")

@@ -12,10 +12,48 @@ defmodule MehungryWeb.DateFmt do
       ("%b %d, %Y", "%a, %b %d", …) are rewritten to their Greek order
       ("%-d %b %Y", "%a %-d %b", …).
 
-  Formats without names (`"%H:%M"`, `"%d/%m/%Y"`) come out the same in both
-  languages. Pass `locale` explicitly where there is no Gettext process locale
-  (emails, workers).
+  **One date format per kind (worklist 5-H).** The app grew many ways to
+  write the same date ("07/12/2026", "Dec 05, 2026", "Thu, Dec 10" on one
+  screen). Every format is first mapped to the one form of its kind, day first
+  in both languages:
+
+    * a date — "5 Dec 2026" / "5 Δεκ 2026" (`%-d %b %Y`)
+    * a day of the year — "5 Dec" / "5 Δεκ" (`%-d %b`)
+    * a day of the week — "Sat 5 Dec" / "Σάβ 5 Δεκ" (`%a %-d %b`)
+    * written out — "Saturday 5 December 2026" / "Σάββατο 5 Δεκεμβρίου 2026"
+
+  with ", 09:00" or " · 09:00" kept where a time follows. Formats that are not
+  a date (`"%H:%M"`, `"%B %Y"`, `"%a"`) are left alone. Pass `locale` explicitly
+  where there is no Gettext process locale (emails, workers).
   """
+
+  # Every date format in use → the one form of its kind.
+  @canonical %{
+    "%b %d, %Y" => "%-d %b %Y",
+    "%b %-d, %Y" => "%-d %b %Y",
+    "%B %-d, %Y" => "%-d %b %Y",
+    "%B %d, %Y" => "%-d %b %Y",
+    "%d/%m/%Y" => "%-d %b %Y",
+    "%-d %b %Y" => "%-d %b %Y",
+    "%b %d" => "%-d %b",
+    "%b %-d" => "%-d %b",
+    "%d/%m" => "%-d %b",
+    "%a, %b %d" => "%a %-d %b",
+    "%a, %b %-d" => "%a %-d %b",
+    "%a %b %-d" => "%a %-d %b",
+    "%a %b %-d, %H:%M" => "%a %-d %b, %H:%M",
+    "%b %d, %H:%M" => "%-d %b, %H:%M",
+    "%b %d, %Y · %H:%M" => "%-d %b %Y · %H:%M",
+    "%A %b %-d, %Y · %H:%M" => "%A %-d %b %Y · %H:%M",
+    "%A, %B %-d, %Y" => "%A %-d %B %Y",
+    "%A, %b %-d, %Y" => "%A %-d %B %Y",
+    "%A, %B %-d" => "%A %-d %B",
+    "%A, %b %-d" => "%A %-d %B",
+    "%A, %B %-d, %Y · %H:%M" => "%A %-d %B %Y · %H:%M"
+  }
+
+  @doc "The one form of `format`'s kind (see the moduledoc); unknown formats as they are."
+  def canonical(format), do: Map.get(@canonical, format, format)
 
   @months_el {"Ιανουάριος", "Φεβρουάριος", "Μάρτιος", "Απρίλιος", "Μάιος", "Ιούνιος", "Ιούλιος",
               "Αύγουστος", "Σεπτέμβριος", "Οκτώβριος", "Νοέμβριος", "Δεκέμβριος"}
@@ -61,18 +99,20 @@ defmodule MehungryWeb.DateFmt do
   def strftime(nil, _format, _locale), do: nil
 
   def strftime(at, format, locale) do
+    format = canonical(format)
+
     if (locale || locale()) == "el",
       do: Calendar.strftime(at, greek_format(format), greek_names(format)),
       else: Calendar.strftime(at, format)
   end
 
-  @doc "A short date: \"Dec 5, 2026\" / \"5 Δεκ 2026\"."
+  @doc "A short date: \"5 Dec 2026\" / \"5 Δεκ 2026\"."
   def short(date, locale \\ nil), do: strftime(date, "%b %-d, %Y", locale)
 
-  @doc "A long date: \"Saturday, December 5, 2026\" / \"Σάββατο 5 Δεκεμβρίου 2026\"."
+  @doc "A long date: \"Saturday 5 December 2026\" / \"Σάββατο 5 Δεκεμβρίου 2026\"."
   def long(date, locale \\ nil), do: strftime(date, "%A, %B %-d, %Y", locale)
 
-  @doc "A day within the week: \"Sat, Dec 5\" / \"Σάβ 5 Δεκ\"."
+  @doc "A day within the week: \"Sat 5 Dec\" / \"Σάβ 5 Δεκ\"."
   def day(date, locale \\ nil), do: strftime(date, "%a, %b %-d", locale)
 
   defp greek_format(format), do: Map.get(@greek_order, format, format)

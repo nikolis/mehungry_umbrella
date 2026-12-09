@@ -156,7 +156,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
       {:ok, view, _html} = live(conn, path)
 
       assert view |> element("#client_calendar_modal h2") |> render() =~
-               Calendar.strftime(date, "%A, %B %-d")
+               Calendar.strftime(date, "%A %-d %B")
 
       assert has_element?(
                view,
@@ -193,7 +193,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
       date = Date.utc_today()
       {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}/calendar")
 
-      label = "Add a meal — Lunch, " <> Calendar.strftime(date, "%A, %B %-d")
+      label = "Add a meal — Lunch, " <> Calendar.strftime(date, "%A %-d %B")
 
       assert has_element?(
                view,

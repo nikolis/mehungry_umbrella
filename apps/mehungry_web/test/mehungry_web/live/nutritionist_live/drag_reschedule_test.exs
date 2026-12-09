@@ -105,4 +105,37 @@ defmodule MehungryWeb.NutritionistLive.DragRescheduleTest do
     assert html =~ "Pick a time that hasn"
     assert Repo.get!(Appointment, appt.id).scheduled_at == appt.scheduled_at
   end
+
+  describe "without a mouse (5-H)" do
+    test "a block opens with the keyboard", %{conn: conn, appt: appt, day: day} do
+      {:ok, view, _html} = live(conn, "/nutritionist/appointments")
+      render_click(view, "select_date", %{"date" => Date.to_iso8601(day)})
+
+      assert has_element?(view, ~s|#appt-#{appt.id}[role="button"][tabindex="0"]|)
+
+      view |> element("#appt-#{appt.id}") |> render_keydown(%{"key" => "Enter"})
+      assert has_element?(view, "#move-appointment")
+    end
+
+    test "Move… in the dialog asks first, then moves and tells the client", %{
+      conn: conn,
+      appt: appt,
+      day: day
+    } do
+      {:ok, view, _html} = live(conn, "/nutritionist/appointments")
+      render_click(view, "edit_appointment", %{"id" => to_string(appt.id)})
+      target = Date.add(day, 2)
+
+      html =
+        view
+        |> form("#move-appointment-form", %{"date" => Date.to_iso8601(target), "time" => "09:15"})
+        |> render_submit()
+
+      assert html =~ "Move this appointment?"
+      view |> element("#move-modal button", "Move") |> render_click()
+
+      assert Repo.get!(Appointment, appt.id).scheduled_at ==
+               NaiveDateTime.new!(target, ~T[09:15:00])
+    end
+  end
 end

@@ -219,17 +219,18 @@ defmodule MehungryWeb.NutritionistLive.ClientRecord do
             </dl>
           <% end %>
 
-          <%= if recall = @intake.details["recall_24h"] do %>
+          <%!-- Only when something was recorded: an empty recall prints no
+               heading (5-H). --%>
+          <% recall_rows = recall_rows(@intake.details["recall_24h"], @recall_labels) %>
+          <%= if recall_rows != [] do %>
             <h3 class="text-sm font-semibold text-parchment mt-5 mb-2">
               {gettext("24-hour recall")}
             </h3>
             <dl class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 text-sm">
-              <%= for {key, label} <- @recall_labels, val = recall[key], present?(val) do %>
-                <div>
-                  <dt class="text-parchment-dim text-xs">{Labels.translate(label)}</dt>
-                  <dd class="text-parchment">{val}</dd>
-                </div>
-              <% end %>
+              <div :for={{label, val} <- recall_rows}>
+                <dt class="text-parchment-dim text-xs">{Labels.translate(label)}</dt>
+                <dd class="text-parchment">{val}</dd>
+              </div>
             </dl>
           <% end %>
         </section>
@@ -310,6 +311,11 @@ defmodule MehungryWeb.NutritionistLive.ClientRecord do
   defp bmi_class_label(_), do: nil
 
   defp present?(val), do: is_binary(val) and String.trim(val) != ""
+
+  defp recall_rows(recall, labels) when is_map(recall),
+    do: for({key, label} <- labels, val = recall[key], present?(val), do: {label, val})
+
+  defp recall_rows(_recall, _labels), do: []
 
   # The client's own contact details — never the internal stand-in address a
   # login-less managed account carries.

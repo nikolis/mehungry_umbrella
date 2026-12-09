@@ -631,8 +631,11 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
         />
       <% else %>
         <p class="text-parchment-dim text-sm">
+          <%!-- Names what the visit form records, from the form itself (5-H). --%>
           {gettext(
-            "Not enough data yet — recorded measurements (weight, body fat, waist, muscle mass, hands, glutes, feet) will chart here once there are at least two readings."
+            "Not enough data yet — the measurements taken at visits (%{measurements}) chart here once there are at least two readings.",
+            measurements:
+              MehungryWeb.VisitMeasurements.form_labels() |> Enum.map_join(", ", &String.downcase/1)
           )}
         </p>
       <% end %>
@@ -1469,9 +1472,11 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
         >
           <.icon name="hero-link" class="w-3.5 h-3.5" /> {gettext("Appointment")}
         </span>
+        <%!-- A preview while closed; open, the notes show in full below (5-H:
+             shown once). --%>
         <span
           :if={present?(@visit.body)}
-          class="text-parchment-dim text-xs truncate hidden sm:block max-w-[12rem]"
+          class="text-parchment-dim text-xs truncate hidden sm:block group-open:!hidden max-w-[12rem]"
         >
           {@visit.body}
         </span>
