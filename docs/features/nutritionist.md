@@ -68,9 +68,9 @@ Booking/ICS flow: [`professionals/appointments_booking.md`](professionals/appoin
   `Professionals.today_overview/2` (in the nutritionist's timezone):
   **Sessions** — accepted appointments today and tomorrow with local times, as
   rows that fit a phone: the client's name (from the file, else the booker's),
-  the session named the nutritionist's way (`MehungryWeb.SessionTitle`: the
-  service booked, else "Consultation" — never the client-facing "Consultation
-  with <you>" title, which stays in the client's emails; the same name is used
+  the session named the nutritionist's way (`MehungryWeb.SessionTitle`: a
+  title the nutritionist wrote, else the service booked, else "Consultation" —
+  never the client-facing "Consultation with <you>" title, which stays in the client's emails; the same name is used
   in the calendar and on the client file), and the actions **Open file** and
   **Log visit** (today's sessions; opens the client file with
   `?log_visit=<appointment id>`, the visit form already linked to that meeting,

@@ -160,7 +160,7 @@ defmodule MehungryWeb.NutritionistLive.Dashboard do
         open={not @setup_collapsed?}
         class="group bg-ink-panel border border-ink-panel2 rounded-xl mb-6"
       >
-        <summary class="flex items-center justify-between gap-3 p-4 cursor-pointer list-none">
+        <summary class="flex items-center justify-between gap-3 p-4 cursor-pointer list-none [&::-webkit-details-marker]:hidden">
           <span class="min-w-0">
             <span class="text-parchment font-medium">{gettext("Set up your practice")}</span>
             <span class="text-parchment-dim text-sm">

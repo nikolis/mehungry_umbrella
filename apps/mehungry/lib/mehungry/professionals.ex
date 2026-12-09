@@ -1411,7 +1411,7 @@ defmodule Mehungry.Professionals do
             a.scheduled_at >= ^start_dt and
             a.scheduled_at <= ^end_dt,
         order_by: [asc: a.scheduled_at],
-        preload: [client: :user_profile]
+        preload: [:service, client: :user_profile]
       )
     )
   end
@@ -1578,7 +1578,7 @@ defmodule Mehungry.Professionals do
       from(a in Appointment,
         where: a.professional_id == ^professional_id and a.status == "requested",
         order_by: [asc: a.scheduled_at],
-        preload: [client: :user_profile]
+        preload: [:service, client: :user_profile]
       )
     )
   end
@@ -1596,7 +1596,7 @@ defmodule Mehungry.Professionals do
     appointments =
       from(a in Appointment,
         where: a.id in ^ids and a.professional_id == ^professional_id,
-        preload: [client: :user_profile]
+        preload: [:service, client: :user_profile]
       )
       |> Repo.all()
       |> Map.new(&{&1.id, &1})
