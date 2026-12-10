@@ -116,6 +116,34 @@ defmodule MehungryWeb.NutritionistLive.SchedulingGuardsTest do
     assert has_element?(view, "#appointment_repeat_times")
   end
 
+  test "Online stays chosen when another field changes, and saves online (8-B)", ctx do
+    {:ok, view, _html} = live(ctx.conn, "/nutritionist/appointments")
+    render_click(view, "new_appointment", %{})
+
+    view
+    |> form("#appointment-form", appointment: %{modality: "online"})
+    |> render_change(%{"_target" => ["appointment", "modality"]})
+
+    assert has_element?(view, "#appointment_modality option[value='online'][selected]")
+
+    view
+    |> form("#appointment-form", appointment: %{start_hour: "14"})
+    |> render_change(%{"_target" => ["appointment", "start_hour"]})
+
+    assert has_element?(view, "#appointment_modality option[value='online'][selected]")
+
+    new_session(view, %{modality: "online", date: "2099-03-03"})
+
+    saved =
+      Repo.one!(
+        from(a in Appointment,
+          where: a.professional_id == ^ctx.pro.id and a.external_client_name == "Walk-in"
+        )
+      )
+
+    assert saved.modality == "online"
+  end
+
   test "Save anyway on a session starting at the same minute says so", ctx do
     {:ok, view, _html} = live(ctx.conn, "/nutritionist/appointments")
     html = new_session(view, %{start_minute: "0", end_minute: "30", end_hour: "10"})

@@ -200,8 +200,10 @@ defmodule MehungryWeb.NutritionistLive.CalendarViewsTest do
 
     view |> element(~s|#view-switch button[phx-value-view="week"]|) |> render_click()
 
-    assert view
-           |> element("#week-day-#{Date.to_iso8601(day)} #appt-#{intro.id}")
-           |> has_element?()
+    block = element(view, "#week-day-#{Date.to_iso8601(day)} #appt-#{intro.id}")
+    assert has_element?(block)
+
+    # 8-B: the block is one line tall, so the name sits on that line.
+    assert render(block) =~ ~r/09:00<\/span>\s*<span class="truncate">· Short Sam<\/span>/
   end
 end

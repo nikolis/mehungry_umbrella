@@ -85,9 +85,11 @@ two weeks).
 accepted, cross = declined or cancelled, no-symbol = no-show) with its name for screen readers, and
 the month grid's markers differ in shape (hollow ring / filled dot / dash). **In person / online**
 (`appointments.modality`, migration `20261206180000`) shows as a building or video-camera icon; it is
-set in the appointment form ("Where") and chosen by the client when booking a practice that offers
+set in the appointment form ("Where", kept in the form's changeset like the title so another
+field's change doesn't reset it — 8-B) and chosen by the client when booking a practice that offers
 both (`Professionals.booking_modality/2`, `offered_modalities/1`). Older rows read as online when they
-carry a meeting link (`Appointment.modality/1`). An in-person appointment pushed to Google Calendar
+carry a meeting link (`Appointment.modality/1`). A block under 30 minutes is one line tall, so it
+shows the time and the client's name on that line (the full label is in its tooltip). An in-person appointment pushed to Google Calendar
 gets the office address as its location and **no Meet link**; its `.ics` invite carries the office
 address too (`Professionals.office_address/1`).
 
