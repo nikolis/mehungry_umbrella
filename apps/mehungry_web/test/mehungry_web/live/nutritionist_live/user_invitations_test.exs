@@ -28,7 +28,9 @@ defmodule MehungryWeb.NutritionistLive.UserInvitationsTest do
     {:ok, view, html} = live(log_in_user(conn, client), ~p"/notifications/invitations")
 
     assert html =~ "Your current nutritionist"
-    assert render(view) =~ nutritionist.email
+    # 8-A: a nutritionist with no name set is "Your nutritionist", never their email.
+    assert render(view) =~ "Your nutritionist"
+    refute render(view) =~ nutritionist.email
 
     view |> element("button", "Remove") |> render_click()
 

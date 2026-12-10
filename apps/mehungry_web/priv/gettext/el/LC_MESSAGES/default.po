@@ -91,8 +91,8 @@ msgstr "Προφίλ"
 #: lib/mehungry_web/views/layout/templates/menu/mobile_menu.html.heex:125
 #: lib/mehungry_web/views/layout/templates/menu/mobile_menu.html.heex:126
 #, elixir-autogen, elixir-format
-msgid "Tutor Invitations"
-msgstr "Προσκλήσεις"
+msgid "Nutritionist invitations"
+msgstr "Προσκλήσεις διατροφολόγου"
 
 #: lib/mehungry_web/components/core_components.ex:598
 #: lib/mehungry_web/components/core_components.ex:650
@@ -6940,7 +6940,7 @@ msgstr "Επιλογές απάντησης"
 #: lib/mehungry_web/live/my_nutritionist_live/index.ex:202
 #, elixir-autogen, elixir-format
 msgid "Appointment cancelled. A refund of %{amount} is on its way to your card."
-msgstr "Το ραντεβού ακυρώθηκε. Επιστροφή %{amount} είναι καθ' οδόν προς την κάρτα σου."
+msgstr "Το ραντεβού ακυρώθηκε. Επιστροφή %{amount} είναι καθ' οδόν προς την κάρτα σας."
 
 #: lib/mehungry_web/live/my_nutritionist_live/index.ex:199
 #, elixir-autogen, elixir-format
@@ -7005,7 +7005,7 @@ msgstr "Δείτε διατροφολόγους"
 #: lib/mehungry_web/live/my_nutritionist_live/index.ex:366
 #, elixir-autogen, elixir-format
 msgid "Browse the full directory"
-msgstr "Δες όλο τον κατάλογο"
+msgstr "Δείτε όλο τον κατάλογο"
 
 #: lib/mehungry_web/live/foods_live/index.html.heex:250
 #, elixir-autogen, elixir-format
@@ -7025,7 +7025,7 @@ msgstr "Ακύρωση αυτού του ραντεβού;"
 #: lib/mehungry_web/live/my_nutritionist_live/index.ex:453
 #, elixir-autogen, elixir-format
 msgid "Cancel this appointment? You'll be refunded %{amount}."
-msgstr "Ακύρωση αυτού του ραντεβού; Θα σου επιστραφούν %{amount}."
+msgstr "Ακύρωση αυτού του ραντεβού; Θα σας επιστραφούν %{amount}."
 
 #: lib/mehungry_web/live/my_nutritionist_live/index.ex:498
 #, elixir-autogen, elixir-format
@@ -7848,7 +7848,7 @@ msgstr "Δείτε την πλήρη διατροφική ανάλυση"
 #: lib/mehungry_web/live/my_nutritionist_live/index.ex:274
 #, elixir-autogen, elixir-format
 msgid "View full profile"
-msgstr "Δες το πλήρες προφίλ"
+msgstr "Δείτε το πλήρες προφίλ"
 
 #: lib/mehungry_web/live/calendar_live/calendar/meal_core.ex:610
 #, elixir-autogen, elixir-format
@@ -7899,7 +7899,7 @@ msgstr "Ζητήσατε συνάντηση στις %{when}. Θα λάβετε 
 #: lib/mehungry_web/live/my_nutritionist_live/index.ex:388
 #, elixir-autogen, elixir-format
 msgid "You have no appointments yet."
-msgstr "Δεν έχεις ραντεβού ακόμα."
+msgstr "Δεν έχετε ραντεβού ακόμα."
 
 #: lib/mehungry_web/live/components/appointment_booking_component.ex:252
 #, elixir-autogen, elixir-format
@@ -9443,18 +9443,18 @@ msgstr "Το Google Play και το λογότυπο Google Play είναι ε�
 #: lib/mehungry_web/views/layout/templates/live.html.heex
 #, elixir-autogen, elixir-format
 msgid "Your plan and your nutritionist's messages, on your phone"
-msgstr "Το πλάνο σου και τα μηνύματα του διατροφολόγου σου, στο κινητό"
+msgstr "Το πλάνο σας και τα μηνύματα του διατροφολόγου σας, στο κινητό"
 
 #: lib/mehungry_web/views/layout/templates/live.html.heex
 #: lib/mehungry_web/live/my_nutritionist_live/index.ex
 #, elixir-autogen, elixir-format
 msgid "Get the Android app"
-msgstr "Κατέβασε την εφαρμογή για Android"
+msgstr "Κατεβάστε την εφαρμογή για Android"
 
 #: lib/mehungry_web/live/my_nutritionist_live/index.ex
 #, elixir-autogen, elixir-format
 msgid "Get notified when your nutritionist replies — your plan and messages, on your phone."
-msgstr "Λάβε ειδοποίηση όταν απαντά ο διατροφολόγος σου — το πλάνο και τα μηνύματά σου, στο κινητό."
+msgstr "Λάβετε ειδοποίηση όταν απαντά ο διατροφολόγος σας — το πλάνο και τα μηνύματά σας, στο κινητό."
 
 #: lib/mehungry_web/live/profile_live/show.ex
 #: lib/mehungry_web/live/landing_live.ex
@@ -15975,3 +15975,7 @@ msgstr "υγιές εύρος %{range}"
 #: lib/mehungry_web/measurement_chart.ex
 msgid "no change"
 msgstr "χωρίς αλλαγή"
+
+#, elixir-autogen, elixir-format
+msgid "Messages and your plan appear here once your nutritionist adds you as a client."
+msgstr "Τα μηνύματα και το πλάνο σας θα εμφανιστούν εδώ μόλις γίνετε πελάτης του διατροφολόγου σας."

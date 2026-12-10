@@ -144,6 +144,11 @@ let liveSocket = new LiveSocket("/live", Socket, {
 	params: {
 		_csrf_token: csrfToken,
     visit_token: visitToken,
+    // The browser's IANA zone, so client-facing pages can show times on the
+    // viewer's own clock (MyNutritionistLive, 8-A).
+    timezone: (() => {
+      try { return Intl.DateTimeFormat().resolvedOptions().timeZone } catch (_e) { return null }
+    })(),
     viewport: {
       width: window.screen.width,
       height: window.screen.height

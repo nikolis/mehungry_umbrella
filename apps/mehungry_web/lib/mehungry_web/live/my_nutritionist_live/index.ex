@@ -49,8 +49,9 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
      socket
      |> assign(:page_title, gettext("My nutritionist"))
      |> assign(:payments_enabled, Professionals.consultation_payments_enabled?())
-     |> load_connection()
-     |> load_appointments()}
+     |> assign(:viewer_tz, viewer_tz(socket))
+     |> load_appointments()
+     |> load_connection()}
   end
 
   # Flash on return from Stripe Checkout (paid booking authorise redirect).
@@ -120,6 +121,7 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
     |> assign(:connected_profile, connected_profile)
     |> assign(:invitations, Professionals.list_pending_invitations_for_client(user.id))
     |> assign(:past_files, Professionals.past_files_for_client(user.id))
+    |> assign_booked_profile()
   end
 
   # The connected nutritionist's questionnaire, when they ask one: how many
@@ -130,9 +132,57 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
   defp questionnaire(assignment, user),
     do: Professionals.questionnaire_status(assignment.professional_id, user.id)
 
+  # Upcoming (soonest first) and past (latest first), split by time, not
+  # status: a cancelled session next week is upcoming, with its badge (8-A).
   defp load_appointments(socket) do
-    appointments = Professionals.list_appointments_for_client(socket.assigns.current_user.id)
-    assign(socket, :appointments, appointments)
+    now = NaiveDateTime.utc_now()
+
+    {upcoming, past} =
+      socket.assigns.current_user.id
+      |> Professionals.list_appointments_for_client()
+      |> Enum.split_with(&(NaiveDateTime.compare(&1.scheduled_at, now) == :gt))
+
+    socket
+    |> assign(:upcoming_appointments, Enum.reverse(upcoming))
+    |> assign(:past_appointments, past)
+    |> assign_booked_profile()
+  end
+
+  # A client who booked but isn't connected still has a nutritionist: the one
+  # an upcoming, live booking is with, shown on the hub instead of "Find a
+  # nutritionist". Not one they disconnected from (a kept file says so).
+  defp assign_booked_profile(socket) do
+    a = socket.assigns
+    left = MapSet.new(a[:past_files] || [], & &1.professional_id)
+
+    profile =
+      Enum.find_value(a[:upcoming_appointments] || [], fn
+        %{
+          status: status,
+          professional_id: pid,
+          professional: %{professional_profile: %Professionals.ProfessionalProfile{} = p}
+        }
+        when status in ["requested", "accepted"] ->
+          if MapSet.member?(left, pid), do: nil, else: p
+
+        _ ->
+          nil
+      end)
+
+    assign(socket, :booked_profile, profile)
+  end
+
+  # The browser's IANA zone (sent with the LiveView connect params), so a client
+  # reads times on their own clock. nil before the socket connects, or when the
+  # zone is unknown — the practice's zone is used then.
+  defp viewer_tz(socket) do
+    with true <- connected?(socket),
+         %{"timezone" => tz} <- get_connect_params(socket),
+         true <- Mehungry.Time.valid_zone?(tz) do
+      tz
+    else
+      _ -> nil
+    end
   end
 
   # ── Events ─────────────────────────────────────────────────────────────────
@@ -271,7 +321,9 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
     ~H"""
     <div class="max-w-3xl mx-auto px-4 py-8">
       <h1 class="text-2xl font-display font-bold text-parchment mb-6">
-        {if @assignment, do: gettext("Your nutritionist"), else: gettext("Find a nutritionist")}
+        {if @assignment || @booked_profile,
+          do: gettext("Your nutritionist"),
+          else: gettext("Find a nutritionist")}
       </h1>
 
       <%!-- Pending invitations — only when unconnected (a connected client has one
@@ -291,7 +343,9 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
           <div class="flex items-center gap-2 min-w-0">
             <.icon name="hero-envelope" class="h-5 w-5 text-paprika flex-shrink-0" />
             <p class="text-parchment text-sm min-w-0">
-              {gettext("%{name} invited you to connect.", name: invitation_name(inv))}
+              {gettext("%{name} invited you to connect.",
+                name: MehungryWeb.ProfessionalName.of(inv.professional)
+              )}
             </p>
           </div>
           <div class="flex gap-2 flex-shrink-0">
@@ -373,17 +427,17 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
                 <img
                   :if={@assignment.professional.profile_pic}
                   src={@assignment.professional.profile_pic}
-                  alt={@assignment.professional.name}
+                  alt={MehungryWeb.ProfessionalName.of(@assignment.professional)}
                   class="w-14 h-14 rounded-full object-cover"
                 />
                 <div
                   :if={is_nil(@assignment.professional.profile_pic)}
                   class="w-14 h-14 rounded-full bg-paprika/10 text-paprika flex items-center justify-center font-bold text-lg"
                 >
-                  {String.first(@assignment.professional.name || "N")}
+                  {MehungryWeb.ProfessionalName.initial(@assignment.professional)}
                 </div>
                 <p class="font-semibold text-parchment truncate">
-                  {@assignment.professional.name || @assignment.professional.email}
+                  {MehungryWeb.ProfessionalName.of(@assignment.professional)}
                 </p>
               </div>
               <div class="flex flex-wrap gap-2 mt-4">
@@ -413,6 +467,36 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
                 </button>
               </div>
             </div>
+          </section>
+        <% @booked_profile -> %>
+          <%!-- Booked but not connected (8-A): the nutritionist they booked with,
+               not an empty "find a nutritionist" page. --%>
+          <section id="booked-nutritionist" class="mb-10">
+            <.nutritionist_card profile={@booked_profile} variant={:preview}>
+              <:actions>
+                <.live_component
+                  module={MehungryWeb.AppointmentBookingComponent}
+                  id="my-nutritionist-booking"
+                  variant={:button}
+                  profile={@booked_profile}
+                  current_user={@current_user}
+                  payments_enabled={@payments_enabled}
+                  return_path={~p"/my-nutritionist"}
+                />
+                <.link
+                  :if={@booked_profile.slug}
+                  navigate={~p"/nutritionists/#{@booked_profile.slug}"}
+                  class="px-3 py-1.5 rounded-lg border border-paprika/40 text-paprika hover:bg-paprika/10 text-sm transition"
+                >
+                  {gettext("View full profile")}
+                </.link>
+              </:actions>
+            </.nutritionist_card>
+            <p class="text-parchment-dim text-sm mt-3">
+              {gettext(
+                "Messages and your plan appear here once your nutritionist adds you as a client."
+              )}
+            </p>
           </section>
         <% true -> %>
           <%!-- Unconnected: no directory search/list — just an empty state. --%>
@@ -526,7 +610,7 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
           id="my-nutritionist-messages"
           assignment={@assignment}
           current_user={@current_user}
-          tz={Mehungry.Time.tz(@connected_profile)}
+          tz={@viewer_tz || Mehungry.Time.tz(@connected_profile)}
         />
       </section>
 
@@ -585,65 +669,83 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
       <section id="appointments">
         <h2 class="text-xl font-display font-bold text-parchment mb-4">{gettext("Appointments")}</h2>
 
-        <%= if @appointments == [] do %>
-          <p class="text-parchment-dim text-sm">{gettext("You have no appointments yet.")}</p>
-        <% else %>
-          <div class="space-y-3 max-h-96 overflow-y-auto pr-1">
-            <div
-              :for={appt <- @appointments}
-              class="bg-ink-panel border border-ink-panel2 rounded-xl p-4 flex items-start justify-between gap-4"
-            >
-              <div class="min-w-0">
-                <div class="flex items-center gap-2 flex-wrap">
-                  <span class="text-parchment font-medium">{professional_name(appt)}</span>
-                  {appointment_status_badge(appt.status)}
-                </div>
-                <p class="text-parchment-dim text-sm mt-1">
-                  {scheduled_line(appt)}
-                </p>
-                <p :if={appt.payment} class="text-parchment-dim text-xs mt-1">
-                  {payment_line(appt.payment)}
-                </p>
-                <a
-                  :if={joinable?(appt)}
-                  href={appt.meeting_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="inline-flex items-center gap-1.5 mt-2 text-sm font-semibold text-basil hover:text-parchment transition"
-                >
-                  <.icon name="hero-video-camera" class="w-4 h-4" /> {gettext("Join video call")}
-                </a>
-              </div>
-              <div :if={cancellable?(appt)} class="flex-shrink-0">
-                <button
-                  type="button"
-                  phx-click="cancel"
-                  phx-value-id={appt.id}
-                  data-confirm={cancel_confirm(appt)}
-                  class="px-3 py-1.5 rounded-lg border border-paprika/40 text-paprika hover:bg-paprika/10 text-sm transition"
-                >
-                  {gettext("Cancel")}
-                </button>
-              </div>
-            </div>
+        <p
+          :if={@upcoming_appointments == [] and @past_appointments == []}
+          class="text-parchment-dim text-sm"
+        >
+          {gettext("You have no appointments yet.")}
+        </p>
+
+        <div :if={@upcoming_appointments != []} id="upcoming-appointments" class="mb-6">
+          <h3 class="text-sm font-semibold text-parchment-dim mb-2">{gettext("Upcoming")}</h3>
+          <div class="space-y-3">
+            <.appointment_row
+              :for={appt <- @upcoming_appointments}
+              appt={appt}
+              viewer_tz={@viewer_tz}
+            />
           </div>
-        <% end %>
+        </div>
+
+        <div :if={@past_appointments != []} id="past-appointments">
+          <h3 class="text-sm font-semibold text-parchment-dim mb-2">{gettext("Past")}</h3>
+          <div class="space-y-3 max-h-96 overflow-y-auto pr-1">
+            <.appointment_row :for={appt <- @past_appointments} appt={appt} viewer_tz={@viewer_tz} />
+          </div>
+        </div>
       </section>
     </div>
     """
   end
 
+  attr(:appt, :map, required: true)
+  attr(:viewer_tz, :string, default: nil)
+
+  defp appointment_row(assigns) do
+    ~H"""
+    <div
+      id={"my-appt-#{@appt.id}"}
+      class="bg-ink-panel border border-ink-panel2 rounded-xl p-4 flex items-start justify-between gap-4"
+    >
+      <div class="min-w-0">
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="text-parchment font-medium">
+            {MehungryWeb.ProfessionalName.of(@appt.professional)}
+          </span>
+          {appointment_status_badge(@appt.status)}
+        </div>
+        <p class="text-parchment-dim text-sm mt-1">
+          {scheduled_line(@appt, @viewer_tz)}
+        </p>
+        <p :if={@appt.payment} class="text-parchment-dim text-xs mt-1">
+          {payment_line(@appt.payment)}
+        </p>
+        <a
+          :if={joinable?(@appt)}
+          href={@appt.meeting_url}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center gap-1.5 mt-2 text-sm font-semibold text-basil hover:text-parchment transition"
+        >
+          <.icon name="hero-video-camera" class="w-4 h-4" /> {gettext("Join video call")}
+        </a>
+      </div>
+      <div :if={cancellable?(@appt)} class="flex-shrink-0">
+        <button
+          type="button"
+          phx-click="cancel"
+          phx-value-id={@appt.id}
+          data-confirm={cancel_confirm(@appt)}
+          class="px-3 py-1.5 rounded-lg border border-paprika/40 text-paprika hover:bg-paprika/10 text-sm transition"
+        >
+          {gettext("Cancel")}
+        </button>
+      </div>
+    </div>
+    """
+  end
+
   # ── View helpers ─────────────────────────────────────────────────────────────
-
-  defp invitation_name(%{professional: %{user_profile: %{display_name: name}}})
-       when is_binary(name) and name != "",
-       do: name
-
-  defp invitation_name(%{professional: %{name: name}}) when is_binary(name) and name != "",
-    do: name
-
-  defp invitation_name(%{professional: %{email: email}}) when is_binary(email), do: email
-  defp invitation_name(_), do: gettext("A nutritionist")
 
   # A client can cancel a future appointment that hasn't already ended/been
   # declined or cancelled. scheduled_at is stored UTC — compared against UTC now.
@@ -674,23 +776,17 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
     end
   end
 
-  defp professional_name(%{professional: %{user_profile: %{display_name: name}}})
-       when is_binary(name) and name != "",
-       do: name
-
-  defp professional_name(%{professional: %{name: name}}) when is_binary(name) and name != "",
-    do: name
-
-  defp professional_name(%{professional: %{email: email}}) when is_binary(email), do: email
-  defp professional_name(_), do: gettext("Nutritionist")
-
-  # Appointment times are stored as UTC; the authoritative wall-clock is the
-  # professional's local timezone. Render in that zone and tag the abbreviation
-  # so a client in a different timezone isn't misled by a bare time.
-  defp scheduled_line(appt) do
-    tz = professional_tz(appt)
+  # Appointment times are stored as UTC. They are shown on the client's own
+  # clock (the browser's zone, 8-A); the zone is named only when it differs
+  # from the practice's, or when the browser's zone isn't known yet (then the
+  # practice's clock is used, tagged so it isn't misread).
+  defp scheduled_line(appt, viewer_tz) do
+    practice_tz = professional_tz(appt)
+    tz = viewer_tz || practice_tz
     dt = Mehungry.Time.to_local_dt(appt.scheduled_at, tz)
-    MehungryWeb.DateFmt.strftime(dt, "%A %b %-d, %Y · %H:%M") <> " " <> dt.zone_abbr
+    line = MehungryWeb.DateFmt.strftime(dt, "%a %-d %b %Y · %H:%M")
+
+    if viewer_tz == practice_tz, do: line, else: line <> " " <> dt.zone_abbr
   end
 
   # The timezone lives on the ProfessionalProfile (not the consumer UserProfile).

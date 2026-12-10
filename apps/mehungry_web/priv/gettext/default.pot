@@ -91,7 +91,7 @@ msgstr ""
 #: lib/mehungry_web/views/layout/templates/menu/mobile_menu.html.heex:125
 #: lib/mehungry_web/views/layout/templates/menu/mobile_menu.html.heex:126
 #, elixir-autogen, elixir-format
-msgid "Tutor Invitations"
+msgid "Nutritionist invitations"
 msgstr ""
 
 #: lib/mehungry_web/components/core_components.ex:598
@@ -13476,4 +13476,8 @@ msgstr ""
 
 #: lib/mehungry_web/measurement_chart.ex
 msgid "no change"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Messages and your plan appear here once your nutritionist adds you as a client."
 msgstr ""

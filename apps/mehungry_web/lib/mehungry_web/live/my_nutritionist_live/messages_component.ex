@@ -90,12 +90,12 @@ defmodule MehungryWeb.MyNutritionistLive.MessagesComponent do
           <img src={professional.profile_pic} class="w-10 h-10 rounded-full object-cover" />
         <% else %>
           <div class="w-10 h-10 rounded-full bg-basil flex items-center justify-center text-ink font-bold text-sm">
-            {String.first(professional.name || "?")}
+            {MehungryWeb.ProfessionalName.initial(professional)}
           </div>
         <% end %>
         <div>
           <p class="text-parchment-dim text-xs">{gettext("Your nutritionist")}</p>
-          <p class="text-parchment font-medium">{professional.name || professional.email}</p>
+          <p class="text-parchment font-medium">{MehungryWeb.ProfessionalName.of(professional)}</p>
         </div>
       </div>
 

@@ -228,7 +228,7 @@ defmodule MehungryWeb.ProfileLive.Show do
             href={"/#{locale}/notifications/invitations"}
             class="inline-flex items-center gap-1.5 text-sm text-parchment-dim hover:text-parchment transition-colors motion-reduce:transition-none"
           >
-            <.icon name="hero-bell" class="w-4 h-4 flex-none" /> Tutor invitations
+            <.icon name="hero-bell" class="w-4 h-4 flex-none" /> {gettext("Nutritionist invitations")}
             <span class="ml-0.5 inline-flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white">
               {pending_invitations}
             </span>

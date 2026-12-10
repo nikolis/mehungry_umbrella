@@ -18,7 +18,7 @@ defmodule MehungryWeb.NutritionistLive.UserInvitations do
         :onboarding_professional_id,
         onboarding_professional_id(client_id, active_assignment)
       )
-      |> assign(:page_title, gettext("Tutor Invitations"))
+      |> assign(:page_title, gettext("Nutritionist invitations"))
 
     {:ok, socket}
   end
@@ -101,7 +101,7 @@ defmodule MehungryWeb.NutritionistLive.UserInvitations do
     ~H"""
     <div class="max-w-2xl mx-auto px-4 py-8">
       <h1 class="text-2xl font-display font-bold text-parchment mb-6">
-        {gettext("Tutor Invitations")}
+        {gettext("Nutritionist invitations")}
       </h1>
 
       <!-- Active nutritionist banner -->
@@ -115,11 +115,11 @@ defmodule MehungryWeb.NutritionistLive.UserInvitations do
                 <img src={professional.profile_pic} class="w-10 h-10 rounded-full object-cover" />
               <% else %>
                 <div class="w-10 h-10 rounded-full bg-basil flex items-center justify-center text-ink font-bold text-sm">
-                  {MehungryWeb.CoreComponents.initial(professional.name, professional.email)}
+                  {MehungryWeb.ProfessionalName.initial(professional)}
                 </div>
               <% end %>
               <p class="text-parchment font-medium truncate">
-                {professional.name || professional.email}
+                {MehungryWeb.ProfessionalName.of(professional)}
               </p>
             </div>
             <button
@@ -164,11 +164,13 @@ defmodule MehungryWeb.NutritionistLive.UserInvitations do
                   />
                 <% else %>
                   <div class="w-10 h-10 rounded-full bg-ink-panel2 flex items-center justify-center text-parchment font-bold text-sm shrink-0">
-                    {MehungryWeb.CoreComponents.initial(professional.name, professional.email)}
+                    {MehungryWeb.ProfessionalName.initial(professional)}
                   </div>
                 <% end %>
                 <div class="flex-1">
-                  <p class="text-parchment font-medium">{professional.name || professional.email}</p>
+                  <p class="text-parchment font-medium">
+                    {MehungryWeb.ProfessionalName.of(professional)}
+                  </p>
                   <%= if inv.message do %>
                     <p class="text-parchment-dim text-sm mt-2 bg-ink/50 rounded-lg px-3 py-2 italic">
                       "{inv.message}"

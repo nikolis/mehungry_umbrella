@@ -1754,7 +1754,10 @@ Documented here as the home of the client-facing surface (§14 only referenced
 them). The pending list is also embedded in the hub payload above.
 
 #### `GET /api/v1/me/invitations` 🔒 → `list_pending_invitations_for_client/1`
-Each row carries the inviting `professional` preview (see the hub shape).
+Each row: `{ id, status, message, professional: { id, alias } }`. `alias` is the
+nutritionist's name (`Professionals.professional_name/1`: the professional profile's
+display name, then the account's names; "Your nutritionist" when none). It is never
+their login email (8-A).
 #### `POST /api/v1/me/invitations/:id/accept` 🔒 — `accept_invitation/2` → creates the assignment. `{ "data": { "connected": true, "nutritionist": { … } } }`.
 #### `POST /api/v1/me/invitations/:id/decline` 🔒 — `decline_invitation/2` → `204`.
 
