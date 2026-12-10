@@ -1331,13 +1331,15 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
     )
   end
 
-  # What was typed in the title, notes and external name goes into the form's
-  # changeset: the inputs render from it, so a change that re-renders the
-  # dialog (time, service, client) blanked them otherwise.
+  # What was typed in the title, notes and external name, and the chosen
+  # modality, go into the form's changeset: the inputs render from it, so a
+  # change that re-renders the dialog (time, service, client) blanked them —
+  # and "Online" snapped back to in person and saved that way (8-B).
   @typed_fields %{
     "title" => :title,
     "notes" => :notes,
-    "external_client_name" => :external_client_name
+    "external_client_name" => :external_client_name,
+    "modality" => :modality
   }
 
   defp keep_typed_text(socket, params) do
@@ -1678,6 +1680,11 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
   attr(:compact, :boolean, default: false)
 
   defp appointment_block(assigns) do
+    assigns =
+      assigns
+      |> assign(:short, short_block?(assigns.appt))
+      |> assign(:party, appt_party_label(assigns.appt, assigns.full_names))
+
     ~H"""
     <%!-- Opens with the keyboard too (5-H): focusable, a button to assistive
          tech, Enter opens it. A <div>, not a <button>: Firefox can't start a
@@ -1703,24 +1710,39 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
         "#{MehungryWeb.DateFmt.strftime(@appt.scheduled_at, "%H:%M")} · " <>
           "#{MehungryWeb.SessionTitle.for_professional(@appt, appt_party_label(@appt, @full_names))} · #{appt_party_label(@appt, @full_names)}"
       }
-      title={@appt.status in ~w(requested accepted) && gettext("Drag to move, or click to edit")}
+      title={
+        Enum.join(
+          [
+            "#{MehungryWeb.DateFmt.strftime(@appt.scheduled_at, "%H:%M")} · #{@party}",
+            @appt.status in ~w(requested accepted) && gettext("Drag to move, or click to edit")
+          ]
+          |> Enum.filter(& &1),
+          " — "
+        )
+      }
     >
       <span class="flex items-center gap-1 text-xs font-semibold leading-tight">
         <.status_icon status={@appt.status} class="w-3 h-3" />
         <span class="tabular-nums">{MehungryWeb.DateFmt.strftime(@appt.scheduled_at, "%H:%M")}</span>
-        <span :if={not @compact} class="truncate">· {MehungryWeb.SessionTitle.for_professional(
+        <%!-- A short session's block has room for one line (8-B): the client's
+             name goes on it, not under it where it was cut off. --%>
+        <span :if={@short} class="truncate">· {@party}</span>
+        <span :if={not @short and not @compact} class="truncate">· {MehungryWeb.SessionTitle.for_professional(
           @appt,
-          appt_party_label(@appt, @full_names)
+          @party
         )}</span>
         <.modality_icon appointment={@appt} class="w-3 h-3 ml-auto" />
       </span>
-      <span class="block text-xs leading-tight truncate opacity-90">{appt_party_label(
-        @appt,
-        @full_names
-      )}</span>
+      <span :if={not @short} class="block text-xs leading-tight truncate opacity-90">{@party}</span>
     </div>
     """
   end
+
+  # Under half an hour the block is drawn one line tall.
+  defp short_block?(%{scheduled_at: at, ends_at: %NaiveDateTime{} = ends}),
+    do: NaiveDateTime.diff(ends, at, :minute) < 30
+
+  defp short_block?(_appt), do: false
 
   # Seven hourly columns, Monday first. A click on an empty hour opens a new
   # appointment on that day and hour; a day's heading opens that day.
