@@ -2627,7 +2627,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
               <MehungryWeb.AllergenMarks.allergen_mark
                 codes={glance_mark(@meal_marks[item.meal_id]).codes}
                 low_lactose={glance_mark(@meal_marks[item.meal_id]).low_lactose}
-                class="block truncate"
+                class="block leading-tight break-words"
               />
             </li>
             <li
@@ -2642,7 +2642,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
               <MehungryWeb.AllergenMarks.allergen_mark
                 codes={draft_glance_mark(@draft_marks, day.date, meal).codes}
                 low_lactose={draft_glance_mark(@draft_marks, day.date, meal).low_lactose}
-                class="block truncate"
+                class="block leading-tight break-words"
               />
             </li>
           </ul>

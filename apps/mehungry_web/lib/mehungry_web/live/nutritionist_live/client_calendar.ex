@@ -1441,7 +1441,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
     socket
     |> assign(:client_allergies, allergies)
     |> assign(:allergen_hits, Enum.filter(marks, &(&1.codes != [])))
-    |> assign(:allergen_meals, Mehungry.Professionals.CalendarAllergens.codes_by_meal(marks))
+    |> assign(:allergen_meals, Mehungry.Professionals.CalendarAllergens.marks_by_meal(marks))
   end
 
   # Whether the week the nutritionist sent has reached the client (5-J).

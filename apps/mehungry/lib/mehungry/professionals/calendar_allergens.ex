@@ -57,14 +57,6 @@ defmodule Mehungry.Professionals.CalendarAllergens do
     %{codes: codes, low_lactose: codes == [] and Enum.any?(marks, & &1.low_lactose)}
   end
 
-  @doc "`%{meal_id => [code]}` — a meal's allergies, all items together."
-  def codes_by_meal(marks) do
-    marks
-    |> Enum.group_by(& &1.meal_id, & &1.codes)
-    |> Map.new(fn {id, codes} -> {id, codes |> List.flatten() |> Enum.uniq()} end)
-    |> Map.reject(fn {_id, codes} -> codes == [] end)
-  end
-
   @doc """
   `%{recipe_id => [code or food word]}` for the recipes holding one of
   `allergies` — title and every ingredient, the same test (6-A: marks them in

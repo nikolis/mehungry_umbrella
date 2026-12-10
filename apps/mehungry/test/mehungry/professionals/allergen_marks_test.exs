@@ -108,8 +108,6 @@ defmodule Mehungry.Professionals.AllergenMarksTest do
       assert [%{item: "Asian salad"}] =
                CalendarAllergens.hits_for(allergies, ctx.client.id, ctx.day, ctx.day)
 
-      assert CalendarAllergens.codes_by_meal(marks) == %{ctx.meal.id => ["peanuts"]}
-
       assert CalendarAllergens.marks_by_meal(marks) == %{
                ctx.meal.id => %{codes: ["peanuts"], low_lactose: false}
              }
