@@ -38,7 +38,7 @@ defmodule MehungryWeb.OnboardingQuestionLive.FormComponent do
         phx-submit="save"
       >
         <section class="space-y-4">
-          <p class="text-[11px] uppercase tracking-wider font-bold text-paprika-soft">
+          <p class="text-xs uppercase tracking-wider font-bold text-paprika-soft">
             {gettext("The question")}
           </p>
 
@@ -80,7 +80,7 @@ defmodule MehungryWeb.OnboardingQuestionLive.FormComponent do
         </section>
 
         <section class="space-y-3 border-t border-ink-panel2 pt-5">
-          <p class="text-[11px] uppercase tracking-wider font-bold text-paprika-soft">
+          <p class="text-xs uppercase tracking-wider font-bold text-paprika-soft">
             {gettext("How do they answer?")}
           </p>
 
@@ -173,7 +173,7 @@ defmodule MehungryWeb.OnboardingQuestionLive.FormComponent do
         </section>
 
         <section class="space-y-3 border-t border-ink-panel2 pt-5">
-          <p class="text-[11px] uppercase tracking-wider font-bold text-paprika-soft">
+          <p class="text-xs uppercase tracking-wider font-bold text-paprika-soft">
             {gettext("Settings")}
           </p>
 

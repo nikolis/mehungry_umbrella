@@ -243,7 +243,13 @@ defmodule MehungryWeb.NutritionistLive.AnalyticsLive do
         grid_color: @grid
       ]
     )
-    |> Vl.config(background: "transparent", view: [stroke: nil])
+    |> Vl.config(
+      background: "transparent",
+      view: [stroke: nil],
+      # Nothing under 12 px (worklist 7-H); Vega-Lite defaults to 10.
+      axis: [label_font_size: 12, title_font_size: 12],
+      legend: [label_font_size: 12, title_font_size: 12]
+    )
     |> Vl.to_spec()
   end
 
@@ -272,7 +278,13 @@ defmodule MehungryWeb.NutritionistLive.AnalyticsLive do
       title: nil,
       axis: [label_color: @axis_label, domain_color: @axis_domain, grid_color: @grid]
     )
-    |> Vl.config(background: "transparent", view: [stroke: nil])
+    |> Vl.config(
+      background: "transparent",
+      view: [stroke: nil],
+      # Nothing under 12 px (worklist 7-H); Vega-Lite defaults to 10.
+      axis: [label_font_size: 12, title_font_size: 12],
+      legend: [label_font_size: 12, title_font_size: 12]
+    )
     |> Vl.to_spec()
   end
 
@@ -305,7 +317,13 @@ defmodule MehungryWeb.NutritionistLive.AnalyticsLive do
         grid_color: @grid
       ]
     )
-    |> Vl.config(background: "transparent", view: [stroke: nil])
+    |> Vl.config(
+      background: "transparent",
+      view: [stroke: nil],
+      # Nothing under 12 px (worklist 7-H); Vega-Lite defaults to 10.
+      axis: [label_font_size: 12, title_font_size: 12],
+      legend: [label_font_size: 12, title_font_size: 12]
+    )
     |> Vl.to_spec()
   end
 

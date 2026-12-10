@@ -393,7 +393,7 @@ defmodule MehungryWeb.MeasurementChart do
   end
 
   defp edge_note(text, y, plot_w) do
-    ~s(<text x="#{@ml + plot_w - 6}" y="#{f(y)}" text-anchor="end" fill="#{@c_basil}" font-size="11">) <>
+    ~s(<text x="#{@ml + plot_w - 6}" y="#{f(y)}" text-anchor="end" fill="#{@c_basil}" font-size="12">) <>
       esc(text) <> "</text>"
   end
 
@@ -405,7 +405,7 @@ defmodule MehungryWeb.MeasurementChart do
       y = y_of.(v)
 
       ~s(<line x1="#{@ml}" y1="#{f(y)}" x2="#{@ml + plot_w}" y2="#{f(y)}" stroke="#{@c_grid}" stroke-width="1"/>) <>
-        ~s(<text x="#{@ml - 8}" y="#{f(y + 3.5)}" text-anchor="end" fill="#{@c_dim}" font-size="11">#{fmt_num(Float.round(v, 1))}</text>)
+        ~s(<text x="#{@ml - 8}" y="#{f(y + 3.5)}" text-anchor="end" fill="#{@c_dim}" font-size="12">#{fmt_num(Float.round(v, 1))}</text>)
     end)
   end
 
@@ -416,7 +416,7 @@ defmodule MehungryWeb.MeasurementChart do
     {arrow, y} = if goal > hi, do: {"▲", @mt + 12}, else: {"▼", @h - @mb - 6}
     label = gettext("goal %{value}", value: fmt_num(Float.round(goal * 1.0, 1)))
 
-    ~s(<text x="#{@ml + 4}" y="#{f(y)}" fill="#{@c_paprika}" font-size="11" font-weight="600">) <>
+    ~s(<text x="#{@ml + 4}" y="#{f(y)}" fill="#{@c_paprika}" font-size="12" font-weight="600">) <>
       esc("#{arrow} #{label}") <> "</text>"
   end
 
@@ -424,7 +424,7 @@ defmodule MehungryWeb.MeasurementChart do
     gy = y_of.(goal)
 
     ~s(<line x1="#{@ml}" y1="#{f(gy)}" x2="#{@ml + plot_w}" y2="#{f(gy)}" stroke="#{@c_paprika}" stroke-width="1.6" stroke-dasharray="5 4"/>) <>
-      ~s(<text x="#{@ml + 4}" y="#{f(gy - 6)}" fill="#{@c_paprika}" font-size="11" font-weight="600">) <>
+      ~s(<text x="#{@ml + 4}" y="#{f(gy - 6)}" fill="#{@c_paprika}" font-size="12" font-weight="600">) <>
       gettext("goal %{value}", value: fmt_num(Float.round(goal, 1))) <> "</text>"
   end
 
@@ -518,14 +518,14 @@ defmodule MehungryWeb.MeasurementChart do
           true -> "middle"
         end
 
-      ~s|<text x="#{f(x)}" y="#{y}" text-anchor="#{anchor}" fill="#{@c_dim}" font-size="11">#{MehungryWeb.DateFmt.strftime(p.date, "%b %d")}</text>|
+      ~s|<text x="#{f(x)}" y="#{y}" text-anchor="#{anchor}" fill="#{@c_dim}" font-size="12">#{MehungryWeb.DateFmt.strftime(p.date, "%b %d")}</text>|
     end)
   end
 
   defp y_title_svg(title, plot_h) do
     cy = @mt + plot_h / 2
 
-    ~s|<text x="14" y="#{f(cy)}" text-anchor="middle" fill="#{@c_dim}" font-size="11" transform="rotate(-90 14 #{f(cy)})">#{title}</text>|
+    ~s|<text x="14" y="#{f(cy)}" text-anchor="middle" fill="#{@c_dim}" font-size="12" transform="rotate(-90 14 #{f(cy)})">#{title}</text>|
   end
 
   # ── sparkline (card thumbnail) ─────────────────────────────────────────────────
@@ -649,7 +649,7 @@ defmodule MehungryWeb.MeasurementChart do
         ]}
       >
         <span class={[
-          "text-[11px] uppercase tracking-wide font-semibold",
+          "text-xs uppercase tracking-wide font-semibold",
           if(c.key == @selected, do: "text-parchment", else: "text-parchment-dim")
         ]}>
           {c.label}
@@ -717,7 +717,9 @@ defmodule MehungryWeb.MeasurementChart do
         </thead>
         <tbody class="divide-y divide-line">
           <tr :for={row <- @table}>
-            <td class="px-3 py-2 text-parchment tabular-nums">{MehungryWeb.DateFmt.short(row.date)}</td>
+            <td class="px-3 py-2 text-parchment tabular-nums">
+              {MehungryWeb.DateFmt.short(row.date)}
+            </td>
             <td class="px-3 py-2 text-right text-basil font-semibold tabular-nums">{row.value}</td>
             <td class="px-3 py-2 text-parchment-dim">{row.source}</td>
           </tr>

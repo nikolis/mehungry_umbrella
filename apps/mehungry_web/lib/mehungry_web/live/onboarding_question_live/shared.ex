@@ -42,7 +42,7 @@ defmodule MehungryWeb.OnboardingQuestionLive.Shared do
               aria-label={gettext("Move up")}
               phx-value-id={q.id}
               disabled={idx == 0}
-              class="rounded p-0.5 text-parchment-dim hover:text-parchment disabled:opacity-20"
+              class="tap-target rounded p-0.5 text-parchment-dim hover:text-parchment disabled:opacity-20"
             >
               <.icon name="hero-chevron-up" class="w-4 h-4" />
             </button>
@@ -52,7 +52,7 @@ defmodule MehungryWeb.OnboardingQuestionLive.Shared do
               aria-label={gettext("Move down")}
               phx-value-id={q.id}
               disabled={idx == length(@questions) - 1}
-              class="rounded p-0.5 text-parchment-dim hover:text-parchment disabled:opacity-20"
+              class="tap-target rounded p-0.5 text-parchment-dim hover:text-parchment disabled:opacity-20"
             >
               <.icon name="hero-chevron-down" class="w-4 h-4" />
             </button>
@@ -62,7 +62,7 @@ defmodule MehungryWeb.OnboardingQuestionLive.Shared do
           <span class="font-medium">{Question.prompt(q, Gettext.get_locale(MehungryWeb.Gettext))}</span>
           <span
             :if={Mehungry.Onboarding.Question.clinician_only?(q)}
-            class="ml-1.5 inline-flex items-center gap-1 rounded-full bg-ink-panel2 px-2 py-0.5 text-[11px] text-parchment-dim"
+            class="ml-1.5 inline-flex items-center gap-1 rounded-full bg-ink-panel2 px-2 py-0.5 text-xs text-parchment-dim"
           >
             <.icon name="hero-eye-slash" class="w-3 h-3" />{gettext("only for you")}
           </span>

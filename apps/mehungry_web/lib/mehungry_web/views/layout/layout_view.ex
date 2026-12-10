@@ -517,7 +517,7 @@ defmodule MehungryWeb.LayoutView do
         navigate={tab.href}
         aria-current={tab.href == @active && "page"}
         class={[
-          "relative flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium",
+          "relative flex flex-col items-center gap-0.5 py-2 text-xs font-medium",
           if(tab.href == @active, do: "text-paprika", else: "text-parchment-dim")
         ]}
       >
@@ -525,7 +525,7 @@ defmodule MehungryWeb.LayoutView do
         <span>{tab.label}</span>
         <span
           :if={Map.get(@badges, tab.badge, 0) > 0}
-          class="absolute top-1 right-1/4 min-w-[1.1rem] rounded-full bg-paprika px-1 text-[10px] font-bold text-ink tabular-nums"
+          class="absolute top-1 right-1/4 min-w-5 rounded-full bg-paprika px-1 text-xs font-bold text-ink tabular-nums"
         >
           {Map.get(@badges, tab.badge)}
         </span>
@@ -534,7 +534,7 @@ defmodule MehungryWeb.LayoutView do
         type="button"
         id="nutritionist_more_button"
         aria-controls="nav_bar_nutritionist"
-        class="flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium text-parchment-dim"
+        class="flex flex-col items-center gap-0.5 py-2 text-xs font-medium text-parchment-dim"
         phx-click={open_nutritionist_nav()}
       >
         <.icon name="hero-ellipsis-horizontal" class="w-5 h-5" />
@@ -734,7 +734,7 @@ defmodule MehungryWeb.LayoutView do
       {@label}
       <span
         :if={@badge > 0}
-        class="ml-auto min-w-5 h-5 px-1.5 inline-flex items-center justify-center rounded-full bg-status-crit text-white text-[11px] font-bold tabular-nums"
+        class="ml-auto min-w-5 h-5 px-1.5 inline-flex items-center justify-center rounded-full bg-status-crit text-white text-xs font-bold tabular-nums"
       >
         {@badge}<span class="sr-only">{gettext("new")}</span>
       </span>

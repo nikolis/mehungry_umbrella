@@ -743,7 +743,7 @@ defmodule MehungryWeb.NutritionistLive.Clients do
         {label} <span class="text-xs text-parchment-dim">{count}</span>
         <span
           :if={view == :past && @deletion_requests > 0}
-          class="inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-red-500 text-white text-[11px] font-bold"
+          class="inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-red-500 text-white text-xs font-bold"
           title={gettext("Deletion requests")}
         >
           {@deletion_requests}

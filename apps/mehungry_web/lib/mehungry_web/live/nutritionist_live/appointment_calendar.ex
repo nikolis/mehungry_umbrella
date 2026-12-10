@@ -1585,8 +1585,19 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
   defp status_label(other), do: other
 
   # The status as an icon with its name for screen readers (and a tooltip).
+  # `decorative` when the name is printed beside it (the legend, the agenda
+  # badge), so a screen reader doesn't read it twice (worklist 7-H).
   attr(:status, :string, required: true)
   attr(:class, :string, default: "w-3.5 h-3.5")
+  attr(:decorative, :boolean, default: false)
+
+  defp status_icon(%{decorative: true} = assigns) do
+    ~H"""
+    <span class="inline-flex flex-shrink-0" aria-hidden="true">
+      <.icon name={status_icon_name(@status)} class={@class} />
+    </span>
+    """
+  end
 
   defp status_icon(assigns) do
     ~H"""
@@ -1694,7 +1705,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
       }
       title={@appt.status in ~w(requested accepted) && gettext("Drag to move, or click to edit")}
     >
-      <span class="flex items-center gap-1 text-[11px] font-semibold leading-tight">
+      <span class="flex items-center gap-1 text-xs font-semibold leading-tight">
         <.status_icon status={@appt.status} class="w-3 h-3" />
         <span class="tabular-nums">{MehungryWeb.DateFmt.strftime(@appt.scheduled_at, "%H:%M")}</span>
         <span :if={not @compact} class="truncate">· {MehungryWeb.SessionTitle.for_professional(
@@ -1703,7 +1714,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
         )}</span>
         <.modality_icon appointment={@appt} class="w-3 h-3 ml-auto" />
       </span>
-      <span class="block text-[11px] leading-tight truncate opacity-90">{appt_party_label(
+      <span class="block text-xs leading-tight truncate opacity-90">{appt_party_label(
         @appt,
         @full_names
       )}</span>
@@ -1740,7 +1751,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
             ]}
           >
             {MehungryWeb.DateFmt.strftime(day, "%a %-d")}
-            <span :if={@closed[day]} class="block text-[11px] text-parchment-dim font-normal">
+            <span :if={@closed[day]} class="block text-xs text-parchment-dim font-normal">
               {@closed[day]}
             </span>
           </button>
@@ -1758,7 +1769,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
             <div class="relative" style={"height: #{agenda_height_px()}px;"}>
               <span
                 :for={hour <- agenda_hours()}
-                class="absolute right-1 text-[11px] text-parchment-dim select-none -translate-y-2"
+                class="absolute right-1 text-xs text-parchment-dim select-none -translate-y-2"
                 style={"top: #{(hour - 6) * 52}px;"}
               >
                 {format_time(hour, 0)}
@@ -1860,7 +1871,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
                 appt.status == "accepted" && "text-basil",
                 appt.status not in ["requested", "accepted"] && "text-parchment-dim"
               ]}>
-                <.status_icon status={appt.status} />{status_label(appt.status)}
+                <.status_icon status={appt.status} decorative />{status_label(appt.status)}
               </span>
               <span class="order-last basis-full sm:order-none sm:basis-auto min-w-0 sm:flex-1 text-sm text-parchment truncate">
                 {MehungryWeb.SessionTitle.for_professional(appt, appt_party_label(appt, @full_names))}
@@ -1923,7 +1934,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
             <h2 class="flex items-center gap-2 text-parchment font-semibold text-sm mb-3">
               {gettext("Needs you")}
               <span class={[
-                "min-w-5 h-5 px-1.5 inline-flex items-center justify-center rounded-full text-[11px] font-bold",
+                "min-w-5 h-5 px-1.5 inline-flex items-center justify-center rounded-full text-xs font-bold",
                 (@pending_requests != [] or @cancellations != []) && "bg-amber-500 text-ink",
                 (@pending_requests == [] and @cancellations == []) &&
                   "bg-ink-panel2 text-parchment-dim"
@@ -1938,7 +1949,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
                 id={"cancellation-#{c.notification_id}"}
                 class="bg-red-500/10 border border-red-500/30 rounded-lg p-3"
               >
-                <p class="text-red-200 text-[11px] uppercase tracking-wide">
+                <p class="text-red-200 text-xs uppercase tracking-wide">
                   {gettext("Cancelled by client")}
                 </p>
                 <p class="text-parchment text-sm font-medium truncate">
@@ -1984,7 +1995,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
                     </p>
                     <p
                       :if={non_client_booker?(req, @clients)}
-                      class="text-amber-200 text-[11px] uppercase tracking-wide"
+                      class="text-amber-200 text-xs uppercase tracking-wide"
                     >
                       {gettext("Not yet your client")}
                     </p>
@@ -2087,7 +2098,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
 
             <div class="grid grid-cols-7 mb-1">
               <%= for d <- [gettext("Mo"), gettext("Tu"), gettext("We"), gettext("Th"), gettext("Fr"), gettext("Sa"), gettext("Su")] do %>
-                <div class="text-center text-[11px] font-medium text-parchment-dim">{d}</div>
+                <div class="text-center text-xs font-medium text-parchment-dim">{d}</div>
               <% end %>
             </div>
 
@@ -2127,7 +2138,9 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
           <!-- Public booking link -->
           <%= if booking_link?(@public_url) do %>
             <div class="order-4 bg-ink-panel border border-ink-panel2 rounded-xl p-4">
-              <p class="text-parchment-dim text-xs mb-2">{gettext("Your public booking link")}</p>
+              <label for="booking-link" class="block text-parchment-dim text-xs mb-2">
+                {gettext("Your public booking link")}
+              </label>
               <div class="flex gap-2">
                 <input
                   id="booking-link"
@@ -2204,7 +2217,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
                     phx-click="set_view"
                     phx-value-view={v}
                     class={[
-                      "px-2.5 py-1 rounded-md text-xs transition",
+                      "tap-target px-2.5 py-1 rounded-md text-xs transition",
                       if(@view == v,
                         do: "bg-ink-panel2 text-parchment",
                         else: "text-parchment-dim hover:text-parchment"
@@ -2281,7 +2294,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
                         phx-click="new_appointment"
                         phx-value-hour={hour}
                       >
-                        <span class="absolute -top-2 left-0 w-12 text-right pr-2 text-[11px] text-parchment-dim select-none">
+                        <span class="absolute -top-2 left-0 w-12 text-right pr-2 text-xs text-parchment-dim select-none">
                           {format_time(hour, 0)}
                         </span>
                       </div>
@@ -2303,7 +2316,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
                         style={availability_block_style(window)}
                         title={gettext("Busy (Google Calendar)")}
                       >
-                        <span class="text-[9px] text-parchment-dim pl-1 select-none">{gettext("Busy")}</span>
+                        <span class="text-xs text-parchment-dim pl-1 select-none">{gettext("Busy")}</span>
                       </div>
                     <% end %>
 
@@ -2323,17 +2336,17 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
             <% end %>
 
             <!-- Legend: shape/icon as well as colour -->
-            <div class="flex flex-wrap items-center gap-3 mt-3 text-[11px] text-parchment-dim">
+            <div class="flex flex-wrap items-center gap-3 mt-3 text-xs text-parchment-dim">
               <span class="flex items-center gap-1 text-basil">
-                <.status_icon status="accepted" />
+                <.status_icon status="accepted" decorative />
                 <span class="text-parchment-dim">{gettext("Accepted")}</span>
               </span>
               <span class="flex items-center gap-1 text-amber-400">
-                <.status_icon status="requested" />
+                <.status_icon status="requested" decorative />
                 <span class="text-parchment-dim">{gettext("Requested")}</span>
               </span>
               <span class="flex items-center gap-1">
-                <.status_icon status="cancelled" />{gettext("Declined or cancelled")}
+                <.status_icon status="cancelled" decorative />{gettext("Declined or cancelled")}
               </span>
               <span class="flex items-center gap-1">
                 <.icon name="hero-building-office" class="w-3.5 h-3.5" />{gettext("In person")}

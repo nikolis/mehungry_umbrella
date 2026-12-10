@@ -151,6 +151,7 @@ defmodule MehungryWeb.NutritionistLive.Invitations do
           <input
             type="text"
             id="android-app-link"
+            aria-label={gettext("Android app link")}
             readonly
             value={MehungryWeb.AppLinks.android_url("nutritionist_share")}
             class="flex-1 min-w-0 bg-ink-panel2 border border-ink-panel2 rounded-lg px-3 py-2 text-parchment text-sm"
@@ -174,13 +175,15 @@ defmodule MehungryWeb.NutritionistLive.Invitations do
 
         <!-- Search existing users -->
         <div>
-          <label class="block text-sm text-parchment-dim mb-1">
+          <label for="invite-user-query" class="block text-sm text-parchment-dim mb-1">
             {gettext("People who booked with you")}
           </label>
           <form id="user-search-form" phx-change="search_users" phx-submit="search_users">
             <input
               type="text"
+              id="invite-user-query"
               name="query"
+              aria-describedby="invite-user-query-help"
               value={@search_query}
               phx-debounce="250"
               autocomplete="off"
@@ -188,7 +191,7 @@ defmodule MehungryWeb.NutritionistLive.Invitations do
               class="w-full bg-ink-panel2 border border-ink-panel2 rounded-lg px-3 py-2 text-parchment text-sm focus:outline-none focus:border-paprika"
             />
           </form>
-          <p class="text-parchment-dim text-xs mt-1">
+          <p id="invite-user-query-help" class="text-parchment-dim text-xs mt-1">
             {gettext(
               "Someone who booked an appointment with you but whose email you don't know — for example, they signed in with Facebook or Google."
             )}
@@ -257,9 +260,12 @@ defmodule MehungryWeb.NutritionistLive.Invitations do
 
         <form phx-submit="invite_client" class="space-y-3">
           <div>
-            <label class="block text-sm text-parchment-dim mb-1">{gettext("Client email address")}</label>
+            <label for="invite-email" class="block text-sm text-parchment-dim mb-1">
+              {gettext("Client email address")}
+            </label>
             <input
               type="email"
+              id="invite-email"
               name="email"
               value={@invite_email}
               required
@@ -268,10 +274,11 @@ defmodule MehungryWeb.NutritionistLive.Invitations do
             />
           </div>
           <div>
-            <label class="block text-sm text-parchment-dim mb-1">{gettext(
-              "Personal message (optional)"
-            )}</label>
+            <label for="invite-message" class="block text-sm text-parchment-dim mb-1">
+              {gettext("Personal message (optional)")}
+            </label>
             <textarea
+              id="invite-message"
               name="message"
               rows="2"
               placeholder={gettext("Hi! I'd like to be your nutrition coach...")}

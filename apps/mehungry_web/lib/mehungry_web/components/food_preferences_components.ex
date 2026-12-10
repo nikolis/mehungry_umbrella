@@ -569,7 +569,7 @@ defmodule MehungryWeb.FoodPreferencesComponents do
       <% end %>
 
       <div class="mt-4 space-y-2 border-t border-ink-panel2 pt-3">
-        <p class="text-[11px] uppercase tracking-wide text-parchment-dim">
+        <p class="text-xs uppercase tracking-wide text-parchment-dim">
           {gettext("Your notes (only you see these; AI drafts follow them)")}
         </p>
         <div
@@ -662,7 +662,7 @@ defmodule MehungryWeb.FoodPreferencesComponents do
     ~H"""
     <div id="recorded-allergies" class="mb-4 rounded-lg border border-ink-panel2 p-3">
       <div class="flex flex-wrap items-baseline justify-between gap-2">
-        <p class="text-[11px] uppercase tracking-wide text-parchment-dim">
+        <p class="text-xs uppercase tracking-wide text-parchment-dim">
           {gettext("Allergies you recorded")}
         </p>
         <button

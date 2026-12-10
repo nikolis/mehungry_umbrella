@@ -13441,3 +13441,15 @@ msgstr ""
 #: lib/mehungry_web/live/meal_blueprint_live/index.ex
 msgid "Could not generate the plan."
 msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/invitations.ex
+msgid "Android app link"
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/research_search.ex
+msgid "Search all research"
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/research_search.ex
+msgid "Search conditions"
+msgstr ""

@@ -59,7 +59,7 @@ defmodule MehungryWeb.MeasurementChartTest do
 
       # Gridline labels stay near the readings (29–31), never down at 18.5.
       labels =
-        Regex.scan(~r/text-anchor="end" fill="#A9A08C" font-size="11">([\d.,]+)</, out)
+        Regex.scan(~r/text-anchor="end" fill="#A9A08C" font-size="12">([\d.,]+)</, out)
         |> Enum.map(fn [_, v] -> v |> String.replace(",", ".") |> String.to_float() end)
 
       assert Enum.min(labels) > 28

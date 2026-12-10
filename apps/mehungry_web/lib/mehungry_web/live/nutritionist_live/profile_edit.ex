@@ -981,7 +981,7 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
       <div class="flex flex-wrap gap-2">
         <label
           :for={{label, value} <- @options}
-          class="flex min-h-[40px] items-center gap-2 cursor-pointer select-none rounded-lg border border-ink-panel2 bg-ink px-3 py-1.5 hover:border-paprika/60 transition"
+          class="flex min-h-11 items-center gap-2 cursor-pointer select-none rounded-lg border border-ink-panel2 bg-ink px-3 py-1.5 hover:border-paprika/60 transition"
         >
           <input
             type="checkbox"

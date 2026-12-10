@@ -262,6 +262,11 @@ defmodule MehungryWeb.NutritionistLive.ResearchSearch do
           <input
             type="text"
             name="q"
+            aria-label={
+              if @mode == :papers,
+                do: gettext("Search all research"),
+                else: gettext("Search conditions")
+            }
             value={@query}
             phx-debounce="250"
             autocomplete="off"
@@ -282,7 +287,7 @@ defmodule MehungryWeb.NutritionistLive.ResearchSearch do
         </div>
       </form>
 
-      <p :if={@mode == :papers} class="text-[11px] text-parchment-dim/80 mb-5">
+      <p :if={@mode == :papers} class="text-xs text-parchment-dim/80 mb-5">
         {gettext(
           "Searches distilled findings, titles, and abstracts across every condition — not full paper text."
         )}
@@ -358,7 +363,7 @@ defmodule MehungryWeb.NutritionistLive.ResearchSearch do
             class="flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-basil/10 border border-basil/30 hover:bg-basil/20 transition"
           >
             <span class="min-w-0">
-              <span class="block text-[11px] uppercase tracking-wide text-basil/80">
+              <span class="block text-xs uppercase tracking-wide text-basil/80">
                 {gettext("Tracked condition")}
               </span>
               <span class="text-parchment font-medium">

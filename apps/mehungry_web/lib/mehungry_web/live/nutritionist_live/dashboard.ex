@@ -287,7 +287,7 @@ defmodule MehungryWeb.NutritionistLive.Dashboard do
             </p>
           <% else %>
             <%= for {day, sessions} <- Enum.chunk_by(@overview.sessions, & &1.day) |> Enum.map(&{hd(&1).day, &1}) do %>
-              <h3 class="text-[11px] uppercase tracking-wide font-semibold text-parchment-dim mt-3 mb-1">
+              <h3 class="text-xs uppercase tracking-wide font-semibold text-parchment-dim mt-3 mb-1">
                 {if day == :today, do: gettext("Today"), else: gettext("Tomorrow")}
               </h3>
               <ul id={"sessions-#{day}"} class="divide-y divide-ink-panel2">

@@ -15939,3 +15939,15 @@ msgstr "Δεν ήταν δυνατή η έναρξη δημιουργίας το
 #: lib/mehungry_web/live/meal_blueprint_live/index.ex
 msgid "Could not generate the plan."
 msgstr "Δεν ήταν δυνατή η δημιουργία του πλάνου."
+
+#: lib/mehungry_web/live/nutritionist_live/invitations.ex
+msgid "Android app link"
+msgstr "Σύνδεσμος εφαρμογής Android"
+
+#: lib/mehungry_web/live/nutritionist_live/research_search.ex
+msgid "Search all research"
+msgstr "Αναζήτηση σε όλη την έρευνα"
+
+#: lib/mehungry_web/live/nutritionist_live/research_search.ex
+msgid "Search conditions"
+msgstr "Αναζήτηση παθήσεων"

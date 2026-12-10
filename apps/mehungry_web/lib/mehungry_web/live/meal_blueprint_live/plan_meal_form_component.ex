@@ -80,7 +80,7 @@ defmodule MehungryWeb.MealBlueprintLive.PlanMealFormComponent do
                 <span class="text-sm text-parchment truncate block">{row.ingredient_name}</span>
               </div>
               <div class="w-20">
-                <label class="block text-[11px] text-parchment-dim mb-0.5">Qty</label>
+                <label class="block text-xs text-parchment-dim mb-0.5">Qty</label>
                 <input
                   type="number"
                   step="any"
@@ -91,7 +91,7 @@ defmodule MehungryWeb.MealBlueprintLive.PlanMealFormComponent do
                 />
               </div>
               <div class="w-32">
-                <label class="block text-[11px] text-parchment-dim mb-0.5">Unit</label>
+                <label class="block text-xs text-parchment-dim mb-0.5">Unit</label>
                 <select
                   name={"ing[#{row.key}][unit_selection]"}
                   class="w-full rounded-lg bg-ink border border-ink-panel2 text-parchment text-sm px-2 py-1.5"

@@ -158,7 +158,7 @@ defmodule MehungryWeb.NutritionistLive.MyResearchNotes do
               phx-click="delete_note"
               phx-value-id={note.id}
               data-confirm={gettext("Remove this note?")}
-              class="text-parchment-dim hover:text-paprika"
+              class="tap-target text-parchment-dim hover:text-paprika"
               aria-label={gettext("Remove note")}
             >
               <.icon name="hero-trash" class="w-4 h-4" />
@@ -187,7 +187,7 @@ defmodule MehungryWeb.NutritionistLive.MyResearchNotes do
               href={pubmed_link(note)}
               target="_blank"
               rel="noopener"
-              class="text-basil hover:underline"
+              class="tap-target text-basil hover:underline"
             >
               {gettext("source")}
             </a>

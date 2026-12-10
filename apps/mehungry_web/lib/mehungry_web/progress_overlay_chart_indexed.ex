@@ -127,7 +127,7 @@ defmodule MehungryWeb.ProgressOverlayChartIndexed do
       y = y_of.(v)
 
       ~s(<line x1="#{@ml}" y1="#{f(y)}" x2="#{@ml + plot_w}" y2="#{f(y)}" stroke="#{@c_grid}" stroke-width="1"/>) <>
-        ~s(<text x="#{@ml - 8}" y="#{f(y + 3.5)}" text-anchor="end" fill="#{@c_dim}" font-size="11">#{round(v)}%</text>)
+        ~s(<text x="#{@ml - 8}" y="#{f(y + 3.5)}" text-anchor="end" fill="#{@c_dim}" font-size="12">#{round(v)}%</text>)
     end)
   end
 
@@ -136,7 +136,7 @@ defmodule MehungryWeb.ProgressOverlayChartIndexed do
     y = y_of.(100.0)
 
     ~s(<line x1="#{@ml}" y1="#{f(y)}" x2="#{@ml + plot_w}" y2="#{f(y)}" stroke="#{@c_baseline}" stroke-width="1.25" stroke-dasharray="4 4"/>) <>
-      ~s(<text x="#{@ml + plot_w}" y="#{f(y - 5)}" text-anchor="end" fill="#{@c_baseline}" font-size="10">baseline</text>)
+      ~s(<text x="#{@ml + plot_w}" y="#{f(y - 5)}" text-anchor="end" fill="#{@c_baseline}" font-size="12">baseline</text>)
   end
 
   # ── series ───────────────────────────────────────────────────────────────────
@@ -176,7 +176,7 @@ defmodule MehungryWeb.ProgressOverlayChartIndexed do
       if direct do
         {x, y, _p} = List.last(coords)
 
-        ~s(<text x="#{f(x - 6)}" y="#{f(y - 9)}" text-anchor="end" fill="#{color}" font-size="10.5" font-weight="600">#{esc(s.label)}</text>)
+        ~s(<text x="#{f(x - 6)}" y="#{f(y - 9)}" text-anchor="end" fill="#{color}" font-size="12" font-weight="600">#{esc(s.label)}</text>)
       else
         ""
       end
@@ -207,14 +207,14 @@ defmodule MehungryWeb.ProgressOverlayChartIndexed do
     |> Enum.map_join(fn d ->
       x = x_of.(d)
 
-      ~s|<text x="#{f(x)}" y="#{y}" text-anchor="end" fill="#{@c_dim}" font-size="10.5" transform="rotate(-32 #{f(x)} #{y})">#{MehungryWeb.DateFmt.strftime(d, "%b %d")}</text>|
+      ~s|<text x="#{f(x)}" y="#{y}" text-anchor="end" fill="#{@c_dim}" font-size="12" transform="rotate(-32 #{f(x)} #{y})">#{MehungryWeb.DateFmt.strftime(d, "%b %d")}</text>|
     end)
   end
 
   defp y_title_svg(plot_h) do
     cy = @mt + plot_h / 2
 
-    ~s|<text x="14" y="#{f(cy)}" text-anchor="middle" fill="#{@c_dim}" font-size="11" transform="rotate(-90 14 #{f(cy)})">% of first reading</text>|
+    ~s|<text x="14" y="#{f(cy)}" text-anchor="middle" fill="#{@c_dim}" font-size="12" transform="rotate(-90 14 #{f(cy)})">% of first reading</text>|
   end
 
   # ── shared date helpers (mirror ProgressOverlayChart) ──────────────────────────

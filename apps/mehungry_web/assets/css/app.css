@@ -77,6 +77,29 @@
   outline: 2px solid rgb(var(--c-focus));
   outline-offset: 2px;
 }
+/* Worklist 7-H: the one ring wins over component utilities — `focus:outline-none`
+   (a transparent outline at class specificity) hid it on many buttons and links,
+   and paprika / blue `focus:ring-*` gave buttons three different focus colours.
+   Keyboard focus only; a mouse click still shows nothing. */
+:focus-visible:not(input, textarea, select) {
+  outline: 2px solid rgb(var(--c-focus)) !important;
+  outline-offset: 2px !important;
+}
+[data-workspace] :focus-visible {
+  --tw-ring-color: rgb(var(--c-focus)) !important;
+}
+
+/* Touch targets (worklist 7-H): a small control keeps its look but gets a
+   44 × 44 px hit area on a phone. Desktop is unchanged. */
+@media (max-width: 767px) {
+  .tap-target {
+    min-height: 44px;
+    min-width: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
 [type='text']:focus, [type='email']:focus, [type='url']:focus, [type='password']:focus,
 [type='number']:focus, [type='date']:focus, [type='datetime-local']:focus,
 [type='month']:focus, [type='search']:focus, [type='tel']:focus, [type='time']:focus,

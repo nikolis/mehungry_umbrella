@@ -123,6 +123,17 @@ site keeps the system stack. No preload: `font-display: swap`.
 `#2B5F9E` light, Tailwind `ring-focus` / `outline-focus`). `app.css` gives every
 `:focus-visible` a 2px outline offset 2, and overrides the blue ring/border of
 `@tailwindcss/forms` on inputs, selects and textareas. `<.action>` uses `ring-focus`.
+**Focus, sizes and targets (2026-12-10, worklist 7-H).** An inline `a:focus { outline:
+none }` in `head.html.heex` beat the ring on every link; it is now
+`:is(input, textarea, select, a):focus:not(:focus-visible)` (mouse focus only). In
+`app.css` the token outline is `!important` on `:focus-visible` (except form fields,
+which turn their border the focus colour), so a component's `focus:outline-none` or
+paprika / blue `focus:ring-*` no longer hides or recolours it; in the workspace the
+Tailwind ring colour is forced to the token too. Nothing in the workspace is set under
+12 px (`text-xs` is the floor; the Analytics Vega-Lite charts set
+`label_font_size: 12`; the SVG charts use `font-size="12"`). `.tap-target` gives a
+small control a 44 × 44 px hit area under 768 px without changing its look; toggles
+are whole chips at least 44 px tall (`min-h-11`).
 
 **Form errors (2026-12-06).** `<.input field={…}>` shows errors only once the field
 has been used (`Phoenix.Component.used_input?/1`); the old `phx-feedback-for` /

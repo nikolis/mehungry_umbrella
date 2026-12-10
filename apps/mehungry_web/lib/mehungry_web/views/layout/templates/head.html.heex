@@ -296,11 +296,11 @@ ga_enabled =
   <link rel="icon" type="image/png" sizes="192x192" href="/images/m3hungry_icon_192.png" />
   <link rel="icon" type="image/png" sizes="512x512" href="/images/m3hungry_icon_512.png" />
 
+  <%!-- Mouse focus only: a keyboard user always gets the `:focus-visible` ring
+       from app.css (worklist 7-H, WCAG 2.4.7). This used to be a plain
+       `a:focus { outline: none }`, which beat the ring on every link. --%>
   <style>
-    input:focus,
-    textarea:focus,
-    select:focus,
-    a:focus {
+    :is(input, textarea, select, a):focus:not(:focus-visible) {
       outline: none;
     }
   </style>

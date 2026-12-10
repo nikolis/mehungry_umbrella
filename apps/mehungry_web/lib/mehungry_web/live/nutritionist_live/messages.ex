@@ -69,7 +69,7 @@ defmodule MehungryWeb.NutritionistLive.Messages do
               </span>
               <span
                 :if={t.unread > 0}
-                class="min-w-[1.25rem] text-center rounded-full bg-paprika px-1.5 text-[11px] font-bold text-ink tabular-nums"
+                class="min-w-[1.25rem] text-center rounded-full bg-paprika px-1.5 text-xs font-bold text-ink tabular-nums"
               >
                 {t.unread}
               </span>

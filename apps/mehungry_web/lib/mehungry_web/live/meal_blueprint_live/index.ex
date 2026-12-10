@@ -151,7 +151,7 @@ defmodule MehungryWeb.MealBlueprintLive.Index do
                   <.plan_status_badge status={plan.status} />
                   <span
                     :if={plan.imported_at}
-                    class="text-[10px] px-1.5 py-0.5 rounded bg-basil/20 text-basil"
+                    class="text-xs px-1.5 py-0.5 rounded bg-basil/20 text-basil"
                   >
                     {gettext("imported")}
                   </span>
@@ -209,7 +209,7 @@ defmodule MehungryWeb.MealBlueprintLive.Index do
                     />
                     <div class="space-y-1.5">
                       <div :for={m <- meals} class="flex items-center gap-2 group">
-                        <span class="text-parchment-dim text-[11px] w-24 shrink-0">
+                        <span class="text-parchment-dim text-xs w-24 shrink-0">
                           {MehungryWeb.MealTypeLabels.label(m.meal_type)}
                         </span>
                         <div class="min-w-0 flex-1">
@@ -222,7 +222,7 @@ defmodule MehungryWeb.MealBlueprintLive.Index do
                             type="button"
                             phx-click="edit_plan_meal"
                             phx-value-id={m.id}
-                            class="px-2 py-1 rounded text-[11px] text-parchment-dim hover:text-parchment hover:bg-ink-panel2 transition"
+                            class="px-2 py-1 rounded text-xs text-parchment-dim hover:text-parchment hover:bg-ink-panel2 transition"
                           >
                             {gettext("Edit")}
                           </button>
@@ -231,7 +231,7 @@ defmodule MehungryWeb.MealBlueprintLive.Index do
                             phx-click="delete_plan_meal"
                             phx-value-id={m.id}
                             data-confirm={gettext("Remove this meal from the plan?")}
-                            class="px-2 py-1 rounded text-[11px] text-parchment-dim hover:text-paprika transition"
+                            class="px-2 py-1 rounded text-xs text-parchment-dim hover:text-paprika transition"
                           >
                             ✕
                           </button>
@@ -351,15 +351,13 @@ defmodule MehungryWeb.MealBlueprintLive.Index do
 
   defp plan_status_badge(%{status: "generating"} = assigns) do
     ~H"""
-    <span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-400">{gettext(
-      "generating…"
-    )}</span>
+    <span class="text-xs px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-400">{gettext("generating…")}</span>
     """
   end
 
   defp plan_status_badge(%{status: "failed"} = assigns) do
     ~H"""
-    <span class="text-[10px] px-1.5 py-0.5 rounded bg-paprika/20 text-paprika">{gettext("failed")}</span>
+    <span class="text-xs px-1.5 py-0.5 rounded bg-paprika/20 text-paprika">{gettext("failed")}</span>
     """
   end
 
@@ -381,14 +379,14 @@ defmodule MehungryWeb.MealBlueprintLive.Index do
       <.calorie_badge :if={@report} report={@report} />
       <span
         :if={@report && @report["violation_count"] > 0}
-        class="inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded-full bg-paprika/20 text-paprika"
+        class="inline-flex items-center gap-1 text-xs px-1.5 py-0.5 rounded-full bg-paprika/20 text-paprika"
         title={"#{@report.violation_count} blueprint violation(s) among today's meals"}
       >
         ⚠ {@report.violation_count}
       </span>
       <span
         :for={miss <- missing_required(@report)}
-        class="text-[10px] px-1.5 py-0.5 rounded-full bg-ink-panel2 text-parchment-dim normal-case"
+        class="text-xs px-1.5 py-0.5 rounded-full bg-ink-panel2 text-parchment-dim normal-case"
         title={"Blueprint requires #{miss}, but no meal today includes it"}
       >
         missing: {miss}
@@ -409,7 +407,7 @@ defmodule MehungryWeb.MealBlueprintLive.Index do
     ~H"""
     <span
       class={[
-        "inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded-full [font-variant-numeric:tabular-nums]",
+        "inline-flex items-center gap-1 text-xs px-1.5 py-0.5 rounded-full [font-variant-numeric:tabular-nums]",
         calorie_badge_class(@report["calorie_status"])
       ]}
       title={calorie_tooltip(@report)}
@@ -459,7 +457,7 @@ defmodule MehungryWeb.MealBlueprintLive.Index do
     ~H"""
     <span
       class={[
-        "inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded-full cursor-help normal-case",
+        "inline-flex items-center gap-1 text-xs px-1.5 py-0.5 rounded-full cursor-help normal-case",
         badge_class(@entry.direction)
       ]}
       title={badge_tooltip(@entry)}
@@ -535,7 +533,7 @@ defmodule MehungryWeb.MealBlueprintLive.Index do
       </div>
       <div class="min-w-0">
         <div class="text-sm text-parchment truncate">{@m.recipe.title}</div>
-        <div class="text-parchment-dim text-[11px] truncate">{recipe_info(@m.recipe)}</div>
+        <div class="text-parchment-dim text-xs truncate">{recipe_info(@m.recipe)}</div>
       </div>
     </div>
     """

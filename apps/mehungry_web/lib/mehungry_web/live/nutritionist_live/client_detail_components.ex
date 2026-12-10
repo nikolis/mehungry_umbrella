@@ -254,7 +254,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
           <span>{tab_label(key)}</span>
           <span
             :if={key == "messages" and @unread_count > 0}
-            class="absolute top-0.5 right-1 sm:static inline-flex items-center justify-center min-w-[1.25rem] h-5 px-1.5 rounded-full bg-paprika text-ink text-[11px] font-bold tabular-nums"
+            class="absolute top-0.5 right-1 sm:static inline-flex items-center justify-center min-w-[1.25rem] h-5 px-1.5 rounded-full bg-paprika text-ink text-xs font-bold tabular-nums"
           >
             {@unread_count}
           </span>
@@ -286,7 +286,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
       class="mb-6 rounded-xl border border-paprika/40 bg-paprika/10 border-l-4 border-l-paprika p-4 flex flex-wrap items-center gap-x-6 gap-y-2"
     >
       <div class="min-w-0">
-        <p class="text-[11px] uppercase tracking-wide font-semibold text-paprika-soft inline-flex items-center gap-1.5">
+        <p class="text-xs uppercase tracking-wide font-semibold text-paprika-soft inline-flex items-center gap-1.5">
           <.icon name="hero-clock" class="w-3.5 h-3.5" /> {session_when(
             @next_session.scheduled_at,
             @tz
@@ -357,7 +357,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
       <div class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-2.5">
         <!-- Goal — edits inline; one sentence shouldn't open the whole intake form -->
         <div class="bg-ink-panel border border-ink-panel2 rounded-xl p-3 flex flex-col gap-0.5">
-          <span class="text-[11px] uppercase tracking-wide font-semibold text-parchment-dim inline-flex items-center gap-1">
+          <span class="text-xs uppercase tracking-wide font-semibold text-parchment-dim inline-flex items-center gap-1">
             <.icon name="hero-flag" class="w-3 h-3 text-paprika" /> {gettext("Goal")}
           </span>
           <%= cond do %>
@@ -416,7 +416,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
 
         <!-- BMI with healthy-band dot -->
         <div class="bg-ink-panel border border-ink-panel2 rounded-xl p-3 flex flex-col gap-0.5">
-          <span class="text-[11px] uppercase tracking-wide font-semibold text-parchment-dim">
+          <span class="text-xs uppercase tracking-wide font-semibold text-parchment-dim">
             {gettext("BMI")}
           </span>
           <%= if @summary.bmi do %>
@@ -440,7 +440,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
         <!-- Energy: the prescribed target leads when the nutritionist set one
              (their choice to differ from TDEE); otherwise TDEE leads. Edits inline. -->
         <div class="bg-ink-panel border border-ink-panel2 rounded-xl p-3 flex flex-col gap-0.5">
-          <span class="text-[11px] uppercase tracking-wide font-semibold text-parchment-dim">
+          <span class="text-xs uppercase tracking-wide font-semibold text-parchment-dim">
             {gettext("Energy")}
           </span>
           <%= cond do %>
@@ -474,7 +474,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
                   <.icon name="hero-x-mark" class="w-4 h-4" />
                 </button>
               </form>
-              <span class="text-parchment-dim text-[11px]">
+              <span class="text-parchment-dim text-xs">
                 {gettext("Leave empty to plan to TDEE")}
               </span>
             <% @target_kcal -> %>
@@ -527,7 +527,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
 
         <!-- Last visit -->
         <div class="bg-ink-panel border border-ink-panel2 rounded-xl p-3 flex flex-col gap-0.5">
-          <span class="text-[11px] uppercase tracking-wide font-semibold text-parchment-dim">
+          <span class="text-xs uppercase tracking-wide font-semibold text-parchment-dim">
             {gettext("Last visit")}
           </span>
           <%= if @summary.last_visit do %>
@@ -544,7 +544,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
 
         <!-- Next steps — the to-do agreed at the last visit, surfaced for prep -->
         <div class="bg-ink-panel border border-ink-panel2 rounded-xl p-3 flex flex-col gap-0.5">
-          <span class="text-[11px] uppercase tracking-wide font-semibold text-parchment-dim inline-flex items-center gap-1">
+          <span class="text-xs uppercase tracking-wide font-semibold text-parchment-dim inline-flex items-center gap-1">
             <.icon name="hero-arrow-right-circle" class="w-3 h-3 text-paprika" /> {gettext(
               "Next steps"
             )}
@@ -597,7 +597,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
   # nutritionist sees the number the planner will be held to before drafting.
   defp plan_range(assigns) do
     ~H"""
-    <span :if={@band} class="text-parchment-dim text-[11px] tabular-nums">
+    <span :if={@band} class="text-parchment-dim text-xs tabular-nums">
       {gettext("Plan range %{min}–%{max} kcal", min: @band.min, max: @band.max)}
       <span :if={band_basis_label(@band.basis)}>· {band_basis_label(@band.basis)}</span>
     </span>
@@ -879,7 +879,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
   defp onboarding_copy_aside(assigns) do
     ~H"""
     <aside class="bg-ink border border-ink-panel2 rounded-lg p-3 self-start lg:sticky lg:top-4">
-      <h3 class="text-[11px] uppercase tracking-wide font-semibold text-parchment-dim mb-3">
+      <h3 class="text-xs uppercase tracking-wide font-semibold text-parchment-dim mb-3">
         {gettext("Client's onboarding answers")}
       </h3>
       <dl class="space-y-3">
@@ -1381,7 +1381,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
           </form>
           <p
             :if={@condition_query == ""}
-            class="mt-2 text-[11px] uppercase tracking-wide text-parchment-dim"
+            class="mt-2 text-xs uppercase tracking-wide text-parchment-dim"
           >
             {gettext("Common")}
           </p>
@@ -1643,7 +1643,13 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
           </p>
         </div>
         <div class="flex gap-2 mt-3 pt-3 border-t border-ink-panel2">
-          <.action variant={:ghost} size={:sm} phx-click="edit_visit" phx-value-id={@visit.id}>
+          <.action
+            variant={:ghost}
+            size={:sm}
+            phx-click="edit_visit"
+            phx-value-id={@visit.id}
+            class="tap-target"
+          >
             <.icon name="hero-pencil-square" class="w-3.5 h-3.5" /> {gettext("Edit")}
           </.action>
           <.action
@@ -1652,7 +1658,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
             phx-click="delete_visit"
             phx-value-id={@visit.id}
             data-confirm={gettext("Delete this visit?")}
-            class="text-error-500 hover:text-error-500"
+            class="tap-target text-error-500 hover:text-error-500"
           >
             <.icon name="hero-trash" class="w-3.5 h-3.5" /> {gettext("Delete")}
           </.action>
@@ -1707,7 +1713,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
           <%!-- Grouped as the session runs (P2-06): the session, the
                measurements against the last visit, then notes and plan. --%>
           <fieldset class="space-y-3">
-            <legend class="text-[11px] uppercase tracking-wide font-semibold text-parchment-dim mb-2">
+            <legend class="text-xs uppercase tracking-wide font-semibold text-parchment-dim mb-2">
               {gettext("Session")}
             </legend>
             <%!-- The date gets the widest column so it is never cut off. --%>
@@ -1745,7 +1751,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
           </fieldset>
 
           <fieldset id="visit-measurements" class="pt-3 border-t border-ink-panel2">
-            <legend class="text-[11px] uppercase tracking-wide font-semibold text-parchment-dim mb-2">
+            <legend class="text-xs uppercase tracking-wide font-semibold text-parchment-dim mb-2">
               {gettext("Measurements")}
             </legend>
             <div class="grid grid-cols-2 sm:grid-cols-3 gap-4">
@@ -1761,7 +1767,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
           </fieldset>
 
           <fieldset class="pt-3 border-t border-ink-panel2 space-y-3">
-            <legend class="text-[11px] uppercase tracking-wide font-semibold text-parchment-dim mb-2">
+            <legend class="text-xs uppercase tracking-wide font-semibold text-parchment-dim mb-2">
               {gettext("Notes and plan")}
             </legend>
             <.field label={gettext("Notes")}>
@@ -1819,7 +1825,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
       </div>
       <span
         :if={is_number(@delta)}
-        class="block text-[11px] text-parchment-dim mt-0.5 tabular-nums"
+        class="block text-xs text-parchment-dim mt-0.5 tabular-nums"
       >
         {gettext("%{arrow} %{value} %{unit} since last visit",
           arrow: change_arrow(@delta),
@@ -1857,7 +1863,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
       <span class="block py-2 text-parchment tabular-nums">
         {if @ratio, do: MehungryWeb.NumFmt.num(@ratio), else: "—"}
       </span>
-      <span :if={is_nil(@ratio)} class="block text-[11px] text-parchment-dim">
+      <span :if={is_nil(@ratio)} class="block text-xs text-parchment-dim">
         {gettext("From waist and hip")}
       </span>
     </div>
@@ -1871,7 +1877,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
   # value is typed against a reference, not into a void.
   defp ref_hint(assigns) do
     ~H"""
-    <span :if={@value} class="block text-[11px] text-parchment-dim mt-0.5 tabular-nums">
+    <span :if={@value} class="block text-xs text-parchment-dim mt-0.5 tabular-nums">
       {gettext("last: %{value} %{unit}", value: MehungryWeb.NumFmt.num(@value), unit: @unit)}
     </span>
     """
@@ -1886,7 +1892,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
 
     ~H"""
     <aside class="bg-ink border border-ink-panel2 rounded-lg p-3 self-start text-sm">
-      <p class="text-[11px] uppercase tracking-wide font-semibold text-parchment-dim mb-2">
+      <p class="text-xs uppercase tracking-wide font-semibold text-parchment-dim mb-2">
         {gettext("Last visit")}
         <span :if={@visit.visit_date} class="normal-case font-normal">
           · {MehungryWeb.DateFmt.strftime(@visit.visit_date, "%b %d, %Y")}
@@ -1908,7 +1914,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
       </p>
 
       <div :if={present?(@visit.todo)} class="mt-2 pt-2 border-t border-ink-panel2">
-        <p class="text-[11px] uppercase tracking-wide font-semibold text-parchment-dim mb-1">
+        <p class="text-xs uppercase tracking-wide font-semibold text-parchment-dim mb-1">
           {gettext("To do")}
         </p>
         <p class="text-parchment text-xs whitespace-pre-line line-clamp-4">{@visit.todo}</p>
@@ -2236,7 +2242,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
         <div class="overflow-x-auto -mx-1 px-1">
           <table id="exchange-grid" class="w-full text-sm">
             <thead>
-              <tr class="text-left text-[11px] uppercase tracking-wide text-parchment-dim">
+              <tr class="text-left text-xs uppercase tracking-wide text-parchment-dim">
                 <th scope="col" class="py-1 pr-2 font-semibold">{gettext("Group")}</th>
                 <th
                   :for={meal <- Mehungry.Food.Exchanges.meal_keys()}
@@ -2706,7 +2712,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
         <p class="text-parchment-dim text-sm">{gettext("No appointments yet.")}</p>
       <% else %>
         <div :if={@upcoming != []} class="mb-4">
-          <h3 class="text-[11px] uppercase tracking-wide font-semibold text-parchment-dim mb-2">
+          <h3 class="text-xs uppercase tracking-wide font-semibold text-parchment-dim mb-2">
             {gettext("Upcoming")}
           </h3>
           <div class="space-y-3">
@@ -2714,7 +2720,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
           </div>
         </div>
         <div :if={@past != []}>
-          <h3 class="text-[11px] uppercase tracking-wide font-semibold text-parchment-dim mb-2">
+          <h3 class="text-xs uppercase tracking-wide font-semibold text-parchment-dim mb-2">
             {gettext("Past")}
           </h3>
           <.show_more

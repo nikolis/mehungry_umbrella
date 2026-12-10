@@ -189,7 +189,8 @@ defmodule MehungryWeb.NutritionistLive.WeeklyHours do
           not @model[dow].enabled && "opacity-50"
         ]}
       >
-        <label class="flex min-h-[36px] items-center gap-2 w-32 text-parchment text-sm cursor-pointer">
+        <%!-- The whole chip toggles the day (worklist 7-H: 44 px target). --%>
+        <label class="flex min-h-11 items-center gap-2 w-36 rounded-lg border border-ink-panel2 px-3 text-parchment text-sm cursor-pointer hover:border-paprika/60">
           <input type="hidden" name={"availability[#{dow}][enabled]"} value="false" />
           <input
             type="checkbox"
@@ -235,7 +236,7 @@ defmodule MehungryWeb.NutritionistLive.WeeklyHours do
             type="button"
             phx-click="add_window"
             phx-value-dow={dow}
-            class="text-xs text-paprika hover:text-paprika-soft"
+            class="tap-target text-xs text-paprika hover:text-paprika-soft"
           >
             {gettext("+ Add hours")}
           </button>

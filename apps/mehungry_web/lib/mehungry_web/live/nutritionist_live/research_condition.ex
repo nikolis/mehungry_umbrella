@@ -299,6 +299,7 @@ defmodule MehungryWeb.NutritionistLive.ResearchCondition do
             <input
               type="search"
               name="q"
+              aria-label={gettext("Search this condition's research")}
               value={@query}
               phx-debounce="250"
               autocomplete="off"
@@ -318,7 +319,7 @@ defmodule MehungryWeb.NutritionistLive.ResearchCondition do
               ✕
             </button>
           </form>
-          <p class="mt-1 text-[11px] text-parchment-dim/80">
+          <p class="mt-1 text-xs text-parchment-dim/80">
             {gettext("Searches distilled findings, titles, and abstracts — not full paper text.")}
           </p>
         </div>
@@ -612,7 +613,7 @@ defmodule MehungryWeb.NutritionistLive.ResearchCondition do
                   href={pubmed_url(@pub)}
                   target="_blank"
                   rel="noopener"
-                  class="text-basil hover:underline"
+                  class="tap-target text-basil hover:underline"
                 >
                   {gettext("source")}
                 </a>
