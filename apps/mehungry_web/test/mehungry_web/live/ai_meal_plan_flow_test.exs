@@ -371,7 +371,9 @@ defmodule MehungryWeb.AiMealPlanFlowTest do
 
       html = render(view)
       refute html =~ "Planning…"
-      assert html =~ "Meal plan generation failed. Please try again."
+      # The failure stays on the page as a banner, not a passing flash (7-D).
+      assert view |> element("#ai-draft-status") |> render() =~
+               "Something went wrong while drafting"
     end
 
     test "plan: the AI draft asks first when the week has meals", %{
