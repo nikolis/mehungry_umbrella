@@ -248,6 +248,16 @@ defmodule MehungryWeb.NutritionistLive.PlanPrint do
             </ul>
           </div>
         </div>
+        <div
+          :if={household_lines(@exchange_lists) != []}
+          id="exchange-household-note"
+          class="mt-3 text-xs text-parchment-dim"
+        >
+          <p>{MehungryWeb.ExchangeLabels.household_intro()}</p>
+          <ul class="mt-0.5 list-disc pl-4">
+            <li :for={line <- household_lines(@exchange_lists)}>{line}</li>
+          </ul>
+        </div>
         <p
           :if={@exchange_left_out != []}
           id="exchange-allergy-note"
@@ -380,6 +390,16 @@ defmodule MehungryWeb.NutritionistLive.PlanPrint do
   end
 
   # ── Wording ───────────────────────────────────────────────────────────────────
+
+  # The milk group's household portions and what they hold (7-C).
+  defp household_lines(lists) do
+    lists
+    |> Enum.filter(&(&1.group == "milk"))
+    |> Enum.flat_map(& &1.foods)
+    |> Enum.filter(& &1.household)
+    |> Enum.map(&{&1.name, &1.ingredient_id, &1.portion_g})
+    |> MehungryWeb.ExchangeLabels.household_lines()
+  end
 
   defp item_mark(marks, item),
     do: Map.get(marks, {item.meal_id, item.ref}, %{codes: [], low_lactose: false})

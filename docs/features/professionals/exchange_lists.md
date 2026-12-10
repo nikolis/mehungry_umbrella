@@ -72,6 +72,20 @@ exchange** too (named "(+1 άμυλο)" / "(+1 starch)": the portion with 7 g pr
 starch exchange of carbohydrate). Kalamata olives fall back to "Olives, black" (production has no
 Kalamata entry). Running "Load starter list" again adds only the new ones.
 
+**Greek dairy and measures (7-C, 2026-12-10).** The milk group is a **household portion**, not
+12 g of carbohydrate (strained yogurt would be ~300 g): a pot (200 g) of yogurt — "1 κεσεδάκι" —
+or a glass (250 ml) of milk or kefir — "1 ποτήρι" (`@conventions` in `Exchanges`). Under the milk
+list, the printout and `/nutritionist/exchange-lists` say what each household portion really holds
+(`Exchanges.portion_macros/2` via `ExchangeLabels.household_lines/1`: strained yogurt 2%, 200 g ≈
+8 g carbohydrate · 20 g protein · 4 g fat). The starter list adds **strained yogurt 2% and 0%** and
+**lactose-free milk**; "Milk, lactose free" passes a lactose intolerance (it still counts for a milk
+allergy, `Food.Allergens`), so a lactose-intolerant client keeps yogurt, kefir and lactose-free milk.
+Greek measures in cups are gone — a Greek list shows the Greek measure or, when there is none, grams
+only (`ExchangeLabels.measure/1` no longer falls back to the English "1/3 cup") — except raw leafy
+greens, where "1 φλιτζάνι" is the convention. Migration `20261210170000_greek_exchange_measures`
+updates the existing standard rows (practice overrides untouched); **after deploying, run "Load
+starter list" again** for the new dairy foods.
+
 ## Data
 
 - `exchange_foods` (`Mehungry.Food.ExchangeFood`): `ingredient_id`, `group`, `portion_g`,

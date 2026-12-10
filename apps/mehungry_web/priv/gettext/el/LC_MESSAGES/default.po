@@ -15218,3 +15218,11 @@ msgstr "Σημείωση αρχικής καταγραφής:"
 #: lib/mehungry_web/live/nutritionist_live/client_record.ex
 msgid "Allergies — intake note"
 msgstr "Αλλεργίες — σημείωση αρχικής καταγραφής"
+
+#: lib/mehungry_web/exchange_labels.ex
+msgid "%{food} (%{grams} g): carbs %{c} g · protein %{p} g · fat %{f} g"
+msgstr "%{food} (%{grams} g): υδατάνθρακες %{c} g · πρωτεΐνη %{p} g · λίπος %{f} g"
+
+#: lib/mehungry_web/exchange_labels.ex
+msgid "One milk exchange is a household portion — a glass (250 ml) of milk or kefir, or a pot (200 g) of yogurt — not a fixed amount of carbohydrate. What each portion holds:"
+msgstr "Ένα ισοδύναμο γάλακτος είναι μια μερίδα του σπιτιού — ένα ποτήρι (250 ml) γάλα ή κεφίρ ή ένα κεσεδάκι (200 g) γιαούρτι — όχι μια σταθερή ποσότητα υδατανθράκων. Τι περιέχει η κάθε μερίδα:"

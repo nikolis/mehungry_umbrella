@@ -25,6 +25,18 @@ defmodule Mehungry.Professionals.AllergenMarksTest do
       refute Allergens.low_lactose_dairy?(["Chicken breast"])
     end
 
+    test "a lactose-free food passes a lactose intolerance but not a milk allergy" do
+      lactose = %{allergens: [], intolerances: ["lactose"]}
+      milk = %{allergens: ["milk"], intolerances: []}
+
+      for name <- ["Milk, lactose free, low fat (1%)", "Γάλα χωρίς λακτόζη"] do
+        assert ClientAllergies.codes_in_names([name], lactose) == [], name
+        assert ClientAllergies.codes_in_names([name], milk) == ["milk"], name
+      end
+
+      assert ClientAllergies.codes_in_names(["Milk, whole"], lactose) == ["lactose"]
+    end
+
     test "is marked only for a lactose intolerance without a milk allergy" do
       lactose = %{allergens: [], intolerances: ["lactose"]}
 

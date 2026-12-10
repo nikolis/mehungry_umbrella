@@ -47,46 +47,54 @@ defmodule Mehungry.Food.Exchanges do
     {"Bread, pita", "starch", "Pita bread", "Πίτα", nil, nil},
     {"Crackers, rusk toast", "starch", "Rusk", "Παξιμάδι", nil, nil},
     {"Rice, white, cooked, no added fat", "starch", "Rice, cooked", "Ρύζι, μαγειρεμένο",
-     "1/3 cup", "1/3 φλιτζάνι"},
-    {"Pasta, cooked", "starch", "Pasta, cooked", "Ζυμαρικά, μαγειρεμένα", "1/3 cup",
-     "1/3 φλιτζάνι"},
+     "1/3 cup", nil},
+    {"Pasta, cooked", "starch", "Pasta, cooked", "Ζυμαρικά, μαγειρεμένα", "1/3 cup", nil},
     {"Oats, raw", "starch", "Oats", "Βρώμη", "3 tbsp", "3 κ.σ."},
     {"Potatoes, boiled, cooked in skin, flesh", "starch", "Potato, boiled", "Πατάτα βραστή", nil,
      nil},
     {"Lentils, mature seeds, cooked, boiled, without salt", "starch", "Lentils, cooked",
-     "Φακές, βρασμένες", "1/3 cup", "1/3 φλιτζάνι"},
+     "Φακές, βρασμένες", "1/3 cup", nil},
     {"Chickpeas (garbanzo beans, bengal gram), mature seeds, cooked, boiled, without salt",
-     "starch", "Chickpeas, cooked", "Ρεβίθια, βρασμένα", "1/3 cup", "1/3 φλιτζάνι"},
+     "starch", "Chickpeas, cooked", "Ρεβίθια, βρασμένα", "1/3 cup", nil},
     {"Beans, white, mature seeds, cooked, boiled, without salt", "starch", "White beans, cooked",
-     "Φασόλια, βρασμένα", "1/3 cup", "1/3 φλιτζάνι"},
+     "Φασόλια, βρασμένα", "1/3 cup", nil},
     {"Apples, raw", "fruit", "Apple", "Μήλο", "1 small", "1 μικρό"},
     {"Bananas, raw", "fruit", "Banana", "Μπανάνα", "1/2", "1/2"},
     {"Oranges, raw", "fruit", "Orange", "Πορτοκάλι", "1 medium", "1 μέτριο"},
     {"Pears, raw", "fruit", "Pear", "Αχλάδι", "1/2 large", "1/2 μεγάλο"},
     {"Peaches, yellow, raw", "fruit", "Peach", "Ροδάκινο", "1 medium", "1 μέτριο"},
     {"Grapes, raw", "fruit", "Grapes", "Σταφύλι", "15 grapes", "15 ρώγες"},
-    {"Strawberries, raw", "fruit", "Strawberries", "Φράουλες", "1 1/4 cup", "1 1/4 φλιτζάνι"},
-    {"Watermelon, raw", "fruit", "Watermelon", "Καρπούζι", "1 1/4 cup", "1 1/4 φλιτζάνι"},
+    {"Strawberries, raw", "fruit", "Strawberries", "Φράουλες", "1 1/4 cup", nil},
+    {"Watermelon, raw", "fruit", "Watermelon", "Καρπούζι", "1 1/4 cup", nil},
     {"Raisins", "fruit", "Raisins", "Σταφίδες", "2 tbsp", "2 κ.σ."},
+    # Milk group (7-C): Greek dairy at household portions — a glass (250 ml) of
+    # milk or kefir, a pot (200 g) of yogurt — set by `@conventions`, not by
+    # carbohydrate (strained yogurt would be ~300 g). The printout notes what
+    # each portion really holds (`portion_macros/2`).
+    {"Milk, reduced fat (2%)", "milk", "Milk, semi-skimmed", "Γάλα ημιαποβουτυρωμένο", nil, nil},
     {"Milk, lowfat, fluid, 1% milkfat, with added vitamin A and vitamin D", "milk",
-     "Milk, 1% fat", "Γάλα 1%", "1 cup", "1 φλιτζάνι"},
-    {"Milk, reduced fat (2%)", "milk", "Milk, 2% fat", "Γάλα 2%", "1 cup", "1 φλιτζάνι"},
-    {"Yogurt, plain, low fat", "milk", "Yogurt, low fat", "Γιαούρτι χαμηλών λιπαρών", "3/4 cup",
-     "3/4 φλιτζάνι"},
-    {"Kefir", "milk", "Kefir", "Κεφίρ", "1 cup", "1 φλιτζάνι"},
+     "Milk, 1% fat", "Γάλα 1%", nil, nil},
+    {"Milk, lactose free, low fat (1%)", "milk", "Milk, lactose-free", "Γάλα χωρίς λακτόζη", nil,
+     nil},
+    {"Yogurt, Greek, plain, lowfat", "milk", "Strained yogurt 2%", "Γιαούρτι στραγγιστό 2%", nil,
+     nil},
+    {"Yogurt, Greek, plain, nonfat", "milk", "Strained yogurt 0%", "Γιαούρτι στραγγιστό 0%", nil,
+     nil},
+    {"Yogurt, plain, low fat", "milk", "Yogurt, low fat", "Γιαούρτι χαμηλών λιπαρών", nil, nil},
+    {"Kefir", "milk", "Kefir", "Κεφίρ", nil, nil},
     {"Spinach, raw", "vegetables", "Spinach, raw", "Σπανάκι, ωμό", "1 cup", "1 φλιτζάνι"},
     {"Tomatoes, red, ripe, raw, year round average", "vegetables", "Tomato", "Ντομάτα",
      "1 medium", "1 μέτρια"},
-    {"Cucumber, peeled, raw", "vegetables", "Cucumber", "Αγγούρι", "2 cups", "2 φλιτζάνια"},
+    {"Cucumber, peeled, raw", "vegetables", "Cucumber", "Αγγούρι", "2 cups", nil},
     {"Lettuce, cos or romaine, raw", "vegetables", "Romaine lettuce", "Μαρούλι", "1 cup",
      "1 φλιτζάνι"},
     {"Broccoli, cooked, boiled, drained, without salt", "vegetables", "Broccoli, cooked",
-     "Μπρόκολο, βρασμένο", "1/2 cup", "1/2 φλιτζάνι"},
-    {"Carrots, raw", "vegetables", "Carrot", "Καρότο", "1/2 cup", "1/2 φλιτζάνι"},
+     "Μπρόκολο, βρασμένο", "1/2 cup", nil},
+    {"Carrots, raw", "vegetables", "Carrot", "Καρότο", "1/2 cup", nil},
     {"Peppers, sweet, green, raw", "vegetables", "Green pepper", "Πιπεριά πράσινη", "3/4 cup",
-     "3/4 φλιτζάνι"},
+     nil},
     {"Squash, summer, zucchini, includes skin, cooked, boiled, drained, without salt",
-     "vegetables", "Zucchini, cooked", "Κολοκυθάκια, βρασμένα", "1 cup", "1 φλιτζάνι"},
+     "vegetables", "Zucchini, cooked", "Κολοκυθάκια, βρασμένα", "1 cup", nil},
     {"Chicken, broilers or fryers, breast, meat only, cooked, roasted", "meat_lean",
      "Chicken breast, cooked", "Στήθος κοτόπουλου, ψημένο", nil, nil},
     {"Fish, cod, Pacific, cooked", "meat_lean", "Cod, cooked", "Μπακαλιάρος, μαγειρεμένος", nil,
@@ -94,17 +102,16 @@ defmodule Mehungry.Food.Exchanges do
     {"Turkey breast, sliced, prepackaged", "meat_lean", "Turkey breast, sliced",
      "Γαλοπούλα, φέτες", nil, nil},
     {"Cheese, cottage, low fat", "meat_lean", "Cottage cheese, low fat", "Κότατζ χαμηλών λιπαρών",
-     "1/4 cup", "1/4 φλιτζάνι"},
+     "1/4 cup", nil},
     # Legumes as a protein exchange too (6-B): a portion with 7 g protein also
     # carries about one starch exchange of carbohydrate, so the name says so.
     {"Lentils, mature seeds, cooked, boiled, without salt", "meat_lean",
-     "Lentils, cooked (+1 starch)", "Φακές, βρασμένες (+1 άμυλο)", "1/2 cup", "1/2 φλιτζάνι"},
+     "Lentils, cooked (+1 starch)", "Φακές, βρασμένες (+1 άμυλο)", "1/2 cup", nil},
     {"Chickpeas (garbanzo beans, bengal gram), mature seeds, cooked, boiled, without salt",
      "meat_lean", "Chickpeas, cooked (+1 starch)", "Ρεβίθια, βρασμένα (+1 άμυλο)", "1/2 cup",
-     "1/2 φλιτζάνι"},
+     nil},
     {"Beans, white, mature seeds, cooked, boiled, without salt", "meat_lean",
-     "White beans, cooked (+1 starch)", "Φασόλια, βρασμένα (+1 άμυλο)", "1/2 cup",
-     "1/2 φλιτζάνι"},
+     "White beans, cooked (+1 starch)", "Φασόλια, βρασμένα (+1 άμυλο)", "1/2 cup", nil},
     {"Egg, whole, cooked, hard-boiled", "meat_medium", "Egg, boiled", "Αυγό βραστό", "1 egg",
      "1 αυγό"},
     {"Fish, salmon, pink, cooked, dry heat", "meat_medium", "Salmon, cooked",
@@ -364,6 +371,10 @@ defmodule Mehungry.Food.Exchanges do
           Enum.map(foods, fn f ->
             %{
               name: display_name(f, locale, Map.get(names, f.ingredient_id)),
+              ingredient_id: f.ingredient_id,
+              # A household portion off the group's anchor (7-C): the list says
+              # what it really holds.
+              household: household_portion?(f.ingredient && f.ingredient.name, g),
               portion_g: f.portion_g,
               measure_en: f.measure_en,
               measure_el: f.measure_el,
@@ -443,6 +454,9 @@ defmodule Mehungry.Food.Exchanges do
   # vegetables by volume (1 cup raw) — by carbohydrate alone spinach came out
   # at "4 cups". `{name pattern, group(s), grams, measures}`.
   @conventions [
+    # Milk group (7-C): household portions, not the 12 g carbohydrate anchor.
+    {~r/^yogurt,/i, ~w(milk), 200, %{measure_en: "1 pot", measure_el: "1 κεσεδάκι"}},
+    {~r/^(milk,|kefir)/i, ~w(milk), 250, %{measure_en: "1 glass", measure_el: "1 ποτήρι"}},
     {~r/^cheese,(?!.*(cottage|ricotta))/i, ~w(meat_medium meat_high), 30, %{}},
     {~r/^spinach, raw/i, ~w(vegetables), 30, :cup},
     {~r/^(arugula|kale), raw/i, ~w(vegetables), 20, :cup},
@@ -479,6 +493,34 @@ defmodule Mehungry.Food.Exchanges do
       _ -> nil
     end
   end
+
+  @doc """
+  What `grams` of an ingredient really hold, `%{carbs, protein, fat}` in grams
+  (rounded), from its per-100 g nutrients — shown next to a household portion
+  that doesn't follow its group's anchor (7-C: strained yogurt as one milk
+  exchange). Nil for a nutrient the ingredient lacks.
+  """
+  def portion_macros(ingredient_id, grams) when is_number(grams) do
+    Map.new(@nutrient_names, fn {key, name} ->
+      amount =
+        case nutrient_per_100g(ingredient_id, name) do
+          n when is_number(n) -> round(n * grams / 100)
+          _ -> nil
+        end
+
+      {key, amount}
+    end)
+  end
+
+  @doc "True when `group`'s portion for this ingredient is a household convention (7-C)."
+  def household_portion?(ingredient_name, group_key) when is_binary(ingredient_name) do
+    group_key == "milk" and
+      Enum.any?(@conventions, fn {re, groups, _, _} ->
+        group_key in groups and Regex.match?(re, ingredient_name)
+      end)
+  end
+
+  def household_portion?(_name, _group), do: false
 
   defp nutrient_per_100g(ingredient_id, name) do
     Repo.one(

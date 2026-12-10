@@ -345,9 +345,27 @@ defmodule MehungryWeb.ExchangeListsLive do
             </tr>
           </tbody>
         </table>
+        <div
+          :if={g.key == "milk" and household_lines(Map.get(@foods, "milk", [])) != []}
+          id="exchange-household-note"
+          class="mt-2 text-xs text-parchment-dim"
+        >
+          <p>{ExchangeLabels.household_intro()}</p>
+          <ul class="mt-0.5 list-disc pl-4">
+            <li :for={line <- household_lines(Map.get(@foods, "milk", []))}>{line}</li>
+          </ul>
+        </div>
       </section>
     </div>
     """
+  end
+
+  # The milk group's household portions and what they hold (7-C).
+  defp household_lines(foods) do
+    foods
+    |> Enum.filter(&Exchanges.household_portion?(&1.ingredient && &1.ingredient.name, &1.group))
+    |> Enum.map(&{ExchangeLabels.food_name(&1), &1.ingredient_id, &1.portion_g})
+    |> ExchangeLabels.household_lines()
   end
 
   # The measure a nutritionist edits is the one in the page's language.

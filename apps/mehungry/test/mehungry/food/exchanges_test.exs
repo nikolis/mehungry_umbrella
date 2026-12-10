@@ -166,4 +166,48 @@ defmodule Mehungry.Food.ExchangesTest do
     assert names[{"Φακές, βρασμένες (+1 άμυλο)", "meat_lean"}]
     assert names[{"Ελιές Καλαμών", "fat"}]
   end
+
+  describe "Greek dairy and measures (7-C)" do
+    test "the milk group is a household portion: a pot of yogurt, a glass of milk or kefir" do
+      yogurt =
+        with_nutrients("Yogurt, Greek, plain, lowfat", %{
+          "Carbohydrate, by difference" => 4.0,
+          "Protein" => 10.0,
+          "Total lipid (fat)" => 2.0
+        })
+
+      lactose_free =
+        with_nutrients("Milk, lactose free, low fat (1%)", %{"Carbohydrate, by difference" => 5.0})
+
+      kefir = with_nutrients("Kefir", %{"Carbohydrate, by difference" => 4.5})
+
+      {added, _missing} = Exchanges.seed_starter()
+      assert added >= 3
+
+      by_ingredient = Map.new(Repo.all(Mehungry.Food.ExchangeFood), &{&1.ingredient_id, &1})
+
+      # Not ~300 g, as 12 g of carbohydrate would make it.
+      assert %{portion_g: 200.0, measure_el: "1 κεσεδάκι", name_el: "Γιαούρτι στραγγιστό 2%"} =
+               by_ingredient[yogurt.id]
+
+      assert %{portion_g: 250.0, measure_el: "1 ποτήρι"} = by_ingredient[lactose_free.id]
+      assert %{portion_g: 250.0} = by_ingredient[kefir.id]
+
+      assert Exchanges.household_portion?("Yogurt, Greek, plain, lowfat", "milk")
+      refute Exchanges.household_portion?("Bread, white", "starch")
+      assert Exchanges.portion_macros(yogurt.id, 200) == %{carbs: 8, protein: 20, fat: 4}
+    end
+
+    test "cooked foods are in grams in Greek, not cups; raw leafy greens keep the cup" do
+      with_nutrients("Rice, white, cooked, no added fat", %{"Carbohydrate, by difference" => 28.0})
+
+      with_nutrients("Spinach, raw", %{"Carbohydrate, by difference" => 3.6})
+
+      Exchanges.seed_starter()
+      foods = Map.new(Repo.all(Mehungry.Food.ExchangeFood), &{&1.name_el, &1})
+
+      assert %{measure_el: nil, measure_en: "1/3 cup"} = foods["Ρύζι, μαγειρεμένο"]
+      assert %{measure_el: "1 φλιτζάνι"} = foods["Σπανάκι, ωμό"]
+    end
+  end
 end

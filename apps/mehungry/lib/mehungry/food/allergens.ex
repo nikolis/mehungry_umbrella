@@ -166,7 +166,15 @@ defmodule Mehungry.Food.Allergens do
     "peanuts" => [~r/φ[ιυ]στικ\p{L}*\s+αιγιν\p{L}*/u]
   }
 
+  # A lactose-free food ("Milk, lactose free", "γάλα χωρίς λακτόζη") is what a
+  # lactose intolerance allows (7-C): it isn't checked for lactose at all. A milk
+  # allergy still catches it — it is milk.
+  @lactose_free ~r/lactose[- ]free|χωρι[σς]\s+λακτοζ/u
+
   # The text with the phrases that name another allergen (not `code`) blanked.
+  defp without_other(text, "lactose"),
+    do: if(Regex.match?(@lactose_free, text), do: "", else: text)
+
   defp without_other(text, code),
     do: Enum.reduce(Map.get(@only_one, code, []), text, &Regex.replace(&1, &2, " "))
 

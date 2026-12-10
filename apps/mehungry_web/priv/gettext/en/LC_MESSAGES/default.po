@@ -10953,3 +10953,11 @@ msgstr ""
 #: lib/mehungry_web/live/nutritionist_live/client_record.ex
 msgid "Allergies — intake note"
 msgstr ""
+
+#: lib/mehungry_web/exchange_labels.ex
+msgid "%{food} (%{grams} g): carbs %{c} g · protein %{p} g · fat %{f} g"
+msgstr ""
+
+#: lib/mehungry_web/exchange_labels.ex
+msgid "One milk exchange is a household portion — a glass (250 ml) of milk or kefir, or a pot (200 g) of yogurt — not a fixed amount of carbohydrate. What each portion holds:"
+msgstr ""
