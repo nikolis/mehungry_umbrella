@@ -769,19 +769,19 @@ The screen where the nutritionist signs off food for a patient is the busiest in
 > (`nutritionist-p8-<letter>`). 8-A..8-D are small, confirmed bugs on the client's side and
 > come first. 8-F and 8-G needed a clinical decision from the owner; it was made on 2026-12-10 and is recorded under each.
 
-### 8-A · The client sees their nutritionist — S · blocker
-- [ ] **The client sees the nutritionist's login email as their name.** The invitation reads "Ο/Η demo.practice@example.com σε προσκάλεσε…", and the same email heads the messages and appointments on `/el/my-nutritionist`, while the card above says "Sarah Murphy".
+### 8-A · The client sees their nutritionist — S · blocker · ✅ (46558a3cd)
+- [x] **The client sees the nutritionist's login email as their name.** The invitation reads "Ο/Η demo.practice@example.com σε προσκάλεσε…", and the same email heads the messages and appointments on `/el/my-nutritionist`, while the card above says "Sarah Murphy".
   - Cause (confirmed): `invitation_name/1` and `professional_name/1` in `my_nutritionist_live/index.ex` (~:637, ~:676) check `user_profile.display_name`, then `user.name`, then the email. They never read the professional profile's display name. The same fallback is at ~:386 and in `messages_component.ex:98`.
   - Fix: one shared `professional_display_name/1`, professional profile first, used on every client-side surface. Never fall back to the email.
-- [ ] **Times are shown in UTC or GMT.** Messages read "09:35" for 11:35 Athens on both sides (client hub and `/nutritionist/messages`). The client's appointment reads "10:00 GMT". Render in the viewer's timezone (5-H format). *(regression of P1-03?)*
-- [ ] **Appointments on `/my-nutritionist` aren't split by time.** Split them into upcoming and past, with status shown. A connected or booked client gets the H1 "Η διατροφολόγος σας" and the practitioner card, not "Βρες διατροφολόγο".
-- [ ] **The client side mixes σου and σας** ("ο διατροφολόγος σου" next to "Ο διατροφολόγος σας"; "σε προσκάλεσε να συνδεθείτε"). Use one register, σας. The English client nav says "Tutor Invitations"; it should say "Nutritionist invitations".
+- [x] **Times are shown in UTC or GMT.** Messages read "09:35" for 11:35 Athens on both sides (client hub and `/nutritionist/messages`). The client's appointment reads "10:00 GMT". Render in the viewer's timezone (5-H format). *Done:* the client side reads the browser's zone (LiveView connect param `timezone`) and names the zone only when it differs from the practice's. Not a regression: the demo practice's zone is Europe/Dublin, which is UTC in December, so the workspace was right for that practice.
+- [x] **Appointments on `/my-nutritionist` aren't split by time.** Split them into upcoming and past, with status shown. A connected or booked client gets the H1 "Η διατροφολόγος σας" and the practitioner card, not "Βρες διατροφολόγο".
+- [x] **The client side mixes σου and σας** ("ο διατροφολόγος σου" next to "Ο διατροφολόγος σας"; "σε προσκάλεσε να συνδεθείτε"). Use one register, σας. The English client nav says "Tutor Invitations"; it should say "Nutritionist invitations".
 
-### 8-B · Online sessions save as in person — S · blocker
-- [ ] **Online sessions save as in person.** In "+ Νέο" on `/nutritionist/appointments`, picking "Διαδικτυακά" flips back to in person on the next form change, even on its own change, and the session saves as "Με φυσική παρουσία".
+### 8-B · Online sessions save as in person — S · blocker · ✅ (765e60023)
+- [x] **Online sessions save as in person.** In "+ Νέο" on `/nutritionist/appointments`, picking "Διαδικτυακά" flips back to in person on the next form change, even on its own change, and the session saves as "Με φυσική παρουσία".
   - Cause (confirmed): `sync_form_fields/2` (`appointment_calendar.ex:1310`) carries date, times, client, typed text and repeat, but not `modality`.
   - Fix: keep it like the client id, and add a test that changes the time after picking online.
-- [ ] **The week-view block of a 15-minute session shows only "12:00 🏢".** Add the name, or a tooltip, when the block is short.
+- [x] **The week-view block of a 15-minute session shows only "12:00 🏢".** Add the name, or a tooltip, when the block is short.
 
 ### 8-C · Questionnaire and client-reported allergies — S–M · blocker
 - [ ] **On a phone the client can't save the questionnaire.** At `/el/nutritionist-onboarding/:id` (390 px), "Αποθήκευση απαντήσεων" sits under the fixed bottom nav (button 776–812 px, nav 787–844 px, even fully scrolled). Fix: bottom padding equal to the nav height, or a sticky save above the nav.
