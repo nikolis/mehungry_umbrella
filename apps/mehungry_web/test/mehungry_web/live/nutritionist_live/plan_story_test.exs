@@ -89,10 +89,8 @@ defmodule MehungryWeb.NutritionistLive.PlanStoryTest do
     assert has_element?(view, "details#plan-draft-days")
     refute html =~ ~s(<details id="plan-draft-days" open)
 
-    # A day that passed is labelled, not silently unflagged.
-    if Date.compare(week, Date.utc_today()) == :lt do
-      assert html =~ "Passed — not added on approval"
-    end
+    # A day that passed isn't shown at all: approving never adds it (7-E).
+    refute html =~ "Passed — not added on approval"
   end
 
   test "the plan tools fold behind one button on a phone", ctx do
@@ -103,7 +101,6 @@ defmodule MehungryWeb.NutritionistLive.PlanStoryTest do
 
     assert has_element?(view, "#plan-tools-toggle.md\\:hidden")
     assert has_element?(view, "#plan-toolbar.max-md\\:hidden")
-    assert has_element?(view, "#plan-tools-row.max-md\\:hidden")
   end
 
   test "Copy last week says how many meals; nothing to copy says so", ctx do

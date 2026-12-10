@@ -954,132 +954,182 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
           my_target_label={target_label(@adapting)}
         />
       </.modal>
-      <!-- Banner -->
-      <div class="bg-basil/10 border-b border-basil/30 px-4 py-2 flex items-center gap-3">
-        <%= if @client.profile_pic do %>
-          <img src={@client.profile_pic} alt="" class="w-6 h-6 rounded-full object-cover" />
-        <% else %>
-          <div
-            aria-hidden="true"
-            class="w-6 h-6 rounded-full bg-basil flex items-center justify-center text-ink text-xs font-bold"
-          >
-            {MehungryWeb.CoreComponents.initial(@client_name, MehungryWeb.ClientNames.email(@client))}
-          </div>
-        <% end %>
+      <%!-- A standard page header (7-E): breadcrumb, "Plan — name" and the week
+           navigation, instead of the green strip and a floating « » pill. --%>
+      <div class="px-3 sm:px-4 pt-4">
         <MehungryWeb.NutritionistNav.breadcrumbs
-          class="min-w-0"
+          class="mb-1"
           items={[
             {gettext("Clients"), ~p"/nutritionist/clients"},
             {@client_name, ~p"/nutritionist/clients/#{@client_id}"},
             {gettext("Plan"), nil}
           ]}
         />
+        <.page_header title={gettext("Plan — %{name}", name: @client_name)} class="mb-3">
+          <:actions>
+            <nav id="plan-week-nav" aria-label={gettext("Week")} class="flex items-center gap-1">
+              <.link
+                id="plan-prev-week"
+                patch={
+                  ~p"/nutritionist/clients/#{@client_id}/plan/#{Date.to_iso8601(Date.add(viewed_week(assigns), -7))}"
+                }
+                class="inline-flex h-11 w-11 items-center justify-center rounded-lg text-parchment-dim hover:bg-ink-panel2 hover:text-parchment"
+                aria-label={gettext("Previous week")}
+              >
+                <.icon name="hero-chevron-left" class="w-5 h-5" />
+              </.link>
+              <span
+                id="plan-week-label"
+                class="min-w-[9rem] text-center text-sm font-medium text-parchment tabular-nums"
+              >
+                {MehungryWeb.DateFmt.strftime(viewed_week(assigns), "%-d %b")} – {MehungryWeb.DateFmt.strftime(
+                  Date.add(viewed_week(assigns), 6),
+                  "%-d %b %Y"
+                )}
+              </span>
+              <.link
+                id="plan-next-week"
+                patch={
+                  ~p"/nutritionist/clients/#{@client_id}/plan/#{Date.to_iso8601(Date.add(viewed_week(assigns), 7))}"
+                }
+                class="inline-flex h-11 w-11 items-center justify-center rounded-lg text-parchment-dim hover:bg-ink-panel2 hover:text-parchment"
+                aria-label={gettext("Next week")}
+              >
+                <.icon name="hero-chevron-right" class="w-5 h-5" />
+              </.link>
+              <.link
+                :if={viewed_week(assigns) != Date.beginning_of_week(Date.utc_today())}
+                id="plan-this-week"
+                patch={
+                  ~p"/nutritionist/clients/#{@client_id}/plan/#{Date.to_iso8601(Date.beginning_of_week(Date.utc_today()))}"
+                }
+                class="ml-1 text-sm font-medium text-paprika hover:text-paprika-soft"
+              >
+                {gettext("This week")}
+              </.link>
+            </nav>
+          </:actions>
+        </.page_header>
       </div>
 
       <!-- Week-grid plan editor -->
       <div class="bg-ink">
-        <!-- AI draft (tailored to the client's recorded profile) -->
-        <%!-- One toolbar for the week (5-J): fill it (copy, template, AI) while it
-             is open; its exchanges and printout always. --%>
-        <div class="px-3 sm:px-4 pt-3">
-          <%!-- On a phone the five plan tools sit behind one button, so the
-               week comes first (6-C). --%>
+        <%!-- One toolbar (7-E): the AI draft is the primary action; the week's
+             other tools sit under "Week ▾"; its exchanges and printout at the
+             right. On a phone it folds behind one button (6-C). --%>
+        <div class="px-3 sm:px-4">
           <button
             type="button"
             id="plan-tools-toggle"
-            aria-controls="plan-toolbar plan-tools-row"
+            aria-controls="plan-toolbar"
             aria-expanded="false"
             phx-click={
               Phoenix.LiveView.JS.toggle_class("max-md:hidden", to: "#plan-toolbar")
-              |> Phoenix.LiveView.JS.toggle_class("max-md:hidden", to: "#plan-tools-row")
               |> Phoenix.LiveView.JS.toggle_attribute({"aria-expanded", "true", "false"})
             }
-            class="md:hidden flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-ink-panel2 text-parchment text-sm font-medium"
+            class="md:hidden flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-parchment-dim/70 text-parchment text-sm font-medium"
           >
             <.icon name="hero-wrench-screwdriver" class="w-4 h-4" /> {gettext("Plan tools")}
             <.icon name="hero-chevron-down" class="w-3.5 h-3.5" />
           </button>
-          <div id="plan-toolbar" class="max-md:hidden max-md:mt-2 flex flex-wrap justify-end gap-2">
-            <.link
-              id="plan-exchanges-link"
-              navigate={~p"/nutritionist/clients/#{@client_id}?tab=planning" <> "#exchange-plan"}
-              class="flex items-center gap-1.5 px-3 py-1.5 max-md:flex-1 max-md:basis-40 max-md:justify-center max-md:rounded-xl max-md:text-left rounded-full border border-ink-panel2 text-parchment-dim hover:text-parchment text-sm font-medium transition-colors"
-            >
-              <.icon name="hero-scale" class="w-4 h-4" /> {gettext("Exchanges")}
-            </.link>
-            <.link
-              id="plan-print-link"
-              navigate={
-                ~p"/nutritionist/clients/#{@client_id}/plan/print?#{[week: Date.to_iso8601(viewed_week(assigns))]}"
-              }
-              class="flex items-center gap-1.5 px-3 py-1.5 max-md:flex-1 max-md:basis-40 max-md:justify-center max-md:rounded-xl max-md:text-left rounded-full border border-ink-panel2 text-parchment-dim hover:text-parchment text-sm font-medium transition-colors"
-            >
-              <.icon name="hero-printer" class="w-4 h-4" /> {gettext("Print")}
-            </.link>
+          <div
+            id="plan-toolbar"
+            class="max-md:hidden max-md:mt-2 flex flex-wrap items-center justify-between gap-2"
+          >
+            <div class="flex flex-wrap items-center gap-2">
+              <.action
+                :if={@week_open?}
+                id="nutri-ai-toggle"
+                size={:sm}
+                aria-controls="nutri-ai-panel"
+                aria-expanded="false"
+                phx-click={
+                  Phoenix.LiveView.JS.toggle(to: "#nutri-ai-panel")
+                  |> Phoenix.LiveView.JS.toggle_attribute({"aria-expanded", "true", "false"})
+                }
+              >
+                <.icon name="hero-sparkles" class="w-4 h-4" /> {gettext("AI draft week")}
+              </.action>
+              <div :if={@week_open?} class="relative">
+                <.action
+                  id="week-menu-toggle"
+                  variant={:secondary}
+                  size={:sm}
+                  aria-controls="week-menu"
+                  aria-haspopup="true"
+                  phx-click={Phoenix.LiveView.JS.toggle(to: "#week-menu")}
+                >
+                  {gettext("Week")} <.icon name="hero-chevron-down" class="w-3.5 h-3.5" />
+                </.action>
+                <div
+                  id="week-menu"
+                  phx-click-away={Phoenix.LiveView.JS.hide(to: "#week-menu")}
+                  class="hidden absolute left-0 z-30 mt-1 w-56 rounded-lg border border-line bg-ink-panel p-1 shadow-lg"
+                >
+                  <button
+                    type="button"
+                    id="apply-template-toggle"
+                    aria-controls="apply-template-panel"
+                    phx-click={
+                      Phoenix.LiveView.JS.toggle(to: "#apply-template-panel")
+                      |> Phoenix.LiveView.JS.hide(to: "#week-menu")
+                    }
+                    class="flex w-full items-center gap-2 rounded px-3 py-2 text-left text-sm text-parchment hover:bg-ink-panel2"
+                  >
+                    <.icon name="hero-clipboard-document-list" class="w-4 h-4" />
+                    {gettext("Apply template")}
+                  </button>
+                  <button
+                    type="button"
+                    id="copy-last-week"
+                    phx-click={
+                      Phoenix.LiveView.JS.push("copy_week_open")
+                      |> Phoenix.LiveView.JS.hide(to: "#week-menu")
+                    }
+                    class="flex w-full items-center gap-2 rounded px-3 py-2 text-left text-sm text-parchment hover:bg-ink-panel2"
+                  >
+                    <.icon name="hero-document-duplicate" class="w-4 h-4" />
+                    {gettext("Copy last week")}
+                  </button>
+                  <button
+                    type="button"
+                    id="save-template-toggle"
+                    aria-controls="save-template-panel"
+                    phx-click={
+                      Phoenix.LiveView.JS.toggle(to: "#save-template-panel")
+                      |> Phoenix.LiveView.JS.hide(to: "#week-menu")
+                    }
+                    class="flex w-full items-center gap-2 rounded px-3 py-2 text-left text-sm text-parchment hover:bg-ink-panel2"
+                  >
+                    <.icon name="hero-bookmark" class="w-4 h-4" />
+                    {gettext("Save as template")}
+                  </button>
+                </div>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <.action
+                id="plan-exchanges-link"
+                variant={:secondary}
+                size={:sm}
+                navigate={~p"/nutritionist/clients/#{@client_id}?tab=planning" <> "#exchange-plan"}
+              >
+                <.icon name="hero-scale" class="w-4 h-4" /> {gettext("Exchanges")}
+              </.action>
+              <.action
+                id="plan-print-link"
+                variant={:secondary}
+                size={:sm}
+                navigate={
+                  ~p"/nutritionist/clients/#{@client_id}/plan/print?#{[week: Date.to_iso8601(viewed_week(assigns))]}"
+                }
+              >
+                <.icon name="hero-printer" class="w-4 h-4" /> {gettext("Print")}
+              </.action>
+            </div>
           </div>
         </div>
         <div :if={@week_open?} class="px-3 sm:px-4 pt-2">
-          <div id="plan-tools-row" class="max-md:hidden max-md:mt-2 flex flex-wrap justify-end gap-2">
-            <button
-              type="button"
-              id="apply-template-toggle"
-              aria-controls="apply-template-panel"
-              aria-expanded="false"
-              phx-click={
-                Phoenix.LiveView.JS.toggle(to: "#apply-template-panel")
-                |> Phoenix.LiveView.JS.toggle_attribute({"aria-expanded", "true", "false"})
-              }
-              class="flex items-center gap-1.5 px-3 py-1.5 max-md:flex-1 max-md:basis-40 max-md:justify-center max-md:rounded-xl max-md:text-left rounded-full border border-ink-panel2 text-parchment-dim hover:text-parchment hover:border-basil/40 text-sm font-medium transition-colors"
-            >
-              <.icon name="hero-clipboard-document-list" class="w-4 h-4" />
-              {gettext("Apply template")}
-            </button>
-            <button
-              type="button"
-              id="copy-last-week"
-              phx-click="copy_week_open"
-              class="flex items-center gap-1.5 px-3 py-1.5 max-md:flex-1 max-md:basis-40 max-md:justify-center max-md:rounded-xl max-md:text-left rounded-full border border-ink-panel2 text-parchment-dim hover:text-parchment hover:border-basil/40 text-sm font-medium transition-colors"
-            >
-              <.icon name="hero-document-duplicate" class="w-4 h-4" />
-              {gettext("Copy last week")}
-            </button>
-            <button
-              type="button"
-              id="save-template-toggle"
-              aria-controls="save-template-panel"
-              aria-expanded="false"
-              phx-click={
-                Phoenix.LiveView.JS.toggle(to: "#save-template-panel")
-                |> Phoenix.LiveView.JS.toggle_attribute({"aria-expanded", "true", "false"})
-              }
-              class="flex items-center gap-1.5 px-3 py-1.5 max-md:flex-1 max-md:basis-40 max-md:justify-center max-md:rounded-xl max-md:text-left rounded-full border border-ink-panel2 text-parchment-dim hover:text-parchment hover:border-basil/40 text-sm font-medium transition-colors"
-            >
-              <.icon name="hero-bookmark" class="w-4 h-4" />
-              {gettext("Save as template")}
-            </button>
-            <button
-              type="button"
-              id="nutri-ai-toggle"
-              aria-controls="nutri-ai-panel"
-              aria-expanded="false"
-              phx-click={
-                Phoenix.LiveView.JS.toggle(to: "#nutri-ai-panel")
-                |> Phoenix.LiveView.JS.toggle_attribute({"aria-expanded", "true", "false"})
-                |> Phoenix.LiveView.JS.toggle_class("bg-basil/10")
-              }
-              class="flex items-center gap-1.5 px-3 py-1.5 max-md:flex-1 max-md:basis-40 max-md:justify-center max-md:rounded-xl max-md:text-left rounded-full border border-basil/40 text-basil-soft hover:text-basil hover:border-basil text-sm font-medium transition-colors"
-            >
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  d="M13 10V3L4 14h7v7l9-11h-7z"
-                />
-              </svg>
-              {gettext("AI draft week")}
-            </button>
-          </div>
           <%!-- This week as a new template, to apply to other clients (6-C). --%>
           <form
             id="save-template-panel"

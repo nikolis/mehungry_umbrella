@@ -867,8 +867,10 @@ defmodule MehungryWeb.CoreComponents do
 
   defp action_variant(:primary), do: "bg-paprika text-ink hover:bg-paprika-soft"
 
+  # The border must read as a control in the light theme too: ink-panel2 and
+  # line are ~1.3:1 on white (7-E, WCAG 1.4.11 wants 3:1).
   defp action_variant(:secondary),
-    do: "border border-ink-panel2 text-parchment hover:border-paprika-soft bg-transparent"
+    do: "border border-parchment-dim/70 text-parchment hover:border-paprika-soft bg-transparent"
 
   defp action_variant(:ghost), do: "text-parchment-dim hover:text-parchment bg-transparent"
   # Destructive actions are red by default (worklist 3-B), not grey-until-hover.
@@ -2376,9 +2378,9 @@ defmodule MehungryWeb.CoreComponents do
         <p :if={@profile.city} class="flex items-center gap-1 text-sm text-parchment-dim mt-3">
           <.icon name="hero-map-pin" class="w-4 h-4 flex-none" />
           <span>
-            {MehungryWeb.CityNames.localize(@profile.city)}<span :if={MehungryWeb.PracticeLabels.modality_label(@profile)}> · {MehungryWeb.PracticeLabels.modality_label(
-              @profile
-            )}</span>
+            {MehungryWeb.CityNames.localize(@profile.city)}<span :if={
+              MehungryWeb.PracticeLabels.modality_label(@profile)
+            }> · {MehungryWeb.PracticeLabels.modality_label(@profile)}</span>
           </span>
         </p>
         <ul :if={(@profile.specialties || []) != []} class="flex flex-wrap gap-1.5 mt-2">
@@ -2425,7 +2427,9 @@ defmodule MehungryWeb.CoreComponents do
       <.nutritionist_identity profile={@profile} />
       <div class="flex flex-wrap items-center gap-x-4 gap-y-1 mt-3 text-sm text-parchment-dim">
         <span :if={@profile.city} class="inline-flex items-center gap-1">
-          <.icon name="hero-map-pin" class="w-4 h-4 flex-none" />{MehungryWeb.CityNames.localize(@profile.city)}
+          <.icon name="hero-map-pin" class="w-4 h-4 flex-none" />{MehungryWeb.CityNames.localize(
+            @profile.city
+          )}
         </span>
         <span :if={@profile.consultation_fee_cents}>
           {nutritionist_fee_label(@profile.consultation_fee_cents)}

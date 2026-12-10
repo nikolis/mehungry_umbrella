@@ -32,6 +32,12 @@ defmodule MehungryWeb.NutritionistLive.PlanDraftReview do
   @doc "The events `handle_event/3` handles."
   def events, do: @events
 
+  defp upcoming_days(days) when is_list(days),
+    do: Enum.reject(days, &(Date.compare(&1.date, Date.utc_today()) == :lt))
+
+  defp upcoming_days(by_date) when is_map(by_date),
+    do: Map.reject(by_date, fn {date, _} -> Date.compare(date, Date.utc_today()) == :lt end)
+
   @doc """
   How a draft's dishes and foods are named on screen (7-C): in the workspace
   language, foods still waiting for verification under their AI draft. The
@@ -84,8 +90,10 @@ defmodule MehungryWeb.NutritionistLive.PlanDraftReview do
     socket
     |> Phoenix.Component.assign(
       plan_draft: draft,
-      plan_draft_preview: PlanDrafts.preview(draft, opts),
-      plan_draft_nutrition: PlanDrafts.day_nutrition(draft),
+      # Days that passed while the draft waited are not shown: approving never
+      # adds them (7-E — they read as drafted at a few hundred kcal).
+      plan_draft_preview: draft |> PlanDrafts.preview(opts) |> upcoming_days(),
+      plan_draft_nutrition: draft |> PlanDrafts.day_nutrition() |> upcoming_days(),
       plan_draft_band: band,
       plan_draft_check: PlanDrafts.check(draft, band),
       plan_draft_allergies: allergies,
@@ -317,20 +325,18 @@ defmodule MehungryWeb.NutritionistLive.PlanDraftReview do
       |> assign(:locale, Gettext.get_locale(MehungryWeb.Gettext))
       |> assign(:checked, Map.new(assigns.check, &{&1.date, &1}))
       |> assign(:issues, PlanDrafts.issues(assigns.check))
-      # Days that passed while the draft waited: approval skips them, so they
-      # are not checked — say so instead of leaving them unflagged (6-C).
-      |> assign(:today, Date.utc_today())
+      |> assign(:kcal_range, kcal_range(assigns.nutrition))
       |> then(&assign(&1, :blocked?, &1.issues != [] or &1.allergen_hits != []))
 
     ~H"""
     <section
       id="plan-draft-review"
-      class={["rounded-xl border border-status-warn/40 bg-status-warn/5 p-4", @class]}
+      class={["rounded-xl border border-line bg-ink-panel p-4", @class]}
       aria-labelledby="plan-draft-title"
     >
       <div class="flex flex-wrap items-start justify-between gap-3 mb-3">
         <div>
-          <p class="inline-flex items-center gap-1 text-status-warn text-[11px] font-semibold uppercase tracking-wider">
+          <p class="inline-flex items-center gap-1 text-parchment-dim text-xs font-semibold uppercase tracking-wider">
             <.icon name="hero-eye-slash" class="w-3.5 h-3.5" />
             {gettext("Draft · not visible to the client")}
           </p>
@@ -354,12 +360,71 @@ defmodule MehungryWeb.NutritionistLive.PlanDraftReview do
         </div>
       </div>
 
-      <p :if={@band} class="text-parchment text-xs mb-3">
-        {gettext("Calorie range for this client: %{min}–%{max} kcal a day",
-          min: @band.min,
-          max: @band.max
-        )}
-      </p>
+      <%!-- One checklist instead of nested warning cards (7-E): each check a
+           row, its details one tap away. --%>
+      <ul id="plan-draft-checks" class="mb-3 divide-y divide-line rounded-lg border border-line">
+        <li class="px-3 py-2 text-sm">
+          <%= if @issues == [] do %>
+            <p class="inline-flex items-start gap-1.5 text-parchment">
+              <.icon name="hero-check-circle" class="w-4 h-4 mt-0.5 shrink-0 text-status-ok" />
+              <span>
+                <%= if @band do %>
+                  {gettext("Every day is within %{min}–%{max} kcal and has its main meals.",
+                    min: @band.min,
+                    max: @band.max
+                  )}
+                <% else %>
+                  {gettext("Every day has its main meals.")}
+                <% end %>
+              </span>
+            </p>
+          <% else %>
+            <details id="plan-draft-issues" class="group">
+              <summary class="cursor-pointer list-none inline-flex items-start gap-1.5 font-semibold text-parchment [&::-webkit-details-marker]:hidden">
+                <.icon
+                  name="hero-exclamation-triangle"
+                  class="w-4 h-4 mt-0.5 shrink-0 text-status-warn"
+                />
+                <span>
+                  {ngettext(
+                    "1 day needs a look before you approve",
+                    "%{count} days need a look before you approve",
+                    length(@issues)
+                  )}
+                  <span :if={@band} class="font-normal text-parchment-dim">
+                    · {gettext("range %{min}–%{max} kcal", min: @band.min, max: @band.max)}
+                  </span>
+                </span>
+                <.icon
+                  name="hero-chevron-down"
+                  class="w-4 h-4 mt-0.5 shrink-0 text-parchment-dim transition-transform group-open:rotate-180"
+                />
+              </summary>
+              <ul class="mt-1 ml-6 space-y-0.5 text-parchment-dim text-xs">
+                <li :for={day <- @issues}>
+                  <span class="text-parchment">
+                    {Locale.day_name(day.date, @locale)} {MehungryWeb.DateFmt.strftime(
+                      day.date,
+                      "%d/%m"
+                    )}:
+                  </span>
+                  {issue_text(day, @band)}
+                </li>
+              </ul>
+            </details>
+          <% end %>
+          <%!-- The computed figures, not the AI's own claim (7-E). --%>
+          <p :if={@kcal_range} id="plan-draft-kcal-range" class="ml-6 text-xs text-parchment-dim">
+            {gettext("Computed from the recipes: %{low}–%{high} kcal a day.",
+              low: elem(@kcal_range, 0),
+              high: elem(@kcal_range, 1)
+            )}
+          </p>
+        </li>
+        <li class="px-3 py-2 text-sm">
+          <.allergy_check allergies={@allergies} hits={@allergen_hits} locale={@locale} />
+        </li>
+      </ul>
 
       <div
         :if={@undo}
@@ -377,11 +442,18 @@ defmodule MehungryWeb.NutritionistLive.PlanDraftReview do
         </button>
       </div>
 
-      <div :if={@draft.summary} class="text-parchment-dim text-xs mb-3 space-y-0.5">
-        <p :for={line <- String.split(String.trim(@draft.summary), "\n")} class="min-h-[0.5rem]">
-          {line}
-        </p>
-      </div>
+      <%!-- The model's own words — its rationale may state calories the
+           recipes don't add up to, so it is folded and labelled (7-E). --%>
+      <details :if={@draft.summary} id="plan-draft-ai-notes" class="mb-3 text-xs">
+        <summary class="cursor-pointer text-parchment-dim hover:text-parchment">
+          {gettext("The AI's notes (not checked — the figures above are)")}
+        </summary>
+        <div class="mt-1 space-y-0.5 text-parchment-dim">
+          <p :for={line <- String.split(String.trim(@draft.summary), "\n")} class="min-h-[0.5rem]">
+            {line}
+          </p>
+        </div>
+      </details>
 
       <%!-- The grid below already shows the draft in its cells, so the day list
            is folded (6-C: the Plan showed the draft twice). It is where meals
@@ -391,24 +463,12 @@ defmodule MehungryWeb.NutritionistLive.PlanDraftReview do
           {gettext("Show the draft day by day — remove or adapt a meal")}
         </summary>
         <ol class="space-y-3">
-          <li
-            :for={day <- @preview}
-            class={[
-              "rounded-lg bg-ink-panel border border-ink-panel2 p-3",
-              Date.compare(day.date, @today) == :lt && "opacity-60"
-            ]}
-          >
+          <li :for={day <- @preview} class="rounded-lg bg-ink border border-line p-3">
             <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 mb-1.5">
               <p class="text-parchment text-sm font-medium">
                 {Locale.day_name(day.date, @locale)}
                 <span class="text-parchment-dim font-normal">
                   {MehungryWeb.DateFmt.strftime(day.date, "%d/%m")}
-                </span>
-                <span
-                  :if={Date.compare(day.date, @today) == :lt}
-                  class="past-day ml-1 rounded bg-ink-panel2 px-1.5 py-0.5 text-[11px] font-normal text-parchment-dim"
-                >
-                  {gettext("Passed — not added on approval")}
                 </span>
               </p>
               <.day_totals totals={Map.get(@nutrition, day.date)} checked={@checked[day.date]} />
@@ -472,37 +532,6 @@ defmodule MehungryWeb.NutritionistLive.PlanDraftReview do
         </ol>
       </details>
 
-      <div
-        :if={@issues != []}
-        id="plan-draft-issues"
-        role="alert"
-        class="mt-4 rounded-lg border border-status-warn/50 bg-status-warn/10 px-3 py-2 text-sm"
-      >
-        <p class="font-semibold text-parchment inline-flex items-center gap-1.5">
-          <.icon name="hero-exclamation-triangle" class="w-4 h-4 text-status-warn" />
-          {ngettext(
-            "1 day needs a look before you approve",
-            "%{count} days need a look before you approve",
-            length(@issues)
-          )}
-        </p>
-        <ul class="mt-1 space-y-0.5 text-parchment-dim text-xs">
-          <li :for={day <- @issues}>
-            <span class="text-parchment">
-              {Locale.day_name(day.date, @locale)} {MehungryWeb.DateFmt.strftime(day.date, "%d/%m")}:
-            </span>
-            {issue_text(day, @band)}
-          </li>
-        </ul>
-        <p class="mt-1 text-xs text-parchment-dim">
-          {gettext(
-            "These totals are computed from the recipes. The AI's own summary above is not checked and may say otherwise."
-          )}
-        </p>
-      </div>
-
-      <.allergy_check allergies={@allergies} hits={@allergen_hits} locale={@locale} />
-
       <div class="mt-4 flex flex-wrap items-center gap-2">
         <.action
           :if={not @blocked?}
@@ -518,7 +547,7 @@ defmodule MehungryWeb.NutritionistLive.PlanDraftReview do
         <.action
           :if={@blocked?}
           id="plan-draft-approve"
-          variant={:secondary}
+          variant={:danger}
           size={:sm}
           phx-click="draft_approve"
           phx-value-id={@draft.id}
@@ -530,7 +559,7 @@ defmodule MehungryWeb.NutritionistLive.PlanDraftReview do
           {gettext("Approve anyway")}
         </.action>
         <.action
-          variant={:ghost}
+          variant={:secondary}
           size={:sm}
           phx-click="draft_discard"
           phx-value-id={@draft.id}
@@ -546,13 +575,31 @@ defmodule MehungryWeb.NutritionistLive.PlanDraftReview do
     """
   end
 
-  defp approve_anyway_confirm(_issues, [_ | _] = hits),
-    do:
-      ngettext(
-        "1 dish contains one of the client's allergens. Add the draft to the client's calendar anyway?",
-        "%{count} dishes contain one of the client's allergens. Add the draft to the client's calendar anyway?",
-        length(hits)
-      )
+  # Names the flagged meals, so "OK" is a decision about them (7-E).
+  defp approve_anyway_confirm(_issues, [_ | _] = hits) do
+    locale = Gettext.get_locale(MehungryWeb.Gettext)
+
+    meals =
+      hits
+      |> Enum.take(5)
+      |> Enum.map_join("\n", fn hit ->
+        "• #{Locale.day_name(hit.date, locale)} #{MehungryWeb.DateFmt.strftime(hit.date, "%d/%m")}, " <>
+          "#{MealTypeLabels.label(hit.meal_type)}: #{hit.item} (" <>
+          Enum.map_join(hit.codes, ", ", &Mehungry.Food.Allergens.label(&1, locale)) <> ")"
+      end)
+
+    more = if length(hits) > 5, do: "\n…", else: ""
+
+    ngettext(
+      "1 dish contains one of the client's allergens:",
+      "%{count} dishes contain one of the client's allergens:",
+      length(hits)
+    ) <>
+      "\n" <>
+      meals <>
+      more <>
+      "\n\n" <> gettext("Add the draft to the client's calendar anyway?")
+  end
 
   defp approve_anyway_confirm(issues, []),
     do:
@@ -577,21 +624,36 @@ defmodule MehungryWeb.NutritionistLive.PlanDraftReview do
       |> assign(:by_name_labels, by_name_labels(assigns.allergies))
 
     ~H"""
-    <div
-      :if={@hits != []}
-      id="plan-draft-allergens"
-      role="alert"
-      class="mt-4 rounded-lg border border-paprika/60 bg-paprika/10 px-3 py-2 text-sm"
+    <p
+      :if={@hits == []}
+      id="plan-draft-allergens-ok"
+      class="inline-flex items-start gap-1.5 text-parchment"
     >
-      <p class="font-semibold text-paprika inline-flex items-center gap-1.5">
-        <.icon name="hero-exclamation-triangle" class="w-4 h-4" />
-        {ngettext(
-          "1 dish contains one of the client's allergens",
-          "%{count} dishes contain one of the client's allergens",
-          length(@hits)
-        )}
-      </p>
-      <ul class="mt-1 space-y-0.5 text-xs text-parchment-dim">
+      <.icon name="hero-check-circle" class="w-4 h-4 mt-0.5 shrink-0 text-status-ok" />
+      <span>
+        <%= if @checked_labels == [] and @by_name_labels == [] do %>
+          {gettext("No allergies recorded on the file.")}
+        <% else %>
+          {gettext("No dish holds the client's allergies.")}
+        <% end %>
+      </span>
+    </p>
+    <details :if={@hits != []} id="plan-draft-allergens" class="group" open>
+      <summary class="cursor-pointer list-none inline-flex items-start gap-1.5 font-semibold text-status-crit [&::-webkit-details-marker]:hidden">
+        <.icon name="hero-exclamation-triangle" class="w-4 h-4 mt-0.5 shrink-0" />
+        <span>
+          {ngettext(
+            "1 dish contains one of the client's allergens",
+            "%{count} dishes contain one of the client's allergens",
+            length(@hits)
+          )}
+        </span>
+        <.icon
+          name="hero-chevron-down"
+          class="w-4 h-4 mt-0.5 shrink-0 text-parchment-dim transition-transform group-open:rotate-180"
+        />
+      </summary>
+      <ul class="mt-1 ml-6 space-y-0.5 text-xs text-parchment-dim">
         <li :for={hit <- @hits}>
           <span class="text-parchment">
             {Locale.day_name(hit.date, @locale)} {MehungryWeb.DateFmt.strftime(hit.date, "%d/%m")} · {MealTypeLabels.label(
@@ -599,17 +661,17 @@ defmodule MehungryWeb.NutritionistLive.PlanDraftReview do
             )}:
           </span>
           {hit.item} —
-          <b class="text-paprika">
+          <b class="text-status-crit">
             {Enum.map_join(hit.codes, ", ", &Mehungry.Food.Allergens.label(&1, @locale))}
           </b>
         </li>
       </ul>
-      <p class="mt-1 text-xs text-parchment-dim">
+      <p class="mt-1 ml-6 text-xs text-parchment-dim">
         {gettext("Remove these meals, or swap the dish on the calendar after approving.")}
       </p>
-    </div>
+    </details>
 
-    <div id="plan-draft-allergy-note" class="mt-4 space-y-1 text-xs text-parchment-dim">
+    <div id="plan-draft-allergy-note" class="mt-1 ml-6 space-y-1 text-xs text-parchment-dim">
       <p :if={@checked_labels != []}>
         {gettext("Checked against every ingredient for: %{allergens}.",
           allergens: Enum.join(@checked_labels, ", ")
@@ -699,6 +761,16 @@ defmodule MehungryWeb.NutritionistLive.PlanDraftReview do
     </p>
     """
   end
+
+  # The lowest and highest computed day totals of the (upcoming) draft days.
+  defp kcal_range(nutrition) when is_map(nutrition) and map_size(nutrition) > 0 do
+    kcals =
+      for {_date, %{energy_kcal: k}} <- nutrition, is_number(k), do: round(k)
+
+    if kcals == [], do: nil, else: {Enum.min(kcals), Enum.max(kcals)}
+  end
+
+  defp kcal_range(_), do: nil
 
   defp issue_text(day, band) do
     calories =

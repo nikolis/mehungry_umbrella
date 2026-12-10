@@ -55,7 +55,6 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
        today: Date.utc_today(),
        calorie_target: Map.get(assigns, :calorie_target),
        target_href: Map.get(assigns, :target_href),
-       this_week?: first == Date.beginning_of_week(Date.utc_today()),
        week_past?: Date.compare(last, Date.utc_today()) == :lt,
        device_width: Map.get(assigns, :device_width),
        # A pending AI draft's meals, shown in their cells as "draft" (5-J):
@@ -94,74 +93,8 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
       |> assign(:focus_past, past?(assigns.current_date, assigns.today))
 
     ~H"""
-    <div class="bg-ink pb-24">
-      <!-- Week navigation -->
-      <div class="flex items-center justify-center px-3 py-3">
-        <div class="flex items-center gap-3 bg-ink-panel border border-ink-panel2 rounded-full px-3 py-2 shadow-lg">
-          <button
-            type="button"
-            title={gettext("Previous week")}
-            aria-label={gettext("Previous week")}
-            class="text-parchment-dim hover:text-parchment transition-colors"
-            phx-target={@myself}
-            phx-click="prev-week"
-          >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke-width="2.5"
-              stroke="currentColor"
-              class="size-5"
-            >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                d="M18.75 19.5 11.25 12l7.5-7.5m-6 15L5.25 12l7.5-7.5"
-              />
-            </svg>
-          </button>
-          <h3 class="text-center text-base font-display font-medium text-parchment [font-variant-numeric:tabular-nums]">
-            {gettext("Week of")} {Calendar.strftime(@first, "%-d")} {month_short(
-              @first,
-              @current_language
-            )} – {Calendar.strftime(@last, "%-d")} {month_short(@last, @current_language)}
-          </h3>
-          <button
-            type="button"
-            title={gettext("Next week")}
-            aria-label={gettext("Next week")}
-            class="text-parchment-dim hover:text-parchment transition-colors"
-            phx-target={@myself}
-            phx-click="next-week"
-          >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke-width="2.5"
-              stroke="currentColor"
-              class="size-5"
-            >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                d="m5.25 4.5 7.5 7.5-7.5 7.5m6-15 7.5 7.5-7.5 7.5"
-              />
-            </svg>
-          </button>
-        </div>
-        <button
-          :if={not @this_week?}
-          type="button"
-          phx-target={@myself}
-          phx-click="this-week"
-          class="ml-2 rounded-full border border-ink-panel2 bg-ink-panel px-3 py-2 text-xs font-semibold text-parchment-dim hover:text-parchment hover:border-paprika/40 transition-colors"
-        >
-          {gettext("This week")}
-        </button>
-      </div>
-
+    <div class="bg-ink pt-3 pb-24">
+      <%!-- The week is navigated from the page header (7-E). --%>
       <!-- Full week grid (tablet / desktop) -->
       <div class="hidden md:block px-2 sm:px-4 overflow-x-auto">
         <div
@@ -170,19 +103,30 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
         >
           <!-- Header row -->
           <div class="bg-ink-panel2"></div>
+          <%!-- Today is marked in its header — the date in a filled circle and
+               "today" — not by a brand-coloured column; past days are dimmed
+               (7-E). --%>
           <div
             :for={day <- @days}
+            aria-current={day == @today && "date"}
             class={[
               "group relative bg-ink-panel2 px-1 py-1.5 text-center",
-              day == @today && "bg-paprika/20"
+              past?(day, @today) && "opacity-60"
             ]}
           >
-            <div class="text-[0.6rem] uppercase tracking-wide text-parchment-dim">
+            <div class="text-xs uppercase tracking-wide text-parchment-dim">
               {day_name_short(day, @current_language)}
             </div>
-            <div class="text-sm font-bold text-parchment [font-variant-numeric:tabular-nums]">
+            <div class={[
+              "mx-auto text-sm font-bold [font-variant-numeric:tabular-nums]",
+              if(day == @today,
+                do: "flex h-6 w-6 items-center justify-center rounded-full bg-parchment text-ink",
+                else: "text-parchment"
+              )
+            ]}>
               {Calendar.strftime(day, "%-d")}
             </div>
+            <span :if={day == @today} class="block text-xs text-parchment">{gettext("today")}</span>
             <%!-- Copy this day's meals onto another day (the page asks which). --%>
             <button
               :if={@day_macros[day]}
@@ -203,7 +147,7 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
 
           <!-- Meal-type rows -->
           <%= for type <- @rows do %>
-            <div class="group relative bg-ink-panel flex items-center justify-between gap-1 px-2 py-2 text-[0.62rem] uppercase tracking-wide text-parchment-dim">
+            <div class="group relative bg-ink-panel flex items-center justify-between gap-1 px-2 py-2 text-xs uppercase tracking-wide text-parchment-dim">
               <span class="flex flex-col items-start gap-1">
                 <span>{meal_type_label(type, @current_language)}</span>
                 <%!-- The slot's groups this week (meals set on several days),
@@ -244,7 +188,7 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
                     <.icon name="hero-link" class="w-3 h-3 shrink-0 text-basil" />
                     <span class="truncate">{g.title}</span>
                   </span>
-                  <span class="block text-[0.68rem] text-parchment-dim">{g.days}</span>
+                  <span class="block text-xs text-parchment-dim">{g.days}</span>
                 </button>
               </div>
               <%!-- Add one meal to this slot on several days of the week. --%>
@@ -279,7 +223,7 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
 
           <!-- Totals row -->
           <div class="bg-ink-panel flex flex-col justify-center gap-0.5 px-2 py-2">
-            <span class="text-[0.62rem] uppercase tracking-wide text-basil-soft">
+            <span class="text-xs uppercase tracking-wide text-basil-soft">
               {gettext("Totals")}
             </span>
             <.target_note target={@calorie_target} href={@target_href} />
@@ -292,6 +236,16 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
           />
         </div>
       </div>
+
+      <%!-- One legend line instead of "Draft" on every chip (7-E). --%>
+      <p
+        :if={@draft_items != %{}}
+        id="draft-legend"
+        class="mt-2 px-3 sm:px-4 flex items-center gap-2 text-xs text-parchment-dim"
+      >
+        <span class="inline-block h-3 w-5 shrink-0 rounded border border-dashed border-paprika/60 bg-paprika/5"></span>
+        {gettext("AI draft — not on the client's calendar until you approve it")}
+      </p>
 
       <!-- Focus-day view (phones) -->
       <div class="md:hidden px-3">
@@ -313,7 +267,7 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
             ]}
           >
             <div class={[
-              "text-[0.6rem] uppercase tracking-wide",
+              "text-xs uppercase tracking-wide",
               if(day == @focus, do: "text-paprika-soft", else: "text-parchment-dim")
             ]}>
               {day_name_short(day, @current_language)}
@@ -335,7 +289,7 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
             class="rounded-xl border border-ink-panel2 bg-ink-panel overflow-hidden"
           >
             <div class="flex items-center justify-between gap-2 px-3 py-2 bg-shade/20">
-              <span class="text-[0.66rem] uppercase tracking-wide text-parchment-dim">
+              <span class="text-xs uppercase tracking-wide text-parchment-dim">
                 {meal_type_label(type, @current_language)}
               </span>
               <button
@@ -389,9 +343,7 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
                 class="draft-chip block w-full rounded px-2 py-1.5 text-sm border border-dashed border-paprika/60 bg-paprika/5 text-parchment"
                 title={gettext("AI draft — review and approve it above")}
               >
-                <span class="block text-[0.65rem] font-semibold uppercase tracking-wide text-paprika">
-                  {gettext("Draft")}
-                </span>
+                <span class="sr-only">{gettext("Draft")}:</span>
                 <span class="block truncate">{label}</span>
                 <MehungryWeb.AllergenMarks.allergen_mark
                   codes={draft_mark(@draft_marks, {@focus, type, label}).codes}
@@ -460,7 +412,7 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
 
         <!-- Focus day totals -->
         <div class="mt-3 rounded-xl border border-ink-panel2 bg-ink-panel px-4 py-3 flex items-center justify-between">
-          <span class="text-[0.66rem] uppercase tracking-wide text-basil-soft">{gettext("Day total")}</span>
+          <span class="text-xs uppercase tracking-wide text-basil-soft">{gettext("Day total")}</span>
           <%= if @focus_macro do %>
             <span class="[font-variant-numeric:tabular-nums]">
               <span class={["font-bold", kcal_class(@focus_macro.energy_kcal, @calorie_target)]}>
@@ -531,7 +483,7 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
     />
     <span
       :if={@item.detail != ""}
-      class="block truncate text-[0.85em] opacity-75 [font-variant-numeric:tabular-nums]"
+      class="block truncate text-xs opacity-75 [font-variant-numeric:tabular-nums]"
     >
       {@item.detail}
     </span>
@@ -553,19 +505,17 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
   defp cell(assigns) do
     ~H"""
     <div class={[
-      "group p-1 min-h-[3.2rem] flex flex-col gap-1",
-      (@past && "bg-ink-panel") || "bg-ink"
+      "group p-1 min-h-[3.2rem] flex flex-col gap-1 bg-ink",
+      @past && "[&>*]:opacity-60"
     ]}>
       <%!-- What the pending AI draft would put here — not on the client's
            calendar until approved (the review above). --%>
       <span
         :for={label <- @drafts}
-        class="draft-chip block w-full rounded px-1.5 py-1 text-[0.72rem] border border-dashed border-paprika/60 bg-paprika/5 text-parchment"
+        class="draft-chip block w-full rounded px-1.5 py-1 text-xs border border-dashed border-paprika/60 bg-paprika/5 text-parchment"
         title={gettext("AI draft — review and approve it above")}
       >
-        <span class="block text-[0.65rem] font-semibold uppercase tracking-wide text-paprika">
-          {gettext("Draft")}
-        </span>
+        <span class="sr-only">{gettext("Draft")}:</span>
         <span class="block truncate">{label}</span>
         <MehungryWeb.AllergenMarks.allergen_mark
           codes={draft_mark(@draft_marks, label).codes}
@@ -583,7 +533,7 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
             title={item.title}
             aria-label={gettext("View %{title} — %{where}", title: item.label, where: @where)}
             class={[
-              "block w-full text-left rounded px-1.5 py-1 text-[0.72rem] bg-ink-panel2/70 text-parchment-dim hover:text-parchment transition-colors",
+              "block w-full text-left rounded px-1.5 py-1 text-xs bg-ink-panel2/70 text-parchment-dim hover:text-parchment transition-colors",
               item.by_client && "border border-dashed border-parchment-dim/40"
             ]}
           >
@@ -597,7 +547,7 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
             title={item.title}
             aria-label={gettext("Edit %{title} — %{where}", title: item.label, where: @where)}
             class={[
-              "block w-full text-left rounded px-1.5 py-1 text-[0.72rem] transition-colors",
+              "block w-full text-left rounded px-1.5 py-1 text-xs transition-colors",
               if(item.by_client,
                 do:
                   "bg-ink border border-dashed border-parchment-dim/50 text-parchment hover:bg-ink-panel2/60",
@@ -651,15 +601,15 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
         class="draft-total text-sm font-bold text-paprika"
         title={gettext("The AI draft's total for this day, once approved")}
       >
-        {@draft.energy_kcal}
-        <span class="block text-[0.6rem] font-semibold uppercase tracking-wide">{gettext("Draft")}</span>
+        <span class="border-b border-dashed border-paprika/60">{@draft.energy_kcal}</span>
+        <span class="sr-only">{gettext("Draft")}</span>
       </div>
       <%= if @macro do %>
         <div class={["text-sm font-bold", kcal_class(@macro.energy_kcal, @target)]}>
           {@macro.energy_kcal}<span :if={@target && @macro.energy_kcal > @target * 1.05}>▲</span>
         </div>
         <.target_meter :if={@target} kcal={@macro.energy_kcal} target={@target} />
-        <div class="text-parchment-dim text-[0.62rem] leading-tight">{macro_line(@macro)}</div>
+        <div class="text-parchment-dim text-xs leading-tight">{macro_line(@macro)}</div>
       <% else %>
         <div :if={is_nil(@draft)} class="text-parchment-dim/40 text-sm">—</div>
       <% end %>
@@ -691,7 +641,7 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
         >
         </div>
       </div>
-      <div class={["mt-0.5 text-[0.62rem] leading-tight", kcal_class(@kcal, @target)]}>
+      <div class={["mt-0.5 text-xs leading-tight", kcal_class(@kcal, @target)]}>
         {gettext("%{pct}% of target", pct: @pct)}
       </div>
     </div>
@@ -707,13 +657,13 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
     ~H"""
     <%= cond do %>
       <% @target -> %>
-        <span class="text-[0.62rem] text-parchment-dim [font-variant-numeric:tabular-nums]">
+        <span class="text-xs text-parchment-dim [font-variant-numeric:tabular-nums]">
           {gettext("Target %{kcal} kcal", kcal: @target)}
         </span>
       <% @href -> %>
         <.link
           navigate={@href}
-          class="text-[0.66rem] leading-tight text-paprika-soft hover:text-paprika underline underline-offset-2"
+          class="text-xs leading-tight text-paprika-soft hover:text-paprika underline underline-offset-2"
         >
           {gettext("Set a calorie target")}
         </.link>
@@ -729,25 +679,11 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
   ## ------------------------------------ Event handlers ------------------------
 
   @impl true
-  def handle_event("prev-week", _, socket),
-    do: {:noreply, go_to_week(socket, Date.add(socket.assigns.first, -7))}
-
-  def handle_event("next-week", _, socket),
-    do: {:noreply, go_to_week(socket, Date.add(socket.assigns.first, 7))}
-
-  def handle_event("this-week", _, socket),
-    do: {:noreply, go_to_week(socket, Date.utc_today())}
-
   # Mobile day picker: focus a specific day within the viewed week (hands the date
   # to the parent, which reloads that week's meals and re-renders).
   def handle_event("focus-day", %{"date" => date}, socket) do
     send(self(), {:particular_date, %{"date" => date}})
     {:noreply, socket}
-  end
-
-  defp go_to_week(socket, %Date{} = day) do
-    send(self(), {:particular_date, %{"date" => Date.to_string(Date.beginning_of_week(day))}})
-    socket
   end
 
   ## ------------------------------------ Aggregation ---------------------------
@@ -919,5 +855,4 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
   end
 
   defp day_name_short(%Date{} = date, lang), do: Locale.day_name(date, lang) |> String.slice(0, 3)
-  defp month_short(%Date{} = date, lang), do: Locale.month_short(date, lang)
 end

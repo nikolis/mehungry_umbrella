@@ -264,7 +264,8 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
       refute has_element?(view, ~s(button[phx-click="add_cell"]))
       assert html =~ "This week is over"
 
-      view |> element("button", "This week") |> render_click()
+      # The week is navigated from the page header (7-E).
+      view |> element("#plan-this-week") |> render_click()
 
       this_week = Date.utc_today() |> Date.beginning_of_week()
       assert_patch(view, "/nutritionist/clients/#{client.id}/plan/#{this_week}")

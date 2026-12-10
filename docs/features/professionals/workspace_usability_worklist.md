@@ -641,17 +641,18 @@ Earnings counts only Stripe, so with payments off it always shows €0.
 - [x] The dialog says "covers from today on" even when another week is open.
 - *Done 2026-12-10:* the client file had kept the failure in an assign it no longer rendered (since 5-J), the Plan showed it only as a passing flash, Today not at all. Now `NutritionistAgentWorker.status/3` / `run_statuses/2` read the job table and `AiDraftStatus` shows drafting / failed on all three (Today: an "AI drafts" entry under "Needs your attention", live). Failures are worded per reason in the workspace language with the client's limits in words; "Try again" reopens the form. The brief is a labelled field with a clinical example; the form says which days it covers. Why the PCOS run hit `max_iterations_reached` (likely a thin catalogue for its limits) is not addressed here.
 
-### 7-E · Draft review on the Plan — M
+### 7-E · Draft review on the Plan — M · ✅ (branch `nutritionist-p7-e`)
 The screen where the nutritionist signs off food for a patient is the busiest in the product.
-- [ ] "Approve anyway" / "Reject" render as bare text in the light theme (dark has a border; light border token missing — WCAG 1.4.11). Approve = primary, or danger with a confirm naming the flagged meals; Reject = bordered secondary.
-- [ ] Drop the per-chip "ΠΡΟΣΧΕΔΙΟ" label (35 repeats + every day total); the dashed border and one legend item say it.
-- [ ] Flatten the three nested cards (draft → kcal warning → allergens) into one panel with a checklist (⚠ 5 days under the minimum · ⚠ 3 meals contain peanuts), each row expandable.
-- [ ] Standard page header with an H1 ("Plan — Aoife Byrne"), not the green breadcrumb strip; single-chevron week nav in it (the floating shadowed « » pill is the only one of its kind).
-- [ ] Toolbar: AI draft week as the primary; Apply template / Copy last week / Save as template under "Week ▾"; Exchanges and Print at the right.
-- [ ] Grid text ≥ 12 px (day headers 9.6, slot labels 9.9, chip meta 9.8, chip text 11.5 px).
-- [ ] Cells: one neutral background, today marked in the header (not salmon brand colour), past days dimmed.
-- [ ] Past days: decide whether a draft covers them at all (the reviewer saw Mon/Tue drafted, 279 kcal, while 6-C labels them). Lean: don't draft past days.
-- [ ] Don't show the model's calorie claim ("around 1,800 kcal") above day totals of 600–714 kcal; show the computed range.
+- [x] "Approve anyway" / "Reject" render as bare text in the light theme (dark has a border; light border token missing — WCAG 1.4.11). Approve = primary, or danger with a confirm naming the flagged meals; Reject = bordered secondary.
+- [x] Drop the per-chip "ΠΡΟΣΧΕΔΙΟ" label (35 repeats + every day total); the dashed border and one legend item say it.
+- [x] Flatten the three nested cards (draft → kcal warning → allergens) into one panel with a checklist (⚠ 5 days under the minimum · ⚠ 3 meals contain peanuts), each row expandable.
+- [x] Standard page header with an H1 ("Plan — Aoife Byrne"), not the green breadcrumb strip; single-chevron week nav in it (the floating shadowed « » pill is the only one of its kind).
+- [x] Toolbar: AI draft week as the primary; Apply template / Copy last week / Save as template under "Week ▾"; Exchanges and Print at the right.
+- [x] Grid text ≥ 12 px (day headers 9.6, slot labels 9.9, chip meta 9.8, chip text 11.5 px).
+- [x] Cells: one neutral background, today marked in the header (not salmon brand colour), past days dimmed.
+- [x] Past days: decide whether a draft covers them at all (the reviewer saw Mon/Tue drafted, 279 kcal, while 6-C labels them). Lean: don't draft past days.
+- [x] Don't show the model's calorie claim ("around 1,800 kcal") above day totals of 600–714 kcal; show the computed range.
+- *Done 2026-12-10:* all nine. Past days: not shown at all (approval already skipped them). The secondary-button border fix (`border-parchment-dim/70`, ~3.4:1 on white) applies app-wide. The grid component is only used by the Plan, so its week pill and handlers were removed.
 
 ### 7-F · Greek and wording — S–M
 - [ ] `/upgrade` is entirely English ("Your Pro plan", "Current plan", "Manage subscription"…) — the paywall page.

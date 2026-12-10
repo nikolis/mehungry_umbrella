@@ -331,8 +331,7 @@ back/forward/deep-links work):
   **One Plan story (6-C, 2026-12-10).** The Plan shows a draft once: in the grid (and the
   phone's day view) as Draft chips, with the draft's day totals in the Totals row; the review's
   day-by-day list — where a meal is removed or adapted — is folded under "Show the draft day by
-  day". Days that passed while the draft waited are labelled "Passed — not added on approval"
-  (they are not checked; approval skips them). On a phone the five tools sit behind one **Plan
+  day". Days that passed while the draft waited are not shown (7-E; approval skips them). On a phone the five tools sit behind one **Plan
   tools** button. **Copy last week** first says how many meals it copies ("Copies 6 meals from
   1–7 Dec onto 8–14 Dec"; or that last week has none). **Save as template** keeps the viewed
   week as a new template for any client (`MealBlueprints.save_week_as_template/4`: a blueprint
@@ -341,6 +340,20 @@ back/forward/deep-links work):
   chosen date and how many meals it replaces before Apply. The client file's own
   fill-the-week handlers and panels (unreachable since 5-J) were removed.
   The meal-plan history and ratings cards show only when they have something in them.
+
+  **The draft review, tidied (7-E, 2026-12-10).** The Plan opens with a standard page header —
+  breadcrumb, "Plan — name" and the week navigation (‹ dates › · This week) — instead of the green
+  strip and a floating « » pill. One toolbar: **AI draft week** is the primary action, Apply
+  template / Copy last week / Save as template sit under **Week ▾**, Exchanges and Print at the
+  right (all behind **Plan tools** on a phone). The review is one panel with a **checklist** —
+  days within range / main meals, then allergens — each row opening to its details, the
+  **computed** day range under it ("Computed from the recipes: 1,650–1,790 kcal a day"), and the
+  AI's own notes folded as "not checked" (they may state calories the recipes don't add up to).
+  **Approve anyway** is the danger action and its confirm names the flagged meals; **Discard** is
+  a bordered button (every secondary button's border now reads in the light theme). The grid's
+  text is at least 12 px, cells share one background, today is marked in its header (not a
+  brand-coloured column) and past days are dimmed; draft chips are dashed with one legend line,
+  not "Draft" on every chip; days of a draft that have passed are not shown at all.
   The **visit form** is grouped as a session runs (P2-06): *Session* (date, visit number, modality,
   linked appointment) · *Measurements* (unit inside each field; under it, the change since the last
   visit as you type, e.g. "▼ 1.5 kg since last visit"; the waist-to-hip ratio computed live) ·

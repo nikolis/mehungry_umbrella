@@ -11041,3 +11041,57 @@ msgstr ""
 #: lib/mehungry_web/live/nutritionist_live/dashboard.ex
 msgid "%{name}'s draft didn't finish — open the plan"
 msgstr ""
+
+#: lib/mehungry_web/live/calendar_live/calendar/editor.ex
+msgid "today"
+msgstr ""
+
+#: lib/mehungry_web/live/calendar_live/calendar/editor.ex
+msgid "AI draft — not on the client's calendar until you approve it"
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/plan_draft_review.ex
+msgid "Every day is within %{min}–%{max} kcal and has its main meals."
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/plan_draft_review.ex
+msgid "Every day has its main meals."
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/plan_draft_review.ex
+msgid "range %{min}–%{max} kcal"
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/plan_draft_review.ex
+msgid "Computed from the recipes: %{low}–%{high} kcal a day."
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/plan_draft_review.ex
+msgid "The AI's notes (not checked — the figures above are)"
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/plan_draft_review.ex
+msgid "No allergies recorded on the file."
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/plan_draft_review.ex
+msgid "No dish holds the client's allergies."
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/plan_draft_review.ex
+msgid "Add the draft to the client's calendar anyway?"
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/client_calendar.ex
+msgid "Plan — %{name}"
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/client_calendar.ex
+msgid "Week"
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/plan_draft_review.ex
+msgid "1 dish contains one of the client's allergens:"
+msgid_plural "%{count} dishes contain one of the client's allergens:"
+msgstr[0] ""
+msgstr[1] ""
