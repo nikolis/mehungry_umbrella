@@ -1076,7 +1076,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
                     }
                     class="flex w-full items-center gap-2 rounded px-3 py-2 text-left text-sm text-parchment hover:bg-ink-panel2"
                   >
-                    <.icon name="hero-clipboard-document-list" class="w-4 h-4" />
+                    <.icon name="hero-clipboard-document-list" class="w-4 h-4 shrink-0" />
                     {gettext("Apply template")}
                   </button>
                   <button
@@ -1088,7 +1088,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
                     }
                     class="flex w-full items-center gap-2 rounded px-3 py-2 text-left text-sm text-parchment hover:bg-ink-panel2"
                   >
-                    <.icon name="hero-document-duplicate" class="w-4 h-4" />
+                    <.icon name="hero-document-duplicate" class="w-4 h-4 shrink-0" />
                     {gettext("Copy last week")}
                   </button>
                   <button
@@ -1101,7 +1101,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
                     }
                     class="flex w-full items-center gap-2 rounded px-3 py-2 text-left text-sm text-parchment hover:bg-ink-panel2"
                   >
-                    <.icon name="hero-bookmark" class="w-4 h-4" />
+                    <.icon name="hero-bookmark" class="w-4 h-4 shrink-0" />
                     {gettext("Save as template")}
                   </button>
                 </div>
@@ -1311,7 +1311,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
               <button
                 type="submit"
                 disabled={@ai_plan_generating or not is_nil(@ai_plan_pending)}
-                class="px-5 py-2 rounded-lg bg-basil hover:bg-basil-soft text-ink font-semibold text-sm self-end disabled:opacity-50 disabled:cursor-not-allowed transition"
+                class="px-5 py-2 rounded-lg bg-paprika hover:bg-paprika-soft text-ink font-semibold text-sm self-end disabled:opacity-50 disabled:cursor-not-allowed transition"
               >
                 <%= if @ai_plan_generating do %>
                   {gettext("Planning…")}

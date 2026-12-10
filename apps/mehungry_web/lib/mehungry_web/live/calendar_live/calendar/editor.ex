@@ -98,8 +98,8 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
       <!-- Full week grid (tablet / desktop) -->
       <div class="hidden md:block px-2 sm:px-4 overflow-x-auto">
         <div
-          class="min-w-[46rem] grid gap-px bg-line border border-line rounded-xl overflow-hidden"
-          style="grid-template-columns: 5.5rem repeat(7, minmax(0, 1fr));"
+          class="min-w-[48rem] grid gap-px bg-line border border-line rounded-xl overflow-hidden"
+          style="grid-template-columns: 7.5rem repeat(7, minmax(0, 1fr));"
         >
           <!-- Header row -->
           <div class="bg-ink-panel2"></div>
@@ -147,7 +147,7 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
 
           <!-- Meal-type rows -->
           <%= for type <- @rows do %>
-            <div class="group relative bg-ink-panel flex items-center justify-between gap-1 px-2 py-2 text-xs uppercase tracking-wide text-parchment-dim">
+            <div class="group relative bg-ink-panel flex items-center justify-between gap-1 px-2 py-2 text-xs font-medium text-parchment-dim [overflow-wrap:break-word]">
               <span class="flex flex-col items-start gap-1">
                 <span>{meal_type_label(type, @current_language)}</span>
                 <%!-- The slot's groups this week (meals set on several days),

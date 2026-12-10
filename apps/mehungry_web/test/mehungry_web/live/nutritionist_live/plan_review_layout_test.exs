@@ -131,4 +131,39 @@ defmodule MehungryWeb.NutritionistLive.PlanReviewLayoutTest do
     refute has_element?(view, ".draft-chip .uppercase")
     assert has_element?(view, "#draft-legend")
   end
+
+  test "an allergen on a day that has passed neither shows nor blocks approval", ctx do
+    monday = Date.beginning_of_week(Date.utc_today())
+
+    # Only meaningful once Monday has passed.
+    if Date.compare(monday, Date.utc_today()) == :lt do
+      Repo.delete!(ctx.draft)
+
+      Repo.insert!(%PlanDraft{
+        professional_id: ctx.draft.professional_id,
+        client_id: ctx.client.id,
+        start_date: monday,
+        status: "pending",
+        mode: "fill_gaps",
+        entries: [
+          %{
+            "day_index" => 1,
+            "meal_type" => "lunch",
+            "items" => [
+              %{
+                "recipe_id" => hd(ctx.draft.entries)["items"] |> hd() |> Map.get("recipe_id"),
+                "servings" => 1
+              }
+            ]
+          }
+        ]
+      })
+
+      {:ok, view, _html} =
+        live(ctx.conn, "/nutritionist/clients/#{ctx.client.id}/plan/#{Date.to_iso8601(monday)}")
+
+      refute has_element?(view, "#plan-draft-allergens")
+      assert has_element?(view, "#plan-draft-allergens-ok")
+    end
+  end
 end

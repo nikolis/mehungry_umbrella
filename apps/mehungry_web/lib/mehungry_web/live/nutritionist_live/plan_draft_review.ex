@@ -32,6 +32,11 @@ defmodule MehungryWeb.NutritionistLive.PlanDraftReview do
   @doc "The events `handle_event/3` handles."
   def events, do: @events
 
+  # The allergy hits that matter: on days approving still adds. The panel and
+  # the approve check use the same list, so the gate's fingerprint matches.
+  defp allergen_hits(draft, allergies, opts),
+    do: draft |> PlanDrafts.allergen_hits(allergies, opts) |> upcoming_days()
+
   defp upcoming_days(days) when is_list(days),
     do: Enum.reject(days, &(Date.compare(&1.date, Date.utc_today()) == :lt))
 
@@ -85,7 +90,7 @@ defmodule MehungryWeb.NutritionistLive.PlanDraftReview do
       )
 
     opts = draft_opts()
-    marks = PlanDrafts.item_marks(draft, allergies, opts)
+    marks = draft |> PlanDrafts.item_marks(allergies, opts) |> upcoming_days()
 
     socket
     |> Phoenix.Component.assign(
@@ -97,7 +102,7 @@ defmodule MehungryWeb.NutritionistLive.PlanDraftReview do
       plan_draft_band: band,
       plan_draft_check: PlanDrafts.check(draft, band),
       plan_draft_allergies: allergies,
-      plan_draft_allergen_hits: PlanDrafts.allergen_hits(draft, allergies, opts),
+      plan_draft_allergen_hits: allergen_hits(draft, allergies, opts),
       # Every drafted item's mark, so each view of it names the allergy (7-B).
       plan_draft_marks: PlanDrafts.marks_by_item(marks)
     )
@@ -181,7 +186,7 @@ defmodule MehungryWeb.NutritionistLive.PlanDraftReview do
     issues = draft |> PlanDrafts.check(band) |> PlanDrafts.issues()
 
     hits =
-      PlanDrafts.allergen_hits(
+      allergen_hits(
         draft,
         ClientMealContext.enforced_allergies(draft.professional_id, draft.client_id),
         draft_opts()

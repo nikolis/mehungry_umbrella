@@ -382,18 +382,18 @@ defmodule MehungryWeb.NutritionistLive.Dashboard do
                   id={"ai-run-#{run.client_id}"}
                   href={"/nutritionist/clients/#{run.client_id}/plan"}
                   class={[
-                    "flex items-center gap-1.5 text-xs truncate mt-0.5 hover:underline",
+                    "flex items-start gap-1.5 text-xs mt-0.5 hover:underline",
                     if(run.status == :failed, do: "text-status-crit", else: "text-parchment-dim")
                   ]}
                 >
                   <%= if run.status == :running do %>
                     <.icon
                       name="hero-arrow-path"
-                      class="w-3.5 h-3.5 shrink-0 animate-spin motion-reduce:animate-none"
+                      class="w-3.5 h-3.5 mt-px shrink-0 animate-spin motion-reduce:animate-none"
                     />
                     {gettext("Drafting %{name}'s week…", name: run.name)}
                   <% else %>
-                    <.icon name="hero-exclamation-triangle" class="w-3.5 h-3.5 shrink-0" />
+                    <.icon name="hero-exclamation-triangle" class="w-3.5 h-3.5 mt-px shrink-0" />
                     {gettext("%{name}'s draft didn't finish — open the plan", name: run.name)}
                   <% end %>
                 </a>
