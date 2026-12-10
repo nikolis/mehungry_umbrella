@@ -19,7 +19,7 @@ defmodule MehungryWeb.NutritionistLive.Clients do
 
     socket =
       socket
-      |> assign(:page_title, gettext("My Clients"))
+      |> assign(:page_title, gettext("Clients"))
       |> assign(:confirm_remove_id, nil)
       |> assign(:query, "")
       |> assign(:view, :current)
@@ -386,8 +386,8 @@ defmodule MehungryWeb.NutritionistLive.Clients do
   @impl true
   def render(assigns) do
     ~H"""
-    <div class="max-w-6xl mx-auto">
-      <.page_header title={gettext("My Clients")}>
+    <div class="max-w-6xl">
+      <.page_header title={gettext("Clients")}>
         <:actions>
           <.add_client_menu />
         </:actions>

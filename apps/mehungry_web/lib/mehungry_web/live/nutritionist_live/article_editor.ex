@@ -313,7 +313,7 @@ defmodule MehungryWeb.NutritionistLive.ArticleEditor do
   @impl true
   def render(assigns) do
     ~H"""
-    <div class="max-w-3xl mx-auto pb-24">
+    <div class="max-w-3xl pb-24">
       <div class="flex items-center justify-between mb-6">
         <MehungryWeb.NutritionistNav.breadcrumbs
           class="min-w-0"

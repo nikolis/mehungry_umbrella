@@ -282,10 +282,8 @@ defmodule MehungryWeb.NutritionistLive.Payments do
   @impl true
   def render(assigns) do
     ~H"""
-    <div class="max-w-3xl mx-auto pb-16">
-      <h1 class="text-2xl font-display font-bold text-parchment mb-6">
-        {gettext("Services & payments")}
-      </h1>
+    <div class="max-w-3xl pb-16">
+      <.page_header title={gettext("Services & payments")} />
 
       <!-- Online payment is not live yet: say so, and offer no payout setup -->
       <section

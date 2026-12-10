@@ -11554,3 +11554,127 @@ msgstr ""
 #: lib/mehungry_web/live/nutritionist_live/research_search.ex
 msgid "The research is in English, and we don't know “%{words}” yet. Search with the English term (for example “zinc” for “ψευδάργυρος”)."
 msgstr ""
+
+#: lib/mehungry_web/nutritionist_nav.ex
+msgid "Plans & tools"
+msgstr ""
+
+#: lib/mehungry_web/nutritionist_nav.ex
+msgid "Earnings"
+msgstr ""
+
+#: lib/mehungry_web/views/layout/layout_view.ex
+msgid "Account"
+msgstr ""
+
+#: lib/mehungry_web/views/layout/layout_view.ex
+msgid "Consumer site"
+msgstr ""
+
+#: lib/mehungry_web/live/meal_blueprint_live/index.ex
+msgid "Private"
+msgstr ""
+
+#: lib/mehungry_web/live/meal_blueprint_live/index.ex
+msgid "View public"
+msgstr ""
+
+#: lib/mehungry_web/live/meal_blueprint_live/index.ex
+msgid "Duplicate"
+msgstr ""
+
+#: lib/mehungry_web/live/meal_blueprint_live/index.ex
+msgid "+ Starter diet patterns"
+msgstr ""
+
+#: lib/mehungry_web/live/meal_blueprint_live/index.ex
+msgid "+ New template"
+msgstr ""
+
+#: lib/mehungry_web/live/meal_blueprint_live/index.ex
+msgid "imported"
+msgstr ""
+
+#: lib/mehungry_web/live/meal_blueprint_live/index.ex
+msgid "Delete plan"
+msgstr ""
+
+#: lib/mehungry_web/live/meal_blueprint_live/index.ex
+msgid "No meals in this plan."
+msgstr ""
+
+#: lib/mehungry_web/live/meal_blueprint_live/index.ex
+msgid "Remove this meal from the plan?"
+msgstr ""
+
+#: lib/mehungry_web/live/meal_blueprint_live/index.ex
+msgid "View on calendar →"
+msgstr ""
+
+#: lib/mehungry_web/live/meal_blueprint_live/index.ex
+msgid "e.g. Low-FODMAP week"
+msgstr ""
+
+#: lib/mehungry_web/live/meal_blueprint_live/index.ex
+msgid "Create & edit"
+msgstr ""
+
+#: lib/mehungry_web/live/meal_blueprint_live/index.ex
+msgid "Import to calendar"
+msgstr ""
+
+#: lib/mehungry_web/live/meal_blueprint_live/index.ex
+msgid "Choose the start date — the plan's 7 days will be laid out from there."
+msgstr ""
+
+#: lib/mehungry_web/live/meal_blueprint_live/index.ex
+msgid "Every meal already logged on the selected calendar during that week (including meals entered by hand) will be permanently deleted and replaced."
+msgstr ""
+
+#: lib/mehungry_web/live/meal_blueprint_live/index.ex
+msgid "Import for"
+msgstr ""
+
+#: lib/mehungry_web/live/meal_blueprint_live/index.ex
+msgid "This replaces that whole week on the selected calendar — any meals already logged there will be deleted. Continue?"
+msgstr ""
+
+#: lib/mehungry_web/live/meal_blueprint_live/index.ex
+msgid "generating…"
+msgstr ""
+
+#: lib/mehungry_web/live/meal_blueprint_live/index.ex
+msgid "failed"
+msgstr ""
+
+#: lib/mehungry_web/live/meal_blueprint_live/index.ex
+msgid "Please enter a name."
+msgstr ""
+
+#: lib/mehungry_web/live/meal_blueprint_live/index.ex
+msgid "Could not create the template."
+msgstr ""
+
+#: lib/mehungry_web/live/meal_blueprint_live/index.ex
+msgid "Could not import this plan."
+msgstr ""
+
+#: lib/mehungry_web/live/meal_blueprint_live/index.ex
+msgid "Plan deleted."
+msgstr ""
+
+#: lib/mehungry_web/live/meal_blueprint_live/index.ex
+msgid "Plan not found."
+msgstr ""
+
+#: lib/mehungry_web/live/meal_blueprint_live/index.ex
+msgid "Meal removed."
+msgstr ""
+
+#: lib/mehungry_web/live/meal_blueprint_live/index.ex
+msgid "Could not start the plan generation. Please try again."
+msgstr ""
+
+#: lib/mehungry_web/live/meal_blueprint_live/index.ex
+msgid "Could not generate the plan."
+msgstr ""

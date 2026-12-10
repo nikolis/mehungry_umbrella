@@ -45,6 +45,27 @@
   font-optical-sizing: auto;
 }
 
+/* Body face of the nutritionist workspace (worklist 7-G, the 3-A spec): Inter,
+   self-hosted, variable 100–900, Latin + Greek subsets cut from the OFL Inter
+   build. Only `[data-workspace]` uses it; the rest of the site keeps the system
+   stack. */
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/inter-greek.woff2") format("woff2");
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/inter-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2190-21FF, U+2212, U+2215, U+2264-2265, U+FEFF, U+FFFD;
+}
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -90,6 +111,9 @@
 [data-workspace] :is(input, textarea, select):focus {
   border-color: rgb(var(--c-focus));
 }
+[data-workspace] body {
+  font-family: "Inter", ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+}
 [data-workspace] {
   --sc-bg: rgb(var(--c-ink-panel));
   --sc-border: rgb(var(--c-line));
@@ -101,7 +125,7 @@
 /* Literata is for page titles and the client name only (worklist 3-A); card
    headings from shared components (e.g. Food & safety) use the sans face. */
 [data-workspace] main :is(h2, h3).font-display {
-  font-family: ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+  font-family: "Inter", ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
   font-weight: 600;
 }
 

@@ -41,7 +41,7 @@ defmodule MehungryWeb.NutritionistLive.MyResearchNotes do
       :page_title,
       if(condition,
         do: gettext("My notes · %{name}", name: condition.name),
-        else: gettext("My research notes")
+        else: gettext("My notes")
       )
     )
     |> assign(:filter_condition, condition)
@@ -88,10 +88,14 @@ defmodule MehungryWeb.NutritionistLive.MyResearchNotes do
   @impl true
   def render(assigns) do
     ~H"""
-    <div class="max-w-3xl mx-auto">
+    <div class="max-w-3xl">
       <header class="mb-6">
+        <MehungryWeb.NutritionistNav.breadcrumbs
+          class="mb-1"
+          items={[{gettext("Research"), ~p"/nutritionist/research"}, {gettext("My notes"), nil}]}
+        />
         <h1 class="text-2xl font-display font-bold text-parchment">
-          {gettext("My research notes")}<span
+          {gettext("My notes")}<span
             :if={@filter_condition}
             class="text-parchment-dim font-normal"
           > · {@filter_condition.name}</span>

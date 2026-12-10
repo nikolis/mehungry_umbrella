@@ -45,7 +45,7 @@ defmodule MehungryWeb.NutritionistLive.AnalyticsLiveTest do
   test "a fresh pro sees the empty-revenue state + the KPI tiles", %{conn: conn} do
     {:ok, _view, html} = live(conn, "/nutritionist/analytics")
 
-    assert html =~ "Earnings &amp; pipeline"
+    assert html =~ "Earnings"
     assert html =~ "Net earned"
     assert html =~ "In flight"
     assert html =~ "Pending requests"

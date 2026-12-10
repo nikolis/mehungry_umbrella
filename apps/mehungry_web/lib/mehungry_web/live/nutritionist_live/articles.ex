@@ -15,7 +15,7 @@ defmodule MehungryWeb.NutritionistLive.Articles do
 
     {:ok,
      socket
-     |> assign(:page_title, gettext("My Articles"))
+     |> assign(:page_title, gettext("Articles"))
      |> assign(:profile, profile)
      |> assign(:articles, list_articles(profile))}
   end
@@ -64,8 +64,8 @@ defmodule MehungryWeb.NutritionistLive.Articles do
   @impl true
   def render(assigns) do
     ~H"""
-    <div class="max-w-4xl mx-auto pb-16">
-      <.page_header title={gettext("My Articles")}>
+    <div class="max-w-3xl pb-16">
+      <.page_header title={gettext("Articles")}>
         <:actions>
           <.action :if={@profile} variant={:primary} size={:sm} phx-click="new_article">
             {gettext("New article")}

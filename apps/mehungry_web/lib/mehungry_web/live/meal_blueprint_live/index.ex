@@ -16,47 +16,43 @@ defmodule MehungryWeb.MealBlueprintLive.Index do
   use MehungryWeb, :live_view
 
   alias Mehungry.Accounts
-  alias Mehungry.History.MealType
   alias Mehungry.MealBlueprints
   alias Mehungry.MealBlueprints.DietPatterns
   alias Mehungry.Professionals
-  alias Mehungry.Subscriptions
   alias MehungryWeb.Api.MealPlanWorker
 
   @impl true
   def render(assigns) do
     ~H"""
-    <div class="min-h-screen bg-ink text-parchment pb-16">
-      <div class="container max-w-3xl mx-auto px-4 py-8">
-        <div class="flex items-center justify-between mb-6">
-          <div>
-            <h1 class="text-2xl font-display font-medium text-parchment">{gettext("Templates")}</h1>
-            <p class="text-parchment-dim text-sm mt-1">
-              {gettext(
-                "Ready-made weeks — your own and the starter diet patterns — to apply to a client's plan."
-              )}
-            </p>
-          </div>
-          <div class="flex items-center gap-2">
-            <button
-              type="button"
-              phx-click="add_diet_patterns"
-              data-confirm={gettext("Add the starter diet patterns you don't already have?")}
-              class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-ink-panel2 text-parchment hover:bg-ink-panel transition"
-            >
-              + {gettext("Starter diet patterns")}
-            </button>
-            <.link
-              patch={~p"/nutritionist/blueprints/new"}
-              class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-paprika hover:bg-paprika-soft text-ink font-bold transition"
-            >
-              + {gettext("New template")}
-            </.link>
-          </div>
-        </div>
+    <%!-- The workspace frame and header (worklist 7-G), not the consumer skin. --%>
+    <div class="max-w-3xl pb-16">
+      <div>
+        <.page_header
+          title={gettext("Templates")}
+          subtitle={
+            gettext(
+              "Ready-made weeks — your own and the starter diet patterns — to apply to a client's plan."
+            )
+          }
+        >
+          <:actions :if={@blueprints != []}>
+            <.template_actions />
+          </:actions>
+        </.page_header>
 
-        <div :if={@blueprints == []} class="text-center text-parchment-dim py-20">
-          {gettext("You don't have any templates yet. Create one, or add the starter diet patterns.")}
+        <div
+          :if={@blueprints == []}
+          id="templates-empty"
+          class="rounded-xl border border-dashed border-line px-6 py-12 text-center"
+        >
+          <p class="text-parchment-dim text-sm mb-4">
+            {gettext(
+              "You don't have any templates yet. Create one, or add the starter diet patterns."
+            )}
+          </p>
+          <div class="flex flex-wrap justify-center gap-2">
+            <.template_actions />
+          </div>
         </div>
 
         <div class="space-y-3">
@@ -65,63 +61,71 @@ defmodule MehungryWeb.MealBlueprintLive.Index do
             id={"blueprint-#{bp.id}"}
             class="bg-ink-panel rounded-xl border border-ink-panel2 overflow-hidden"
           >
-            <div class="p-4 flex items-center justify-between">
-              <.link patch={~p"/nutritionist/blueprints/#{bp.id}/edit"} class="min-w-0 flex-1">
-                <div class="font-semibold text-parchment truncate flex items-center gap-2">
-                  {bp.name}
+            <div class="p-4 flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
+              <.link
+                patch={~p"/nutritionist/blueprints/#{bp.id}/edit"}
+                class="min-w-0 flex-1 basis-60"
+              >
+                <div class="font-semibold text-parchment flex flex-wrap items-center gap-2">
+                  <span class="min-w-0">{bp.name}</span>
                   <span class={[
-                    "text-[10px] font-semibold px-1.5 py-0.5 rounded-full uppercase tracking-wide",
+                    "text-xs font-medium px-2 py-0.5 rounded-full",
                     if(bp.visibility == "public",
                       do: "bg-basil/20 text-basil",
                       else: "bg-ink-panel2 text-parchment-dim"
                     )
                   ]}>
-                    {bp.visibility}
+                    {if bp.visibility == "public", do: gettext("Public"), else: gettext("Private")}
                   </span>
                 </div>
                 <div :if={bp.description} class="text-parchment-dim text-sm truncate">
                   {bp.description}
                 </div>
-                <div class="text-parchment-dim text-xs mt-1">Typical day · 5 meals</div>
+                <div class="text-parchment-dim text-xs mt-1">
+                  {gettext("Typical day · 5 meals")}
+                </div>
               </.link>
-              <div class="flex items-center gap-2 ml-4 shrink-0">
+              <div class="flex flex-wrap items-center gap-2 shrink-0">
                 <.link
                   :if={bp.visibility == "public" && bp.slug}
                   navigate={~p"/blueprints/#{bp.slug}"}
-                  class="px-3 py-1.5 rounded-lg text-sm text-basil hover:bg-basil/10 transition"
+                  class="px-2 py-1.5 rounded-lg text-sm text-basil hover:bg-basil/10 transition whitespace-nowrap"
                   target="_blank"
                 >
-                  View public
+                  {gettext("View public")}
                 </.link>
-                <button
+                <.action
+                  variant={:secondary}
+                  size={:sm}
                   phx-click="generate"
                   phx-value-id={bp.id}
                   disabled={MapSet.member?(@generating_ids, bp.id)}
-                  class="px-3 py-1.5 rounded-lg text-sm font-semibold bg-basil/20 text-basil hover:bg-basil/30 transition disabled:opacity-50 disabled:cursor-not-allowed"
+                  class="whitespace-nowrap"
                 >
-                  {if MapSet.member?(@generating_ids, bp.id), do: "Generating…", else: "Generate"}
-                </button>
-                <.link
+                  {if MapSet.member?(@generating_ids, bp.id),
+                    do: gettext("Generating…"),
+                    else: gettext("Generate")}
+                </.action>
+                <.action
+                  variant={:ghost}
+                  size={:sm}
                   patch={~p"/nutritionist/blueprints/#{bp.id}/edit"}
-                  class="px-3 py-1.5 rounded-lg text-sm text-parchment-dim hover:text-parchment hover:bg-ink-panel2 transition"
                 >
-                  Edit
-                </.link>
-                <button
-                  phx-click="duplicate"
-                  phx-value-id={bp.id}
-                  class="px-3 py-1.5 rounded-lg text-sm text-parchment-dim hover:text-parchment hover:bg-ink-panel2 transition"
-                >
-                  Duplicate
-                </button>
-                <button
+                  {gettext("Edit")}
+                </.action>
+                <.action variant={:ghost} size={:sm} phx-click="duplicate" phx-value-id={bp.id}>
+                  {gettext("Duplicate")}
+                </.action>
+                <.action
+                  variant={:ghost}
+                  size={:sm}
                   phx-click="delete"
                   phx-value-id={bp.id}
                   data-confirm={gettext("Delete this template?")}
-                  class="px-3 py-1.5 rounded-lg text-sm text-parchment-dim hover:text-paprika transition"
+                  class="hover:text-status-crit"
                 >
-                  Delete
-                </button>
+                  {gettext("Delete")}
+                </.action>
               </div>
             </div>
 
@@ -149,11 +153,13 @@ defmodule MehungryWeb.MealBlueprintLive.Index do
                     :if={plan.imported_at}
                     class="text-[10px] px-1.5 py-0.5 rounded bg-basil/20 text-basil"
                   >
-                    imported
+                    {gettext("imported")}
                   </span>
                 </button>
                 <div class="flex items-center gap-3 shrink-0 ml-2">
-                  <span class="text-parchment-dim text-xs">{plan.meals_count} meals</span>
+                  <span class="text-parchment-dim text-xs">
+                    {ngettext("%{count} meal", "%{count} meals", plan.meals_count)}
+                  </span>
                   <button
                     :if={plan.status == "completed"}
                     phx-click="open_import"
@@ -164,7 +170,7 @@ defmodule MehungryWeb.MealBlueprintLive.Index do
                     }
                     class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-paprika hover:bg-paprika-soft text-ink transition"
                   >
-                    Import
+                    {gettext("Import")}
                   </button>
                   <button
                     type="button"
@@ -177,10 +183,10 @@ defmodule MehungryWeb.MealBlueprintLive.Index do
                           else: "This can't be undone."
                         )
                     }
-                    aria-label="Delete plan"
+                    aria-label={gettext("Delete plan")}
                     class="px-2 py-1 rounded-lg text-xs font-semibold text-parchment-dim hover:text-paprika transition"
                   >
-                    Delete
+                    {gettext("Delete")}
                   </button>
                 </div>
               </div>
@@ -193,7 +199,7 @@ defmodule MehungryWeb.MealBlueprintLive.Index do
                   {plan.error || "Generation failed."}
                 </div>
                 <div :if={plan.meals == []} class="text-parchment-dim text-xs py-2">
-                  No meals in this plan.
+                  {gettext("No meals in this plan.")}
                 </div>
                 <div class="space-y-3">
                   <div :for={{day_index, meals} <- group_by_day_index(plan.meals)}>
@@ -204,7 +210,7 @@ defmodule MehungryWeb.MealBlueprintLive.Index do
                     <div class="space-y-1.5">
                       <div :for={m <- meals} class="flex items-center gap-2 group">
                         <span class="text-parchment-dim text-[11px] w-24 shrink-0">
-                          {MealType.label(m.meal_type)}
+                          {MehungryWeb.MealTypeLabels.label(m.meal_type)}
                         </span>
                         <div class="min-w-0 flex-1">
                           <.recipe_line m={m} />
@@ -218,13 +224,13 @@ defmodule MehungryWeb.MealBlueprintLive.Index do
                             phx-value-id={m.id}
                             class="px-2 py-1 rounded text-[11px] text-parchment-dim hover:text-parchment hover:bg-ink-panel2 transition"
                           >
-                            Edit
+                            {gettext("Edit")}
                           </button>
                           <button
                             type="button"
                             phx-click="delete_plan_meal"
                             phx-value-id={m.id}
-                            data-confirm="Remove this meal from the plan?"
+                            data-confirm={gettext("Remove this meal from the plan?")}
                             class="px-2 py-1 rounded text-[11px] text-parchment-dim hover:text-paprika transition"
                           >
                             ✕
@@ -239,7 +245,7 @@ defmodule MehungryWeb.MealBlueprintLive.Index do
                   navigate={~p"/calendar"}
                   class="inline-block mt-2 text-xs text-basil hover:underline"
                 >
-                  View on calendar →
+                  {gettext("View on calendar →")}
                 </.link>
               </div>
             </div>
@@ -257,9 +263,14 @@ defmodule MehungryWeb.MealBlueprintLive.Index do
           {gettext("New template")}
         </h2>
         <.simple_form for={@new_form} phx-submit="create">
-          <.input field={@new_form[:name]} type="text" label="Name" placeholder="e.g. Cutting week" />
+          <.input
+            field={@new_form[:name]}
+            type="text"
+            label={gettext("Name")}
+            placeholder={gettext("e.g. Low-FODMAP week")}
+          />
           <:actions>
-            <.button type="primary">Create &amp; edit</.button>
+            <.button type="primary">{gettext("Create & edit")}</.button>
           </:actions>
         </.simple_form>
       </.modal>
@@ -270,12 +281,15 @@ defmodule MehungryWeb.MealBlueprintLive.Index do
         show
         on_cancel={JS.push("close_import")}
       >
-        <h2 class="text-lg font-display font-medium text-parchment mb-2">Import to calendar</h2>
+        <h2 class="text-lg font-display font-medium text-parchment mb-2">
+          {gettext("Import to calendar")}
+        </h2>
         <p class="text-parchment-dim text-sm mb-4">
-          Choose the start date — the plan's 7 days will be laid out from there.
+          {gettext("Choose the start date — the plan's 7 days will be laid out from there.")}
           <span class="text-paprika-soft">
-            Every meal already logged on the selected calendar during that week
-            (including meals entered by hand) will be permanently deleted and replaced.
+            {gettext(
+              "Every meal already logged on the selected calendar during that week (including meals entered by hand) will be permanently deleted and replaced."
+            )}
           </span>
         </p>
         <.simple_form for={@import_form} phx-submit="import_plan">
@@ -283,16 +297,20 @@ defmodule MehungryWeb.MealBlueprintLive.Index do
             :if={@clients != []}
             field={@import_form[:target_user_id]}
             type="select"
-            label="Import for"
+            label={gettext("Import for")}
             options={client_options(@clients, @user)}
           />
-          <.input field={@import_form[:start_date]} type="date" label="Start date" />
+          <.input field={@import_form[:start_date]} type="date" label={gettext("Start date")} />
           <:actions>
             <.button
               type="primary"
-              data-confirm="This replaces that whole week on the selected calendar — any meals already logged there will be deleted. Continue?"
+              data-confirm={
+                gettext(
+                  "This replaces that whole week on the selected calendar — any meals already logged there will be deleted. Continue?"
+                )
+              }
             >
-              Add to calendar
+              {gettext("Add to calendar")}
             </.button>
           </:actions>
         </.simple_form>
@@ -317,15 +335,31 @@ defmodule MehungryWeb.MealBlueprintLive.Index do
 
   # ── view helpers ──────────────────────────────────────────────────────────────
 
+  # The page's two actions: in the header, or in the empty state (7-G).
+  defp template_actions(assigns) do
+    ~H"""
+    <.action
+      variant={:secondary}
+      phx-click="add_diet_patterns"
+      data-confirm={gettext("Add the starter diet patterns you don't already have?")}
+    >
+      {gettext("+ Starter diet patterns")}
+    </.action>
+    <.action patch={~p"/nutritionist/blueprints/new"}>{gettext("+ New template")}</.action>
+    """
+  end
+
   defp plan_status_badge(%{status: "generating"} = assigns) do
     ~H"""
-    <span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-400">generating…</span>
+    <span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-400">{gettext(
+      "generating…"
+    )}</span>
     """
   end
 
   defp plan_status_badge(%{status: "failed"} = assigns) do
     ~H"""
-    <span class="text-[10px] px-1.5 py-0.5 rounded bg-paprika/20 text-paprika">failed</span>
+    <span class="text-[10px] px-1.5 py-0.5 rounded bg-paprika/20 text-paprika">{gettext("failed")}</span>
     """
   end
 
@@ -342,7 +376,7 @@ defmodule MehungryWeb.MealBlueprintLive.Index do
     ~H"""
     <div class="flex flex-wrap items-center gap-1.5 mb-1.5">
       <span class="text-parchment-dim text-xs font-semibold uppercase tracking-wide">
-        Day {@day_index}
+        {gettext("Day %{n}", n: @day_index)}
       </span>
       <.calorie_badge :if={@report} report={@report} />
       <span
@@ -621,14 +655,14 @@ defmodule MehungryWeb.MealBlueprintLive.Index do
     name = String.trim(name)
 
     if name == "" do
-      {:noreply, put_flash(socket, :error, "Please enter a name.")}
+      {:noreply, put_flash(socket, :error, gettext("Please enter a name."))}
     else
       case MealBlueprints.create_blueprint(MealBlueprints.default_blueprint_attrs(user.id, name)) do
         {:ok, blueprint} ->
           {:noreply, push_navigate(socket, to: ~p"/nutritionist/blueprints/#{blueprint.id}/edit")}
 
         {:error, _changeset} ->
-          {:noreply, put_flash(socket, :error, "Could not create blueprint.")}
+          {:noreply, put_flash(socket, :error, gettext("Could not create the template."))}
       end
     end
   end
@@ -748,7 +782,7 @@ defmodule MehungryWeb.MealBlueprintLive.Index do
          socket
          |> assign(:import_plan_id, nil)
          |> assign(:import_form, nil)
-         |> put_flash(:error, "Could not import this plan.")}
+         |> put_flash(:error, gettext("Could not import this plan."))}
     end
   end
 
@@ -764,11 +798,11 @@ defmodule MehungryWeb.MealBlueprintLive.Index do
         {:noreply,
          socket
          |> assign(:expanded_plans, MapSet.delete(socket.assigns.expanded_plans, plan_id))
-         |> put_flash(:info, "Plan deleted.")
+         |> put_flash(:info, gettext("Plan deleted."))
          |> reload_blueprints()}
 
       nil ->
-        {:noreply, put_flash(socket, :error, "Plan not found.")}
+        {:noreply, put_flash(socket, :error, gettext("Plan not found."))}
     end
   end
 
@@ -776,7 +810,7 @@ defmodule MehungryWeb.MealBlueprintLive.Index do
   def handle_event("edit_plan_meal", %{"id" => id}, socket) do
     case safe_get_plan_meal(socket.assigns.user.id, String.to_integer(id)) do
       %_{} = meal -> {:noreply, assign(socket, :editing_plan_meal, meal)}
-      nil -> {:noreply, put_flash(socket, :error, "Meal not found.")}
+      nil -> {:noreply, put_flash(socket, :error, gettext("Meal not found."))}
     end
   end
 
@@ -790,10 +824,10 @@ defmodule MehungryWeb.MealBlueprintLive.Index do
     case safe_get_plan_meal(socket.assigns.user.id, String.to_integer(id)) do
       %_{} = meal ->
         {:ok, _} = MealBlueprints.delete_plan_meal(meal)
-        {:noreply, socket |> put_flash(:info, "Meal removed.") |> reload_blueprints()}
+        {:noreply, socket |> put_flash(:info, gettext("Meal removed.")) |> reload_blueprints()}
 
       nil ->
-        {:noreply, put_flash(socket, :error, "Meal not found.")}
+        {:noreply, put_flash(socket, :error, gettext("Meal not found."))}
     end
   end
 
@@ -830,7 +864,12 @@ defmodule MehungryWeb.MealBlueprintLive.Index do
 
         {:error, _reason} ->
           MealBlueprints.update_plan(plan, %{status: "failed", error: "could not start"})
-          put_flash(socket, :error, "Could not start the plan generation. Please try again.")
+
+          put_flash(
+            socket,
+            :error,
+            gettext("Could not start the plan generation. Please try again.")
+          )
       end
 
     {:noreply, reload_blueprints(socket)}
@@ -885,7 +924,7 @@ defmodule MehungryWeb.MealBlueprintLive.Index do
       when not is_nil(plan_id) do
     {:noreply,
      socket
-     |> put_flash(:error, payload[:error] || "Could not generate the plan.")
+     |> put_flash(:error, payload[:error] || gettext("Could not generate the plan."))
      |> reload_blueprints()}
   end
 

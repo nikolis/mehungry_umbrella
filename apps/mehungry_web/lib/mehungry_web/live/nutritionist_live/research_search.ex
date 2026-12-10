@@ -196,23 +196,17 @@ defmodule MehungryWeb.NutritionistLive.ResearchSearch do
   @impl true
   def render(assigns) do
     ~H"""
-    <div class="max-w-3xl mx-auto">
-      <header class="mb-5">
-        <div class="flex items-start justify-between gap-3">
-          <h1 class="text-2xl font-display font-bold text-parchment">{gettext("Research")}</h1>
-          <.link
-            navigate={~p"/nutritionist/research/notes"}
-            class="inline-flex items-center gap-1 text-sm text-parchment-dim hover:text-parchment shrink-0"
-          >
-            <.icon name="hero-bookmark" class="w-4 h-4" /> {gettext("My notes")}
-          </.link>
-        </div>
-        <p class="text-sm text-parchment-dim mt-1">
-          {gettext(
+    <div class="max-w-3xl">
+      <%!-- "My notes" is in the nav under Research (7-G). --%>
+      <.page_header
+        title={gettext("Research")}
+        subtitle={
+          gettext(
             "Search pre-digested, nutrition-relevant PubMed research. Browse by condition, or search every condition at once for a substance or term."
-          )}
-        </p>
-      </header>
+          )
+        }
+        class="mb-5"
+      />
 
       <%!-- Mode toggle: Conditions (fast path) vs All research (global). --%>
       <div

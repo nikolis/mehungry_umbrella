@@ -133,13 +133,15 @@ defmodule MehungryWeb.ExchangeListsLive do
   @impl true
   def render(assigns) do
     ~H"""
-    <div class="max-w-5xl">
-      <h1 class="text-2xl font-display font-bold text-parchment">{gettext("Exchange lists")}</h1>
-      <p class="mt-1 mb-6 text-sm text-parchment-dim">
-        {gettext(
-          "One exchange of a group has about the same carbohydrate, protein and fat whichever food it is. Each food's portion is worked out from its own nutrient data."
-        )}
-      </p>
+    <div class="max-w-6xl">
+      <.page_header
+        title={gettext("Exchange lists")}
+        subtitle={
+          gettext(
+            "One exchange of a group has about the same carbohydrate, protein and fat whichever food it is. Each food's portion is worked out from its own nutrient data."
+          )
+        }
+      />
 
       <div
         :if={@live_action == :manage}

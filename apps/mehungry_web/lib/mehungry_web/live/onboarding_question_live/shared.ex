@@ -14,17 +14,12 @@ defmodule MehungryWeb.OnboardingQuestionLive.Shared do
 
   def index(assigns) do
     ~H"""
-    <div class="max-w-5xl">
-      <div class="flex items-center justify-between mb-2">
-        <h1 class="text-2xl font-display font-bold text-parchment">{@heading}</h1>
-        <button
-          phx-click="new"
-          class="px-4 py-2 rounded-lg bg-paprika hover:bg-paprika-soft text-ink text-sm font-semibold transition-colors"
-        >
-          {gettext("+ Add question")}
-        </button>
-      </div>
-      <p class="text-sm text-parchment-dim mb-6">{@subheading}</p>
+    <div class="max-w-6xl">
+      <.page_header title={@heading} subtitle={@subheading}>
+        <:actions>
+          <.action phx-click="new">{gettext("+ Add question")}</.action>
+        </:actions>
+      </.page_header>
 
       <div :if={@questions == []} class="text-parchment-dim text-sm py-8 text-center">
         {gettext("No questions yet. Click")}

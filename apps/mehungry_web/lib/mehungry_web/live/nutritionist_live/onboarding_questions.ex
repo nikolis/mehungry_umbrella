@@ -76,7 +76,7 @@ defmodule MehungryWeb.NutritionistLive.OnboardingQuestions do
     socket
     |> assign(:questions, Onboarding.list_questions("client", socket.assigns.professional_id))
     |> assign(:page_title, gettext("Questionnaire"))
-    |> assign(:heading, gettext("Client questionnaire"))
+    |> assign(:heading, gettext("Questionnaire"))
     |> assign(
       :subheading,
       gettext(

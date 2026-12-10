@@ -27,7 +27,7 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
 
     socket =
       socket
-      |> assign(:page_title, gettext("My Professional Profile"))
+      |> assign(:page_title, gettext("Public page"))
       |> assign(:profile, profile)
       # The real address, never localhost (worklist 3-C 10).
       |> assign(:short_link_base, MehungryWeb.SeoUrls.base_url())
@@ -64,7 +64,7 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
     title =
       if socket.assigns.live_action == :availability,
         do: gettext("Availability"),
-        else: gettext("My Professional Profile")
+        else: gettext("Public page")
 
     {:noreply, assign(socket, :page_title, title)}
   end
@@ -313,7 +313,7 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
   @impl true
   def render(assigns) do
     ~H"""
-    <div class="max-w-3xl mx-auto">
+    <div class="max-w-3xl">
       <div
         :if={@just_saved and @live_action != :availability and @profile.is_public and @profile.slug}
         id="saved-banner"
@@ -339,6 +339,13 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
       >
         <%= if @live_action == :availability do %>
           <div>
+            <MehungryWeb.NutritionistNav.breadcrumbs
+              class="mb-1"
+              items={[
+                {gettext("Schedule"), ~p"/nutritionist/appointments"},
+                {gettext("Availability"), nil}
+              ]}
+            />
             <h1 class="text-2xl font-display font-bold text-parchment">{gettext("Availability")}</h1>
             <p class="text-parchment-dim text-sm mt-1">
               {gettext("When clients can book you: your timezone, weekly hours and days off.")}
@@ -358,7 +365,7 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
           <%!-- Header: the title and the Draft / Public switch (worklist 3-C 10). --%>
           <div class="flex flex-wrap items-center justify-between gap-3">
             <h1 class="text-2xl font-display font-bold text-parchment">
-              {gettext("My Professional Profile")}
+              {gettext("Public page")}
             </h1>
             <div class="flex items-center gap-3">
               <a

@@ -179,27 +179,26 @@ defmodule MehungryWeb.NutritionistLive.Dashboard do
   def render(assigns) do
     ~H"""
     <div class="max-w-6xl">
-      <div class="flex flex-wrap items-baseline justify-between gap-2 mb-6">
-        <div>
-          <h1 class="text-2xl font-display font-bold text-parchment">{gettext("Today")}</h1>
-          <p class="text-parchment-dim text-sm">
-            {MehungryWeb.DateFmt.strftime(@overview.today, "%A %-d %B %Y")}
+      <.page_header
+        title={gettext("Today")}
+        subtitle={MehungryWeb.DateFmt.strftime(@overview.today, "%A %-d %B %Y")}
+      >
+        <:actions>
+          <p :if={@profile} class="text-sm text-parchment-dim">
+            <%= if @profile.is_public do %>
+              {gettext("Your profile is public ·")}
+              <a href={"/nutritionists/#{@profile.slug}"} class="text-paprika hover:text-paprika-soft">
+                {gettext("view page")}
+              </a>
+            <% else %>
+              {gettext("Your profile is not published yet ·")}
+              <a href="/nutritionist/profile" class="text-paprika hover:text-paprika-soft">
+                {gettext("edit")}
+              </a>
+            <% end %>
           </p>
-        </div>
-        <p :if={@profile} class="text-sm text-parchment-dim">
-          <%= if @profile.is_public do %>
-            {gettext("Your profile is public ·")}
-            <a href={"/nutritionists/#{@profile.slug}"} class="text-paprika hover:text-paprika-soft">
-              {gettext("view page")}
-            </a>
-          <% else %>
-            {gettext("Your profile is not published yet ·")}
-            <a href="/nutritionist/profile" class="text-paprika hover:text-paprika-soft">
-              {gettext("edit")}
-            </a>
-          <% end %>
-        </p>
-      </div>
+        </:actions>
+      </.page_header>
 
       <!-- Activation checklist (until the practice is fully set up). One line
            once hidden or nearly done (5-E); it opens on a tap. -->

@@ -92,14 +92,20 @@ Booking/ICS flow: [`professionals/appointments_booking.md`](professionals/appoin
   step is the advertised feature: it opens the first client's Planning tab (the
   client list when there is none) and ticks once any client draft exists
   (`PlanDrafts.any_for_professional?/1`). The "Net Earnings" tile shows only
-  while consultation payments are on. The workspace **sidebar** has seven
-  entries (worklist 5-K, 2026-12-09; was 15 in five groups): **Today** · **Schedule**
-  (appointments, with the pending-requests badge) · **Clients** · **Messages** (every
-  conversation, newest first, with unread counts — `NutritionistLive.Messages`,
-  `/nutritionist/messages`, `Professionals.message_threads/1`) · **Library** (Research, My
-  notes, Templates, Articles) · **Grow** (Public page — the profile editor —, Analytics) ·
-  **Settings** (Availability, Services & payments, Questionnaire, Exchange lists,
-  Invitations). Library, Grow and Settings fold out; the one holding the current page is open.
+  while consultation payments are on. The workspace **sidebar** (worklist 7-G, 2026-12-10; regrouped from 5-K):
+  **Today** · **Schedule** (appointments, with the pending-requests badge) › Availability ·
+  **Clients** › Invitations · **Messages** (every conversation, newest first, with unread
+  counts — `NutritionistLive.Messages`, `/nutritionist/messages`,
+  `Professionals.message_threads/1`) · **Research** › My notes · *Plans & tools* (Templates,
+  Exchange lists, Questionnaire) · *Practice* (Public page, Articles, Services & payments,
+  Earnings). Sub-pages sit indented under their page and the two headings are always open —
+  nothing folds away. The footer holds the theme, density and language switches, **Account**
+  (`/users/settings`) and **Consumer site** (was "Back to app"). Every page has **one name**:
+  its nav label, its H1 and its `<title>` match (Schedule, not "Appointments"; Clients, not
+  "My Clients"; Public page, not "My Professional Profile"; Earnings, not "Analytics" /
+  "Earnings & pipeline"), and the client file's tab is **Plan**. Every page uses
+  `<.page_header>` (optional `breadcrumbs`, H1, subtitle, actions) in one **left-aligned**
+  frame — `max-w-6xl` for wide pages, `max-w-3xl` for forms and reading, never centred.
   The profile editor is two pages: **Public page** (`/nutritionist/profile`) and
   **Availability** (`/nutritionist/availability` — timezone, weekly hours, days off; same
   LiveView, `:availability` action). On a phone a **bottom tab bar** has Today · Schedule ·

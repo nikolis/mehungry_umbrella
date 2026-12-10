@@ -267,7 +267,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
   defp tab_label("overview"), do: gettext("Overview")
   defp tab_label("record"), do: gettext("Record")
   defp tab_label("messages"), do: gettext("Messages")
-  defp tab_label("planning"), do: gettext("Planning")
+  defp tab_label("planning"), do: gettext("Plan")
 
   # ── Session ribbon — the "you have X shortly" prep strip ────────────────────────────
 

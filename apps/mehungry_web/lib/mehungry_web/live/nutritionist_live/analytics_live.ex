@@ -31,7 +31,7 @@ defmodule MehungryWeb.NutritionistLive.AnalyticsLive do
   def mount(_params, _session, socket) do
     socket =
       socket
-      |> assign(:page_title, gettext("Analytics"))
+      |> assign(:page_title, gettext("Earnings"))
       |> assign(:payments_enabled, Professionals.consultation_payments_enabled?())
       |> assign(:range, "month")
       |> assign(:dimension, "service")

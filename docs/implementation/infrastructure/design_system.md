@@ -110,6 +110,15 @@ on demand with `swap`). In the nutritionist workspace the display face is kept f
 **H1s and the client name only** — card headings and KPI numbers use the sans face at
 600.
 
+**Inter in the workspace (2026-12-10, worklist 7-G).** The 3-A spec's body face is now
+shipped: **Inter 4.001** (variable 100–900, OFL), self-hosted as the Fontsource
+(`@fontsource-variable/inter@5.1.0`, Google Fonts build) Latin and Greek subsets —
+`priv/static/fonts/inter-latin.woff2` (48 KB) and `inter-greek.woff2` (19 KB),
+force-added to git like Literata. (Inter 3.x, as bundled by oban_web, draws the Greek
+ω narrower than its advance — "σημει ώ σεις" — so don't use it.) `app.css` applies it to
+`[data-workspace] body` (and to the workspace's sans card headings) only; the consumer
+site keeps the system stack. No preload: `font-display: swap`.
+
 **Focus ring (2026-12-06).** One `focus` token (`--c-focus`: `#7AA7E0` dark,
 `#2B5F9E` light, Tailwind `ring-focus` / `outline-focus`). `app.css` gives every
 `:focus-visible` a 2px outline offset 2, and overrides the blue ring/border of

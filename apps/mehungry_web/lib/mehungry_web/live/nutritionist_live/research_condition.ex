@@ -235,7 +235,7 @@ defmodule MehungryWeb.NutritionistLive.ResearchCondition do
   @impl true
   def render(assigns) do
     ~H"""
-    <div class="max-w-3xl mx-auto">
+    <div class="max-w-3xl">
       <div class="flex items-center justify-between mb-3">
         <MehungryWeb.NutritionistNav.breadcrumbs
           class=""

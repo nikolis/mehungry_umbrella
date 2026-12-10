@@ -590,25 +590,23 @@ defmodule MehungryWeb.LayoutView do
       </div>
 
       <div class="flex-1 px-3 py-3 space-y-4 overflow-y-auto">
-        <%!-- Seven entries (worklist 5-K): four pages, then three groups that
-             fold out — open on the group of the page you're on. --%>
+        <%!-- Worklist 7-G: pages with their sub-pages indented beneath, then
+             two headings. Nothing folds away. --%>
         <ul class="space-y-0.5">
           <li :for={entry <- @entries}>
             <%= if Map.has_key?(entry, :group) do %>
-              <details
-                class="group/nav"
-                open={Enum.any?(entry.items, &(&1.href == @active))}
+              <section
+                class="pt-2"
                 id={"nav-group-#{entry.icon}"}
+                aria-labelledby={"nav-group-#{entry.icon}-label"}
               >
-                <summary class="list-none [&::-webkit-details-marker]:hidden flex items-center gap-3 px-3 py-2 rounded-r-lg border-l-[3px] border-transparent text-sm font-medium text-parchment-dim hover:text-parchment hover:bg-ink-panel2 cursor-pointer">
-                  <.icon name={entry.icon} class="w-5 h-5 flex-shrink-0" />
-                  <span class="flex-1">{entry.group}</span>
-                  <.icon
-                    name="hero-chevron-down"
-                    class="w-4 h-4 transition-transform group-open/nav:rotate-180"
-                  />
-                </summary>
-                <ul class="mt-0.5 space-y-0.5 pl-4">
+                <h2
+                  id={"nav-group-#{entry.icon}-label"}
+                  class="px-3 pb-1 text-xs font-semibold text-parchment-dim"
+                >
+                  {entry.group}
+                </h2>
+                <ul class="space-y-0.5">
                   <li :for={item <- entry.items}>
                     <.nutritionist_link
                       href={item.href}
@@ -619,7 +617,7 @@ defmodule MehungryWeb.LayoutView do
                     />
                   </li>
                 </ul>
-              </details>
+              </section>
             <% else %>
               <.nutritionist_link
                 href={entry.href}
@@ -628,6 +626,16 @@ defmodule MehungryWeb.LayoutView do
                 active={entry.href == @active}
                 badge={Map.get(@badges, entry.badge, 0)}
               />
+              <ul :if={entry.children != []} class="mt-0.5 space-y-0.5 pl-8">
+                <li :for={child <- entry.children}>
+                  <.nutritionist_link
+                    href={child.href}
+                    label={child.label}
+                    active={child.href == @active}
+                    badge={Map.get(@badges, child.badge, 0)}
+                  />
+                </li>
+              </ul>
             <% end %>
           </li>
         </ul>
@@ -664,13 +672,24 @@ defmodule MehungryWeb.LayoutView do
             </a>
           </div>
         </div>
-        <a
-          href="/home"
-          class="flex items-center gap-2 text-parchment-dim hover:text-parchment text-sm transition"
-        >
-          <.icon name="hero-arrow-left" class="w-4 h-4" />
-          {gettext("Back to app")}
-        </a>
+        <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
+          <a
+            href="/users/settings"
+            id="nav-account"
+            class="inline-flex items-center gap-2 text-parchment-dim hover:text-parchment transition"
+          >
+            <.icon name="hero-user-circle" class="w-4 h-4" />
+            {gettext("Account")}
+          </a>
+          <a
+            href="/home"
+            id="nav-consumer-site"
+            class="inline-flex items-center gap-2 text-parchment-dim hover:text-parchment transition"
+          >
+            {gettext("Consumer site")}
+            <.icon name="hero-arrow-top-right-on-square" class="w-4 h-4" />
+          </a>
+        </div>
       </div>
     </nav>
     """
@@ -688,7 +707,7 @@ defmodule MehungryWeb.LayoutView do
   end
 
   attr(:href, :string, required: true)
-  attr(:icon, :string, required: true)
+  attr(:icon, :string, default: nil, doc: "nil for a sub-page, indented under its page")
   attr(:label, :string, required: true)
   attr(:active, :boolean, default: false)
   attr(:badge, :integer, default: 0)
@@ -699,14 +718,19 @@ defmodule MehungryWeb.LayoutView do
       navigate={@href}
       aria-current={@active && "page"}
       class={[
-        "flex items-center gap-3 px-3 py-2 rounded-r-lg border-l-[3px] transition-colors text-sm font-medium",
+        "flex items-center gap-3 px-3 rounded-r-lg border-l-[3px] transition-colors text-sm font-medium",
+        if(@icon, do: "py-2", else: "py-1.5"),
         if(@active,
           do: "bg-ink-panel2 text-parchment border-paprika",
           else: "border-transparent text-parchment-dim hover:text-parchment hover:bg-ink-panel2"
         )
       ]}
     >
-      <.icon name={@icon} class={"w-5 h-5 flex-shrink-0 #{if @active, do: "text-paprika"}"} />
+      <.icon
+        :if={@icon}
+        name={@icon}
+        class={"w-5 h-5 flex-shrink-0 #{if @active, do: "text-paprika"}"}
+      />
       {@label}
       <span
         :if={@badge > 0}

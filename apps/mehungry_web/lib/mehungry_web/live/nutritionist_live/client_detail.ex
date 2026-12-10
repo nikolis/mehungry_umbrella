@@ -1556,7 +1556,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
   @impl true
   def render(assigns) do
     ~H"""
-    <main class="max-w-6xl mx-auto">
+    <main class="max-w-6xl">
       <.client_header
         client={@client}
         client_name={ClientNames.name(@client, @record)}

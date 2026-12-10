@@ -131,12 +131,11 @@ defmodule MehungryWeb.NutritionistLive.Invitations do
   @impl true
   def render(assigns) do
     ~H"""
-    <div class="max-w-3xl mx-auto">
-      <MehungryWeb.NutritionistNav.breadcrumbs
-        class="mb-3"
-        items={[{gettext("Clients"), ~p"/nutritionist/clients"}, {gettext("Invitations"), nil}]}
+    <div class="max-w-3xl">
+      <.page_header
+        title={gettext("Invitations")}
+        breadcrumbs={[{gettext("Clients"), ~p"/nutritionist/clients"}, {gettext("Invitations"), nil}]}
       />
-      <h1 class="text-2xl font-display font-bold text-parchment mb-6">{gettext("Invitations")}</h1>
 
       <!-- The client app link, for the nutritionist to pass on -->
       <div class="bg-ink-panel border border-ink-panel2 rounded-xl p-6 mb-8">

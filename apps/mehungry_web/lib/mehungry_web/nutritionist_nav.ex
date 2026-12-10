@@ -12,50 +12,60 @@ defmodule MehungryWeb.NutritionistNav do
   use Gettext, backend: MehungryWeb.Gettext
 
   @doc """
-  The sidebar (worklist 5-K): seven entries — Today, Schedule, Clients and
-  Messages, then the Library, Grow and Settings groups that fold out to their
-  pages. Each entry is an item (`%{href, icon, label, badge, prefixes}`) or a
-  group (`%{group: label, icon, items}`). `:badge` names a count the sidebar
-  looks up (`:unread` messages, `:pending` booking requests); `:also` lists other
-  path prefixes that belong to the same item.
+  The sidebar (worklist 7-G, regrouping 5-K): Today, Schedule, Clients and
+  Messages, Research, then two headings — Plans & tools, Practice. A page's
+  sub-pages sit indented under it (Schedule › Availability, Clients ›
+  Invitations, Research › My notes), and nothing folds away: every entry is in
+  view on a desktop.
+
+  Each entry is an item (`%{href, icon, label, badge, prefixes, children}`) or
+  a heading group (`%{group: label, icon, items}`). `:badge` names a count the
+  sidebar looks up (`:unread` messages, `:pending` booking requests); `:also`
+  lists other path prefixes that belong to the same item. Labels are the
+  pages' own names: the nav label, the page's H1 and its `<title>` match.
   """
   def entries do
     [
       item("/nutritionist", "hero-sun", gettext("Today")),
       item("/nutritionist/appointments", "hero-calendar-days", gettext("Schedule"),
-        badge: :pending
+        badge: :pending,
+        children: [
+          item("/nutritionist/availability", "hero-clock", gettext("Availability"))
+        ]
       ),
       item("/nutritionist/clients", "hero-user-group", gettext("Clients"),
-        also: ["/nutritionist/records"]
+        also: ["/nutritionist/records"],
+        children: [
+          item("/nutritionist/invitations", "hero-envelope", gettext("Invitations"))
+        ]
       ),
       item("/nutritionist/messages", "hero-chat-bubble-left-right", gettext("Messages"),
         badge: :unread
       ),
-      group(gettext("Library"), "hero-book-open", [
-        item("/nutritionist/research", "hero-academic-cap", gettext("Research")),
-        item("/nutritionist/research/notes", "hero-bookmark", gettext("My notes")),
+      item("/nutritionist/research", "hero-academic-cap", gettext("Research"),
+        children: [
+          item("/nutritionist/research/notes", "hero-bookmark", gettext("My notes"))
+        ]
+      ),
+      group(gettext("Plans & tools"), "hero-wrench-screwdriver", [
         item("/nutritionist/blueprints", "hero-clipboard-document-list", gettext("Templates")),
-        item("/nutritionist/articles", "hero-document-text", gettext("Articles"))
-      ]),
-      group(gettext("Grow"), "hero-arrow-trending-up", [
-        item("/nutritionist/profile", "hero-identification", gettext("Public page")),
-        item("/nutritionist/analytics", "hero-chart-bar", gettext("Analytics"))
-      ]),
-      group(gettext("Settings"), "hero-cog-6-tooth", [
-        item("/nutritionist/availability", "hero-clock", gettext("Availability")),
-        item("/nutritionist/payments", "hero-banknotes", gettext("Services & payments")),
-        item("/nutritionist/onboarding-questions", "hero-queue-list", gettext("Questionnaire")),
         item("/nutritionist/exchange-lists", "hero-scale", gettext("Exchange lists")),
-        item("/nutritionist/invitations", "hero-envelope", gettext("Invitations"))
+        item("/nutritionist/onboarding-questions", "hero-queue-list", gettext("Questionnaire"))
+      ]),
+      group(gettext("Practice"), "hero-building-office", [
+        item("/nutritionist/profile", "hero-identification", gettext("Public page")),
+        item("/nutritionist/articles", "hero-document-text", gettext("Articles")),
+        item("/nutritionist/payments", "hero-banknotes", gettext("Services & payments")),
+        item("/nutritionist/analytics", "hero-chart-bar", gettext("Earnings"))
       ])
     ]
   end
 
-  @doc "Every item, groups flattened."
+  @doc "Every item, groups and sub-pages flattened."
   def items do
     Enum.flat_map(entries(), fn
-      %{group: _, items: items} -> items
-      item -> [item]
+      %{group: _, items: items} -> Enum.flat_map(items, &[&1 | &1.children])
+      item -> [item | item.children]
     end)
   end
 
@@ -70,7 +80,8 @@ defmodule MehungryWeb.NutritionistNav do
       icon: icon,
       label: label,
       badge: Keyword.get(opts, :badge),
-      prefixes: [href | Keyword.get(opts, :also, [])]
+      prefixes: [href | Keyword.get(opts, :also, [])],
+      children: Keyword.get(opts, :children, [])
     }
   end
 

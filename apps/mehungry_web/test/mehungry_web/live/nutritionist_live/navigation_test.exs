@@ -1,6 +1,6 @@
 defmodule MehungryWeb.NutritionistLive.NavigationTest do
   @moduledoc """
-  The workspace navigation (worklist P2-02, 5-K): seven sidebar entries with
+  The workspace navigation (worklist P2-02, 5-K, 7-G): the sidebar entries with
   the current page marked, the phone tab bar, the phone top bar, breadcrumbs on deep pages, and the retired
   `/nutritionist/conditions` URLs landing on Research.
   """
@@ -37,29 +37,49 @@ defmodule MehungryWeb.NutritionistLive.NavigationTest do
     %{conn: log_in_user(conn, nutritionist), nutritionist: nutritionist}
   end
 
-  test "the sidebar has seven entries and marks the current page (5-K)", %{conn: conn} do
+  test "the sidebar: pages with their sub-pages, two headings, nothing folded (7-G)",
+       %{conn: conn} do
     {:ok, view, html} = live(conn, ~p"/nutritionist/clients")
 
-    for label <- ["Today", "Schedule", "Clients", "Messages", "Library", "Grow", "Settings"] do
+    for label <- [
+          "Today",
+          "Schedule",
+          "Clients",
+          "Messages",
+          "Research",
+          "Plans &amp; tools",
+          "Practice"
+        ] do
       assert html =~ label
     end
 
-    assert length(NutritionistNav.entries()) == 7
     assert html =~ "Questionnaire"
     assert html =~ "Public page"
-    refute html =~ "Back to dashboard"
+    assert html =~ "Earnings"
+    refute html =~ "Back to app"
+    assert has_element?(view, "#nav-consumer-site", "Consumer site")
+    assert has_element?(view, "#nav-account", "Account")
 
     assert has_element?(view, ~s(#nav_bar_nutritionist a[aria-current="page"]), "Clients")
     refute has_element?(view, ~s(#nav_bar_nutritionist a[aria-current="page"]), "Today")
     assert has_element?(view, ~s(#nav_bar_nutritionist a[href="/nutritionist/research/notes"]))
-    # The group holding the current page is open; the others are folded.
-    refute has_element?(view, "#nav_bar_nutritionist details[open]")
+    # Nothing folds away.
+    refute has_element?(view, "#nav_bar_nutritionist details")
+
+    # Sub-pages sit under their page: Invitations under Clients, Availability under Schedule.
+    assert Enum.map(NutritionistNav.items(), & &1.href) |> Enum.take(5) == [
+             "/nutritionist",
+             "/nutritionist/appointments",
+             "/nutritionist/availability",
+             "/nutritionist/clients",
+             "/nutritionist/invitations"
+           ]
   end
 
-  test "a page inside a group opens that group", %{conn: conn} do
-    {:ok, view, _html} = live(conn, ~p"/nutritionist/research")
-    assert has_element?(view, "#nav_bar_nutritionist details[open]", "Library")
-    assert has_element?(view, ~s(#nav_bar_nutritionist a[aria-current="page"]), "Research")
+  test "a sub-page is marked current under its page", %{conn: conn} do
+    {:ok, view, _html} = live(conn, ~p"/nutritionist/research/notes")
+    assert has_element?(view, ~s(#nav_bar_nutritionist a[aria-current="page"]), "My notes")
+    assert has_element?(view, "nav[aria-label=Breadcrumb]", "Research")
   end
 
   test "the phone has a bottom tab bar with More", %{conn: conn} do
@@ -93,7 +113,7 @@ defmodule MehungryWeb.NutritionistLive.NavigationTest do
       |> render_click()
       |> follow_redirect(conn)
 
-    assert has_element?(view, ~s(#nav_bar_nutritionist a[aria-current="page"]), "Analytics")
+    assert has_element?(view, ~s(#nav_bar_nutritionist a[aria-current="page"]), "Earnings")
   end
 
   test "the client file shows Clients › name", %{conn: conn, nutritionist: nutritionist} do

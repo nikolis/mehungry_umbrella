@@ -892,14 +892,29 @@ defmodule MehungryWeb.CoreComponents do
   attr(:title, :string, required: true)
   attr(:subtitle, :string, default: nil)
   attr(:class, :string, default: nil)
+
+  attr(:breadcrumbs, :list,
+    default: [],
+    doc: "`{label, path}` trail above the title, ending with this page (worklist 7-G)"
+  )
+
+  attr(:id, :string, default: nil)
   slot(:actions)
 
   def page_header(assigns) do
     ~H"""
     <%!-- The actions wrap under the title on a narrow screen instead of running
          off its edge. --%>
-    <div class={["flex flex-wrap items-start justify-between gap-x-4 gap-y-3 mb-6", @class]}>
+    <div
+      id={@id}
+      class={["flex flex-wrap items-start justify-between gap-x-4 gap-y-3 mb-6", @class]}
+    >
       <div class="min-w-0">
+        <MehungryWeb.NutritionistNav.breadcrumbs
+          :if={@breadcrumbs != []}
+          class="mb-1"
+          items={@breadcrumbs}
+        />
         <h1 class="text-2xl font-display font-bold text-parchment">{@title}</h1>
         <p :if={@subtitle} class="text-parchment-dim text-sm mt-1">{@subtitle}</p>
       </div>

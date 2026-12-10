@@ -38,22 +38,15 @@ defmodule MehungryWeb.MealBlueprintLive.Editor do
   @impl true
   def render(assigns) do
     ~H"""
-    <div class="min-h-screen bg-ink text-parchment pb-20">
-      <div class="container max-w-3xl mx-auto px-4 py-8">
-        <div class="flex items-center justify-between mb-6">
-          <div class="min-w-0">
-            <MehungryWeb.NutritionistNav.breadcrumbs
-              class="mb-1"
-              items={[
-                {gettext("Blueprints"), ~p"/nutritionist/blueprints"},
-                {@blueprint.name, nil}
-              ]}
-            />
-            <h1 class="text-2xl font-display font-medium text-parchment truncate">
-              {@blueprint.name}
-            </h1>
-          </div>
-        </div>
+    <div class="pb-20">
+      <div class="max-w-3xl">
+        <.page_header
+          title={@blueprint.name}
+          breadcrumbs={[
+            {gettext("Templates"), ~p"/nutritionist/blueprints"},
+            {@blueprint.name, nil}
+          ]}
+        />
 
         <.form for={@form} id="blueprint-form" phx-change="validate" phx-submit="save">
           <div class="bg-ink-panel rounded-xl border border-ink-panel2 p-4 mb-4 space-y-4">

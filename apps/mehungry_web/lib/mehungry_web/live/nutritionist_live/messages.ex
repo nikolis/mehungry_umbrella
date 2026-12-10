@@ -32,10 +32,10 @@ defmodule MehungryWeb.NutritionistLive.Messages do
   def render(assigns) do
     ~H"""
     <div class="max-w-3xl">
-      <h1 class="text-2xl font-display font-bold text-parchment mb-1">{gettext("Messages")}</h1>
-      <p class="text-parchment-dim text-sm mb-6">
-        {gettext("Your conversations with clients, newest first.")}
-      </p>
+      <.page_header
+        title={gettext("Messages")}
+        subtitle={gettext("Your conversations with clients, newest first.")}
+      />
 
       <p :if={@threads == []} id="no-threads" class="text-parchment-dim text-sm">
         {gettext("No messages yet. Write to a client from their file, on the Messages tab.")}

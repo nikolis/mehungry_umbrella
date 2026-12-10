@@ -87,7 +87,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
       |> assign(:offered_modalities, Professionals.offered_modalities(profile))
       |> assign(:professional_name, professional_name(profile, user))
       |> assign(:public_url, public_url(profile))
-      |> assign(:page_title, gettext("Appointments"))
+      |> assign(:page_title, gettext("Schedule"))
       |> assign(:tz, tz)
       # A dragged appointment waiting for "Move" / "Keep" (Phase 4).
       |> assign(:pending_move, nil)
@@ -1881,10 +1881,10 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
   @impl true
   def render(assigns) do
     ~H"""
-    <div class="max-w-6xl mx-auto">
+    <div class="max-w-6xl">
       <!-- Header: title + compact Google Calendar status -->
       <div class="flex items-center justify-between gap-3 mb-6">
-        <h1 class="text-2xl font-display font-bold text-parchment">{gettext("Appointments")}</h1>
+        <h1 class="text-2xl font-display font-bold text-parchment">{gettext("Schedule")}</h1>
         <%= if @google_connected do %>
           <div class="flex items-center gap-2 flex-shrink-0">
             <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-basil/15 border border-basil/40 text-basil text-xs font-medium">

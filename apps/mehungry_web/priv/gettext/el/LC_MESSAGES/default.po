@@ -15815,3 +15815,127 @@ msgstr "Καμία"
 #: lib/mehungry_web/live/nutritionist_live/research_search.ex
 msgid "The research is in English, and we don't know “%{words}” yet. Search with the English term (for example “zinc” for “ψευδάργυρος”)."
 msgstr "Η έρευνα είναι στα αγγλικά και δεν γνωρίζουμε ακόμη τον όρο «%{words}». Αναζητήστε με τον αγγλικό όρο (π.χ. «zinc» για «ψευδάργυρος»)."
+
+#: lib/mehungry_web/nutritionist_nav.ex
+msgid "Plans & tools"
+msgstr "Πλάνα και εργαλεία"
+
+#: lib/mehungry_web/nutritionist_nav.ex
+msgid "Earnings"
+msgstr "Έσοδα"
+
+#: lib/mehungry_web/views/layout/layout_view.ex
+msgid "Account"
+msgstr "Λογαριασμός"
+
+#: lib/mehungry_web/views/layout/layout_view.ex
+msgid "Consumer site"
+msgstr "Ιστότοπος για όλους"
+
+#: lib/mehungry_web/live/meal_blueprint_live/index.ex
+msgid "Private"
+msgstr "Ιδιωτικό"
+
+#: lib/mehungry_web/live/meal_blueprint_live/index.ex
+msgid "View public"
+msgstr "Δημόσια προβολή"
+
+#: lib/mehungry_web/live/meal_blueprint_live/index.ex
+msgid "Duplicate"
+msgstr "Αντίγραφο"
+
+#: lib/mehungry_web/live/meal_blueprint_live/index.ex
+msgid "+ Starter diet patterns"
+msgstr "+ Βασικά διατροφικά πρότυπα"
+
+#: lib/mehungry_web/live/meal_blueprint_live/index.ex
+msgid "+ New template"
+msgstr "+ Νέο πρότυπο"
+
+#: lib/mehungry_web/live/meal_blueprint_live/index.ex
+msgid "imported"
+msgstr "εισήχθη"
+
+#: lib/mehungry_web/live/meal_blueprint_live/index.ex
+msgid "Delete plan"
+msgstr "Διαγραφή πλάνου"
+
+#: lib/mehungry_web/live/meal_blueprint_live/index.ex
+msgid "No meals in this plan."
+msgstr "Δεν υπάρχουν γεύματα σε αυτό το πλάνο."
+
+#: lib/mehungry_web/live/meal_blueprint_live/index.ex
+msgid "Remove this meal from the plan?"
+msgstr "Να αφαιρεθεί αυτό το γεύμα από το πλάνο;"
+
+#: lib/mehungry_web/live/meal_blueprint_live/index.ex
+msgid "View on calendar →"
+msgstr "Προβολή στο ημερολόγιο →"
+
+#: lib/mehungry_web/live/meal_blueprint_live/index.ex
+msgid "e.g. Low-FODMAP week"
+msgstr "π.χ. Εβδομάδα χαμηλή σε FODMAP"
+
+#: lib/mehungry_web/live/meal_blueprint_live/index.ex
+msgid "Create & edit"
+msgstr "Δημιουργία και επεξεργασία"
+
+#: lib/mehungry_web/live/meal_blueprint_live/index.ex
+msgid "Import to calendar"
+msgstr "Εισαγωγή στο ημερολόγιο"
+
+#: lib/mehungry_web/live/meal_blueprint_live/index.ex
+msgid "Choose the start date — the plan's 7 days will be laid out from there."
+msgstr "Επιλέξτε ημερομηνία έναρξης — οι 7 ημέρες του πλάνου θα τοποθετηθούν από εκεί και πέρα."
+
+#: lib/mehungry_web/live/meal_blueprint_live/index.ex
+msgid "Every meal already logged on the selected calendar during that week (including meals entered by hand) will be permanently deleted and replaced."
+msgstr "Όλα τα γεύματα που είναι ήδη καταχωρημένα στο επιλεγμένο ημερολόγιο εκείνη την εβδομάδα (και όσα μπήκαν με το χέρι) θα διαγραφούν οριστικά και θα αντικατασταθούν."
+
+#: lib/mehungry_web/live/meal_blueprint_live/index.ex
+msgid "Import for"
+msgstr "Εισαγωγή για"
+
+#: lib/mehungry_web/live/meal_blueprint_live/index.ex
+msgid "This replaces that whole week on the selected calendar — any meals already logged there will be deleted. Continue?"
+msgstr "Αυτό αντικαθιστά όλη την εβδομάδα στο επιλεγμένο ημερολόγιο — όσα γεύματα είναι ήδη καταχωρημένα εκεί θα διαγραφούν. Συνέχεια;"
+
+#: lib/mehungry_web/live/meal_blueprint_live/index.ex
+msgid "generating…"
+msgstr "δημιουργείται…"
+
+#: lib/mehungry_web/live/meal_blueprint_live/index.ex
+msgid "failed"
+msgstr "απέτυχε"
+
+#: lib/mehungry_web/live/meal_blueprint_live/index.ex
+msgid "Please enter a name."
+msgstr "Γράψτε ένα όνομα."
+
+#: lib/mehungry_web/live/meal_blueprint_live/index.ex
+msgid "Could not create the template."
+msgstr "Δεν ήταν δυνατή η δημιουργία του προτύπου."
+
+#: lib/mehungry_web/live/meal_blueprint_live/index.ex
+msgid "Could not import this plan."
+msgstr "Δεν ήταν δυνατή η εισαγωγή αυτού του πλάνου."
+
+#: lib/mehungry_web/live/meal_blueprint_live/index.ex
+msgid "Plan deleted."
+msgstr "Το πλάνο διαγράφηκε."
+
+#: lib/mehungry_web/live/meal_blueprint_live/index.ex
+msgid "Plan not found."
+msgstr "Το πλάνο δεν βρέθηκε."
+
+#: lib/mehungry_web/live/meal_blueprint_live/index.ex
+msgid "Meal removed."
+msgstr "Το γεύμα αφαιρέθηκε."
+
+#: lib/mehungry_web/live/meal_blueprint_live/index.ex
+msgid "Could not start the plan generation. Please try again."
+msgstr "Δεν ήταν δυνατή η έναρξη δημιουργίας του πλάνου. Δοκιμάστε ξανά."
+
+#: lib/mehungry_web/live/meal_blueprint_live/index.ex
+msgid "Could not generate the plan."
+msgstr "Δεν ήταν δυνατή η δημιουργία του πλάνου."
