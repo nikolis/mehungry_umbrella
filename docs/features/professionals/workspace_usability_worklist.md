@@ -767,7 +767,7 @@ The screen where the nutritionist signs off food for a patient is the busiest in
 >
 > Groups are in the order to build them, one branch each from `origin/master`
 > (`nutritionist-p8-<letter>`). 8-A..8-D are small, confirmed bugs on the client's side and
-> come first. 8-F and 8-G need a clinical decision from the owner before building.
+> come first. 8-F and 8-G needed a clinical decision from the owner; it was made on 2026-12-10 and is recorded under each.
 
 ### 8-A · The client sees their nutritionist — S · blocker
 - [ ] **The client sees the nutritionist's login email as their name.** The invitation reads "Ο/Η demo.practice@example.com σε προσκάλεσε…", and the same email heads the messages and appointments on `/el/my-nutritionist`, while the card above says "Sarah Murphy".
@@ -806,13 +806,56 @@ The product's foundation is the relationship, and today it ends at the booking.
 - [ ] **The nutritionist can't see what the client sees.** Add a "Προβολή ως πελάτης" preview to the client file.
 - [ ] **The cookie banner still covers the bottom of the client's 390 px view.**
 
-### 8-F · Children — M–L · needs clinical decision
+### 8-F · Children — M–L · decided 2026-12-10
+**Decisions (owner, 2026-12-10)**
+- **Growth reference:**
+  - WHO 2007 BMI-for-age for ages 5–19, WHO 2006 below 5.
+  - Show the z-score and the category.
+- **Energy:** IOM 2005 EER (by age, sex and activity, with the energy for growth) instead of adult BMR/TDEE.
+- **No automatic deficit for a child:**
+  - The default goal is "maintain weight while growing".
+  - Only the nutritionist can set a lower target, by hand.
+- **Ages:**
+  - Paediatric rules apply below 18.
+  - Below 2: a "not supported" notice and no computed numbers.
+- **AI drafts for a child** only once the nutritionist has entered the kcal target, never from a computed range.
+- **Order:** 8-F together with the CKD phase of 8-G first; gestational diabetes after.
+
 - [ ] **Children get adult numbers.** A 10-year-old boy at 140 cm / 45 kg (`/nutritionist/clients/82`) is shown "BMI 23 · Φυσιολογικό βάρος". By IOTF/WHO cut-offs that is overweight, near obese. He also gets adult BMR 1280 / TDEE 1984 and an adult "Εύρος πλάνου 1587–1786 kcal · απώλεια", which also feeds the AI draft.
   - Fix: below 18, classify by BMI-for-age (WHO 5–19 or IOTF, owner's choice) with a percentile or z-score, and use paediatric energy equations (e.g. Schofield or IOM by age and sex).
   - Don't offer a weight-loss range by default for a child. Say "weight maintenance while growing", or leave the target to the nutritionist.
   - Hide adult cut-offs (WHR, healthy weight band) on the progress chart.
 
-### 8-G · Kidney disease and pregnancy — L · needs clinical decision
+### 8-G · Kidney disease and pregnancy — L · decided 2026-12-10
+**Decisions (owner, 2026-12-10)**
+- **Phases, in this order:**
+  1. CKD 3–4, not on dialysis.
+  2. Gestational diabetes.
+  3. Low salt.
+  4. Dialysis, later and as its own phase (protein goes the other way).
+  5. Healthy pregnancy.
+- **Limits are per client, entered by the nutritionist**, with guideline values pre-filled as suggestions:
+  - protein 0.55–0.6 g/kg (0.6–0.8 with diabetes) and sodium < 2.3 g/day (KDOQI 2020);
+  - potassium and phosphorus left blank, since KDOQI says individualise.
+- **Enforcement:**
+  - The AI aims within the limits.
+  - Days over a limit are flagged in `crit` on the Plan and the printout.
+  - Hand edits warn, never block.
+- **Missing nutrient data is never read as 0.** Totals read "≥ X (2 foods without data)" and are never presented as complete.
+- **Pregnancy record:**
+  - Fields: weeks or trimester, pre-pregnancy weight, GDM yes/no, breastfeeding.
+  - Weight gain is tracked against the IOM 2009 ranges by pre-pregnancy BMI.
+  - No weight-loss range.
+  - GDM: at least 175 g carbohydrate/day (ADA), spread over 3 meals + 2–3 snacks.
+- **Food notes:**
+  - A note can carry an "avoid these foods" list.
+  - The nutritionist marks each food **hard** or **soft**:
+    - hard: enforced like allergies (⚠ on every view, excluded by the AI);
+    - soft: the AI avoids it, hand edits warn.
+- **Exchange foods:**
+  - A practice can add and remove foods on top of the standard list, in its own overrides.
+  - A client's hard "avoid" foods also drop out of that client's exchange printout.
+
 - [ ] **Dietary phase offers only none, low-residue and low-FODMAP.** Add renal (CKD 3–4: protein g/kg, K, P, Na limits), low-salt, and pregnancy/GDM (carbohydrate distribution, no weight-loss target). Each phase should feed the AI draft rules the way low-FODMAP does (`Professionals.DietaryPhase`).
 - [ ] **Plan totals show only kcal and P/C/F.** For the phases above, add K, P, Na and protein g/kg per day on the Plan and the printout, with the limit.
 - [ ] **The intake has no pregnancy field.** Add pregnancy (trimester or weeks) and breastfeeding to the intake. The goal type then offers "healthy gain for pregnancy", and weight-loss ranges are withheld.
