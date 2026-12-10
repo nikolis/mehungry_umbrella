@@ -822,7 +822,7 @@ The product's foundation is the relationship, and today it ends at the booking.
 - **Order:** 8-F together with the CKD phase of 8-G first; gestational diabetes after.
 
 - [ ] **Children get adult numbers.** A 10-year-old boy at 140 cm / 45 kg (`/nutritionist/clients/82`) is shown "BMI 23 · Φυσιολογικό βάρος". By IOTF/WHO cut-offs that is overweight, near obese. He also gets adult BMR 1280 / TDEE 1984 and an adult "Εύρος πλάνου 1587–1786 kcal · απώλεια", which also feeds the AI draft.
-  - Fix: below 18, classify by BMI-for-age (WHO 5–19 or IOTF, owner's choice) with a percentile or z-score, and use paediatric energy equations (e.g. Schofield or IOM by age and sex).
+  - Fix: below 18, classify by BMI-for-age (WHO, decided) with a z-score, and use paediatric energy equations (e.g. Schofield or IOM by age and sex).
   - Don't offer a weight-loss range by default for a child. Say "weight maintenance while growing", or leave the target to the nutritionist.
   - Hide adult cut-offs (WHR, healthy weight band) on the progress chart.
 
