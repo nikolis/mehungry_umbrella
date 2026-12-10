@@ -716,6 +716,161 @@ The screen where the nutritionist signs off food for a patient is the busiest in
 - [ ] A seeded **connected** demo client with a login, so the next round can see the client's hub and calendar (nobody could this round).
 - [ ] Reviewers can't share the chrome-devtools browser, and the account-level language switch makes two reviewers override each other — give each its own practice login or run them one after another.
 - [ ] Local DB lacks 6-B's dishes and Greek condition names; seed them (or review against a prod snapshot).
+
+## Phase 8 — Review round 5 (2026-12-10)
+
+> **Where this came from.** A fifth review on 2026-12-10 against `938fa36d1` (master plus
+> 7-A..7-D, stacked on `nutritionist-p7-d`, not yet merged), served from a separate worktree
+> with Oban off. Two reviewers:
+> - **A clinical dietitian persona.** Thessaloniki, ~60 clients, half online. Caseload:
+>   obesity/pre-diabetes, T2D, **CKD stage 3**, **gestational diabetes**, **children**,
+>   food allergies. Worked a full practice week in Greek at 1440 and 390 px, then logged in
+>   as the client.
+> - **A product designer.** Every workspace and public screen at 1440 and 390 px, light and
+>   dark, and the client's side.
+>
+> For the first time a reviewer saw **the client's side** (`usability.client@example.com`,
+> connected during the test).
+>
+> **Verdict:** "not yet". The workspace is mostly Greek and allergy-safe. What stops payment:
+> - **What clients see is English and partly broken.** Their calendar shows USDA names, the
+>   questionnaire can't be saved on a phone, and they see the nutritionist's login email as
+>   the nutritionist's name.
+> - **Children, CKD and pregnancy aren't supported clinically.**
+> - **Online sessions save as in person.**
+>
+> The designer adds that the product's core loop (book → visit → plan → send → follow up)
+> isn't visible. The client's week lives on three surfaces that disagree, and the
+> relationship ends at the booking.
+>
+> **Last round's items on this build:**
+> - **7-A holds.**
+> - **7-B holds**, except the meal dialog (8-I).
+> - **7-C is partial** (8-J).
+> - **7-D holds**, with rough edges (8-J).
+>
+> **Still open, re-confirmed:** 7-E, 7-F, 7-G, 7-H, 7-I, 7-J, 7-K, 7-L, P1-10. Items below
+> that extend them say so.
+>
+> **Data caveat.** The local DB had ~28 recipes, research for 3 conditions, English
+> condition names, and "Load starter list" not re-run after 7-C. Items marked *(data)* may
+> not reproduce on prod.
+>
+> Groups are in the order to build them, one branch each from `origin/master`
+> (`nutritionist-p8-<letter>`). 8-A..8-D are small, confirmed bugs on the client's side and
+> come first. 8-F and 8-G need a clinical decision from the owner before building.
+
+### 8-A · The client sees their nutritionist — S · blocker
+- [ ] **The client sees the nutritionist's login email as their name.** The invitation reads "Ο/Η demo.practice@example.com σε προσκάλεσε…", and the same email heads the messages and appointments on `/el/my-nutritionist`, while the card above says "Sarah Murphy".
+  - Cause (confirmed): `invitation_name/1` and `professional_name/1` in `my_nutritionist_live/index.ex` (~:637, ~:676) check `user_profile.display_name`, then `user.name`, then the email. They never read the professional profile's display name. The same fallback is at ~:386 and in `messages_component.ex:98`.
+  - Fix: one shared `professional_display_name/1`, professional profile first, used on every client-side surface. Never fall back to the email.
+- [ ] **Times are shown in UTC or GMT.** Messages read "09:35" for 11:35 Athens on both sides (client hub and `/nutritionist/messages`). The client's appointment reads "10:00 GMT". Render in the viewer's timezone (5-H format). *(regression of P1-03?)*
+- [ ] **Appointments on `/my-nutritionist` aren't split by time.** Split them into upcoming and past, with status shown. A connected or booked client gets the H1 "Η διατροφολόγος σας" and the practitioner card, not "Βρες διατροφολόγο".
+- [ ] **The client side mixes σου and σας** ("ο διατροφολόγος σου" next to "Ο διατροφολόγος σας"; "σε προσκάλεσε να συνδεθείτε"). Use one register, σας. The English client nav says "Tutor Invitations"; it should say "Nutritionist invitations".
+
+### 8-B · Online sessions save as in person — S · blocker
+- [ ] **Online sessions save as in person.** In "+ Νέο" on `/nutritionist/appointments`, picking "Διαδικτυακά" flips back to in person on the next form change, even on its own change, and the session saves as "Με φυσική παρουσία".
+  - Cause (confirmed): `sync_form_fields/2` (`appointment_calendar.ex:1310`) carries date, times, client, typed text and repeat, but not `modality`.
+  - Fix: keep it like the client id, and add a test that changes the time after picking online.
+- [ ] **The week-view block of a 15-minute session shows only "12:00 🏢".** Add the name, or a tooltip, when the block is short.
+
+### 8-C · Questionnaire and client-reported allergies — S–M · blocker
+- [ ] **On a phone the client can't save the questionnaire.** At `/el/nutritionist-onboarding/:id` (390 px), "Αποθήκευση απαντήσεων" sits under the fixed bottom nav (button 776–812 px, nav 787–844 px, even fully scrolled). Fix: bottom padding equal to the nav height, or a sticky save above the nav.
+- [ ] **An allergy the client reports never reaches the safety card.** The client wrote "Γαρίδες (κνίδωση) και ακτινίδιο" in the questionnaire. The Overview card still says "Δεν έχει επιλεγεί καμία", and the AI never knows.
+  - Fix: when an answer to an allergy question is non-empty, show "Ο πελάτης ανέφερε: …" on the card with a one-click "Προσθήκη στις αλλεργίες", and count it as an unconfirmed allergy until the nutritionist decides.
+- [ ] **The card's label is doubled:** "Ο/Η Ο/Η πελάτης δεν έχει συμπληρώσει…".
+- [ ] **Clinician jargon reaches the client with no help text** ("Ασυνείδητη κατανάλωση", "Υπερκατανάλωση", "Γεγονότα-σταθμοί"). Add a client-facing hint per question, or client wording in the `client_default` seed.
+
+### 8-D · The client's calendar in Greek — M · blocker
+- [ ] **The client's calendar shows foods by their English USDA names.** A planned "Γιαούρτι στραγγιστό 2%" 200 g reads on the client's `/el/calendar` as **"Yogurt, Greek, plain, lowfat" / "200.0" / "prepare"**. Apply 7-C's workspace-language names, and units, on the client's calendar and meal cards. Show "200 g", not "200.0". Translate "prepare".
+- [ ] **Labels on the client's calendar are in English:** "Message your nutritionist →", "Rate this week's meal plan".
+- [ ] **Consumer page titles are English in Greek:** "Meal planner" (`calendar_live/index.ex:54`), "Browse Recipes", "Profile".
+- [ ] **The nutritionist's meals aren't marked as theirs on the client's calendar.** Mark them as from the nutritionist and carry the same allergy and "low lactose" notes the nutritionist saw.
+- [ ] **Clients can edit or copy the nutritionist's plan items** (pencil icon). Decide whether that's intended. If it is, show the nutritionist what changed.
+
+### 8-E · From booking to a connected client, and "Send to client" — M–L
+The product's foundation is the relationship, and today it ends at the booking.
+- [ ] **A booking doesn't lead to a client.** The client who booked and attended a session wasn't on the roster. An accepted booking from a logged-in user should offer "Προσθήκη ως πελάτη" on Today and on the appointment (extends P1-04's one-click invite).
+- [ ] **The Messages inbox doesn't warn that a client can't read the thread.** Rows for unconnected clients should show the "δεν μπορεί να διαβάσει" badge, as the client-file Messages tab does. The test nutritionist wrote "σας στέλνω το πλάνο" into a thread nobody could read.
+- [ ] **Approval ends silently.** It writes to a calendar that, for every client in the practice, nobody can see. After approval, offer "Αποστολή: εφαρμογή / PDF / email". When the client has no login, say "θα σταλεί ως PDF".
+- [ ] **The client's hub doesn't open on the plan.** It should lead with "Το πλάνο σας αυτή την εβδομάδα": days at a glance, "Λήψη PDF", the exchange list read-only. Then the next appointment, then messages. Today the plan reaches the client only as meals in the generic calendar, and exchanges never reach the client at all.
+- [ ] **The nutritionist can't see what the client sees.** Add a "Προβολή ως πελάτης" preview to the client file.
+- [ ] **The cookie banner still covers the bottom of the client's 390 px view.**
+
+### 8-F · Children — M–L · needs clinical decision
+- [ ] **Children get adult numbers.** A 10-year-old boy at 140 cm / 45 kg (`/nutritionist/clients/82`) is shown "BMI 23 · Φυσιολογικό βάρος". By IOTF/WHO cut-offs that is overweight, near obese. He also gets adult BMR 1280 / TDEE 1984 and an adult "Εύρος πλάνου 1587–1786 kcal · απώλεια", which also feeds the AI draft.
+  - Fix: below 18, classify by BMI-for-age (WHO 5–19 or IOTF, owner's choice) with a percentile or z-score, and use paediatric energy equations (e.g. Schofield or IOM by age and sex).
+  - Don't offer a weight-loss range by default for a child. Say "weight maintenance while growing", or leave the target to the nutritionist.
+  - Hide adult cut-offs (WHR, healthy weight band) on the progress chart.
+
+### 8-G · Kidney disease and pregnancy — L · needs clinical decision
+- [ ] **Dietary phase offers only none, low-residue and low-FODMAP.** Add renal (CKD 3–4: protein g/kg, K, P, Na limits), low-salt, and pregnancy/GDM (carbohydrate distribution, no weight-loss target). Each phase should feed the AI draft rules the way low-FODMAP does (`Professionals.DietaryPhase`).
+- [ ] **Plan totals show only kcal and P/C/F.** For the phases above, add K, P, Na and protein g/kg per day on the Plan and the printout, with the limit.
+- [ ] **The intake has no pregnancy field.** Add pregnancy (trimester or weeks) and breastfeeding to the intake. The goal type then offers "healthy gain for pregnancy", and weight-loss ranges are withheld.
+- [ ] **Nutritionists can't add or remove exchange foods.** On the exchange list they can change a portion, but adding and removing foods is admin-only (`:manage`). So a low-potassium fruit list can't be built. Let the practice add or remove foods in its own overrides.
+- [ ] **Food notes aren't enforced.** "Χαμηλό κάλιο — όχι μπανάνα" didn't stop a banana from being added to the CKD client's plan by hand, with no warning. Either let a note name foods to exclude (enforced like allergies: a mark on the grid, and the AI excludes them), or warn when an added food matches a note.
+- [ ] **The CKD condition is hard to find.** It's findable only by "CKD"/"N18". "νεφρ", "χρόνια νεφρική", and the placeholder's own "διαβήτης" and "ΣΠΩ" return "Καμία πάθηση δεν ταιριάζει". The "ΣΥΧΝΕΣ" list (all English) lacks CKD and GDM. Search Greek names and aliases. *(partly data — Greek condition names, 7-M)*
+
+### 8-H · One Plan surface per client — L · extends 7-E and 5-J
+- [ ] **The client's week lives on three surfaces that disagree:** the Planning tab, the Plan and the Print. Each has its own status banner, buttons and calorie number: the Overview says "Εύρος πλάνου 1660–1868", the Plan grid says "Στόχος 1772", the exchanges say "1690 kcal".
+  - Make the Plan page the one place for the week: grid, draft review, exchanges, print.
+  - The client-file tab becomes a one-line status ("Εβδομάδα 7–13 Δεκ · προσχέδιο προς έλεγχο · 1660–1868 kcal → Άνοιγμα πλάνου"), or goes away.
+  - Show one calorie expression, the range, everywhere.
+- [ ] **Exchange lists have three homes:** the Planning-tab editor, the Plan toolbar "Ισοδύναμα", and Settings → Exchange lists. Give them one per client, on the Plan. The practice's food list goes under "Plans & tools" (7-G).
+- [ ] **The best review view is hidden.** The per-day draft review, with remove per meal, is a closed disclosure under the summary. Open it by default, or make it what clicking a day does.
+- [ ] **Every client file has equal-weight buttons.** Give each one a single next step from its state ("Στείλτε σύνδεσμο" / "Καταγράψτε επίσκεψη" / "Ελέγξτε προσχέδιο" / "Στείλτε πλάνο"), shown as the page's one primary button. Today Πλάνο, Προγραμματισμός and Επεξεργασία are equal outlined buttons, and an orange "Λήψη συνδέσμου πελάτη" text link competes with them (3-C rule 1).
+
+### 8-I · Plan bugs — S–M
+- [ ] **The phone day total says "Χωρίς γεύματα" under four draft meals** (`/nutritionist/clients/76/plan`, 390 px). Desktop shows "688 ΠΡΟΣΧΕΔΙΟ" for the same day. Use the same draft-aware sum.
+- [ ] **The draft review panel shows the wrong week.** It showed week 7 Dec while week 14 Dec was open, so the chips it describes weren't on screen. Scope the panel to the open week, or say which week and link to it.
+- [ ] **Past-day meal dialogs look editable.** The dialog says "Αυτή η μέρα πέρασε… δεν μπορεί να αλλάξει", but shows an active quantity input, unit ×, trash, and "+ Προσθήκη υλικού". Render it read-only with one "Κλείσιμο". The Συνταγή/Υλικό switch uses a filled brand-orange segment; make it neutral. Also fix the wording "που τρώγονται".
+- [ ] **The meal dialog is the one view with no allergy or low-lactose mark (7-B gap).** Its ingredient names are also English ("Yogurt Greek, plain, lowfat") while the grid beside it is Greek.
+
+### 8-J · 7-C and 7-D leftovers — M
+Greek food:
+- [ ] **Dishes with no Greek name pass into a Greek plan silently.** About half the chips on Aoife's draft: "Ambrosia", "5 A Day Salad", "Anytime Pizza", "Apple Carrot Soup". Flag them in the draft checklist ("2 πιάτα χωρίς ελληνικό όνομα") and translate on approval, or block print until translated.
+- [ ] **The AI's week summary is English in a Greek workspace** ("A balanced Mediterranean week at around 1,800 kcal…"). Generate it in the workspace language, or drop it. The kcal-claim part is 7-E.
+- [ ] **Ingredient names copy the USDA wording word for word** ("Γιαούρτι, ελληνικό, σκέτο, χαμηλών λιπαρών"). Prefer the everyday Greek name where a curated one exists ("Γιαούρτι στραγγιστό 2%").
+- [ ] **Search gaps:** "τραχανάς" finds nothing; "φέτα" returns 3× "ζαμπόν χοιρινό φέτα" (slice, not feta). Rank the cheese.
+- [ ] **Duplicate ingredients with the same Greek name and different values:** "μπανάνα" ×3 (85/97/97 kcal), "καπνιστός σολομός" ×3 (345/141/209 kcal), "σολομός" ×2. Merge them, or tell them apart in the picker (raw/cooked, source).
+- [ ] **Fat shows as "Λ 0 g"** on κρόκος αυγού (334 kcal) and φυστίκια αιγύπτια ωμά (561 kcal). Check the fat nutrient mapping for these ingredients.
+- [ ] **Wrong emoji:** "Πικραλίδα" 🧂.
+- [ ] **Milk portion shows in grams:** "1 ποτήρι (250 g)" should read 250 ml.
+- [ ] **A garbled food name** on the print's removed-foods line: "Κότατζ".
+- [ ] **Free-text allergies stay English:** "kiwi" appears untranslated on every allergy line (overview, Plan banner, print, record, failure banner). Translate free-text allergy entries, or keep one language and drop the duplicate ("ακτινίδιο · kiwi"). The intolerance chip in warn-ochre is a third chip style; align it with the other two.
+- [ ] **The milk-group footnote promises "γάλα ή κεφίρ" but kefir isn't listed.** The footnote must only name listed foods. *(data: re-run "Load starter list" — the practice's milk group still has the US items, so a lactose-intolerant client gets one item)*
+
+AI draft status:
+- [ ] **Drafting, failed and pending use three visual languages.** One status component, used the same on Plan, the client file and Today. It shows the week, when the run started or failed, and the actions: Retry, Dismiss, and Cancel while running.
+- [ ] **A failed run stays on screen.** It shows on every week, and stays under the new-draft dialog once a new attempt starts. Once a newer draft exists, it disappears from the Plan but Today still says "δεν ολοκληρώθηκε".
+- [ ] **Today's status line is cut off at 1440 and 390** ("…(test) δεν ολ…"). Let it wrap, and make it a clear link.
+- [ ] **The brief is wiped on submit.** Keep it, show it on the running and failed states, and prefill it on retry.
+- [ ] **The AI-draft dialog is an inline panel with a green submit**, a fourth button colour. Use the standard modal (`core_components`), with a Cancel button.
+
+### 8-K · Client file, lists and research — S–M
+- [ ] **"Προηγούμενα" lists cancelled future appointments as past** (14 and 18 Dec on 10 Dec), with no status. Split by time, not status (`client_detail_components.ex:~2685`); give cancelled rows an "Ακυρώθηκε" badge or hide them behind a toggle.
+- [ ] **The weight chart draws a vertical drop when two visits share a date.** Aggregate same-day points. The red end dot is unexplained, and the "υγιές εύρος" label floats over the line; move it to the axis edge (7-I family).
+- [ ] **The sent-invitations list shows "Άγνωστο"** instead of the email typed.
+- [ ] **Research silently corrects "fibre" to "fibrin".** Don't spell-correct to a different concept; treat fibre/fiber as synonyms.
+- [ ] **Small steps:**
+  - after creating a client file, open it;
+  - after saving an appointment, go to its day;
+  - prefill the unpaid-session amount from the service price;
+  - "Αξιολογήθηκε στις" defaults to today.
+- [ ] **Labs and medications are collapsed** ("Ιατρικό υπόβαθρο 0/6"). For a CKD or diabetes client they're the first thing needed. Open the section when a related condition is linked.
+- [ ] **The food-note target select offers only "Γενική σημείωση".** Either explain it or add targets (see 8-G food notes).
+
+### 8-L · Review setup (not code) — S
+- [ ] **Shared dev DB lets reviews trigger real AI calls.** The user's own dev server on :4000 runs Oban against the shared dev DB, so an AI draft queued from a review server with Oban off *does* run there and calls the model. Either pause the :4000 server's `:ai_agents` queue during reviews, or give review servers their own database.
+- [ ] **No demo client with a client login (7-M still open).** This round set a password on `usability.client@example.com` (dev, user 79, `review-client-2026!`) and the persona connected it. Make that part of the seed script.
+- [ ] **Data left in the local dev DB by this round:**
+  - clients 81 "Γιώργος Π. (ΧΝΝ)" (CKD, shellfish allergy, food note, banana meal on 14 Dec, 15-min online session 11 Dec) and 82 "Νίκος Δ. (10 ετών)";
+  - a failed AI draft for client 80, week 14 Dec;
+  - a draft job queued for client 82;
+  - service "Πρώτη συνεδρία (60′)" €50;
+  - usability.client invited, accepted, with questionnaire answers and a message;
+  - a yogurt meal on 10 Dec;
+  - a €40 cash payment for the 8 Dec session.
 ---
 
 ## Front-end debt (pick up alongside Phase 3)
