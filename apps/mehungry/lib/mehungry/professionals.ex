@@ -1000,12 +1000,34 @@ defmodule Mehungry.Professionals do
     record = get_client_record_by_user(professional_id, client_id)
     intake = record && get_current_intake(record.id)
 
-    own =
-      if clinical_consent_granted?(client_id),
-        do: Mehungry.Accounts.food_preferences_summary(client_id),
-        else: nil
+    Mehungry.Professionals.ClientAllergies.for_file(
+      record,
+      intake,
+      client_reported_allergies(client_id, record)
+    )
+  end
 
-    Mehungry.Professionals.ClientAllergies.for_file(record, intake, own)
+  @doc """
+  What the client reported themselves, for `ClientAllergies.for_file/3`: their
+  food-preference allergens and intolerance note, and (8-C) their answers to
+  the nutritionist's allergy / intolerance questions. nil without health-data
+  consent.
+  """
+  def client_reported_allergies(client_id, record) do
+    if clinical_consent_granted?(client_id) do
+      answers =
+        if record,
+          do:
+            Mehungry.Onboarding.answer_texts("professional_client", record.id, [
+              "allergies",
+              "food_intolerances"
+            ]),
+          else: []
+
+      client_id
+      |> Mehungry.Accounts.food_preferences_summary()
+      |> Map.put(:answers, answers)
+    end
   end
 
   @doc """

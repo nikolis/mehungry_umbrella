@@ -550,8 +550,11 @@ allergies under the header.
 
 **One allergy record, with suggestions (6-A, 2026-12-09).** What the nutritionist
 ticked is the record. Everything inferred — an allergen named in their own note or in
-the intake's free text, the client's own answers (with consent), a food named only in
-the intake — is listed under **Suggested — confirm** with its source ("your note",
+the intake's free text, the client's own answers (with consent: their food-preference
+allergens, their intolerance note and — 8-C — what they wrote in the nutritionist's
+questionnaire under the questions seeded from `allergies` / `food_intolerances`, read
+through `Onboarding.answer_texts/4` and `Professionals.client_reported_allergies/2`), a
+food named only in the intake or the client's answers — is listed under **Suggested — confirm** with its source ("your note",
 "intake", "the client's answers"). **Confirm** ticks it (a food with no allergen code is
 copied into the note); **Dismiss** stops it being suggested and enforced
 (`Professionals.confirm_allergy_suggestion/3`, `dismiss_allergy_suggestion/2`). Pending

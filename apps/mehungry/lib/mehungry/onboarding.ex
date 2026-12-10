@@ -188,6 +188,36 @@ defmodule Mehungry.Onboarding do
     |> Map.new(&{&1.question_id, &1})
   end
 
+  @doc """
+  The text of a subject's answers to the questions seeded from `source_keys`
+  (`DietaryHistory.Fields` keys such as `"allergies"`), one string per
+  answered question: the typed value, else the chosen options' labels in
+  `locale`. Blank answers are left out (8-C).
+  """
+  def answer_texts(subject_type, subject_id, source_keys, locale \\ "el") do
+    from(a in Answer,
+      join: q in assoc(a, :question),
+      where:
+        a.subject_type == ^subject_type and a.subject_id == ^subject_id and
+          q.source_key in ^source_keys,
+      order_by: [q.position, a.id],
+      select: {q, a}
+    )
+    |> Repo.all()
+    |> Enum.map(fn {q, a} -> answer_text(q, a, locale) end)
+    |> Enum.reject(&(&1 in [nil, ""]))
+  end
+
+  defp answer_text(_q, %Answer{value_text: text}, _locale)
+       when is_binary(text) and text != "",
+       do: String.trim(text)
+
+  defp answer_text(%Question{options: options}, %Answer{selected_options: keys}, locale) do
+    options
+    |> Enum.filter(&(&1.key in (keys || [])))
+    |> Enum.map_join(", ", &((locale == "el" && &1.label_el) || &1.label_en))
+  end
+
   @doc "Display-ready `{question, answer}` pairs for a user, ordered by position."
   def answers_for_user(user_id), do: display_answers("user", user_id)
 

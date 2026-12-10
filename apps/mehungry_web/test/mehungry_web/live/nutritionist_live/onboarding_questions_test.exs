@@ -107,6 +107,41 @@ defmodule MehungryWeb.NutritionistLive.OnboardingQuestionsTest do
     refute html =~ "Your consent for health data"
   end
 
+  # 8-C: a seeded clinical prompt carries a plain-language line for the client
+  # (until the nutritionist rewords it), and the save button clears the phone's
+  # bottom bar.
+  test "seeded prompts explain themselves; a reworded one doesn't", %{
+    conn: conn,
+    nutritionist: nutritionist,
+    client: client
+  } do
+    {:ok, _} =
+      Professionals.grant_clinical_consent(client.id, Professionals.clinical_consent_version())
+
+    for {prompt, key} <- [
+          {"Milestone events", "milestone_events"},
+          {"Life so far", "past_attempts"}
+        ] do
+      {:ok, _} =
+        Onboarding.create_question(%{
+          "scope" => "client",
+          "professional_id" => nutritionist.id,
+          "prompt_en" => prompt,
+          "question_type" => "value",
+          "source_key" => key
+        })
+    end
+
+    {:ok, view, html} =
+      conn
+      |> log_in_user(client)
+      |> live(~p"/nutritionist-onboarding/#{nutritionist.id}")
+
+    assert html =~ "Life events that changed how you eat or your weight"
+    refute html =~ "Diets or programmes you&#39;ve tried before"
+    assert has_element?(view, "#client-questionnaire.pb-28")
+  end
+
   test "a new client with no file yet can answer; the first save starts the file", %{
     conn: conn,
     nutritionist: nutritionist

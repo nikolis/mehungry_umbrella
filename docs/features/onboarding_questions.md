@@ -42,6 +42,17 @@ question. One generic engine (`Mehungry.Onboarding`) serves two surfaces.
   links to it too. Answers are stored against the `ProfessionalClient`
   (`subject_type: "professional_client"`), which the first save creates when the
   nutritionist has not started a file yet.
+- **The client reads plain language (8-C).** Under a seeded clinical prompt
+  ("Γεγονότα-σταθμοί", "Υπερκατανάλωση") the page shows a one-line explanation of
+  what is asked (`MehungryWeb.QuestionnaireHints`, keyed by `source_key`). It is shown
+  only while the prompt is still the seeded one; a nutritionist who rewords a question
+  gets no hint under it. On a phone the page leaves room below "Save answers" for the
+  fixed bottom bar.
+- **Allergies the client writes here reach the safety card.** An answer to the
+  questions seeded from `allergies` / `food_intolerances` is read as free text and
+  listed on the client file under *Suggested — confirm* ("the client's answers"); it
+  is enforced in AI drafts until the nutritionist confirms it, and can't be dismissed
+  (see `docs/features/professionals/client_records.md`).
 - The answers are health data: the page asks for the client's **clinical-data
   consent** first and shows/saves the questions only once it is given (see
   `docs/features/professionals/client_connection.md` → *Health-data consent*).

@@ -171,6 +171,63 @@ defmodule Mehungry.Professionals.AllergiesAgreeTest do
       assert "sesame" in allergies.allergens
       assert [%{key: "allergen:sesame"}] = allergies.suggestions
     end
+
+    # 8-C: what the client wrote in the nutritionist's questionnaire reaches the card.
+    defp answer_allergy_question(ctx, text) do
+      {:ok, q} =
+        Mehungry.Onboarding.create_question(%{
+          "scope" => "client",
+          "professional_id" => ctx.pro.id,
+          "prompt_en" => "Allergies",
+          "prompt_el" => "Αλλεργίες",
+          "question_type" => "value",
+          "source_key" => "allergies"
+        })
+
+      Mehungry.Onboarding.upsert_answers(
+        "professional_client",
+        ctx.record.id,
+        %{to_string(q.id) => %{"value_text" => text}},
+        [q]
+      )
+    end
+
+    test "an allergy the client wrote in the questionnaire is suggested and enforced", ctx do
+      {:ok, _} =
+        Professionals.grant_clinical_consent(
+          ctx.client.id,
+          Professionals.clinical_consent_version()
+        )
+
+      answer_allergy_question(ctx, "Γαρίδες (κνίδωση) και ακτινίδιο")
+
+      allergies = Professionals.client_allergies(ctx.pro.id, ctx.client.id)
+
+      assert %{sources: [:client], text: "Γαρίδες (κνίδωση)"} =
+               Enum.find(allergies.suggestions, &(&1.key == "allergen:crustaceans"))
+
+      assert %{kind: :entry, sources: [:client]} =
+               Enum.find(allergies.suggestions, &(&1.text == "ακτινίδιο"))
+
+      # Enforced until the nutritionist decides; the client's word can't be dismissed.
+      assert "crustaceans" in allergies.allergens
+      assert "ακτινίδιο" in allergies.unchecked_terms
+
+      {:ok, _} = Professionals.dismiss_allergy_suggestion(ctx.record, "allergen:crustaceans")
+      assert "crustaceans" in Professionals.client_allergies(ctx.pro.id, ctx.client.id).allergens
+
+      # The AI draft's context sees it too.
+      context = Mehungry.Professionals.ClientMealContext.resolve(ctx.pro.id, ctx.client.id)
+      assert Enum.any?(context.allergies, &(&1 =~ "rustacean"))
+    end
+
+    test "without consent the questionnaire answer is neither shown nor used", ctx do
+      answer_allergy_question(ctx, "Γαρίδες")
+
+      allergies = Professionals.client_allergies(ctx.pro.id, ctx.client.id)
+      refute "crustaceans" in allergies.allergens
+      assert allergies.suggestions == []
+    end
   end
 
   describe "print_lines/2" do

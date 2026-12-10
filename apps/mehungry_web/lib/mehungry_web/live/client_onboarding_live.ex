@@ -49,7 +49,9 @@ defmodule MehungryWeb.ClientOnboardingLive do
   @impl true
   def render(assigns) do
     ~H"""
-    <div class="max-w-2xl mx-auto px-4 py-8">
+    <%!-- pb-28 on phones: the consumer bottom bar is fixed over the page's last
+         ~60 px, and "Save answers" sat under it, out of reach (8-C). --%>
+    <div id="client-questionnaire" class="max-w-2xl mx-auto px-4 pt-8 pb-28 md:pb-8">
       <h1 class="text-2xl font-semibold mb-1">{gettext("Your onboarding questionnaire")}</h1>
       <p class="text-sm text-parchment-dim mb-6">
         {gettext("Your nutritionist uses these answers to prepare for your first session.")}
@@ -74,6 +76,12 @@ defmodule MehungryWeb.ClientOnboardingLive do
           <label class="block text-sm font-semibold text-parchment">
             {Question.prompt(q, @locale)}<span :if={q.required} class="text-paprika"> *</span>
           </label>
+          <p
+            :if={MehungryWeb.QuestionnaireHints.for_question(q)}
+            class="text-sm text-parchment-dim"
+          >
+            {MehungryWeb.QuestionnaireHints.for_question(q)}
+          </p>
           <.question_input q={q} answer={Map.get(@answers, q.id)} locale={@locale} />
         </div>
 

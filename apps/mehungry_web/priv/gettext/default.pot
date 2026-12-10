@@ -13481,3 +13481,71 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "Messages and your plan appear here once your nutritionist adds you as a client."
 msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Food allergies and what happens (e.g. hives, swelling, an EpiPen)."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Foods that upset you, e.g. lactose or gluten."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Foods you dislike or won't eat."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "How your weight has changed over the years: highs, lows and when."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Life events that changed how you eat or your weight: a move, a pregnancy, a new job, a loss."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Diets or programmes you've tried before, and how they went."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Whether your parents or siblings have a high or low weight."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Conditions that run in your family, e.g. diabetes, high cholesterol, heart disease."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "How your digestion is: bloating, constipation, diarrhoea, reflux."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Recent blood test results, if you have them (glucose, cholesterol, iron…)."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Thyroid results (TSH, T3, T4), or a thyroid condition you've been told about."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "If it applies to you: your cycle, pregnancies, PCOS, menopause."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "How much water and other drinks you have in a day."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Anything particular about how you eat: fasting, vegetarian, eating late, skipping meals."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Eating without noticing: in front of the TV, while working, picking at food."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Do you eat more when stressed, sad, bored or tired?"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Foods or moments when you find it hard to stop eating."
+msgstr ""

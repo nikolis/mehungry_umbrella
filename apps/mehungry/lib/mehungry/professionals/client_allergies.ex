@@ -53,8 +53,10 @@ defmodule Mehungry.Professionals.ClientAllergies do
 
   @doc """
   The allergies on a client file, from the `record`, its current `intake` and
-  (with consent) the client's own answers `own` (`%{allergens, intolerances}`,
-  or nil):
+  (with consent) the client's own answers `own` (`%{allergens, intolerances}`
+  from their food preferences, plus `answers` — their answers to the
+  nutritionist's allergy / intolerance questions — and `intolerance_note`, read
+  as free text; or nil):
 
     * `allergens` / `intolerances` — what is enforced: the record plus every
       suggestion not dismissed;
@@ -74,7 +76,8 @@ defmodule Mehungry.Professionals.ClientAllergies do
 
     entries =
       Enum.map(text_entries(notes), &{&1, :notes}) ++
-        Enum.map(intake_entries(intake), &{&1, :intake})
+        Enum.map(intake_entries(intake), &{&1, :intake}) ++
+        Enum.map(own_entries(own), &{&1, :client})
 
     found =
       Enum.map(entries, fn {text, source} -> {text, source, Allergens.codes_in_text(text)} end)
@@ -112,16 +115,18 @@ defmodule Mehungry.Professionals.ClientAllergies do
       for {text, source, {[], []}} <- found,
           words = food_words(text),
           words != [],
-          source == :notes or entry_key(text) not in dismissed,
+          source in [:notes, :client] or entry_key(text) not in dismissed,
           uniq: true,
           do: {text, source, words}
 
-    # A food named only in the intake is a suggestion; one in the note is the record.
+    # A food named only in the intake or by the client is a suggestion; one in
+    # the note is the record.
     entry_suggestions =
-      for {text, :intake, _words} <- unknown,
+      for {text, source, _words} <- unknown,
+          source in [:intake, :client],
           !(notes && String.contains?(String.downcase(notes), String.downcase(text))),
           uniq: true,
-          do: %{key: entry_key(text), kind: :entry, code: nil, text: text, sources: [:intake]}
+          do: %{key: entry_key(text), kind: :entry, code: nil, text: text, sources: [source]}
 
     words = unknown |> Enum.flat_map(&elem(&1, 2)) |> Enum.uniq()
 
@@ -145,6 +150,13 @@ defmodule Mehungry.Professionals.ClientAllergies do
 
   @doc "The key a free-text entry is dismissed under."
   def entry_key(text), do: "entry:" <> (text |> String.downcase() |> String.trim())
+
+  # What the client wrote themselves (8-C): their answers to the nutritionist's
+  # allergy / intolerance questions and their own intolerance note.
+  defp own_entries(nil), do: []
+
+  defp own_entries(own),
+    do: text_entries(List.wrap(Map.get(own, :answers)) ++ [Map.get(own, :intolerance_note)])
 
   defp own_codes(nil, _key), do: []
   defp own_codes(own, key), do: Map.get(own, key) || []

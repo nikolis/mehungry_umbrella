@@ -92,7 +92,13 @@ defmodule Mehungry.Professionals.ClientMealContext do
         else: nil
 
     {limits, notes} = food_notes(record)
-    allergies = ClientAllergies.for_file(record, intake, food_prefs)
+
+    allergies =
+      ClientAllergies.for_file(
+        record,
+        intake,
+        Professionals.client_reported_allergies(client_id, record)
+      )
 
     %{
       has_record: not is_nil(record),
