@@ -1,0 +1,72 @@
+defmodule MehungryWeb.AllergenMarks do
+  @moduledoc """
+  The one way a meal item shows the client's allergies (worklist 7-B): ⚠ and
+  the allergen names in the `status-crit` colour, on every view of a meal — the
+  Plan grid (calendar meals and draft chips), the client file's week glance,
+  the draft's day list and the printed plan. A low-lactose dairy food that a
+  lactose-intolerant client eats on purpose gets a muted "low lactose" instead,
+  so it doesn't read as a missed allergen.
+
+  Marks come from `Professionals.CalendarAllergens.marks_for/4` (calendar meals)
+  and `Professionals.PlanDrafts.item_marks/2` (a pending draft).
+  """
+  use MehungryWeb, :html
+
+  alias Mehungry.Food.Allergens
+
+  attr :codes, :list, default: [], doc: "allergen / intolerance codes, or food words"
+  attr :low_lactose, :boolean, default: false
+  attr :class, :any, default: nil
+
+  @doc "⚠ + allergen names, or the low-lactose note; nothing when neither."
+  def allergen_mark(assigns) do
+    assigns = assign(assigns, :labels, labels(assigns.codes))
+
+    ~H"""
+    <span
+      :if={@codes != []}
+      class={["allergen-mark font-semibold text-status-crit", @class]}
+      title={gettext("Holds the client's allergy: %{allergens}", allergens: @labels)}
+    >
+      <span aria-hidden="true">⚠</span>
+      <span class="sr-only">{gettext("Allergy:")}</span>
+      {@labels}
+    </span>
+    <span
+      :if={@codes == [] and @low_lactose}
+      class={["low-lactose-mark text-parchment-dim", @class]}
+      title={
+        gettext(
+          "Strained yogurt, kefir and hard or brined cheeses have little lactose, so a lactose intolerance allows them."
+        )
+      }
+    >
+      {gettext("low lactose")}
+    </span>
+    """
+  end
+
+  @doc """
+  The allergy card's lines in `locale` — each recorded allergen / intolerance
+  with what the nutritionist's note says about it, then the rest of the note
+  (`ClientAllergies.print_lines/2`). The one source for every place that lists
+  the client's allergies in words: the intake, the record and plan printouts.
+  """
+  def card_lines(nil, _locale), do: []
+
+  def card_lines(allergies, locale) do
+    Mehungry.Professionals.ClientAllergies.print_lines(allergies, fn
+      :allergen, code ->
+        Allergens.label(code, locale)
+
+      :intolerance, code ->
+        gettext("%{name} intolerance", name: Allergens.label(code, locale))
+    end)
+  end
+
+  @doc "The codes' labels in the current locale, comma-joined."
+  def labels(codes) do
+    locale = Gettext.get_locale(MehungryWeb.Gettext)
+    codes |> Enum.uniq() |> Enum.map_join(", ", &Allergens.label(&1, locale))
+  end
+end

@@ -36,6 +36,15 @@ defmodule MehungryWeb.NutritionistLive.ClientRecord do
          socket
          |> assign(:record, record)
          |> assign(:past, Professionals.past_client?(record))
+         # The allergy card, printed in words with severity (7-B) — the same
+         # lines as the plan printout, so the two never disagree.
+         |> assign(
+           :allergy_lines,
+           MehungryWeb.AllergenMarks.card_lines(
+             Professionals.client_allergies(professional_id, record.user_id),
+             Gettext.get_locale(MehungryWeb.Gettext)
+           )
+         )
          |> assign(
            :conditions,
            client_id
@@ -144,10 +153,17 @@ defmodule MehungryWeb.NutritionistLive.ClientRecord do
         </div>
       </header>
 
-      <p :if={@conditions != []} class="text-sm text-parchment mb-6">
-        <span class="text-parchment-dim">{gettext("Health conditions")}:</span>
-        {Enum.map_join(@conditions, ", ", & &1.name)}
-      </p>
+      <div :if={@conditions != [] or @allergy_lines != []} class="mb-6 space-y-1 text-sm">
+        <p :if={@conditions != []} class="text-parchment">
+          <span class="text-parchment-dim">{gettext("Health conditions")}:</span>
+          {Enum.map_join(@conditions, ", ", & &1.name)}
+        </p>
+        <p :if={@allergy_lines != []} id="record-allergies" class="text-status-crit">
+          <span aria-hidden="true">⚠</span>
+          <span class="font-semibold">{gettext("Allergies")}:</span>
+          {Enum.join(@allergy_lines, " · ")}
+        </p>
+      </div>
 
       <%= if @intake do %>
         <section class="bg-ink-panel border border-ink-panel2 rounded-xl p-5 mb-6">
@@ -342,8 +358,12 @@ defmodule MehungryWeb.NutritionistLive.ClientRecord do
     end)
   end
 
+  # The intake's allergy text is printed as a note: the allergies themselves
+  # are the card's lines above (7-B).
   defp filled_items(fields, details) when is_map(details) do
-    for {key, label} <- fields, val = details[key], present?(val), do: {label, val}
+    for {key, label} <- fields, val = details[key], present?(val) do
+      if key == "allergies", do: {gettext("Allergies — intake note"), val}, else: {label, val}
+    end
   end
 
   defp filled_items(_fields, _details), do: []

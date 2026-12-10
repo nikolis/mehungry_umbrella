@@ -177,7 +177,14 @@ defmodule MehungryWeb.NutritionistLive.PlanPrint do
               </th>
               <td class="py-2 text-parchment">
                 <ul class="space-y-0.5">
-                  <li :for={item <- slot.items}>{item_text(item)}</li>
+                  <li :for={item <- slot.items}>
+                    {item_text(item)}
+                    <MehungryWeb.AllergenMarks.allergen_mark
+                      codes={item_mark(@item_marks, item).codes}
+                      low_lactose={item_mark(@item_marks, item).low_lactose}
+                      class="ml-1 text-xs"
+                    />
+                  </li>
                 </ul>
               </td>
             </tr>
@@ -285,9 +292,21 @@ defmodule MehungryWeb.NutritionistLive.PlanPrint do
         end
       end
 
+    # Each printed item that holds an allergy names it; a low-lactose food a
+    # lactose-intolerant client eats on purpose says so (7-B).
+    item_marks =
+      allergies
+      |> Mehungry.Professionals.CalendarAllergens.marks_for(
+        socket.assigns.client_id,
+        socket.assigns.week,
+        Date.add(socket.assigns.week, 6)
+      )
+      |> Map.new(&{{&1.meal_id, &1.ref}, &1})
+
     socket
+    |> assign(:item_marks, item_marks)
     |> assign(:enforced_allergies, allergies)
-    |> assign(:allergies, Mehungry.Professionals.ClientAllergies.print_lines(allergies, labeler))
+    |> assign(:allergies, MehungryWeb.AllergenMarks.card_lines(allergies, lang))
     |> assign(:allergy_suggestions, suggestions)
   end
 
@@ -360,6 +379,9 @@ defmodule MehungryWeb.NutritionistLive.PlanPrint do
   end
 
   # ── Wording ───────────────────────────────────────────────────────────────────
+
+  defp item_mark(marks, item),
+    do: Map.get(marks, {item.meal_id, item.ref}, %{codes: [], low_lactose: false})
 
   defp item_text(%{kind: :recipe, title: title, servings: servings, leftover: leftover}) do
     portion =

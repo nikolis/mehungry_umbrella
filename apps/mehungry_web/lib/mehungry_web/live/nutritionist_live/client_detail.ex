@@ -159,6 +159,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
          |> assign(:target_editing?, false)
          |> assign(:reference_visit, nil)
          |> assign(:plan_week, nil)
+         |> assign(:plan_meal_marks, %{})
          |> load_intake()
          |> load_visits()
          |> load_weight_history()
@@ -265,9 +266,22 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
   end
 
   defp load_plan_week(socket, week) do
+    %{current_user: %{id: professional_id}, client_id: client_id} = socket.assigns
+
+    allergies =
+      Mehungry.Professionals.ClientMealContext.enforced_allergies(professional_id, client_id)
+
+    # Each meal names the client's allergy, as on the Plan (7-B); drafted
+    # dishes get theirs from `PlanDraftReview.assign_draft/1` (`:plan_draft_marks`).
+    meal_marks =
+      allergies
+      |> Mehungry.Professionals.CalendarAllergens.marks_for(client_id, week, Date.add(week, 6))
+      |> Mehungry.Professionals.CalendarAllergens.marks_by_meal()
+
     socket
     |> assign(:plan_week, week)
-    |> assign(:plan_days, History.week_summary(socket.assigns.client_id, week))
+    |> assign(:plan_days, History.week_summary(client_id, week))
+    |> assign(:plan_meal_marks, meal_marks)
   end
 
   defp reload_plan_week(socket),
@@ -1630,6 +1644,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
           condition_query={@condition_query}
           onboarding_answers={@onboarding_answers}
           onboarding_locale={@onboarding_locale}
+          allergies={@food_allergies}
         />
         <.questionnaire_request_card
           :if={not @intake_editing? and @questionnaire_request != nil}
@@ -1691,6 +1706,8 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
           client_id={@client_id}
           days={@plan_days}
           draft_days={draft_days(@plan_draft, @plan_week)}
+          meal_marks={@plan_meal_marks}
+          draft_marks={@plan_draft_marks}
         />
         <.exchange_plan_panel
           plan={@exchange_plan}

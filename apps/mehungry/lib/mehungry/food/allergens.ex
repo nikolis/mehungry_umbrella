@@ -221,6 +221,24 @@ defmodule Mehungry.Food.Allergens do
         do: {code, Enum.uniq(hits)}
   end
 
+  # Dairy foods with little lactose — strained yogurt, kefir, hard and brined
+  # cheeses — which the lactose intolerance deliberately lets through (7-B).
+  @low_lactose ~w(yogurt yoghurt kefir feta parmesan parmigiano graviera gruyere kefalotyri
+                  kasseri halloumi cheddar gouda emmental pecorino
+                  γιαουρτ κεφιρ φετα γραβιερ κεφαλοτυρ κασερ παρμεζ χαλουμ πεκοριν)
+
+  @doc """
+  True when one of `names` is a low-lactose dairy food (strained yogurt, kefir, a
+  hard or brined cheese) and none holds a lactose term: what a lactose-intolerant
+  client may eat on purpose, said so it doesn't read as a missed allergen.
+  """
+  def low_lactose_dairy?(names) do
+    lowered = Enum.map(names, &normalize(to_string(&1)))
+
+    Enum.any?(lowered, fn low -> Enum.any?(@low_lactose, &String.contains?(low, &1)) end) and
+      codes_in_names(names, [], ["lactose"]) == []
+  end
+
   defp terms_list(terms) when is_list(terms), do: terms
   defp terms_list(_gluten), do: []
 

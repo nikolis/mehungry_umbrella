@@ -62,8 +62,12 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
        # %{{date, meal_type} => [label]}. Nutritionist Plan only.
        draft_items: Map.get(assigns, :draft_items) || %{},
        # Meals holding one of the client's allergies, marked in their cell
-       # (6-A). Nutritionist Plan only.
-       allergen_meal_ids: MapSet.new(Map.get(assigns, :allergen_meal_ids) || []),
+       # with the allergen's name (6-A, 7-B): %{meal_id => [code]}. Nutritionist
+       # Plan only.
+       allergen_meals: Map.get(assigns, :allergen_meals) || %{},
+       # The same marks for a pending draft's items (7-B):
+       # %{{date, meal_type, label} => %{codes, low_lactose}}.
+       draft_marks: Map.get(assigns, :draft_marks) || %{},
        # A pending draft's day totals (`%{date => macro summary}`), shown in the
        # Totals row where the calendar has none yet (6-C).
        draft_macros: Map.get(assigns, :draft_macros) || %{},
@@ -264,7 +268,8 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
               :for={day <- @days}
               items={@cells[{day, type}]}
               drafts={Map.get(@draft_items, {day, type}, [])}
-              allergen_meal_ids={@allergen_meal_ids}
+              draft_marks={cell_draft_marks(@draft_marks, day, type)}
+              allergen_meals={@allergen_meals}
               date_str={Calendar.strftime(day, "%Y-%m-%d")}
               type_str={type || ""}
               past={past?(day, @today)}
@@ -387,6 +392,11 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
                 <span class="block text-[0.65rem] font-semibold uppercase tracking-wide text-paprika">
                   {gettext("Draft")}
                 </span>
+                <MehungryWeb.AllergenMarks.allergen_mark
+                  codes={draft_mark(@draft_marks, {@focus, type, label}).codes}
+                  low_lactose={draft_mark(@draft_marks, {@focus, type, label}).low_lactose}
+                  class="block truncate"
+                />
                 <span class="block truncate">{label}</span>
               </span>
               <%= for item <- @cells[{@focus, type}] do %>
@@ -408,7 +418,7 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
                   >
                     <.chip_text
                       item={item}
-                      allergen={MapSet.member?(@allergen_meal_ids, item.meal_id)}
+                      allergen={Map.get(@allergen_meals, item.meal_id, [])}
                     />
                   </button>
                 <% else %>
@@ -433,7 +443,7 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
                   >
                     <.chip_text
                       item={item}
-                      allergen={MapSet.member?(@allergen_meal_ids, item.meal_id)}
+                      allergen={Map.get(@allergen_meals, item.meal_id, [])}
                     />
                   </button>
                 <% end %>
@@ -492,21 +502,23 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
     """
   end
 
+  # The draft marks of one cell, by item label (7-B).
+  defp cell_draft_marks(marks, _day, _type) when marks == %{}, do: %{}
+
+  defp cell_draft_marks(marks, day, type),
+    do: for({{^day, ^type, label}, mark} <- marks, into: %{}, do: {label, mark})
+
+  defp draft_mark(marks, key), do: Map.get(marks, key, %{codes: [], low_lactose: false})
+
   # A meal chip's text: the title (with a person icon when the client logged
   # it) and, below, what is eaten and its kcal.
   attr :item, :map, required: true
-  attr :allergen, :boolean, default: false
+  attr :allergen, :list, default: [], doc: "the client's allergies this meal holds (7-B)"
 
   defp chip_text(assigns) do
     ~H"""
+    <MehungryWeb.AllergenMarks.allergen_mark codes={@allergen} class="block truncate" />
     <span class="flex items-center gap-1">
-      <span
-        :if={@allergen}
-        class="allergen-mark shrink-0 font-bold text-paprika"
-        title={gettext("Holds one of the client's allergies")}
-      >
-        ⚠<span class="sr-only">{gettext("Holds one of the client's allergies")}</span>
-      </span>
       <.icon :if={@item.by_client} name="hero-user" class="w-3 h-3 shrink-0 opacity-70" />
       <.icon :if={@item[:group_id]} name="hero-link" class="w-3 h-3 shrink-0 opacity-70" />
       <span class="truncate">{@item.title}</span>
@@ -529,7 +541,8 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
   attr :past, :boolean, required: true
   attr :where, :string, required: true, doc: "slot and day, for screen readers"
   attr :drafts, :list, default: [], doc: "labels of a pending AI draft's items here (5-J)"
-  attr :allergen_meal_ids, :any, default: MapSet.new(), doc: "meals holding an allergy (6-A)"
+  attr :allergen_meals, :map, default: %{}, doc: "`%{meal_id => [code]}` (6-A, 7-B)"
+  attr :draft_marks, :map, default: %{}, doc: "`%{label => mark}` for the drafts here (7-B)"
 
   defp cell(assigns) do
     ~H"""
@@ -547,6 +560,11 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
         <span class="block text-[0.65rem] font-semibold uppercase tracking-wide text-paprika">
           {gettext("Draft")}
         </span>
+        <MehungryWeb.AllergenMarks.allergen_mark
+          codes={draft_mark(@draft_marks, label).codes}
+          low_lactose={draft_mark(@draft_marks, label).low_lactose}
+          class="block truncate"
+        />
         <span class="block truncate">{label}</span>
       </span>
       <%= for item <- @items do %>
@@ -563,7 +581,7 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
               item.by_client && "border border-dashed border-parchment-dim/40"
             ]}
           >
-            <.chip_text item={item} allergen={MapSet.member?(@allergen_meal_ids, item.meal_id)} />
+            <.chip_text item={item} allergen={Map.get(@allergen_meals, item.meal_id, [])} />
           </button>
         <% else %>
           <button
@@ -581,7 +599,7 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
               )
             ]}
           >
-            <.chip_text item={item} allergen={MapSet.member?(@allergen_meal_ids, item.meal_id)} />
+            <.chip_text item={item} allergen={Map.get(@allergen_meals, item.meal_id, [])} />
           </button>
         <% end %>
       <% end %>

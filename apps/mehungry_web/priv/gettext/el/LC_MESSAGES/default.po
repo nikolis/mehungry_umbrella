@@ -15178,3 +15178,43 @@ msgid "Show 1 more"
 msgid_plural "Show %{count} more"
 msgstr[0] "Εμφάνιση 1 ακόμη"
 msgstr[1] "Εμφάνιση %{count} ακόμη"
+
+#: lib/mehungry_web/components/allergen_marks.ex
+msgid "Holds the client's allergy: %{allergens}"
+msgstr "Περιέχει αλλεργιογόνο του πελάτη: %{allergens}"
+
+#: lib/mehungry_web/components/allergen_marks.ex
+msgid "Allergy:"
+msgstr "Αλλεργία:"
+
+#: lib/mehungry_web/components/allergen_marks.ex
+msgid "Strained yogurt, kefir and hard or brined cheeses have little lactose, so a lactose intolerance allows them."
+msgstr "Το στραγγιστό γιαούρτι, το κεφίρ και τα σκληρά ή άλμης τυριά έχουν ελάχιστη λακτόζη, γι' αυτό επιτρέπονται στη δυσανεξία στη λακτόζη."
+
+#: lib/mehungry_web/components/allergen_marks.ex
+msgid "low lactose"
+msgstr "χαμηλή λακτόζη"
+
+#: lib/mehungry_web/components/food_preferences_components.ex
+msgid "AI drafts always keep these allergies out, checking every ingredient of a recipe, with or without the client's consent."
+msgstr "Τα προσχέδια AI αποκλείουν πάντα αυτές τις αλλεργίες, ελέγχοντας κάθε συστατικό της συνταγής, με ή χωρίς τη συγκατάθεση του πελάτη."
+
+#: lib/mehungry_web/components/food_preferences_components.ex
+msgid "The client has no login yet, so what you record here is what drafts follow."
+msgstr "Ο πελάτης δεν έχει ακόμη λογαριασμό, οπότε τα προσχέδια ακολουθούν ό,τι καταγράφετε εδώ."
+
+#: lib/mehungry_web/components/food_preferences_components.ex
+msgid "Strained yogurt, kefir and hard or brined cheeses have little lactose, so they stay allowed and are marked “low lactose”."
+msgstr "Το στραγγιστό γιαούρτι, το κεφίρ και τα σκληρά ή άλμης τυριά έχουν ελάχιστη λακτόζη, γι' αυτό επιτρέπονται και σημειώνονται «χαμηλή λακτόζη»."
+
+#: lib/mehungry_web/live/nutritionist_live/client_detail_components.ex
+msgid "none on the allergy card yet"
+msgstr "καμία στην καρτέλα αλλεργιών ακόμη"
+
+#: lib/mehungry_web/live/nutritionist_live/client_detail_components.ex
+msgid "Intake note:"
+msgstr "Σημείωση αρχικής καταγραφής:"
+
+#: lib/mehungry_web/live/nutritionist_live/client_record.ex
+msgid "Allergies — intake note"
+msgstr "Αλλεργίες — σημείωση αρχικής καταγραφής"

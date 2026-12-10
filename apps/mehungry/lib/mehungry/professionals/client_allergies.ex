@@ -243,6 +243,22 @@ defmodule Mehungry.Professionals.ClientAllergies do
 
   def codes_in_names(_names, _allergies), do: []
 
+  @doc """
+  What every view of a meal marks on one item (7-B): `codes` — the allergies
+  `codes_in_names/2` finds — and `low_lactose`, true when the client is lactose
+  intolerant (not milk-allergic) and the item is a low-lactose dairy food that
+  passes on purpose (`Allergens.low_lactose_dairy?/1`).
+  """
+  def item_mark(names, allergies) do
+    codes = codes_in_names(names, allergies)
+    %{codes: codes, low_lactose: codes == [] and low_lactose?(names, allergies)}
+  end
+
+  defp low_lactose?(names, %{allergens: a, intolerances: i}),
+    do: "lactose" in i and "milk" not in a and Allergens.low_lactose_dairy?(names)
+
+  defp low_lactose?(_names, _allergies), do: false
+
   @doc "True when there is something to check a dish against."
   def checkable?(%{allergens: a, intolerances: i} = allergies),
     do: a != [] or i != [] or Map.get(allergies, :unchecked_terms, []) != []

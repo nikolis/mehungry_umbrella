@@ -616,13 +616,14 @@ Earnings counts only Stripe, so with payments off it always shows €0.
 - [x] `/nutritionist/appointments` crashes for any session shorter than ~25 min, including the seeded "Free 15-minute intro". `appointment_calendar.ex:1407` — `max((bottom - top) / 60 * @hour_px, 22)` returns the **integer** 22, and `Float.round(22, 1)` (line 1413) raises `FunctionClauseError`. Saving shows no toast, clicking that day bounces back to today, a full load gives the 500 page. Use `22.0`; check the other `Float.round` at line 1506. Test with a 15-minute session in day and week views.
   *Done:* both minimums are floats now (`22.0` for appointment blocks, `0.0` for availability blocks); regression test in `calendar_views_test.exs` renders a 15-minute session in the day and week views.
 
-### 7-B · Allergies on every surface — S–M
+### 7-B · Allergies on every surface — S–M · ✅ (branch `nutritionist-p7-b`)
 6-A made the check agree; the display still doesn't.
-- [ ] ⚠ + allergen name on **every** view of a meal: the client file's Planning-tab week glance (Maria's "Apple Banana Salad with Peanuts" is unflagged there, red on the Plan), the AI-draft grid chips (only the card above lists them) and the print preview.
-- [ ] Allergy chips use the `crit` token and a ⚠, not action orange (3-C rule 2).
-- [ ] The intake "Αλλεργίες" field and the clinical record printout (`/nutritionist/records/:id`) read from the structured card, with the free text as a note beneath. Today the intake shows English free text "Peanut allergy (anaphylaxis, carries EpiPen)" and the record printout omits lactose and kiwi, while the plan printout has them.
-- [ ] Explain a deliberate pass: plain strained yogurt for a lactose-intolerant client passes unflagged while milk is dropped from her exchange list — say "low lactose" so it doesn't read as a miss.
-- [ ] Fold the card's two system notices ("AI drafts always exclude them…", "The client has no login yet…") into one line with ⓘ, below the nutritionist's notes.
+- [x] ⚠ + allergen name on **every** view of a meal: the client file's Planning-tab week glance (Maria's "Apple Banana Salad with Peanuts" is unflagged there, red on the Plan), the AI-draft grid chips (only the card above lists them) and the print preview.
+- [x] Allergy chips use the `crit` token and a ⚠, not action orange (3-C rule 2).
+- [x] The intake "Αλλεργίες" field and the clinical record printout (`/nutritionist/records/:id`) read from the structured card, with the free text as a note beneath. Today the intake shows English free text "Peanut allergy (anaphylaxis, carries EpiPen)" and the record printout omits lactose and kiwi, while the plan printout has them.
+- [x] Explain a deliberate pass: plain strained yogurt for a lactose-intolerant client passes unflagged while milk is dropped from her exchange list — say "low lactose" so it doesn't read as a miss.
+- [x] Fold the card's two system notices ("AI drafts always exclude them…", "The client has no login yet…") into one line with ⓘ, below the nutritionist's notes.
+- *Done 2026-12-10:* one mark (`MehungryWeb.AllergenMarks.allergen_mark/1`, ⚠ + names in `status-crit`) on the Plan grid's meals and draft chips, the draft's day list, the week glance and the plan printout, from per-item marks (`ClientAllergies.item_mark/2` → `CalendarAllergens.marks_for/4`, `PlanDrafts.item_marks/2`). "Low lactose" is a muted tag (strained yogurt, kefir, hard/brined cheeses) plus a sentence on the Food & safety card; it never blocks approval. Intake + record printout read `AllergenMarks.card_lines/2`, the intake text as "intake note". Tests: `allergies_everywhere_test.exs`, `allergen_marks_test.exs`.
 
 ### 7-C · Greek food in plan and print — M–L
 - [ ] Food and recipe names in the Plan grid, the allergy banner and the printout in the workspace language (the meal dialog already shows "Σαλάτα Κοτόπουλου"; the grid shows "Chicken Salad", "Yogurt, Greek, plain, lowfat"). *(verify on prod — 6-K's translate-on-print may cover the printout once run)*

@@ -298,12 +298,30 @@ defmodule Mehungry.Professionals.PlanDrafts do
   guards apply. Catches drafts made before an allergy was recorded.
   """
   def allergen_hits(%PlanDraft{} = draft, allergies) do
+    draft
+    |> item_marks(allergies)
+    |> Enum.filter(&(&1.codes != []))
+    |> Enum.map(&Map.delete(&1, :low_lactose))
+  end
+
+  @doc """
+  Every drafted item any view marks (7-B): `[%{date, meal_type, item, codes,
+  low_lactose}]` — an allergy (`codes`, what `allergen_hits/2` keeps) or a
+  low-lactose dairy food a lactose-intolerant client eats on purpose. `item` is
+  the label `preview/1` shows, so a view finds an item's mark by
+  `{date, meal_type, item}` (`marks_by_item/1`).
+  """
+  def item_marks(%PlanDraft{} = draft, allergies) do
     if Mehungry.Professionals.ClientAllergies.checkable?(allergies),
-      do: draft_allergen_hits(draft, allergies),
+      do: draft_item_marks(draft, allergies),
       else: []
   end
 
-  defp draft_allergen_hits(draft, allergies) do
+  @doc "`%{{date, meal_type, item} => mark}` from `item_marks/2` or `allergen_hits/2`."
+  def marks_by_item(marks),
+    do: Map.new(marks, &{{&1.date, &1.meal_type, &1.item}, &1})
+
+  defp draft_item_marks(draft, allergies) do
     entries = entries(draft)
     names = names_for(entries)
     items = Enum.flat_map(entries, & &1.items)
@@ -314,14 +332,13 @@ defmodule Mehungry.Professionals.PlanDrafts do
     for entry <- entries,
         item <- entry.items,
         texts = item_texts(item, names, ingredients_by_recipe),
-        codes = Mehungry.Professionals.ClientAllergies.codes_in_names(texts, allergies),
-        codes != [] do
-      %{
+        mark = Mehungry.Professionals.ClientAllergies.item_mark(texts, allergies),
+        mark.codes != [] or mark.low_lactose do
+      Map.merge(mark, %{
         date: Date.add(draft.start_date, entry.day_index - 1),
         meal_type: entry.meal_type,
-        item: label(item, names),
-        codes: codes
-      }
+        item: label(item, names)
+      })
     end
     |> Enum.sort_by(
       &{Date.to_iso8601(&1.date),

@@ -746,6 +746,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
   attr(:onboarding_answers, :list, default: [])
   attr(:onboarding_locale, :string, default: "en")
   attr(:draft_key, :string, default: nil)
+  attr(:allergies, :any, default: nil, doc: "`Professionals.client_allergies/2` — the card (7-B)")
 
   def intake_panel(assigns) do
     latest_id =
@@ -850,6 +851,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
         <% @intake -> %>
           <.intake_display
             intake={@intake}
+            allergies={@allergies}
             conditions={@conditions}
             dietary_phase={@record && @record.dietary_phase}
             all_conditions={@all_conditions}
@@ -931,10 +933,18 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
   # (the every-visit safety layer), everything else folds into sections with
   # filled-field counts (lifestyle / medical / story & goals / 24h recall).
   defp intake_display(assigns) do
-    {flags, sections} = grouped_details(assigns.intake)
+    # Allergies read from the allergy card, the intake's free text a note
+    # beneath (7-B) — not a chip of its own that can disagree with the card.
+    {flags, sections} = grouped_details(assigns.intake, ["allergies"])
+    locale = Gettext.get_locale(MehungryWeb.Gettext)
 
     assigns =
       assigns
+      |> assign_new(:allergies, fn -> nil end)
+      |> then(
+        &assign(&1, :allergy_lines, MehungryWeb.AllergenMarks.card_lines(&1.allergies, locale))
+      )
+      |> assign(:allergy_note, intake_allergy_note(assigns.intake))
       |> assign(:flag_items, flags)
       |> assign(:sections, sections)
       |> assign(:recall_items, recall_items(assigns.intake))
@@ -953,6 +963,28 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
         condition_query={@condition_query}
         dietary_phase={@dietary_phase}
       />
+
+      <div
+        :if={@allergy_lines != [] or @allergy_note}
+        id="intake-allergies"
+        class="mb-3 rounded-lg border border-status-crit/30 bg-status-crit/5 px-3 py-2 text-sm"
+      >
+        <p class="flex flex-wrap items-center gap-1.5">
+          <span class="text-xs text-parchment-dim">{gettext("Allergies")}</span>
+          <span
+            :for={line <- @allergy_lines}
+            class="allergy-chip rounded-full border border-status-crit/50 bg-status-crit/10 px-2 py-0.5 text-xs font-semibold text-status-crit"
+          >
+            <span aria-hidden="true">⚠</span> {line}
+          </span>
+          <span :if={@allergy_lines == []} class="text-xs text-parchment-dim">
+            {gettext("none on the allergy card yet")}
+          </span>
+        </p>
+        <p :if={@allergy_note} class="mt-1 text-xs text-parchment-dim">
+          {gettext("Intake note:")} <span class="text-parchment">{@allergy_note}</span>
+        </p>
+      </div>
 
       <div :if={@flag_items != []} class="flex flex-wrap gap-2 mb-4">
         <span
@@ -1040,8 +1072,8 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
   # returns `{flag_items, [{group, items}]}` with labels already translated.
   # Keys not assigned to a group fall back to :story so nothing ever vanishes;
   # the structured goal opens the :story section.
-  defp grouped_details(intake) do
-    details = if is_map(intake.details), do: intake.details, else: %{}
+  defp grouped_details(intake, except) do
+    details = if is_map(intake.details), do: Map.drop(intake.details, except), else: %{}
 
     key_group =
       for {group, keys} <- Fields.detail_groups(), key <- keys, into: %{}, do: {key, group}
@@ -1064,6 +1096,12 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
 
     {Map.get(by_group, :flags, []), sections}
   end
+
+  defp intake_allergy_note(%{details: %{"allergies" => text}}) when is_binary(text) do
+    if present?(text), do: String.trim(text)
+  end
+
+  defp intake_allergy_note(_intake), do: nil
 
   defp section_items(:story, by_group, goal), do: goal ++ Map.get(by_group, :story, [])
   defp section_items(group, by_group, _goal), do: Map.get(by_group, group, [])
@@ -2492,6 +2530,9 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
     doc: "`%{date => [%{meal_type, items}]}` — a pending AI draft's meals this week (6-C)"
   )
 
+  attr(:meal_marks, :map, default: %{}, doc: "`CalendarAllergens.marks_by_meal/1` (7-B)")
+  attr(:draft_marks, :map, default: %{}, doc: "`PlanDrafts.marks_by_item/1` (7-B)")
+
   @doc """
   The client's week and the three ways to fill it: copy last week, apply a
   saved template, or draft with AI. Editing a meal happens on the calendar,
@@ -2583,6 +2624,11 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
             <li :for={item <- day.items} class="text-xs min-w-0">
               <span class="text-parchment-dim">{MehungryWeb.MealTypeLabels.label(item.meal_type)}</span>
               <span class="block text-parchment truncate" title={item.title}>{item.title}</span>
+              <MehungryWeb.AllergenMarks.allergen_mark
+                codes={glance_mark(@meal_marks[item.meal_id]).codes}
+                low_lactose={glance_mark(@meal_marks[item.meal_id]).low_lactose}
+                class="block truncate"
+              />
             </li>
             <li
               :for={meal <- Map.get(@draft_days, day.date, [])}
@@ -2593,6 +2639,11 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
               <span class="block text-parchment truncate" title={Enum.join(meal.items, ", ")}>
                 {Enum.join(meal.items, ", ")}
               </span>
+              <MehungryWeb.AllergenMarks.allergen_mark
+                codes={draft_glance_mark(@draft_marks, day.date, meal).codes}
+                low_lactose={draft_glance_mark(@draft_marks, day.date, meal).low_lactose}
+                class="block truncate"
+              />
             </li>
           </ul>
         </li>
@@ -2605,6 +2656,16 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
       </p>
     </.panel_card>
     """
+  end
+
+  defp glance_mark(nil), do: %{codes: [], low_lactose: false}
+  defp glance_mark(mark), do: mark
+
+  # A drafted meal's items together (7-B).
+  defp draft_glance_mark(marks, date, meal) do
+    meal.items
+    |> Enum.flat_map(&List.wrap(Map.get(marks, {date, meal.meal_type, &1})))
+    |> Mehungry.Professionals.CalendarAllergens.merge_marks()
   end
 
   defp plan_week_path(client_id, %Date{} = week),

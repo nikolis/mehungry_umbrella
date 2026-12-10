@@ -543,6 +543,20 @@ On the Plan, a meal holding an allergy is marked ⚠ in its own cell, and the me
 dialog's recipe picker marks such recipes ("⚠ Contains: Peanuts") before one is chosen
 (`CalendarAllergens.recipe_hits/2`).
 
+**Allergies on every surface (7-B, 2026-12-10).** Every view of a meal names the
+allergy — "⚠ Peanuts" in the critical colour (`MehungryWeb.AllergenMarks`): the Plan
+grid's calendar meals **and** draft chips, the draft's day-by-day list, the client
+file's Planning-tab week glance and the printed plan. A low-lactose dairy food
+(strained yogurt, kefir, hard or brined cheese — `Food.Allergens.low_lactose_dairy?/1`)
+in the plan of a lactose-intolerant client who isn't milk-allergic is marked a muted
+"low lactose", so it doesn't read as a missed allergen. Allergy chips on the file use
+the `status-crit` token with ⚠ (not the action orange). The intake's "Allergies" field
+and the record printout (`/nutritionist/records/:id`) read the **allergy card**
+(`AllergenMarks.card_lines/2` = `ClientAllergies.print_lines/2`, the same lines as the
+plan printout), the intake's free text shown beneath as an "intake note". The Food &
+safety card's system notices ("AI drafts always keep these out…", "no login yet…",
+the low-lactose rule) are one ⓘ line below the nutritionist's notes.
+
 Matching (6-A): "αράπικα φιστίκια" / "φιστικοβούτυρο" are peanuts only and "φιστίκια
 Αιγίνης" tree nuts only (bare "φιστίκια" stays both); common compound foods carry their
 allergens (hummus → sesame, pesto → tree nuts + milk, baklava, tzatziki, Worcestershire,

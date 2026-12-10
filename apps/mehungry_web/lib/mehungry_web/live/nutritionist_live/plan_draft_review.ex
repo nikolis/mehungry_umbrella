@@ -48,6 +48,7 @@ defmodule MehungryWeb.NutritionistLive.PlanDraftReview do
         plan_draft_check: [],
         plan_draft_allergies: nil,
         plan_draft_allergen_hits: [],
+        plan_draft_marks: %{},
         plan_draft_undo: nil
       )
 
@@ -69,6 +70,8 @@ defmodule MehungryWeb.NutritionistLive.PlanDraftReview do
         draft.client_id
       )
 
+    marks = PlanDrafts.item_marks(draft, allergies)
+
     socket
     |> Phoenix.Component.assign(
       plan_draft: draft,
@@ -77,7 +80,9 @@ defmodule MehungryWeb.NutritionistLive.PlanDraftReview do
       plan_draft_band: band,
       plan_draft_check: PlanDrafts.check(draft, band),
       plan_draft_allergies: allergies,
-      plan_draft_allergen_hits: PlanDrafts.allergen_hits(draft, allergies)
+      plan_draft_allergen_hits: PlanDrafts.allergen_hits(draft, allergies),
+      # Every drafted item's mark, so each view of it names the allergy (7-B).
+      plan_draft_marks: PlanDrafts.marks_by_item(marks)
     )
     |> Phoenix.Component.assign_new(:plan_draft_undo, fn -> nil end)
   end
@@ -281,6 +286,12 @@ defmodule MehungryWeb.NutritionistLive.PlanDraftReview do
   )
 
   attr(:allergen_hits, :list, default: [], doc: "PlanDrafts.allergen_hits/2")
+
+  attr(:marks, :map,
+    default: %{},
+    doc: "`PlanDrafts.marks_by_item/1` — each drafted item's allergy mark (7-B)"
+  )
+
   attr(:undo, :any, default: nil, doc: "the meal just removed, while it can be put back")
   attr(:client_name, :string, default: nil)
   attr(:class, :string, default: nil)
@@ -423,6 +434,11 @@ defmodule MehungryWeb.NutritionistLive.PlanDraftReview do
                     <% else %>
                       {label}
                     <% end %>
+                    <MehungryWeb.AllergenMarks.allergen_mark
+                      codes={item_mark(@marks, day.date, meal.meal_type, label).codes}
+                      low_lactose={item_mark(@marks, day.date, meal.meal_type, label).low_lactose}
+                      class="ml-1 text-xs"
+                    />
                   <% end %>
                 </span>
                 <button
@@ -608,6 +624,9 @@ defmodule MehungryWeb.NutritionistLive.PlanDraftReview do
     </div>
     """
   end
+
+  defp item_mark(marks, date, meal_type, label),
+    do: Map.get(marks, {date, meal_type, label}, %{codes: [], low_lactose: false})
 
   @doc "Labels of the allergies a draft is checked against, in `locale`."
   def allergy_labels(nil, _locale), do: []

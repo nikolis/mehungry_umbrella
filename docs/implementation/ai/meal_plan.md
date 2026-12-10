@@ -548,6 +548,17 @@ listed above the calendar (`#calendar-allergen-hits`), and a save that adds one
 says so in an error flash ("Satay bowl contains Peanuts, one of the client's
 allergies."). It warns; it doesn't block the save.
 
+**Item marks (7-B):** both checks are built on per-item marks —
+`ClientAllergies.item_mark/2` = `%{codes, low_lactose}` — so every view can name
+the allergy on the item itself: `CalendarAllergens.marks_for/4` (`ref`
+`{:recipe | :ingredient | :food, id}` per meal; `codes_by_meal/1`,
+`marks_by_meal/1`) and `PlanDrafts.item_marks/2` (keyed `{date, meal_type, label}`
+by `marks_by_item/1`). `hits_for/4` and `allergen_hits/2` are those marks with an
+allergy; a `low_lactose` mark (a low-lactose dairy food for a lactose-intolerant,
+not milk-allergic client) is informational and never gates Approve.
+`History.week_plan/3` items carry `meal_id` + `ref` and `History.week_summary/2`
+items `meal_id`, for the printout and the week glance.
+
 ### What the avoid-foods filter matches against — and its blind spots
 
 `reject_avoided/3` is a **case-insensitive substring** test (`String.contains?`)

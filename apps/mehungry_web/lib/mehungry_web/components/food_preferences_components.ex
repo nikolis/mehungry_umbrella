@@ -464,11 +464,6 @@ defmodule MehungryWeb.FoodPreferencesComponents do
                 "The client's own food preferences, allergies and fasting are shown here, and used in AI drafts, once they give consent to share health information."
               )}
             </p>
-            <p :if={not @can_consent?} class="text-sm text-parchment-dim">
-              {gettext(
-                "This client has no login yet, so the allergies and notes you record here are what AI drafts follow."
-              )}
-            </p>
             <button
               :if={@can_consent? and not @consent_requested?}
               type="button"
@@ -509,23 +504,23 @@ defmodule MehungryWeb.FoodPreferencesComponents do
                 @summary.allergens != [] or @summary.intolerances != [] or
                   @summary.fasting not in [nil, "none"]
               }
-              class="flex flex-wrap items-center gap-2 rounded-lg border border-paprika/40 bg-paprika/10 p-3"
+              class="flex flex-wrap items-center gap-2 rounded-lg border border-status-crit/40 bg-status-crit/5 p-3"
             >
               <span
                 :if={@summary.allergens != [] or @summary.intolerances != []}
-                class="text-sm font-bold text-paprika"
+                class="text-sm font-bold text-status-crit"
               >
                 ⚠ {gettext("Must avoid")}
               </span>
               <span
                 :for={code <- @summary.allergens}
-                class="rounded-full bg-paprika px-2.5 py-0.5 text-sm text-ink"
+                class="allergy-chip rounded-full border border-status-crit/50 bg-status-crit/10 px-2.5 py-0.5 text-sm font-semibold text-status-crit"
               >
                 {Allergens.label(code, @locale)}
               </span>
               <span
                 :for={code <- @summary.intolerances}
-                class="rounded-full border border-paprika px-2.5 py-0.5 text-sm text-paprika"
+                class="allergy-chip rounded-full border border-status-crit/40 px-2.5 py-0.5 text-sm text-status-crit"
               >
                 {gettext("%{name} intolerance", name: Allergens.label(code, @locale))}
               </span>
@@ -628,9 +623,32 @@ defmodule MehungryWeb.FoodPreferencesComponents do
           </button>
         </form>
       </div>
+
+      <%!-- The card's system notices, one line (7-B). --%>
+      <p id="food-safety-info" class="mt-3 flex gap-1.5 text-xs text-parchment-dim">
+        <.icon name="hero-information-circle" class="h-4 w-4 shrink-0" />
+        <span>
+          {gettext(
+            "AI drafts always keep these allergies out, checking every ingredient of a recipe, with or without the client's consent."
+          )}
+          <span :if={not @can_consent?}>
+            {gettext("The client has no login yet, so what you record here is what drafts follow.")}
+          </span>
+          <span :if={lactose_intolerant?(@allergies)}>
+            {gettext(
+              "Strained yogurt, kefir and hard or brined cheeses have little lactose, so they stay allowed and are marked “low lactose”."
+            )}
+          </span>
+        </span>
+      </p>
     </section>
     """
   end
+
+  defp lactose_intolerant?(%{intolerances: i, allergens: a}),
+    do: "lactose" in i and "milk" not in a
+
+  defp lactose_intolerant?(_), do: false
 
   attr :allergies, :map, required: true
   attr :editing?, :boolean, default: false
@@ -729,13 +747,13 @@ defmodule MehungryWeb.FoodPreferencesComponents do
         <div class="mt-2 flex flex-wrap items-center gap-2">
           <span
             :for={code <- @allergies.recorded_allergens}
-            class="rounded-full bg-paprika px-2.5 py-0.5 text-sm text-ink"
+            class="allergy-chip rounded-full border border-status-crit/50 bg-status-crit/10 px-2.5 py-0.5 text-sm font-semibold text-status-crit"
           >
-            {Allergens.label(code, @locale)}
+            <span aria-hidden="true">⚠</span> {Allergens.label(code, @locale)}
           </span>
           <span
             :for={code <- @allergies.recorded_intolerances}
-            class="rounded-full border border-paprika px-2.5 py-0.5 text-sm text-paprika"
+            class="allergy-chip rounded-full border border-status-crit/40 px-2.5 py-0.5 text-sm text-status-crit"
           >
             {gettext("%{name} intolerance", name: Allergens.label(code, @locale))}
           </span>
@@ -794,11 +812,6 @@ defmodule MehungryWeb.FoodPreferencesComponents do
           )}
         </p>
       <% end %>
-      <p class="mt-2 text-xs text-parchment-dim">
-        {gettext(
-          "AI drafts always keep these out, checking every ingredient of a recipe, whether or not the client has given consent."
-        )}
-      </p>
     </div>
     """
   end

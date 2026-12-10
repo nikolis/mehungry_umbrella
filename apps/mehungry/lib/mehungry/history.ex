@@ -1040,21 +1040,39 @@ defmodule Mehungry.History do
     :ok
   end
 
+  # Each item carries its meal and `ref` (`{:recipe | :ingredient | :food, id}`),
+  # the key `Professionals.CalendarAllergens.marks_for/4` marks it by (7-B).
   defp plan_items(meal) do
     recipes =
       Enum.map(meal.recipe_user_meals, fn r ->
-        %{kind: :recipe, title: r.title, servings: r.consume_portions, leftover: r.leftover}
+        %{
+          kind: :recipe,
+          meal_id: meal.id,
+          ref: {:recipe, r.recipe_id},
+          title: r.title,
+          servings: r.consume_portions,
+          leftover: r.leftover
+        }
       end)
 
     ingredients =
       Enum.map(meal.ingredient_user_meals, fn i ->
-        %{kind: :ingredient, title: i.title, quantity: i.portions, unit: i.measurement_unit}
+        %{
+          kind: :ingredient,
+          meal_id: meal.id,
+          ref: {:ingredient, i.recipe.id},
+          title: i.title,
+          quantity: i.portions,
+          unit: i.measurement_unit
+        }
       end)
 
     foods =
       Enum.map(meal.free_food_user_meals, fn f ->
         %{
           kind: :food,
+          meal_id: meal.id,
+          ref: {:food, f.id},
           title: f.title,
           grams: f.grams,
           portion_name: f.portion_name,
@@ -1063,8 +1081,21 @@ defmodule Mehungry.History do
       end)
 
     case recipes ++ ingredients ++ foods do
-      [] -> [%{kind: :food, title: meal.title, grams: nil, portion_name: nil, portions: nil}]
-      items -> items
+      [] ->
+        [
+          %{
+            kind: :food,
+            meal_id: meal.id,
+            ref: nil,
+            title: meal.title,
+            grams: nil,
+            portion_name: nil,
+            portions: nil
+          }
+        ]
+
+      items ->
+        items
     end
   end
 
@@ -1102,7 +1133,7 @@ defmodule Mehungry.History do
         items:
           meals
           |> Map.get(date, [])
-          |> Enum.map(&%{meal_type: &1.meal_type, title: summary_title(&1)})
+          |> Enum.map(&%{meal_id: &1.id, meal_type: &1.meal_type, title: summary_title(&1)})
       }
     end
   end

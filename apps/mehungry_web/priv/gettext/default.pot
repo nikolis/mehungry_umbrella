@@ -12676,3 +12676,43 @@ msgid "Show 1 more"
 msgid_plural "Show %{count} more"
 msgstr[0] ""
 msgstr[1] ""
+
+#: lib/mehungry_web/components/allergen_marks.ex
+msgid "Holds the client's allergy: %{allergens}"
+msgstr ""
+
+#: lib/mehungry_web/components/allergen_marks.ex
+msgid "Allergy:"
+msgstr ""
+
+#: lib/mehungry_web/components/allergen_marks.ex
+msgid "Strained yogurt, kefir and hard or brined cheeses have little lactose, so a lactose intolerance allows them."
+msgstr ""
+
+#: lib/mehungry_web/components/allergen_marks.ex
+msgid "low lactose"
+msgstr ""
+
+#: lib/mehungry_web/components/food_preferences_components.ex
+msgid "AI drafts always keep these allergies out, checking every ingredient of a recipe, with or without the client's consent."
+msgstr ""
+
+#: lib/mehungry_web/components/food_preferences_components.ex
+msgid "The client has no login yet, so what you record here is what drafts follow."
+msgstr ""
+
+#: lib/mehungry_web/components/food_preferences_components.ex
+msgid "Strained yogurt, kefir and hard or brined cheeses have little lactose, so they stay allowed and are marked “low lactose”."
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/client_detail_components.ex
+msgid "none on the allergy card yet"
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/client_detail_components.ex
+msgid "Intake note:"
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/client_record.ex
+msgid "Allergies — intake note"
+msgstr ""

@@ -1274,6 +1274,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
             check={@plan_draft_check}
             allergies={@plan_draft_allergies}
             allergen_hits={@plan_draft_allergen_hits}
+            marks={@plan_draft_marks}
             undo={@plan_draft_undo}
             client_name={@client_name}
             adapt_event="draft_adapt_item"
@@ -1306,7 +1307,8 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
           user_meals={@user_meals}
           draft_items={draft_items(@plan_draft_preview)}
           draft_macros={@plan_draft_nutrition}
-          allergen_meal_ids={Enum.map(@allergen_hits, & &1.meal_id)}
+          allergen_meals={@allergen_meals}
+          draft_marks={@plan_draft_marks}
           particular_date={@particular_date}
           calendar_view={@calendar_view}
           user={@client}
@@ -1428,8 +1430,8 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
         socket.assigns.client_id
       )
 
-    hits =
-      Mehungry.Professionals.CalendarAllergens.hits_for(
+    marks =
+      Mehungry.Professionals.CalendarAllergens.marks_for(
         allergies,
         socket.assigns.client_id,
         week_start,
@@ -1438,7 +1440,8 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
 
     socket
     |> assign(:client_allergies, allergies)
-    |> assign(:allergen_hits, hits)
+    |> assign(:allergen_hits, Enum.filter(marks, &(&1.codes != [])))
+    |> assign(:allergen_meals, Mehungry.Professionals.CalendarAllergens.codes_by_meal(marks))
   end
 
   # Whether the week the nutritionist sent has reached the client (5-J).
