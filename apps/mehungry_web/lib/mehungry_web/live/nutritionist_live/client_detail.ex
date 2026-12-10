@@ -275,12 +275,17 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
     # dishes get theirs from `PlanDraftReview.assign_draft/1` (`:plan_draft_marks`).
     meal_marks =
       allergies
-      |> Mehungry.Professionals.CalendarAllergens.marks_for(client_id, week, Date.add(week, 6))
+      |> Mehungry.Professionals.CalendarAllergens.marks_for(client_id, week, Date.add(week, 6),
+        locale: Gettext.get_locale(MehungryWeb.Gettext)
+      )
       |> Mehungry.Professionals.CalendarAllergens.marks_by_meal()
 
     socket
     |> assign(:plan_week, week)
-    |> assign(:plan_days, History.week_summary(client_id, week))
+    |> assign(
+      :plan_days,
+      History.week_summary(client_id, week, Gettext.get_locale(MehungryWeb.Gettext))
+    )
     |> assign(:plan_meal_marks, meal_marks)
   end
 
@@ -1083,7 +1088,8 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
   defp draft_days(draft, week) do
     week_end = Date.add(week, 6)
 
-    for %{date: date, meals: meals} <- Mehungry.Professionals.PlanDrafts.preview(draft),
+    for %{date: date, meals: meals} <-
+          Mehungry.Professionals.PlanDrafts.preview(draft, PlanDraftReview.draft_opts()),
         Date.compare(date, week) != :lt and Date.compare(date, week_end) != :gt,
         into: %{},
         do: {date, meals}

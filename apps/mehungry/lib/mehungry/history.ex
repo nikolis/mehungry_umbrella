@@ -245,10 +245,10 @@ defmodule Mehungry.History do
   REST daily-nutrition endpoint (`Api.V1.MealController.nutrition`) — keep it the
   one source of truth rather than re-deriving the shape per surface.
   """
-  def format_user_meals(meals, locale \\ nil) when is_list(meals) do
+  def format_user_meals(meals, locale \\ nil, opts \\ []) when is_list(meals) do
     ctx =
       meals
-      |> translation_context(locale)
+      |> translation_context(locale, opts)
       |> Map.put(:icons, ingredient_icon_map(meals))
 
     Enum.map(meals, &format_user_meal(&1, ctx))
@@ -299,10 +299,12 @@ defmodule Mehungry.History do
   # names, measurement-unit labels, and recipe titles — so localizing the
   # view-model costs three queries, not N+1. A no-op (empty maps) for the source
   # locale, keeping the English path exactly as before.
-  defp translation_context(_meals, locale) when locale in [nil, "en", "En"],
+  defp translation_context(_meals, locale, _opts) when locale in [nil, "en", "En"],
     do: %{ingredients: %{}, units: %{}, recipes: %{}}
 
-  defp translation_context(meals, locale) do
+  # `workspace: true` (the nutritionist's Plan and printouts, 7-C) also takes a
+  # food's AI-draft translation while it waits for verification.
+  defp translation_context(meals, locale, opts) do
     # A locale maps to several translation codes (canonical ISO + legacy alias,
     # e.g. "el" + "Gr"); ingredient/unit rows are stored under the ISO code today
     # but legacy "Gr" rows may still exist, so read both (ISO wins on conflict) —
@@ -324,7 +326,10 @@ defmodule Mehungry.History do
 
     %{
       ingredients:
-        merge_by_codes(codes, &Localization.ingredient_display_names(ingredient_ids, &1)),
+        if(opts[:workspace],
+          do: Localization.workspace_ingredient_names(ingredient_ids, locale),
+          else: merge_by_codes(codes, &Localization.ingredient_display_names(ingredient_ids, &1))
+        ),
       units: merge_by_codes(codes, &Localization.get_unit_translations_map(unit_ids, &1)),
       recipes: Localization.load_recipe_translations_map(recipe_ids, locale)
     }
@@ -990,11 +995,11 @@ defmodule Mehungry.History do
   `%{kind: :food, title, grams, portion_name, portions}`.
   Totals: `%{energy_kcal, protein_g, carbs_g, total_fat_g}` (nil for an empty day).
   """
-  def week_plan(user_id, %Date{} = monday, locale \\ nil) do
+  def week_plan(user_id, %Date{} = monday, locale \\ nil, opts \\ []) do
     meals =
       user_id
       |> list_calendar_user_meals(monday, Date.add(monday, 6))
-      |> format_user_meals(locale)
+      |> format_user_meals(locale, opts)
       |> Enum.group_by(&NaiveDateTime.to_date(&1.start_dt))
 
     order = Map.new(Enum.with_index(Mehungry.History.MealType.ordered()))
@@ -1110,11 +1115,12 @@ defmodule Mehungry.History do
 
   @doc """
   A light summary of the 7 days starting `monday` for a quick read of a week:
-  `[%{date: Date, items: [%{meal_type, title}]}]`, one entry per day. A meal's
-  title is its recipes, else its ingredients, else its free foods, else the
-  meal's own title.
+  `[%{date: Date, items: [%{meal_id, meal_type, title}]}]`, one entry per day. A
+  meal's title is its recipes, else its ingredients, else its free foods, else
+  the meal's own title — in `locale` when given (the nutritionist's workspace:
+  foods still AI drafts count, 7-C).
   """
-  def week_summary(user_id, %Date{} = monday) do
+  def week_summary(user_id, %Date{} = monday, locale \\ nil) do
     meals =
       user_id
       |> meals_in_range(monday, Date.add(monday, 6))
@@ -1123,7 +1129,9 @@ defmodule Mehungry.History do
         ingredient_user_meals: :ingredient,
         free_food_user_meals: []
       )
-      |> Enum.group_by(&NaiveDateTime.to_date(&1.start_dt))
+
+    names = summary_names(meals, locale)
+    meals = Enum.group_by(meals, &NaiveDateTime.to_date(&1.start_dt))
 
     for offset <- 0..6 do
       date = Date.add(monday, offset)
@@ -1133,15 +1141,44 @@ defmodule Mehungry.History do
         items:
           meals
           |> Map.get(date, [])
-          |> Enum.map(&%{meal_id: &1.id, meal_type: &1.meal_type, title: summary_title(&1)})
+          |> Enum.map(
+            &%{meal_id: &1.id, meal_type: &1.meal_type, title: summary_title(&1, names)}
+          )
       }
     end
   end
 
-  defp summary_title(meal) do
+  # Recipe titles and food names in `locale`, for the nutritionist's week glance
+  # (7-C): recipe translations, foods verified or still AI drafts.
+  defp summary_names(_meals, locale) when locale in [nil, "en", "En"],
+    do: %{recipes: %{}, ingredients: %{}}
+
+  defp summary_names(meals, locale) do
+    recipe_ids = for m <- meals, r <- m.recipe_user_meals, uniq: true, do: r.recipe_id
+    ingredient_ids = for m <- meals, i <- m.ingredient_user_meals, uniq: true, do: i.ingredient_id
+
+    %{
+      recipes:
+        for(
+          {id, %{title: title}} <- Localization.load_recipe_translations_map(recipe_ids, locale),
+          is_binary(title) and title != "",
+          into: %{},
+          do: {id, title}
+        ),
+      ingredients: Localization.workspace_ingredient_names(ingredient_ids, locale)
+    }
+  end
+
+  defp summary_title(meal, names) do
     [
-      Enum.map(meal.recipe_user_meals, &(&1.recipe && &1.recipe.title)),
-      Enum.map(meal.ingredient_user_meals, &(&1.ingredient && &1.ingredient.name)),
+      Enum.map(
+        meal.recipe_user_meals,
+        &(&1.recipe && Map.get(names.recipes, &1.recipe_id, &1.recipe.title))
+      ),
+      Enum.map(
+        meal.ingredient_user_meals,
+        &(&1.ingredient && Map.get(names.ingredients, &1.ingredient_id, &1.ingredient.name))
+      ),
       Enum.map(meal.free_food_user_meals, & &1.name)
     ]
     |> Enum.map(&Enum.reject(&1, fn t -> t in [nil, ""] end))

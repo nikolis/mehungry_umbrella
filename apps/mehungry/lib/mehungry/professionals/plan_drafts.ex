@@ -109,10 +109,15 @@ defmodule Mehungry.Professionals.PlanDrafts do
   each `%{date, meals: [%{index, meal_type, items: [label]}]}`. `index` is the
   entry's position, for `remove_entry/2`. Labels are recipe titles, or food
   name + amount; `(leftovers)` marks a leftover dinner.
+
+  Options (7-C): `:locale` names the dishes and foods in the workspace language
+  (recipe translations, food names verified or still AI drafts —
+  `Food.workspace_ingredient_names/2`), `:leftovers` is the word for a leftover
+  dinner in that language (core has no Gettext).
   """
-  def preview(%PlanDraft{} = draft) do
+  def preview(%PlanDraft{} = draft, opts \\ []) do
     entries = entries(draft)
-    names = names_for(entries)
+    names = entries |> names_for() |> display_names(opts)
     slot_order = MealType.ordered() |> Enum.with_index() |> Map.new()
 
     entries
@@ -127,7 +132,7 @@ defmodule Mehungry.Professionals.PlanDrafts do
           %{
             index: i,
             meal_type: entry.meal_type,
-            items: Enum.map(entry.items, &label(&1, names)),
+            items: Enum.map(entry.items, &label(&1, names, opts)),
             # Parallel to `items`: the recipe behind each label (nil for a food),
             # so the review can link to it.
             recipe_ids: Enum.map(entry.items, &Map.get(&1, :recipe_id))
@@ -297,9 +302,9 @@ defmodule Mehungry.Professionals.PlanDrafts do
   ingredients' names, or the food's name — the same substring test the planner's
   guards apply. Catches drafts made before an allergy was recorded.
   """
-  def allergen_hits(%PlanDraft{} = draft, allergies) do
+  def allergen_hits(%PlanDraft{} = draft, allergies, opts \\ []) do
     draft
-    |> item_marks(allergies)
+    |> item_marks(allergies, opts)
     |> Enum.filter(&(&1.codes != []))
     |> Enum.map(&Map.delete(&1, :low_lactose))
   end
@@ -308,12 +313,12 @@ defmodule Mehungry.Professionals.PlanDrafts do
   Every drafted item any view marks (7-B): `[%{date, meal_type, item, codes,
   low_lactose}]` — an allergy (`codes`, what `allergen_hits/2` keeps) or a
   low-lactose dairy food a lactose-intolerant client eats on purpose. `item` is
-  the label `preview/1` shows, so a view finds an item's mark by
-  `{date, meal_type, item}` (`marks_by_item/1`).
+  the label `preview/2` shows — pass it the same `opts` — so a view finds an
+  item's mark by `{date, meal_type, item}` (`marks_by_item/1`).
   """
-  def item_marks(%PlanDraft{} = draft, allergies) do
+  def item_marks(%PlanDraft{} = draft, allergies, opts \\ []) do
     if Mehungry.Professionals.ClientAllergies.checkable?(allergies),
-      do: draft_item_marks(draft, allergies),
+      do: draft_item_marks(draft, allergies, opts),
       else: []
   end
 
@@ -321,9 +326,10 @@ defmodule Mehungry.Professionals.PlanDrafts do
   def marks_by_item(marks),
     do: Map.new(marks, &{{&1.date, &1.meal_type, &1.item}, &1})
 
-  defp draft_item_marks(draft, allergies) do
+  defp draft_item_marks(draft, allergies, opts) do
     entries = entries(draft)
     names = names_for(entries)
+    shown = display_names(names, opts)
     items = Enum.flat_map(entries, & &1.items)
 
     recipe_ids = for %{recipe_id: id} <- items, is_integer(id), uniq: true, do: id
@@ -331,13 +337,14 @@ defmodule Mehungry.Professionals.PlanDrafts do
 
     for entry <- entries,
         item <- entry.items,
-        texts = item_texts(item, names, ingredients_by_recipe),
+        # The catalogue names and the names shown are both checked.
+        texts = item_texts(item, names, ingredients_by_recipe) ++ item_texts(item, shown, %{}),
         mark = Mehungry.Professionals.ClientAllergies.item_mark(texts, allergies),
         mark.codes != [] or mark.low_lactose do
       Map.merge(mark, %{
         date: Date.add(draft.start_date, entry.day_index - 1),
         meal_type: entry.meal_type,
-        item: label(item, names)
+        item: label(item, shown, opts)
       })
     end
     |> Enum.sort_by(
@@ -657,14 +664,47 @@ defmodule Mehungry.Professionals.PlanDrafts do
     |> Map.new()
   end
 
-  defp label(%{recipe_id: id} = item, names) when is_integer(id) do
+  # Names in the workspace language over the catalogue's English (7-C).
+  defp display_names(names, opts) do
+    case opts[:locale] do
+      locale when locale in [nil, "en", "En"] ->
+        names
+
+      locale ->
+        recipe_titles =
+          for {id, %{title: title}} <-
+                Mehungry.Food.load_recipe_translations_map(Map.keys(names.recipes), locale),
+              is_binary(title) and title != "",
+              into: %{},
+              do: {id, title}
+
+        %{
+          recipes: Map.merge(names.recipes, recipe_titles),
+          ingredients:
+            Map.merge(
+              names.ingredients,
+              Mehungry.Food.workspace_ingredient_names(Map.keys(names.ingredients), locale)
+            ),
+          units:
+            Map.merge(
+              names.units,
+              Mehungry.Food.Localization.unit_display_names(Map.keys(names.units), locale)
+            )
+        }
+    end
+  end
+
+  defp label(%{recipe_id: id} = item, names, opts) when is_integer(id) do
     title = Map.get(names.recipes, id, "Recipe ##{id}")
     servings = Map.get(item, :servings) || 1
     title = if servings > 1, do: "#{title} ×#{format_number(servings)}", else: title
-    if Map.get(item, :leftover), do: "#{title} (leftovers)", else: title
+
+    if Map.get(item, :leftover),
+      do: "#{title} (#{Keyword.get(opts, :leftovers, "leftovers")})",
+      else: title
   end
 
-  defp label(%{ingredient_id: id} = item, names) do
+  defp label(%{ingredient_id: id} = item, names, _opts) do
     name = Map.get(names.ingredients, id, "Food ##{id}")
     unit = Map.get(names.units, Map.get(item, :measurement_unit_id))
     qty = Map.get(item, :quantity)
@@ -675,7 +715,7 @@ defmodule Mehungry.Professionals.PlanDrafts do
     end
   end
 
-  defp label(_item, _names), do: "?"
+  defp label(_item, _names, _opts), do: "?"
 
   defp format_number(n) when is_float(n) do
     if n == Float.round(n),

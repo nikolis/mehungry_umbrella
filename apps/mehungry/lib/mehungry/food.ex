@@ -325,6 +325,7 @@ defmodule Mehungry.Food do
   defdelegate load_recipe_translations_map(recipe_ids, language_name), to: Localization
   defdelegate translate_recipe_if_needed(recipe), to: Localization
   defdelegate ingredient_display_names(ingredient_ids, language_name), to: Localization
+  defdelegate workspace_ingredient_names(ingredient_ids, locale), to: Localization
   defdelegate ingredient_display_names_by_name(names, language_name), to: Localization
   defdelegate compound_display_names(compound_ids, language_name), to: Localization
   defdelegate portion_display_names(portion_ids, locale), to: Localization

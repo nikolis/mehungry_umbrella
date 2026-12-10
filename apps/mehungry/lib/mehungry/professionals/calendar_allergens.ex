@@ -23,9 +23,9 @@ defmodule Mehungry.Professionals.CalendarAllergens do
     |> hits_for(client_id, from, to)
   end
 
-  @doc "`hits/4` with the allergies already loaded."
-  def hits_for(allergies, client_id, %Date{} = from, %Date{} = to) do
-    allergies |> marks_for(client_id, from, to) |> Enum.filter(&(&1.codes != []))
+  @doc "`hits/4` with the allergies already loaded; `opts` as `marks_for/5`."
+  def hits_for(allergies, client_id, %Date{} = from, %Date{} = to, opts \\ []) do
+    allergies |> marks_for(client_id, from, to, opts) |> Enum.filter(&(&1.codes != []))
   end
 
   @doc """
@@ -33,11 +33,20 @@ defmodule Mehungry.Professionals.CalendarAllergens do
   `[%{meal_id, date, meal_type, item, ref, codes, low_lactose}]`, `ref` being
   `{:recipe | :ingredient | :food, id}`. An item is listed when it holds an
   allergy (`codes`) or is a low-lactose dairy food a lactose-intolerant client
-  eats on purpose (`low_lactose`). `hits_for/4` keeps the first kind.
+  eats on purpose (`low_lactose`). `hits_for/5` keeps the first kind.
+
+  `opts[:locale]` (7-C) names each `item` in the workspace language — recipe
+  translations, food names verified or still AI drafts — and checks those names
+  too, next to the catalogue's.
   """
-  def marks_for(allergies, client_id, %Date{} = from, %Date{} = to) do
+  def marks_for(allergies, client_id, %Date{} = from, %Date{} = to, opts \\ []) do
     if ClientAllergies.checkable?(allergies),
-      do: meal_marks(History.list_calendar_user_meals(client_id, from, to), allergies),
+      do:
+        meal_marks(
+          History.list_calendar_user_meals(client_id, from, to),
+          allergies,
+          opts[:locale]
+        ),
       else: []
   end
 
@@ -77,7 +86,7 @@ defmodule Mehungry.Professionals.CalendarAllergens do
     end
   end
 
-  defp meal_marks(meals, allergies) do
+  defp meal_marks(meals, allergies, locale) do
     recipe_ids =
       for m <- meals,
           r <- m.recipe_user_meals,
@@ -86,9 +95,10 @@ defmodule Mehungry.Professionals.CalendarAllergens do
           do: r.recipe_id
 
     ingredients_by_recipe = Food.ingredient_names_by_recipe(recipe_ids)
+    shown = shown_names(meals, recipe_ids, locale)
 
     for meal <- meals,
-        {ref, item, names} <- items(meal, ingredients_by_recipe),
+        {ref, item, names} <- items(meal, ingredients_by_recipe, shown),
         mark = ClientAllergies.item_mark(names, allergies),
         mark.codes != [] or mark.low_lactose do
       Map.merge(mark, %{
@@ -102,16 +112,40 @@ defmodule Mehungry.Professionals.CalendarAllergens do
     |> Enum.sort_by(&Date.to_iso8601(&1.date))
   end
 
-  # `{ref, label, names to check}` for each thing eaten at the meal.
-  defp items(meal, ingredients_by_recipe) do
+  # Recipe titles and food names in `locale` (7-C); empty in English.
+  defp shown_names(_meals, _recipe_ids, locale) when locale in [nil, "en", "En"],
+    do: %{recipes: %{}, ingredients: %{}}
+
+  defp shown_names(meals, recipe_ids, locale) do
+    ingredient_ids = for m <- meals, i <- m.ingredient_user_meals, uniq: true, do: i.ingredient_id
+
+    %{
+      recipes:
+        for(
+          {id, %{title: title}} <- Food.load_recipe_translations_map(recipe_ids, locale),
+          is_binary(title) and title != "",
+          into: %{},
+          do: {id, title}
+        ),
+      ingredients: Food.workspace_ingredient_names(ingredient_ids, locale)
+    }
+  end
+
+  # `{ref, label, names to check}` for each thing eaten at the meal; the label is
+  # the name shown, and both it and the catalogue name are checked.
+  defp items(meal, ingredients_by_recipe, shown) do
     recipes =
       for r <- meal.recipe_user_meals, %{title: title} <- [r.recipe] do
-        {{:recipe, r.recipe_id}, title, [title | Map.get(ingredients_by_recipe, r.recipe_id, [])]}
+        label = Map.get(shown.recipes, r.recipe_id, title)
+
+        {{:recipe, r.recipe_id}, label,
+         Enum.uniq([title, label | Map.get(ingredients_by_recipe, r.recipe_id, [])])}
       end
 
     ingredients =
       for i <- meal.ingredient_user_meals, %{name: name} <- [i.ingredient] do
-        {{:ingredient, i.ingredient_id}, name, [name]}
+        label = Map.get(shown.ingredients, i.ingredient_id, name)
+        {{:ingredient, i.ingredient_id}, label, Enum.uniq([name, label])}
       end
 
     foods =

@@ -1324,12 +1324,19 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
 
   # Loads only the meals for the week the given date falls in, rather than the
   # client's entire history (the calendar only ever shows one week).
+  #
+  # Named in the workspace language, foods still waiting for a verified
+  # translation under their AI draft (7-C); a Greek week also queues the
+  # missing names for the translations hub, as the printout does.
   defp load_and_format_user_meals(user_id, %Date{} = date) do
     first = Date.beginning_of_week(date)
     last = Date.add(first, 6)
+    locale = Gettext.get_locale(MehungryWeb.Gettext)
+
+    History.request_week_translations(user_id, first, locale)
 
     History.list_calendar_user_meals(user_id, first, last)
-    |> History.format_user_meals()
+    |> History.format_user_meals(locale, workspace: true)
   end
 
   defp start_ai_draft(socket, request, mode) do
@@ -1435,7 +1442,8 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
         allergies,
         socket.assigns.client_id,
         week_start,
-        Date.add(week_start, 6)
+        Date.add(week_start, 6),
+        locale: Gettext.get_locale(MehungryWeb.Gettext)
       )
 
     socket

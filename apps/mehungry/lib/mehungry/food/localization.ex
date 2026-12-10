@@ -345,6 +345,34 @@ defmodule Mehungry.Food.Localization do
   def ingredient_display_names(_ingredient_ids, _language), do: %{}
 
   @doc """
+  `%{ingredient_id => name}` for the nutritionist workspace and its printouts
+  (worklist 7-C): the verified translation, else the AI draft still waiting in
+  the translations hub — so a Greek plan reads in Greek before an admin has
+  verified every food. Public surfaces keep `ingredient_display_names/2`
+  (verified only). Matches every `language_name` the locale maps to (ISO `el` +
+  legacy `Gr`), the canonical code winning. Empty for English.
+  """
+  def workspace_ingredient_names(ingredient_ids, locale)
+      when is_list(ingredient_ids) and ingredient_ids != [] and locale not in [nil, "en", "En"] do
+    codes = Locale.data_codes(locale)
+    code_rank = codes |> Enum.with_index() |> Map.new()
+
+    from(t in IngredientTranslation,
+      where:
+        t.ingredient_id in ^ingredient_ids and t.language_name in ^codes and
+          t.status in ["verified", "ai_draft"] and not is_nil(t.name) and t.name != "",
+      select: {t.ingredient_id, t.name, t.status, t.language_name}
+    )
+    |> Repo.all()
+    |> Enum.sort_by(fn {_id, _name, status, code} ->
+      {if(status == "verified", do: 0, else: 1), Map.get(code_rank, code, 99)}
+    end)
+    |> Enum.reduce(%{}, fn {id, name, _status, _code}, acc -> Map.put_new(acc, id, name) end)
+  end
+
+  def workspace_ingredient_names(_ingredient_ids, _locale), do: %{}
+
+  @doc """
   Like `ingredient_display_names/2` but keyed on the ingredient's base `name`
   instead of its id — for surfaces that only carry names (e.g. a published plan's
   grocery list). Returns `%{base_name => translated_name}` for the given

@@ -170,6 +170,20 @@ Locale is already set process-wide by `SetLocale`/`RestoreLocale`, so no per-cal
 is needed — a plain module (`MehungryWeb.RecipeSeo`, which builds the recipe `<title>`,
 meta description and JSON-LD) only needs `use Gettext, backend: MehungryWeb.Gettext`.
 
+**Food names in the nutritionist workspace (7-C, 2026-12-10).** Public pages show a
+food's Greek name only once an admin has verified it (`IngredientTranslation.live/0`).
+The nutritionist's workspace and its printouts also take the **AI draft** still waiting
+in the translations hub — `Food.workspace_ingredient_names/2` (verified first, then the
+draft) — so a Greek plan reads in Greek before every food is verified. It is used by
+`History.format_user_meals(meals, locale, workspace: true)` (Plan grid, `week_plan/4`
+for the printout), `History.week_summary/3` (client-file week glance),
+`PlanDrafts.preview/2` · `item_marks/3` · `allergen_hits/3` with
+`PlanDraftReview.draft_opts/0` (draft chips, day list, approve gate — the same opts
+everywhere so labels and the gate's fingerprint match) and
+`CalendarAllergens.marks_for/5` (allergy banner). Opening a Greek Plan queues the
+week's missing names for the hub (`History.request_week_translations/3`), as printing
+does.
+
 **Sentences built in core.** The core app has no Gettext backend, so core must not build
 user-facing prose. Where it did, split facts from wording: core returns the facts and the
 web layer words them. The worked example is the food page's two nutrition sentences —

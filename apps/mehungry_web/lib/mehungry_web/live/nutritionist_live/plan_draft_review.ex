@@ -32,6 +32,14 @@ defmodule MehungryWeb.NutritionistLive.PlanDraftReview do
   @doc "The events `handle_event/3` handles."
   def events, do: @events
 
+  @doc """
+  How a draft's dishes and foods are named on screen (7-C): in the workspace
+  language, foods still waiting for verification under their AI draft. The
+  preview, the marks and the approve gate's hits all use it, so their labels match.
+  """
+  def draft_opts,
+    do: [locale: Gettext.get_locale(MehungryWeb.Gettext), leftovers: gettext("leftovers")]
+
   @doc "Loads the client's pending draft (or nil) into `:plan_draft` + `:plan_draft_preview`."
   def assign_draft(socket) do
     draft = PlanDrafts.get_pending(socket.assigns.current_user.id, socket.assigns.client_id)
@@ -70,17 +78,18 @@ defmodule MehungryWeb.NutritionistLive.PlanDraftReview do
         draft.client_id
       )
 
-    marks = PlanDrafts.item_marks(draft, allergies)
+    opts = draft_opts()
+    marks = PlanDrafts.item_marks(draft, allergies, opts)
 
     socket
     |> Phoenix.Component.assign(
       plan_draft: draft,
-      plan_draft_preview: PlanDrafts.preview(draft),
+      plan_draft_preview: PlanDrafts.preview(draft, opts),
       plan_draft_nutrition: PlanDrafts.day_nutrition(draft),
       plan_draft_band: band,
       plan_draft_check: PlanDrafts.check(draft, band),
       plan_draft_allergies: allergies,
-      plan_draft_allergen_hits: PlanDrafts.allergen_hits(draft, allergies),
+      plan_draft_allergen_hits: PlanDrafts.allergen_hits(draft, allergies, opts),
       # Every drafted item's mark, so each view of it names the allergy (7-B).
       plan_draft_marks: PlanDrafts.marks_by_item(marks)
     )
@@ -166,7 +175,8 @@ defmodule MehungryWeb.NutritionistLive.PlanDraftReview do
     hits =
       PlanDrafts.allergen_hits(
         draft,
-        ClientMealContext.enforced_allergies(draft.professional_id, draft.client_id)
+        ClientMealContext.enforced_allergies(draft.professional_id, draft.client_id),
+        draft_opts()
       )
 
     cond do

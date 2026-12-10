@@ -51,7 +51,7 @@ defmodule MehungryWeb.NutritionistLive.PlanPrint do
      socket
      |> assign(:lang, lang)
      |> assign(:week, monday)
-     |> assign(:days, History.week_plan(socket.assigns.client_id, monday, lang))
+     |> assign(:days, History.week_plan(socket.assigns.client_id, monday, lang, workspace: true))
      |> assign_allergies(lang)
      |> assign_exchanges(lang)
      |> assign(:today, MehungryWeb.LocalTime.today(socket.assigns[:tz]))
@@ -299,7 +299,8 @@ defmodule MehungryWeb.NutritionistLive.PlanPrint do
       |> Mehungry.Professionals.CalendarAllergens.marks_for(
         socket.assigns.client_id,
         socket.assigns.week,
-        Date.add(socket.assigns.week, 6)
+        Date.add(socket.assigns.week, 6),
+        locale: lang
       )
       |> Map.new(&{{&1.meal_id, &1.ref}, &1})
 
