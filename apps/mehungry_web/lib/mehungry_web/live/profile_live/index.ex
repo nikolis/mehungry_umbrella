@@ -239,8 +239,8 @@ defmodule MehungryWeb.ProfileLive.Index do
     name = is_map(user) && Map.get(user, :name)
 
     case Enum.find([alias_name, name], &(is_binary(&1) and String.trim(&1) != "")) do
-      nil -> "Profile"
-      shown -> "Profile " <> String.trim(shown)
+      nil -> gettext("Profile")
+      shown -> gettext("Profile %{name}", name: String.trim(shown))
     end
   end
 
@@ -306,7 +306,7 @@ defmodule MehungryWeb.ProfileLive.Index do
     changeset = Accounts.change_user_profile(user_profile, %{})
 
     socket
-    |> assign(:page_title, "Edit Profile Details")
+    |> assign(:page_title, gettext("Edit Profile Details"))
     |> assign(:categories, categories)
     |> assign(:current_user_profile, user_profile)
     |> assign(:user_profile, user_profile)
@@ -328,7 +328,7 @@ defmodule MehungryWeb.ProfileLive.Index do
 
     socket =
       socket
-      |> assign(:page_title, "Edit Profile Details")
+      |> assign(:page_title, gettext("Edit Profile Details"))
       |> assign(:categories, categories)
       |> assign(:category_ids, category_ids)
       |> assign(:food_restriction_ids, food_restriction_ids)

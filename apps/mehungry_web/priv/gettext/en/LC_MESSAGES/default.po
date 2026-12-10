@@ -11786,3 +11786,59 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "Foods or moments when you find it hard to stop eating."
 msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Meal planner"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Message your nutritionist"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Rate this week's meal plan"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Weekly rating"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Submit weekly rating"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Contains something you're allergic to: %{allergens}"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "to cook"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "to eat"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "amount"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "View recipe"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Goals:"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Avoid:"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Profile %{name}"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Edit Profile Details"
+msgstr ""

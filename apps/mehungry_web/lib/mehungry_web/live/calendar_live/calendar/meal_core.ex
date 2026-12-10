@@ -454,6 +454,12 @@ defmodule MehungryWeb.CalendarLive.Calendar.MealCore do
     # A leftover recipe card eats what an earlier meal cooked (cooking: false):
     # it shows "Leftovers" instead of a "prepare" count.
     assigns = assign_new(assigns, :leftover, fn -> false end)
+    # 8-D: a meal the client's nutritionist planned, and the allergy mark their
+    # calendar shows on it (`%{codes, low_lactose}` or nil).
+    assigns = assign_new(assigns, :from_nutritionist, fn -> false end)
+    assigns = assign_new(assigns, :mark, fn -> nil end)
+    # Under the number: "to cook" for a recipe's portions, "amount" for a food.
+    assigns = assign_new(assigns, :amount_label, fn -> nil end)
 
     # Species-derived emoji for ingredient cards (nil for recipe/landing cards,
     # which don't pass it) — rendered inline before the title.
@@ -537,6 +543,20 @@ defmodule MehungryWeb.CalendarLive.Calendar.MealCore do
             {@title}
           </h3>
           <div
+            :if={@from_nutritionist or @mark}
+            class="flex flex-wrap items-center gap-x-2 gap-y-0.5 mb-1.5 text-xs"
+          >
+            <span :if={@from_nutritionist} class="from-nutritionist font-medium text-basil">
+              {gettext("From your nutritionist")}
+            </span>
+            <MehungryWeb.AllergenMarks.allergen_mark
+              :if={@mark}
+              codes={@mark.codes}
+              low_lactose={@mark.low_lactose}
+              viewer={:client}
+            />
+          </div>
+          <div
             :if={@avoided != []}
             class="inline-flex items-center gap-1 mb-2 px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 text-[0.7rem] font-semibold"
             title={gettext("On your avoid list: %{terms}", terms: Enum.join(@avoided, ", "))}
@@ -560,7 +580,9 @@ defmodule MehungryWeb.CalendarLive.Calendar.MealCore do
               <div class="text-basil font-bold [font-variant-numeric:tabular-nums] text-sm">
                 {@cooking_portions}
               </div>
-              <div class="text-parchment-dim text-xs mt-0.5">prepare</div>
+              <div class="text-parchment-dim text-xs mt-0.5">
+                {@amount_label || gettext("to cook")}
+              </div>
             </div>
             <%= if !is_nil(@consume_portions) do %>
               <div class="w-px bg-ink-panel2 self-stretch"></div>
@@ -568,7 +590,7 @@ defmodule MehungryWeb.CalendarLive.Calendar.MealCore do
                 <div class="text-basil font-bold [font-variant-numeric:tabular-nums] text-sm">
                   {Mehungry.History.RecipeUserMeal.normalize_portions(@consume_portions)}
                 </div>
-                <div class="text-parchment-dim text-xs mt-0.5">consume</div>
+                <div class="text-parchment-dim text-xs mt-0.5">{gettext("to eat")}</div>
               </div>
             <% end %>
           </div>
@@ -598,7 +620,7 @@ defmodule MehungryWeb.CalendarLive.Calendar.MealCore do
                   d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"
                 />
               </svg>
-              View recipe
+              {gettext("View recipe")}
             </button>
           <% end %>
           <%= if @ingredient_user_meal_id do %>

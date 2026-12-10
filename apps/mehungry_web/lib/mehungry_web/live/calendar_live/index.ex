@@ -51,7 +51,7 @@ defmodule MehungryWeb.CalendarLive.Index do
       |> assign(:avoid_terms, avoid_terms)
       |> assign(:calendar_view, "week_view")
       |> assign(:particular_date, nil)
-      |> assign(:page_title, "Meal planner")
+      |> assign(:page_title, gettext("Meal planner"))
       |> assign(:detail_return_to, nil)
       |> assign(:ai_plan_generating, false)
       # The tracking row of the in-flight generation (an Oban job — it survives
@@ -984,8 +984,21 @@ defmodule MehungryWeb.CalendarLive.Index do
     # A week their nutritionist sent is now seen (5-J: "Sent … · Seen …").
     Mehungry.Professionals.PlanDrafts.mark_seen(user_id, first, last)
 
+    # The client's own calendar is private, so it names foods as their
+    # nutritionist's workspace does (8-D): an AI-draft translation while it waits
+    # for verification, not the English catalogue name. Public pages stay
+    # verified-only. What the nutritionist planned is marked, and so are the
+    # allergies their calendar marks (Professionals.client_meal_marks/4).
+    marks = Professionals.client_meal_marks(user_id, first, last, locale)
+
     History.list_calendar_user_meals(user_id, first, last)
-    |> History.format_user_meals(locale)
+    |> History.format_user_meals(locale, workspace: true)
+    |> Enum.map(fn meal ->
+      Map.merge(meal, %{
+        from_nutritionist: not is_nil(meal.added_by_id) and meal.added_by_id != user_id,
+        allergen_marks: Map.get(marks, meal.id, %{})
+      })
+    end)
   end
 
   defp current_language(socket), do: Map.get(socket.assigns, :current_language, "en")

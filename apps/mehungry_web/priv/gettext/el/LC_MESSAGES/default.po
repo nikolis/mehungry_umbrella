@@ -16047,3 +16047,59 @@ msgstr "Τρώτε περισσότερο όταν έχετε άγχος, στε
 #, elixir-autogen, elixir-format
 msgid "Foods or moments when you find it hard to stop eating."
 msgstr "Τροφές ή στιγμές που δυσκολεύεστε να σταματήσετε να τρώτε."
+
+#, elixir-autogen, elixir-format
+msgid "Meal planner"
+msgstr "Ημερολόγιο γευμάτων"
+
+#, elixir-autogen, elixir-format
+msgid "Message your nutritionist"
+msgstr "Μήνυμα στον διατροφολόγο σας"
+
+#, elixir-autogen, elixir-format
+msgid "Rate this week's meal plan"
+msgstr "Αξιολογήστε το πλάνο της εβδομάδας"
+
+#, elixir-autogen, elixir-format
+msgid "Weekly rating"
+msgstr "Αξιολόγηση εβδομάδας"
+
+#, elixir-autogen, elixir-format
+msgid "Submit weekly rating"
+msgstr "Υποβολή αξιολόγησης"
+
+#, elixir-autogen, elixir-format
+msgid "Contains something you're allergic to: %{allergens}"
+msgstr "Περιέχει κάτι στο οποίο έχετε αλλεργία: %{allergens}"
+
+#, elixir-autogen, elixir-format
+msgid "to cook"
+msgstr "για μαγείρεμα"
+
+#, elixir-autogen, elixir-format
+msgid "to eat"
+msgstr "για φαγητό"
+
+#, elixir-autogen, elixir-format
+msgid "amount"
+msgstr "ποσότητα"
+
+#, elixir-autogen, elixir-format
+msgid "View recipe"
+msgstr "Δείτε τη συνταγή"
+
+#, elixir-autogen, elixir-format
+msgid "Goals:"
+msgstr "Στόχοι:"
+
+#, elixir-autogen, elixir-format
+msgid "Avoid:"
+msgstr "Αποφυγή:"
+
+#, elixir-autogen, elixir-format
+msgid "Profile %{name}"
+msgstr "Προφίλ %{name}"
+
+#, elixir-autogen, elixir-format
+msgid "Edit Profile Details"
+msgstr "Επεξεργασία στοιχείων προφίλ"

@@ -17,6 +17,7 @@ defmodule MehungryWeb.AllergenMarks do
   attr :codes, :list, default: [], doc: "allergen / intolerance codes, or food words"
   attr :low_lactose, :boolean, default: false
   attr :class, :any, default: nil
+  attr :viewer, :atom, default: :nutritionist, doc: ":client words it for the client (8-D)"
 
   @doc "⚠ + allergen names, or the low-lactose note; nothing when neither."
   def allergen_mark(assigns) do
@@ -26,7 +27,11 @@ defmodule MehungryWeb.AllergenMarks do
     <span
       :if={@codes != []}
       class={["allergen-mark font-semibold text-status-crit", @class]}
-      title={gettext("Holds the client's allergy: %{allergens}", allergens: @labels)}
+      title={
+        if @viewer == :client,
+          do: gettext("Contains something you're allergic to: %{allergens}", allergens: @labels),
+          else: gettext("Holds the client's allergy: %{allergens}", allergens: @labels)
+      }
     >
       <span aria-hidden="true">⚠</span>
       <span class="sr-only">{gettext("Allergy:")}</span>

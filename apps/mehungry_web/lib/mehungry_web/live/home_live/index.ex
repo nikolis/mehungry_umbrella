@@ -88,7 +88,7 @@ defmodule MehungryWeb.HomeLive.Index do
      # True when a recipe URL was the landing page: the recipe modal then renders
      # open in the server HTML. Reset once the feed itself is shown.
      |> assign(:recipe_landing, socket.assigns.live_action == :show_recipe)
-     |> assign(:page_title, "Browse Recipes")}
+     |> assign(:page_title, gettext("Browse Recipes"))}
   end
 
   @impl true

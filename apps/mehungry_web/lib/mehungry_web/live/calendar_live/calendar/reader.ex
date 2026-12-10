@@ -176,9 +176,13 @@ defmodule MehungryWeb.CalendarLive.Calendar.Reader do
           current_language={@current_language}
         />
         <div :if={@focus_progress} class="flex flex-wrap gap-2 items-center mt-2">
-          <span :if={@focus_progress.required != []} class="text-parchment-dim text-xs">Goals:</span>
+          <span :if={@focus_progress.required != []} class="text-parchment-dim text-xs">{gettext(
+            "Goals:"
+          )}</span>
           <BlueprintComponents.goal_chips entries={@focus_progress.required} />
-          <span :if={@focus_progress.avoid != []} class="text-parchment-dim text-xs ml-1">Avoid:</span>
+          <span :if={@focus_progress.avoid != []} class="text-parchment-dim text-xs ml-1">{gettext(
+            "Avoid:"
+          )}</span>
           <BlueprintComponents.avoid_chips entries={@focus_progress.avoid} />
         </div>
       </div>
@@ -458,6 +462,8 @@ defmodule MehungryWeb.CalendarLive.Calendar.Reader do
               avoid_terms={@avoid_terms}
               img_url={re_u_m.img_url}
               title={re_u_m.title}
+              from_nutritionist={Map.get(meal, :from_nutritionist, false)}
+              mark={item_mark(meal, "recipe", re_u_m.recipe_id)}
               nutrients={re_u_m.recipe_nutrients}
               cooking_portions={re_u_m.cooking_portions}
               consume_portions={re_u_m.consume_portions}
@@ -483,7 +489,10 @@ defmodule MehungryWeb.CalendarLive.Calendar.Reader do
               icon={re_u_m.icon}
               ingredient_user_meal_id={re_u_m.user_meal_id}
               title={re_u_m.title}
-              cooking_portions={re_u_m.portions}
+              from_nutritionist={Map.get(meal, :from_nutritionist, false)}
+              mark={item_mark(meal, "ingredient", re_u_m.recipe.id)}
+              cooking_portions={amount(re_u_m.portions, re_u_m.measurement_unit)}
+              amount_label={gettext("amount")}
               consume_portions={nil}
               recipe={
                 %{
@@ -502,7 +511,10 @@ defmodule MehungryWeb.CalendarLive.Calendar.Reader do
               avoid_terms={@avoid_terms}
               img_url={ff_m.img_url}
               title={ff_m.title}
+              from_nutritionist={Map.get(meal, :from_nutritionist, false)}
+              mark={item_mark(meal, "food", ff_m.id)}
               cooking_portions={"#{round(ff_m.grams)} g"}
+              amount_label={gettext("amount")}
               consume_portions={nil}
               recipe={
                 %{
@@ -805,4 +817,15 @@ defmodule MehungryWeb.CalendarLive.Calendar.Reader do
   defp day_name(%Date{} = date, lang), do: Locale.day_name(date, lang)
   defp day_name_short(%Date{} = date, lang), do: Locale.day_name(date, lang) |> String.slice(0, 3)
   defp month_short(%Date{} = date, lang), do: Locale.month_short(date, lang)
+
+  # The allergy mark the nutritionist's calendar shows on this item (8-D), or nil.
+  defp item_mark(meal, kind, id),
+    do: meal |> Map.get(:allergen_marks, %{}) |> Map.get("#{kind}:#{id}")
+
+  # "200 g", "1,5 κ.σ." — a logged food's quantity with its unit, as eaten (8-D).
+  defp amount(quantity, unit) do
+    [MehungryWeb.NumFmt.num(quantity), unit]
+    |> Enum.reject(&(&1 in [nil, ""]))
+    |> Enum.join(" ")
+  end
 end

@@ -129,6 +129,27 @@ macro number), the full breakdown reuses `recipe_nutrients/2`, and a portion tab
 + species chips + a quiet link to the species' `/foods/:slug` page round it out.
 Purely a web-layer detail surface — no schema or mobile-contract change.
 
+**A client's own calendar (8-D, 2026-12-11).** The consumer calendar asks
+`format_user_meals/3` for `workspace: true`, so a food whose Greek name is still an
+AI draft waiting for verification is shown under that draft (as the nutritionist's
+Plan does, 7-C) instead of the English catalogue name. The calendar is private;
+public pages stay verified-only. Each formatted meal then gets two fields in
+`CalendarLive.Index.load_and_format_user_meals/3`:
+
+- `from_nutritionist` — the meal was added by someone else (`added_by_id` set and
+  not the user: the nutritionist, or an approved draft). The card says "From your
+  nutritionist".
+- `allergen_marks` — `%{"recipe:12" | "ingredient:7" | "food:3" => %{codes, low_lactose}}`
+  from `Professionals.client_meal_marks/4`, the same per-item marks the
+  nutritionist's calendar shows (`CalendarAllergens.marks_for/5` over the
+  allergies of the connected nutritionist's file). The card shows them with
+  `AllergenMarks.allergen_mark/1` (`viewer: :client` words the tooltip for the
+  client). Empty without a connected nutritionist.
+
+An ingredient card shows its amount with the unit ("200 g", localized number)
+labelled "amount"; a recipe card's numbers are labelled "to cook" / "to eat". The
+mobile API does not carry `from_nutritionist` / `allergen_marks` yet.
+
 ## Week-scoped loading (performance)
 
 The calendar loads **only the viewed week**, not a user's whole history:

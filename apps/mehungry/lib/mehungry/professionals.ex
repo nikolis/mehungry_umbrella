@@ -1008,6 +1008,31 @@ defmodule Mehungry.Professionals do
   end
 
   @doc """
+  The allergy marks the client's nutritionist sees on the client's meals between
+  `from` and `to` (7-B), for the client's own calendar (8-D):
+  `%{meal_id => %{"recipe:12" | "ingredient:7" | "food:3" => %{codes, low_lactose}}}`.
+  Empty without a connected nutritionist or anything recorded.
+  """
+  def client_meal_marks(client_id, %Date{} = from, %Date{} = to, locale \\ nil) do
+    case get_assignment_for_client(client_id) do
+      %{professional_id: professional_id} ->
+        professional_id
+        |> client_allergies(client_id)
+        |> Mehungry.Professionals.CalendarAllergens.marks_for(client_id, from, to, locale: locale)
+        |> Enum.group_by(& &1.meal_id)
+        |> Map.new(fn {meal_id, marks} ->
+          {meal_id,
+           Map.new(marks, fn %{ref: {kind, id}} = m ->
+             {"#{kind}:#{id}", %{codes: m.codes, low_lactose: m.low_lactose}}
+           end)}
+        end)
+
+      _ ->
+        %{}
+    end
+  end
+
+  @doc """
   What the client reported themselves, for `ClientAllergies.for_file/3`: their
   food-preference allergens and intolerance note, and (8-C) their answers to
   the nutritionist's allergy / intolerance questions. nil without health-data
