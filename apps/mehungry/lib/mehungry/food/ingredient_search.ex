@@ -224,7 +224,16 @@ defmodule Mehungry.Food.IngredientSearch do
               t.name,
               ^normalized
             ),
-          # 2. Accent-insensitive trigram word similarity
+          # 2. The name starts with the first word searched — the food itself,
+          #    not a dish that holds it ("αυγό" → the egg before "Πάστα … με
+          #    αυγό", 7-C).
+          desc:
+            fragment(
+              "CASE WHEN replace(lower(unaccent(?)), 'ς', 'σ') LIKE ? THEN 1 ELSE 0 END",
+              t.name,
+              ^(first_word_stem(normalized) <> "%")
+            ),
+          # 3. Accent-insensitive trigram word similarity
           desc: fragment("word_similarity(unaccent(?), unaccent(?))", ^normalized, t.name),
           # 3. Shorter translated names first
           asc: fragment("LENGTH(?)", t.name),
@@ -248,19 +257,22 @@ defmodule Mehungry.Food.IngredientSearch do
         limit: @max_results,
         select: %{id: t.ingredient_id, name: t.name}
 
+    # Every word searched, in any order, accent- and final-ς-insensitive: the
+    # whole phrase used to have to appear as typed, so "αράπικα φιστίκια"
+    # missed "Φιστίκια, αράπικα" (7-C).
     base =
-      if normalized == "" do
-        base
-      else
-        # Accent-insensitive ilike: strip accents from both sides before comparing
-        from [t, _i] in base,
+      normalized
+      |> greek_search_words()
+      |> Enum.reduce(base, fn word, query ->
+        # At the start of a word, so a word inside another never matches.
+        from [t, _i] in query,
           where:
             fragment(
-              "unaccent(?) ILIKE unaccent(?)",
+              "replace(lower(unaccent(?)), 'ς', 'σ') ~ ?",
               t.name,
-              ^"%#{normalized}%"
+              ^("(^|[^[:alnum:]])" <> Regex.escape(word))
             )
-      end
+      end)
 
     # Visibility + second-layer category hiding. Both mirror `IngredientScope`,
     # inlined here because the ingredient is the *second* binding (`[_t, i]`) so
@@ -303,16 +315,87 @@ defmodule Mehungry.Food.IngredientSearch do
   def search_any_language(search_term, display_locale, owner_id \\ nil)
       when is_binary(search_term) do
     if Mehungry.Languages.Detection.greek?(search_term) do
+      # 7-C: the everyday Greek word first (`GreekKitchenNames`), then the Greek
+      # translations, the person's own foods, and — when none of those finds
+      # anything — the English catalogue words the Greek word maps to.
+      curated = curated_hits(search_term, display_locale)
+
       translated =
         search_term
         |> search_in_language("el", owner_id)
         |> name_in(display_locale, "el")
 
-      translated ++ own_base_name_hits(search_term, owner_id, translated)
+      found = unique_by_id(curated ++ translated)
+      found = found ++ own_base_name_hits(search_term, owner_id, found)
+
+      found =
+        if found == [],
+          do: english_fallback(search_term, display_locale, owner_id),
+          else: found
+
+      Enum.take(found, @max_results)
     else
       search_term
       |> search([], owner_id)
       |> name_in(display_locale, "en")
+    end
+  end
+
+  # The curated kitchen word's foods, named by their verified Greek name, else
+  # the curated Greek label (in a Greek UI), else the catalogue name.
+  defp curated_hits(search_term, display_locale) do
+    hits = Mehungry.Food.GreekKitchenNames.lookup(search_term)
+
+    verified =
+      if display_locale == "el" and hits != [] do
+        ids = Enum.map(hits, & &1.id)
+
+        from(t in IngredientTranslation.live(),
+          where: t.ingredient_id in ^ids and t.language_name == "el",
+          select: {t.ingredient_id, t.name}
+        )
+        |> Repo.all()
+        |> Map.new()
+      else
+        %{}
+      end
+
+    for %{id: id, name: name, label: label} <- hits do
+      shown =
+        case {display_locale, verified[id]} do
+          {"el", nil} -> label
+          {"el", el} -> el
+          _ -> name
+        end
+
+      %{id: id, name: shown}
+    end
+  end
+
+  # A Greek word with no Greek match: search the English catalogue words it
+  # maps to through the translations (`GreekFoodNames`, drafts included).
+  defp english_fallback(search_term, display_locale, owner_id) do
+    search_term
+    |> greek_search_words()
+    |> Mehungry.Food.GreekFoodNames.english_words()
+    |> Enum.flat_map(&search(&1, [], owner_id))
+    |> unique_by_id()
+    |> name_in(display_locale, "en")
+  end
+
+  defp unique_by_id(results), do: Enum.uniq_by(results, & &1.id)
+
+  # The words of a Greek search, lower-case, without accents, ς as σ.
+  defp greek_search_words(term) do
+    term
+    |> Mehungry.Food.GreekKitchenNames.normalize()
+    |> String.split(~r/[^\p{L}\d]+/u, trim: true)
+  end
+
+  defp first_word_stem(term) do
+    case greek_search_words(term) do
+      [word | _] -> word
+      [] -> ""
     end
   end
 

@@ -98,6 +98,19 @@ search(search_term, classes \\ [], owner_id \\ nil)
   recipe's language (see `docs/implementation/localization.md`). Facade:
   `Food.search_ingredients_any_language/3`.
 
+  **Greek search (7-C, 2026-12-10).** A Greek term now (1) looks up **everyday
+  kitchen words** first — `Food.GreekKitchenNames`, a curated table from
+  "χόρτα"/"βλίτα"/"ραδίκια", "γραβιέρα", "κεφίρ", "παξιμάδι κριθαρένιο", "αράπικα
+  φιστίκια", "ψωμί ολικής", "ελαιόλαδο" (extra-virgin first), "αυγό"… to exact USDA
+  names, shown under their verified Greek name, else the curated Greek label (never
+  an unverified AI draft); (2) matches **every word, in any order**, at word starts,
+  accent- and final-ς-insensitive, ranking names that start with the first word
+  (the food before a dish holding it); (3) when neither finds anything, searches
+  the English catalogue words the Greek word maps to (`GreekFoodNames`, drafts
+  included for matching only). Applies to every picker and `/api/v1` — the
+  response shape is unchanged. Extend the table by adding rows (a target missing
+  from the catalogue is skipped).
+
 ---
 
 ## `Food.IngredientQueries` — the `search_ingredient*` family

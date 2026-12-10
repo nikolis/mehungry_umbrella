@@ -1343,7 +1343,10 @@ used, revoked or expired invitation (either accept path) → `404`; a full list 
      Greek names, anything else the English names — independent of the request
      locale; `name` comes back in the request locale (§ Language), falling back to
      the English name when there is no verified Greek one. So `q=tomato&lang=el`
-     and `q=ντομάτα&lang=en` both find tomato. Each row carries
+     and `q=ντομάτα&lang=en` both find tomato. A Greek `q` also finds everyday
+     kitchen words ("χόρτα", "γραβιέρα", "κεφίρ"…) and matches its words in any
+     order (7-C); a curated food with no verified Greek name comes back under its
+     curated Greek label in `lang=el`. Shape unchanged. Each row carries
      its unit/portion `units` so the client can build an `ingredient_user_meal`
      (§9) the same way the LiveView does:
      ```json

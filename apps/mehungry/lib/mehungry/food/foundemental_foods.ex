@@ -476,7 +476,7 @@ defmodule Mehungry.Food.FoundementalFoods do
     Map.new(ids, fn id ->
       icon =
         case Map.get(species_map, id) do
-          nil -> SpeciesIcons.default_icon(%{name: Map.get(name_map, id)})
+          nil -> SpeciesIcons.ingredient_icon(Map.get(name_map, id))
           species -> SpeciesIcons.icon_for(species)
         end
 

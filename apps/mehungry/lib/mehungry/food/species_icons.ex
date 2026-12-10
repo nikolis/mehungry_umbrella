@@ -280,6 +280,22 @@ defmodule Mehungry.Food.SpeciesIcons do
     keyword_match(haystack) || family_match(Map.get(species, :family)) || @default
   end
 
+  @doc """
+  The default emoji for a logged ingredient by its catalogue name (7-C). USDA
+  names lead with the food and add descriptors after commas ("Chicken, broilers
+  or fryers, drumstick"), and the descriptors hold false keyword hits ("f*rye*rs"
+  → rye, "drumstick" → the moringa herb). So the part before the first comma is
+  matched first, then the whole name, then the generic plate.
+  """
+  def ingredient_icon(name) when is_binary(name) do
+    lower = String.downcase(name)
+    head = lower |> String.split(",", parts: 2) |> hd() |> String.trim()
+
+    keyword_match(head) || keyword_match(lower) || @default
+  end
+
+  def ingredient_icon(_name), do: @default
+
   defp keyword_match(haystack) do
     Enum.find_value(@keywords, fn {term, emoji} ->
       if String.contains?(haystack, term), do: emoji

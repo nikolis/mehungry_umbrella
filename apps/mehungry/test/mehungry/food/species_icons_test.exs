@@ -44,4 +44,20 @@ defmodule Mehungry.Food.SpeciesIconsTest do
       assert SpeciesIcons.icon_for(%{name: "Zzzxyz", family: "NoSuchFamily"}) == "🥗"
     end
   end
+
+  describe "ingredient_icon/1 (7-C)" do
+    test "the food before the first comma wins over words in the descriptors" do
+      assert SpeciesIcons.ingredient_icon("Chicken, broilers or fryers, thigh, meat only, raw") ==
+               "🐔"
+
+      assert SpeciesIcons.ingredient_icon("Chicken, drumstick") == "🐔"
+      assert SpeciesIcons.ingredient_icon("Chicken, broilers or fryers, drumstick, raw") == "🐔"
+    end
+
+    test "falls back to the whole name, then the plate" do
+      assert SpeciesIcons.ingredient_icon("Raw strawberries") == "🍓"
+      assert SpeciesIcons.ingredient_icon("Zzzxyz, qqq") == "🥗"
+      assert SpeciesIcons.ingredient_icon(nil) == "🥗"
+    end
+  end
 end
