@@ -783,12 +783,12 @@ The screen where the nutritionist signs off food for a patient is the busiest in
   - Fix: keep it like the client id, and add a test that changes the time after picking online.
 - [x] **The week-view block of a 15-minute session shows only "12:00 🏢".** Add the name, or a tooltip, when the block is short.
 
-### 8-C · Questionnaire and client-reported allergies — S–M · blocker
-- [ ] **On a phone the client can't save the questionnaire.** At `/el/nutritionist-onboarding/:id` (390 px), "Αποθήκευση απαντήσεων" sits under the fixed bottom nav (button 776–812 px, nav 787–844 px, even fully scrolled). Fix: bottom padding equal to the nav height, or a sticky save above the nav.
-- [ ] **An allergy the client reports never reaches the safety card.** The client wrote "Γαρίδες (κνίδωση) και ακτινίδιο" in the questionnaire. The Overview card still says "Δεν έχει επιλεγεί καμία", and the AI never knows.
+### 8-C · Questionnaire and client-reported allergies — S–M · blocker · ✅ (fccb0ad55)
+- [x] **On a phone the client can't save the questionnaire.** At `/el/nutritionist-onboarding/:id` (390 px), "Αποθήκευση απαντήσεων" sits under the fixed bottom nav (button 776–812 px, nav 787–844 px, even fully scrolled). Fix: bottom padding equal to the nav height, or a sticky save above the nav.
+- [x] **An allergy the client reports never reaches the safety card.** The client wrote "Γαρίδες (κνίδωση) και ακτινίδιο" in the questionnaire. The Overview card still says "Δεν έχει επιλεγεί καμία", and the AI never knows.
   - Fix: when an answer to an allergy question is non-empty, show "Ο πελάτης ανέφερε: …" on the card with a one-click "Προσθήκη στις αλλεργίες", and count it as an unconfirmed allergy until the nutritionist decides.
-- [ ] **The card's label is doubled:** "Ο/Η Ο/Η πελάτης δεν έχει συμπληρώσει…".
-- [ ] **Clinician jargon reaches the client with no help text** ("Ασυνείδητη κατανάλωση", "Υπερκατανάλωση", "Γεγονότα-σταθμοί"). Add a client-facing hint per question, or client wording in the `client_default` seed.
+- [x] **The card's label is doubled:** "Ο/Η Ο/Η πελάτης δεν έχει συμπληρώσει…". *Already fixed on master by 7-F.*
+- [x] **Clinician jargon reaches the client with no help text** ("Ασυνείδητη κατανάλωση", "Υπερκατανάλωση", "Γεγονότα-σταθμοί"). Add a client-facing hint per question, or client wording in the `client_default` seed.
 
 ### 8-D · The client's calendar in Greek — M · blocker
 - [ ] **The client's calendar shows foods by their English USDA names.** A planned "Γιαούρτι στραγγιστό 2%" 200 g reads on the client's `/el/calendar` as **"Yogurt, Greek, plain, lowfat" / "200.0" / "prepare"**. Apply 7-C's workspace-language names, and units, on the client's calendar and meal cards. Show "200 g", not "200.0". Translate "prepare".
