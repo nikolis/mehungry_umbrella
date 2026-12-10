@@ -1379,7 +1379,8 @@ defmodule MehungryWeb.CoreComponents do
             data-confirm-cancel
             class="rounded-lg border border-line px-4 py-2 text-sm font-medium text-parchment hover:bg-ink-panel2"
           >
-            {gettext("Cancel")}
+            <%!-- Not "Cancel": beside "Cancel appointment" it read as two cancels (7-F). --%>
+            {gettext("Go back")}
           </button>
           <button
             type="button"

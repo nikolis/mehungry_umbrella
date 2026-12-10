@@ -41,7 +41,7 @@ defmodule MehungryWeb.UpgradeLive.Index do
      |> assign(:activating, false)
      |> assign(:activation_timed_out, false)
      |> assign(:activation_checks, 0)
-     |> assign(:page_title, "Plans & subscriptions")}
+     |> assign(:page_title, gettext("Plans & subscriptions"))}
   end
 
   @impl true
@@ -165,7 +165,7 @@ defmodule MehungryWeb.UpgradeLive.Index do
        put_flash(
          socket,
          :error,
-         "Your Pro plan already includes everything in M3Hungry Plus."
+         gettext("Your Pro plan already includes everything in M3Hungry Plus.")
        )}
     else
       do_subscribe(socket, interval)
@@ -205,10 +205,15 @@ defmodule MehungryWeb.UpgradeLive.Index do
         {:noreply, redirect(socket, external: checkout_url)}
 
       {:error, :stripe_not_configured} ->
-        {:noreply, put_flash(socket, :error, "Payment system is not configured yet.")}
+        {:noreply, put_flash(socket, :error, gettext("Payment system is not configured yet."))}
 
       {:error, reason} ->
-        {:noreply, put_flash(socket, :error, "Could not start checkout: #{reason}")}
+        {:noreply,
+         put_flash(
+           socket,
+           :error,
+           gettext("Could not start checkout: %{reason}", reason: "#{reason}")
+         )}
     end
   end
 
@@ -224,7 +229,12 @@ defmodule MehungryWeb.UpgradeLive.Index do
         {:noreply, redirect(socket, external: portal_url)}
 
       {:error, reason} ->
-        {:noreply, put_flash(socket, :error, "Could not open billing portal: #{reason}")}
+        {:noreply,
+         put_flash(
+           socket,
+           :error,
+           gettext("Could not open billing portal: %{reason}", reason: "#{reason}")
+         )}
     end
   end
 
@@ -260,10 +270,15 @@ defmodule MehungryWeb.UpgradeLive.Index do
         {:noreply, redirect(socket, external: checkout_url)}
 
       {:error, :stripe_not_configured} ->
-        {:noreply, put_flash(socket, :error, "Payment system is not configured yet.")}
+        {:noreply, put_flash(socket, :error, gettext("Payment system is not configured yet."))}
 
       {:error, reason} ->
-        {:noreply, put_flash(socket, :error, "Could not start checkout: #{reason}")}
+        {:noreply,
+         put_flash(
+           socket,
+           :error,
+           gettext("Could not start checkout: %{reason}", reason: "#{reason}")
+         )}
     end
   end
 
@@ -314,28 +329,34 @@ defmodule MehungryWeb.UpgradeLive.Index do
     <div class="grid md:grid-cols-2 gap-6 mb-8">
       <div class="bg-ink-panel border border-ink-panel2 rounded-2xl p-6">
         <div class="flex items-center justify-between mb-4">
-          <h2 class="text-parchment font-bold text-lg">Free</h2>
+          <h2 class="text-parchment font-bold text-lg">{gettext("Free")}</h2>
           <%= if @subscription.tier == "free" do %>
             <span class="px-2.5 py-0.5 rounded-full bg-ink-panel2 text-parchment-dim text-xs font-medium">
-              Current plan
+              {gettext("Current plan")}
             </span>
           <% end %>
         </div>
         <div class="text-3xl font-bold text-basil [font-variant-numeric:tabular-nums] mb-1">
-          {Pricing.symbol(@currency)}0<span class="text-parchment-dim text-base font-normal">/mo</span>
+          {Pricing.symbol(@currency)}0<span class="text-parchment-dim text-base font-normal">{gettext(
+            "/mo"
+          )}</span>
         </div>
-        <p class="text-parchment-dim text-sm mb-6">Try out AI features</p>
+        <p class="text-parchment-dim text-sm mb-6">{gettext("Try out AI features")}</p>
         <ul class="space-y-2.5 text-sm">
-          <.feature_row text="All social features" included={true} />
-          <.feature_row text="Unlimited manual recipe creation" included={true} />
-          <.feature_row text="Calendar & nutrition tracking" included={true} />
+          <.feature_row text={gettext("All social features")} included={true} />
+          <.feature_row text={gettext("Unlimited manual recipe creation")} included={true} />
+          <.feature_row text={gettext("Calendar & nutrition tracking")} included={true} />
           <.feature_row
             :if={@limits.free_recipes > 0}
-            text={"#{@limits.free_recipes} AI recipe generations / month"}
+            text={gettext("%{count} AI recipe generations / month", count: @limits.free_recipes)}
             included={true}
           />
           <.feature_row
-            text={"#{@limits.free_trial_meal_plans} free AI meal plans (confirmed email)"}
+            text={
+              gettext("%{count} free AI meal plans (confirmed email)",
+                count: @limits.free_trial_meal_plans
+              )
+            }
             included={true}
           />
         </ul>
@@ -344,31 +365,36 @@ defmodule MehungryWeb.UpgradeLive.Index do
       <div class="bg-ink-panel border border-ink-panel2 rounded-2xl p-6 relative">
         <div :if={@lead == :consumer} class="absolute -top-3 left-1/2 -translate-x-1/2">
           <span class="px-3 py-1 rounded-full bg-paprika text-ink text-xs font-semibold">
-            Most popular
+            {gettext("Most popular")}
           </span>
         </div>
         <div class="flex items-center justify-between mb-4">
           <h2 class="text-parchment font-bold text-lg">M3Hungry Plus</h2>
           <%= if @subscription.tier == "m3hungry_plus" do %>
             <span class="px-2.5 py-0.5 rounded-full bg-ink-panel2 text-parchment-dim text-xs font-medium">
-              Current plan
+              {gettext("Current plan")}
             </span>
           <% end %>
         </div>
         <div class="text-3xl font-bold text-basil [font-variant-numeric:tabular-nums] mb-1">
-          {price("m3hungry_plus", "monthly", @currency)}<span class="text-parchment-dim text-base font-normal">/mo</span>
+          {price("m3hungry_plus", "monthly", @currency)}<span class="text-parchment-dim text-base font-normal">{gettext(
+            "/mo"
+          )}</span>
         </div>
         <p class="text-parchment-dim text-sm mb-6">
-          or {price("m3hungry_plus", "yearly", @currency)}/year
-          <span class="text-green-400 text-xs ml-1">save 17%</span>
+          {gettext("or %{price}/year", price: price("m3hungry_plus", "yearly", @currency))}
+          <span class="text-green-400 text-xs ml-1">{gettext("save 17%")}</span>
         </p>
         <ul class="space-y-2.5 text-sm mb-6">
-          <.feature_row text="Everything in Free" included={true} />
+          <.feature_row text={gettext("Everything in Free")} included={true} />
           <.feature_row
-            text={"#{@limits.plus_recipes} AI recipe generations / month"}
+            text={gettext("%{count} AI recipe generations / month", count: @limits.plus_recipes)}
             included={true}
           />
-          <.feature_row text={"#{@limits.plus_meal_plans} AI meal plans / month"} included={true} />
+          <.feature_row
+            text={gettext("%{count} AI meal plans / month", count: @limits.plus_meal_plans)}
+            included={true}
+          />
         </ul>
 
         <%= cond do %>
@@ -379,11 +405,11 @@ defmodule MehungryWeb.UpgradeLive.Index do
               phx-click="manage_subscription"
               class="w-full py-2.5 rounded-xl border border-ink-panel2 text-parchment hover:border-parchment-dim text-sm font-medium transition-colors"
             >
-              Manage subscription
+              {gettext("Manage subscription")}
             </button>
           <% @subscription.tier == "pro" -> %>
             <p class="text-parchment-dim text-sm text-center py-2.5">
-              Included in your Pro plan
+              {gettext("Included in your Pro plan")}
             </p>
           <% true -> %>
             <div class="flex flex-col gap-2">
@@ -392,14 +418,18 @@ defmodule MehungryWeb.UpgradeLive.Index do
                 phx-value-interval="monthly"
                 class="w-full py-2.5 rounded-xl bg-paprika hover:bg-paprika-soft text-ink text-sm font-bold transition-colors"
               >
-                Subscribe monthly — {price("m3hungry_plus", "monthly", @currency)}/mo
+                {gettext("Subscribe monthly — %{price}/mo",
+                  price: price("m3hungry_plus", "monthly", @currency)
+                )}
               </button>
               <button
                 phx-click="subscribe"
                 phx-value-interval="yearly"
                 class="w-full py-2.5 rounded-xl border border-ink-panel2 text-parchment hover:border-parchment-dim text-sm font-medium transition-colors"
               >
-                Subscribe yearly — {price("m3hungry_plus", "yearly", @currency)}/yr
+                {gettext("Subscribe yearly — %{price}/yr",
+                  price: price("m3hungry_plus", "yearly", @currency)
+                )}
               </button>
             </div>
         <% end %>
@@ -430,45 +460,53 @@ defmodule MehungryWeb.UpgradeLive.Index do
         <div>
           <h2 class="text-parchment font-bold text-lg">Pro</h2>
           <p class="text-parchment-dim text-sm">
-            For nutritionists — your whole practice in one place
+            {gettext("For nutritionists — your whole practice in one place")}
           </p>
         </div>
         <%= cond do %>
           <% @subscription.tier == "pro" -> %>
             <span class="px-2.5 py-0.5 rounded-full bg-ink-panel2 text-parchment-dim text-xs font-medium">
-              Current plan
+              {gettext("Current plan")}
             </span>
           <% @trial_days > 0 -> %>
             <span class="px-2.5 py-0.5 rounded-full bg-basil/15 text-basil text-xs font-semibold">
-              First month free
+              {gettext("First month free")}
             </span>
           <% true -> %>
         <% end %>
       </div>
       <div class="text-3xl font-bold text-basil [font-variant-numeric:tabular-nums] mb-1">
-        {price("pro", "monthly", @currency)}<span class="text-parchment-dim text-base font-normal">/mo</span>
+        {price("pro", "monthly", @currency)}<span class="text-parchment-dim text-base font-normal">{gettext(
+          "/mo"
+        )}</span>
       </div>
       <p class="text-parchment-dim text-sm mb-1">
-        or {price("pro", "yearly", @currency)}/year
+        {gettext("or %{price}/year", price: price("pro", "yearly", @currency))}
       </p>
       <p class="text-parchment-dim text-xs mb-6">
         <%= if @currency == "gbp" do %>
-          Billed in pounds sterling (GBP).
+          {gettext("Billed in pounds sterling (GBP).")}
         <% else %>
-          Billed in euros (EUR); your bank converts at its own rate.
+          {gettext("Billed in euros (EUR); your bank converts at its own rate.")}
         <% end %>
       </p>
       <ul class="grid sm:grid-cols-2 gap-x-6 gap-y-2.5 text-sm mb-6">
-        <.feature_row text="Public profile and directory listing" included={true} />
-        <.feature_row text="Booking & appointment calendar" included={true} />
-        <.feature_row text="Client records & dietary history" included={true} />
-        <.feature_row text="Literature assistant + research notes" included={true} />
+        <.feature_row text={gettext("Public profile and directory listing")} included={true} />
+        <.feature_row text={gettext("Booking & appointment calendar")} included={true} />
+        <.feature_row text={gettext("Client records & dietary history")} included={true} />
+        <.feature_row text={gettext("Literature assistant + research notes")} included={true} />
         <.feature_row
-          text={"#{@limits.pro_client_drafts} client meal-plan drafts / month"}
+          text={gettext("%{count} client meal-plan drafts / month", count: @limits.pro_client_drafts)}
           included={true}
         />
-        <.feature_row text={"#{@limits.pro_recipes} AI recipe generations / month"} included={true} />
-        <.feature_row text={"#{@limits.pro_meal_plans} AI meal plans / month"} included={true} />
+        <.feature_row
+          text={gettext("%{count} AI recipe generations / month", count: @limits.pro_recipes)}
+          included={true}
+        />
+        <.feature_row
+          text={gettext("%{count} AI meal plans / month", count: @limits.pro_meal_plans)}
+          included={true}
+        />
       </ul>
 
       <%= cond do %>
@@ -479,7 +517,7 @@ defmodule MehungryWeb.UpgradeLive.Index do
             phx-click="manage_subscription"
             class="w-full py-2.5 rounded-xl border border-ink-panel2 text-parchment hover:border-parchment-dim text-sm font-medium transition-colors"
           >
-            Manage subscription
+            {gettext("Manage subscription")}
           </button>
         <% true -> %>
           <div class="flex flex-col gap-2">
@@ -496,9 +534,11 @@ defmodule MehungryWeb.UpgradeLive.Index do
               ]}
             >
               <%= if @trial_days > 0 do %>
-                Start free month — then {price("pro", "monthly", @currency)}/mo
+                {gettext("Start free month — then %{price}/mo",
+                  price: price("pro", "monthly", @currency)
+                )}
               <% else %>
-                Subscribe monthly — {price("pro", "monthly", @currency)}/mo
+                {gettext("Subscribe monthly — %{price}/mo", price: price("pro", "monthly", @currency))}
               <% end %>
             </button>
             <button
@@ -507,14 +547,19 @@ defmodule MehungryWeb.UpgradeLive.Index do
               class="w-full py-2.5 rounded-xl border border-ink-panel2 text-parchment hover:border-parchment-dim text-sm font-medium transition-colors"
             >
               <%= if @trial_days > 0 do %>
-                Start free month — then {price("pro", "yearly", @currency)}/yr
+                {gettext("Start free month — then %{price}/yr",
+                  price: price("pro", "yearly", @currency)
+                )}
               <% else %>
-                Subscribe yearly — {price("pro", "yearly", @currency)}/yr
+                {gettext("Subscribe yearly — %{price}/yr", price: price("pro", "yearly", @currency))}
               <% end %>
             </button>
             <%= if @trial_days > 0 do %>
               <p class="text-parchment-dim text-xs text-center mt-1">
-                No charge for {@trial_days} days. Your card is billed when the free month ends — cancel any time before then and you pay nothing.
+                {gettext(
+                  "No charge for %{days} days. Your card is billed when the free month ends — cancel any time before then and you pay nothing.",
+                  days: @trial_days
+                )}
               </p>
             <% end %>
           </div>
@@ -528,7 +573,7 @@ defmodule MehungryWeb.UpgradeLive.Index do
   def activating_note(assigns) do
     ~H"""
     <p class="text-parchment-dim text-sm text-center py-2.5" data-role="activating-note">
-      Activating your plan…
+      {gettext("Activating your plan…")}
     </p>
     """
   end

@@ -19,6 +19,7 @@ defmodule MehungryWeb.NutritionistLive.ResearchSearch do
   import MehungryWeb.NutritionistLive.ResearchFormatting
 
   alias Mehungry.FactMining
+  alias Mehungry.FactMining.QueryTranslation
 
   @impl true
   def mount(_params, _session, socket) do
@@ -34,7 +35,8 @@ defmodule MehungryWeb.NutritionistLive.ResearchSearch do
      |> assign(:condition_matches, [])
      # When a typo'd query returns nothing, we auto-retry a trigram-corrected
      # spelling and show `{original, corrected}` here as a "showing results for…".
-     |> assign(:corrected, nil)}
+     |> assign(:corrected, nil)
+     |> assign(:untranslated, nil)}
   end
 
   @impl true
@@ -65,8 +67,32 @@ defmodule MehungryWeb.NutritionistLive.ResearchSearch do
   end
 
   defp run_query(%{assigns: %{mode: :papers}} = socket, q) do
-    socket = assign(socket, :condition_matches, condition_matches(q))
+    socket = assign(socket, condition_matches: condition_matches(q), untranslated: nil)
 
+    # The papers are English (7-F): a Greek query is searched in English and
+    # says so; one with words we can't translate asks for the English term.
+    case QueryTranslation.to_english(q) do
+      {:ok, english} ->
+        case FactMining.search_all_research(english) do
+          [] ->
+            assign(socket, results: [], corrected: {String.trim(q), english})
+
+          results ->
+            assign(socket,
+              results: localize_cards(results),
+              corrected: {String.trim(q), english}
+            )
+        end
+
+      {:untranslated, words} ->
+        assign(socket, results: [], corrected: nil, untranslated: Enum.join(words, " "))
+
+      :not_greek ->
+        search_papers(socket, q)
+    end
+  end
+
+  defp search_papers(socket, q) do
     case FactMining.search_all_research(q) do
       [] ->
         # Nothing matched — try a trigram-corrected spelling (e.g. a missing
@@ -356,10 +382,23 @@ defmodule MehungryWeb.NutritionistLive.ResearchSearch do
           {gettext("Type a term to search findings and abstracts across every condition.")}
         </p>
 
-        <p :if={@query != "" and @results == []} class="text-sm text-parchment-dim py-8 text-center">
+        <p
+          :if={@query != "" and @results == [] and @untranslated}
+          id="research-search-in-english"
+          class="text-sm text-parchment-dim py-8 text-center"
+        >
+          {gettext(
+            "The research is in English, and we don't know “%{words}” yet. Search with the English term (for example “zinc” for “ψευδάργυρος”).",
+            words: @untranslated
+          )}
+        </p>
+        <p
+          :if={@query != "" and @results == [] and !@untranslated}
+          class="text-sm text-parchment-dim py-8 text-center"
+        >
           {gettext(
             "No findings or abstracts mention “%{q}” in any condition. Full paper text isn't searchable — open papers on PubMed to check.",
-            q: @query
+            q: (@corrected && elem(@corrected, 1)) || @query
           )}
         </p>
 

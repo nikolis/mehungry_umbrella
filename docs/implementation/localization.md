@@ -470,6 +470,35 @@ Tests: `test/mehungry_web/live/nutritionist_live/localization_test.exs` (Greek c
 Tests: `apps/mehungry/test/mehungry/greek_throughout_test.exs`, plus cases in
 `client_allergies_test.exs` (Greek condition chip) and `public_nutritionist_live_test.exs`.
 
+**Greek wording (worklist 7-F, 2026-12-10).**
+- **`/upgrade`** (the paywall) is wrapped in `gettext` end to end — cards, buttons, checkout
+  states, flashes.
+- **Questionnaire list**: the nutritionist's question table showed `prompt_en` whatever the
+  language; it now uses `Onboarding.Question.prompt/2` like every other surface. (The Greek
+  prompts were already in the database — healed on every deploy by `Onboarding.seed_defaults/0`.)
+- **Claim page** `/claim/:token`: speaks the language of the nutritionist who set the account
+  up (`?lang=en|el` switches; a fresh English browser still gets a Greek practice's Greek), and
+  names the nutritionist instead of the account's placeholder username. The invite email
+  (`deliver_client_onboarding_invite/5`) goes out in the nutritionist's language too.
+- **Services**: the free intro is seeded with an English name; while it keeps it,
+  `MehungryWeb.SessionTitle.service_label/1` shows it in the viewer's language ("Δωρεάν
+  γνωριμία 15′") on the payments page, the booking form, the calendar and Analytics. The
+  service dialog's heading is "Νέα συνεδρία" / "Νέο πακέτο", not "Νέο session".
+- **One profession term**: generic Greek copy says "διαιτολόγος-διατροφολόγος" (the regulated
+  title) — the directory, its call to action and the profile editor no longer mix
+  "διαιτολόγος" and "διατροφολόγος".
+- **Wording**: gendered words take a context (`pgettext("dietary phase", "None")` →
+  "Καμία", `pgettext("research note", "Suggested")` → "Προτεινόμενη"); the confirm dialog's
+  dismiss button is "Go back" / "Πίσω" (beside "Ακύρωση ραντεβού" it read as two cancels);
+  sentences with a name avoid "Ο/Η %{name}" ("Θα λάβετε επιβεβαίωση με email").
+- **Leaks fixed**: "Έσοδα και κρατήσεις", "Office:" on the public profile, payout country names
+  (`MehungryWeb.CountryOptions.name/2`), the theme toggle's label, the template editor
+  (`MealBlueprintLive.Editor`). "Dublin" in the Greek directory is data (Irish test profiles).
+- **Research search** in Greek: see `docs/features/professionals/research_search.md`.
+Tests: `test/mehungry_web/live/nutritionist_live/greek_wording_test.exs`,
+`apps/mehungry/test/mehungry/fact_mining/query_translation_test.exs`, the Greek invite case in
+`professionals_test.exs`.
+
 ## Remaining work (follow-up)
 
 - **Gettext**: wrap hardcoded English in the remaining consumer/admin templates and translate; the

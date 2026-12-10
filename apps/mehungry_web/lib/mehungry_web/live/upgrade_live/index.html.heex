@@ -23,15 +23,17 @@
           <p class="text-green-300 text-sm font-medium">
             <%= cond do %>
               <% @activation_timed_out -> %>
-                Payment received. Activating your plan is taking longer than usual — refresh this page in a minute. You have not been charged twice.
+                {gettext(
+                  "Payment received. Activating your plan is taking longer than usual — refresh this page in a minute. You have not been charged twice."
+                )}
               <% @activating -> %>
-                Payment received — activating your plan…
+                {gettext("Payment received — activating your plan…")}
               <% (@purchased_tier || @subscription.tier) == "pro" -> %>
-                Welcome aboard! Your Pro nutritionist tools are now unlocked.
+                {gettext("Welcome aboard! Your Pro nutritionist tools are now unlocked.")}
               <% (@purchased_tier || @subscription.tier) == "m3hungry_plus" -> %>
-                Welcome to M3Hungry Plus! Your AI features are unlocked.
+                {gettext("Welcome to M3Hungry Plus! Your AI features are unlocked.")}
               <% true -> %>
-                Your subscription is active! Your AI features are unlocked.
+                {gettext("Your subscription is active! Your AI features are unlocked.")}
             <% end %>
           </p>
         </div>
@@ -42,13 +44,13 @@
                 href="/nutritionist/profile"
                 class="inline-block text-center px-5 py-2.5 rounded-xl bg-paprika hover:bg-paprika-soft text-ink text-sm font-bold transition-colors"
               >
-                Set up your profile →
+                {gettext("Set up your profile →")}
               </a>
               <a
                 href="/nutritionist"
                 class="text-sm text-parchment underline hover:text-paprika-soft text-center"
               >
-                Go to your workspace
+                {gettext("Go to your workspace")}
               </a>
             </div>
           <% else %>
@@ -57,7 +59,7 @@
                 href="/calendar"
                 class="inline-block text-center px-5 py-2.5 rounded-xl bg-paprika hover:bg-paprika-soft text-ink text-sm font-bold transition-colors"
               >
-                Plan your week →
+                {gettext("Plan your week →")}
               </a>
             </div>
           <% end %>
@@ -83,14 +85,15 @@
     <%= if @lead == :pro do %>
       <h1 class="text-3xl font-display font-medium text-parchment text-center mb-2">
         <%= if @subscription.tier == "pro" do %>
-          Your Pro plan
+          {gettext("Your Pro plan")}
         <% else %>
-          Start your practice
+          {gettext("Start your practice")}
         <% end %>
       </h1>
       <p class="text-parchment-dim text-center mb-8">
-        A public profile you can share and take bookings from, client records, the literature
-        assistant and AI meal-plan drafts you approve — your whole practice in one place.
+        {gettext(
+          "A public profile you can share and take bookings from, client records, the literature assistant and AI meal-plan drafts you approve — your whole practice in one place."
+        )}
       </p>
 
       <.pro_card
@@ -103,7 +106,7 @@
       />
 
       <h2 class="text-parchment-dim text-sm font-medium text-center mb-6">
-        Not a nutritionist? Plans for your own cooking
+        {gettext("Not a nutritionist? Plans for your own cooking")}
       </h2>
       <.consumer_cards
         subscription={@subscription}
@@ -114,24 +117,28 @@
       />
     <% else %>
       <h1 class="text-3xl font-display font-medium text-parchment text-center mb-2">
-        Unlock AI Features
+        {gettext("Unlock AI features")}
       </h1>
       <p class="text-parchment-dim text-center mb-8">
-        Generate recipes and meal plans with AI — or go
-        <span class="text-parchment font-medium">Pro</span>
-        to run your whole nutrition practice: a public profile, client records, appointments and the literature assistant.
+        {gettext(
+          "Generate recipes and meal plans with AI — or go Pro to run your whole nutrition practice: a public profile, client records, appointments and the literature assistant."
+        )}
       </p>
 
       <%= if @subscription.tier == "free" do %>
         <div class="bg-ink-panel border border-ink-panel2 rounded-xl p-4 mb-8">
-          <h3 class="text-parchment font-semibold text-sm mb-3">Your usage this month</h3>
+          <h3 class="text-parchment font-semibold text-sm mb-3">
+            {gettext("Your usage this month")}
+          </h3>
           <div class="grid grid-cols-2 gap-4">
             <div>
               <div class="text-2xl">
                 <span class="font-bold text-basil [font-variant-numeric:tabular-nums]">{@recipe_used}</span>
                 <span class="text-parchment-dim text-base font-normal">/ {@recipe_limit}</span>
               </div>
-              <div class="text-parchment-dim text-xs mt-0.5">AI recipe generations</div>
+              <div class="text-parchment-dim text-xs mt-0.5">
+                {gettext("AI recipe generations")}
+              </div>
             </div>
             <div>
               <div class="text-2xl">
@@ -140,8 +147,8 @@
               </div>
               <div class="text-parchment-dim text-xs mt-0.5">
                 {if @plan_limit > 0,
-                  do: "Free AI meal plans (total)",
-                  else: "AI meal plans — confirm your email for 2 free"}
+                  do: gettext("Free AI meal plans (total)"),
+                  else: gettext("AI meal plans — confirm your email for 2 free")}
               </div>
             </div>
           </div>
@@ -174,7 +181,7 @@
     </div>
 
     <p class="text-center text-parchment-dim text-xs">
-      Payments are processed securely by Stripe. Cancel anytime.
+      {gettext("Payments are processed securely by Stripe. Cancel anytime.")}
     </p>
   </div>
 </div>

@@ -1423,7 +1423,9 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
           name="phase"
           class="bg-ink border border-ink-panel2 rounded-lg px-2.5 py-1.5 text-parchment text-xs"
         >
-          <option value="" selected={is_nil(@dietary_phase)}>{gettext("None")}</option>
+          <option value="" selected={is_nil(@dietary_phase)}>
+            {pgettext("dietary phase", "None")}
+          </option>
           <option
             :for={phase <- Mehungry.Professionals.DietaryPhase.all()}
             value={phase}

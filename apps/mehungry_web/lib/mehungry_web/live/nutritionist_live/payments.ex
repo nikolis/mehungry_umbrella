@@ -342,7 +342,7 @@ defmodule MehungryWeb.NutritionistLive.Payments do
                         value={code}
                         selected={code == @payout_country}
                       >
-                        {name}
+                        {MehungryWeb.CountryOptions.name(code, name)}
                       </option>
                     </select>
                     <p class="text-parchment-dim text-xs mt-1">
@@ -446,7 +446,9 @@ defmodule MehungryWeb.NutritionistLive.Payments do
             >
               <div class="min-w-0">
                 <div class="flex items-center gap-2 flex-wrap">
-                  <span class="text-parchment font-medium">{service.name}</span>
+                  <span class="text-parchment font-medium">
+                    {MehungryWeb.SessionTitle.service_label(service)}
+                  </span>
                   {kind_badge(service)}
                   <span :if={not service.active} class="text-parchment-dim text-xs">
                     {if service.kind == "intro", do: gettext("(off)"), else: gettext("(hidden)")}
@@ -566,8 +568,10 @@ defmodule MehungryWeb.NutritionistLive.Payments do
   end
 
   defp form_heading("intro", _), do: gettext("Free intro session")
-  defp form_heading(kind, nil), do: gettext("New %{kind}", kind: kind)
-  defp form_heading(kind, _id), do: gettext("Edit %{kind}", kind: kind)
+  defp form_heading("package", nil), do: gettext("New package")
+  defp form_heading("package", _id), do: gettext("Edit package")
+  defp form_heading(_kind, nil), do: gettext("New session")
+  defp form_heading(_kind, _id), do: gettext("Edit session")
 
   defp kind_badge(%{kind: "intro"}),
     do:

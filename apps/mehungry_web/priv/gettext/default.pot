@@ -12858,3 +12858,462 @@ msgid "1 dish contains one of the client's allergens:"
 msgid_plural "%{count} dishes contain one of the client's allergens:"
 msgstr[0] ""
 msgstr[1] ""
+
+#: lib/mehungry_web/live/upgrade_live/index.ex
+msgid "Plans & subscriptions"
+msgstr ""
+
+#: lib/mehungry_web/live/upgrade_live/index.ex
+msgid "Your Pro plan already includes everything in M3Hungry Plus."
+msgstr ""
+
+#: lib/mehungry_web/live/upgrade_live/index.ex
+msgid "Payment system is not configured yet."
+msgstr ""
+
+#: lib/mehungry_web/live/upgrade_live/index.ex
+msgid "Could not start checkout: %{reason}"
+msgstr ""
+
+#: lib/mehungry_web/live/upgrade_live/index.ex
+msgid "Could not open billing portal: %{reason}"
+msgstr ""
+
+#: lib/mehungry_web/live/upgrade_live/index.ex
+msgid "Current plan"
+msgstr ""
+
+#: lib/mehungry_web/live/upgrade_live/index.ex
+msgid "/mo"
+msgstr ""
+
+#: lib/mehungry_web/live/upgrade_live/index.ex
+msgid "Try out AI features"
+msgstr ""
+
+#: lib/mehungry_web/live/upgrade_live/index.ex
+msgid "All social features"
+msgstr ""
+
+#: lib/mehungry_web/live/upgrade_live/index.ex
+msgid "Calendar & nutrition tracking"
+msgstr ""
+
+#: lib/mehungry_web/live/upgrade_live/index.ex
+msgid "%{count} free AI meal plans (confirmed email)"
+msgstr ""
+
+#: lib/mehungry_web/live/upgrade_live/index.ex
+msgid "or %{price}/year"
+msgstr ""
+
+#: lib/mehungry_web/live/upgrade_live/index.ex
+msgid "Manage subscription"
+msgstr ""
+
+#: lib/mehungry_web/live/upgrade_live/index.ex
+msgid "Included in your Pro plan"
+msgstr ""
+
+#: lib/mehungry_web/live/upgrade_live/index.ex
+msgid "Subscribe monthly — %{price}/mo"
+msgstr ""
+
+#: lib/mehungry_web/live/upgrade_live/index.ex
+msgid "Subscribe yearly — %{price}/yr"
+msgstr ""
+
+#: lib/mehungry_web/live/upgrade_live/index.ex
+msgid "For nutritionists — your whole practice in one place"
+msgstr ""
+
+#: lib/mehungry_web/live/upgrade_live/index.ex
+msgid "First month free"
+msgstr ""
+
+#: lib/mehungry_web/live/upgrade_live/index.ex
+msgid "Billed in pounds sterling (GBP)."
+msgstr ""
+
+#: lib/mehungry_web/live/upgrade_live/index.ex
+msgid "Billed in euros (EUR); your bank converts at its own rate."
+msgstr ""
+
+#: lib/mehungry_web/live/upgrade_live/index.ex
+msgid "Start free month — then %{price}/mo"
+msgstr ""
+
+#: lib/mehungry_web/live/upgrade_live/index.ex
+msgid "Start free month — then %{price}/yr"
+msgstr ""
+
+#: lib/mehungry_web/live/upgrade_live/index.ex
+msgid "No charge for %{days} days. Your card is billed when the free month ends — cancel any time before then and you pay nothing."
+msgstr ""
+
+#: lib/mehungry_web/live/upgrade_live/index.ex
+msgid "Activating your plan…"
+msgstr ""
+
+#: lib/mehungry_web/live/upgrade_live/index.html.heex
+msgid "Payment received. Activating your plan is taking longer than usual — refresh this page in a minute. You have not been charged twice."
+msgstr ""
+
+#: lib/mehungry_web/live/upgrade_live/index.html.heex
+msgid "Payment received — activating your plan…"
+msgstr ""
+
+#: lib/mehungry_web/live/upgrade_live/index.html.heex
+msgid "Welcome aboard! Your Pro nutritionist tools are now unlocked."
+msgstr ""
+
+#: lib/mehungry_web/live/upgrade_live/index.html.heex
+msgid "Welcome to M3Hungry Plus! Your AI features are unlocked."
+msgstr ""
+
+#: lib/mehungry_web/live/upgrade_live/index.html.heex
+msgid "Your subscription is active! Your AI features are unlocked."
+msgstr ""
+
+#: lib/mehungry_web/live/upgrade_live/index.html.heex
+msgid "Set up your profile →"
+msgstr ""
+
+#: lib/mehungry_web/live/upgrade_live/index.html.heex
+msgid "Go to your workspace"
+msgstr ""
+
+#: lib/mehungry_web/live/upgrade_live/index.html.heex
+msgid "Plan your week →"
+msgstr ""
+
+#: lib/mehungry_web/live/upgrade_live/index.html.heex
+msgid "Your Pro plan"
+msgstr ""
+
+#: lib/mehungry_web/live/upgrade_live/index.html.heex
+msgid "A public profile you can share and take bookings from, client records, the literature assistant and AI meal-plan drafts you approve — your whole practice in one place."
+msgstr ""
+
+#: lib/mehungry_web/live/upgrade_live/index.html.heex
+msgid "Not a nutritionist? Plans for your own cooking"
+msgstr ""
+
+#: lib/mehungry_web/live/upgrade_live/index.html.heex
+msgid "Unlock AI features"
+msgstr ""
+
+#: lib/mehungry_web/live/upgrade_live/index.html.heex
+msgid "Generate recipes and meal plans with AI — or go Pro to run your whole nutrition practice: a public profile, client records, appointments and the literature assistant."
+msgstr ""
+
+#: lib/mehungry_web/live/upgrade_live/index.html.heex
+msgid "Your usage this month"
+msgstr ""
+
+#: lib/mehungry_web/live/upgrade_live/index.html.heex
+msgid "AI recipe generations"
+msgstr ""
+
+#: lib/mehungry_web/live/upgrade_live/index.html.heex
+msgid "Free AI meal plans (total)"
+msgstr ""
+
+#: lib/mehungry_web/live/upgrade_live/index.html.heex
+msgid "AI meal plans — confirm your email for 2 free"
+msgstr ""
+
+#: lib/mehungry_web/live/upgrade_live/index.html.heex
+msgid "Payments are processed securely by Stripe. Cancel anytime."
+msgstr ""
+
+#: lib/mehungry_web/templates/user_claim/edit.html.heex
+msgid "Claim your account"
+msgstr ""
+
+#: lib/mehungry_web/templates/user_claim/edit.html.heex
+msgid "%{name} set up an account for you. Choose an email and password to take it over and keep everything planned for you."
+msgstr ""
+
+#: lib/mehungry_web/templates/user_claim/edit.html.heex
+msgid "Set an email and password to activate your account."
+msgstr ""
+
+#: lib/mehungry_web/templates/user_claim/edit.html.heex
+msgid "Oops, something went wrong! Please check the errors below."
+msgstr ""
+
+#: lib/mehungry_web/templates/user_claim/edit.html.heex
+msgid "Password"
+msgstr ""
+
+#: lib/mehungry_web/templates/user_claim/edit.html.heex
+msgid "Claim account"
+msgstr ""
+
+#: lib/mehungry_web/templates/user_claim/edit.html.heex
+msgid "OR"
+msgstr ""
+
+#: lib/mehungry_web/templates/user_claim/edit.html.heex
+msgid "Claim with Facebook"
+msgstr ""
+
+#: lib/mehungry_web/templates/user_claim/edit.html.heex
+msgid "Claim with Google"
+msgstr ""
+
+#: lib/mehungry_web/templates/user_claim/edit.html.heex
+msgid "Already have an account?"
+msgstr ""
+
+#: lib/mehungry_web/controllers/user_claim_controller.ex
+msgid "This claim link is invalid or has expired."
+msgstr ""
+
+#: lib/mehungry_web/controllers/user_claim_controller.ex
+msgid "Welcome! Your account is ready."
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/payments.ex
+msgid "New package"
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/payments.ex
+msgid "Edit package"
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/payments.ex
+msgid "New session"
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/payments.ex
+msgid "Edit session"
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/client_calendar.ex
+msgctxt "dietary phase"
+msgid "None"
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/my_research_notes.ex
+msgctxt "research note"
+msgid "Suggested"
+msgstr ""
+
+#: lib/mehungry_web/components/core_components.ex
+msgid "Go back"
+msgstr ""
+
+#: lib/mehungry_web/components/core_components.ex
+msgid "Switch between light and dark theme"
+msgstr ""
+
+#: lib/mehungry_web/components/core_components.ex
+msgid "Light / dark theme"
+msgstr ""
+
+#: lib/mehungry_web/live/public_nutritionist_live/show.ex
+msgid "Office: %{address}"
+msgstr ""
+
+#: lib/mehungry_web/country_options.ex
+msgid "Austria"
+msgstr ""
+
+#: lib/mehungry_web/country_options.ex
+msgid "Belgium"
+msgstr ""
+
+#: lib/mehungry_web/country_options.ex
+msgid "Bulgaria"
+msgstr ""
+
+#: lib/mehungry_web/country_options.ex
+msgid "Croatia"
+msgstr ""
+
+#: lib/mehungry_web/country_options.ex
+msgid "Czechia"
+msgstr ""
+
+#: lib/mehungry_web/country_options.ex
+msgid "Denmark"
+msgstr ""
+
+#: lib/mehungry_web/country_options.ex
+msgid "Estonia"
+msgstr ""
+
+#: lib/mehungry_web/country_options.ex
+msgid "Finland"
+msgstr ""
+
+#: lib/mehungry_web/country_options.ex
+msgid "France"
+msgstr ""
+
+#: lib/mehungry_web/country_options.ex
+msgid "Hungary"
+msgstr ""
+
+#: lib/mehungry_web/country_options.ex
+msgid "Ireland"
+msgstr ""
+
+#: lib/mehungry_web/country_options.ex
+msgid "Latvia"
+msgstr ""
+
+#: lib/mehungry_web/country_options.ex
+msgid "Lithuania"
+msgstr ""
+
+#: lib/mehungry_web/country_options.ex
+msgid "Luxembourg"
+msgstr ""
+
+#: lib/mehungry_web/country_options.ex
+msgid "Malta"
+msgstr ""
+
+#: lib/mehungry_web/country_options.ex
+msgid "Netherlands"
+msgstr ""
+
+#: lib/mehungry_web/country_options.ex
+msgid "Poland"
+msgstr ""
+
+#: lib/mehungry_web/country_options.ex
+msgid "Portugal"
+msgstr ""
+
+#: lib/mehungry_web/country_options.ex
+msgid "Romania"
+msgstr ""
+
+#: lib/mehungry_web/country_options.ex
+msgid "Slovakia"
+msgstr ""
+
+#: lib/mehungry_web/country_options.ex
+msgid "Slovenia"
+msgstr ""
+
+#: lib/mehungry_web/country_options.ex
+msgid "Sweden"
+msgstr ""
+
+#: lib/mehungry_web/live/meal_blueprint_live/editor.ex
+msgid "Visibility"
+msgstr ""
+
+#: lib/mehungry_web/live/meal_blueprint_live/editor.ex
+msgid "Private — only you can see it"
+msgstr ""
+
+#: lib/mehungry_web/live/meal_blueprint_live/editor.ex
+msgid "Public — browsable & shareable"
+msgstr ""
+
+#: lib/mehungry_web/live/meal_blueprint_live/editor.ex
+msgid "Public page:"
+msgstr ""
+
+#: lib/mehungry_web/live/meal_blueprint_live/editor.ex
+msgid "Condition (disease)"
+msgstr ""
+
+#: lib/mehungry_web/live/meal_blueprint_live/editor.ex
+msgid "Everything in this panel applies across every day. Selecting a condition suggests its recommended compounds below."
+msgstr ""
+
+#: lib/mehungry_web/live/meal_blueprint_live/editor.ex
+msgid "Required nutrients (≥ % of calories or per-day amount)"
+msgstr ""
+
+#: lib/mehungry_web/live/meal_blueprint_live/editor.ex
+msgid "Avoid nutrients (≤ % of calories or per-day amount)"
+msgstr ""
+
+#: lib/mehungry_web/live/meal_blueprint_live/editor.ex
+msgid "Search nutrients…"
+msgstr ""
+
+#: lib/mehungry_web/live/meal_blueprint_live/editor.ex
+msgid "Required compounds"
+msgstr ""
+
+#: lib/mehungry_web/live/meal_blueprint_live/editor.ex
+msgid "Avoid compounds"
+msgstr ""
+
+#: lib/mehungry_web/live/meal_blueprint_live/editor.ex
+msgid "nuts, dairy, eggs, meat"
+msgstr ""
+
+#: lib/mehungry_web/live/meal_blueprint_live/editor.ex
+msgid "Avoid foods"
+msgstr ""
+
+#: lib/mehungry_web/live/meal_blueprint_live/editor.ex
+msgid "onion, garlic, wheat"
+msgstr ""
+
+#: lib/mehungry_web/live/meal_blueprint_live/editor.ex
+msgid "Typical day"
+msgstr ""
+
+#: lib/mehungry_web/live/meal_blueprint_live/editor.ex
+msgid "5 meals"
+msgstr ""
+
+#: lib/mehungry_web/live/meal_blueprint_live/editor.ex
+msgid "Total calorie aim (day)"
+msgstr ""
+
+#: lib/mehungry_web/live/meal_blueprint_live/editor.ex
+msgid "Daily macro split"
+msgstr ""
+
+#: lib/mehungry_web/live/meal_blueprint_live/editor.ex
+msgid "Fats %"
+msgstr ""
+
+#: lib/mehungry_web/live/meal_blueprint_live/editor.ex
+msgid "Total: %{pct}%"
+msgstr ""
+
+#: lib/mehungry_web/live/meal_blueprint_live/editor.ex
+msgid "(must be 100%)"
+msgstr ""
+
+#: lib/mehungry_web/live/meal_blueprint_live/editor.ex
+msgid "% cal"
+msgstr ""
+
+#: lib/mehungry_web/live/meal_blueprint_live/editor.ex
+msgid "%{unit}/day"
+msgstr ""
+
+#: lib/mehungry_web/live/meal_blueprint_live/editor.ex
+msgid "No matches"
+msgstr ""
+
+#: lib/mehungry_web/live/meal_blueprint_live/editor.ex
+msgid "Template saved."
+msgstr ""
+
+#: lib/mehungry_web/live/meal_blueprint_live/editor.ex
+msgid "Please fix the highlighted fields."
+msgstr ""
+
+#: lib/mehungry_web/live/meal_blueprint_live/editor.ex
+msgctxt "condition"
+msgid "None"
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/research_search.ex
+msgid "The research is in English, and we don't know “%{words}” yet. Search with the English term (for example “zinc” for “ψευδάργυρος”)."
+msgstr ""

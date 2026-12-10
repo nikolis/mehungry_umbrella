@@ -1285,7 +1285,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
             <p id="ai-dietary-phase" class="text-xs text-parchment-dim mb-3">
               {gettext("Dietary phase")}: {MehungryWeb.NutritionistLive.ClientDetailComponents.dietary_phase_label(
                 @dietary_phase
-              ) || gettext("None")}
+              ) || pgettext("dietary phase", "None")}
             </p>
             <%!-- The brief (7-D): what this week should be, in the
                  nutritionist's words — the agent follows it. --%>

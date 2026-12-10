@@ -423,7 +423,9 @@ defmodule MehungryWeb.PublicNutritionistLive.Show do
                 class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-4 py-3"
               >
                 <span class="min-w-0">
-                  <span class="block text-parchment font-medium">{service.name}</span>
+                  <span class="block text-parchment font-medium">
+                    {MehungryWeb.SessionTitle.service_label(service)}
+                  </span>
                   <span :if={service.duration_minutes} class="text-xs text-parchment-dim">
                     {gettext("%{minutes} min", minutes: service.duration_minutes)}
                   </span>
@@ -453,7 +455,7 @@ defmodule MehungryWeb.PublicNutritionistLive.Show do
             {@profile.scientific_contributions}
           </.detail_section>
           <p :if={@profile.office_address} class="text-sm text-parchment-dim">
-            Office: {@profile.office_address}
+            {gettext("Office: %{address}", address: @profile.office_address)}
           </p>
         </div>
 

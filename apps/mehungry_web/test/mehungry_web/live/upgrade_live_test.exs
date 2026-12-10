@@ -147,7 +147,7 @@ defmodule MehungryWeb.UpgradeLiveTest do
     test "a consumer gets the AI headline with the Pro card last", %{conn: conn} do
       {:ok, _index_live, html} = live(conn, "/upgrade")
 
-      assert html =~ "Unlock AI Features"
+      assert html =~ "Unlock AI features"
       refute html =~ "Start your practice"
       assert position(html, "M3Hungry Plus</h2>") < position(html, ~s(id="pro"))
     end
@@ -156,7 +156,7 @@ defmodule MehungryWeb.UpgradeLiveTest do
       {:ok, _index_live, html} = live(conn, "/upgrade?plan=pro")
 
       assert html =~ "Start your practice"
-      refute html =~ "Unlock AI Features"
+      refute html =~ "Unlock AI features"
       refute html =~ "Most popular"
       assert position(html, ~s(id="pro")) < position(html, "M3Hungry Plus</h2>")
     end

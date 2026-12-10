@@ -624,6 +624,21 @@ defmodule Mehungry.ProfessionalsTest do
       end)
     end
 
+    test "a Greek-speaking nutritionist's invite is in Greek (7-F)" do
+      pro = user_fixture()
+      profile = Accounts.create_user_profile_if_needed(pro)
+      {:ok, _} = Accounts.update_user_language(profile, "el")
+      email = unique_user_email()
+
+      assert {:ok, _client} = Professionals.onboard_client_by_email(pro.id, email, nil, url_fun())
+
+      assert_email_sent(fn email_struct ->
+        assert email_struct.subject =~ "Πρόσκληση στο Mehungry"
+        refute email_struct.text_body =~ "Ο/Η"
+        assert email_struct.html_body =~ "Δημιουργία λογαριασμού"
+      end)
+    end
+
     test "returns :already_registered when the email already belongs to a user" do
       pro = user_fixture()
       existing = user_fixture()

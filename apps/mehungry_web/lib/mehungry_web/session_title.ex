@@ -43,7 +43,7 @@ defmodule MehungryWeb.SessionTitle do
     title = Map.get(appointment, :title)
 
     cond do
-      written?(title) -> title
+      written?(title) -> intro_label(title)
       service_name(appointment) -> service_name(appointment)
       true -> gettext("Consultation")
     end
@@ -54,6 +54,22 @@ defmodule MehungryWeb.SessionTitle do
 
   defp written?(_title), do: false
 
-  defp service_name(%{service: %{name: name}}) when is_binary(name) and name != "", do: name
+  defp service_name(%{service: %{name: name}}) when is_binary(name) and name != "",
+    do: intro_label(name)
+
   defp service_name(_appointment), do: nil
+
+  @doc """
+  A service's name for display. The free intro is seeded with an English name
+  (`Professionals.ensure_intro_service/1`); while it keeps that name it is
+  shown in the viewer's language (worklist 7-F). A name the nutritionist wrote
+  is shown as written.
+  """
+  def service_label(%{name: name}), do: intro_label(name)
+  def service_label(_service), do: nil
+
+  defp intro_label(unquote(Mehungry.Professionals.default_intro_name())),
+    do: gettext("Free 15-minute intro")
+
+  defp intro_label(name), do: name
 end

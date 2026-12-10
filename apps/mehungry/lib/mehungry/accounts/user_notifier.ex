@@ -534,7 +534,67 @@ defmodule Mehungry.Accounts.UserNotifier do
         recipient,
         professional_name,
         claim_url,
-        personal_message \\ nil
+        personal_message \\ nil,
+        locale \\ "en"
+      )
+
+  # Greek (worklist 7-F): the nutritionist's language, so a Greek client is not
+  # invited in English.
+  def deliver_client_onboarding_invite(
+        recipient,
+        professional_name,
+        claim_url,
+        personal_message,
+        "el"
+      ) do
+    note = personal_message |> to_string() |> String.trim()
+
+    intro_fragment =
+      if note != "" do
+        "<p style=\"margin:0 0 18px;color:#F4EEDD;font-size:15px;line-height:1.65;" <>
+          "border-left:3px solid #E8622C;padding-left:14px;font-style:italic;\">" <>
+          html_escape(note) <> "</p>"
+      else
+        ""
+      end
+
+    body =
+      intro_fragment <>
+        "Λάβατε πρόσκληση από <strong style=\"color:#F4EEDD;\">#{html_escape(professional_name)}</strong> " <>
+        "να συνδεθείτε στο Mehungry. Δημιουργήστε τον λογαριασμό σας για να βλέπετε τα πλάνα " <>
+        "διατροφής που ετοιμάζονται για εσάς και να καταγράφετε τη διατροφή σας."
+
+    text = """
+    Γεια σας,
+
+    #{if note != "", do: note <> "\n\n", else: ""}Λάβατε πρόσκληση από #{professional_name} να συνδεθείτε στο Mehungry.
+
+    Δημιουργήστε τον λογαριασμό σας εδώ:
+
+    #{claim_url}
+    """
+
+    html =
+      html_layout(
+        "Πρόσκληση στο Mehungry",
+        "Πρόσκληση από #{html_escape(professional_name)}",
+        "Γεια σας,",
+        body,
+        "Δημιουργία λογαριασμού",
+        claim_url,
+        "Λάβατε αυτό το μήνυμα ως πελάτης του επαγγελματία: #{html_escape(professional_name)}.",
+        "el"
+      )
+
+    deliver(recipient, "Πρόσκληση στο Mehungry από #{professional_name}", text, html)
+  end
+
+  def deliver_client_onboarding_invite(
+        recipient,
+        professional_name,
+        claim_url,
+        personal_message,
+        _locale
       ) do
     note = personal_message |> to_string() |> String.trim()
 

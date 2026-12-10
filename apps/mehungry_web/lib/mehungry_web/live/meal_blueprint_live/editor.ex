@@ -32,7 +32,6 @@ defmodule MehungryWeb.MealBlueprintLive.Editor do
   alias Mehungry.Food
   alias Mehungry.Health
   alias Mehungry.MealBlueprints
-  alias Mehungry.History.MealType
 
   # ── render ────────────────────────────────────────────────────────────────
 
@@ -59,35 +58,35 @@ defmodule MehungryWeb.MealBlueprintLive.Editor do
         <.form for={@form} id="blueprint-form" phx-change="validate" phx-submit="save">
           <div class="bg-ink-panel rounded-xl border border-ink-panel2 p-4 mb-4 space-y-4">
             <div>
-              <label class="block text-sm text-parchment-dim mb-1">Name</label>
+              <label class="block text-sm text-parchment-dim mb-1">{gettext("Name")}</label>
               <input
                 type="text"
                 name={@form[:name].name}
                 value={@form[:name].value}
-                placeholder="Blueprint name"
+                placeholder={gettext("Template name")}
                 class="w-full rounded-lg bg-ink border border-ink-panel2 text-parchment text-sm px-3 py-2"
               />
               <p :for={msg <- name_errors(@form)} class="text-paprika text-xs mt-1">{msg}</p>
             </div>
 
             <div>
-              <label class="block text-sm text-parchment-dim mb-1">Visibility</label>
+              <label class="block text-sm text-parchment-dim mb-1">{gettext("Visibility")}</label>
               <select
                 name="blueprint[visibility]"
                 class="w-full rounded-lg bg-ink border border-ink-panel2 text-parchment text-sm px-3 py-2"
               >
                 <option value="private" selected={@form[:visibility].value in [nil, "private"]}>
-                  Private — only you can see it
+                  {gettext("Private — only you can see it")}
                 </option>
                 <option value="public" selected={@form[:visibility].value == "public"}>
-                  Public — browsable & shareable
+                  {gettext("Public — browsable & shareable")}
                 </option>
               </select>
               <p
                 :if={@blueprint.visibility == "public" && @blueprint.slug}
                 class="text-parchment-dim text-xs mt-1"
               >
-                Public page:
+                {gettext("Public page:")}
                 <.link
                   navigate={~p"/blueprints/#{@blueprint.slug}"}
                   class="text-basil hover:underline"
@@ -98,12 +97,12 @@ defmodule MehungryWeb.MealBlueprintLive.Editor do
             </div>
 
             <div>
-              <label class="block text-sm text-parchment-dim mb-1">Condition (disease)</label>
+              <label class="block text-sm text-parchment-dim mb-1">{gettext("Condition (disease)")}</label>
               <select
                 name="blueprint[condition_id]"
                 class="w-full rounded-lg bg-ink border border-ink-panel2 text-parchment text-sm px-3 py-2"
               >
-                <option value="">None</option>
+                <option value="">{pgettext("condition", "None")}</option>
                 <option
                   :for={{id, name} <- @condition_items}
                   value={id}
@@ -113,8 +112,9 @@ defmodule MehungryWeb.MealBlueprintLive.Editor do
                 </option>
               </select>
               <p class="text-parchment-dim text-xs mt-1">
-                Everything in this panel applies across every day. Selecting a condition
-                suggests its recommended compounds below.
+                {gettext(
+                  "Everything in this panel applies across every day. Selecting a condition suggests its recommended compounds below."
+                )}
               </p>
             </div>
 
@@ -125,8 +125,8 @@ defmodule MehungryWeb.MealBlueprintLive.Editor do
                 pct_field={:required_nutrient_pcts}
                 mode_field={:required_nutrient_modes}
                 units={@nutrient_units}
-                label="Required nutrients (≥ % of calories or per-day amount)"
-                placeholder="Search nutrients…"
+                label={gettext("Required nutrients (≥ % of calories or per-day amount)")}
+                placeholder={gettext("Search nutrients…")}
                 tone={:required}
                 active_search={@active_search}
               />
@@ -136,24 +136,24 @@ defmodule MehungryWeb.MealBlueprintLive.Editor do
                 pct_field={:avoid_nutrient_pcts}
                 mode_field={:avoid_nutrient_modes}
                 units={@nutrient_units}
-                label="Avoid nutrients (≤ % of calories or per-day amount)"
-                placeholder="Search nutrients…"
+                label={gettext("Avoid nutrients (≤ % of calories or per-day amount)")}
+                placeholder={gettext("Search nutrients…")}
                 tone={:avoid}
                 active_search={@active_search}
               />
               <.tag_multiselect
                 form={@form}
                 field={:required_compounds}
-                label="Required compounds"
-                placeholder="Search compounds…"
+                label={gettext("Required compounds")}
+                placeholder={gettext("Search compounds…")}
                 tone={:required}
                 active_search={@active_search}
               />
               <.tag_multiselect
                 form={@form}
                 field={:avoid_compounds}
-                label="Avoid compounds"
-                placeholder="Search compounds…"
+                label={gettext("Avoid compounds")}
+                placeholder={gettext("Search compounds…")}
                 tone={:avoid}
                 active_search={@active_search}
               />
@@ -161,23 +161,23 @@ defmodule MehungryWeb.MealBlueprintLive.Editor do
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label class="block text-sm text-parchment-dim mb-1">Preferred foods</label>
+                <label class="block text-sm text-parchment-dim mb-1">{gettext("Preferred foods")}</label>
                 <input
                   type="text"
                   name={@form[:preferred_foods].name}
                   value={tags_value(@form[:preferred_foods].value)}
-                  placeholder="nuts, dairy, eggs, meat"
+                  placeholder={gettext("nuts, dairy, eggs, meat")}
                   phx-debounce="blur"
                   class="w-full rounded-lg bg-ink border border-ink-panel2 text-parchment text-sm px-3 py-2"
                 />
               </div>
               <div>
-                <label class="block text-sm text-parchment-dim mb-1">Avoid foods</label>
+                <label class="block text-sm text-parchment-dim mb-1">{gettext("Avoid foods")}</label>
                 <input
                   type="text"
                   name={@form[:avoid_foods].name}
                   value={tags_value(@form[:avoid_foods].value)}
-                  placeholder="onion, garlic, wheat"
+                  placeholder={gettext("onion, garlic, wheat")}
                   phx-debounce="blur"
                   class="w-full rounded-lg bg-ink border border-ink-panel2 text-parchment text-sm px-3 py-2"
                 />
@@ -195,8 +195,8 @@ defmodule MehungryWeb.MealBlueprintLive.Editor do
               class="bg-ink-panel rounded-xl border border-ink-panel2 mb-3 px-4 py-4 space-y-4"
             >
               <div class="flex items-center justify-between">
-                <span class="font-semibold text-parchment">Typical day</span>
-                <span class="text-parchment-dim text-xs">5 meals</span>
+                <span class="font-semibold text-parchment">{gettext("Typical day")}</span>
+                <span class="text-parchment-dim text-xs">{gettext("5 meals")}</span>
               </div>
 
               <input type="hidden" name={df[:day_index].name} value={df[:day_index].value} />
@@ -204,7 +204,7 @@ defmodule MehungryWeb.MealBlueprintLive.Editor do
               <.input
                 field={df[:total_calorie_target]}
                 type="number"
-                label="Total calorie aim (day)"
+                label={gettext("Total calorie aim (day)")}
                 min="0"
               />
 
@@ -213,7 +213,7 @@ defmodule MehungryWeb.MealBlueprintLive.Editor do
                     meal's macro fields; `fan_out_days/2` copies it onto every meal
                     slot of every stored day on save. --%>
               <div class="rounded-lg border border-ink-panel2 p-3">
-                <label class="block text-sm text-parchment-dim mb-2">Daily macro split</label>
+                <label class="block text-sm text-parchment-dim mb-2">{gettext("Daily macro split")}</label>
                 <.inputs_for :let={mf} field={df[:meals]}>
                   <div :if={mf.index == 0}>
                     <div class="grid grid-cols-3 gap-2">
@@ -223,7 +223,7 @@ defmodule MehungryWeb.MealBlueprintLive.Editor do
                         step="1"
                         min="0"
                         max="100"
-                        label="Protein %"
+                        label={gettext("Protein %")}
                       />
                       <.input
                         field={mf[:carbs_pct]}
@@ -231,7 +231,7 @@ defmodule MehungryWeb.MealBlueprintLive.Editor do
                         step="1"
                         min="0"
                         max="100"
-                        label="Carbs %"
+                        label={gettext("Carbs %")}
                       />
                       <.input
                         field={mf[:fats_pct]}
@@ -239,7 +239,7 @@ defmodule MehungryWeb.MealBlueprintLive.Editor do
                         step="1"
                         min="0"
                         max="100"
-                        label="Fats %"
+                        label={gettext("Fats %")}
                       />
                     </div>
 
@@ -247,8 +247,8 @@ defmodule MehungryWeb.MealBlueprintLive.Editor do
                       "text-xs mt-1",
                       if(macro_total(mf) == 100, do: "text-parchment-dim", else: "text-paprika")
                     ]}>
-                      Total: {macro_total(mf)}%
-                      <span :if={macro_total(mf) != 100}>(must be 100%)</span>
+                      {gettext("Total: %{pct}%", pct: macro_total(mf))}
+                      <span :if={macro_total(mf) != 100}>{gettext("(must be 100%)")}</span>
                     </p>
                   </div>
                 </.inputs_for>
@@ -259,14 +259,14 @@ defmodule MehungryWeb.MealBlueprintLive.Editor do
                 <div class="flex items-center gap-3">
                   <input type="hidden" name={mf[:meal_type].name} value={mf[:meal_type].value} />
                   <h3 class="font-semibold text-basil w-32 shrink-0">
-                    {MealType.label(mf[:meal_type].value)}
+                    {MehungryWeb.MealTypeLabels.label(mf[:meal_type].value)}
                   </h3>
                   <input
                     type="text"
                     name={mf[:note].name}
                     value={mf[:note].value}
                     phx-debounce="blur"
-                    placeholder="Note (optional)"
+                    placeholder={gettext("Note (optional)")}
                     class="flex-1 rounded-lg bg-ink border border-ink-panel2 text-parchment text-sm px-3 py-2"
                   />
                 </div>
@@ -279,9 +279,9 @@ defmodule MehungryWeb.MealBlueprintLive.Editor do
               navigate={~p"/nutritionist/blueprints"}
               class="px-4 py-2 rounded-lg text-parchment-dim hover:text-parchment"
             >
-              Cancel
+              {gettext("Cancel")}
             </.link>
-            <.button type="primary">Save blueprint</.button>
+            <.button type="primary">{gettext("Save template")}</.button>
           </div>
         </.form>
       </div>
@@ -358,9 +358,11 @@ defmodule MehungryWeb.MealBlueprintLive.Editor do
               phx-value-tag={tag}
               class="rounded bg-ink border border-ink-panel2 text-parchment text-xs px-1 py-0.5"
             >
-              <option value="pct" selected={tag_mode(@modes, tag) == "pct"}>% cal</option>
+              <option value="pct" selected={tag_mode(@modes, tag) == "pct"}>
+                {gettext("% cal")}
+              </option>
               <option value="amount" selected={tag_mode(@modes, tag) == "amount"}>
-                {tag_unit(@units, tag)}/day
+                {gettext("%{unit}/day", unit: tag_unit(@units, tag))}
               </option>
             </select>
           </span>
@@ -392,7 +394,7 @@ defmodule MehungryWeb.MealBlueprintLive.Editor do
         class="absolute z-50 left-0 right-0 mt-1 max-h-48 overflow-y-auto rounded-lg bg-ink-panel border border-ink-panel2 shadow-lg"
       >
         <li :if={@active_search.results == []} class="px-3 py-2 text-parchment-dim text-sm">
-          No matches
+          {gettext("No matches")}
         </li>
         <li
           :for={{value, item_label} <- @active_search.results}
@@ -563,13 +565,13 @@ defmodule MehungryWeb.MealBlueprintLive.Editor do
       {:ok, _blueprint} ->
         {:noreply,
          socket
-         |> put_flash(:info, "Blueprint saved.")
+         |> put_flash(:info, gettext("Template saved."))
          |> push_navigate(to: ~p"/nutritionist/blueprints")}
 
       {:error, changeset} ->
         {:noreply,
          socket
-         |> put_flash(:error, "Please fix the highlighted fields.")
+         |> put_flash(:error, gettext("Please fix the highlighted fields."))
          |> assign(:form, to_form(changeset, as: :blueprint))}
     end
   end

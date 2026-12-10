@@ -34,7 +34,8 @@ defmodule Mehungry.Accounts do
                 recipient,
                 professional_name,
                 claim_url,
-                personal_message \\ nil
+                personal_message \\ nil,
+                locale \\ "en"
               ),
               to: UserNotifier
 

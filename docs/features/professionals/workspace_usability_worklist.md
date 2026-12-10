@@ -654,16 +654,18 @@ The screen where the nutritionist signs off food for a patient is the busiest in
 - [x] Don't show the model's calorie claim ("around 1,800 kcal") above day totals of 600–714 kcal; show the computed range.
 - *Done 2026-12-10:* all nine. Past days: not shown at all (approval already skipped them). The secondary-button border fix (`border-parchment-dim/70`, ~3.4:1 on white) applies app-wide. The grid component is only used by the Plan, so its week pill and handlers were removed.
 
-### 7-F · Greek and wording — S–M
-- [ ] `/upgrade` is entirely English ("Your Pro plan", "Current plan", "Manage subscription"…) — the paywall page.
-- [ ] The questionnaire's 30 seeded prompts are English in the Greek workspace ("Reason for visit", "GI function"…) — seed EN+EL in `client_default` or translate on snapshot; check existing snapshots.
-- [ ] Claim page `/claim/:token` English for a Greek client and shows the username ("take over the account maria.k.test").
-- [ ] "Νέο session" (new-service dialog, `/nutritionist/payments`); seed the free intro in Greek ("Δωρεάν γνωριμία 15′").
-- [ ] One profession term: "Βρείτε διαιτολόγο" vs "Είστε διατροφολόγος;", and both inside one paragraph on the profile editor. These are different regulated titles in Greece; use the profile's stated title.
-- [ ] Cancel dialog buttons "Ακύρωση" | "Ακύρωση ραντεβού" → "Πίσω" | "Ακύρωση ραντεβού".
-- [ ] "Διατροφική φάση: Κανένα" → "Καμία"; "Ο/Η Sarah Murphy θα επιβεβαιώσει" → "Θα λάβετε επιβεβαίωση με email"; "Προτεινόμενα" on a single saved research item.
-- [ ] English leaks: "Έσοδα & pipeline", "Office:" on the public profile, "Greece" in the country select, "Dublin" in the Greek directory, the theme-toggle `aria-label`, the template editor labels (6-K follow-up).
-- [ ] Research: a Greek query ("ινοσιτόλη", "ψευδάργυρος") finds nothing while English does — translate the query or say "search in English".
+### 7-F · Greek and wording — S–M · ✅
+- [x] `/upgrade` is entirely English ("Your Pro plan", "Current plan", "Manage subscription"…) — the paywall page.
+- [x] The questionnaire's 30 seeded prompts are English in the Greek workspace ("Reason for visit", "GI function"…) — seed EN+EL in `client_default` or translate on snapshot; check existing snapshots.
+- [x] Claim page `/claim/:token` English for a Greek client and shows the username ("take over the account maria.k.test").
+- [x] "Νέο session" (new-service dialog, `/nutritionist/payments`); seed the free intro in Greek ("Δωρεάν γνωριμία 15′").
+- [x] One profession term: "Βρείτε διαιτολόγο" vs "Είστε διατροφολόγος;", and both inside one paragraph on the profile editor. These are different regulated titles in Greece; use the profile's stated title.
+- [x] Cancel dialog buttons "Ακύρωση" | "Ακύρωση ραντεβού" → "Πίσω" | "Ακύρωση ραντεβού".
+- [x] "Διατροφική φάση: Κανένα" → "Καμία"; "Ο/Η Sarah Murphy θα επιβεβαιώσει" → "Θα λάβετε επιβεβαίωση με email"; "Προτεινόμενα" on a single saved research item.
+- [x] English leaks: "Έσοδα & pipeline", "Office:" on the public profile, "Greece" in the country select, "Dublin" in the Greek directory, the theme-toggle `aria-label`, the template editor labels (6-K follow-up).
+- [x] Research: a Greek query ("ινοσιτόλη", "ψευδάργυρος") finds nothing while English does — translate the query or say "search in English".
+- *Done 2026-12-10. The questionnaire prompts were already Greek in the database (healed on every deploy); the list page showed `prompt_en`. The claim page and its invite email follow the nutritionist's language and name the nutritionist. The free intro's default name is shown localized ("Δωρεάν γνωριμία 15′") rather than re-seeded. Generic Greek copy uses "διαιτολόγος-διατροφολόγος". "Dublin" in the Greek directory is data (Irish test profiles), not a string. Research: Greek queries go through a curated Greek→English term list (no AI; the search runs per keystroke); unknown words get "search with the English term". See `docs/implementation/localization.md` → Greek wording.*
+- *Follow-up: the other client emails (shopping-list invite, questionnaire, consent request, connection) still say "Ο/Η %{name}"; the Templates list (`MealBlueprintLive.Index`) is still English — 7-G rebuilds it.*
 
 ### 7-G · One name, one frame (finishes 5-K) — M
 - [ ] Nav label = H1 = `<title>`: Schedule → "Appointments", Clients → "My Clients", Public page → "My Professional Profile", Analytics → "Earnings & pipeline" / "Αναλυτικά στοιχεία" (three names).

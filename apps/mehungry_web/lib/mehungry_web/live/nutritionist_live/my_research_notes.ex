@@ -145,7 +145,9 @@ defmodule MehungryWeb.NutritionistLive.MyResearchNotes do
                 name={if note.kind == "custom", do: "hero-pencil-square", else: "hero-bookmark"}
                 class="w-3.5 h-3.5"
               />
-              {if note.kind == "custom", do: gettext("My note"), else: gettext("Suggested")}
+              {if note.kind == "custom",
+                do: gettext("My note"),
+                else: pgettext("research note", "Suggested")}
             </span>
             <button
               type="button"

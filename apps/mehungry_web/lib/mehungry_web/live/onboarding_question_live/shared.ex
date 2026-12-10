@@ -64,7 +64,7 @@ defmodule MehungryWeb.OnboardingQuestionLive.Shared do
           </span>
         </:col>
         <:col :let={{q, _idx}} label={gettext("Question")}>
-          <span class="font-medium">{q.prompt_en}</span>
+          <span class="font-medium">{Question.prompt(q, Gettext.get_locale(MehungryWeb.Gettext))}</span>
           <span
             :if={Mehungry.Onboarding.Question.clinician_only?(q)}
             class="ml-1.5 inline-flex items-center gap-1 rounded-full bg-ink-panel2 px-2 py-0.5 text-[11px] text-parchment-dim"

@@ -2733,7 +2733,7 @@ msgstr "Ραντεβού"
 #: lib/mehungry_web/components/core_components.ex:1832
 #, elixir-autogen, elixir-format
 msgid "Are you a nutritionist?"
-msgstr "Είστε διατροφολόγος;"
+msgstr "Είστε διαιτολόγος-διατροφολόγος;"
 
 #: lib/mehungry_web/components/core_components.ex:1850
 #, elixir-autogen, elixir-format
@@ -2776,7 +2776,7 @@ msgstr "Συμπληρώστε τις λεπτομέρειες και δείτε
 #: lib/mehungry_web/live/landing_live.ex:152
 #, elixir-autogen, elixir-format
 msgid "For nutritionists & dietitians"
-msgstr "Για διατροφολόγους & διαιτολόγους"
+msgstr "Για διαιτολόγους-διατροφολόγους"
 
 #: lib/mehungry_web/components/core_components.ex:1834
 #, elixir-autogen, elixir-format
@@ -3601,7 +3601,7 @@ msgstr "Ανάκληση 24ώρου"
 #: lib/mehungry_web/live/nutritionist_live/profile_edit.ex:487
 #, elixir-autogen, elixir-format
 msgid "A display name, city and short bio are required to publish. Public profiles appear in the nutritionist directory and search engines."
-msgstr "Για τη δημοσίευση απαιτούνται εμφανιζόμενο όνομα, πόλη και σύντομο βιογραφικό. Τα δημόσια προφίλ εμφανίζονται στον κατάλογο διαιτολόγων και στις μηχανές αναζήτησης."
+msgstr "Για τη δημοσίευση απαιτούνται εμφανιζόμενο όνομα, πόλη και σύντομο βιογραφικό. Τα δημόσια προφίλ εμφανίζονται στον κατάλογο διαιτολόγων-διατροφολόγων και στις μηχανές αναζήτησης."
 
 #: lib/mehungry_web/live/nutritionist_live/dashboard.ex:113
 #, elixir-autogen, elixir-format
@@ -4398,7 +4398,7 @@ msgstr "Διάρκεια (λεπτά)"
 #: lib/mehungry_web/live/nutritionist_live/analytics_live.html.heex:5
 #, elixir-autogen, elixir-format
 msgid "Earnings & pipeline"
-msgstr "Έσοδα & pipeline"
+msgstr "Έσοδα και κρατήσεις"
 
 #: lib/mehungry_web/live/nutritionist_live/articles.ex:121
 #: lib/mehungry_web/live/nutritionist_live/client_detail_components.ex:530
@@ -6782,13 +6782,13 @@ msgstr[1] "%{count} βήματα"
 #: lib/mehungry_web/live/my_nutritionist_live/index.ex:230
 #, elixir-autogen, elixir-format
 msgid "%{name} invited you to connect."
-msgstr "Ο/Η %{name} σε προσκάλεσε να συνδεθείτε."
+msgstr "Λάβατε πρόσκληση σύνδεσης από %{name}."
 
 #: lib/mehungry_web/live/components/appointment_booking_component.ex:239
 #: lib/mehungry_web/live/components/appointment_booking_component.ex:312
 #, elixir-autogen, elixir-format
 msgid "%{name} will confirm by email before it's booked."
-msgstr "Ο/Η %{name} θα επιβεβαιώσει με email πριν οριστικοποιηθεί η κράτηση."
+msgstr "Θα λάβετε επιβεβαίωση με email πριν οριστικοποιηθεί η κράτηση."
 
 #: lib/mehungry_web/live/components/appointment_booking_component.ex:423
 #, elixir-autogen, elixir-format
@@ -6848,7 +6848,7 @@ msgstr "Μια ισορροπημένη εβδομάδα γευμάτων με �
 #: lib/mehungry_web/live/nutritionist_live/profile_edit.ex:283
 #, elixir-autogen, elixir-format
 msgid "A clear, friendly headshot — shown on your public profile and in the nutritionist directory. JPG, PNG or WebP, up to 5 MB."
-msgstr "Μια καθαρή, φιλική φωτογραφία προσώπου — εμφανίζεται στο δημόσιο προφίλ σας και στον κατάλογο διατροφολόγων. JPG, PNG ή WebP, έως 5 MB."
+msgstr "Μια καθαρή, φιλική φωτογραφία προσώπου — εμφανίζεται στο δημόσιο προφίλ σας και στον κατάλογο διαιτολόγων-διατροφολόγων. JPG, PNG ή WebP, έως 5 MB."
 
 #: lib/mehungry_web/live/my_nutritionist_live/index.ex:436
 #, elixir-autogen, elixir-format
@@ -7197,7 +7197,7 @@ msgstr "Οικογενειακό ιστορικό βάρους"
 #: lib/mehungry_web/live/my_nutritionist_live/index.ex:210
 #, elixir-autogen, elixir-format
 msgid "Find a nutritionist"
-msgstr "Βρες διατροφολόγο"
+msgstr "Βρείτε διαιτολόγο-διατροφολόγο"
 
 #: lib/mehungry_web/live/foods_live/index.html.heex:22
 #, elixir-autogen, elixir-format
@@ -7894,7 +7894,7 @@ msgstr "Τι θα θέλατε να συζητήσετε;"
 #: lib/mehungry_web/live/components/appointment_booking_component.ex:270
 #, elixir-autogen, elixir-format
 msgid "You asked to meet on %{when}. %{name} will confirm by email — nothing is charged or final until they accept."
-msgstr "Ζητήσατε συνάντηση στις %{when}. Ο/Η %{name} θα επιβεβαιώσει με email — τίποτα δεν χρεώνεται ούτε οριστικοποιείται μέχρι να το αποδεχτεί."
+msgstr "Ζητήσατε συνάντηση στις %{when}. Θα λάβετε επιβεβαίωση με email — τίποτα δεν χρεώνεται ούτε οριστικοποιείται πριν από την αποδοχή."
 
 #: lib/mehungry_web/live/my_nutritionist_live/index.ex:388
 #, elixir-autogen, elixir-format
@@ -8894,7 +8894,7 @@ msgstr "Τα επιβεβαιωμένα ευρήματα για αυτό το τ
 #: lib/mehungry_web/live/shopping_basket_live/invitation.ex:40
 #, elixir-autogen, elixir-format
 msgid "%{name} invited you to share “%{title}”"
-msgstr "Ο/Η %{name} σας προσκάλεσε να μοιραστείτε τη λίστα «%{title}»"
+msgstr "Πρόσκληση από %{name} για τη λίστα «%{title}»"
 
 #: lib/mehungry_web/basket_sharing.ex:40
 #, elixir-autogen, elixir-format
@@ -12773,7 +12773,7 @@ msgstr "Ζήτησε τη διαγραφή αυτού του φακέλου στ
 
 #, elixir-autogen, elixir-format
 msgid "%{name} is no longer your client. Their file is read-only."
-msgstr "Ο/Η %{name} δεν είναι πλέον πελάτης σας. Ο φάκελός του/της είναι μόνο για ανάγνωση."
+msgstr "%{name}: δεν είναι πλέον πελάτης σας. Ο φάκελος είναι μόνο για ανάγνωση."
 
 #, elixir-autogen, elixir-format
 msgid "Past client — read-only"
@@ -13098,7 +13098,7 @@ msgstr "Ο/Η πελάτης δεν έχει δώσει ακόμη συγκατ�
 
 #, elixir-autogen, elixir-format
 msgid "%{name} hasn't filled in their food preferences, allergies or fasting yet."
-msgstr "Ο/Η %{name} δεν έχει συμπληρώσει ακόμη διατροφικές προτιμήσεις, αλλεργίες ή νηστεία."
+msgstr "%{name}: δεν έχουν συμπληρωθεί ακόμη διατροφικές προτιμήσεις, αλλεργίες ή νηστεία."
 
 #, elixir-autogen, elixir-format
 msgid "The client"
@@ -13341,10 +13341,10 @@ msgid "Your services and prices are set on the"
 msgstr "Οι υπηρεσίες και οι τιμές σας ορίζονται στη σελίδα"
 
 msgid "Nutritionists in %{city}"
-msgstr "Διαιτολόγοι στην πόλη %{city}"
+msgstr "Διαιτολόγοι-διατροφολόγοι στην πόλη %{city}"
 
 msgid "Find a Nutritionist"
-msgstr "Βρείτε διαιτολόγο"
+msgstr "Βρείτε διαιτολόγο-διατροφολόγο"
 
 msgid "Browse qualified nutritionists and dietitians and book a consultation."
 msgstr "Δείτε πιστοποιημένους διαιτολόγους-διατροφολόγους και κλείστε συνεδρία."
@@ -13386,7 +13386,7 @@ msgid "e.g. Summer holiday"
 msgstr "π.χ. Καλοκαιρινή άδεια"
 
 msgid "Free 15-minute intro"
-msgstr "Δωρεάν γνωριμία 15 λεπτών"
+msgstr "Δωρεάν γνωριμία 15′"
 
 msgid "Free intro"
 msgstr "Δωρεάν γνωριμία"
@@ -15356,3 +15356,462 @@ msgid "1 dish contains one of the client's allergens:"
 msgid_plural "%{count} dishes contain one of the client's allergens:"
 msgstr[0] "1 πιάτο περιέχει αλλεργιογόνο του πελάτη:"
 msgstr[1] "%{count} πιάτα περιέχουν αλλεργιογόνο του πελάτη:"
+
+#: lib/mehungry_web/live/upgrade_live/index.ex
+msgid "Plans & subscriptions"
+msgstr "Πακέτα και συνδρομές"
+
+#: lib/mehungry_web/live/upgrade_live/index.ex
+msgid "Your Pro plan already includes everything in M3Hungry Plus."
+msgstr "Το πακέτο Pro σας περιλαμβάνει ήδη όλα όσα έχει το M3Hungry Plus."
+
+#: lib/mehungry_web/live/upgrade_live/index.ex
+msgid "Payment system is not configured yet."
+msgstr "Το σύστημα πληρωμών δεν έχει ρυθμιστεί ακόμη."
+
+#: lib/mehungry_web/live/upgrade_live/index.ex
+msgid "Could not start checkout: %{reason}"
+msgstr "Δεν ήταν δυνατή η έναρξη της πληρωμής: %{reason}"
+
+#: lib/mehungry_web/live/upgrade_live/index.ex
+msgid "Could not open billing portal: %{reason}"
+msgstr "Δεν ήταν δυνατό το άνοιγμα της σελίδας χρεώσεων: %{reason}"
+
+#: lib/mehungry_web/live/upgrade_live/index.ex
+msgid "Current plan"
+msgstr "Τρέχον πακέτο"
+
+#: lib/mehungry_web/live/upgrade_live/index.ex
+msgid "/mo"
+msgstr "/μήνα"
+
+#: lib/mehungry_web/live/upgrade_live/index.ex
+msgid "Try out AI features"
+msgstr "Δοκιμάστε τις λειτουργίες AI"
+
+#: lib/mehungry_web/live/upgrade_live/index.ex
+msgid "All social features"
+msgstr "Όλες οι κοινωνικές λειτουργίες"
+
+#: lib/mehungry_web/live/upgrade_live/index.ex
+msgid "Calendar & nutrition tracking"
+msgstr "Ημερολόγιο και καταγραφή διατροφής"
+
+#: lib/mehungry_web/live/upgrade_live/index.ex
+msgid "%{count} free AI meal plans (confirmed email)"
+msgstr "%{count} δωρεάν πλάνα γευμάτων με AI (με επιβεβαιωμένο email)"
+
+#: lib/mehungry_web/live/upgrade_live/index.ex
+msgid "or %{price}/year"
+msgstr "ή %{price}/έτος"
+
+#: lib/mehungry_web/live/upgrade_live/index.ex
+msgid "Manage subscription"
+msgstr "Διαχείριση συνδρομής"
+
+#: lib/mehungry_web/live/upgrade_live/index.ex
+msgid "Included in your Pro plan"
+msgstr "Περιλαμβάνεται στο πακέτο Pro σας"
+
+#: lib/mehungry_web/live/upgrade_live/index.ex
+msgid "Subscribe monthly — %{price}/mo"
+msgstr "Μηνιαία συνδρομή — %{price}/μήνα"
+
+#: lib/mehungry_web/live/upgrade_live/index.ex
+msgid "Subscribe yearly — %{price}/yr"
+msgstr "Ετήσια συνδρομή — %{price}/έτος"
+
+#: lib/mehungry_web/live/upgrade_live/index.ex
+msgid "For nutritionists — your whole practice in one place"
+msgstr "Για διαιτολόγους-διατροφολόγους — όλο το γραφείο σας σε ένα μέρος"
+
+#: lib/mehungry_web/live/upgrade_live/index.ex
+msgid "First month free"
+msgstr "Πρώτος μήνας δωρεάν"
+
+#: lib/mehungry_web/live/upgrade_live/index.ex
+msgid "Billed in pounds sterling (GBP)."
+msgstr "Χρέωση σε λίρες στερλίνες (GBP)."
+
+#: lib/mehungry_web/live/upgrade_live/index.ex
+msgid "Billed in euros (EUR); your bank converts at its own rate."
+msgstr "Χρέωση σε ευρώ (EUR)· η τράπεζά σας κάνει τη μετατροπή με τη δική της ισοτιμία."
+
+#: lib/mehungry_web/live/upgrade_live/index.ex
+msgid "Start free month — then %{price}/mo"
+msgstr "Ξεκινήστε τον δωρεάν μήνα — μετά %{price}/μήνα"
+
+#: lib/mehungry_web/live/upgrade_live/index.ex
+msgid "Start free month — then %{price}/yr"
+msgstr "Ξεκινήστε τον δωρεάν μήνα — μετά %{price}/έτος"
+
+#: lib/mehungry_web/live/upgrade_live/index.ex
+msgid "No charge for %{days} days. Your card is billed when the free month ends — cancel any time before then and you pay nothing."
+msgstr "Καμία χρέωση για %{days} ημέρες. Η κάρτα σας χρεώνεται όταν τελειώσει ο δωρεάν μήνας — αν ακυρώσετε πριν από τότε, δεν πληρώνετε τίποτα."
+
+#: lib/mehungry_web/live/upgrade_live/index.ex
+msgid "Activating your plan…"
+msgstr "Ενεργοποίηση του πακέτου σας…"
+
+#: lib/mehungry_web/live/upgrade_live/index.html.heex
+msgid "Payment received. Activating your plan is taking longer than usual — refresh this page in a minute. You have not been charged twice."
+msgstr "Η πληρωμή ελήφθη. Η ενεργοποίηση του πακέτου σας αργεί περισσότερο από το συνηθισμένο — ανανεώστε τη σελίδα σε ένα λεπτό. Δεν έχετε χρεωθεί δύο φορές."
+
+#: lib/mehungry_web/live/upgrade_live/index.html.heex
+msgid "Payment received — activating your plan…"
+msgstr "Η πληρωμή ελήφθη — ενεργοποίηση του πακέτου σας…"
+
+#: lib/mehungry_web/live/upgrade_live/index.html.heex
+msgid "Welcome aboard! Your Pro nutritionist tools are now unlocked."
+msgstr "Καλώς ήρθατε! Τα εργαλεία Pro για το γραφείο σας είναι πλέον διαθέσιμα."
+
+#: lib/mehungry_web/live/upgrade_live/index.html.heex
+msgid "Welcome to M3Hungry Plus! Your AI features are unlocked."
+msgstr "Καλώς ήρθατε στο M3Hungry Plus! Οι λειτουργίες AI είναι πλέον διαθέσιμες."
+
+#: lib/mehungry_web/live/upgrade_live/index.html.heex
+msgid "Your subscription is active! Your AI features are unlocked."
+msgstr "Η συνδρομή σας είναι ενεργή! Οι λειτουργίες AI είναι πλέον διαθέσιμες."
+
+#: lib/mehungry_web/live/upgrade_live/index.html.heex
+msgid "Set up your profile →"
+msgstr "Ρυθμίστε το προφίλ σας →"
+
+#: lib/mehungry_web/live/upgrade_live/index.html.heex
+msgid "Go to your workspace"
+msgstr "Μετάβαση στον χώρο εργασίας"
+
+#: lib/mehungry_web/live/upgrade_live/index.html.heex
+msgid "Plan your week →"
+msgstr "Οργανώστε την εβδομάδα σας →"
+
+#: lib/mehungry_web/live/upgrade_live/index.html.heex
+msgid "Your Pro plan"
+msgstr "Το πακέτο Pro σας"
+
+#: lib/mehungry_web/live/upgrade_live/index.html.heex
+msgid "A public profile you can share and take bookings from, client records, the literature assistant and AI meal-plan drafts you approve — your whole practice in one place."
+msgstr "Δημόσιο προφίλ για να σας βρίσκουν και να κλείνουν ραντεβού, φάκελοι πελατών, βοηθός βιβλιογραφίας και προσχέδια πλάνων με AI που εγκρίνετε εσείς — όλο το γραφείο σας σε ένα μέρος."
+
+#: lib/mehungry_web/live/upgrade_live/index.html.heex
+msgid "Not a nutritionist? Plans for your own cooking"
+msgstr "Δεν είστε επαγγελματίας διατροφής; Πακέτα για τη δική σας κουζίνα"
+
+#: lib/mehungry_web/live/upgrade_live/index.html.heex
+msgid "Unlock AI features"
+msgstr "Ξεκλειδώστε τις λειτουργίες AI"
+
+#: lib/mehungry_web/live/upgrade_live/index.html.heex
+msgid "Generate recipes and meal plans with AI — or go Pro to run your whole nutrition practice: a public profile, client records, appointments and the literature assistant."
+msgstr "Δημιουργήστε συνταγές και πλάνα γευμάτων με AI — ή επιλέξτε το Pro για να οργανώσετε όλο το γραφείο σας: δημόσιο προφίλ, φάκελοι πελατών, ραντεβού και βοηθός βιβλιογραφίας."
+
+#: lib/mehungry_web/live/upgrade_live/index.html.heex
+msgid "Your usage this month"
+msgstr "Η χρήση σας αυτόν τον μήνα"
+
+#: lib/mehungry_web/live/upgrade_live/index.html.heex
+msgid "AI recipe generations"
+msgstr "Συνταγές με AI"
+
+#: lib/mehungry_web/live/upgrade_live/index.html.heex
+msgid "Free AI meal plans (total)"
+msgstr "Δωρεάν πλάνα γευμάτων με AI (σύνολο)"
+
+#: lib/mehungry_web/live/upgrade_live/index.html.heex
+msgid "AI meal plans — confirm your email for 2 free"
+msgstr "Πλάνα γευμάτων με AI — επιβεβαιώστε το email σας για 2 δωρεάν"
+
+#: lib/mehungry_web/live/upgrade_live/index.html.heex
+msgid "Payments are processed securely by Stripe. Cancel anytime."
+msgstr "Οι πληρωμές γίνονται με ασφάλεια μέσω Stripe. Ακύρωση οποιαδήποτε στιγμή."
+
+#: lib/mehungry_web/templates/user_claim/edit.html.heex
+msgid "Claim your account"
+msgstr "Ενεργοποιήστε τον λογαριασμό σας"
+
+#: lib/mehungry_web/templates/user_claim/edit.html.heex
+msgid "%{name} set up an account for you. Choose an email and password to take it over and keep everything planned for you."
+msgstr "Ο λογαριασμός σας δημιουργήθηκε από: %{name}. Επιλέξτε email και κωδικό πρόσβασης για να τον αναλάβετε και να κρατήσετε ό,τι έχει ετοιμαστεί για εσάς."
+
+#: lib/mehungry_web/templates/user_claim/edit.html.heex
+msgid "Set an email and password to activate your account."
+msgstr "Ορίστε email και κωδικό πρόσβασης για να ενεργοποιήσετε τον λογαριασμό σας."
+
+#: lib/mehungry_web/templates/user_claim/edit.html.heex
+msgid "Oops, something went wrong! Please check the errors below."
+msgstr "Κάτι πήγε στραβά. Ελέγξτε τα σφάλματα παρακάτω."
+
+#: lib/mehungry_web/templates/user_claim/edit.html.heex
+msgid "Password"
+msgstr "Κωδικός πρόσβασης"
+
+#: lib/mehungry_web/templates/user_claim/edit.html.heex
+msgid "Claim account"
+msgstr "Ενεργοποίηση λογαριασμού"
+
+#: lib/mehungry_web/templates/user_claim/edit.html.heex
+msgid "OR"
+msgstr "Ή"
+
+#: lib/mehungry_web/templates/user_claim/edit.html.heex
+msgid "Claim with Facebook"
+msgstr "Συνέχεια με Facebook"
+
+#: lib/mehungry_web/templates/user_claim/edit.html.heex
+msgid "Claim with Google"
+msgstr "Συνέχεια με Google"
+
+#: lib/mehungry_web/templates/user_claim/edit.html.heex
+msgid "Already have an account?"
+msgstr "Έχετε ήδη λογαριασμό;"
+
+#: lib/mehungry_web/controllers/user_claim_controller.ex
+msgid "This claim link is invalid or has expired."
+msgstr "Ο σύνδεσμος δεν είναι έγκυρος ή έχει λήξει."
+
+#: lib/mehungry_web/controllers/user_claim_controller.ex
+msgid "Welcome! Your account is ready."
+msgstr "Καλώς ήρθατε! Ο λογαριασμός σας είναι έτοιμος."
+
+#: lib/mehungry_web/live/nutritionist_live/payments.ex
+msgid "New package"
+msgstr "Νέο πακέτο"
+
+#: lib/mehungry_web/live/nutritionist_live/payments.ex
+msgid "Edit package"
+msgstr "Επεξεργασία πακέτου"
+
+#: lib/mehungry_web/live/nutritionist_live/payments.ex
+msgid "New session"
+msgstr "Νέα συνεδρία"
+
+#: lib/mehungry_web/live/nutritionist_live/payments.ex
+msgid "Edit session"
+msgstr "Επεξεργασία συνεδρίας"
+
+#: lib/mehungry_web/live/nutritionist_live/client_calendar.ex
+msgctxt "dietary phase"
+msgid "None"
+msgstr "Καμία"
+
+#: lib/mehungry_web/live/nutritionist_live/my_research_notes.ex
+msgctxt "research note"
+msgid "Suggested"
+msgstr "Προτεινόμενη"
+
+#: lib/mehungry_web/components/core_components.ex
+msgid "Go back"
+msgstr "Πίσω"
+
+#: lib/mehungry_web/components/core_components.ex
+msgid "Switch between light and dark theme"
+msgstr "Εναλλαγή φωτεινού και σκοτεινού θέματος"
+
+#: lib/mehungry_web/components/core_components.ex
+msgid "Light / dark theme"
+msgstr "Φωτεινό / σκοτεινό θέμα"
+
+#: lib/mehungry_web/live/public_nutritionist_live/show.ex
+msgid "Office: %{address}"
+msgstr "Γραφείο: %{address}"
+
+#: lib/mehungry_web/country_options.ex
+msgid "Austria"
+msgstr "Αυστρία"
+
+#: lib/mehungry_web/country_options.ex
+msgid "Belgium"
+msgstr "Βέλγιο"
+
+#: lib/mehungry_web/country_options.ex
+msgid "Bulgaria"
+msgstr "Βουλγαρία"
+
+#: lib/mehungry_web/country_options.ex
+msgid "Croatia"
+msgstr "Κροατία"
+
+#: lib/mehungry_web/country_options.ex
+msgid "Czechia"
+msgstr "Τσεχία"
+
+#: lib/mehungry_web/country_options.ex
+msgid "Denmark"
+msgstr "Δανία"
+
+#: lib/mehungry_web/country_options.ex
+msgid "Estonia"
+msgstr "Εσθονία"
+
+#: lib/mehungry_web/country_options.ex
+msgid "Finland"
+msgstr "Φινλανδία"
+
+#: lib/mehungry_web/country_options.ex
+msgid "France"
+msgstr "Γαλλία"
+
+#: lib/mehungry_web/country_options.ex
+msgid "Hungary"
+msgstr "Ουγγαρία"
+
+#: lib/mehungry_web/country_options.ex
+msgid "Ireland"
+msgstr "Ιρλανδία"
+
+#: lib/mehungry_web/country_options.ex
+msgid "Latvia"
+msgstr "Λετονία"
+
+#: lib/mehungry_web/country_options.ex
+msgid "Lithuania"
+msgstr "Λιθουανία"
+
+#: lib/mehungry_web/country_options.ex
+msgid "Luxembourg"
+msgstr "Λουξεμβούργο"
+
+#: lib/mehungry_web/country_options.ex
+msgid "Malta"
+msgstr "Μάλτα"
+
+#: lib/mehungry_web/country_options.ex
+msgid "Netherlands"
+msgstr "Ολλανδία"
+
+#: lib/mehungry_web/country_options.ex
+msgid "Poland"
+msgstr "Πολωνία"
+
+#: lib/mehungry_web/country_options.ex
+msgid "Portugal"
+msgstr "Πορτογαλία"
+
+#: lib/mehungry_web/country_options.ex
+msgid "Romania"
+msgstr "Ρουμανία"
+
+#: lib/mehungry_web/country_options.ex
+msgid "Slovakia"
+msgstr "Σλοβακία"
+
+#: lib/mehungry_web/country_options.ex
+msgid "Slovenia"
+msgstr "Σλοβενία"
+
+#: lib/mehungry_web/country_options.ex
+msgid "Sweden"
+msgstr "Σουηδία"
+
+#: lib/mehungry_web/live/meal_blueprint_live/editor.ex
+msgid "Visibility"
+msgstr "Ορατότητα"
+
+#: lib/mehungry_web/live/meal_blueprint_live/editor.ex
+msgid "Private — only you can see it"
+msgstr "Ιδιωτικό — μόνο εσείς το βλέπετε"
+
+#: lib/mehungry_web/live/meal_blueprint_live/editor.ex
+msgid "Public — browsable & shareable"
+msgstr "Δημόσιο — εμφανίζεται και κοινοποιείται"
+
+#: lib/mehungry_web/live/meal_blueprint_live/editor.ex
+msgid "Public page:"
+msgstr "Δημόσια σελίδα:"
+
+#: lib/mehungry_web/live/meal_blueprint_live/editor.ex
+msgid "Condition (disease)"
+msgstr "Πάθηση"
+
+#: lib/mehungry_web/live/meal_blueprint_live/editor.ex
+msgid "Everything in this panel applies across every day. Selecting a condition suggests its recommended compounds below."
+msgstr "Όλα σε αυτό το πλαίσιο ισχύουν για κάθε ημέρα. Αν επιλέξετε πάθηση, προτείνονται παρακάτω οι ουσίες που συνιστώνται για αυτήν."
+
+#: lib/mehungry_web/live/meal_blueprint_live/editor.ex
+msgid "Required nutrients (≥ % of calories or per-day amount)"
+msgstr "Απαιτούμενα θρεπτικά συστατικά (≥ % θερμίδων ή ποσότητα ανά ημέρα)"
+
+#: lib/mehungry_web/live/meal_blueprint_live/editor.ex
+msgid "Avoid nutrients (≤ % of calories or per-day amount)"
+msgstr "Θρεπτικά συστατικά προς περιορισμό (≤ % θερμίδων ή ποσότητα ανά ημέρα)"
+
+#: lib/mehungry_web/live/meal_blueprint_live/editor.ex
+msgid "Search nutrients…"
+msgstr "Αναζήτηση θρεπτικών συστατικών…"
+
+#: lib/mehungry_web/live/meal_blueprint_live/editor.ex
+msgid "Required compounds"
+msgstr "Απαιτούμενες ουσίες"
+
+#: lib/mehungry_web/live/meal_blueprint_live/editor.ex
+msgid "Avoid compounds"
+msgstr "Ουσίες προς αποφυγή"
+
+#: lib/mehungry_web/live/meal_blueprint_live/editor.ex
+msgid "nuts, dairy, eggs, meat"
+msgstr "ξηροί καρποί, γαλακτοκομικά, αυγά, κρέας"
+
+#: lib/mehungry_web/live/meal_blueprint_live/editor.ex
+msgid "Avoid foods"
+msgstr "Τρόφιμα προς αποφυγή"
+
+#: lib/mehungry_web/live/meal_blueprint_live/editor.ex
+msgid "onion, garlic, wheat"
+msgstr "κρεμμύδι, σκόρδο, σιτάρι"
+
+#: lib/mehungry_web/live/meal_blueprint_live/editor.ex
+msgid "Typical day"
+msgstr "Τυπική ημέρα"
+
+#: lib/mehungry_web/live/meal_blueprint_live/editor.ex
+msgid "5 meals"
+msgstr "5 γεύματα"
+
+#: lib/mehungry_web/live/meal_blueprint_live/editor.ex
+msgid "Total calorie aim (day)"
+msgstr "Συνολικός στόχος θερμίδων (ημέρα)"
+
+#: lib/mehungry_web/live/meal_blueprint_live/editor.ex
+msgid "Daily macro split"
+msgstr "Ημερήσια κατανομή μακροθρεπτικών"
+
+#: lib/mehungry_web/live/meal_blueprint_live/editor.ex
+msgid "Fats %"
+msgstr "Λίπη %"
+
+#: lib/mehungry_web/live/meal_blueprint_live/editor.ex
+msgid "Total: %{pct}%"
+msgstr "Σύνολο: %{pct}%"
+
+#: lib/mehungry_web/live/meal_blueprint_live/editor.ex
+msgid "(must be 100%)"
+msgstr "(πρέπει να είναι 100%)"
+
+#: lib/mehungry_web/live/meal_blueprint_live/editor.ex
+msgid "% cal"
+msgstr "% θερμ."
+
+#: lib/mehungry_web/live/meal_blueprint_live/editor.ex
+msgid "%{unit}/day"
+msgstr "%{unit}/ημέρα"
+
+#: lib/mehungry_web/live/meal_blueprint_live/editor.ex
+msgid "No matches"
+msgstr "Δεν βρέθηκαν αποτελέσματα"
+
+#: lib/mehungry_web/live/meal_blueprint_live/editor.ex
+msgid "Template saved."
+msgstr "Το πρότυπο αποθηκεύτηκε."
+
+#: lib/mehungry_web/live/meal_blueprint_live/editor.ex
+msgid "Please fix the highlighted fields."
+msgstr "Διορθώστε τα επισημασμένα πεδία."
+
+#: lib/mehungry_web/live/meal_blueprint_live/editor.ex
+msgctxt "condition"
+msgid "None"
+msgstr "Καμία"
+
+#: lib/mehungry_web/live/nutritionist_live/research_search.ex
+msgid "The research is in English, and we don't know “%{words}” yet. Search with the English term (for example “zinc” for “ψευδάργυρος”)."
+msgstr "Η έρευνα είναι στα αγγλικά και δεν γνωρίζουμε ακόμη τον όρο «%{words}». Αναζητήστε με τον αγγλικό όρο (π.χ. «zinc» για «ψευδάργυρος»)."

@@ -2543,7 +2543,8 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
                 value={svc.id}
                 selected={to_string(svc.id) == assigns[:form_service_id]}
               >
-                {svc.name}{if svc.duration_minutes, do: " · #{svc.duration_minutes} min"}
+                {MehungryWeb.SessionTitle.service_label(svc)}{if svc.duration_minutes,
+                  do: " · #{svc.duration_minutes} min"}
               </option>
             </select>
           </div>

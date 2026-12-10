@@ -341,7 +341,9 @@ defmodule MehungryWeb.NutritionistLive.AnalyticsLive do
           |> Mehungry.Time.to_local(@tz)
           |> MehungryWeb.DateFmt.strftime("%a %-d %b, %H:%M")}
         </span>
-        <span :if={@appt.service} class="text-xs text-parchment-dim">· {@appt.service.name}</span>
+        <span :if={@appt.service} class="text-xs text-parchment-dim">· {MehungryWeb.SessionTitle.service_label(
+          @appt.service
+        )}</span>
       </div>
       <form
         id={"unpaid-form-#{@appt.id}"}

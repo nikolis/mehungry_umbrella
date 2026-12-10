@@ -92,6 +92,17 @@
 > outside the mine transaction, since `REFRESH … CONCURRENTLY` can't run in a txn). Capped at 50 cards.
 > True full paper body remains out of scope. See `docs/implementation/fact_mining.md`.
 
+> **Greek queries (worklist 7-F, 2026-12-10).** The findings and papers are English, so an
+> All-research query in Greek ("ψευδάργυρος", "ινοσιτόλη") used to find nothing.
+> `FactMining.QueryTranslation.to_english/1` now maps each Greek word by stem (inflected forms
+> match) through a curated list of nutrition-research terms — nutrients, supplements, compounds,
+> conditions, diets — then the Greek ingredient names (`Food.GreekFoodNames`); Latin words and
+> numbers pass through ("βιταμίνη D" → "vitamin D"). The search runs in English and shows the
+> "Showing results for “zinc” — searched for “ψευδάργυρος”" banner. A Greek word it doesn't know
+> gets "The research is in English… search with the English term" instead of an empty result.
+> Deterministic, no AI call (the search runs on every keystroke). Add a term to `@terms` when a
+> nutritionist searches for one that is missing.
+
 > **Tolerant Conditions search + two-way complementarity (shipped 2026-11-19).** The two tabs now
 > work as a pair, and the **Conditions** search is no longer a brittle name `ILIKE`.
 > - **Tolerant condition search** — `FactMining.conditions_for_search/1` (via `filter_conditions/2`)

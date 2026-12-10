@@ -406,7 +406,8 @@ defmodule Mehungry.Professionals do
                  trimmed,
                  professional_display_name(professional_id),
                  claim_url_fun.(token),
-                 message
+                 message,
+                 Accounts.get_user_language(professional_id)
                ) do
           {:ok, user}
         else
@@ -1442,6 +1443,9 @@ defmodule Mehungry.Professionals do
 
   # ── Professional Services (session + package pricing, free intro) ────────────────
 
+  @doc "The name the free intro is seeded with; the web layer shows it localized."
+  def default_intro_name, do: "Free 15-minute intro"
+
   @doc "All services for a nutritionist, intro first, then by `position`."
   def list_services(professional_id) do
     ProfessionalService
@@ -1507,7 +1511,7 @@ defmodule Mehungry.Professionals do
         create_service(%{
           professional_id: professional_id,
           kind: "intro",
-          name: "Free 15-minute intro",
+          name: default_intro_name(),
           description: "A short no-cost call to see if we're a good fit.",
           position: 0,
           active: false

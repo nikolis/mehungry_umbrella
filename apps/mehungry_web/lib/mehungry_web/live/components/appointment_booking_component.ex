@@ -494,7 +494,7 @@ defmodule MehungryWeb.AppointmentBookingComponent do
                   >
                     <span class="min-w-0">
                       <span class="block text-sm text-parchment font-medium truncate">
-                        {service.name}
+                        {MehungryWeb.SessionTitle.service_label(service)}
                       </span>
                       <span
                         :if={service.description}
