@@ -839,7 +839,10 @@ defmodule MehungryWeb.NutritionistLive.Clients do
         conditions: Map.get(info, :conditions, []),
         last_visit: info[:last_visit],
         next_appointment: info[:next_appointment],
-        weight: MehungryWeb.MeasurementChart.trend(Map.get(info, :weights, []), "weight_kg")
+        weight:
+          MehungryWeb.MeasurementChart.trend(Map.get(info, :weights, []), "weight_kg", %{
+            goal_type: info[:goal_type]
+          })
       }
     end)
     |> Enum.filter(&(query == "" or String.contains?(String.downcase(&1.name || ""), query)))

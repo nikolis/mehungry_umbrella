@@ -120,7 +120,7 @@ defmodule Mehungry.Professionals.ClientIntake do
         validate_number(acc, f,
           greater_than_or_equal_to: Anthropometrics.min_weight_kg(),
           less_than_or_equal_to: Anthropometrics.max_weight_kg(),
-          message: "enter the weight in kg"
+          message: Anthropometrics.weight_range_message()
         )
       end
     )

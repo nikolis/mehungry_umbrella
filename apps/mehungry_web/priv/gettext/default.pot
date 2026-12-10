@@ -13453,3 +13453,27 @@ msgstr ""
 #: lib/mehungry_web/live/nutritionist_live/research_search.ex
 msgid "Search conditions"
 msgstr ""
+
+#: lib/mehungry_web/measurement_chart.ex
+msgid "since %{date}"
+msgstr ""
+
+#: lib/mehungry_web/measurement_chart.ex
+msgid "first measurement"
+msgstr ""
+
+#: lib/mehungry_web/measurement_chart.ex
+msgid "latest"
+msgstr ""
+
+#: lib/mehungry_web/measurement_chart.ex
+msgid "diastolic"
+msgstr ""
+
+#: lib/mehungry_web/measurement_chart.ex
+msgid "healthy range %{range}"
+msgstr ""
+
+#: lib/mehungry_web/measurement_chart.ex
+msgid "no change"
+msgstr ""

@@ -134,6 +134,16 @@
 [data-workspace] :is(input, textarea, select):focus {
   border-color: rgb(var(--c-focus));
 }
+/* Field errors in the workspace (7-I): below the field, left-aligned, in the
+   critical colour — never floated over the input (a desktop error used to
+   cover what had to be corrected). */
+[data-workspace] .input-error {
+  position: static;
+  text-align: left;
+  color: rgb(var(--c-crit));
+  line-height: 1.25;
+  margin-top: 0.25rem;
+}
 [data-workspace] body {
   font-family: "Inter", ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
 }

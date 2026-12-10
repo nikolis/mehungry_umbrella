@@ -65,15 +65,49 @@ defmodule MehungryWeb.VisitMeasurements do
   """
   def readings(note) do
     for {field, unit} <- @inputs ++ [{:waist_hip_ratio, ""}] ++ @legacy,
+        field != :bp_diastolic or is_nil(Map.get(note, :bp_systolic)),
         value = value(note, field),
         not is_nil(value),
-        do: {label(field), value, unit}
+        do: reading(note, field, value, unit)
   end
+
+  # Blood pressure is one reading, "128/84 mmHg" (7-I), when both are there.
+  defp reading(note, :bp_systolic, sys, unit) do
+    case Map.get(note, :bp_diastolic) do
+      nil -> {label(:bp_systolic), sys, unit}
+      dia -> {gettext("Blood pressure"), "#{sys}/#{dia}", unit}
+    end
+  end
+
+  # The waist-to-hip ratio to two decimals: 0.85 is the female cut-off.
+  defp reading(_note, :waist_hip_ratio, ratio, unit),
+    do: {label(:waist_hip_ratio), :erlang.float_to_binary(ratio * 1.0, decimals: 2), unit}
+
+  defp reading(_note, field, value, unit), do: {label(field), value, unit}
 
   defp value(note, :waist_hip_ratio),
     do: Anthropometrics.waist_hip_ratio(Map.get(note, :waist_cm), Map.get(note, :glutes_cm))
 
   defp value(note, field), do: Map.get(note, field)
+
+  @doc """
+  Whether a typed value is within what the visit changeset accepts for `field`
+  (7-I: the live "▲ 819.1 kg" delta of a typo is drawn as a warning). Fields
+  without a range are always plausible.
+  """
+  def plausible?(field, value) when field in [:weight_kg, :muscle_mass_kg],
+    do: Anthropometrics.plausible_weight?(value)
+
+  def plausible?(:body_fat_percentage, v) when is_number(v), do: v >= 0 and v <= 100
+  def plausible?(:bp_systolic, v) when is_number(v), do: v >= 60 and v <= 260
+  def plausible?(:bp_diastolic, v) when is_number(v), do: v >= 30 and v <= 160
+
+  def plausible?(field, v)
+      when field in ~w(waist_cm glutes_cm arm_cm thigh_cm calf_cm hands_cm feet_cm)a and
+             is_number(v),
+      do: v > 0 and v < 300
+
+  def plausible?(_field, _value), do: true
 
   @doc """
   A typed form value as a number, accepting a decimal comma ("77,3"); nil when

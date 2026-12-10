@@ -94,7 +94,7 @@ defmodule Mehungry.Professionals.ConsultationNote do
     |> validate_number(:weight_kg,
       greater_than_or_equal_to: Mehungry.Professionals.Anthropometrics.min_weight_kg(),
       less_than_or_equal_to: Mehungry.Professionals.Anthropometrics.max_weight_kg(),
-      message: "enter the weight in kg"
+      message: Mehungry.Professionals.Anthropometrics.weight_range_message()
     )
     |> validate_number(:body_fat_percentage,
       greater_than_or_equal_to: 0,
@@ -103,7 +103,7 @@ defmodule Mehungry.Professionals.ConsultationNote do
     |> validate_number(:muscle_mass_kg,
       greater_than: 0,
       less_than_or_equal_to: Mehungry.Professionals.Anthropometrics.max_weight_kg(),
-      message: "enter the muscle mass in kg"
+      message: Mehungry.Professionals.Anthropometrics.weight_range_message()
     )
     |> validate_circumferences()
     |> validate_blood_pressure()

@@ -440,12 +440,18 @@ carries a meeting link, also prefills the **online** modality (`prefill_from_app
 
 The overview renders a **Progress dashboard** below the visits (shared `MehungryWeb.MeasurementChart`,
 reused on the client's own `/profile`). `measurement_history/1` feeds a row of **KPI cards** — one per
-metric with **≥2 dated readings** — each showing the current value, the since-baseline delta (tinted
-good/bad/neutral by whether the change is the right direction for that metric) and a sparkline. Clicking
-a card focuses the **detail trend chart** below it for that metric (one metric at a time — the units are
-incompatible). The detail chart is a **hand-built server-side SVG** (area + line, intake vs. visit points
-distinguished, latest reading emphasized) — **not VegaLite**; it draws a dashed **goal line** and a shaded
-**healthy-range band** when `measurement_context/1` supplies the grounding intake values (`ideal_weight_kg`
+metric with **≥2 dated readings** — each showing the current value, the change since the first reading
+with the date it counts from ("since 8 Dec 2026"; "first measurement" when every reading is on one day;
+"no change" for a zero change) and a sparkline. The change is tinted good/bad/neutral by the right
+direction for that metric; **weight follows the client's goal** (`goal_type` of the latest intake: lose,
+gain, or maintain = within 1 kg; else toward the ideal weight; else not judged — 7-I). BMR is not a card
+(the Energy card shows it), and blood pressure is **one card, "128/84 mmHg"** (the diastolic is drawn as
+a dashed second line on its chart and the table rows read "128/84"); the waist-to-hip ratio shows two
+decimals. Clicking a card focuses the **detail trend chart** below it for that metric (one metric at a
+time — the units are incompatible). The detail chart is a **hand-built server-side SVG** (a plain line
+with markers, intake vs. visit points distinguished, latest reading in the legend's colour; the y-axis
+spans at least 6% of the value so a 1 kg change doesn't fill the height) — **not VegaLite**; it draws a
+dashed **goal line** and a shaded **healthy-range band** (named with its numbers in the legend) when `measurement_context/1` supplies the grounding intake values (`ideal_weight_kg`
 → weight goal; `height_m` → healthy weight range via BMI 18.5–24.9; `sex` → body-fat band; BMI uses the
 universal 18.5–24.9 band). The dashboard is gated on ≥2 points for at least one metric; otherwise an
 empty state shows.
@@ -659,3 +665,10 @@ assignment row goes but the `ProfessionalClient` file stays, stamped with `archi
 
 **Tests**
 - `apps/mehungry_web/test/mehungry_web/live/nutritionist_live/client_detail_test.exs`
+
+**Visit form (7-I).** A weight or muscle mass outside 2–400 kg is refused with "outside the plausible
+range (2–400 kg)"; field errors in the workspace sit below the field, left, in the critical colour; the
+live change under a measurement turns into a ⚠ warning when the typed value is implausible. The visit
+modal, the dietary-history form and "Your assessment" keep Save in a sticky bar. On the printout and in the
+visit history, blood pressure reads "128/84 mmHg" and free text keeps its full stop in Greek
+(`NumFmt.num/2` only localises numbers).

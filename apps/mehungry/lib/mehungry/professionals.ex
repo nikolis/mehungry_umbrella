@@ -3744,7 +3744,9 @@ defmodule Mehungry.Professionals do
     * `:last_visit` — the latest visit date not in the future;
     * `:next_appointment` — the soonest upcoming requested or accepted
       appointment (`%{at: NaiveDateTime (UTC), status: "requested" | "accepted"}`);
-    * `:weights` — recorded weights (intakes and visits) in date order.
+    * `:weights` — recorded weights (intakes and visits) in date order;
+    * `:goal_type` — the latest intake's weight goal ("lose" / "maintain" /
+      "gain"), which colours the weight change (7-I).
 
   Clients with nothing recorded are absent; read with `Map.get(overview, id, %{})`.
   """
@@ -3823,11 +3825,23 @@ defmodule Mehungry.Professionals do
         {id, points |> Enum.sort_by(&elem(&1, 0), Date) |> Enum.map(&elem(&1, 1))}
       end)
 
+    goal_types =
+      from(i in ClientIntake,
+        join: pc in ProfessionalClient,
+        on: pc.id == i.professional_client_id,
+        where: pc.professional_id == ^professional_id and not is_nil(i.goal_type),
+        order_by: [desc: i.assessed_on, desc: i.id],
+        select: {pc.user_id, i.goal_type}
+      )
+      |> Repo.all()
+      |> Enum.reduce(%{}, fn {id, goal}, acc -> Map.put_new(acc, id, goal) end)
+
     [
       {:conditions, conditions},
       {:last_visit, last_visits},
       {:next_appointment, next_appointments},
-      {:weights, weights}
+      {:weights, weights},
+      {:goal_type, goal_types}
     ]
     |> Enum.reduce(%{}, fn {key, by_user}, acc ->
       Enum.reduce(by_user, acc, fn {user_id, value}, acc ->
@@ -4226,7 +4240,13 @@ defmodule Mehungry.Professionals do
   end
 
   defp intake_context(intake) do
-    %{height_m: intake.height_m, sex: intake.sex, ideal_weight_kg: intake.ideal_weight_kg}
+    %{
+      height_m: intake.height_m,
+      sex: intake.sex,
+      ideal_weight_kg: intake.ideal_weight_kg,
+      # Which way weight progress runs (7-I): the dashboard colours by it.
+      goal_type: intake.goal_type
+    }
   end
 
   @doc """

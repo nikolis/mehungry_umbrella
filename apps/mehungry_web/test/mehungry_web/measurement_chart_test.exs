@@ -16,7 +16,8 @@ defmodule MehungryWeb.MeasurementChartTest do
         %{date: ~D[2026-02-01], source: :visit, weight_kg: 80.0}
       ]
 
-      assert [%{key: "weight_kg", tone: :flat, arrow: "–"}] = MeasurementChart.cards(history)
+      assert [%{key: "weight_kg", tone: :flat, arrow: "", delta_abs: "no change"}] =
+               MeasurementChart.cards(history)
     end
 
     test "a drop in weight reads as :good, a rise as :bad" do
@@ -30,17 +31,35 @@ defmodule MehungryWeb.MeasurementChartTest do
         %{date: ~D[2026-02-01], source: :visit, weight_kg: 82.0}
       ]
 
-      assert [%{tone: :good, arrow: "▼"}] = MeasurementChart.cards(down)
-      assert [%{tone: :bad, arrow: "▲"}] = MeasurementChart.cards(up)
+      lose = %{goal_type: "lose"}
+      assert [%{tone: :good, arrow: "▼"}] = MeasurementChart.cards(down, lose)
+      assert [%{tone: :bad, arrow: "▲"}] = MeasurementChart.cards(up, lose)
     end
 
-    test "BMR is never judged — tone stays :flat either way" do
+    test "weight is coloured by the client's goal, not the direction (7-I)" do
+      up = [
+        %{date: ~D[2026-01-01], source: :visit, weight_kg: 52.0},
+        %{date: ~D[2026-02-01], source: :visit, weight_kg: 52.7}
+      ]
+
+      assert [%{tone: :good}] = MeasurementChart.cards(up, %{goal_type: "gain"})
+      assert [%{tone: :good}] = MeasurementChart.cards(up, %{goal_type: "maintain"})
+      # No goal recorded: shown, not judged.
+      assert [%{tone: :flat, arrow: "▲"}] = MeasurementChart.cards(up)
+      # Toward the goal weight when there is no goal type.
+      assert [%{tone: :good}] = MeasurementChart.cards(up, %{ideal_weight_kg: 58})
+
+      assert %{tone: :good} =
+               MeasurementChart.trend([52.0, 52.7], "weight_kg", %{goal_type: "gain"})
+    end
+
+    test "BMR is not a card (it is on the Energy card)" do
       history = [
         %{date: ~D[2026-01-01], source: :visit, bmr_kcal: 1400},
         %{date: ~D[2026-02-01], source: :visit, bmr_kcal: 1500}
       ]
 
-      assert [%{key: "bmr_kcal", tone: :flat, arrow: "▲"}] = MeasurementChart.cards(history)
+      assert MeasurementChart.cards(history) == []
     end
   end
 

@@ -21,7 +21,11 @@ defmodule MehungryWeb.NumFmt do
   def num(v, locale) when is_integer(v), do: localize(Integer.to_string(v), locale)
   def num(v, locale) when is_float(v), do: localize(Float.to_string(v) |> trim_zero(), locale)
   def num(%Decimal{} = v, locale), do: localize(Decimal.to_string(v, :normal), locale)
-  def num(v, locale) when is_binary(v), do: localize(v, locale)
+  # Only a number gets the decimal comma (7-I): free text such as
+  # "(1–3 days/wk.)" went through here and printed "(1–3 ημέρες/εβδ,)".
+  def num(v, locale) when is_binary(v) do
+    if Regex.match?(~r/^\s*-?\d+(\.\d+)?\s*$/, v), do: localize(v, locale), else: v
+  end
 
   @doc "Euros from integer cents: `€60.00` / `60,00 €`. `nil` reads as zero."
   def euros(cents, locale \\ nil)

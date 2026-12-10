@@ -64,6 +64,18 @@ defmodule Mehungry.Professionals.Anthropometrics do
   @doc "Highest weight (kg) accepted as a real measurement."
   def max_weight_kg, do: elem(@weight_kg_range, 1)
 
+  @doc """
+  The error for a weight outside the plausible range (7-I): it states the range
+  instead of "enter the weight in kg", which reads wrong when the value was in kg.
+  """
+  def weight_range_message, do: "outside the plausible range (2–400 kg)"
+
+  @doc "Whether `kg` is a plausible body weight (the same range the forms enforce)."
+  def plausible_weight?(kg) when is_number(kg),
+    do: kg >= min_weight_kg() and kg <= max_weight_kg()
+
+  def plausible_weight?(_), do: false
+
   defp plausible?(height_m, weight_kg) do
     {hmin, hmax} = @height_m_range
     {wmin, wmax} = @weight_kg_range

@@ -1281,7 +1281,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
     |> assign(:measurement_context, context)
     |> assign(:available_metrics, available)
     |> assign(:selected_metric, selected)
-    |> assign(:progress_cards, MeasurementChart.cards(history))
+    |> assign(:progress_cards, MeasurementChart.cards(history, context))
     |> assign(:progress_chart_svg, MeasurementChart.chart_svg(history, selected, context))
     |> assign(:progress_table, MeasurementChart.table_rows(history, selected))
     |> assign(:progress_legend, MeasurementChart.legend_items(context, selected))
@@ -1316,7 +1316,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
 
         socket
         |> assign(:shared_journal, shared)
-        |> assign(:shared_cards, MeasurementChart.cards(history))
+        |> assign(:shared_cards, MeasurementChart.cards(history, context))
         |> assign(:shared_selected, selected)
         |> assign(:shared_chart_svg, MeasurementChart.chart_svg(history, selected, context))
         |> assign(:shared_table, MeasurementChart.table_rows(history, selected))

@@ -156,47 +156,107 @@ defmodule MehungryWeb.MeasurementChart do
 
   # ── KPI cards ──────────────────────────────────────────────────────────────────
 
+  # Not a KPI card (7-I): BMR is an energy figure (the Energy card shows it)
+  # and the diastolic pressure is read with the systolic, as one "128/84" card.
+  @not_cards ~w(bmr_kcal bp_diastolic)
+
   @doc """
-  One KPI-card map per available metric: current value, since-baseline delta
-  (value + direction arrow + good/bad/flat tone) and a sparkline SVG.
+  One KPI-card map per available metric: current value, the change since the
+  first reading (value + direction arrow + good/bad/flat tone, and the date it
+  counts from — `since`), and a sparkline SVG. `context` (from
+  `Professionals.measurement_context/1`) decides which way is good for weight:
+  the client's goal, never the direction alone (7-I).
   """
-  def cards(history) do
-    Enum.map(available_metrics(history), &card(history, &1))
+  def cards(history, context \\ %{}) do
+    history
+    |> available_metrics()
+    |> Enum.reject(&(&1 in @not_cards))
+    |> Enum.map(&card(history, &1, context || %{}))
   end
 
-  defp card(history, key) do
+  defp card(history, "bp_systolic" = key, context) do
+    card = base_card(history, key, context)
+    dia = present_points(history, "bp_diastolic")
+
+    case {List.last(present_points(history, key)), List.last(dia)} do
+      {%{date: d, value: sys}, %{date: d, value: last_dia}} ->
+        first_dia = List.first(dia).value
+
+        sys_delta =
+          List.last(present_points(history, key)).value -
+            List.first(present_points(history, key)).value
+
+        %{
+          card
+          | label: gettext("Blood pressure"),
+            current: bp_text(sys, last_dia),
+            current_display: bp_text(sys, last_dia) <> " mmHg",
+            delta_abs: signed(sys_delta) <> "/" <> signed(last_dia - first_dia) <> " mmHg",
+            arrow: ""
+        }
+
+      _ ->
+        card
+    end
+  end
+
+  defp card(history, key, context), do: base_card(history, key, context)
+
+  defp base_card(history, key, context) do
     pts = present_points(history, key)
-    first = List.first(pts).value
+    first = List.first(pts)
     last = List.last(pts).value
-    delta = last - first
-    tone = tone(key, delta)
+    delta = last - first.value
+    tone = tone(key, delta, context, first.value)
+    first_only? = pts |> Enum.map(& &1.date) |> Enum.uniq() |> length() == 1
 
     %{
       key: key,
       label: metric_label(key),
       unit: metric_unit(key) || "",
-      current: fmt_num(last),
-      current_display: fmt_num(last) <> maybe_unit(metric_unit(key)),
-      delta_abs: fmt_num(abs(delta)) <> maybe_unit(delta_unit(key)),
-      arrow: arrow(delta),
-      tone: tone,
+      current: fmt_metric(key, last),
+      current_display: fmt_metric(key, last) <> maybe_unit(metric_unit(key)),
+      # "no change", not "– 0 cm" (7-I).
+      delta_abs:
+        if(delta == 0,
+          do: gettext("no change"),
+          else: fmt_metric(key, abs(delta)) <> maybe_unit(delta_unit(key))
+        ),
+      arrow: if(delta == 0, do: "", else: arrow(delta)),
+      tone: if(first_only?, do: :flat, else: tone),
+      # What the change counts from (7-I): unlabelled, "▲ 0.1" after a drop at
+      # this visit read as this visit's change.
+      since:
+        if(first_only?,
+          do: gettext("first measurement"),
+          else: gettext("since %{date}", date: MehungryWeb.DateFmt.short(first.date))
+        ),
+      first_only?: first_only?,
       spark: sparkline_svg(pts, tone_color(tone))
     }
   end
+
+  @doc "Blood pressure as it is read: `128/84`."
+  def bp_text(sys, dia), do: "#{fmt_num(sys)}/#{fmt_num(dia)}"
+
+  defp signed(d) when d > 0, do: "+" <> fmt_num(d)
+  defp signed(d) when d < 0, do: "−" <> fmt_num(abs(d))
+  defp signed(_), do: "0"
 
   @doc """
   A compact trend for one metric's values in date order (the client roster):
   the latest value, the change since the first reading, and a sparkline when
   there are at least two readings. `nil` for no readings.
   """
-  def trend([], _key), do: nil
+  def trend(values, key, context \\ %{})
+  def trend([], _key, _context), do: nil
 
-  def trend(values, key) do
+  def trend(values, key, context) do
     pts = Enum.map(values, &%{value: &1})
     first = hd(values)
     last = List.last(values)
     delta = last - first
-    tone = tone(key, delta)
+    tone = tone(key, delta, context || %{}, first)
 
     %{
       current: fmt_num(last) <> maybe_unit(metric_unit(key)),
@@ -207,17 +267,35 @@ defmodule MehungryWeb.MeasurementChart do
     }
   end
 
-  defp tone(key, delta) do
+  defp tone(key, delta, context, first) do
     # `d == 0` (not a literal `0` pattern): float deltas arrive as 0.0, which a
     # literal integer pattern would miss and mis-tint flat progress as :bad.
-    case {@good_direction[key], delta} do
+    case {good_direction(key, context, first), delta} do
       {:none, _} -> :flat
+      {:steady, d} when abs(d) <= 1 -> :good
+      {:steady, _} -> :bad
       {_, d} when d == 0 -> :flat
       {:down, d} when d < 0 -> :good
       {:up, d} when d > 0 -> :good
       _ -> :bad
     end
   end
+
+  # Weight is judged by the client's goal (7-I): a gain is progress for a client
+  # with iron-deficiency anaemia who is meant to gain. The intake's goal type
+  # first, else toward the goal weight, else not judged at all.
+  defp good_direction("weight_kg", context, first) do
+    case {context[:goal_type], goal(context, "weight_kg")} do
+      {"lose", _} -> :down
+      {"gain", _} -> :up
+      {"maintain", _} -> :steady
+      {_, goal} when is_number(goal) and is_number(first) and first > goal -> :down
+      {_, goal} when is_number(goal) and is_number(first) and first < goal -> :up
+      _ -> :none
+    end
+  end
+
+  defp good_direction(key, _context, _first), do: @good_direction[key]
 
   defp tone_color(:good), do: @c_basil
   defp tone_color(:bad), do: @c_bad
@@ -284,12 +362,27 @@ defmodule MehungryWeb.MeasurementChart do
   def legend_items(context, key, sources \\ [:intake, :visit])
 
   def legend_items(context, nil, sources),
-    do: legend_items(context, "weight_kg", sources) |> List.delete(:goal) |> List.delete(:band)
+    do:
+      legend_items(context, "weight_kg", sources)
+      |> Enum.reject(&(&1 == :goal or match?({:band, _}, &1)))
 
   def legend_items(context, key, sources) do
+    # The healthy range is named here, with its numbers, rather than over the
+    # chart where it sat on the latest point (7-I).
+    band_item =
+      case band(context, key) do
+        {lo, hi} ->
+          [{:band, "#{fmt_num(lo * 1.0)}–#{fmt_num(hi * 1.0)}#{maybe_unit(metric_unit(key))}"}]
+
+        nil ->
+          []
+      end
+
     sources ++
+      [:latest] ++
+      if(key == "bp_systolic", do: [:diastolic], else: []) ++
       if(goal(context, key), do: [:goal], else: []) ++
-      if(band(context, key), do: [:band], else: [])
+      band_item
   end
 
   # ── detail trend chart ─────────────────────────────────────────────────────────
@@ -308,16 +401,17 @@ defmodule MehungryWeb.MeasurementChart do
     if length(pts) < 2 do
       nil
     else
-      build_chart(pts, metric, context)
+      second = if metric == "bp_systolic", do: present_points(history, "bp_diastolic"), else: []
+      build_chart(pts, metric, context, second)
     end
   end
 
-  defp build_chart(pts, metric, context) do
+  defp build_chart(pts, metric, context, second) do
     plot_w = @w - @ml - @mr
     plot_h = @h - @mt - @mb
     base = @mt + plot_h
 
-    dates = Enum.map(pts, & &1.date)
+    dates = Enum.map(pts ++ second, & &1.date) |> Enum.sort(Date)
     min_d = List.first(dates)
     max_d = List.last(dates)
     span = Date.diff(max_d, min_d)
@@ -331,8 +425,11 @@ defmodule MehungryWeb.MeasurementChart do
     # The y-axis follows the readings (worklist 3-C 2): the healthy band and the
     # goal are drawn where they fall inside it and noted at the edge when they
     # fall outside, instead of stretching the axis until the trend is flat.
-    {lo0, hi0} = pts |> Enum.map(&(&1.value * 1.0)) |> Enum.min_max()
-    pad = if hi0 - lo0 == 0, do: max(abs(hi0) * 0.05, 1.0), else: (hi0 - lo0) * 0.18
+    {lo0, hi0} = (pts ++ second) |> Enum.map(&(&1.value * 1.0)) |> Enum.min_max()
+    # A minimum span (7-I): a 1 kg change over 82 kg no longer fills the whole
+    # height (an 81.4–82.7 axis made it look like a plunge).
+    {lo0, hi0} = min_span(lo0, hi0)
+    pad = (hi0 - lo0) * 0.12
     lo = lo0 - pad
     hi = hi0 + pad
     y_of = fn v -> @mt + (hi - v) / (hi - lo) * plot_h end
@@ -340,30 +437,37 @@ defmodule MehungryWeb.MeasurementChart do
 
     coords = Enum.map(pts, fn p -> {x_of.(p.date), y_of.(p.value * 1.0)} end)
 
+    coords2 = Enum.map(second, fn p -> {x_of.(p.date), y_of.(p.value * 1.0)} end)
+    label = if metric == "bp_systolic", do: gettext("Blood pressure"), else: metric_label(metric)
+
     title =
       if metric_unit(metric),
-        do: "#{metric_label(metric)} (#{metric_unit(metric)})",
-        else: metric_label(metric)
+        do: "#{label} (#{metric_unit(metric)})",
+        else: label
 
     svg =
       ~s(<svg viewBox="0 0 #{@w} #{@h}" class="mh-chart mh-axis-chart w-full h-auto block" font-family="ui-sans-serif, system-ui, sans-serif" role="img" aria-label="#{title} over time">) <>
-        area_gradient_def() <>
         band_svg(band, {lo, hi}, y_of, plot_w, unit) <>
-        gridlines_svg(lo, hi, y_of, plot_w) <>
+        gridlines_svg(lo, hi, y_of, plot_w, metric) <>
         goal_svg(goal, {lo, hi}, y_of, plot_w) <>
-        area_line_svg(coords, base) <>
-        points_svg(coords, pts, unit) <>
-        x_labels_svg(pts, x_of, base) <>
+        line_svg(coords2, "4 3") <>
+        points_svg(coords2, second, unit, false) <>
+        line_svg(coords, nil) <>
+        points_svg(coords, pts, unit, true, metric) <>
+        x_labels_svg(Enum.sort_by(pts ++ second, & &1.date, Date), x_of, base) <>
         y_title_svg(title, plot_h) <>
         "</svg>"
 
     raw(svg)
   end
 
-  defp area_gradient_def do
-    ~s(<defs><linearGradient id="mc-area" x1="0" y1="0" x2="0" y2="1">) <>
-      ~s(<stop offset="0%" stop-color="#{@c_basil}" stop-opacity="0.26"/>) <>
-      ~s(<stop offset="100%" stop-color="#{@c_basil}" stop-opacity="0"/></linearGradient></defs>)
+  # Widen a narrow range around its middle to at least 6% of the value
+  # (≈ 5 kg at 82 kg, 0.05 for a waist-to-hip ratio).
+  defp min_span(lo, hi) do
+    mid = (lo + hi) / 2
+    need = max(abs(mid) * 0.06, 0.02)
+
+    if hi - lo < need, do: {mid - need / 2, mid + need / 2}, else: {lo, hi}
   end
 
   defp band_svg(nil, _range, _y_of, _plot_w, _unit), do: ""
@@ -387,8 +491,9 @@ defmodule MehungryWeb.MeasurementChart do
         y1 = y_of.(min(bhi, hi))
         y2 = y_of.(max(blo, lo))
 
-        ~s(<rect x="#{@ml}" y="#{f(y1)}" width="#{plot_w}" height="#{f(y2 - y1)}" fill="#{@c_basil}" opacity="0.1"/>) <>
-          edge_note(range_text, y1 + 13, plot_w)
+        # Drawn as a band; the legend names it (its label used to sit on the
+        # latest point at the right edge).
+        ~s(<rect x="#{@ml}" y="#{f(y1)}" width="#{plot_w}" height="#{f(y2 - y1)}" fill="#{@c_basil}" opacity="0.12"/>)
     end
   end
 
@@ -399,13 +504,13 @@ defmodule MehungryWeb.MeasurementChart do
 
   defp esc(text), do: text |> Phoenix.HTML.html_escape() |> Phoenix.HTML.safe_to_string()
 
-  defp gridlines_svg(lo, hi, y_of, plot_w) do
+  defp gridlines_svg(lo, hi, y_of, plot_w, metric) do
     Enum.map_join(0..4, fn t ->
       v = lo + (hi - lo) * t / 4
       y = y_of.(v)
 
       ~s(<line x1="#{@ml}" y1="#{f(y)}" x2="#{@ml + plot_w}" y2="#{f(y)}" stroke="#{@c_grid}" stroke-width="1"/>) <>
-        ~s(<text x="#{@ml - 8}" y="#{f(y + 3.5)}" text-anchor="end" fill="#{@c_dim}" font-size="12">#{fmt_num(Float.round(v, 1))}</text>)
+        ~s(<text x="#{@ml - 8}" y="#{f(y + 3.5)}" text-anchor="end" fill="#{@c_dim}" font-size="12">#{fmt_metric(metric, v)}</text>)
     end)
   end
 
@@ -428,7 +533,10 @@ defmodule MehungryWeb.MeasurementChart do
       gettext("goal %{value}", value: fmt_num(Float.round(goal, 1))) <> "</text>"
   end
 
-  defp area_line_svg(coords, base) do
+  # A plain line through the readings (7-I: no area fill under it).
+  defp line_svg([], _dash), do: ""
+
+  defp line_svg(coords, dash) do
     line_d =
       coords
       |> Enum.with_index()
@@ -436,34 +544,28 @@ defmodule MehungryWeb.MeasurementChart do
         "#{if i == 0, do: "M", else: "L"}#{f(x)} #{f(y)}"
       end)
 
-    {x0, _} = List.first(coords)
-    {xl, _} = List.last(coords)
+    dash_attr = if dash, do: ~s( stroke-dasharray="#{dash}"), else: ""
 
-    area_d =
-      "M#{f(x0)} #{f(base)} " <>
-        Enum.map_join(coords, " ", fn {x, y} -> "L#{f(x)} #{f(y)}" end) <>
-        " L#{f(xl)} #{f(base)} Z"
-
-    ~s|<path d="#{area_d}" fill="url(#mc-area)"/>| <>
-      ~s(<path d="#{line_d}" fill="none" stroke="#{@c_basil}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>)
+    ~s(<path d="#{line_d}" fill="none" stroke="#{@c_basil}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"#{dash_attr}/>)
   end
 
   # Each point carries a tooltip (<title>) on a larger invisible hit target.
-  defp points_svg(coords, pts, unit) do
-    last_i = length(pts) - 1
+  # `mark_last?` emphasises the latest reading (the legend's "latest").
+  defp points_svg(coords, pts, unit, mark_last?, metric \\ nil) do
+    last_i = if mark_last?, do: length(pts) - 1, else: -1
 
     coords
     |> Enum.zip(pts)
     |> Enum.with_index()
     |> Enum.map_join(fn {{{x, y}, p}, i} ->
-      ~s(<g><title>#{esc(point_title(p, unit))}</title>) <>
+      ~s(<g><title>#{esc(point_title(p, unit, metric))}</title>) <>
         ~s(<circle cx="#{f(x)}" cy="#{f(y)}" r="11" fill="transparent"/>) <>
         point_mark(x, y, p, i == last_i) <> "</g>"
     end)
   end
 
-  defp point_title(p, unit) do
-    "#{MehungryWeb.DateFmt.short(p.date)} · #{fmt_num(p.value * 1.0)}#{maybe_unit(unit)} · #{source_label(p.source)}"
+  defp point_title(p, unit, metric) do
+    "#{MehungryWeb.DateFmt.short(p.date)} · #{fmt_metric(metric, p.value * 1.0)}#{maybe_unit(unit)} · #{source_label(p.source)}"
   end
 
   @doc "How a reading was taken, for tooltips and the table view."
@@ -494,6 +596,7 @@ defmodule MehungryWeb.MeasurementChart do
 
   defp x_labels_svg(pts, x_of, base) do
     y = base + 18
+    pts = Enum.uniq_by(pts, & &1.date)
     xs = pts |> Enum.map(&x_of.(&1.date)) |> Enum.zip(pts)
     {last_x, last_p} = List.last(xs)
 
@@ -570,15 +673,23 @@ defmodule MehungryWeb.MeasurementChart do
   def table_rows(history, key) do
     unit = metric_unit(key)
 
+    dia =
+      if key == "bp_systolic",
+        do: Map.new(present_points(history, "bp_diastolic"), &{&1.date, &1.value}),
+        else: %{}
+
     history
     |> present_points(key)
     |> Enum.reverse()
     |> Enum.map(fn p ->
-      %{
-        date: p.date,
-        value: fmt_num(p.value * 1.0) <> maybe_unit(unit),
-        source: source_label(p.source)
-      }
+      value =
+        case dia[p.date] do
+          # One reading, "128/84 mmHg" (7-I), not two rows.
+          d when is_number(d) -> bp_text(p.value, d)
+          _ -> fmt_metric(key, p.value * 1.0)
+        end
+
+      %{date: p.date, value: value <> maybe_unit(unit), source: source_label(p.source)}
     end)
   end
 
@@ -610,6 +721,16 @@ defmodule MehungryWeb.MeasurementChart do
       else: MehungryWeb.NumFmt.num(:erlang.float_to_binary(r, decimals: 1))
   end
 
+  @doc """
+  A reading of `key` as the dashboard shows it: the waist-to-hip ratio to two
+  decimals (7-I: 0.85 is the female cut-off, and 1 dp showed it as 0.8),
+  everything else as `fmt_num/1`.
+  """
+  def fmt_metric("waist_hip_ratio", v) when is_number(v),
+    do: MehungryWeb.NumFmt.num(:erlang.float_to_binary(v * 1.0, decimals: 2))
+
+  def fmt_metric(_key, v), do: fmt_num(v)
+
   # Format a number as a 1-decimal SVG coordinate string.
   defp f(n), do: :erlang.float_to_binary(n * 1.0, decimals: 1)
 
@@ -630,7 +751,15 @@ defmodule MehungryWeb.MeasurementChart do
 
   def progress_dashboard(assigns) do
     assigns =
-      assign(assigns, :selected_card, Enum.find(assigns.cards, &(&1.key == assigns.selected)))
+      assigns
+      |> assign(:selected_card, Enum.find(assigns.cards, &(&1.key == assigns.selected)))
+      |> assign(
+        :band_text,
+        Enum.find_value(assigns.legend, fn
+          {:band, text} -> text
+          _ -> nil
+        end)
+      )
 
     ~H"""
     <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-5">
@@ -657,9 +786,10 @@ defmodule MehungryWeb.MeasurementChart do
         <span class="text-xl font-semibold text-basil leading-tight tabular-nums">
           {c.current}<span :if={c.unit != ""} class="text-xs text-parchment-dim ml-0.5 font-normal">{c.unit}</span>
         </span>
-        <span class={["text-xs font-semibold tabular-nums", tone_text(c.tone)]}>
+        <span :if={!c.first_only?} class={["text-xs font-semibold tabular-nums", tone_text(c.tone)]}>
           {c.arrow} {c.delta_abs}
         </span>
+        <span class="text-xs text-parchment-dim">{c.since}</span>
         {c.spark}
       </button>
     </div>
@@ -689,14 +819,25 @@ defmodule MehungryWeb.MeasurementChart do
           "logged by you"
         )}
       </span>
+      <span :if={:latest in @legend} class="inline-flex items-center gap-1.5">
+        <span class="w-2.5 h-2.5 rounded-full" style="background:rgb(var(--c-paprika))"></span>{gettext(
+          "latest"
+        )}
+      </span>
+      <span :if={:diastolic in @legend} class="inline-flex items-center gap-1.5">
+        <span class="inline-block w-4" style="border-top:2px dashed rgb(var(--c-basil))"></span>{gettext(
+          "diastolic"
+        )}
+      </span>
       <span :if={:goal in @legend} class="inline-flex items-center gap-1.5">
         <span class="inline-block w-4" style="border-top:2px dashed rgb(var(--c-paprika))"></span>{gettext(
           "goal"
         )}
       </span>
-      <span :if={:band in @legend} class="inline-flex items-center gap-1.5">
+      <span :if={@band_text} class="inline-flex items-center gap-1.5">
         <span class="inline-block w-3.5 h-2.5 rounded-sm" style="background:rgba(69,196,174,0.18)"></span>{gettext(
-          "healthy range"
+          "healthy range %{range}",
+          range: @band_text
         )}
       </span>
     </div>
@@ -851,7 +992,7 @@ defmodule MehungryWeb.MeasurementChart do
             label: metric_label(key),
             delta_abs: fmt_num(abs(delta)) <> maybe_unit(delta_unit(key)),
             arrow: arrow(delta),
-            tone: tone(key, delta)
+            tone: tone(key, delta, %{}, b)
           }
         ]
       else

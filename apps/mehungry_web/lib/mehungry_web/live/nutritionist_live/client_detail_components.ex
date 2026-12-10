@@ -1295,7 +1295,10 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
         </.form_section>
       </div>
 
-      <div class="flex gap-2 mt-5">
+      <div
+        id="intake-form-actions"
+        class="mt-5 sticky bottom-0 z-10 flex gap-2 py-3 bg-ink-panel border-t border-ink-panel2"
+      >
         <.action variant={:primary} size={:sm} type="submit" phx-disable-with={gettext("Saving…")}>
           {gettext("Save dietary history")}
         </.action>
@@ -1717,7 +1720,8 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
               {gettext("Session")}
             </legend>
             <%!-- The date gets the widest column so it is never cut off. --%>
-            <div class="grid grid-cols-2 sm:grid-cols-[1.5fr_1fr_1fr] gap-4">
+            <%!-- The modality gets room for "Με φυσική παρουσία" (7-I). --%>
+            <div class="grid grid-cols-[5rem_1fr] sm:grid-cols-[minmax(9.5rem,1fr)_4.5rem_minmax(12rem,1.2fr)] gap-4">
               <.field label={gettext("Visit date")} class="col-span-2 sm:col-span-1">
                 <.input
                   field={@visit_form[:visit_date]}
@@ -1777,7 +1781,11 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
               <.input field={@visit_form[:todo]} type="textarea" />
             </.field>
           </fieldset>
-          <div class="flex gap-2 pt-1">
+          <%!-- Sticky (7-I): the form runs ~1,400 px; Save stays in reach. --%>
+          <div
+            id="visit-form-actions"
+            class="sticky bottom-0 z-10 flex gap-2 py-3 bg-ink-panel border-t border-ink-panel2"
+          >
             <.action variant={:primary} size={:sm} type="submit" phx-disable-with={gettext("Saving…")}>
               {if @editing, do: gettext("Save changes"), else: gettext("Save visit")}
             </.action>
@@ -1806,7 +1814,10 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
 
     assigns =
       assign(assigns,
-        delta: is_number(current) && is_number(assigns.reference) && current - assigns.reference
+        delta: is_number(current) && is_number(assigns.reference) && current - assigns.reference,
+        implausible:
+          is_number(current) and
+            not MehungryWeb.VisitMeasurements.plausible?(assigns.field, current)
       )
 
     ~H"""
@@ -1825,8 +1836,13 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
       </div>
       <span
         :if={is_number(@delta)}
-        class="block text-xs text-parchment-dim mt-0.5 tabular-nums"
+        data-implausible={@implausible}
+        class={[
+          "block text-xs mt-0.5 tabular-nums",
+          if(@implausible, do: "text-status-crit font-semibold", else: "text-parchment-dim")
+        ]}
       >
+        <span :if={@implausible} aria-hidden="true">⚠</span>
         {gettext("%{arrow} %{value} %{unit} since last visit",
           arrow: change_arrow(@delta),
           value: MehungryWeb.NumFmt.num(Float.round(abs(@delta) * 1.0, 1)),
@@ -1861,7 +1877,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
         {MehungryWeb.VisitMeasurements.label(:waist_hip_ratio)}
       </span>
       <span class="block py-2 text-parchment tabular-nums">
-        {if @ratio, do: MehungryWeb.NumFmt.num(@ratio), else: "—"}
+        {if @ratio, do: MehungryWeb.MeasurementChart.fmt_metric("waist_hip_ratio", @ratio), else: "—"}
       </span>
       <span :if={is_nil(@ratio)} class="block text-xs text-parchment-dim">
         {gettext("From waist and hip")}
@@ -2075,7 +2091,12 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
           </label>
           <.clinician_answer_input question={q} answer={Map.get(@answers, q.id)} locale={@locale} />
         </div>
-        <.action variant={:secondary} size={:sm} type="submit">{gettext("Save")}</.action>
+        <div
+          id="clinician-questions-actions"
+          class="sticky bottom-0 z-10 flex gap-2 py-3 bg-ink-panel border-t border-ink-panel2"
+        >
+          <.action variant={:secondary} size={:sm} type="submit">{gettext("Save")}</.action>
+        </div>
       </form>
     </.panel_card>
     """

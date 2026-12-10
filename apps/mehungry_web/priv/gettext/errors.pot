@@ -98,19 +98,11 @@ msgid "enter the height in cm (e.g. 165)"
 msgstr ""
 
 #, elixir-autogen, elixir-format
-msgid "enter the weight in kg"
-msgstr ""
-
-#, elixir-autogen, elixir-format
 msgid "must be after the start time"
 msgstr ""
 
 #, elixir-autogen, elixir-format
 msgid "enter it in cm"
-msgstr ""
-
-#, elixir-autogen, elixir-format
-msgid "enter the muscle mass in kg"
 msgstr ""
 
 #, elixir-autogen, elixir-format
@@ -123,4 +115,8 @@ msgstr ""
 
 #, elixir-autogen, elixir-format
 msgid "must be lower than the systolic value"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "outside the plausible range (2–400 kg)"
 msgstr ""

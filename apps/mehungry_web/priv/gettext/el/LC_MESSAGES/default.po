@@ -15951,3 +15951,27 @@ msgstr "Αναζήτηση σε όλη την έρευνα"
 #: lib/mehungry_web/live/nutritionist_live/research_search.ex
 msgid "Search conditions"
 msgstr "Αναζήτηση παθήσεων"
+
+#: lib/mehungry_web/measurement_chart.ex
+msgid "since %{date}"
+msgstr "από %{date}"
+
+#: lib/mehungry_web/measurement_chart.ex
+msgid "first measurement"
+msgstr "πρώτη μέτρηση"
+
+#: lib/mehungry_web/measurement_chart.ex
+msgid "latest"
+msgstr "πιο πρόσφατη"
+
+#: lib/mehungry_web/measurement_chart.ex
+msgid "diastolic"
+msgstr "διαστολική"
+
+#: lib/mehungry_web/measurement_chart.ex
+msgid "healthy range %{range}"
+msgstr "υγιές εύρος %{range}"
+
+#: lib/mehungry_web/measurement_chart.ex
+msgid "no change"
+msgstr "χωρίς αλλαγή"

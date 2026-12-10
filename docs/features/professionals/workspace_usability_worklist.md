@@ -686,14 +686,14 @@ The screen where the nutritionist signs off food for a patient is the busiest in
 - *Done 2026-12-10. The override was an inline `a:focus { outline: none }` in `head.html.heex` (now mouse-only via `:focus:not(:focus-visible)`); the token ring is `!important` so component `focus:outline-none` / coloured rings can't hide or recolour it. Workspace text ≥ 12 px (incl. tab bar, badges, eyebrows, Analytics axes, SVG charts). Labels: invitation query/email/message, Android link, booking link, research `q`; the clients-table messages header already had an sr-only name. Legend and agenda badge icons are `aria-hidden` (`status_icon decorative`). `.tap-target` (44 px under 768 px) on + Add hours, research "source", note delete, questionnaire arrows, visit Edit/Delete, Schedule view switch; day / topic / language toggles are 44 px chips. The Plan week arrows were already 44 px (7-E). See `docs/implementation/infrastructure/design_system.md`.*
 
 ### 7-I · Visit form and clinical numbers — S–M
-- [ ] Implausible weight (900): the error is drawn over the input on desktop, and "γράψτε το βάρος σε kg" is wrong — say "outside the plausible range (20–350 kg)". The live "▲ 819.1 kg" delta needs warning styling. Errors below the field, left, in `crit`.
-- [ ] Sticky save on the visit modal (~1,400 px) and the Record "Your assessment" form; modality select truncates ("Με φυσική πα…").
-- [ ] WHR tile rounds to 0,8 while the visit says 0,85 — the female cut-off; 2 decimals.
-- [ ] Deltas on progress tiles are "since first record" but unlabelled (fat ▲0,1 after a drop this visit); hips show "– 0 cm" on a first value. Label them, "first measurement" for a first value.
-- [ ] BP as "128/84 mmHg" everywhere (Greek printout and trend list show two items).
-- [ ] Record printout: "(1–3 ημέρες/εβδ,)" — the decimal localiser runs over a text cell.
-- [ ] Progress chart: plain line with markers, a minimum Y span (81.4–82.7 kg axis for a 1 kg change), the healthy band drawn as a band when in range, its label not over the last point, the latest point's colour in the legend; BMR out of the KPI row (to the Energy card).
-- [ ] Weight colour by the client's goal, not direction (client list: Niamh, iron-deficiency anaemia, ▲0.7 kg in red).
+- [x] Implausible weight (900): the error is drawn over the input on desktop, and "γράψτε το βάρος σε kg" is wrong — say "outside the plausible range (20–350 kg)". The live "▲ 819.1 kg" delta needs warning styling. Errors below the field, left, in `crit`.
+- [x] Sticky save on the visit modal (~1,400 px) and the Record "Your assessment" form; modality select truncates ("Με φυσική πα…").
+- [x] WHR tile rounds to 0,8 while the visit says 0,85 — the female cut-off; 2 decimals.
+- [x] Deltas on progress tiles are "since first record" but unlabelled (fat ▲0,1 after a drop this visit); hips show "– 0 cm" on a first value. Label them, "first measurement" for a first value.
+- [x] BP as "128/84 mmHg" everywhere (Greek printout and trend list show two items).
+- [x] Record printout: "(1–3 ημέρες/εβδ,)" — the decimal localiser runs over a text cell.
+- [x] Progress chart: plain line with markers, a minimum Y span (81.4–82.7 kg axis for a 1 kg change), the healthy band drawn as a band when in range, its label not over the last point, the latest point's colour in the legend; BMR out of the KPI row (to the Energy card).
+- [x] Weight colour by the client's goal, not direction (client list: Niamh, iron-deficiency anaemia, ▲0.7 kg in red).
 
 ### 7-J · Scheduling slips — S
 - [ ] Time-off warning shows "maria.k.test · Δευ 14 Δεκ" (`/nutritionist/availability`) — the 6-D fix missed it.

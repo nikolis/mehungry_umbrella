@@ -106,7 +106,7 @@ defmodule MehungryWeb.NutritionistLive.ClinicalFileTest do
         weight_kg: 70.0
       })
 
-    assert {"Waist-to-hip ratio", 0.88, ""} in readings
+    assert {"Waist-to-hip ratio", "0.88", ""} in readings
     refute Enum.any?(readings, fn {label, _, _} -> label == "Hands" end)
 
     assert {:hands_cm, "cm"} in VisitMeasurements.inputs(%{hands_cm: 19.0, feet_cm: nil})
