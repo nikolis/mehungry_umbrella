@@ -37,7 +37,12 @@ defmodule MehungryWeb.Api.V1.InvitationController do
       status: inv.status,
       message: inv.message,
       professional:
-        professional && %{id: professional.id, alias: professional.name || professional.email}
+        professional &&
+          %{
+            id: professional.id,
+            # The nutritionist's name, never their login email (8-A).
+            alias: Professionals.professional_name(professional) || "Your nutritionist"
+          }
     }
   end
 

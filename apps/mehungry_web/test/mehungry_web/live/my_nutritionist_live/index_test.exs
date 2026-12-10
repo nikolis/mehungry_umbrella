@@ -152,8 +152,140 @@ defmodule MehungryWeb.MyNutritionistLive.IndexTest do
     {:ok, _view, html} = live(conn, "/en/my-nutritionist")
 
     assert html =~ "Your nutritionist"
-    assert html =~ (professional.name || professional.email)
+    # 8-A: a login email is never shown as the nutritionist's name.
+    refute html =~ professional.email
     refute html =~ "Browse the full directory"
+  end
+
+  describe "8-A: the client sees their nutritionist" do
+    defp pro_with_profile(attrs \\ %{}) do
+      professional = Mehungry.AccountsFixtures.user_fixture()
+      professional = Repo.update!(Ecto.Changeset.change(professional, name: "account-name-x"))
+
+      {:ok, _} =
+        Professionals.create_professional_profile(
+          Map.merge(
+            %{
+              user_id: professional.id,
+              display_name: "Dr. Profile Name",
+              specialization: "Clinical",
+              city: "Athens",
+              bio: "Clinical dietitian.",
+              timezone: "Europe/Athens",
+              is_public: true
+            },
+            attrs
+          )
+        )
+
+      professional
+    end
+
+    defp appointment(pro, client, at, status \\ "accepted") do
+      Repo.insert!(%Professionals.Appointment{
+        professional_id: pro.id,
+        client_id: client.id,
+        scheduled_at: at,
+        title: "Session",
+        status: status
+      })
+    end
+
+    test "the profile's display name heads the card, the thread and every appointment",
+         %{conn: conn, user: client} do
+      pro = pro_with_profile()
+      assign_nutritionist(client, pro)
+      appointment(pro, client, ~N[2099-01-15 07:00:00])
+      {:ok, _} = Professionals.send_message(pro.id, client.id, pro.id, "Hello")
+
+      {:ok, view, html} = live(conn, "/en/my-nutritionist")
+
+      assert html =~ "Dr. Profile Name"
+      refute html =~ pro.email
+      refute html =~ "account-name-x"
+      assert view |> element("#upcoming-appointments") |> render() =~ "Dr. Profile Name"
+    end
+
+    test "an invitation names the nutritionist, not their email", %{conn: conn, user: client} do
+      pro = pro_with_profile()
+
+      Repo.insert!(%Professionals.TutorInvitation{
+        professional_id: pro.id,
+        client_id: client.id,
+        status: "pending"
+      })
+
+      {:ok, _view, html} = live(conn, "/en/my-nutritionist")
+      assert html =~ "Dr. Profile Name invited you to connect."
+      refute html =~ pro.email
+    end
+
+    test "appointments are split by time; a cancelled session next week is upcoming",
+         %{conn: conn, user: client} do
+      pro = pro_with_profile()
+      assign_nutritionist(client, pro)
+      appointment(pro, client, ~N[2020-03-02 08:00:00])
+      appointment(pro, client, ~N[2099-03-02 08:00:00], "cancelled")
+
+      {:ok, view, _html} = live(conn, "/en/my-nutritionist")
+
+      upcoming = view |> element("#upcoming-appointments") |> render()
+      past = view |> element("#past-appointments") |> render()
+      assert upcoming =~ "2099" and upcoming =~ "Cancelled"
+      assert past =~ "2020"
+      refute past =~ "2099"
+    end
+
+    test "times are on the viewer's clock; the zone is named only when it differs",
+         %{conn: conn, user: client} do
+      pro = pro_with_profile()
+      assign_nutritionist(client, pro)
+      # 07:00 UTC in winter: 09:00 in Athens, 07:00 in Dublin.
+      appointment(pro, client, ~N[2099-01-15 07:00:00])
+
+      {:ok, view, _html} =
+        conn
+        |> put_connect_params(%{"timezone" => "Europe/Athens"})
+        |> live("/en/my-nutritionist")
+
+      line = view |> element("#upcoming-appointments") |> render()
+      assert line =~ "09:00"
+      refute line =~ "EET"
+
+      {:ok, view, _html} =
+        conn
+        |> put_connect_params(%{"timezone" => "Europe/Dublin"})
+        |> live("/en/my-nutritionist")
+
+      assert view |> element("#upcoming-appointments") |> render() =~ "07:00 GMT"
+
+      {:ok, view, _html} =
+        conn |> put_connect_params(%{"timezone" => "Not/AZone"}) |> live("/en/my-nutritionist")
+
+      assert view |> element("#upcoming-appointments") |> render() =~ "09:00 EET"
+    end
+
+    test "a client who booked but isn't connected sees that nutritionist, not the directory",
+         %{conn: conn, user: client} do
+      pro = pro_with_profile()
+      appointment(pro, client, ~N[2099-03-02 08:00:00], "requested")
+
+      {:ok, _view, html} = live(conn, "/en/my-nutritionist")
+
+      assert html =~ "Your nutritionist"
+      assert html =~ "Dr. Profile Name"
+      assert html =~ "adds you as a client"
+      refute html =~ "not connected to a nutritionist yet"
+    end
+
+    test "a declined booking alone doesn't make someone your nutritionist",
+         %{conn: conn, user: client} do
+      pro = pro_with_profile()
+      appointment(pro, client, ~N[2099-03-02 08:00:00], "declined")
+
+      {:ok, _view, html} = live(conn, "/en/my-nutritionist")
+      assert html =~ "not connected to a nutritionist yet"
+    end
   end
 
   test "connected: the message thread is embedded on the hub — opening reads the nutritionist's messages, and the client can reply",

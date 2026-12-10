@@ -25,7 +25,8 @@ defmodule MehungryWeb.ProfileLive.NutritionistLinkTest do
       live(log_in_user(conn, client), ~p"/profile?#{[tab: "connected_accounts"]}")
 
     assert render(view) =~ "Your nutritionist"
-    assert render(view) =~ nutritionist.email
+    # 8-A: a nutritionist with no name set is "Your nutritionist", never their email.
+    refute render(view) =~ nutritionist.email
 
     view |> element("button", "Remove") |> render_click()
 

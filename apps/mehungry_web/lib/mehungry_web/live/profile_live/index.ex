@@ -2169,14 +2169,14 @@ defmodule MehungryWeb.ProfileLive.Index do
               />
             <% else %>
               <div class="w-12 h-12 rounded-full bg-basil flex items-center justify-center text-ink font-bold flex-shrink-0">
-                {String.first(professional.name || professional.email || "?")}
+                {MehungryWeb.ProfessionalName.initial(professional)}
               </div>
             <% end %>
             <div class="min-w-0">
               <p class="text-parchment font-semibold truncate">
-                {professional.name || professional.email}
+                {MehungryWeb.ProfessionalName.of(professional)}
               </p>
-              <p class="text-parchment-dim text-sm">Your nutritionist</p>
+              <p class="text-parchment-dim text-sm">{gettext("Your nutritionist")}</p>
             </div>
           </div>
           <button

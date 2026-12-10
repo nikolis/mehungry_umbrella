@@ -506,10 +506,6 @@ defmodule Mehungry.Professionals do
     email |> String.split("@") |> List.first() |> to_string()
   end
 
-  @doc """
-  The name a professional signs emails and notifications with: their public
-  display name, falling back to their account name.
-  """
   @doc "The professional's IANA timezone (profile setting), or nil when unset."
   def professional_timezone(professional_id) do
     case get_professional_profile(professional_id) do
@@ -518,18 +514,39 @@ defmodule Mehungry.Professionals do
     end
   end
 
+  @doc """
+  The name a professional signs emails and notifications with: their public
+  display name, falling back to their account name.
+  """
   def professional_display_name(professional_id) do
-    case get_professional_profile(professional_id) do
-      %ProfessionalProfile{display_name: name} when is_binary(name) and name != "" ->
-        name
-
-      _ ->
-        case Accounts.get_user!(professional_id) do
-          %User{name: name} when is_binary(name) and name != "" -> name
-          _ -> "Your nutritionist"
-        end
-    end
+    professional_id
+    |> Accounts.get_user!()
+    |> Repo.preload([:professional_profile, :user_profile])
+    |> professional_name() || "Your nutritionist"
   end
+
+  @doc """
+  The name a client sees for a professional `User` (8-A): the professional
+  profile's display name, else the account's display name, else the account
+  name. `nil` when none is set — **never the email**, which is a login, not a
+  name. Associations that aren't loaded are skipped, so preload
+  `[:professional_profile, :user_profile]` to get the full chain.
+  """
+  def professional_name(%User{} = user) do
+    [
+      loaded(user.professional_profile, :display_name),
+      loaded(user.user_profile, :display_name),
+      user.name
+    ]
+    |> Enum.find(&(is_binary(&1) and String.trim(&1) != ""))
+  end
+
+  def professional_name(_), do: nil
+
+  defp loaded(%{} = struct, field) when not is_struct(struct, Ecto.Association.NotLoaded),
+    do: Map.get(struct, field)
+
+  defp loaded(_, _), do: nil
 
   @doc """
   Send an invitation from a professional directly to a registered user by id.
@@ -764,7 +781,7 @@ defmodule Mehungry.Professionals do
     Repo.all(
       from(i in TutorInvitation,
         where: i.client_id == ^client_id and i.status == "pending",
-        preload: [professional: :user_profile]
+        preload: [professional: [:user_profile, :professional_profile]]
       )
     )
   end
@@ -821,7 +838,7 @@ defmodule Mehungry.Professionals do
 
   def get_assignment_for_client(client_id) do
     Repo.get_by(TutorClientAssignment, client_id: client_id)
-    |> Repo.preload(:professional)
+    |> Repo.preload(professional: [:professional_profile, :user_profile])
   end
 
   def get_assignment(professional_id, client_id) do

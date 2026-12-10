@@ -49,6 +49,31 @@ the nutritionist asks any questions), the message thread, booking, and the
 appointment list. A confirmed appointment shows a **Join video call** link from
 acceptance until the appointment is over.
 
+What the client reads (8-A):
+
+- **The nutritionist's name** everywhere on the client side (hub card, invitation
+  banner, message thread, appointment rows, `/notifications/invitations`, the
+  Connections panel on `/profile`, `alias` on `GET /api/v1/me/invitations`) comes
+  from one lookup, `Professionals.professional_name/1`: the professional
+  profile's display name, then the account's display name, then the account
+  name. It is **never the login email**. With no name set the client reads
+  "Your nutritionist" (`MehungryWeb.ProfessionalName`).
+- **Appointments** are split by time into **Upcoming** (soonest first) and
+  **Past** (latest first). A cancelled session next week stays under Upcoming,
+  with its badge.
+- **Times** are on the client's own clock. The browser sends its IANA zone with
+  the LiveView connect params (`timezone`). The zone is named only when it
+  differs from the practice's. Before the socket connects, or for an unknown
+  zone, the practice's clock is used and tagged ("09:00 EET"). The message thread
+  uses the same clock.
+- **A client who booked but isn't connected** sees the nutritionist an upcoming,
+  live booking is with (`requested` / `accepted`), with Book and View profile,
+  under the heading "Your nutritionist", and a line saying that messages and the
+  plan appear once they become that nutritionist's client. They don't see "Find
+  a nutritionist". A nutritionist the client disconnected from (a kept file)
+  doesn't count.
+- The Greek client side uses the formal register (σας) throughout.
+
 ## Health-data consent
 
 A client's answers to the nutritionist's questionnaire and the body
