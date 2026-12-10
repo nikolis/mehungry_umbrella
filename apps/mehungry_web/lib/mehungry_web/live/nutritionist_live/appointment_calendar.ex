@@ -1444,7 +1444,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
     bottom = if bottom <= top, do: top + 30, else: bottom
 
     top_px = top / 60 * @hour_px
-    height_px = max((bottom - top) / 60 * @hour_px, 22)
+    height_px = max((bottom - top) / 60 * @hour_px, 22.0)
 
     lanes = max(lanes, 1)
     width_pct = 100 / lanes
@@ -1541,7 +1541,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
     bottom = minutes_from_start(end_time.hour, end_time.minute)
 
     top_px = top / 60 * @hour_px
-    height_px = max((bottom - top) / 60 * @hour_px, 0)
+    height_px = max((bottom - top) / 60 * @hour_px, 0.0)
 
     "top: #{Float.round(top_px, 1)}px; height: #{Float.round(height_px, 1)}px;"
   end

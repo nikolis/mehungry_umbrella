@@ -612,8 +612,9 @@ Earnings counts only Stripe, so with payments off it always shows €0.
 > (**P1-10**), labs + medications, myDATA receipts, Viber sharing (**Phase 4**), VegaLite →
 > server SVG and Alpine removal (**Front-end debt**).
 
-### 7-A · Calendar crash on short sessions — S · blocker
-- [ ] `/nutritionist/appointments` crashes for any session shorter than ~25 min, including the seeded "Free 15-minute intro". `appointment_calendar.ex:1407` — `max((bottom - top) / 60 * @hour_px, 22)` returns the **integer** 22, and `Float.round(22, 1)` (line 1413) raises `FunctionClauseError`. Saving shows no toast, clicking that day bounces back to today, a full load gives the 500 page. Use `22.0`; check the other `Float.round` at line 1506. Test with a 15-minute session in day and week views.
+### 7-A · Calendar crash on short sessions — S · blocker · ✅
+- [x] `/nutritionist/appointments` crashes for any session shorter than ~25 min, including the seeded "Free 15-minute intro". `appointment_calendar.ex:1407` — `max((bottom - top) / 60 * @hour_px, 22)` returns the **integer** 22, and `Float.round(22, 1)` (line 1413) raises `FunctionClauseError`. Saving shows no toast, clicking that day bounces back to today, a full load gives the 500 page. Use `22.0`; check the other `Float.round` at line 1506. Test with a 15-minute session in day and week views.
+  *Done:* both minimums are floats now (`22.0` for appointment blocks, `0.0` for availability blocks); regression test in `calendar_views_test.exs` renders a 15-minute session in the day and week views.
 
 ### 7-B · Allergies on every surface — S–M
 6-A made the check agree; the display still doesn't.

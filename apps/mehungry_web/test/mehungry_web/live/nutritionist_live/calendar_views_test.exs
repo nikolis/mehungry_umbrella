@@ -172,4 +172,36 @@ defmodule MehungryWeb.NutritionistLive.CalendarViewsTest do
     html = view |> element(~s|#view-switch button[phx-value-view="week"]|) |> render_click()
     assert html =~ ~r/id="week-day-#{Date.to_iso8601(day)}"[^>]*class="[^"]*bg-ink-panel2/
   end
+
+  # 7-A: a session shorter than ~25 min got the integer minimum height (22) and
+  # Float.round/2 raised, crashing the whole calendar.
+  test "a 15-minute session renders in the day and week views", %{
+    conn: conn,
+    nutritionist: n,
+    today: today
+  } do
+    day = Date.add(today, 3)
+
+    {:ok, intro} =
+      Professionals.create_appointment(%{
+        professional_id: n.id,
+        external_client_name: "Short Sam",
+        scheduled_at: NaiveDateTime.new!(day, ~T[09:00:00]),
+        ends_at: NaiveDateTime.new!(day, ~T[09:15:00]),
+        title: "Free 15-minute intro",
+        modality: "online",
+        status: "accepted"
+      })
+
+    {:ok, view, _html} = live(conn, "/nutritionist/appointments")
+    html = render_click(view, "select_date", %{"date" => Date.to_iso8601(day)})
+    assert html =~ "Free 15-minute intro"
+    assert html =~ "height: 22.0px"
+
+    view |> element(~s|#view-switch button[phx-value-view="week"]|) |> render_click()
+
+    assert view
+           |> element("#week-day-#{Date.to_iso8601(day)} #appt-#{intro.id}")
+           |> has_element?()
+  end
 end
