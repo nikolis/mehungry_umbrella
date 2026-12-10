@@ -1163,7 +1163,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailTest do
 
     {:ok, _view, html} = live(conn, "/nutritionist/clients/#{client_user.id}?tab=planning")
 
-    assert html =~ "Drafting in progress"
+    assert html =~ "Drafting the week with AI"
   end
 
   test "editing the goal after browsing an older assessment writes to the latest, not the browsed row",

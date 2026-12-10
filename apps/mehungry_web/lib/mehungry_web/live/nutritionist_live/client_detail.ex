@@ -19,7 +19,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
   alias Mehungry.Progress
   alias Mehungry.AI.Agents.MealPlanCore
   alias Mehungry.ObanWorkers.NutritionistAgentWorker
-  alias MehungryWeb.NutritionistLive.PlanDraftReview
+  alias MehungryWeb.NutritionistLive.{AiDraftStatus, PlanDraftReview}
   alias MehungryWeb.MeasurementChart
   alias Mehungry.Professionals.ResearchNotes
 
@@ -78,9 +78,11 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
         unread_count =
           Professionals.count_unread_in_thread(professional_id, client_id_int, professional_id)
 
-        # Re-mounting mid-draft (e.g. a reconnect) should resume the running
-        # state, not flash the idle form.
-        ai_running? = NutritionistAgentWorker.running?(professional_id, client_id_int)
+        # Where this client's latest AI draft run stands — drafting, or failed
+        # and why — from the job table, so a run that ended while the page was
+        # closed is still reported on the Planning tab (7-D).
+        ai_status = AiDraftStatus.load(professional_id, client_id_int)
+        ai_running? = match?(%{state: :running}, ai_status)
 
         {:ok,
          socket
@@ -105,17 +107,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
            )
          )
          |> assign(:ai_running, ai_running?)
-         |> assign(:ai_steps, if(ai_running?, do: [gettext("Drafting in progress…")], else: []))
-         |> assign(:ai_result, nil)
-         # A run that failed while this page was closed or reconnecting still
-         # says so (5-A), instead of the idle form as if nothing happened.
-         |> assign(
-           :ai_error,
-           if(ai_running?,
-             do: nil,
-             else: NutritionistAgentWorker.last_failure(professional_id, client_id_int)
-           )
-         )
+         |> assign(:ai_status, ai_status)
          |> PlanDraftReview.assign_draft()
          |> assign(:record, record)
          |> assign(:onboarding_answers, onboarding_answers(client_id_int, record))
@@ -1424,6 +1416,11 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
   # nothing, so while one is shown as running the Oban job is re-checked. A dead
   # job is confirmed once more a moment later — its own {:done, _}/{:error, _}
   # may still be in flight — before the page gives up on it.
+  def handle_info(:ai_status_refresh, socket) do
+    status = AiDraftStatus.load(socket.assigns.current_user.id, socket.assigns.client_id)
+    {:noreply, if(status, do: assign(socket, :ai_status, status), else: socket)}
+  end
+
   def handle_info(:ai_liveness, socket) do
     Process.send_after(self(), :ai_liveness, 15_000)
     if ai_draft_dead?(socket), do: Process.send_after(self(), :ai_liveness_confirm, 3_000)
@@ -1690,23 +1687,16 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
         <%!-- The draft is reviewed and approved on the Plan, in the week it
              fills (5-J) — not repeated here. --%>
         <.draft_waiting :if={@plan_draft} draft={@plan_draft} client_id={@client_id} />
-        <div
-          :if={@ai_running and is_nil(@plan_draft)}
-          id="ai-drafting"
-          class="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-ink-panel2 bg-ink-panel px-4 py-3"
-        >
-          <p class="text-sm text-parchment inline-flex items-center gap-2">
-            <.icon name="hero-arrow-path" class="w-4 h-4 animate-spin motion-reduce:animate-none" />
-            {gettext("Drafting in progress…")}
-          </p>
-          <.action
-            variant={:secondary}
-            size={:sm}
-            navigate={~p"/nutritionist/clients/#{@client_id}/plan"}
-          >
-            {gettext("Open the plan")}
-          </.action>
-        </div>
+        <%!-- The AI draft run: drafting, or failed and why (7-D). --%>
+        <AiDraftStatus.banner
+          :if={@ai_status && is_nil(@plan_draft)}
+          status={@ai_status}
+          class="mb-6"
+          retry_href={~p"/nutritionist/clients/#{@client_id}/plan"}
+          retry_label={
+            if @ai_status.state == :failed, do: gettext("Try again on the Plan"), else: nil
+          }
+        />
         <.plan_panel
           week={@plan_week}
           client_id={@client_id}
@@ -1751,28 +1741,31 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
       )
   end
 
-  defp handle_ai_event(socket, {:started, client_name}) do
+  defp handle_ai_event(socket, {:started, _client_name}) do
     socket
     |> assign(:ai_running, true)
-    |> assign(:ai_steps, [gettext("Starting analysis for %{name}…", name: client_name)])
-    |> assign(:ai_result, nil)
-    |> assign(:ai_error, nil)
+    |> assign(:ai_status, %{state: :running})
   end
 
-  defp handle_ai_event(socket, {:step, label}),
-    do: assign(socket, :ai_steps, socket.assigns.ai_steps ++ [label])
+  defp handle_ai_event(socket, {:step, _label}), do: socket
 
   # The draft is stored for review, not on the calendar: show the review panel.
   defp handle_ai_event(socket, {:done, _summary}) do
     socket
     |> assign(:ai_running, false)
-    |> assign(:ai_steps, [])
-    |> assign(:ai_result, nil)
+    |> assign(:ai_status, nil)
     |> PlanDraftReview.assign_draft()
   end
 
-  defp handle_ai_event(socket, {:error, reason}),
-    do: socket |> assign(:ai_running, false) |> assign(:ai_error, reason)
+  # The event's text is the worker's English one; the banner words it in the
+  # workspace language from the job row, read a moment later (7-D).
+  defp handle_ai_event(socket, {:error, _message}) do
+    Process.send_after(self(), :ai_status_refresh, 1_500)
+
+    socket
+    |> assign(:ai_running, false)
+    |> assign(:ai_status, AiDraftStatus.failed_now())
+  end
 
   # What the client told us before the first session: their answers to the
   # platform's sign-up questions, then their answers to this nutritionist's own

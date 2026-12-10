@@ -12,7 +12,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
   alias Mehungry.AI.MealPlanGenerator
   alias Mehungry.AI.Agents.MealPlanCore
   alias Mehungry.ObanWorkers.NutritionistAgentWorker
-  alias MehungryWeb.NutritionistLive.PlanDraftReview
+  alias MehungryWeb.NutritionistLive.{AiDraftStatus, PlanDraftReview}
   alias Mehungry.Professionals.PlanDrafts
 
   @impl true
@@ -50,7 +50,11 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
           Process.send_after(self(), :ai_liveness, 15_000)
         end
 
-        ai_running? = NutritionistAgentWorker.running?(professional_id, client_id)
+        # Where this client's latest AI draft run stands — drafting, or failed
+        # and why — read from the job table, so a run that ended while the page
+        # was closed is still reported (7-D).
+        ai_status = AiDraftStatus.load(professional_id, client_id)
+        ai_running? = match?(%{state: :running}, ai_status)
 
         {:ok,
          socket
@@ -77,15 +81,8 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
          |> assign(:calorie_target, calorie_target)
          |> assign(:pending_meal_type, nil)
          |> assign(:ai_plan_generating, ai_running?)
-         # A run that failed while this page was closed or reconnecting still
-         # says so (5-A).
-         |> then(fn s ->
-           failure =
-             !ai_running? && connected?(s) &&
-               NutritionistAgentWorker.last_failure(professional_id, client_id)
-
-           if is_binary(failure), do: put_flash(s, :error, failure), else: s
-         end)
+         |> assign(:ai_status, ai_status)
+         |> assign(:ai_panel_open, false)
          |> assign(:week_open?, true)
          |> assign(:ai_plan_pending, nil)
          |> assign(:ai_plan_result, nil)
@@ -458,6 +455,12 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
     end
   end
 
+  def handle_info(:ai_status_refresh, socket) do
+    status = AiDraftStatus.load(socket.assigns.current_user.id, socket.assigns.client_id)
+    # Until the job row says why, keep the generic failure.
+    {:noreply, if(status, do: assign(socket, :ai_status, status), else: socket)}
+  end
+
   def handle_info(:ai_liveness, socket) do
     Process.send_after(self(), :ai_liveness, 15_000)
     if ai_draft_dead?(socket), do: Process.send_after(self(), :ai_liveness_confirm, 3_000)
@@ -481,7 +484,8 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
   end
 
   defp handle_ai_event(socket, {:started, _client_name}),
-    do: assign(socket, ai_plan_generating: true, ai_plan_result: nil)
+    do:
+      assign(socket, ai_plan_generating: true, ai_plan_result: nil, ai_status: %{state: :running})
 
   defp handle_ai_event(socket, {:step, _label}), do: socket
 
@@ -490,13 +494,19 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
     socket
     |> assign(:ai_plan_generating, false)
     |> assign(:ai_plan_result, nil)
+    |> assign(:ai_status, nil)
     |> PlanDraftReview.assign_draft()
   end
 
-  defp handle_ai_event(socket, {:error, message}) do
+  # The event's text is the worker's English one; the banner says it in the
+  # workspace language, from why the job failed — read a moment later, once
+  # the job row records it (7-D).
+  defp handle_ai_event(socket, {:error, _message}) do
+    Process.send_after(self(), :ai_status_refresh, 1_500)
+
     socket
     |> assign(:ai_plan_generating, false)
-    |> put_flash(:error, message)
+    |> assign(:ai_status, AiDraftStatus.failed_now())
   end
 
   @impl true
@@ -766,6 +776,13 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
   # When the week already has meals the nutritionist first chooses fill-gaps vs
   # replace. Quota is drawn from the nutritionist.
   @impl true
+  # "Try again" on a failed draft: reopen the draft form (7-D).
+  def handle_event("ai_retry", _params, socket),
+    do: {:noreply, assign(socket, ai_status: nil, ai_panel_open: true)}
+
+  def handle_event("ai_status_dismiss", _params, socket),
+    do: {:noreply, assign(socket, :ai_status, nil)}
+
   def handle_event("ai_plan_week", params, socket) do
     start_date = Date.beginning_of_week(current_calendar_date(socket))
 
@@ -1189,7 +1206,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
             id="nutri-ai-panel"
             class={[
               "mt-2 bg-ink-panel border border-ink-panel2 rounded-xl p-4",
-              is_nil(@ai_brief) && "hidden"
+              (is_nil(@ai_brief) and not @ai_panel_open) && "hidden"
             ]}
           >
             <div
@@ -1208,21 +1225,36 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
             </h3>
             <p class="text-parchment-dim/70 text-xs mb-3 max-w-prose">
               {gettext(
-                "The draft is tailored to this client's recorded profile — goal, health conditions, calorie target, diet, and foods to avoid — and covers today onward. You can leave this page while it runs. Nothing reaches the client until you review and approve the draft."
+                "The draft is tailored to this client's recorded profile — goal, health conditions, calorie target, diet, and foods to avoid. You can leave this page while it runs. Nothing reaches the client until you review and approve the draft."
               )}
+            </p>
+            <%!-- The week the draft covers is the one open below (7-D). --%>
+            <p id="ai-draft-covers" class="text-xs text-parchment mb-3">
+              {ai_covers(viewed_week(assigns))}
             </p>
             <p id="ai-dietary-phase" class="text-xs text-parchment-dim mb-3">
               {gettext("Dietary phase")}: {MehungryWeb.NutritionistLive.ClientDetailComponents.dietary_phase_label(
                 @dietary_phase
               ) || gettext("None")}
             </p>
+            <%!-- The brief (7-D): what this week should be, in the
+                 nutritionist's words — the agent follows it. --%>
+            <label for="ai-brief" class="block text-sm font-medium text-parchment">
+              {gettext("Brief for this week")}
+            </label>
+            <p id="ai-brief-help" class="text-xs text-parchment-dim mb-1.5">
+              {gettext(
+                "Calories, carbohydrate quality, foods to include or repeat, fasting days — anything beyond the client file."
+              )}
+            </p>
             <form id="ai-plan-form" phx-submit="ai_plan_week" class="flex flex-col sm:flex-row gap-3">
               <textarea
                 name="prompt"
                 id="ai-brief"
-                rows="2"
+                rows="3"
+                aria-describedby="ai-brief-help"
                 placeholder={
-                  gettext("Optional extra guidance… e.g. 'Mediterranean, 5 meals/day, no pork'")
+                  gettext("e.g. low GI, 1700 kcal, legumes twice a week, fasting Wed and Fri")
                 }
                 class="flex-1 bg-ink text-parchment rounded-lg p-3 text-sm resize-none border border-ink-panel2 focus:border-basil focus:outline-none"
               >{@ai_brief}</textarea>
@@ -1263,6 +1295,15 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
               </.link>
             </div>
           </div>
+        </div>
+
+        <%!-- The AI draft run: drafting, or failed and why (7-D). --%>
+        <div :if={@ai_status} class="px-3 sm:px-4 pt-3">
+          <AiDraftStatus.banner
+            status={@ai_status}
+            retry_event={if @ai_status.state == :failed, do: "ai_retry"}
+            dismiss_event={if @ai_status.state == :failed, do: "ai_status_dismiss"}
+          />
         </div>
 
         <div :if={@plan_draft} class="px-3 sm:px-4 pt-3">
@@ -1352,7 +1393,12 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
            language: Gettext.get_locale(MehungryWeb.Gettext)
          }) do
       {:ok, _job} ->
-        assign(socket, ai_plan_generating: true, ai_plan_result: nil, ai_quota_exceeded: false)
+        assign(socket,
+          ai_plan_generating: true,
+          ai_plan_result: nil,
+          ai_quota_exceeded: false,
+          ai_status: %{state: :running}
+        )
 
       {:error, :quota_exceeded} ->
         assign(socket, :ai_quota_exceeded, true)
@@ -1360,6 +1406,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
       {:error, :already_running} ->
         socket
         |> assign(:ai_plan_generating, true)
+        |> assign(:ai_status, %{state: :running})
         |> put_flash(:info, gettext("A draft for this client is already in progress."))
 
       {:error, :week_in_past} ->
@@ -1529,6 +1576,32 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
   end
 
   defp draft_items(_preview), do: %{}
+
+  # Which days an AI draft of the week on screen fills: the days left of it
+  # when it is this week, else the whole week (7-D — it said "today onward"
+  # whatever week was open).
+  defp ai_covers(%Date{} = monday) do
+    today = Date.utc_today()
+    sunday = Date.add(monday, 6)
+    from = if Date.compare(monday, today) == :lt, do: today, else: monday
+
+    cond do
+      Date.compare(sunday, today) == :lt ->
+        gettext("This week is over — open the current or a later week to draft it.")
+
+      from == monday ->
+        gettext("Covers the week %{from} – %{to}.",
+          from: MehungryWeb.DateFmt.strftime(monday, "%a %-d %b"),
+          to: MehungryWeb.DateFmt.strftime(sunday, "%a %-d %b")
+        )
+
+      true ->
+        gettext("Covers the rest of this week: %{from} – %{to}.",
+          from: MehungryWeb.DateFmt.strftime(from, "%a %-d %b"),
+          to: MehungryWeb.DateFmt.strftime(sunday, "%a %-d %b")
+        )
+    end
+  end
 
   # The Monday of the week on screen, from the template's assigns.
   defp viewed_week(assigns),

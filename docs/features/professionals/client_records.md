@@ -322,8 +322,11 @@ back/forward/deep-links work):
   missing breakfast / lunch / dinner. When any day fails, the problems are listed and **Approve**
   becomes a secondary **"Approve anyway"** with a confirmation; a plain approve is refused
   server-side too (worklist 5-A). A run that **failed** while the page was closed or reconnecting
-  still shows its message on return (`NutritionistAgentWorker.last_failure/2`, the last hour,
-  unless a draft was stored since).
+  still shows on return — on the Plan, the Planning tab and Today, for a day unless a draft was
+  stored since, with why in the workspace language and what to do (7-D,
+  `NutritionistLive.AiDraftStatus` over `NutritionistAgentWorker.status/3`). The draft form takes a
+  labelled **brief** ("low GI, 1700 kcal, legumes twice a week, fasting Wed and Fri") and names the
+  days it covers (the week open, or the rest of this week).
 
   **One Plan story (6-C, 2026-12-10).** The Plan shows a draft once: in the grid (and the
   phone's day view) as Draft chips, with the draft's day totals in the Totals row; the review's

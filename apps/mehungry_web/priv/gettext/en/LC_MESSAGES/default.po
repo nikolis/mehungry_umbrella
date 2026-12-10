@@ -10961,3 +10961,83 @@ msgstr ""
 #: lib/mehungry_web/exchange_labels.ex
 msgid "One milk exchange is a household portion — a glass (250 ml) of milk or kefir, or a pot (200 g) of yogurt — not a fixed amount of carbohydrate. What each portion holds:"
 msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/ai_draft_status.ex
+msgid "The AI couldn't put together a full week from the dishes that fit this client's limits. Add dishes that fit, loosen a limit, or give a shorter brief, then try again."
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/ai_draft_status.ex
+msgid "The draft had no meals for the days left in that week. Pick the next week and try again."
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/ai_draft_status.ex
+msgid "That week is already over. Pick the current or a future week."
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/ai_draft_status.ex
+msgid "Something went wrong while drafting. Try again in a minute; if it keeps failing, let us know."
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/ai_draft_status.ex
+msgid "dietary phase: %{phase}"
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/ai_draft_status.ex
+msgid "Drafting the week with AI…"
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/ai_draft_status.ex
+msgid "You can leave this page; the draft will be waiting on the Plan."
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/ai_draft_status.ex
+msgid "The AI draft didn't finish"
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/ai_draft_status.ex
+msgid "Limits it had to respect: %{limits}"
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/client_calendar.ex
+msgid "The draft is tailored to this client's recorded profile — goal, health conditions, calorie target, diet, and foods to avoid. You can leave this page while it runs. Nothing reaches the client until you review and approve the draft."
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/client_calendar.ex
+msgid "Brief for this week"
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/client_calendar.ex
+msgid "Calories, carbohydrate quality, foods to include or repeat, fasting days — anything beyond the client file."
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/client_calendar.ex
+msgid "e.g. low GI, 1700 kcal, legumes twice a week, fasting Wed and Fri"
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/client_calendar.ex
+msgid "This week is over — open the current or a later week to draft it."
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/client_calendar.ex
+msgid "Covers the week %{from} – %{to}."
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/client_calendar.ex
+msgid "Covers the rest of this week: %{from} – %{to}."
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/client_detail.ex
+msgid "Try again on the Plan"
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/dashboard.ex
+msgid "AI drafts"
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/dashboard.ex
+msgid "Drafting %{name}'s week…"
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/dashboard.ex
+msgid "%{name}'s draft didn't finish — open the plan"
+msgstr ""

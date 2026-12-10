@@ -134,10 +134,17 @@ and allergen hits and approves only when they match, so an allergy recorded (or
 a meal changed) after the page loaded isn't approved under an old confirm — the
 panel is shown again with "The checks on this draft have changed". Saving
 allergies, the intake or the dietary phase on the client file refreshes the
-panel. A failed run is re-shown on mount from the Oban job
-(`NutritionistAgentWorker.last_failure/2`), since its `{:error, _}` broadcast is
-lost on a page that was closed or reconnecting. The client file's AI progress log collapses repeated
-steps ("Searching recipe catalog… ×12"). Approval:
+panel. **Run status (7-D, 2026-12-10):** where a client's latest run stands is read
+from the Oban job table — `NutritionistAgentWorker.status/3` (`:running`,
+`{:failed, reason, ended_at}` within a day with no draft stored since, or nil) and
+`run_statuses/2` for a whole practice — so a run that ended while a page was closed
+is still reported. The Plan, the client file's Planning tab and **Today** show it
+through `MehungryWeb.NutritionistLive.AiDraftStatus` (drafting…, or failed with why in
+the workspace language and the client's limits in words — allergies, intolerances,
+dietary phase — never the planner's word stems; "Try again" reopens the draft form).
+The `{:error, text}` broadcast keeps its shape (rolling deploys); a page that gets one
+shows a generic failure and re-reads the reason from the job row a moment later.
+`last_failure/3` (English text) remains for plain-text callers. Approval:
 
 - locks the draft row, re-checks it is still pending, that the person is still
   the nutritionist's client, and that the week is not over;

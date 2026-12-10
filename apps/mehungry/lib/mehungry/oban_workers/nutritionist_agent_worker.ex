@@ -322,6 +322,9 @@ defmodule Mehungry.ObanWorkers.NutritionistAgentWorker do
 
   @active_states ~w(available scheduled executing retryable)
 
+  @known_failures ~w(no_plan_submitted max_iterations_reached max_tokens_reached
+                     no_meals_created replace_failed week_in_past crashed)a
+
   @doc """
   Is a draft still in flight for this professional+client? Lets a LiveView that
   re-mounts mid-run restore its "running" state instead of flashing the idle
@@ -337,39 +340,98 @@ defmodule Mehungry.ObanWorkers.NutritionistAgentWorker do
     )
   end
 
-  @known_failures ~w(no_plan_submitted max_iterations_reached max_tokens_reached
-                     no_meals_created replace_failed week_in_past crashed)a
-
   @doc """
-  The failure message of this client's latest draft run, when it failed within
-  the last `within_minutes` and no draft has been stored since — else nil.
-
-  A failure is broadcast once, so a page that was reloaded, reconnected or in a
-  background tab when it arrived would otherwise just show the idle form again,
-  as if nothing had happened (5-A). The page reads this on mount instead.
+  The failure message (English) of this client's latest draft run, when it
+  failed within the last `within_minutes` and no draft has been stored since —
+  else nil. The pages show `status/3` instead, worded in the workspace
+  language (7-D); this stays for callers that want the plain text.
   """
   def last_failure(professional_id, client_id, within_minutes \\ 60) do
-    since = DateTime.add(DateTime.utc_now(), -within_minutes * 60, :second)
+    case status(professional_id, client_id, within_minutes) do
+      {:failed, reason, _ended_at} -> failure_text(reason, professional_id, client_id)
+      _ -> nil
+    end
+  end
 
-    job =
-      Repo.one(
-        from j in Oban.Job,
-          where: j.worker == "Mehungry.ObanWorkers.NutritionistAgentWorker",
-          where: fragment("?->>'professional_id' = ?", j.args, ^to_string(professional_id)),
-          where: fragment("?->>'client_id' = ?", j.args, ^to_string(client_id)),
-          order_by: [desc: j.id],
-          limit: 1
-      )
+  @doc """
+  Where this client's latest draft run stands (7-D): `:running`,
+  `{:failed, reason, ended_at}` — it failed within `within_minutes` (default a
+  day) and no draft has been stored since — or nil.
 
-    with %Oban.Job{state: state} = job when state in ~w(discarded cancelled) <- job,
-         %DateTime{} = ended_at <- job.discarded_at || job.cancelled_at,
+  Read from the job table, not from the one-off PubSub events, so a page that
+  was closed, reloaded or showing another client still knows: the Plan, the
+  client file's Planning tab and Today all show it.
+  """
+  def status(professional_id, client_id, within_minutes \\ 24 * 60) do
+    from(j in agent_jobs(professional_id),
+      where: fragment("?->>'client_id' = ?", j.args, ^to_string(client_id)),
+      order_by: [desc: j.id],
+      limit: 1
+    )
+    |> Repo.one()
+    |> classify(professional_id, since(within_minutes))
+  end
+
+  @doc """
+  `status/3` for every client of this professional with a run to show:
+  `%{client_id => :running | {:failed, reason, ended_at}}` (7-D, Today).
+  """
+  def run_statuses(professional_id, within_minutes \\ 24 * 60) do
+    since = since(within_minutes)
+
+    from(j in agent_jobs(professional_id),
+      where: j.state in @active_states or j.inserted_at > ^since,
+      order_by: [desc: j.id],
+      limit: 200
+    )
+    |> Repo.all()
+    |> Enum.uniq_by(& &1.args["client_id"])
+    |> Enum.reduce(%{}, fn job, acc ->
+      case {client_id_of(job), classify(job, professional_id, since)} do
+        {nil, _} -> acc
+        {_, nil} -> acc
+        {client_id, status} -> Map.put(acc, client_id, status)
+      end
+    end)
+  end
+
+  defp agent_jobs(professional_id) do
+    from j in Oban.Job,
+      where: j.worker == "Mehungry.ObanWorkers.NutritionistAgentWorker",
+      where: fragment("?->>'professional_id' = ?", j.args, ^to_string(professional_id))
+  end
+
+  defp since(minutes), do: DateTime.add(DateTime.utc_now(), -minutes * 60, :second)
+
+  defp classify(nil, _professional_id, _since), do: nil
+
+  defp classify(%Oban.Job{state: state}, _professional_id, _since) when state in @active_states,
+    do: :running
+
+  defp classify(%Oban.Job{state: state} = job, professional_id, since)
+       when state in ~w(discarded cancelled) do
+    with %DateTime{} = ended_at <- job.discarded_at || job.cancelled_at,
          true <- DateTime.compare(ended_at, since) == :gt,
+         client_id when is_integer(client_id) <- client_id_of(job),
          false <- PlanDrafts.stored_since?(professional_id, client_id, ended_at) do
-      failure_text(failure_reason(job), professional_id, client_id)
+      {:failed, failure_reason(job), ended_at}
     else
       _ -> nil
     end
   end
+
+  defp classify(_job, _professional_id, _since), do: nil
+
+  defp client_id_of(%Oban.Job{args: %{"client_id" => id}}) when is_integer(id), do: id
+
+  defp client_id_of(%Oban.Job{args: %{"client_id" => id}}) when is_binary(id) do
+    case Integer.parse(id) do
+      {n, ""} -> n
+      _ -> nil
+    end
+  end
+
+  defp client_id_of(_job), do: nil
 
   # The reason recorded on the job's last error ("… {:error, :no_plan_submitted}").
   defp failure_reason(%Oban.Job{errors: errors}) do
@@ -397,8 +459,8 @@ defmodule Mehungry.ObanWorkers.NutritionistAgentWorker do
     )
   end
 
-  # The name on the nutritionist's client file, else the account's.
-  defp client_name(professional_id, client_id) do
+  @doc "The name on the nutritionist's client file, else the account's, else \"\"."
+  def client_name(professional_id, client_id) do
     record = Mehungry.Professionals.get_client_record_by_user(professional_id, client_id)
 
     case {record && record.full_name, Mehungry.Repo.get(Mehungry.Accounts.User, client_id)} do

@@ -2,6 +2,7 @@ defmodule MehungryWeb.NutritionistLive.Dashboard do
   use MehungryWeb, :live_view
 
   alias Mehungry.Professionals
+  alias Mehungry.ObanWorkers.NutritionistAgentWorker
 
   @impl true
   def mount(_params, _session, socket) do
@@ -34,10 +35,58 @@ defmodule MehungryWeb.NutritionistLive.Dashboard do
       |> assign(:net_earnings_cents, Professionals.net_earnings_cents(user.id))
       |> assign(:setup_steps, setup_steps)
       |> assign_setup_state()
+      |> assign_ai_runs()
       |> assign(:page_title, gettext("Today"))
+
+    # AI drafts report on the professional's topic: Today follows them (7-D).
+    if connected?(socket),
+      do: Phoenix.PubSub.subscribe(Mehungry.PubSub, NutritionistAgentWorker.topic(user.id))
 
     {:ok, socket}
   end
+
+  # The AI draft runs to show: drafting now, or failed in the last day with no
+  # draft stored since (7-D) — the run outlives the page, and a failure used to
+  # be visible only on the client's own Plan, if at all.
+  defp assign_ai_runs(socket) do
+    professional_id = socket.assigns.current_user.id
+
+    runs =
+      professional_id
+      |> NutritionistAgentWorker.run_statuses()
+      |> Enum.map(fn {client_id, status} ->
+        %{
+          client_id: client_id,
+          name: run_name(professional_id, client_id),
+          status: if(status == :running, do: :running, else: :failed)
+        }
+      end)
+      |> Enum.sort_by(&{&1.status != :running, &1.name})
+
+    assign(socket, :ai_runs, runs)
+  end
+
+  defp run_name(professional_id, client_id) do
+    case NutritionistAgentWorker.client_name(professional_id, client_id) do
+      "" -> gettext("Client")
+      name -> name
+    end
+  end
+
+  # Any step of a run: re-read where the runs stand (a failure a moment later,
+  # once the job row records it).
+  @impl true
+  def handle_info({:nutritionist_agent, _client_id, {:step, _}}, socket), do: {:noreply, socket}
+
+  def handle_info({:nutritionist_agent, _client_id, {:error, _}}, socket) do
+    Process.send_after(self(), :ai_runs_refresh, 1_500)
+    {:noreply, socket}
+  end
+
+  def handle_info({:nutritionist_agent, _client_id, _event}, socket),
+    do: {:noreply, assign_ai_runs(socket)}
+
+  def handle_info(:ai_runs_refresh, socket), do: {:noreply, assign_ai_runs(socket)}
 
   @impl true
   def handle_event("hide_setup", _params, socket) do
@@ -302,7 +351,7 @@ defmodule MehungryWeb.NutritionistLive.Dashboard do
         <!-- Needs your attention -->
         <section id="attention" class="bg-ink-panel border border-ink-panel2 rounded-xl p-5">
           <h2 class="text-parchment font-semibold mb-3">{gettext("Needs your attention")}</h2>
-          <%= if attention_empty?(@overview) do %>
+          <%= if attention_empty?(@overview, @ai_runs) do %>
             <p class="text-parchment-dim text-sm">{gettext("Nothing is waiting for you.")}</p>
           <% else %>
             <div class="space-y-4">
@@ -324,6 +373,30 @@ defmodule MehungryWeb.NutritionistLive.Dashboard do
                     "%a %-d %b, %H:%M"
                   )}
                 </p>
+              </div>
+
+              <div :if={@ai_runs != []} id="ai-runs">
+                <p class="text-sm text-parchment font-medium">{gettext("AI drafts")}</p>
+                <a
+                  :for={run <- @ai_runs}
+                  id={"ai-run-#{run.client_id}"}
+                  href={"/nutritionist/clients/#{run.client_id}/plan"}
+                  class={[
+                    "flex items-center gap-1.5 text-xs truncate mt-0.5 hover:underline",
+                    if(run.status == :failed, do: "text-status-crit", else: "text-parchment-dim")
+                  ]}
+                >
+                  <%= if run.status == :running do %>
+                    <.icon
+                      name="hero-arrow-path"
+                      class="w-3.5 h-3.5 shrink-0 animate-spin motion-reduce:animate-none"
+                    />
+                    {gettext("Drafting %{name}'s week…", name: run.name)}
+                  <% else %>
+                    <.icon name="hero-exclamation-triangle" class="w-3.5 h-3.5 shrink-0" />
+                    {gettext("%{name}'s draft didn't finish — open the plan", name: run.name)}
+                  <% end %>
+                </a>
               </div>
 
               <div :if={@overview.drafts != []}>
@@ -439,8 +512,8 @@ defmodule MehungryWeb.NutritionistLive.Dashboard do
   defp meeting_url(%{meeting_url: "http" <> _ = url}), do: url
   defp meeting_url(_appt), do: nil
 
-  defp attention_empty?(o),
-    do: o.requests == [] and o.drafts == [] and o.unread == [] and o.quiet == []
+  defp attention_empty?(o, ai_runs),
+    do: o.requests == [] and o.drafts == [] and o.unread == [] and o.quiet == [] and ai_runs == []
 
   defp person_name(%{client: %{} = client}, names), do: user_name(client, names)
 

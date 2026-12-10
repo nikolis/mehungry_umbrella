@@ -15226,3 +15226,83 @@ msgstr "%{food} (%{grams} g): υδατάνθρακες %{c} g · πρωτεΐν�
 #: lib/mehungry_web/exchange_labels.ex
 msgid "One milk exchange is a household portion — a glass (250 ml) of milk or kefir, or a pot (200 g) of yogurt — not a fixed amount of carbohydrate. What each portion holds:"
 msgstr "Ένα ισοδύναμο γάλακτος είναι μια μερίδα του σπιτιού — ένα ποτήρι (250 ml) γάλα ή κεφίρ ή ένα κεσεδάκι (200 g) γιαούρτι — όχι μια σταθερή ποσότητα υδατανθράκων. Τι περιέχει η κάθε μερίδα:"
+
+#: lib/mehungry_web/live/nutritionist_live/ai_draft_status.ex
+msgid "The AI couldn't put together a full week from the dishes that fit this client's limits. Add dishes that fit, loosen a limit, or give a shorter brief, then try again."
+msgstr "Το AI δεν μπόρεσε να συνθέσει ολόκληρη εβδομάδα από τα πιάτα που ταιριάζουν στους περιορισμούς του πελάτη. Προσθέστε πιάτα που ταιριάζουν, χαλαρώστε κάποιον περιορισμό ή δώστε συντομότερες οδηγίες και δοκιμάστε ξανά."
+
+#: lib/mehungry_web/live/nutritionist_live/ai_draft_status.ex
+msgid "The draft had no meals for the days left in that week. Pick the next week and try again."
+msgstr "Το προσχέδιο δεν είχε γεύματα για τις μέρες που απομένουν σε εκείνη την εβδομάδα. Διαλέξτε την επόμενη εβδομάδα και δοκιμάστε ξανά."
+
+#: lib/mehungry_web/live/nutritionist_live/ai_draft_status.ex
+msgid "That week is already over. Pick the current or a future week."
+msgstr "Αυτή η εβδομάδα έχει ήδη περάσει. Διαλέξτε την τρέχουσα ή μια επόμενη εβδομάδα."
+
+#: lib/mehungry_web/live/nutritionist_live/ai_draft_status.ex
+msgid "Something went wrong while drafting. Try again in a minute; if it keeps failing, let us know."
+msgstr "Κάτι πήγε στραβά κατά τη σύνταξη. Δοκιμάστε ξανά σε ένα λεπτό· αν συνεχίσει να αποτυγχάνει, ενημερώστε μας."
+
+#: lib/mehungry_web/live/nutritionist_live/ai_draft_status.ex
+msgid "dietary phase: %{phase}"
+msgstr "διατροφική φάση: %{phase}"
+
+#: lib/mehungry_web/live/nutritionist_live/ai_draft_status.ex
+msgid "Drafting the week with AI…"
+msgstr "Σύνταξη της εβδομάδας με AI…"
+
+#: lib/mehungry_web/live/nutritionist_live/ai_draft_status.ex
+msgid "You can leave this page; the draft will be waiting on the Plan."
+msgstr "Μπορείτε να φύγετε από τη σελίδα· το προσχέδιο θα σας περιμένει στο Πλάνο."
+
+#: lib/mehungry_web/live/nutritionist_live/ai_draft_status.ex
+msgid "The AI draft didn't finish"
+msgstr "Το προσχέδιο AI δεν ολοκληρώθηκε"
+
+#: lib/mehungry_web/live/nutritionist_live/ai_draft_status.ex
+msgid "Limits it had to respect: %{limits}"
+msgstr "Περιορισμοί που έπρεπε να τηρήσει: %{limits}"
+
+#: lib/mehungry_web/live/nutritionist_live/client_calendar.ex
+msgid "The draft is tailored to this client's recorded profile — goal, health conditions, calorie target, diet, and foods to avoid. You can leave this page while it runs. Nothing reaches the client until you review and approve the draft."
+msgstr "Το προσχέδιο προσαρμόζεται στο καταγεγραμμένο προφίλ του πελάτη — στόχο, παθήσεις, θερμιδικό στόχο, διατροφή και τρόφιμα προς αποφυγή. Μπορείτε να φύγετε από τη σελίδα όσο τρέχει. Τίποτα δεν φτάνει στον πελάτη πριν το ελέγξετε και το εγκρίνετε."
+
+#: lib/mehungry_web/live/nutritionist_live/client_calendar.ex
+msgid "Brief for this week"
+msgstr "Οδηγίες για αυτή την εβδομάδα"
+
+#: lib/mehungry_web/live/nutritionist_live/client_calendar.ex
+msgid "Calories, carbohydrate quality, foods to include or repeat, fasting days — anything beyond the client file."
+msgstr "Θερμίδες, ποιότητα υδατανθράκων, τρόφιμα που θέλετε να μπουν ή να επαναληφθούν, μέρες νηστείας — ό,τι δεν γράφει ήδη ο φάκελος."
+
+#: lib/mehungry_web/live/nutritionist_live/client_calendar.ex
+msgid "e.g. low GI, 1700 kcal, legumes twice a week, fasting Wed and Fri"
+msgstr "π.χ. χαμηλός ΓΔ, 1700 kcal, όσπρια δύο φορές την εβδομάδα, νηστεία Τετάρτη και Παρασκευή"
+
+#: lib/mehungry_web/live/nutritionist_live/client_calendar.ex
+msgid "This week is over — open the current or a later week to draft it."
+msgstr "Αυτή η εβδομάδα έχει περάσει — ανοίξτε την τρέχουσα ή μια επόμενη για να συντάξετε προσχέδιο."
+
+#: lib/mehungry_web/live/nutritionist_live/client_calendar.ex
+msgid "Covers the week %{from} – %{to}."
+msgstr "Καλύπτει την εβδομάδα %{from} – %{to}."
+
+#: lib/mehungry_web/live/nutritionist_live/client_calendar.ex
+msgid "Covers the rest of this week: %{from} – %{to}."
+msgstr "Καλύπτει ό,τι απομένει από αυτή την εβδομάδα: %{from} – %{to}."
+
+#: lib/mehungry_web/live/nutritionist_live/client_detail.ex
+msgid "Try again on the Plan"
+msgstr "Δοκιμάστε ξανά στο Πλάνο"
+
+#: lib/mehungry_web/live/nutritionist_live/dashboard.ex
+msgid "AI drafts"
+msgstr "Προσχέδια AI"
+
+#: lib/mehungry_web/live/nutritionist_live/dashboard.ex
+msgid "Drafting %{name}'s week…"
+msgstr "Σύνταξη της εβδομάδας για: %{name}…"
+
+#: lib/mehungry_web/live/nutritionist_live/dashboard.ex
+msgid "%{name}'s draft didn't finish — open the plan"
+msgstr "Το προσχέδιο για %{name} δεν ολοκληρώθηκε — ανοίξτε το πλάνο"
