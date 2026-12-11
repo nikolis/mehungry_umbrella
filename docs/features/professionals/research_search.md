@@ -149,6 +149,11 @@
 > - **The paper page** — `/nutritionist/research/papers/:study_id` (`SavedPaperLive`): title,
 >   authors, journal, date, PMID/PMC/DOI links, **Save paper** toggle, **condition tags**, and the
 >   floating notes panel. Every mined publication card on a condition page links to it ("Open paper").
+> - **Save straight from the lists** — every paper card has its own **Save paper / Saved** toggle
+>   (`ResearchFormatting.save_paper_button/1`, event `toggle_saved_paper`): condition pages and
+>   All-research cards by `study_id`, PubMed results by `pmid` (fetched into the registry first,
+>   async). A paper mined without a PubMed record (no `study_id`, shown as "PMID …") has no button
+>   yet. The full text of a reusable paper is fetched the first time its page is opened.
 > - **The licence rule** — the page asks Europe PMC for the paper's licence
 >   (`Literature.paper_access/1`, async, via the existing `FullTextIntegrity` lookup).
 >   - **CC0 / CC BY / CC BY-SA, in the Open Access subset** → saving the paper fetches its JATS full

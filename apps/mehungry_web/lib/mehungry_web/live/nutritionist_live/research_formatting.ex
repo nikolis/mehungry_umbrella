@@ -34,6 +34,34 @@ defmodule MehungryWeb.NutritionistLive.ResearchFormatting do
     """
   end
 
+  attr(:saved, :boolean, required: true)
+  attr(:rest, :global, include: ~w(phx-value-study_id phx-value-pmid))
+
+  @doc """
+  The per-paper Save / Saved toggle on the research lists (`toggle_saved_paper`).
+  The page that renders it handles the event.
+  """
+  def save_paper_button(assigns) do
+    ~H"""
+    <button
+      type="button"
+      phx-click="toggle_saved_paper"
+      aria-pressed={to_string(@saved)}
+      class={[
+        "tap-target px-2.5 py-0.5 rounded-md border inline-flex items-center gap-1 font-medium transition",
+        if(@saved,
+          do: "border-basil bg-basil/15 text-basil hover:bg-basil/25",
+          else: "border-basil text-basil hover:bg-basil/10"
+        )
+      ]}
+      {@rest}
+    >
+      <.icon name={if @saved, do: "hero-bookmark-solid", else: "hero-bookmark"} class="w-3 h-3" />
+      {if @saved, do: gettext("Saved"), else: gettext("Save paper")}
+    </button>
+    """
+  end
+
   @doc "A publication's PubMed URL (falls back to the PubMed home for a missing pmid)."
   def pubmed_url(%{pmid: pmid}) when is_binary(pmid) and pmid != "",
     do: "https://pubmed.ncbi.nlm.nih.gov/#{pmid}/"

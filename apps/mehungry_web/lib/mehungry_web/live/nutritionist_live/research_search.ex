@@ -48,6 +48,8 @@ defmodule MehungryWeb.NutritionistLive.ResearchSearch do
      |> assign(:pubmed_state, :idle)
      |> assign(:pubmed_results, [])
      |> assign(:saved_pmids, MapSet.new())
+     # Which All-research cards (by study id) the nutritionist saved.
+     |> assign(:saved_study_ids, MapSet.new())
      |> assign(:opening_pmid, nil)}
   end
 
@@ -81,6 +83,49 @@ defmodule MehungryWeb.NutritionistLive.ResearchSearch do
     {:noreply, open_paper(socket, pmid)}
   end
 
+  # All-research card: the paper is already in the registry.
+  def handle_event("toggle_saved_paper", %{"study_id" => study_id}, socket) do
+    user_id = socket.assigns.current_user.id
+
+    case Integer.parse(study_id) do
+      {id, ""} ->
+        if MapSet.member?(socket.assigns.saved_study_ids, id),
+          do: SavedPapers.unsave(user_id, id),
+          else: SavedPapers.save(user_id, id)
+
+        {:noreply, socket |> assign_saved_cards() |> refresh_saved_pmids()}
+
+      _ ->
+        {:noreply, socket}
+    end
+  end
+
+  # PubMed result: unsave at once; saving first puts the paper in the registry
+  # (a PubMed fetch), so it runs async.
+  def handle_event("toggle_saved_paper", %{"pmid" => pmid}, socket) do
+    user_id = socket.assigns.current_user.id
+
+    with {int, ""} <- Integer.parse(pmid) do
+      if MapSet.member?(socket.assigns.saved_pmids, int) do
+        if study = Literature.get_study_by_pmid(int), do: SavedPapers.unsave(user_id, study.id)
+        {:noreply, refresh_saved_pmids(socket)}
+      else
+        {:noreply,
+         start_async(socket, {:save_pmid, int}, fn ->
+           with {:ok, study} <- Literature.fetch_and_upsert_study(int),
+                do: SavedPapers.save(user_id, study.id)
+         end)}
+      end
+    else
+      _ -> {:noreply, socket}
+    end
+  end
+
+  defp refresh_saved_pmids(socket) do
+    pmids = Enum.map(socket.assigns.pubmed_results, & &1.pmid)
+    assign(socket, :saved_pmids, SavedPapers.saved_pmids(socket.assigns.current_user.id, pmids))
+  end
+
   @impl true
   def handle_async(:pubmed_search, {:ok, {:ok, results}}, socket) do
     pmids = Enum.map(results, & &1.pmid)
@@ -91,6 +136,18 @@ defmodule MehungryWeb.NutritionistLive.ResearchSearch do
        pubmed_results: results,
        saved_pmids: SavedPapers.saved_pmids(socket.assigns.current_user.id, pmids)
      )}
+  end
+
+  def handle_async({:save_pmid, _pmid}, {:ok, {:ok, _saved}}, socket) do
+    {:noreply,
+     socket
+     |> refresh_saved_pmids()
+     |> put_flash(:info, gettext("Saved to your papers."))}
+  end
+
+  def handle_async({:save_pmid, _pmid}, _failed, socket) do
+    {:noreply,
+     put_flash(socket, :error, gettext("PubMed could not be reached. Try again in a moment."))}
   end
 
   def handle_async(:pubmed_search, _error, socket) do
@@ -156,8 +213,23 @@ defmodule MehungryWeb.NutritionistLive.ResearchSearch do
   defp run_query(%{assigns: %{mode: :pubmed}} = socket, _q), do: socket
 
   defp run_query(%{assigns: %{mode: :papers}} = socket, q) do
-    socket = assign(socket, condition_matches: condition_matches(q), untranslated: nil)
+    socket
+    |> assign(condition_matches: condition_matches(q), untranslated: nil)
+    |> run_papers_query(q)
+    |> assign_saved_cards()
+  end
 
+  defp assign_saved_cards(socket) do
+    ids = socket.assigns.results |> Enum.map(& &1.study_id) |> Enum.reject(&is_nil/1)
+
+    assign(
+      socket,
+      :saved_study_ids,
+      SavedPapers.saved_study_ids(socket.assigns.current_user.id, ids)
+    )
+  end
+
+  defp run_papers_query(socket, q) do
     # The papers are English (7-F): a Greek query is searched in English and
     # says so; one with words we can't translate asks for the English term.
     case QueryTranslation.to_english(q) do
@@ -435,12 +507,10 @@ defmodule MehungryWeb.NutritionistLive.ResearchSearch do
               {authors_line(paper.authors)}
             </p>
             <div class="flex flex-wrap items-center gap-1.5 mt-2 text-xs">
-              <span
-                :if={MapSet.member?(@saved_pmids, paper.pmid)}
-                class="px-2 py-0.5 rounded-full bg-basil/15 text-basil font-medium inline-flex items-center gap-1"
-              >
-                <.icon name="hero-bookmark-solid" class="w-3 h-3" /> {gettext("Saved")}
-              </span>
+              <.save_paper_button
+                saved={MapSet.member?(@saved_pmids, paper.pmid)}
+                phx-value-pmid={paper.pmid}
+              />
               <span :if={paper.journal} class="px-2 py-0.5 rounded-full bg-ink text-parchment-dim">
                 {paper.journal}
               </span>
@@ -580,7 +650,12 @@ defmodule MehungryWeb.NutritionistLive.ResearchSearch do
           )}<span :if={length(@results) == 50}>{gettext("(showing the top 50)")}</span>
         </p>
 
-        <.global_result_card :for={card <- @results} card={card} query={@query} />
+        <.global_result_card
+          :for={card <- @results}
+          card={card}
+          query={@query}
+          saved={MapSet.member?(@saved_study_ids, card.study_id)}
+        />
       </div>
     </div>
     """
@@ -590,6 +665,7 @@ defmodule MehungryWeb.NutritionistLive.ResearchSearch do
   # filed under — each row keeps its own verification label (never collapsed).
   attr(:card, :map, required: true)
   attr(:query, :any, required: true)
+  attr(:saved, :boolean, default: false)
 
   defp global_result_card(assigns) do
     ~H"""
@@ -638,6 +714,18 @@ defmodule MehungryWeb.NutritionistLive.ResearchSearch do
         <span :if={@card.publication_year} class="px-2 py-0.5 rounded-full bg-ink text-parchment-dim">
           {@card.publication_year}
         </span>
+        <.save_paper_button
+          :if={@card.study_id}
+          saved={@saved}
+          phx-value-study_id={@card.study_id}
+        />
+        <.link
+          :if={@card.study_id}
+          navigate={~p"/nutritionist/research/papers/#{@card.study_id}"}
+          class="px-2 py-0.5 rounded-full bg-ink text-basil hover:underline inline-flex items-center gap-1"
+        >
+          <.icon name="hero-document-text" class="w-3 h-3" /> {gettext("Open paper")}
+        </.link>
       </div>
 
       <%!-- Abstract snippet only when the match was abstract-only (no finding hit). --%>

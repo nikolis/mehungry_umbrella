@@ -127,6 +127,63 @@ defmodule MehungryWeb.NutritionistLive.ResearchLibraryTest do
     end
   end
 
+  describe "Save straight from the lists" do
+    test "a PubMed result is saved (and unsaved) without opening it", %{
+      conn: conn,
+      nutritionist: n
+    } do
+      stub_entrez([90_777])
+      {:ok, view, _html} = live(conn, ~p"/nutritionist/research")
+      view |> element(~s(button[phx-value-mode="pubmed"])) |> render_click()
+      view |> form("#research-search-form", %{q: "olive"}) |> render_submit()
+      render_async(view)
+
+      view |> element(~s(#pubmed-90777 button[phx-click="toggle_saved_paper"])) |> render_click()
+      render_async(view)
+
+      study = Literature.get_study_by_pmid(90_777)
+      assert SavedPapers.saved?(n.id, study.id)
+      assert view |> element(~s(#pubmed-90777 button[aria-pressed="true"])) |> render() =~ "Saved"
+
+      view |> element(~s(#pubmed-90777 button[phx-click="toggle_saved_paper"])) |> render_click()
+      refute SavedPapers.saved?(n.id, study.id)
+    end
+
+    test "a mined publication on a condition page has its own Save button", %{
+      conn: conn,
+      nutritionist: n,
+      open: open
+    } do
+      {:ok, condition} = Mehungry.Health.create_condition(%{name: "Gestational Diabetes"})
+
+      %Mehungry.FactMining.ConditionMinedFact{}
+      |> Mehungry.FactMining.ConditionMinedFact.changeset(%{
+        condition_id: condition.id,
+        pmid: "70001",
+        fact_id: "f1",
+        text: "Olive oil lowered glucose.",
+        label: "verified",
+        certainty: "high",
+        scope_kind: "relational",
+        license: "non_commercial"
+      })
+      |> Repo.insert!()
+
+      {:ok, view, _html} = live(conn, ~p"/nutritionist/research/#{condition.id}")
+
+      view
+      |> element(~s(button[phx-click="toggle_saved_paper"][phx-value-study_id="#{open.id}"]))
+      |> render_click()
+
+      assert SavedPapers.saved?(n.id, open.id)
+
+      assert has_element?(
+               view,
+               ~s(button[phx-click="toggle_saved_paper"][phx-value-study_id="#{open.id}"][aria-pressed="true"])
+             )
+    end
+  end
+
   describe "paper page — licence allows reuse" do
     test "saving fetches the full text into the reader; a marked passage becomes a note", %{
       conn: conn,
