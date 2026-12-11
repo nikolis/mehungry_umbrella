@@ -180,7 +180,7 @@ defmodule Mehungry.Professionals.AllergiesAgreeTest do
       assert Professionals.client_allergies(ctx.pro.id, ctx.client.id).suggestions == []
     end
 
-    test "the client's own answers are suggested and can't be dismissed", ctx do
+    test "the client's own answers can be dismissed; a changed answer comes back", ctx do
       {:ok, _} =
         Professionals.grant_clinical_consent(
           ctx.client.id,
@@ -192,10 +192,58 @@ defmodule Mehungry.Professionals.AllergiesAgreeTest do
       allergies = Professionals.client_allergies(ctx.pro.id, ctx.client.id)
       assert [%{key: "allergen:sesame", sources: [:client]}] = allergies.suggestions
 
-      {:ok, _} = Professionals.dismiss_allergy_suggestion(ctx.record, "allergen:sesame")
+      assert [%{key: "allergen:sesame"} = s] =
+               Professionals.client_allergies(ctx.pro.id, ctx.client.id).suggestions
+
+      {:ok, record} =
+        Professionals.dismiss_allergy_suggestion(ctx.record, ClientAllergies.dismiss_key(s))
+
+      allergies = Professionals.client_allergies(ctx.pro.id, ctx.client.id)
+      refute "sesame" in allergies.allergens
+      assert allergies.suggestions == []
+      assert [%{kind: :allergen, code: "sesame", stored: stored}] = allergies.dismissed
+
+      # Restored: suggested and enforced again.
+      {:ok, _} = Professionals.restore_allergy_suggestion(record, stored)
       allergies = Professionals.client_allergies(ctx.pro.id, ctx.client.id)
       assert "sesame" in allergies.allergens
-      assert [%{key: "allergen:sesame"}] = allergies.suggestions
+      assert allergies.dismissed == []
+    end
+
+    test "a dismissed client answer returns when the client changes it", ctx do
+      {:ok, _} =
+        Professionals.grant_clinical_consent(
+          ctx.client.id,
+          Professionals.clinical_consent_version()
+        )
+
+      {:ok, q} = answer_allergy_question(ctx, "Φυστίκια")
+
+      s =
+        Enum.find(
+          Professionals.client_allergies(ctx.pro.id, ctx.client.id).suggestions,
+          &(&1.key == "allergen:peanuts")
+        )
+
+      {:ok, _} =
+        Professionals.dismiss_allergy_suggestion(ctx.record, ClientAllergies.dismiss_key(s))
+
+      assert Enum.filter(
+               Professionals.client_allergies(ctx.pro.id, ctx.client.id).suggestions,
+               &(&1.key == s.key)
+             ) == []
+
+      Mehungry.Onboarding.upsert_answers(
+        "professional_client",
+        ctx.record.id,
+        %{to_string(q.id) => %{"value_text" => "Φυστίκια (αναφυλαξία)"}},
+        [q]
+      )
+
+      assert Enum.any?(
+               Professionals.client_allergies(ctx.pro.id, ctx.client.id).suggestions,
+               &(&1.key == s.key)
+             )
     end
 
     # 8-C: what the client wrote in the nutritionist's questionnaire reaches the card.
@@ -216,6 +264,8 @@ defmodule Mehungry.Professionals.AllergiesAgreeTest do
         %{to_string(q.id) => %{"value_text" => text}},
         [q]
       )
+
+      {:ok, q}
     end
 
     test "an allergy the client wrote in the questionnaire is suggested and enforced", ctx do
@@ -235,7 +285,8 @@ defmodule Mehungry.Professionals.AllergiesAgreeTest do
       assert %{kind: :entry, sources: [:client]} =
                Enum.find(allergies.suggestions, &(&1.text == "ακτινίδιο"))
 
-      # Enforced until the nutritionist decides; the client's word can't be dismissed.
+      # Enforced until the nutritionist decides; the plain key (how a note is
+      # dismissed) leaves the client's word in place.
       assert "crustaceans" in allergies.allergens
       assert "ακτινίδιο" in allergies.unchecked_terms
 

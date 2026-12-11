@@ -17026,3 +17026,12 @@ msgstr[1] "%{count} πιάτα που ο πελάτης πρέπει να απο
 #, elixir-autogen, elixir-format
 msgid "%{time} for the client (%{zone})"
 msgstr "%{time} για τον πελάτη (%{zone})"
+
+msgid "Dismissed suggestions (%{count})"
+msgstr "Απορριφθείσες προτάσεις (%{count})"
+
+msgid "Suggestion restored. AI drafts keep it out again."
+msgstr "Η πρόταση επανήλθε. Τα προσχέδια AI την αποκλείουν ξανά."
+
+msgid "The client named this in their answers. Dismiss it? AI drafts will no longer keep it out. If they change the answer, it is suggested again."
+msgstr "Ο/Η πελάτης το ανέφερε στις απαντήσεις του/της. Να απορριφθεί; Τα προσχέδια AI δεν θα το αποκλείουν πια. Αν αλλάξει την απάντηση, θα προταθεί ξανά."

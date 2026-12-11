@@ -14,6 +14,7 @@ defmodule MehungryWeb.FoodPreferencesComponents do
   use MehungryWeb, :html
 
   alias Mehungry.Food.{Allergens, PreferenceFood, PreferenceFoods}
+  alias Mehungry.Professionals.ClientAllergies
 
   # ── Kitchen ────────────────────────────────────────────────────────────────
 
@@ -813,11 +814,19 @@ defmodule MehungryWeb.FoodPreferencesComponents do
                 >
                   {gettext("Confirm")}
                 </button>
+                <%!-- The client's own answer can be dismissed too, after a
+                     confirm; it comes back if they change the answer. --%>
                 <button
-                  :if={:client not in s.sources}
                   type="button"
                   phx-click="dismiss_allergy"
-                  phx-value-key={s.key}
+                  phx-value-key={ClientAllergies.dismiss_key(s)}
+                  data-confirm={
+                    if :client in s.sources,
+                      do:
+                        gettext(
+                          "The client named this in their answers. Dismiss it? AI drafts will no longer keep it out. If they change the answer, it is suggested again."
+                        )
+                  }
                   class="min-h-[32px] rounded-lg px-3 text-xs text-parchment-dim"
                 >
                   {gettext("Dismiss")}
@@ -826,6 +835,29 @@ defmodule MehungryWeb.FoodPreferencesComponents do
             </li>
           </ul>
         </div>
+        <details
+          :if={Map.get(@allergies, :dismissed, []) != []}
+          id="allergy-dismissed"
+          class="mt-2 text-xs text-parchment-dim"
+        >
+          <summary class="cursor-pointer">
+            {gettext("Dismissed suggestions (%{count})", count: length(@allergies.dismissed))}
+          </summary>
+          <ul class="mt-1 space-y-1">
+            <li :for={d <- @allergies.dismissed} class="flex flex-wrap items-center gap-2">
+              <span class="text-parchment">{suggestion_label(d, @locale)}</span>
+              <span :if={d.text && d.kind != :entry}>“{d.text}”</span>
+              <button
+                type="button"
+                phx-click="restore_allergy"
+                phx-value-key={d.stored}
+                class="min-h-[28px] rounded-lg px-2 font-semibold text-paprika"
+              >
+                {gettext("Restore")}
+              </button>
+            </li>
+          </ul>
+        </details>
         <p :if={@allergies.unchecked != []} class="mt-1 text-sm text-status-warn">
           {gettext("Checked by dish and ingredient name only: %{entries}",
             entries: Enum.join(@allergies.unchecked, " · ")

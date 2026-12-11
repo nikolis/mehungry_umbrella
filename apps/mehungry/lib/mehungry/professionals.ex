@@ -1157,6 +1157,15 @@ defmodule Mehungry.Professionals do
     |> Repo.update()
   end
 
+  @doc "Undoes a dismissed allergy suggestion (`stored` as `ClientAllergies.dismiss_key/1` made it)."
+  def restore_allergy_suggestion(%ProfessionalClient{} = record, stored) when is_binary(stored) do
+    record
+    |> Ecto.Changeset.change(
+      allergy_dismissed: List.delete(record.allergy_dismissed || [], stored)
+    )
+    |> Repo.update()
+  end
+
   @doc "Whether a file belongs to someone who is no longer the nutritionist's client."
   def past_client?(%ProfessionalClient{professional_id: pid, user_id: uid}),
     do: is_nil(get_assignment(pid, uid))

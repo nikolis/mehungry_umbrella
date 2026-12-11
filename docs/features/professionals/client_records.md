@@ -823,7 +823,11 @@ says "Tree nuts — αναφυλαξία 2019" and the meal dialog, before savin
 "⚠ Walnuts: the client must avoid Tree nuts (anaphylaxis 2019)" (`ClientAllergies.reaction_for/2`,
 9-D). Pending
 suggestions are still enforced by drafts and checks — a missed allergen costs safety —
-and the client's own answers can be confirmed but not dismissed. The printout prints
+and the client's own answers can be dismissed too (2026-12-11), after a confirm dialog: the
+dismissal stores what the client said ("allergen:nuts|Φυστίκια", `ClientAllergies.dismiss_key/1`),
+so if they change the answer the suggestion comes back. Every dismissal is listed under
+**"Dismissed suggestions (n)"** with **Restore** (`Professionals.restore_allergy_suggestion/2`), so a
+wrong dismissal can be undone. The printout prints
 only the record: each recorded allergen with what the note says about it ("Tree nuts —
 anaphylaxis, carries an EpiPen"), then the rest of the note in the nutritionist's
 words (`ClientAllergies.print_lines/2`); unconfirmed suggestions are listed on screen

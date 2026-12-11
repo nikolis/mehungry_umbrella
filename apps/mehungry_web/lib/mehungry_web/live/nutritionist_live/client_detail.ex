@@ -903,6 +903,14 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
         gettext("Suggestion dismissed. AI drafts no longer keep it out.")
       )
 
+  def handle_event("restore_allergy", %{"key" => key}, socket),
+    do:
+      allergy_suggestion(
+        socket,
+        &Professionals.restore_allergy_suggestion(&1, key),
+        gettext("Suggestion restored. AI drafts keep it out again.")
+      )
+
   def handle_event("add_food_note", %{"food_note" => params}, socket) do
     attrs =
       case params["target"] do

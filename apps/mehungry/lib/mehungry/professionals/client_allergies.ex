@@ -28,7 +28,10 @@ defmodule Mehungry.Professionals.ClientAllergies do
   code, copies it into the note); dismissing stops it being suggested and
   enforced. Pending suggestions are still enforced — a missed allergen costs
   safety — but only the record and the nutritionist's own note are printed.
-  The client's own answers can be confirmed but not dismissed.
+  The client's own answers can be dismissed too (after a confirm), under a key
+  that holds what the client said (`dismiss_key/1`): when the client changes
+  the answer, the suggestion comes back. A dismissal can be undone
+  (`dismissed`, `Professionals.restore_allergy_suggestion/2`).
   """
 
   alias Mehungry.Food.{Allergens, GreekFoodNames}
@@ -106,8 +109,9 @@ defmodule Mehungry.Professionals.ClientAllergies do
           sources: hits |> Enum.map(&elem(&1, 2)) |> Enum.uniq()
         }
       end)
-      # The client's own answers can't be dismissed by the nutritionist.
-      |> Enum.reject(&(&1.key in dismissed and :client not in &1.sources))
+      # A dismissal of the client's own answer holds what they said, so a
+      # changed answer is suggested again.
+      |> Enum.reject(&dismissed?(&1, dismissed))
       |> Enum.sort_by(&{&1.kind != :allergen, &1.code})
 
     # Entries naming no known allergen, with the food words left in them.
@@ -115,7 +119,7 @@ defmodule Mehungry.Professionals.ClientAllergies do
       for {text, source, {[], []}} <- found,
           words = food_words(text),
           words != [],
-          source in [:notes, :client] or entry_key(text) not in dismissed,
+          source == :notes or entry_key(text) not in dismissed,
           uniq: true,
           do: {text, source, words}
 
@@ -143,9 +147,51 @@ defmodule Mehungry.Professionals.ClientAllergies do
       recorded_intolerances: recorded_intolerances,
       notes: notes,
       suggestions: code_suggestions ++ entry_suggestions,
+      dismissed: dismissed_list(dismissed),
       unchecked: unknown |> Enum.map(&elem(&1, 0)) |> Enum.uniq(),
       unchecked_terms: Enum.uniq(words ++ GreekFoodNames.english_words(words))
     }
+  end
+
+  @doc """
+  What dismissing a suggestion stores: its key, or — when the client's own
+  answers name it — its key with what they said ("allergen:nuts|Φυστίκια"), so
+  the suggestion returns when the answer changes. A food entry's key already
+  is its text.
+  """
+  def dismiss_key(%{kind: :entry, key: key}), do: key
+
+  def dismiss_key(%{key: key, sources: sources} = s) do
+    if :client in sources, do: key <> "|" <> (s.text || ""), else: key
+  end
+
+  defp dismissed?(s, dismissed) do
+    stored = dismiss_key(s)
+    stored in dismissed or (s.key in dismissed and :client not in s.sources)
+  end
+
+  # The allergy suggestions the nutritionist dismissed, to restore one:
+  # `[%{stored, kind, code, text}]` (pregnancy answers are kept elsewhere).
+  defp dismissed_list(dismissed) do
+    for stored <- dismissed,
+        [key | rest] = String.split(stored, "|", parts: 2),
+        [kind, value] <- [String.split(key, ":", parts: 2)],
+        kind in ~w(allergen intolerance entry) do
+      text = List.first(rest)
+
+      case kind do
+        "entry" ->
+          %{stored: stored, kind: :entry, code: nil, text: value}
+
+        _ ->
+          %{
+            stored: stored,
+            kind: String.to_existing_atom(kind),
+            code: value,
+            text: blank_nil(text || "")
+          }
+      end
+    end
   end
 
   @doc "The key a free-text entry is dismissed under."

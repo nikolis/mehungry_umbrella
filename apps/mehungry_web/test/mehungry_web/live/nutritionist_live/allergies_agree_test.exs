@@ -53,6 +53,33 @@ defmodule MehungryWeb.NutritionistLive.AllergiesAgreeTest do
     assert Professionals.client_allergies(ctx.pro.id, ctx.client.id).allergens == ["peanuts"]
   end
 
+  test "the client's own answer: Dismiss asks first, the dismissed list restores it", ctx do
+    {:ok, _} =
+      Professionals.grant_clinical_consent(
+        ctx.client.id,
+        Professionals.clinical_consent_version()
+      )
+
+    {:ok, _} = Mehungry.Accounts.update_food_safety(ctx.client.id, %{"allergens" => ["sesame"]})
+
+    {:ok, view, _html} = live(ctx.conn, "/nutritionist/clients/#{ctx.client.id}")
+
+    dismiss =
+      element(view, ~s(button[phx-click="dismiss_allergy"][phx-value-key="allergen:sesame|"]))
+
+    assert render(dismiss) =~ "data-confirm"
+    render_click(dismiss)
+
+    refute has_element?(view, "#allergy-suggestions")
+    refute "sesame" in Professionals.client_allergies(ctx.pro.id, ctx.client.id).allergens
+    assert has_element?(view, "#allergy-dismissed", "Dismissed suggestions (1)")
+
+    view |> element(~s(#allergy-dismissed button[phx-click="restore_allergy"])) |> render_click()
+    assert has_element?(view, "#allergy-suggestions", "Sesame")
+    refute has_element?(view, "#allergy-dismissed")
+    assert "sesame" in Professionals.client_allergies(ctx.pro.id, ctx.client.id).allergens
+  end
+
   test "the printout: the record with its severity, suggestions on screen only, allergen foods out of the exchange lists",
        ctx do
     {:ok, record} =
