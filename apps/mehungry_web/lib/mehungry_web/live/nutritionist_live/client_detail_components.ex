@@ -2079,7 +2079,9 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
             </legend>
             <%!-- The date gets the widest column so it is never cut off. --%>
             <%!-- The modality gets room for "Με φυσική παρουσία" (7-I). --%>
-            <div class="grid grid-cols-[5rem_1fr] sm:grid-cols-[minmax(9.5rem,1fr)_4.5rem_minmax(12rem,1.2fr)] gap-4">
+            <%!-- "Visit #" stays on one line ("Επίσκεψη #" wrapped and pushed its
+                 box below the others). --%>
+            <div class="grid grid-cols-[6.5rem_1fr] sm:grid-cols-[minmax(9.5rem,1fr)_6.5rem_minmax(12rem,1.2fr)] gap-4">
               <.field label={gettext("Visit date")} class="col-span-2 sm:col-span-1">
                 <.input
                   field={@visit_form[:visit_date]}
@@ -2087,7 +2089,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
                   max={Date.to_iso8601(Mehungry.Time.local_today(@tz))}
                 />
               </.field>
-              <.field label={gettext("Visit #")}>
+              <.field label={gettext("Visit #")} class="[&>label]:whitespace-nowrap">
                 <.input field={@visit_form[:visit_number]} type="number" />
               </.field>
               <.field label={gettext("Modality")}>
