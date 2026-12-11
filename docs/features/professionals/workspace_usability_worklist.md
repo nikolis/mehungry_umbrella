@@ -1321,7 +1321,7 @@ These are already listed; the round re-confirmed them. Build them where they are
   - "πορτοκάλι" appears ×3 and "μήλο" ×2.
 
   Add "ωμό / μαγειρεμένο" (or the USDA distinguishing word) to the curated Greek name, or merge the duplicates.
-- [ ] **Search details:** ◐ *(🧂 fixed; first letter capitalised; olive oil and butter map to USDA records with energy; USDA foods with no energy hidden. Not done: the "3 5%" rendering, τραχανάς (needs a hand-made food), feta ranking re-check)*
+- [ ] **Search details:** ◐ *(🧂 fixed; first letter capitalised; olive oil and butter map to USDA records with energy; USDA foods with no energy hidden. Not done: the "3 5%" rendering, τραχανάς (⚑ deferred by decision 2026-12-11: no hand-made τραχανάς is published until real nutrient values are sourced), feta ranking re-check)*
   - "Γάλα πλήρες 3 5%" loses its comma, and "5%" renders smaller;
   - "φέτα" lists three "ζαμπόν χοιρινό φέτα" before "Τυρί φέτα" (rank the whole-word noun first);
   - "τραχανάς" finds nothing (9-C noted it's not in USDA; add it by hand);

@@ -17,7 +17,9 @@ defmodule MehungryWeb.ProfessionalLive.MaintenanceLive do
      |> assign(:embeddings_missing, Food.count_recipes_missing_embeddings())
      |> assign(:embeddings_job_status, nil)
      |> assign(:embeddings_enqueued_count, nil)
-     |> assign(:embeddings_running, false)}
+     |> assign(:embeddings_running, false)
+     |> assign(:meal_food_count, Mehungry.History.count_ingredient_user_meals())
+     |> assign(:meal_food_enqueued, nil)}
   end
 
   @impl true
@@ -30,6 +32,16 @@ defmodule MehungryWeb.ProfessionalLive.MaintenanceLive do
      |> assign(:enqueued_count, count)
      |> assign(:job_status, :enqueued)
      |> put_flash(:info, "Enqueued nutrient + badge recalculation for #{count} recipes.")}
+  end
+
+  @impl true
+  def handle_event("recalculate_meal_food_nutrients", _params, socket) do
+    count = Mehungry.History.start_ingredient_nutrient_backfill()
+
+    {:noreply,
+     socket
+     |> assign(:meal_food_enqueued, count)
+     |> put_flash(:info, "Enqueued nutrient recalculation for #{count} logged foods.")}
   end
 
   @impl true
@@ -156,6 +168,47 @@ defmodule MehungryWeb.ProfessionalLive.MaintenanceLive do
       </div>
 
       <!-- Ingredient Interaction Backfill -->
+      <%!-- 10-E: the nutrients stored on each logged food (calendar meals, plans
+           sent to clients) are computed when the food is saved; after a fix to
+           the calculation (e.g. a total fat with no fatty-acid breakdown read
+           as 0 g) they are recomputed here. --%>
+      <div id="meal-food-nutrients" class="bg-ink-panel border border-ink-panel2 rounded-2xl p-6">
+        <div class="flex items-start justify-between gap-4">
+          <div>
+            <h2 class="text-lg font-semibold text-white">
+              Recalculate Logged-Food Nutrients
+            </h2>
+            <p class="text-parchment-dim text-sm mt-1 max-w-lg">
+              Re-computes the nutrients stored on every food logged on a meal (the calendar,
+              and plans nutritionists send). One background job per logged food. Run it after
+              a fix to the nutrient calculation, together with the recipe recalculation above.
+            </p>
+            <p class="mt-3 text-sm text-parchment-dim">
+              <strong class="text-white">{@meal_food_count}</strong>
+              logged foods
+              <span :if={@meal_food_enqueued} class="ml-2 text-emerald-400">
+                · <strong>{@meal_food_enqueued}</strong> jobs enqueued
+              </span>
+            </p>
+          </div>
+          <button
+            id="recalculate-meal-food-nutrients"
+            phx-click="recalculate_meal_food_nutrients"
+            data-confirm={"Re-compute nutrients for all #{@meal_food_count} logged foods? This enqueues #{@meal_food_count} background jobs."}
+            disabled={@meal_food_enqueued != nil}
+            class={[
+              "flex-shrink-0 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition",
+              if(@meal_food_enqueued,
+                do: "bg-ink-panel2 text-parchment-dim cursor-not-allowed",
+                else: "bg-paprika hover:bg-paprika-soft text-white"
+              )
+            ]}
+          >
+            Recalculate
+          </button>
+        </div>
+      </div>
+
       <div class="bg-ink-panel border border-ink-panel2 rounded-2xl p-6">
         <div class="flex items-start justify-between gap-4">
           <div>

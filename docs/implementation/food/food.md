@@ -114,8 +114,10 @@ Unifying them is a behavior change and was deferred.
 when a food had no fatty-acid rows under it. That covered 117 foods in the dev catalogue (nuts,
 seeds, pork belly, dried egg…), which read **0 g fat** in the picker, meals, recipes and every fat
 total. The total is now kept as a node with no children. Stored `recipes.nutrients` and
-`ingredient_user_meals.nutrients` are recomputed after deploy by
-`Food.enqueue_nutrient_recalculation_for_all/0` and `History.start_ingredient_nutrient_backfill/0`.
+`ingredient_user_meals.nutrients` are recomputed after deploy from the admin **Maintenance** page
+(`/professional/maintenance`): **Recalculate Recipe Nutrients & Badges**
+(`Food.enqueue_nutrient_recalculation_for_all/0`) and **Recalculate Logged-Food Nutrients**
+(`History.start_ingredient_nutrient_backfill/0`, added 10-E).
 "without salt" in a USDA name no longer gives the 🧂 icon. A drink starts in millilitres in the
 nutritionist's meal dialog when it has an ml unit.
 

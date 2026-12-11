@@ -1430,6 +1430,9 @@ defmodule Mehungry.History do
   jobs enqueued. Run this (and let the `:default` queue drain) before switching the
   calendar read path to the stored column.
   """
+  @doc "How many foods are logged on meals (the admin's recalculation, 10-E)."
+  def count_ingredient_user_meals, do: Repo.aggregate(IngredientUserMeal, :count)
+
   def start_ingredient_nutrient_backfill do
     ids = Repo.all(from(ium in IngredientUserMeal, select: ium.id))
 
