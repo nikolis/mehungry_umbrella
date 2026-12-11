@@ -129,14 +129,54 @@ defmodule Mehungry.Professionals.DayMicronutrientsTest do
     assert day.low_count == 0
   end
 
-  test "under 70% with full data is low" do
+  test "under 70% with full data is low; only the focus nutrients are reported" do
     user = user_fixture()
 
-    food(user, "Orange", 100.0, %{"Vitamin C" => %{"unit" => "mg", "amount" => 40.0}})
+    food(user, "Orange", 100.0, %{
+      "Vitamin C" => %{"unit" => "mg", "amount" => 40.0},
+      "Calcium" => %{"unit" => "mg", "amount" => 40.0}
+    })
 
-    day = today_rows(user, Reference.for_person(%{sex: "female", age: 30}))
-    assert %{status: :low, pct: 42} = row(day, :vitamin_c)
-    assert day.low_count == 1
+    # A woman's default focus: iron, calcium, folate, vitamin D, magnesium.
+    ref = Reference.for_person(%{sex: "female", age: 30})
+    day = today_rows(user, ref)
+    assert %{status: :low, pct: 42, focus?: false} = row(day, :vitamin_c)
+    assert %{status: :low, focus?: true} = row(day, :calcium)
+    assert day.low == [:calcium]
+
+    # The nutritionist's own focus replaces it.
+    day = today_rows(user, Reference.with_focus(ref, ["vitamin_c", "zinc"]))
+    assert day.low == [:vitamin_c]
+  end
+
+  describe "the focus" do
+    test "defaults by profile" do
+      assert Reference.for_person(%{sex: "female", age: 30, pregnant?: true}).focus ==
+               [:folate, :iron, :calcium, :vitamin_d, :vitamin_b12]
+
+      assert Reference.for_person(%{sex: "female", age: 30, breastfeeding?: true}).focus ==
+               [:calcium, :vitamin_d, :vitamin_a, :vitamin_b12, :folate]
+
+      assert Reference.for_person(%{sex: "female", age: 30}).focus ==
+               [:iron, :calcium, :folate, :vitamin_d, :magnesium]
+
+      ref = Reference.for_person(%{sex: "male", age: 30})
+      assert ref.focus == [:calcium, :vitamin_d, :magnesium, :potassium, :folate]
+      refute ref.focus_chosen?
+    end
+
+    test "known nutrients, any number; nil is the default" do
+      assert Reference.normalize_focus(
+               ~w(iron iron bogus zinc calcium folate vitamin_d magnesium)
+             ) ==
+               ~w(iron zinc calcium folate vitamin_d magnesium)
+
+      assert Reference.normalize_focus(nil) == nil
+
+      ref = Reference.for_person(%{sex: "male", age: 30})
+      assert %{focus: [], focus_chosen?: true} = Reference.with_focus(ref, [])
+      assert %{focus_chosen?: false} = Reference.with_focus(ref, nil)
+    end
   end
 
   test "a child's day has amounts and no reference" do
@@ -216,5 +256,80 @@ defmodule Mehungry.Professionals.DayMicronutrientsTest do
     assert amounts.vitamin_a == nil
 
     assert_in_delta NutrientLimits.amounts(tree).protein, 12.0, 0.001
+  end
+
+  describe "the nutritionist's own limits" do
+    test "replace the EFSA values and become limits" do
+      ref =
+        %{sex: "male", age: 60}
+        |> Reference.for_person()
+        |> Reference.with_client_limits(
+          %{sodium: 2300, potassium: 2500, phosphorus: nil},
+          "renal_ckd"
+        )
+
+      assert ref.client_limits == [:sodium, :potassium]
+      assert ref.phase == "renal_ckd"
+      assert %{amount: 2500, kind: :limit, set_by: :nutritionist} = ref.values.potassium
+      assert %{amount: 2300, kind: :limit, set_by: :nutritionist} = ref.values.sodium
+      # No limit set: EFSA stays.
+      assert %{amount: 550, kind: :target, set_by: :efsa} = ref.values.phosphorus
+    end
+
+    test "a child's limit applies though adult references don't" do
+      ref =
+        %{sex: "female", age: 10}
+        |> Reference.for_person()
+        |> Reference.with_client_limits(%{potassium: 2000})
+
+      assert ref.source == :none
+      assert Map.keys(ref.values) == [:potassium]
+    end
+
+    test "over a client limit is flagged; under it is fine" do
+      user = user_fixture()
+
+      food(user, "Banana", 600.0, %{
+        "Potassium" => %{"unit" => "mg", "amount" => 360.0},
+        "Phosphorus" => %{"unit" => "mg", "amount" => 22.0}
+      })
+
+      ref =
+        %{sex: "male", age: 60}
+        |> Reference.for_person()
+        |> Reference.with_client_limits(%{potassium: 2000, phosphorus: 800})
+
+      day = today_rows(user, ref)
+      # 2,160 mg potassium over the 2,000 mg limit.
+      assert %{status: :over_limit, limit?: true} = row(day, :potassium)
+      assert %{status: :limit_ok} = row(day, :phosphorus)
+      # A limit is not a target: never counted as "low".
+      assert day.low_count == 0
+    end
+
+    test "come from the client file", %{} do
+      pro = user_fixture()
+      client = user_fixture()
+
+      {:ok, record} =
+        Mehungry.Professionals.create_client_record(%{
+          professional_id: pro.id,
+          user_id: client.id,
+          full_name: "Renal"
+        })
+
+      {:ok, _} = Mehungry.Professionals.set_dietary_phase(record, "renal_ckd")
+
+      {:ok, _} =
+        Mehungry.Professionals.set_nutrient_limits(Repo.reload!(record), %{
+          "sodium_mg" => "2000",
+          "potassium_mg" => "2400"
+        })
+
+      ref = DayMicronutrients.reference_for_client(pro.id, client.id)
+      assert ref.values.potassium.amount == 2400.0
+      assert ref.values.sodium.set_by == :nutritionist
+      assert ref.phase == "renal_ckd"
+    end
   end
 end

@@ -826,6 +826,16 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
   def handle_event("micros_close", _params, socket),
     do: {:noreply, assign(socket, :micros_date, nil)}
 
+  # Star / unstar a nutrient: only the starred ones are reported as low.
+  def handle_event("micros_focus", %{"key" => key}, socket) do
+    focus = Enum.map(socket.assigns.micro_ref.focus, &Atom.to_string/1)
+    focus = if key in focus, do: List.delete(focus, key), else: focus ++ [key]
+    {:noreply, save_micro_focus(socket, focus)}
+  end
+
+  def handle_event("micros_focus_reset", _params, socket),
+    do: {:noreply, save_micro_focus(socket, nil)}
+
   def handle_event("edit_modal", %{"id" => id}, socket) do
     client_id = socket.assigns.client_id
     socket = assign(socket, :micros_date, nil)
@@ -1879,17 +1889,47 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
         else: %{}
 
     socket
-    |> assign(
-      :micro_days,
-      socket.assigns.user_meals
-      |> DayMicronutrients.by_date()
-      |> DayMicronutrients.days(socket.assigns.micro_ref)
-    )
+    |> assign_micro_days()
     |> assign(:client_allergies, allergies)
     |> assign(:allergen_hits, Enum.filter(marks, &(&1.codes != [])))
     |> assign(:soft_avoid_hits, soft_hits)
     |> assign(:limit_days, limit_days)
     |> assign(:allergen_meals, Mehungry.Professionals.CalendarAllergens.marks_by_meal(marks))
+  end
+
+  # Each day's vitamins & minerals for the viewed week, and the pending draft's.
+  defp assign_micro_days(socket) do
+    ref = socket.assigns.micro_ref
+
+    socket
+    |> assign(
+      :micro_days,
+      socket.assigns.user_meals |> DayMicronutrients.by_date() |> DayMicronutrients.days(ref)
+    )
+    |> then(fn s ->
+      case s.assigns[:plan_draft_meals] do
+        meals when is_map(meals) and map_size(meals) > 0 ->
+          assign(s, :plan_draft_micros, DayMicronutrients.days(meals, ref))
+
+        _ ->
+          s
+      end
+    end)
+  end
+
+  # The focus is kept on the client file (created on first use); nil = defaults.
+  defp save_micro_focus(socket, keys) do
+    pro_id = socket.assigns.current_user.id
+    client_id = socket.assigns.client_id
+
+    with {:ok, record} <- Professionals.ensure_client_record(pro_id, socket.assigns.client),
+         {:ok, _} <- Professionals.set_focus_micronutrients(record, keys) do
+      socket
+      |> assign(:micro_ref, DayMicronutrients.reference_for_client(pro_id, client_id))
+      |> assign_micro_days()
+    else
+      _ -> put_flash(socket, :error, gettext("Could not save the focus. Please try again."))
+    end
   end
 
   # Whether the week the nutritionist sent has reached the client (5-J).

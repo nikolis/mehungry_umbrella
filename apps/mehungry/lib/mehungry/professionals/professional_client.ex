@@ -32,6 +32,9 @@ defmodule Mehungry.Professionals.ProfessionalClient do
     field(:dietary_phase, :string)
     # Daily nutrient limits for a renal plan (8-G, `Professionals.NutrientLimits`).
     field(:nutrient_limits, :map, default: %{})
+    # The vitamins/minerals (MicronutrientReference keys) the nutritionist
+    # watches on the Plan — only these are reported as low. nil = the default.
+    field(:focus_micronutrients, {:array, :string})
     # Allergies the nutritionist records (5-B): EU-14 allergen and intolerance
     # codes (`Mehungry.Food.Allergens`) plus free text. AI drafts always follow
     # them — they are the nutritionist's own record, not the client's

@@ -11,10 +11,9 @@ defmodule MehungryWeb.NutritionistLive.VitaminsMinerals do
   """
   use MehungryWeb, :html
 
+  alias Mehungry.Food.MicronutrientReference
   alias MehungryWeb.{DateFmt, NumFmt, NutrientLabels}
 
-  # Shown first, in their own group, for a pregnant client.
-  @pregnancy_keys [:folate, :iron, :calcium, :vitamin_d]
   # The bar's scale: 150% of the reference fills it; the tick marks 100%.
   @scale 150
 
@@ -70,8 +69,9 @@ defmodule MehungryWeb.NutritionistLive.VitaminsMinerals do
 
   defp summary(nil), do: %{tone: :none, text: "", over: 0}
 
-  defp summary(%{rows: rows, low_count: low}) do
+  defp summary(%{rows: rows, low: low}) do
     over = Enum.count(rows, &(&1.status in [:over_upper, :over_limit]))
+    focus = Enum.filter(rows, & &1.focus?)
 
     cond do
       Enum.all?(rows, &(&1.status == :no_data)) ->
@@ -80,15 +80,29 @@ defmodule MehungryWeb.NutritionistLive.VitaminsMinerals do
       Enum.all?(rows, &(&1.status in [:no_reference, :no_data])) ->
         %{tone: :neutral, text: gettext("Amounts"), over: over}
 
-      low > 0 ->
-        %{tone: :low, text: ngettext("1 low", "%{count} low", low), over: over}
+      # Name one or two; more as a count.
+      low != [] and length(low) <= 2 ->
+        names = Enum.map_join(low, ", ", &short_name(rows, &1))
+        %{tone: :low, text: gettext("%{names} low", names: names), over: over}
 
-      Enum.all?(rows, &(&1.status in [:met, :limit_ok])) ->
-        %{tone: :met, text: gettext("All met"), over: over}
+      low != [] ->
+        %{tone: :low, text: ngettext("1 low", "%{count} low", length(low)), over: over}
+
+      focus != [] and Enum.all?(focus, &(&1.status in [:met, :limit_ok])) ->
+        %{tone: :met, text: gettext("Focus met"), over: over}
 
       true ->
         %{tone: :neutral, text: gettext("None low"), over: over}
     end
+  end
+
+  # "Vitamin B1 (Thiamin)" → "Vitamin B1", "Folate (Vitamin B9)" → "Folate".
+  defp short_name(rows, key) do
+    rows
+    |> Enum.find(&(&1.key == key))
+    |> Map.fetch!(:label)
+    |> NutrientLabels.translate_name()
+    |> String.replace(~r/\s*\(.*\)$/u, "")
   end
 
   defp summary_class(:low), do: "text-status-warn font-semibold"
@@ -168,6 +182,9 @@ defmodule MehungryWeb.NutritionistLive.VitaminsMinerals do
             {gettext("Add sex and age for personal values")}
           </.link>
         </p>
+        <p :if={@reference.client_limits != []} id={"#{@id}-client-limits"}>
+          {client_limits_line(@reference)}
+        </p>
         <p :if={@day} class="tabular-nums">
           <span :if={@macro}>
             {gettext("%{kcal} kcal", kcal: @macro.energy_kcal)} · {gettext(
@@ -196,11 +213,39 @@ defmodule MehungryWeb.NutritionistLive.VitaminsMinerals do
 
       <%= if @day do %>
         <div class="grid gap-x-8 gap-y-5 sm:grid-cols-2">
-          <section :for={{group, rows} <- @groups} aria-label={group_label(group)}>
+          <section
+            :for={{group, rows} <- @groups}
+            aria-label={group_label(group)}
+            class={group == :focus && "sm:col-span-2 rounded-xl border border-line px-3 py-3"}
+          >
             <h3 class="mb-2 text-xs uppercase tracking-wide text-basil-soft">
               {group_label(group)}
             </h3>
-            <ul class="space-y-2.5">
+            <p
+              :if={group == :focus}
+              id={"#{@id}-focus-note"}
+              class="-mt-1 mb-2 text-xs text-parchment-dim"
+            >
+              <%= if @reference.focus_chosen? do %>
+                {gettext("Chosen by you — only these are reported as low.")}
+                <button
+                  type="button"
+                  phx-click="micros_focus_reset"
+                  class="ml-1 text-paprika hover:underline"
+                >
+                  {gettext("Use defaults")}
+                </button>
+              <% else %>
+                {gettext(
+                  "Default for this client — only these are reported as low. Star the ones you want to choose your own."
+                )}
+              <% end %>
+            </p>
+            <ul class={
+              if group == :focus,
+                do: "grid gap-x-8 gap-y-2.5 sm:grid-cols-2",
+                else: "space-y-2.5"
+            }>
               <li :for={row <- rows} id={"micro-#{row.key}"}>
                 <.nutrient_row row={row} />
               </li>
@@ -248,10 +293,40 @@ defmodule MehungryWeb.NutritionistLive.VitaminsMinerals do
   attr :row, :map, required: true
 
   defp nutrient_row(assigns) do
+    # Only the focus nutrients are reported as low: the others read neutral.
+    assigns = assign(assigns, :tone, tone(assigns.row))
+
     ~H"""
     <div>
       <div class="flex items-baseline gap-2 text-sm">
-        <span class="flex-1 text-parchment">{NutrientLabels.translate_name(@row.label)}</span>
+        <button
+          type="button"
+          phx-click="micros_focus"
+          phx-value-key={@row.key}
+          aria-pressed={to_string(@row.focus?)}
+          aria-label={
+            if @row.focus?,
+              do:
+                gettext("Remove %{name} from focus", name: NutrientLabels.translate_name(@row.label)),
+              else: gettext("Add %{name} to focus", name: NutrientLabels.translate_name(@row.label))
+          }
+          class={[
+            "self-center rounded p-0.5",
+            if(@row.focus?, do: "text-paprika", else: "text-parchment-dim hover:text-paprika")
+          ]}
+        >
+          <.icon name={if @row.focus?, do: "hero-star-solid", else: "hero-star"} class="w-3.5 h-3.5" />
+        </button>
+        <span class="flex-1 text-parchment">
+          {NutrientLabels.translate_name(@row.label)}
+          <span
+            :if={@row.set_by == :nutritionist}
+            class="ml-1 rounded border border-line px-1 py-px text-[11px] text-parchment-dim"
+            title={gettext("Set on the client file; replaces the EFSA value")}
+          >
+            {gettext("your limit")}
+          </span>
+        </span>
         <span class="tabular-nums text-basil">
           <%= if @row.amount do %>
             {if @row.missing > 0 and @row.status != :no_data, do: "≥ "}{amount(@row.amount)}
@@ -262,21 +337,21 @@ defmodule MehungryWeb.NutritionistLive.VitaminsMinerals do
         </span>
         <span class={[
           "text-right tabular-nums text-sm whitespace-nowrap",
-          if(@row.group == :limit, do: "w-28", else: "w-16"),
-          pct_class(@row.status)
+          if(@row.limit?, do: "w-28", else: "w-16"),
+          pct_class(@tone)
         ]}>
           {pct_text(@row)}
         </span>
       </div>
-      <.bar :if={@row.amount && @row.reference} row={@row} />
+      <.bar :if={@row.amount && @row.reference} row={@row} tone={@tone} />
       <div
         :if={is_nil(@row.amount)}
         class="mt-1 h-1.5 rounded-full border border-dotted border-parchment-dim/50"
         aria-hidden="true"
       >
       </div>
-      <p :if={status_note(@row.status)} class={["mt-0.5 text-xs", pct_class(@row.status)]}>
-        {status_note(@row.status)}
+      <p :if={status_note(@tone)} class={["mt-0.5 text-xs", pct_class(@tone)]}>
+        {status_note(@tone)}
       </p>
       <details :if={@row.missing > 0 and @row.amount} class="mt-0.5 text-xs text-parchment-dim">
         <summary class="cursor-pointer select-none">
@@ -289,6 +364,7 @@ defmodule MehungryWeb.NutritionistLive.VitaminsMinerals do
   end
 
   attr :row, :map, required: true
+  attr :tone, :atom, required: true
 
   defp bar(assigns) do
     pct = assigns.row.pct || 0
@@ -317,7 +393,7 @@ defmodule MehungryWeb.NutritionistLive.VitaminsMinerals do
       }
     >
       <div
-        class={["absolute inset-y-0 left-0 rounded-full", bar_class(@row.status)]}
+        class={["absolute inset-y-0 left-0 rounded-full", bar_class(@tone)]}
         style={"width: #{Float.round(@filled * 1.0, 1)}%"}
       >
       </div>
@@ -343,15 +419,13 @@ defmodule MehungryWeb.NutritionistLive.VitaminsMinerals do
   defp groups(nil, _reference), do: []
 
   defp groups(%{rows: rows}, reference) do
-    {first, rest} =
-      if reference.profile.state == :pregnant,
-        do: Enum.split_with(rows, &(&1.key in @pregnancy_keys)),
-        else: {[], rows}
+    focus =
+      Enum.flat_map(reference.focus, fn key -> Enum.filter(rows, &(&1.key == key)) end)
 
-    first = Enum.sort_by(first, &Enum.find_index(@pregnancy_keys, fn k -> k == &1.key end))
+    rest = Enum.reject(rows, & &1.focus?)
 
     [
-      {:pregnancy, first},
+      {:focus, focus},
       {:vitamin, Enum.filter(rest, &(&1.group == :vitamin))},
       {:mineral, Enum.filter(rest, &(&1.group == :mineral))},
       {:limit, Enum.filter(rest, &(&1.group == :limit))}
@@ -359,7 +433,7 @@ defmodule MehungryWeb.NutritionistLive.VitaminsMinerals do
     |> Enum.reject(fn {_g, rows} -> rows == [] end)
   end
 
-  defp group_label(:pregnancy), do: gettext("Pregnancy")
+  defp group_label(:focus), do: gettext("Focus for this client")
   defp group_label(:vitamin), do: gettext("Vitamins")
   defp group_label(:mineral), do: gettext("Minerals")
   defp group_label(:limit), do: gettext("Limit")
@@ -373,6 +447,27 @@ defmodule MehungryWeb.NutritionistLive.VitaminsMinerals do
 
   def reference_line(%{source: :efsa, profile: profile}),
     do: gettext("Compared with: EFSA reference, %{group}.", group: person(profile))
+
+  @doc "Which rows the client file's own limits replace, in words."
+  def client_limits_line(%{client_limits: keys, phase: phase}) do
+    names =
+      MicronutrientReference.nutrients()
+      |> Enum.filter(fn {key, _, _, _} -> key in keys end)
+      |> Enum.map_join(", ", fn {_, label, _, _} -> NutrientLabels.translate_name(label) end)
+
+    case MehungryWeb.NutritionistLive.ClientDetailComponents.dietary_phase_label(phase) do
+      nil ->
+        gettext("%{nutrients}: your limits from the client file, in place of EFSA.",
+          nutrients: names
+        )
+
+      label ->
+        gettext("%{nutrients}: your limits from the client file (%{phase}), in place of EFSA.",
+          nutrients: names,
+          phase: label
+        )
+    end
+  end
 
   defp person(%{sex: sex, age_band: band, state: state}) do
     who = if sex == "male", do: gettext("man"), else: gettext("woman")
@@ -389,10 +484,14 @@ defmodule MehungryWeb.NutritionistLive.VitaminsMinerals do
     |> Enum.join(", ")
   end
 
+  # The status as shown: a nutrient out of focus is never "low".
+  defp tone(%{focus?: false, status: s}) when s in [:low, :not_enough_data], do: :near
+  defp tone(%{status: s}), do: s
+
   defp pct_text(%{status: :no_data}), do: ""
   defp pct_text(%{pct: nil}), do: ""
 
-  defp pct_text(%{group: :limit, reference: limit}),
+  defp pct_text(%{limit?: true, reference: limit}),
     do: gettext("of %{limit} mg", limit: NumFmt.num(round(limit)))
 
   defp pct_text(%{pct: pct}) when pct > @scale, do: ">#{@scale}%"

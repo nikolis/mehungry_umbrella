@@ -17261,3 +17261,43 @@ msgid "%{count} note"
 msgid_plural "%{count} notes"
 msgstr[0] "%{count} σημείωση"
 msgstr[1] "%{count} σημειώσεις"
+
+
+msgid "your limit"
+msgstr "δικό σας όριο"
+
+msgid "Set on the client file; replaces the EFSA value"
+msgstr "Ορίστηκε στον φάκελο του πελάτη· αντικαθιστά την τιμή της EFSA"
+
+msgid "%{nutrients}: your limits from the client file, in place of EFSA."
+msgstr "%{nutrients}: τα δικά σας όρια από τον φάκελο του πελάτη, αντί της EFSA."
+
+msgid "%{nutrients}: your limits from the client file (%{phase}), in place of EFSA."
+msgstr "%{nutrients}: τα δικά σας όρια από τον φάκελο του πελάτη (%{phase}), αντί της EFSA."
+
+msgid "%{names} low"
+msgstr "%{names}: χαμηλά"
+
+msgid "Focus met"
+msgstr "Η εστίαση καλύπτεται"
+
+msgid "Focus for this client"
+msgstr "Εστίαση για αυτόν τον πελάτη"
+
+msgid "Chosen by you — only these are reported as low."
+msgstr "Επιλογή σας — μόνο αυτά αναφέρονται ως χαμηλά."
+
+msgid "Use defaults"
+msgstr "Προεπιλογές"
+
+msgid "Default for this client — only these are reported as low. Star the ones you want to choose your own."
+msgstr "Προεπιλογή για αυτόν τον πελάτη — μόνο αυτά αναφέρονται ως χαμηλά. Σημειώστε με αστέρι όσα θέλετε για δική σας επιλογή."
+
+msgid "Remove %{name} from focus"
+msgstr "Αφαίρεση του %{name} από την εστίαση"
+
+msgid "Add %{name} to focus"
+msgstr "Προσθήκη του %{name} στην εστίαση"
+
+msgid "Could not save the focus. Please try again."
+msgstr "Δεν αποθηκεύτηκε η εστίαση. Δοκιμάστε ξανά."

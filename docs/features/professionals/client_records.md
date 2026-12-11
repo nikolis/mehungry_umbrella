@@ -53,6 +53,9 @@ Three schemas, owned by the flat `Professionals` context (migrations `2026090400
   the older file, allergy codes united. The CSV import adds to an existing file (fills
   only its empty fields) instead of creating a second; `ensure_client_record/2` returns
   the winner when two requests create the file at once.
+- **`focus_micronutrients`** (string array, NULL = default; migration `20261211230000`):
+  the vitamins/minerals the nutritionist watches on the Plan — only these are
+  reported as low (`vitamins_minerals.md`).
 
 ### `ClientIntake` — table `client_intakes`
 A baseline assessment (the intake form filled at the first appointment); `has_many` off the
@@ -608,7 +611,7 @@ back/forward/deep-links work):
   foods with a value and says how many have none ("≥"); a recipe counts as without data for a
   nutrient when any of its ingredients lacks it (`NutrientLimits.recipes_missing/2`; the same
   missing-aware totals, over any nutrient list, feed the Plan's *Vitamins & minerals* —
-  `vitamins_minerals.md`). The AI is
+  `vitamins_minerals.md`, where these limits replace the EFSA values on their rows). The AI is
   given the limits and each recipe's per-serving protein / sodium / potassium / phosphorus
   ("unknown" for gaps) and aims within them (see `meal_plan.md`).
 

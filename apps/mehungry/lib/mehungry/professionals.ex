@@ -1002,6 +1002,19 @@ defmodule Mehungry.Professionals do
   end
 
   @doc """
+  Sets the vitamins/minerals the nutritionist watches for this client on the
+  Plan (`MicronutrientReference` keys, unknown ones dropped); `nil`
+  goes back to the default for the client's profile.
+  """
+  def set_focus_micronutrients(%ProfessionalClient{} = record, keys) do
+    record
+    |> Ecto.Changeset.change(
+      focus_micronutrients: Mehungry.Food.MicronutrientReference.normalize_focus(keys)
+    )
+    |> Repo.update()
+  end
+
+  @doc """
   Sets a client's daily exchanges per group (worklist Phase 4), normalized by
   `Mehungry.Food.Exchanges.normalize_plan/1`. An empty plan clears it.
   """
