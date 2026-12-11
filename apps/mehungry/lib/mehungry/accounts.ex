@@ -111,6 +111,13 @@ defmodule Mehungry.Accounts do
 
   # ── Profiles ───────────────────────────────────────────────────────────
 
+  @doc "Sets the person's own name (9-F: asked on the nutritionist hub)."
+  def set_user_name(%Mehungry.Accounts.User{} = user, name) do
+    user
+    |> Mehungry.Accounts.User.name_changeset(%{name: name})
+    |> Mehungry.Repo.update()
+  end
+
   defdelegate list_user_profiles(), to: Profiles
   defdelegate get_user_profile!(id), to: Profiles
   defdelegate get_user_profile_by_user_id(id), to: Profiles

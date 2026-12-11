@@ -16862,3 +16862,59 @@ msgstr "Ο στόχος είναι %{kcal} kcal κάτω από τις ενερ�
 #, elixir-autogen, elixir-format
 msgid "Before Bed"
 msgstr "Πριν τον ύπνο"
+
+#, elixir-autogen, elixir-format
+msgid "No name · Add"
+msgstr "Χωρίς όνομα · Προσθήκη"
+
+#, elixir-autogen, elixir-format
+msgid "Add their name"
+msgstr "Προσθήκη ονόματος"
+
+#, elixir-autogen, elixir-format
+msgid "Confirm allergies"
+msgstr "Επιβεβαίωση αλλεργιών"
+
+#, elixir-autogen, elixir-format
+msgid "Book a first visit"
+msgstr "Κλείστε πρώτη επίσκεψη"
+
+#, elixir-autogen, elixir-format
+msgid "the client"
+msgstr "ο πελάτης"
+
+#, elixir-autogen, elixir-format
+msgid "No name yet"
+msgstr "Χωρίς όνομα ακόμη"
+
+#, elixir-autogen, elixir-format
+msgid "Next: send their link"
+msgstr "Επόμενο: στείλτε τον σύνδεσμο"
+
+#, elixir-autogen, elixir-format
+msgid "Next: add their name"
+msgstr "Επόμενο: προσθήκη ονόματος"
+
+#, elixir-autogen, elixir-format
+msgid "Next appointment: %{when}"
+msgstr "Επόμενο ραντεβού: %{when}"
+
+#, elixir-autogen, elixir-format
+msgid "Next: book a first visit"
+msgstr "Επόμενο: κλείστε πρώτη επίσκεψη"
+
+#, elixir-autogen, elixir-format
+msgid "%{name} hasn't filled in the food preferences in their profile yet (foods they love or avoid, fasting, cooking time)."
+msgstr "%{name}: δεν έχουν συμπληρωθεί ακόμη οι διατροφικές προτιμήσεις στο προφίλ (τρόφιμα που αγαπά ή αποφεύγει, νηστεία, χρόνος μαγειρέματος)."
+
+#, elixir-autogen, elixir-format
+msgid "What's your name? Your nutritionist sees it on your file."
+msgstr "Πώς σας λένε; Το βλέπει ο διατροφολόγος σας στον φάκελό σας."
+
+#, elixir-autogen, elixir-format
+msgid "Thanks — your nutritionist will see your name."
+msgstr "Ευχαριστούμε — ο διατροφολόγος σας θα βλέπει το όνομά σας."
+
+#, elixir-autogen, elixir-format
+msgid "Please type your name (2 letters or more)."
+msgstr "Γράψτε το όνομά σας (τουλάχιστον 2 γράμματα)."

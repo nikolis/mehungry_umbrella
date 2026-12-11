@@ -299,6 +299,20 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
     end
   end
 
+  def handle_event("save_name", %{"name" => name}, socket) do
+    case Mehungry.Accounts.set_user_name(socket.assigns.current_user, name) do
+      {:ok, user} ->
+        {:noreply,
+         socket
+         |> assign(:current_user, user)
+         |> put_flash(:info, gettext("Thanks — your nutritionist will see your name."))}
+
+      {:error, _} ->
+        {:noreply,
+         put_flash(socket, :error, gettext("Please type your name (2 letters or more)."))}
+    end
+  end
+
   def handle_event("unlink_nutritionist", _params, socket) do
     case Professionals.unassign_nutritionist(socket.assigns.current_user.id) do
       {:ok, _} ->
@@ -589,6 +603,36 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
         <MehungryWeb.ClinicalConsent.consent_card :if={not @clinical_consent?} />
         <MehungryWeb.ClinicalConsent.consent_status :if={@clinical_consent?} />
       </section>
+
+      <%!-- A client with no name is asked for it (9-F): otherwise their
+           nutritionist knows them only by their email address. --%>
+      <form
+        :if={@assignment && is_nil(@current_user.name)}
+        id="ask-name"
+        phx-submit="save_name"
+        class="mb-10 rounded-xl border border-ink-panel2 bg-ink-panel px-5 py-4 flex flex-wrap items-end gap-3"
+      >
+        <label class="min-w-0 flex-1">
+          <span class="block text-sm text-parchment mb-1">
+            {gettext("What's your name? Your nutritionist sees it on your file.")}
+          </span>
+          <input
+            type="text"
+            name="name"
+            required
+            minlength="2"
+            maxlength="80"
+            autocomplete="name"
+            class="w-full rounded-lg border border-ink-panel2 bg-ink px-3 py-2 text-sm text-parchment"
+          />
+        </label>
+        <button
+          type="submit"
+          class="px-4 py-2 rounded-lg bg-paprika text-ink text-sm font-semibold hover:bg-paprika-soft"
+        >
+          {gettext("Save")}
+        </button>
+      </form>
 
       <%!-- The nutritionist's questionnaire, when they ask one. --%>
       <MehungryWeb.ClientQuestionnaireCard.card

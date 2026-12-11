@@ -131,11 +131,44 @@ defmodule Mehungry.Professionals.GoogleCalendar do
 
   # --- Event payload ------------------------------------------------------
 
+  defp event_summary(%Appointment{} = appointment) do
+    title =
+      case appointment.title do
+        t when is_binary(t) and t != "" ->
+          String.replace(t, ~r/^(Consultation with|Συνεδρία με) .*/u, "Consultation")
+
+        _ ->
+          "Consultation"
+      end
+
+    case client_label(appointment) do
+      nil -> title
+      name -> "#{title} — #{name}"
+    end
+  end
+
+  defp client_label(%{client_id: nil}), do: nil
+
+  defp client_label(%{professional_id: pid, client_id: cid, client: client}) do
+    file_name =
+      case Mehungry.Professionals.get_client_record_by_user(pid, cid) do
+        %{full_name: n} when is_binary(n) and n != "" -> n
+        _ -> nil
+      end
+
+    cond do
+      is_binary(file_name) and not String.contains?(file_name, "@") -> file_name
+      match?(%{name: n} when is_binary(n) and n != "", client) -> client.name
+      true -> nil
+    end
+  end
+
   defp build_event(%Appointment{} = appointment) do
     appointment = Mehungry.Repo.preload(appointment, [:client])
 
     base = %{
-      "summary" => appointment.title || "Consultation",
+      # The nutritionist's own calendar: name the client (9-F).
+      "summary" => event_summary(appointment),
       "description" => appointment.notes || "",
       "start" => %{"dateTime" => to_rfc3339(appointment.scheduled_at), "timeZone" => "UTC"},
       "end" => %{

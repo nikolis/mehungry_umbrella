@@ -480,7 +480,10 @@ defmodule MehungryWeb.FoodPreferencesComponents do
         <% is_nil(@summary) or is_nil(@summary.updated_at) -> %>
           <div class="space-y-3">
             <p class="text-sm text-parchment-dim">
-              {gettext("%{name} hasn't filled in their food preferences, allergies or fasting yet.",
+              <%!-- What's missing is the profile's food preferences (9-F):
+                   allergies may already have come from the questionnaire. --%>
+              {gettext(
+                "%{name} hasn't filled in the food preferences in their profile yet (foods they love or avoid, fasting, cooking time).",
                 name: @client_name || gettext("The client")
               )}
             </p>

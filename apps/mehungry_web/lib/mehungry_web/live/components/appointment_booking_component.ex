@@ -128,7 +128,9 @@ defmodule MehungryWeb.AppointmentBookingComponent do
       true ->
         opts = [
           professional_service_id: socket.assigns.booking_service_id,
-          title: gettext("Consultation with %{name}", name: display_name(profile)),
+          # No title (9-F): the core names it by the service, else
+          # "Consultation". "Consultation with <nutritionist>" showed the
+          # nutritionist their own name on the client's booking.
           notes: params["notes"],
           modality: socket.assigns.booking_modality,
           success_url: unverified_url(socket, socket.assigns.return_path <> "?booking=success"),

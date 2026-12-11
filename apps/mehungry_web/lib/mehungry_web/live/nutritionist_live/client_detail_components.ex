@@ -30,6 +30,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
   attr(:conditions, :list, default: [])
   attr(:dietary_phase, :string, default: nil)
   attr(:claim_link, :string, default: nil, doc: "a just-made link for a client with no login")
+  attr(:nameless, :boolean, default: false, doc: "no name on the file or the account (9-F)")
 
   attr(:next_step, :atom,
     default: :open_plan,
@@ -60,9 +61,26 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
       <% end %>
 
       <div class="min-w-0">
-        <h1 class="text-2xl font-display font-bold text-parchment truncate">
-          {@client_name}
-        </h1>
+        <%!-- A client with no name (9-F) is not headed by their email: the
+             email is shown small, with a way to add the name. --%>
+        <%= if @nameless do %>
+          <h1 class="text-lg font-display font-semibold text-parchment-dim truncate">
+            {@email || @client_name}
+          </h1>
+          <button
+            type="button"
+            id="client-name-missing"
+            phx-click="edit_client_details"
+            class="mt-0.5 inline-flex items-center gap-1 rounded-full border border-status-warn/50 bg-status-warn/10 px-2 py-0.5 text-xs font-medium text-status-warn hover:bg-status-warn/20"
+          >
+            <.icon name="hero-exclamation-triangle" class="w-3.5 h-3.5" />
+            {gettext("No name · Add")}
+          </button>
+        <% else %>
+          <h1 class="text-2xl font-display font-bold text-parchment truncate">
+            {@client_name}
+          </h1>
+        <% end %>
         <%!-- One connection status (5-D). A client created by the nutritionist
              has no login yet, only an internal placeholder address — never
              shown; the next step is to send them their link. --%>
@@ -74,7 +92,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
             <span class="inline-flex items-center gap-1 text-basil">
               <.icon name="hero-check-circle" class="w-4 h-4" /> {gettext("Connected")}
             </span>
-            <span :if={@email} class="truncate">· {@email}</span>
+            <span :if={@email && !@nameless} class="truncate">· {@email}</span>
           <% else %>
             <span class="inline-flex items-center gap-1 text-status-warn">
               <.icon name="hero-clock" class="w-4 h-4" />
@@ -154,42 +172,9 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
         </.link>
         <%!-- The one next step, from the client's state (8-H); on a phone too. --%>
         <.next_step_button step={@next_step} plan_href={@plan_href} client_id={@client_id} />
-        <div class="hidden sm:flex flex-wrap items-center gap-2">
-          <.action
-            :if={@next_step not in [:review_draft, :send_plan, :open_plan]}
-            variant={:secondary}
-            size={:sm}
-            href={@plan_href || "/nutritionist/clients/#{@client_id}/plan"}
-          >
-            <.icon name="hero-calendar-days" class="w-4 h-4" /> {gettext("Plan")}
-          </.action>
-          <.action
-            variant={:secondary}
-            size={:sm}
-            href={"/nutritionist/appointments?client_id=#{@client_id}"}
-          >
-            {gettext("Schedule Appointment")}
-          </.action>
-          <%!-- What the client sees on their hub (8-E). --%>
-          <.action
-            id="view-as-client"
-            variant={:secondary}
-            size={:sm}
-            navigate={~p"/nutritionist/clients/#{@client_id}/client-view"}
-          >
-            <.icon name="hero-eye" class="w-4 h-4" /> {gettext("View as client")}
-          </.action>
-          <.action
-            id="edit-client-details"
-            variant={:secondary}
-            size={:sm}
-            phx-click="edit_client_details"
-          >
-            {gettext("Edit details")}
-          </.action>
-        </div>
-        <%!-- On a phone the actions are one menu (5-H). --%>
-        <details id="client-actions-menu" class="relative sm:hidden">
+        <%!-- Everything else is one menu (5-H; on every width since 9-F), so
+             the next step is the header's only filled button. --%>
+        <details id="client-actions-menu" class="relative">
           <summary class="list-none [&::-webkit-details-marker]:hidden inline-flex items-center gap-1 rounded-lg border border-ink-panel2 px-3 py-1.5 text-sm text-parchment cursor-pointer">
             {gettext("Actions")} <.icon name="hero-chevron-down" class="w-4 h-4" />
           </summary>
@@ -207,6 +192,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
               <.icon name="hero-clock" class="w-4 h-4" /> {gettext("Schedule Appointment")}
             </a>
             <a
+              id="view-as-client"
               href={~p"/nutritionist/clients/#{@client_id}/client-view"}
               class="flex items-center gap-2 px-3 py-2 text-sm text-parchment hover:bg-ink-panel2"
             >
@@ -214,6 +200,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
             </a>
             <button
               type="button"
+              id="edit-client-details"
               phx-click="edit_client_details"
               class="w-full flex items-center gap-2 px-3 py-2 text-sm text-parchment hover:bg-ink-panel2 text-left"
             >
@@ -234,6 +221,34 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
     ~H"""
     <.action id="get-claim-link" size={:sm} phx-click="get_claim_link">
       <.icon name="hero-link" class="w-4 h-4" /> {gettext("Send their link")}
+    </.action>
+    """
+  end
+
+  defp next_step_button(%{step: :add_name} = assigns) do
+    ~H"""
+    <.action id="next-step" size={:sm} phx-click="edit_client_details">
+      <.icon name="hero-user" class="w-4 h-4" /> {gettext("Add their name")}
+    </.action>
+    """
+  end
+
+  defp next_step_button(%{step: :confirm_allergies} = assigns) do
+    ~H"""
+    <.action
+      id="next-step"
+      size={:sm}
+      href={"/nutritionist/clients/#{@client_id}?tab=overview#allergy-suggestions"}
+    >
+      <.icon name="hero-exclamation-triangle" class="w-4 h-4" /> {gettext("Confirm allergies")}
+    </.action>
+    """
+  end
+
+  defp next_step_button(%{step: :book_visit} = assigns) do
+    ~H"""
+    <.action id="next-step" size={:sm} href={"/nutritionist/appointments?client_id=#{@client_id}"}>
+      <.icon name="hero-calendar" class="w-4 h-4" /> {gettext("Book a first visit")}
     </.action>
     """
   end

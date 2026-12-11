@@ -56,6 +56,15 @@ defmodule Mehungry.Accounts.User do
     |> validate_password(opts)
   end
 
+  @doc "The person's own name, typed on their nutritionist hub (9-F)."
+  def name_changeset(user, attrs) do
+    user
+    |> cast(attrs, [:name])
+    |> update_change(:name, &(&1 && String.trim(&1)))
+    |> validate_required([:name])
+    |> validate_length(:name, min: 2, max: 80)
+  end
+
   def registration_3rd_party_changeset(user, attrs, _opts \\ []) do
     now = NaiveDateTime.utc_now() |> NaiveDateTime.truncate(:second)
 

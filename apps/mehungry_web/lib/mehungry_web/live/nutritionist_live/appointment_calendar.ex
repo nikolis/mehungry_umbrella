@@ -340,11 +340,20 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
         {:noreply, appointment_not_found(socket)}
 
       appt ->
-        # Older rows have no modality: show what they read as.
+        # Older rows have no modality: show what they read as. A booking's
+        # default title named the nutritionist ("Συνεδρία με Sarah Murphy",
+        # 9-F): the form shows the title the workspace shows instead.
         changeset =
-          Professionals.change_appointment(appt, %{
-            modality: Appointment.modality(appt) || "in_person"
-          })
+          Professionals.change_appointment(
+            appt,
+            %{modality: Appointment.modality(appt) || "in_person"}
+            |> Map.merge(
+              if(MehungryWeb.SessionTitle.booking_default?(appt.title),
+                do: %{title: MehungryWeb.SessionTitle.for_professional(appt)},
+                else: %{}
+              )
+            )
+          )
 
         {form_date, start_h, start_m, end_h, end_m} =
           decompose_appointment(appt, socket.assigns.tz)

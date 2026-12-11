@@ -833,6 +833,7 @@ defmodule MehungryWeb.NutritionistLive.Clients do
       %{
         client: client,
         name: ClientNames.name(client, assigns.records[client.id]),
+        nameless: ClientNames.missing?(client, assigns.records[client.id]),
         unclaimed: Accounts.managed_unclaimed?(client),
         record: assigns.records[client.id],
         unread: Map.get(assigns.unread, client.id, 0),
@@ -863,6 +864,20 @@ defmodule MehungryWeb.NutritionistLive.Clients do
     Enum.sort_by(booked, & &1.next_appointment.at, NaiveDateTime) ++ sort_rows(rest, "name")
   end
 
+  # The row's next step (9-F), from what the roster already loads: the same
+  # order as the client file's header button, as far as the list can tell.
+  defp next_step_line(%{unclaimed: true}), do: gettext("Next: send their link")
+  defp next_step_line(%{nameless: true}), do: gettext("Next: add their name")
+
+  defp next_step_line(%{next_appointment: %{at: at}}),
+    do:
+      gettext("Next appointment: %{when}",
+        when: MehungryWeb.DateFmt.strftime(at, "%a %-d %b")
+      )
+
+  defp next_step_line(%{last_visit: nil}), do: gettext("Next: book a first visit")
+  defp next_step_line(_row), do: nil
+
   attr(:row, :map, required: true)
 
   defp client_name(assigns) do
@@ -888,6 +903,16 @@ defmodule MehungryWeb.NutritionistLive.Clients do
         </span>
         <span :if={!@row.unclaimed && is_nil(@row.record)} class="block text-xs text-parchment-dim">
           {gettext("No file yet")}
+        </span>
+        <%!-- 9-F: a client known only by their email. --%>
+        <span
+          :if={@row.nameless && !@row.unclaimed}
+          class="flex items-center gap-1 text-xs text-status-warn whitespace-nowrap"
+        >
+          <.icon name="hero-exclamation-triangle" class="w-3 h-3" /> {gettext("No name yet")}
+        </span>
+        <span :if={next_step_line(@row)} class="block text-xs text-parchment-dim truncate">
+          {next_step_line(@row)}
         </span>
       </span>
     </.link>

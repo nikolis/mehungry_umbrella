@@ -465,7 +465,13 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
          |> assign(:show_client_form, true)
          |> assign(
            :client_form,
-           to_form(Professionals.change_client_record(without_placeholder(record)), as: :client)
+           to_form(
+             Professionals.change_client_record(
+               without_placeholder(record),
+               name_prefill(socket.assigns.client, record)
+             ),
+             as: :client
+           )
          )}
 
       {:error, reason} ->
@@ -1104,6 +1110,19 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
 
   # An older file may hold a login-less client's internal stand-in address; the
   # edit form shows it as empty (6-D).
+  # A file named by an email (9-F): the name field starts from the account —
+  # its name or the alias on its profile — else empty, never the email.
+  defp name_prefill(client, record) do
+    if ClientNames.missing?(client, record) do
+      profile = Mehungry.Accounts.get_user_profile_by_user_id(client.id)
+      alias_name = profile && profile.alias
+
+      %{"full_name" => if(is_binary(alias_name) and alias_name != "", do: alias_name, else: "")}
+    else
+      %{}
+    end
+  end
+
   defp without_placeholder(%{email: email} = record) do
     if Mehungry.Accounts.placeholder_email?(email), do: %{record | email: nil}, else: record
   end
@@ -1641,6 +1660,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
       <.client_header
         client={@client}
         client_name={ClientNames.name(@client, @record)}
+        nameless={ClientNames.missing?(@client, @record)}
         claim_link={@claim_link}
         client_id={@client_id}
         unread_count={@unread_count}
@@ -1679,7 +1699,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
           allergies_editing?={@allergies_editing?}
           consent_requested?={@consent_requested?}
           can_consent?={not Accounts.managed_unclaimed?(@client)}
-          client_name={@client.name}
+          client_name={ClientNames.name_or(@client, @record, nil)}
           locale={@onboarding_locale}
         />
 
@@ -1819,14 +1839,35 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
   # The page's one primary button, from the client's state: send their link,
   # log the first visit (no visit and no assessment yet), review a draft, send
   # the week — else open the plan.
+  # 9-F adds: no name → add it; allergies the client reported → confirm them;
+  # no visit and nothing booked → book the first one.
   defp next_step(assigns) do
+    no_visit? = assigns.visits == [] and assigns.intakes == []
+
     cond do
       Accounts.managed_unclaimed?(assigns.client) and is_nil(assigns.claim_link) -> :send_link
-      assigns.visits == [] and assigns.intakes == [] -> :log_visit
+      ClientNames.missing?(assigns.client, assigns.record) -> :add_name
+      client_reported_pending?(assigns[:food_allergies]) -> :confirm_allergies
+      no_visit? and upcoming_appointment(assigns) == nil -> :book_visit
+      no_visit? -> :log_visit
       assigns.plan_draft -> :review_draft
       plan_state(assigns) == :planned -> :send_plan
       true -> :open_plan
     end
+  end
+
+  # An allergy the client reported that the nutritionist hasn't confirmed yet.
+  defp client_reported_pending?(%{suggestions: suggestions}) when is_list(suggestions),
+    do: Enum.any?(suggestions, &(:client in (&1[:sources] || [])))
+
+  defp client_reported_pending?(_), do: false
+
+  defp upcoming_appointment(assigns) do
+    now = NaiveDateTime.utc_now()
+
+    Enum.find(assigns[:appointments] || [], fn a ->
+      a.status in ["accepted", "requested"] and NaiveDateTime.compare(a.scheduled_at, now) == :gt
+    end)
   end
 
   defp plan_href(client_id, %Date{} = week),

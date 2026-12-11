@@ -37,7 +37,11 @@ defmodule MehungryWeb.NutritionistLive.ClientView do
       {:ok,
        socket
        |> assign(:client_id, client_id)
-       |> assign(:client_name, MehungryWeb.ClientNames.name(client, record))
+       # A client with no name is "the client" here, not their email (9-F).
+       |> assign(
+         :client_name,
+         MehungryWeb.ClientNames.name_or(client, record, gettext("the client"))
+       )
        |> assign(:reach, PlanDrafts.client_reach(client))
        |> assign(:today, today)
        |> assign(

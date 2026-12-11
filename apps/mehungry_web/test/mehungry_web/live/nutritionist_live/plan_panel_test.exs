@@ -143,8 +143,10 @@ defmodule MehungryWeb.NutritionistLive.PlanPanelTest do
       week: week,
       nutritionist: nutritionist
     } do
+      # A self-registered client with no name: add it first (9-F).
       {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}")
-      assert has_element?(view, "#next-step", "Log a visit")
+      assert has_element?(view, "#next-step", "Add their name")
+      assert has_element?(view, "#client-name-missing")
 
       {:ok, record} =
         Mehungry.Professionals.create_client_record(%{
@@ -152,6 +154,11 @@ defmodule MehungryWeb.NutritionistLive.PlanPanelTest do
           user_id: client.id,
           full_name: "Next Step Client"
         })
+
+      # Named, no visit and nothing booked: book the first visit.
+      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}")
+      assert has_element?(view, "#next-step", "Book a first visit")
+      refute has_element?(view, "#client-name-missing")
 
       {:ok, _} =
         Mehungry.Professionals.create_consultation_note(%{

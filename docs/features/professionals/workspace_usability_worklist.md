@@ -1108,16 +1108,16 @@ Children's mode (client 82) already behaves the way pregnancy should, and it is 
   - A floating feedback bubble covers the last past-appointment card at 390.
 - [x] **Numbers on the client calendar use a decimal point** ("2.8g πρωτεΐνη", "0.0g φυτικές ίνες"). The client also still gets a copy icon on the nutritionist's meal; check that's intended alongside 8-D's edit pencil. ✅ *(decimal comma; the copy icon is the client's own "Log this again today" and stays)*
 
-### 9-F · Every client has a name and a next step — M · extends 8-H
-- [ ] **A connected client with no name shows as an email everywhere:** client list, inbox, file H1 (twice), Plan H1, the view-as-client banner ("Τι βλέπει ο/η usability.client@example.com…"), appointments, booking requests. Every self-registered client will look like this.
+### 9-F · Every client has a name and a next step — M · extends 8-H · ✅ (branch `nutritionist-p9-f`)
+- [x] **A connected client with no name shows as an email everywhere:** client list, inbox, file H1 (twice), Plan H1, the view-as-client banner ("Τι βλέπει ο/η usability.client@example.com…"), appointments, booking requests. Every self-registered client will look like this. ✅ *(no-name check; header chip + details form; hub asks the client; banner/list/card say "the client" / "No name yet". The Plan header and Today still show the email as the identifier.)*
   - When a file has no display name, show the email small, with a warn chip "Χωρίς όνομα · Προσθήκη" that opens the PII modal.
   - Prefill from the account's profile name.
   - Ask the client's name at invitation acceptance or in the questionnaire.
-- [ ] **The appointment title on the nutritionist's side reads "Συνεδρία με Sarah Murphy"** — the nutritionist's own name — for a client's booking.
-- [ ] **No next step outside session days** (8-H fourth bullet, new detail). Client 79 has four equal outlined buttons (Πλάνο · Προγραμματισμός ραντεβού · Προβολή ως πελάτης · Επεξεργασία στοιχείων), the competing orange "Λήψη συνδέσμου πελάτη" link, and five empty KPI cards. "Πλάνο" is both a button (Plan page) and a tab (planning tab) that go to different screens.
+- [x] **The appointment title on the nutritionist's side reads "Συνεδρία με Sarah Murphy"** — the nutritionist's own name — for a client's booking. ✅ *(no name in new booking titles; Google event names the client; edit form cleans old ones)*
+- [x] **No next step outside session days** (8-H fourth bullet, new detail). Client 79 has four equal outlined buttons (Πλάνο · Προγραμματισμός ραντεβού · Προβολή ως πελάτης · Επεξεργασία στοιχείων), the competing orange "Λήψη συνδέσμου πελάτη" link, and five empty KPI cards. "Πλάνο" is both a button (Plan page) and a tab (planning tab) that go to different screens. ✅ *(header: one filled button with add-name / confirm-allergies / book-first-visit added, the rest in Actions ▾ on every width; Clients rows show the next step. Today not yet.)*
   - Generalize the session-day banner ("ΣΗΜΕΡΑ 12:00 · Γνωριμία 15′" + one "Καταγραφή επίσκεψης"), which works: no login → "Στείλτε σύνδεσμο"; no name → "Προσθήκη ονόματος"; no visit → "Κλείστε πρώτη επίσκεψη"; reported allergies → "Επιβεβαιώστε αλλεργίες"; pending draft → "Ελέγξτε προσχέδιο"; approved, not sent → "Στείλτε πλάνο"; sent → "Επόμενο ραντεβού σε …".
   - Make it the header's only filled button, the rest under "Ενέργειες ▾" as on the phone. Show the same line on the Clients row and Today.
-- [ ] **The card contradicts itself:** "Ο/Η πελάτης: δεν έχουν συμπληρωθεί ακόμη … αλλεργίες" sits directly under two allergies the client reported. Say what's actually missing (the profile's food preferences).
+- [x] **The card contradicts itself:** "Ο/Η πελάτης: δεν έχουν συμπληρωθεί ακόμη … αλλεργίες" sits directly under two allergies the client reported. Say what's actually missing (the profile's food preferences). ✅
 
 ### 9-G · One Plan surface, drifted further — L · this is 8-H; do it there
 New detail for 8-H, not a separate build:

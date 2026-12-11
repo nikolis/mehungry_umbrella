@@ -362,6 +362,33 @@ next step from the client's state (`ClientDetail.next_step/1`): **Send their lin
 meals and wasn't sent) → else **Open the plan**; Plan, Schedule appointment, View as client and Edit
 details are secondary. The orange "Get their link" text link is gone.
 
+**Every client has a name and a next step (9-F, 2026-12-11).**
+- **What "no name" means:** a client "has no name" when neither the file nor the account holds
+  one, only an email or "Client" (`ClientNames.missing?/2`). Every self-registered client's
+  file is made with their email as its name. Once the account has a name, it wins over an email
+  on the file (`ClientNames.name/2`).
+- **On the client file:** the header shows the email small with a **"No name · Add"** chip,
+  which opens the details form with the name empty or prefilled from the profile alias, never
+  the email.
+- **Elsewhere in the workspace:** "View as client" says "the client", the Clients list marks
+  "No name yet", and the food-preferences card says "The client".
+- **On the client's side:** the hub asks a connected client with no name "What's your name?"
+  (`Accounts.set_user_name/2`).
+- **The next step:**
+  - The header's **one filled button** now runs: Send their link → **Add their name** →
+    **Confirm allergies** (the client reported some, unconfirmed) → **Book a first visit** (no
+    visit, nothing booked) / Log a visit → Review draft → Send the plan → Open the plan.
+  - Plan, Schedule appointment, View as client and Edit details sit in one **Actions ▾** menu on
+    every width.
+  - Each Clients row shows its next step ("Next: add their name", "Next appointment: Tue 16
+    Dec", "Next: book a first visit").
+- **Booking titles:** a booking no longer stores "Consultation with <nutritionist>". It is
+  named by the service, else "Consultation". The nutritionist's Google Calendar event reads
+  "Consultation — <client>", and the edit form shows an old booking's title without the
+  nutritionist's name.
+- **Food-preferences card:** "not filled in" names the profile's food preferences, not
+  allergies the client may have reported in the questionnaire.
+
 ## The client file — tabbed by job
 
 The per-client file (`NutritionistLive.ClientDetail`, `/nutritionist/clients/:id`, keyed on the

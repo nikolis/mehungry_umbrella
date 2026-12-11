@@ -338,6 +338,9 @@ defmodule MehungryWeb.PublicNutritionistLiveTest do
 
       assert appt.status == "requested"
       assert appt.scheduled_at == slot
+      # Not titled with the nutritionist's own name (9-F).
+      refute appt.title =~ (profile.display_name || "—")
+      refute appt.title =~ "Consultation with"
     end
 
     test "a returning client is booked straight away when the practice allows it", %{

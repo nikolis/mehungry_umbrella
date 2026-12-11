@@ -59,6 +59,10 @@ defmodule MehungryWeb.SessionTitle do
 
   defp service_name(_appointment), do: nil
 
+  @doc "Whether `title` is a booking's default (\"Consultation with <nutritionist>\")."
+  def booking_default?(title) when is_binary(title), do: Regex.match?(@booking_default, title)
+  def booking_default?(_title), do: false
+
   @doc """
   A service's name for display. The free intro is seeded with an English name
   (`Professionals.ensure_intro_service/1`); while it keeps that name it is
