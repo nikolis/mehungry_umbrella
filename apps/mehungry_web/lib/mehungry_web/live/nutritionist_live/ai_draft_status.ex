@@ -20,11 +20,28 @@ defmodule MehungryWeb.NutritionistLive.AiDraftStatus do
   """
   def load(professional_id, client_id) do
     case NutritionistAgentWorker.status(professional_id, client_id) do
-      :running -> %{state: :running}
-      {:failed, reason, _at} -> failed(reason, professional_id, client_id)
-      _ -> nil
+      :running ->
+        %{state: :running}
+
+      {:failed, reason, _at} ->
+        reason
+        |> failed(professional_id, client_id)
+        # The week it was for (10-D): shown on that week only.
+        |> Map.put(:week, NutritionistAgentWorker.latest_week(professional_id, client_id))
+
+      _ ->
+        nil
     end
   end
+
+  @doc """
+  Whether to show `status` on the week starting `monday` (10-D): a run in
+  progress everywhere, a failure only on its own week (or when its week isn't
+  known).
+  """
+  def for_week?(nil, _monday), do: false
+  def for_week?(%{state: :failed, week: %Date{} = week}, %Date{} = monday), do: week == monday
+  def for_week?(_status, _monday), do: true
 
   @doc "A failure just reported (before the job row says why): a generic one."
   def failed_now, do: %{state: :failed, reason: :unknown, message: message(:unknown), limits: nil}
@@ -92,8 +109,27 @@ defmodule MehungryWeb.NutritionistLive.AiDraftStatus do
           record.dietary_phase
         )
 
+    # Every constraint the run had (10-D): the foods to avoid that aren't
+    # allergies, and the kcal range each day had to land in, too.
+    soft =
+      case record && Mehungry.Professionals.ClientFoodNotes.avoid_foods(record.id, locale) do
+        foods when is_list(foods) ->
+          for f <- foods, f.strength == "soft", do: gettext("avoid: %{food}", food: f.label)
+
+        _ ->
+          []
+      end
+
+    band =
+      case Mehungry.Professionals.client_calorie_band(professional_id, client_id) do
+        %{min: min, max: max} -> [gettext("%{min}–%{max} kcal a day", min: min, max: max)]
+        _ -> []
+      end
+
     parts =
-      allergies ++ if(phase, do: [gettext("dietary phase: %{phase}", phase: phase)], else: [])
+      allergies ++
+        soft ++
+        if(phase, do: [gettext("dietary phase: %{phase}", phase: phase)], else: []) ++ band
 
     if parts == [], do: nil, else: Enum.join(parts, " · ")
   end

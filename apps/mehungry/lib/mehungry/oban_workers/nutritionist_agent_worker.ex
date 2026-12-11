@@ -380,6 +380,30 @@ defmodule Mehungry.ObanWorkers.NutritionistAgentWorker do
   end
 
   @doc """
+  The plan week (its Monday) of this client's latest draft run, or nil (10-D:
+  a failed draft is shown on its own week only).
+  """
+  def latest_week(professional_id, client_id) do
+    from(j in agent_jobs(professional_id),
+      where: fragment("?->>'client_id' = ?", j.args, ^to_string(client_id)),
+      order_by: [desc: j.id],
+      limit: 1,
+      select: fragment("?->>'start_date'", j.args)
+    )
+    |> Repo.one()
+    |> case do
+      iso when is_binary(iso) ->
+        case Date.from_iso8601(iso) do
+          {:ok, d} -> Date.beginning_of_week(d)
+          _ -> nil
+        end
+
+      _ ->
+        nil
+    end
+  end
+
+  @doc """
   `status/3` for every client of this professional with a run to show:
   `%{client_id => :running | {:failed, reason, ended_at}}` (7-D, Today).
   """

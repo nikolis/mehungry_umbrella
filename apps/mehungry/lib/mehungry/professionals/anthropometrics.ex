@@ -284,7 +284,18 @@ defmodule Mehungry.Professionals.Anthropometrics do
         Date.compare(v.visit_date, today) != :gt and
         (is_nil(since) or Date.compare(v.visit_date, since) != :lt)
     end)
-    |> Enum.max_by(& &1.visit_date, Date, fn -> nil end)
+    # Two visits on one date (10-D): the later one — by visit number, then by
+    # when it was saved — whatever order the list came in. The Overview read
+    # the list newest-first and the Plan oldest-first, and took different visits.
+    |> Enum.max_by(&visit_order/1, fn -> nil end)
+  end
+
+  defp visit_order(v) do
+    {Date.to_gregorian_days(v.visit_date), Map.get(v, :visit_number) || 0,
+     case Map.get(v, :inserted_at) do
+       %NaiveDateTime{} = at -> NaiveDateTime.to_gregorian_seconds(at) |> elem(0)
+       _ -> 0
+     end}
   end
 
   defp sex_offset("male"), do: 5

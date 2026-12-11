@@ -68,6 +68,9 @@ defmodule MehungryWeb.NutritionistLive.ClientView do
          )
        )
        |> assign(:upcoming, upcoming)
+       # The client's clock (10-D), as on their hub: from their profile's
+       # country, else the practice's.
+       |> assign(:client_tz, client_tz(client, socket.assigns[:tz]))
        |> assign(:questionnaire, Professionals.questionnaire_status(professional_id, client_id))
        |> assign(
          :messages,
@@ -169,7 +172,14 @@ defmodule MehungryWeb.NutritionistLive.ClientView do
               :for={appt <- @upcoming}
               class="rounded-xl border border-ink-panel2 bg-ink-panel px-4 py-3 text-sm text-parchment"
             >
-              {MehungryWeb.LocalTime.strftime(appt.scheduled_at, @tz, "%A %-d %B, %H:%M")}
+              {MehungryWeb.LocalTime.strftime_zoned(
+                appt.scheduled_at,
+                @client_tz,
+                "%A %-d %B, %H:%M"
+              )}
+              <span :if={appt.modality == "online"} class="ml-1 text-xs text-basil">
+                · {gettext("Online")}
+              </span>
               <span :if={appt.status == "requested"} class="ml-1 text-xs text-parchment-dim">
                 · {gettext("waiting for you to accept")}
               </span>
@@ -200,7 +210,7 @@ defmodule MehungryWeb.NutritionistLive.ClientView do
                   do: gettext("You"),
                   else: @client_name} · {MehungryWeb.LocalTime.strftime(
                   m.inserted_at,
-                  @tz,
+                  @client_tz,
                   "%-d %b, %H:%M"
                 )}
               </p>
@@ -217,5 +227,10 @@ defmodule MehungryWeb.NutritionistLive.ClientView do
       </div>
     </div>
     """
+  end
+
+  defp client_tz(client, practice_tz) do
+    profile = Accounts.get_user_profile_by_user_id(client.id)
+    Mehungry.Time.country_zone(profile && profile.country) || practice_tz
   end
 end

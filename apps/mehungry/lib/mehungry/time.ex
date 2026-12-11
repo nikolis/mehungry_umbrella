@@ -101,4 +101,29 @@ defmodule Mehungry.Time do
       {:gap, _just_before, just_after} -> just_after
     end
   end
+
+  # 10-D: a client's zone when only their country is known (the profile's
+  # ISO-2 `country`); nil for one with several zones or not listed.
+  @country_zones %{
+    "GR" => "Europe/Athens",
+    "CY" => "Asia/Nicosia",
+    "IE" => "Europe/Dublin",
+    "GB" => "Europe/London",
+    "DE" => "Europe/Berlin",
+    "IT" => "Europe/Rome",
+    "ES" => "Europe/Madrid",
+    "FR" => "Europe/Paris",
+    "NL" => "Europe/Amsterdam",
+    "BE" => "Europe/Brussels",
+    "AT" => "Europe/Vienna",
+    "CH" => "Europe/Zurich",
+    "SE" => "Europe/Stockholm",
+    "DK" => "Europe/Copenhagen",
+    "BG" => "Europe/Sofia",
+    "RO" => "Europe/Bucharest"
+  }
+
+  @doc "The IANA zone of a country (ISO-2), or nil when it has several or is unknown."
+  def country_zone(code) when is_binary(code), do: Map.get(@country_zones, String.upcase(code))
+  def country_zone(_), do: nil
 end

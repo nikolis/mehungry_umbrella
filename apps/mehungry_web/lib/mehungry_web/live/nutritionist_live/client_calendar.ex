@@ -1392,6 +1392,15 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
                 @dietary_phase
               ) || pgettext("dietary phase", "None")}
             </p>
+            <%!-- The range each day must land in (10-D). --%>
+            <p id="ai-kcal-range" class="text-xs text-parchment-dim mb-3">
+              <%= case @calorie_band do %>
+                <% %{min: min, max: max} -> %>
+                  {gettext("Each day aims for %{min}–%{max} kcal.", min: min, max: max)}
+                <% _ -> %>
+                  {gettext("No calorie range: set a target on the client file first.")}
+              <% end %>
+            </p>
             <%!-- The brief (7-D): what this week should be, in the
                  nutritionist's words — the agent follows it. --%>
             <label for="ai-brief" class="block text-sm font-medium text-parchment">
@@ -1464,7 +1473,11 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
           />
         </div>
 
-        <div :if={@ai_status} class="px-3 sm:px-4 pt-3">
+        <%!-- A failed run shows on the week it was for (10-D). --%>
+        <div
+          :if={AiDraftStatus.for_week?(@ai_status, Date.beginning_of_week(viewed_week(assigns)))}
+          class="px-3 sm:px-4 pt-3"
+        >
           <AiDraftStatus.banner
             status={@ai_status}
             retry_event={if @ai_status.state == :failed, do: "ai_retry"}
@@ -1518,10 +1531,9 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
           class="mx-3 sm:mx-4 mt-3 rounded-lg border border-status-warn/50 px-3 py-2 text-sm text-parchment"
         >
           <.icon name="hero-eye-slash" class="w-4 h-4 inline text-status-warn" />
-          {gettext(
-            "%{name} has no login yet, so they can't see this calendar. The plan will be sent as a PDF: print it and hand it over, or send them their link from the client file.",
-            name: @client_name
-          )}
+          <%!-- One line (10-D): the notices above the grid filled a phone's
+               first screen. --%>
+          {gettext("No login yet — the plan reaches them as a PDF.")}
           <.link
             navigate={
               ~p"/nutritionist/clients/#{@client_id}/plan/print?#{[week: Date.to_iso8601(viewed_week(assigns))]}"

@@ -362,6 +362,19 @@ next step from the client's state (`ClientDetail.next_step/1`): **Send their lin
 meals and wasn't sent) → else **Open the plan**; Plan, Schedule appointment, View as client and Edit
 details are secondary. The orange "Get their link" text link is gone.
 
+**One week, one status, one clock (10-D, 2026-12-11).**
+- **Two visits on one date:** the later one (by visit number, then when saved) is "the latest"
+  everywhere (`Anthropometrics.current/3`), whatever order the list came in. The Overview and
+  the Plan had read it in different orders and disagreed on the plan range.
+- **A failed AI draft** shows only on the week it was for (`NutritionistAgentWorker.latest_week/2`,
+  `AiDraftStatus.for_week?/2`). This applies on the Plan and on the client file's Plan tab.
+- **What a failed draft lists:** every constraint the run had: allergies, the soft avoids, the
+  phase and the daily kcal range. The AI panel also says the range each day aims for.
+- **"View as client"** shows times on the client's clock (from their profile's country,
+  `Mehungry.Time.country_zone/1`, else the practice's), with the zone, and marks online
+  sessions.
+- **The no-login notice** is one line.
+
 **Pregnancy and GDM, one fact (10-C, 2026-12-11).**
 - **Gestational diabetes:** ticking it on the intake also links the gestational-diabetes
   condition (O24.4), so the conditions, the Clients list and the phase offer agree.

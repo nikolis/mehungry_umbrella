@@ -170,7 +170,7 @@ defmodule MehungryWeb.NutritionistLive.SendToClientTest do
 
       {:ok, view, _html} = live(conn, "/nutritionist/clients/#{managed.id}/plan")
       refute has_element?(view, "#plan-send")
-      assert has_element?(view, "#plan-no-login", "sent as a PDF")
+      assert has_element?(view, "#plan-no-login", "as a PDF")
       assert PlanDrafts.send_week(pro.id, managed.id, monday()) == {:error, :no_login}
     end
   end

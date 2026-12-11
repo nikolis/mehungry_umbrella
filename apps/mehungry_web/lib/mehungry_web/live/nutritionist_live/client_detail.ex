@@ -1827,12 +1827,25 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
     meals = plan_meal_count(assigns.plan_days)
 
     cond do
-      match?(%{state: :running}, assigns.ai_status) -> :drafting
-      assigns.plan_draft -> :draft
-      match?(%{state: :failed}, assigns.ai_status) -> :failed
-      meals > 0 and assigns.plan_delivery != nil -> :sent
-      meals > 0 -> :planned
-      true -> :empty
+      match?(%{state: :running}, assigns.ai_status) ->
+        :drafting
+
+      assigns.plan_draft ->
+        :draft
+
+      # A failed run only on the week it was for (10-D).
+      match?(%{state: :failed}, assigns.ai_status) and
+          AiDraftStatus.for_week?(assigns.ai_status, assigns.plan_week || Date.utc_today()) ->
+        :failed
+
+      meals > 0 and assigns.plan_delivery != nil ->
+        :sent
+
+      meals > 0 ->
+        :planned
+
+      true ->
+        :empty
     end
   end
 

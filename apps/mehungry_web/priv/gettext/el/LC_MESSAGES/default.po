@@ -16996,3 +16996,23 @@ msgstr "Στη λίστα τροφίμων που ο πελάτης αποφεύ
 #, elixir-autogen, elixir-format
 msgid "IOM 2005, overweight equation (weight maintenance)"
 msgstr "IOM 2005, εξίσωση υπέρβαρων παιδιών (διατήρηση βάρους)"
+
+#, elixir-autogen, elixir-format
+msgid "avoid: %{food}"
+msgstr "αποφυγή: %{food}"
+
+#, elixir-autogen, elixir-format
+msgid "%{min}–%{max} kcal a day"
+msgstr "%{min}–%{max} kcal την ημέρα"
+
+#, elixir-autogen, elixir-format
+msgid "Each day aims for %{min}–%{max} kcal."
+msgstr "Κάθε ημέρα στοχεύει σε %{min}–%{max} kcal."
+
+#, elixir-autogen, elixir-format
+msgid "No calorie range: set a target on the client file first."
+msgstr "Χωρίς εύρος θερμίδων: ορίστε πρώτα στόχο στον φάκελο."
+
+#, elixir-autogen, elixir-format
+msgid "No login yet — the plan reaches them as a PDF."
+msgstr "Χωρίς σύνδεση ακόμη — το πλάνο φτάνει ως PDF."
