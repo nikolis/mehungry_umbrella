@@ -17035,3 +17035,89 @@ msgstr "Η πρόταση επανήλθε. Τα προσχέδια AI την α
 
 msgid "The client named this in their answers. Dismiss it? AI drafts will no longer keep it out. If they change the answer, it is suggested again."
 msgstr "Ο/Η πελάτης το ανέφερε στις απαντήσεις του/της. Να απορριφθεί; Τα προσχέδια AI δεν θα το αποκλείουν πια. Αν αλλάξει την απάντηση, θα προταθεί ξανά."
+
+msgid "Vitamins & minerals"
+msgstr "Βιταμίνες & μέταλλα"
+
+msgid "Vitamins & minerals, %{day}: %{summary}"
+msgstr "Βιταμίνες & μέταλλα, %{day}: %{summary}"
+
+msgid "Amounts"
+msgstr "Ποσότητες"
+
+msgid "All met"
+msgstr "Όλα καλύπτονται"
+
+msgid "None low"
+msgstr "Κανένα χαμηλό"
+
+msgid "1 low"
+msgid_plural "%{count} low"
+msgstr[0] "1 χαμηλό"
+msgstr[1] "%{count} χαμηλά"
+
+msgid "1 over a limit"
+msgid_plural "%{count} over a limit"
+msgstr[0] "1 πάνω από όριο"
+msgstr[1] "%{count} πάνω από όριο"
+
+msgid "1 without data"
+msgid_plural "%{count} without data"
+msgstr[0] "1 χωρίς δεδομένα"
+msgstr[1] "%{count} χωρίς δεδομένα"
+
+msgid "1 food has no data"
+msgid_plural "%{count} foods have no data"
+msgstr[0] "1 τρόφιμο χωρίς δεδομένα"
+msgstr[1] "%{count} τρόφιμα χωρίς δεδομένα"
+
+msgid "Add sex and age for personal values"
+msgstr "Προσθέστε φύλο και ηλικία για εξατομικευμένες τιμές"
+
+msgid "P %{p} · C %{c} · F %{f}"
+msgstr "Π %{p} · Υ %{c} · Λ %{f}"
+
+msgid "AI draft — not approved yet"
+msgstr "Πρόχειρο AI — δεν έχει εγκριθεί ακόμη"
+
+msgid "No meals on this day."
+msgstr "Δεν υπάρχουν γεύματα αυτή τη μέρα."
+
+msgid "Meals this day"
+msgstr "Γεύματα της ημέρας"
+
+msgid "What is this?"
+msgstr "Τι δείχνει αυτό;"
+
+msgid "The total of each nutrient in the day's meals, compared with the daily reference for this client. References are from EFSA, the EU food-safety authority (the EU label reference when the file has no sex). Food data comes from USDA; some foods have no value for some nutrients, so totals marked ≥ may be higher. Thiamin and niacin follow the client's calorie aim; zinc assumes a mixed diet; from 50 a woman's iron is the post-menopausal value. A guide for planning, not a lab result."
+msgstr "Το σύνολο κάθε θρεπτικού συστατικού στα γεύματα της ημέρας, σε σύγκριση με την ημερήσια τιμή αναφοράς για αυτόν τον πελάτη. Οι τιμές αναφοράς είναι της EFSA, της Ευρωπαϊκής Αρχής για την Ασφάλεια των Τροφίμων (η τιμή αναφοράς επισήμανσης της ΕΕ όταν ο φάκελος δεν έχει φύλο). Τα δεδομένα τροφίμων προέρχονται από το USDA· ορισμένα τρόφιμα δεν έχουν τιμή για κάποια συστατικά, οπότε τα σύνολα με ≥ μπορεί να είναι υψηλότερα. Η θειαμίνη και η νιασίνη ακολουθούν τον θερμιδικό στόχο του πελάτη· ο ψευδάργυρος προϋποθέτει μικτή διατροφή· από τα 50 ο σίδηρος μιας γυναίκας είναι η τιμή μετά την εμμηνόπαυση. Οδηγός για τον σχεδιασμό, όχι εργαστηριακό αποτέλεσμα."
+
+msgid "man"
+msgstr "άνδρας"
+
+msgid "woman"
+msgstr "γυναίκα"
+
+msgid "Above safe upper limit"
+msgstr "Πάνω από το ανώτατο ασφαλές όριο"
+
+msgid "Above the limit"
+msgstr "Πάνω από το όριο"
+
+msgid "Not enough data"
+msgstr "Ανεπαρκή δεδομένα"
+
+msgid "Compared with: EFSA reference, %{group}."
+msgstr "Σύγκριση με: τιμή αναφοράς EFSA, %{group}."
+
+msgid "Compared with: EU label reference (NRV), average adult."
+msgstr "Σύγκριση με: τιμή αναφοράς επισήμανσης ΕΕ (NRV), μέσος ενήλικας."
+
+msgid "Adult references don't apply to children. Amounts only."
+msgstr "Οι τιμές αναφοράς ενηλίκων δεν ισχύουν για παιδιά. Μόνο ποσότητες."
+
+msgid "of %{limit} mg"
+msgstr "από %{limit} mg"
+
+msgid "%{name}: %{amount}, %{pct}% of reference"
+msgstr "%{name}: %{amount}, %{pct}% της τιμής αναφοράς"

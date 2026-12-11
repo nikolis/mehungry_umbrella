@@ -7,6 +7,8 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
   alias Mehungry.History
   alias Mehungry.History.UserMeal
   alias Mehungry.History.MealGroups
+  alias Mehungry.NutrientUtils
+  alias Mehungry.Professionals.DayMicronutrients
   alias Mehungry.Food
   alias Mehungry.Food.MacroAdapter
   alias Mehungry.AI.MealPlanGenerator
@@ -79,6 +81,11 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
            MehungryWeb.NutritionistLive.PlanTemplates.options(professional_id)
          )
          |> assign(:particular_date, nil)
+         # The daily reference the Plan's vitamins & minerals are compared with
+         # (EFSA by sex/age/pregnancy; NRV; none for a child), and the day whose
+         # list is open (nil: closed).
+         |> assign(:micro_ref, DayMicronutrients.reference_for_client(professional_id, client_id))
+         |> assign(:micros_date, nil)
          |> assign_allergen_hits(Date.beginning_of_week(Date.utc_today()))
          |> assign(:delivery, nil)
          |> assign(:calendar_view, "week_view")
@@ -168,18 +175,18 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
   defp apply_action(socket, :particular, %{"date" => date}) do
     # Week navigation patches here with no reload of its own, so load the
     # newly-viewed week's meals (the calendar only ever shows one week).
-    socket =
-      socket
-      |> assign(:particular_date, date)
-      |> assign(:page_title, calendar_title(socket.assigns.client_name))
-      |> assign_week_open()
+    socket = assign(socket, :particular_date, date)
 
+    # The week's meals first: the per-week checks (allergens, limits, vitamins
+    # & minerals) in assign_week_open/1 read them.
     socket
-    |> push_event("go_to_date", %{date: date})
     |> assign(
       :user_meals,
       load_and_format_user_meals(socket.assigns.client_id, current_calendar_date(socket))
     )
+    |> assign(:page_title, calendar_title(socket.assigns.client_name))
+    |> assign_week_open()
+    |> push_event("go_to_date", %{date: date})
   end
 
   defp apply_action(socket, :new, %{"date" => start_date, "title" => title}) do
@@ -806,8 +813,22 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
      )}
   end
 
+  # Vitamins & minerals of a day (the grid's row, the ‹ › in the modal).
+  def handle_event("micros_open", %{"date" => date}, socket) do
+    case Date.from_iso8601(to_string(date)) do
+      {:ok, d} -> {:noreply, assign(socket, :micros_date, d)}
+      _ -> {:noreply, socket}
+    end
+  end
+
+  def handle_event("micros_open", _params, socket), do: {:noreply, socket}
+
+  def handle_event("micros_close", _params, socket),
+    do: {:noreply, assign(socket, :micros_date, nil)}
+
   def handle_event("edit_modal", %{"id" => id}, socket) do
     client_id = socket.assigns.client_id
+    socket = assign(socket, :micros_date, nil)
 
     {:noreply, push_patch(socket, to: "/nutritionist/clients/#{client_id}/plan/edit/#{id}")}
   end
@@ -938,6 +959,23 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
         on_cancel={JS.push("close_send_preview")}
       >
         <.send_preview_body preview={@send_preview} client_name={@client_name} delivery={@delivery} />
+      </.modal>
+      <.modal
+        :if={@micros_date}
+        id="day_micros_modal"
+        show
+        on_cancel={JS.push("micros_close")}
+      >
+        <.micros_modal_body
+          date={@micros_date}
+          micro_days={@micro_days}
+          draft_micros={@plan_draft_micros}
+          draft_nutrition={@plan_draft_nutrition}
+          draft_meals={@plan_draft_meals}
+          user_meals={@user_meals}
+          reference={@micro_ref}
+          client_id={@client_id}
+        />
       </.modal>
       <.modal :if={@copying} id="client_copy_modal" show on_cancel={JS.push("copy_cancel")}>
         <h2 id="client_copy_modal-title" class="text-parchment text-lg font-semibold">
@@ -1578,6 +1616,8 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
           allergen_meals={@allergen_meals}
           soft_avoid={Enum.group_by(@soft_avoid_hits || [], & &1.meal_id, & &1.item)}
           limit_days={@limit_days}
+          micro_days={@micro_days}
+          draft_micro_days={@plan_draft_micros}
           draft_marks={@plan_draft_marks}
           particular_date={@particular_date}
           calendar_view={@calendar_view}
@@ -1591,6 +1631,76 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
       </div>
     </div>
     """
+  end
+
+  # The open day's vitamins & minerals: the calendar's numbers, else the pending
+  # draft's; ‹ › step through the viewed week's days.
+  defp micros_modal_body(assigns) do
+    date = assigns.date
+    calendar_day = assigns.micro_days[date]
+    draft? = is_nil(calendar_day) and Map.has_key?(assigns.draft_micros, date)
+    week = Date.beginning_of_week(date)
+    day_meals = Enum.filter(assigns.user_meals, &(NaiveDateTime.to_date(&1.start_dt) == date))
+
+    meals =
+      if draft? do
+        for meal <- Map.get(assigns.draft_meals, date, []),
+            item <-
+              Map.get(meal, :recipe_user_meals, []) ++ Map.get(meal, :ingredient_user_meals, []),
+            do: %{id: nil, label: item.title}
+      else
+        for m <- day_meals do
+          %{
+            id: m.id,
+            label:
+              "#{MehungryWeb.MealTypeLabels.label(m.meal_type, Gettext.get_locale(MehungryWeb.Gettext))} · #{meal_title(m)}"
+          }
+        end
+      end
+
+    macro =
+      cond do
+        draft? ->
+          assigns.draft_nutrition[date]
+
+        day_meals == [] ->
+          nil
+
+        true ->
+          day_meals |> NutrientUtils.summarize_meals_nutrients() |> NutrientUtils.macro_summary()
+      end
+
+    assigns =
+      assign(assigns,
+        day: if(draft?, do: assigns.draft_micros[date], else: calendar_day),
+        draft?: draft?,
+        meals: meals,
+        macro: macro,
+        prev: if(Date.compare(date, week) == :gt, do: Date.add(date, -1)),
+        next: if(Date.compare(date, Date.add(week, 6)) == :lt, do: Date.add(date, 1))
+      )
+
+    ~H"""
+    <MehungryWeb.NutritionistLive.VitaminsMinerals.modal_body
+      id="day_micros_modal"
+      date={@date}
+      day={@day}
+      draft?={@draft?}
+      reference={@reference}
+      macro={@macro}
+      meals={@meals}
+      client_href={~p"/nutritionist/clients/#{@client_id}?tab=overview"}
+      prev={@prev}
+      next={@next}
+    />
+    """
+  end
+
+  defp meal_title(meal) do
+    (Enum.map(meal.recipe_user_meals, & &1.title) ++
+       Enum.map(meal.ingredient_user_meals, & &1.title) ++
+       Enum.map(Map.get(meal, :free_food_user_meals, []), & &1.title))
+    |> Enum.join(" + ")
   end
 
   # Loads only the meals for the week the given date falls in, rather than the
@@ -1769,6 +1879,12 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
         else: %{}
 
     socket
+    |> assign(
+      :micro_days,
+      socket.assigns.user_meals
+      |> DayMicronutrients.by_date()
+      |> DayMicronutrients.days(socket.assigns.micro_ref)
+    )
     |> assign(:client_allergies, allergies)
     |> assign(:allergen_hits, Enum.filter(marks, &(&1.codes != [])))
     |> assign(:soft_avoid_hits, soft_hits)

@@ -143,7 +143,10 @@ Booking/ICS flow: [`professionals/appointments_booking.md`](professionals/appoin
   "Range 1660–1868 kcal" (a person's own calendar keeps its single target and
   "% of target"), or a
   "Set a calorie target" link to the client file's Overview when there is
-  none. "Copy last week" (beside "AI draft week") copies the previous week onto
+  none. A **"Vitamins & minerals"** row under Totals counts each day's low
+  nutrients against the client's EFSA reference ("● 3 low"), and a day opens
+  its full list with bars in a modal — see
+  [`professionals/vitamins_minerals.md`](professionals/vitamins_minerals.md). "Copy last week" (beside "AI draft week") copies the previous week onto
   this one from today on (past days stay read-only), and each day header with
   meals has a "Copy day" button that asks which day to copy onto (today or
   later); onto days that already have meals both ask "fill the gaps" or

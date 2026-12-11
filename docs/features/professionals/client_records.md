@@ -606,7 +606,9 @@ back/forward/deep-links work):
   without data)", a day over a limit in red with ⚠ — flagged, never blocked
   (`MehungryWeb.NutrientLimitLines`). **Missing data is never read as 0:** a day counts only the
   foods with a value and says how many have none ("≥"); a recipe counts as without data for a
-  nutrient when any of its ingredients lacks it (`NutrientLimits.recipes_missing/1`). The AI is
+  nutrient when any of its ingredients lacks it (`NutrientLimits.recipes_missing/2`; the same
+  missing-aware totals, over any nutrient list, feed the Plan's *Vitamins & minerals* —
+  `vitamins_minerals.md`). The AI is
   given the limits and each recipe's per-serving protein / sodium / potassium / phosphorus
   ("unknown" for gaps) and aims within them (see `meal_plan.md`).
 

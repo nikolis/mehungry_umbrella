@@ -622,12 +622,17 @@ defmodule Mehungry.NutrientUtils do
   # like "Fatty Acids, Total Saturated" → "Saturated Fat") or its raw stored name
   # begins with it — leaf/child nodes keep raw USDA names ("Sodium, Na") that the
   # canonical mapping doesn't cover.
-  defp nutrient_name_matches?(name, canonical_name) when is_binary(name) do
+  @doc """
+  Whether a nutrient `name` (a stored tree node's or a raw USDA `Nutrient.name`)
+  is the canonical `canonical_name` — the match `find_nutrient/2` uses.
+  """
+  def nutrient_name_matches?(name, canonical_name) when is_binary(name) do
     normalize_nutrient_name(name) == canonical_name or
-      String.starts_with?(String.downcase(name), String.downcase(canonical_name))
+      String.starts_with?(String.downcase(name), String.downcase(canonical_name)) or
+      Mehungry.Food.NutrientNameNormalizer.normalize(name) == canonical_name
   end
 
-  defp nutrient_name_matches?(_name, _canonical_name), do: false
+  def nutrient_name_matches?(_name, _canonical_name), do: false
 
   defp macro_amount(%{"amount" => a}) when is_number(a), do: a * 1.0
   defp macro_amount(_), do: 0.0

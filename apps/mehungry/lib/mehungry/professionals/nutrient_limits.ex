@@ -114,20 +114,22 @@ defmodule Mehungry.Professionals.NutrientLimits do
   scaled to what is eaten): `%{sodium: mg | nil, potassium: mg | nil,
   phosphorus: mg | nil, protein: g | nil}` — nil when the map has no value.
   """
-  def amounts(nutrients) when is_map(nutrients) and map_size(nutrients) > 0 do
-    Map.new(@nutrients, fn {key, name, unit} ->
+  def amounts(nutrients, tracked \\ @nutrients)
+
+  def amounts(nutrients, tracked) when is_map(nutrients) and map_size(nutrients) > 0 do
+    Map.new(tracked, fn {key, name, unit} ->
       {key, nutrients |> NutrientUtils.find_nutrient(name) |> in_unit(unit)}
     end)
   end
 
-  def amounts(_), do: Map.new(@nutrients, fn {key, _, _} -> {key, nil} end)
+  def amounts(_, tracked), do: Map.new(tracked, fn {key, _, _} -> {key, nil} end)
 
   @doc """
   One day's totals from its items' `amounts/1` (a recipe whose ingredients lack
   a nutrient passed with that key nil): `%{key => %{amount, missing}}`.
   """
-  def total(item_amounts) do
-    Map.new(@nutrients, fn {key, _, _} ->
+  def total(item_amounts, tracked \\ @nutrients) do
+    Map.new(tracked, fn {key, _, _} ->
       values = Enum.map(item_amounts, &Map.get(&1, key))
 
       {key,
@@ -169,54 +171,88 @@ defmodule Mehungry.Professionals.NutrientLimits do
   `total/1`), from the calendar's own meals and nutrient pipeline. A recipe
   whose ingredients lack a nutrient counts that nutrient as missing.
   """
-  def week_totals(client_id, %Date{} = monday) do
+  def week_totals(client_id, %Date{} = monday, tracked \\ @nutrients) do
     meals =
       client_id
       |> History.list_calendar_user_meals(monday, Date.add(monday, 6))
       |> History.format_user_meals(nil)
 
-    recipe_ids =
-      for m <- meals, r <- Map.get(m, :recipe_user_meals, []), uniq: true, do: r.recipe_id
-
-    gaps = recipes_missing(recipe_ids)
-    by_day = Enum.group_by(meals, &NaiveDateTime.to_date(&1.start_dt))
+    by_day = day_totals(meals, tracked)
 
     for offset <- 0..6, into: %{} do
       date = Date.add(monday, offset)
-
-      {date,
-       date |> then(&Map.get(by_day, &1, [])) |> Enum.flat_map(&item_amounts(&1, gaps)) |> total()}
+      {date, Map.get_lazy(by_day, date, fn -> total([], tracked) end)}
     end
   end
 
-  defp item_amounts(meal, gaps) do
+  @doc """
+  `%{date => totals}` (see `total/2`) for calendar meals already loaded
+  (`History.format_user_meals/2`), one entry per date that has a meal. `tracked` is
+  the nutrient list `[{key, canonical name, unit}]` (`:g`, `:mg` or `:ug`).
+  """
+  def day_totals(meals, tracked \\ @nutrients) do
+    recipe_ids =
+      for m <- meals,
+          r <- Map.get(m, :recipe_user_meals, []),
+          id = Map.get(r, :recipe_id),
+          uniq: true,
+          do: id
+
+    gaps = recipes_missing(recipe_ids, tracked)
+
+    meals
+    |> Enum.group_by(&meal_date/1)
+    |> Map.new(fn {date, day_meals} ->
+      {date, day_meals |> Enum.flat_map(&item_amounts(&1, gaps, tracked)) |> total(tracked)}
+    end)
+  end
+
+  defp meal_date(%{start_dt: %NaiveDateTime{} = dt}), do: NaiveDateTime.to_date(dt)
+
+  @doc """
+  Each eaten item of a calendar-shaped meal with its amounts of the `tracked`
+  nutrients (scaled to what is eaten) and its display title:
+  `[%{title, amounts}]`. A recipe whose ingredients lack a nutrient has it nil.
+  """
+  def meal_items(meal, gaps, tracked \\ @nutrients) do
     recipes =
       for r <- Map.get(meal, :recipe_user_meals, []) do
-        r.recipe_nutrients
-        |> NutrientUtils.scale_nutrient_map(NutrientUtils.consumed_fraction(r))
-        |> amounts()
-        |> Map.new(fn {key, value} ->
-          if MapSet.member?(Map.get(gaps, r.recipe_id, MapSet.new()), key),
-            do: {key, nil},
-            else: {key, value}
-        end)
+        amounts =
+          r.recipe_nutrients
+          |> NutrientUtils.scale_nutrient_map(NutrientUtils.consumed_fraction(r))
+          |> amounts(tracked)
+          |> Map.new(fn {key, value} ->
+            if MapSet.member?(Map.get(gaps, Map.get(r, :recipe_id), MapSet.new()), key),
+              do: {key, nil},
+              else: {key, value}
+          end)
+
+        %{title: Map.get(r, :title), amounts: amounts}
       end
 
     others =
       for i <-
             Map.get(meal, :ingredient_user_meals, []) ++ Map.get(meal, :free_food_user_meals, []),
-          do: i |> Map.get(:recipe, %{}) |> Map.get(:nutrients) |> amounts()
+          do: %{
+            title: Map.get(i, :title) || Map.get(i, :name),
+            amounts: i |> Map.get(:recipe, %{}) |> Map.get(:nutrients) |> amounts(tracked)
+          }
 
     recipes ++ others
   end
+
+  defp item_amounts(meal, gaps, tracked),
+    do: meal |> meal_items(gaps, tracked) |> Enum.map(& &1.amounts)
 
   @doc """
   `%{recipe_id => MapSet of nutrient keys}` some ingredient of the recipe has
   no value for (so the recipe's total for it is a lower bound).
   """
-  def recipes_missing([]), do: %{}
+  def recipes_missing(recipe_ids, tracked \\ @nutrients)
 
-  def recipes_missing(recipe_ids) do
+  def recipes_missing([], _tracked), do: %{}
+
+  def recipes_missing(recipe_ids, tracked) do
     pairs =
       from(ri in RecipeIngredient,
         where: ri.recipe_id in ^recipe_ids and not is_nil(ri.ingredient_id),
@@ -226,19 +262,26 @@ defmodule Mehungry.Professionals.NutrientLimits do
 
     ingredient_ids = pairs |> Enum.map(&elem(&1, 1)) |> Enum.uniq()
 
+    # One query for every nutrient name the ingredients carry, matched in
+    # Elixir the way the stored trees are (`NutrientUtils.find_nutrient/2`):
+    # raw USDA "Thiamin" is "Vitamin B1 (Thiamin)", "Sodium, Na" is "Sodium".
+    rows =
+      from(inu in IngredientNutrient,
+        join: n in Nutrient,
+        on: n.id == inu.nutrient_id,
+        where: inu.ingredient_id in ^ingredient_ids and not is_nil(inu.amount),
+        distinct: true,
+        select: {inu.ingredient_id, n.name}
+      )
+      |> Repo.all()
+
     has =
-      for {key, name, _} <- @nutrients, into: %{} do
+      for {key, name, _} <- tracked, into: %{} do
         ids =
-          from(inu in IngredientNutrient,
-            join: n in Nutrient,
-            on: n.id == inu.nutrient_id,
-            where: inu.ingredient_id in ^ingredient_ids and not is_nil(inu.amount),
-            where: ilike(n.name, ^"#{name}%"),
-            distinct: true,
-            select: inu.ingredient_id
-          )
-          |> Repo.all()
-          |> MapSet.new()
+          for {id, raw} <- rows,
+              NutrientUtils.nutrient_name_matches?(raw, name),
+              into: MapSet.new(),
+              do: id
 
         {key, ids}
       end
@@ -247,7 +290,7 @@ defmodule Mehungry.Professionals.NutrientLimits do
     |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
     |> Map.new(fn {recipe_id, ings} ->
       missing =
-        for {key, _, _} <- @nutrients,
+        for {key, _, _} <- tracked,
             Enum.any?(ings, &(not MapSet.member?(has[key], &1))),
             into: MapSet.new(),
             do: key
@@ -256,29 +299,29 @@ defmodule Mehungry.Professionals.NutrientLimits do
     end)
   end
 
-  defp in_unit(%{"amount" => a, "unit" => u}, :mg) when is_number(a), do: to_mg(a, u)
+  # A node's amount in `unit` (:g, :mg or :ug). Stored trees name the unit
+  # "measurement_unit" ("milligram", "microgram", "grammar"…), per-100 g input
+  # "unit" ("mg", "µg"); both go through `NutrientUtils.to_grams/2`. A node
+  # without a unit is taken as already in the nutrient's unit; a unit that is
+  # not a mass (IU) is no value.
+  defp in_unit(%{"amount" => a} = node, unit) when is_number(a) do
+    case node["unit"] || node["measurement_unit"] do
+      u when u in [nil, ""] ->
+        a * 1.0
 
-  defp in_unit(%{"amount" => a, "unit" => u}, :g) when is_number(a) do
-    case u |> to_string() |> String.downcase() |> String.trim() do
-      u when u in ["g", ""] -> a * 1.0
-      "mg" -> a / 1000.0
-      _ -> nil
+      u ->
+        case NutrientUtils.to_grams(a, String.replace(to_string(u), "μ", "µ")) do
+          {:ok, grams} -> grams / scale(unit)
+          :error -> nil
+        end
     end
   end
 
-  defp in_unit(%{"amount" => a}, :g) when is_number(a), do: a * 1.0
-  defp in_unit(%{"amount" => a}, :mg) when is_number(a), do: a * 1.0
   defp in_unit(_, _), do: nil
 
-  defp to_mg(a, unit) do
-    case unit |> to_string() |> String.downcase() |> String.trim() do
-      "mg" -> a * 1.0
-      "g" -> a * 1000.0
-      u when u in ["µg", "μg", "ug", "mcg"] -> a / 1000.0
-      "" -> a * 1.0
-      _ -> nil
-    end
-  end
+  defp scale(:g), do: 1.0
+  defp scale(:mg), do: 0.001
+  defp scale(:ug), do: 1.0e-6
 
   defp number(n) when is_number(n), do: n
 

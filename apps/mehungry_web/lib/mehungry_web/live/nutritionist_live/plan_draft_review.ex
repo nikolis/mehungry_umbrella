@@ -63,6 +63,8 @@ defmodule MehungryWeb.NutritionistLive.PlanDraftReview do
         plan_draft: nil,
         plan_draft_preview: [],
         plan_draft_nutrition: %{},
+        plan_draft_meals: %{},
+        plan_draft_micros: %{},
         plan_draft_band: nil,
         plan_draft_check: [],
         plan_draft_allergies: nil,
@@ -91,6 +93,7 @@ defmodule MehungryWeb.NutritionistLive.PlanDraftReview do
 
     opts = draft_opts()
     marks = draft |> PlanDrafts.item_marks(allergies, opts) |> upcoming_days()
+    meals = draft |> PlanDrafts.day_meals() |> upcoming_days()
 
     socket
     |> Phoenix.Component.assign(
@@ -98,7 +101,14 @@ defmodule MehungryWeb.NutritionistLive.PlanDraftReview do
       # Days that passed while the draft waited are not shown: approving never
       # adds them (7-E — they read as drafted at a few hundred kcal).
       plan_draft_preview: draft |> PlanDrafts.preview(opts) |> upcoming_days(),
-      plan_draft_nutrition: draft |> PlanDrafts.day_nutrition() |> upcoming_days(),
+      plan_draft_nutrition: PlanDrafts.day_nutrition_from_meals(meals),
+      plan_draft_meals: meals,
+      # Vitamins & minerals per drafted day, when the page compares them.
+      plan_draft_micros:
+        case socket.assigns[:micro_ref] do
+          nil -> %{}
+          ref -> Mehungry.Professionals.DayMicronutrients.days(meals, ref)
+        end,
       plan_draft_band: band,
       plan_draft_check: PlanDrafts.check(draft, band),
       plan_draft_allergies: allergies,

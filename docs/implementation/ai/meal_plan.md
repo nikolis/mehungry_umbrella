@@ -344,7 +344,7 @@ model retry when:
   keep each day within them (no added salt, fresh over processed, low-potassium produce when
   potassium is limited), and with limits set the guards' `:report_limits` adds `per_serving`
   `protein_g` / `sodium_mg` / `potassium_mg` / `phosphorus_mg` to every recipe search result
-  ("unknown" where an ingredient has no value, `NutrientLimits.recipes_missing/1`). The
+  ("unknown" where an ingredient has no value, `NutrientLimits.recipes_missing/2`). The
   limits are aimed at, not validated: the Plan and the printout flag days over.
 - **Gestational diabetes (`gestational_diabetes`, 8-G):** `nutrient_limits.carbs_g_min` (175 g,
   ADA) in the context, `per_serving.carbs_g` in search results, and guidance to spread

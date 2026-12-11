@@ -96,6 +96,11 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
        # Each day against the client's nutrient limits (8-G):
        # %{date => [%{text, over?, missing}]}. Nutritionist Plan only.
        limit_days: Map.get(assigns, :limit_days) || %{},
+       # Each day's vitamins & minerals (`DayMicronutrients`), and the pending
+       # draft's for days the calendar has nothing on yet. Nutritionist Plan only;
+       # nil hides the row.
+       micro_days: Map.get(assigns, :micro_days),
+       draft_micro_days: Map.get(assigns, :draft_micro_days) || %{},
        current_language: language
      )}
   end
@@ -283,6 +288,23 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
               >
                 <span :if={line.over?} aria-hidden="true">⚠ </span>{line.text}
               </p>
+            </div>
+          <% end %>
+
+          <%!-- Each day's vitamins & minerals: a count to compare days, the
+               list in a modal (MehungryWeb.NutritionistLive.VitaminsMinerals). --%>
+          <%= if @micro_days do %>
+            <div class="bg-ink-panel flex flex-col justify-center px-2 py-2">
+              <span class="text-xs uppercase tracking-wide text-basil-soft">
+                {gettext("Vitamins & minerals")}
+              </span>
+            </div>
+            <div :for={day <- @days} class="bg-ink px-1 py-1.5 text-center">
+              <MehungryWeb.NutritionistLive.VitaminsMinerals.summary_button
+                date={day}
+                day={@micro_days[day] || @draft_micro_days[day]}
+                draft?={is_nil(@micro_days[day]) and not is_nil(@draft_micro_days[day])}
+              />
             </div>
           <% end %>
         </div>
@@ -483,6 +505,22 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
           <% else %>
             <span class="text-parchment-dim/50 text-sm">{gettext("No meals")}</span>
           <% end %>
+        </div>
+        <div
+          :if={@micro_days && (@micro_days[@current_date] || @draft_micro_days[@current_date])}
+          id="focus-micros"
+          class="mt-2 flex items-center justify-between rounded-xl border border-ink-panel2 bg-ink-panel px-4 py-2"
+        >
+          <span class="text-xs uppercase tracking-wide text-basil-soft">
+            {gettext("Vitamins & minerals")}
+          </span>
+          <MehungryWeb.NutritionistLive.VitaminsMinerals.summary_button
+            date={@current_date}
+            id="focus-micros-button"
+            day={@micro_days[@current_date] || @draft_micro_days[@current_date]}
+            draft?={is_nil(@micro_days[@current_date])}
+            class="text-sm"
+          />
         </div>
         <div :if={is_nil(@calorie_target) and @target_href} class="mt-1 px-1">
           <.target_note target={nil} href={@target_href} />

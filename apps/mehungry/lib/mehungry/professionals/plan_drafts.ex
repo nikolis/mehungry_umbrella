@@ -151,7 +151,26 @@ defmodule Mehungry.Professionals.PlanDrafts do
   food item through `History.scaled_ingredient_nutrient_tree/2`. Leftover dinners
   count (they are eaten). Lets the nutritionist judge a draft before approving.
   """
-  def day_nutrition(%PlanDraft{} = draft) do
+  def day_nutrition(%PlanDraft{} = draft), do: draft |> day_meals() |> day_nutrition_from_meals()
+
+  @doc "`day_nutrition/1` from meals already loaded with `day_meals/1`."
+  def day_nutrition_from_meals(meals_by_date) do
+    meals_by_date
+    |> Map.new(fn {date, meals} ->
+      {date,
+       meals
+       |> Mehungry.NutrientUtils.summarize_meals_nutrients()
+       |> Mehungry.NutrientUtils.macro_summary()}
+    end)
+  end
+
+  @doc """
+  The draft's meals per day, `%{date => [meal]}`, in the shape the calendar's
+  nutrient code reads (`recipe_user_meals` with `recipe_id`/`title`,
+  `ingredient_user_meals` with a scaled tree) — for `day_nutrition/1` and the
+  Plan's vitamins & minerals (`DayMicronutrients.days/2`).
+  """
+  def day_meals(%PlanDraft{} = draft) do
     entries = entries(draft)
     items = Enum.flat_map(entries, & &1.items)
 
@@ -169,7 +188,7 @@ defmodule Mehungry.Professionals.PlanDrafts do
       Repo.all(
         from r in Recipe,
           where: r.id in ^recipe_ids,
-          select: {r.id, %{nutrients: r.nutrients, servings: r.servings}}
+          select: {r.id, %{nutrients: r.nutrients, servings: r.servings, title: r.title}}
       )
       |> Map.new()
 
@@ -184,12 +203,7 @@ defmodule Mehungry.Professionals.PlanDrafts do
     entries
     |> Enum.group_by(&Date.add(draft.start_date, &1.day_index - 1))
     |> Map.new(fn {date, day_entries} ->
-      meals = Enum.map(day_entries, &calendar_shape(&1, recipes, ingredients, gram_ids))
-
-      {date,
-       meals
-       |> Mehungry.NutrientUtils.summarize_meals_nutrients()
-       |> Mehungry.NutrientUtils.macro_summary()}
+      {date, Enum.map(day_entries, &calendar_shape(&1, recipes, ingredients, gram_ids))}
     end)
   end
 
@@ -203,6 +217,8 @@ defmodule Mehungry.Professionals.PlanDrafts do
       recipe_user_meals:
         for item <- recipe_items, recipe = recipes[item.recipe_id] do
           %{
+            recipe_id: item.recipe_id,
+            title: recipe.title,
             recipe_nutrients: recipe.nutrients || %{},
             servings: recipe.servings,
             consume_portions: Map.get(item, :servings) || 1
@@ -221,7 +237,7 @@ defmodule Mehungry.Professionals.PlanDrafts do
               gram_ids
             )
 
-          %{recipe: %{nutrients: tree}}
+          %{title: ingredient.name, recipe: %{nutrients: tree}}
         end
     }
   end
