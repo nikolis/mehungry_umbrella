@@ -14043,3 +14043,13 @@ msgid "1 meal planned · not sent"
 msgid_plural "%{count} meals planned · not sent"
 msgstr[0] ""
 msgstr[1] ""
+
+#: lib/mehungry_web/live/nutritionist_live/client_detail.ex
+#, elixir-autogen, elixir-format
+msgid "Condition removed."
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/client_detail_components.ex
+#, elixir-autogen, elixir-format
+msgid "Remove %{name} from this client's conditions?"
+msgstr ""

@@ -418,7 +418,12 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
 
       record ->
         Professionals.remove_client_condition(record.id, condition_id)
-        {:noreply, socket |> assign_conditions(record) |> refresh_pregnancy()}
+
+        {:noreply,
+         socket
+         |> assign_conditions(record)
+         |> refresh_pregnancy()
+         |> put_flash(:info, gettext("Condition removed."))}
     end
   end
 

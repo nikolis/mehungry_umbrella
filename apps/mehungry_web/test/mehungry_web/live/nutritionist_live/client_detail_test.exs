@@ -308,8 +308,20 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailTest do
     assert html =~ "/nutritionist/research/notes?condition_id=#{ibs.id}"
     assert html =~ "/nutritionist/research/notes?condition_id=#{gout.id}"
 
-    # Remove one (browser sends the id as a string).
-    render_click(view, "remove_condition", %{"id" => to_string(ibs.id)})
+    # Each pill has a visible, confirmed Remove control.
+    assert has_element?(
+             view,
+             "button[phx-click='remove_condition'][phx-value-id='#{ibs.id}'][data-confirm]",
+             "Remove"
+           )
+
+    # Remove one by mistake-correction: it goes, the other stays.
+    html =
+      view
+      |> element("button[phx-click='remove_condition'][phx-value-id='#{ibs.id}']")
+      |> render_click()
+
+    assert html =~ "Condition removed."
     assert [%{name: "Gout"}] = Professionals.list_client_conditions(record.id)
   end
 

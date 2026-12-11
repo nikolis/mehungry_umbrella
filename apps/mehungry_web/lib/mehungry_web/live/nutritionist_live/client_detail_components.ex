@@ -1608,14 +1608,20 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
               >
                 <.icon name="hero-document-text" class="w-3 h-3" /> {gettext("Notes")}
               </.link>
+              <%!-- Undo a mistaken pick: a visible, labelled control (the old
+                   12px × was easy to miss), confirmed before it runs. --%>
               <button
                 type="button"
                 phx-click="remove_condition"
                 phx-value-id={condition.id}
+                data-confirm={
+                  gettext("Remove %{name} from this client's conditions?", name: condition.name)
+                }
                 aria-label={gettext("Remove %{name}", name: condition.name)}
-                class="hover:text-parchment"
+                title={gettext("Remove %{name}", name: condition.name)}
+                class="inline-flex items-center gap-0.5 ml-1 pl-2 border-l border-parchment-dim/30 text-parchment-dim hover:text-paprika focus:text-paprika"
               >
-                <.icon name="hero-x-mark" class="w-3 h-3" />
+                <.icon name="hero-x-mark" class="w-3.5 h-3.5" /> {gettext("Remove")}
               </button>
             </span>
           <% end %>

@@ -17035,3 +17035,13 @@ msgstr "Η πρόταση επανήλθε. Τα προσχέδια AI την α
 
 msgid "The client named this in their answers. Dismiss it? AI drafts will no longer keep it out. If they change the answer, it is suggested again."
 msgstr "Ο/Η πελάτης το ανέφερε στις απαντήσεις του/της. Να απορριφθεί; Τα προσχέδια AI δεν θα το αποκλείουν πια. Αν αλλάξει την απάντηση, θα προταθεί ξανά."
+
+#: lib/mehungry_web/live/nutritionist_live/client_detail.ex
+#, elixir-autogen, elixir-format
+msgid "Condition removed."
+msgstr "Η πάθηση αφαιρέθηκε."
+
+#: lib/mehungry_web/live/nutritionist_live/client_detail_components.ex
+#, elixir-autogen, elixir-format
+msgid "Remove %{name} from this client's conditions?"
+msgstr "Αφαίρεση της πάθησης %{name} από τον πελάτη;"

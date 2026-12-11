@@ -213,7 +213,7 @@ There is **no separate record editor, no "new client" page, and no user picker**
 always reached from a client, so its platform-user association is implied by which client you
 opened, and **all editing happens on the client Overview** (`ClientDetail`,
 `/nutritionist/clients/:id`). The record is created by `ClientDetail.ensure_record/1` lazily on
-the first write (intake, visit, condition, or PII edit). The three editable pieces:
+the first write (intake, visit, condition, or PII edit). The editable pieces:
 
 - **Client details (PII)** — the header's **Edit details** button opens a modal
   (`client_details_modal`) with the record's own PII fields (full name, date of birth, email,
@@ -233,6 +233,10 @@ the first write (intake, visit, condition, or PII edit). The three editable piec
 - **Visits (consultation notes)** — the **+ New visit** modal creates; each expanded visit row
   has **Edit** (reopens the same modal prefilled, covering the full measurement set + appointment
   link) and a confirm-gated **Delete**.
+- **Health conditions** — picked from the registry in the Dietary History card; each condition
+  pill carries a visible, confirm-gated **Remove** control (to undo a mistaken pick; flash
+  "Condition removed.") → `Professionals.remove_client_condition/2`. Ticking gestational diabetes
+  on an intake re-links that condition on the next intake save.
 
 The record page (`NutritionistLive.ClientRecord`, `/nutritionist/records/:id`) is the **printable
 clinical document**, with a **Print / Save as PDF** action (`window.print()`) and an **Edit on
