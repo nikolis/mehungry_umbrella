@@ -790,12 +790,12 @@ The screen where the nutritionist signs off food for a patient is the busiest in
 - [x] **The card's label is doubled:** "Ο/Η Ο/Η πελάτης δεν έχει συμπληρώσει…". *Already fixed on master by 7-F.*
 - [x] **Clinician jargon reaches the client with no help text** ("Ασυνείδητη κατανάλωση", "Υπερκατανάλωση", "Γεγονότα-σταθμοί"). Add a client-facing hint per question, or client wording in the `client_default` seed.
 
-### 8-D · The client's calendar in Greek — M · blocker
-- [ ] **The client's calendar shows foods by their English USDA names.** A planned "Γιαούρτι στραγγιστό 2%" 200 g reads on the client's `/el/calendar` as **"Yogurt, Greek, plain, lowfat" / "200.0" / "prepare"**. Apply 7-C's workspace-language names, and units, on the client's calendar and meal cards. Show "200 g", not "200.0". Translate "prepare".
-- [ ] **Labels on the client's calendar are in English:** "Message your nutritionist →", "Rate this week's meal plan".
-- [ ] **Consumer page titles are English in Greek:** "Meal planner" (`calendar_live/index.ex:54`), "Browse Recipes", "Profile".
-- [ ] **The nutritionist's meals aren't marked as theirs on the client's calendar.** Mark them as from the nutritionist and carry the same allergy and "low lactose" notes the nutritionist saw.
-- [ ] **Clients can edit or copy the nutritionist's plan items** (pencil icon). Decide whether that's intended. If it is, show the nutritionist what changed.
+### 8-D · The client's calendar in Greek — M · blocker · ✅ (a41d85dbd)
+- [x] **The client's calendar shows foods by their English USDA names.** A planned "Γιαούρτι στραγγιστό 2%" 200 g reads on the client's `/el/calendar` as **"Yogurt, Greek, plain, lowfat" / "200.0" / "prepare"**. Apply 7-C's workspace-language names, and units, on the client's calendar and meal cards. Show "200 g", not "200.0". Translate "prepare".
+- [x] **Labels on the client's calendar are in English:** "Message your nutritionist →", "Rate this week's meal plan".
+- [x] **Consumer page titles are English in Greek:** "Meal planner" (`calendar_live/index.ex:54`), "Browse Recipes", "Profile".
+- [x] **The nutritionist's meals aren't marked as theirs on the client's calendar.** Mark them as from the nutritionist and carry the same allergy and "low lactose" notes the nutritionist saw.
+- [ ] **Clients can edit or copy the nutritionist's plan items** (pencil icon). Decide whether that's intended. If it is, show the nutritionist what changed. *Decided 2026-12-11: keep them editable; the nutritionist's calendar marks a prescribed meal the client changed.*
 
 ### 8-E · From booking to a connected client, and "Send to client" — M–L
 The product's foundation is the relationship, and today it ends at the booking.
