@@ -2762,6 +2762,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
 
   attr(:conditions, :list, required: true)
   attr(:notes, :map, required: true)
+  attr(:papers, :map, default: %{})
   attr(:client_id, :any, required: true)
 
   @per_condition 3
@@ -2799,6 +2800,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
           class="border-t border-ink-panel2 pt-3 first:border-t-0 first:pt-0"
         >
           <% notes = Map.get(@notes, condition.id, []) %>
+          <% papers = Map.get(@papers, condition.id, []) %>
           <div class="flex flex-wrap items-baseline justify-between gap-2 mb-2">
             <h3 class="text-sm font-semibold text-parchment">
               {gettext("Your saved findings for %{name}", name: condition.name)}
@@ -2812,9 +2814,33 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
             </.link>
           </div>
 
-          <p :if={notes == []} class="text-sm text-parchment-dim italic">
+          <p :if={notes == [] and papers == []} class="text-sm text-parchment-dim italic">
             {gettext("Nothing saved yet. Save findings from the research to see them here.")}
           </p>
+
+          <%!-- Saved papers the nutritionist tagged with this condition. --%>
+          <ul :if={papers != []} class="mb-2 space-y-1">
+            <li
+              :for={saved <- Enum.take(papers, @per_condition)}
+              id={"research-paper-#{condition.id}-#{saved.study_id}"}
+              class="text-sm flex items-start gap-1.5"
+            >
+              <.icon name="hero-document-text" class="w-4 h-4 text-parchment-dim shrink-0 mt-0.5" />
+              <.link
+                navigate={~p"/nutritionist/research/papers/#{saved.study_id}"}
+                class="text-parchment hover:text-basil hover:underline line-clamp-2"
+              >
+                {saved.study.title || gettext("PMID %{pmid}", pmid: saved.study.pmid)}
+              </.link>
+            </li>
+          </ul>
+          <.link
+            :if={length(papers) > @per_condition}
+            navigate={~p"/nutritionist/research/papers"}
+            class="mb-2 inline-block text-xs text-basil hover:underline"
+          >
+            {gettext("All %{count} saved papers", count: length(papers))}
+          </.link>
 
           <ul :if={notes != []} class="space-y-2">
             <li

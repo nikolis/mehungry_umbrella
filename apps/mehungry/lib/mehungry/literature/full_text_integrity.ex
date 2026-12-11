@@ -63,13 +63,17 @@ defmodule Mehungry.Literature.FullTextIntegrity do
         }
 
       {:error, reason} ->
-        Logger.warning("[FullTextIntegrity] Europe PMC lookup failed for #{pmid}: #{inspect(reason)}")
+        Logger.warning(
+          "[FullTextIntegrity] Europe PMC lookup failed for #{pmid}: #{inspect(reason)}"
+        )
+
         not_found()
     end
   end
 
   @doc "A `verification` for a PMID that could not be resolved."
-  def not_found, do: %{found?: false, oa?: false, license: "unknown", license_url: nil, pmcid: nil}
+  def not_found,
+    do: %{found?: false, oa?: false, license: "unknown", license_url: nil, pmcid: nil}
 
   @doc """
   Reduce a `verification` to an integrity verdict (see moduledoc). Clear-cut
@@ -88,7 +92,10 @@ defmodule Mehungry.Literature.FullTextIntegrity do
   `{integrity_status, full_text_displayable}`. Full text is displayable only when the
   body is `:verified` **and** the license permits commercial verbatim reuse.
   """
-  @spec decision(verification()) :: %{integrity_status: String.t(), full_text_displayable: boolean()}
+  @spec decision(verification()) :: %{
+          integrity_status: String.t(),
+          full_text_displayable: boolean()
+        }
   def decision(verification) do
     status = classify(verification)
 
@@ -109,17 +116,30 @@ defmodule Mehungry.Literature.FullTextIntegrity do
 
     @impl true
     def lookup(pmid) do
-      query = URI.encode_query(%{
-        "query" => "EXT_ID:#{pmid} AND SRC:MED",
-        "resultType" => "core",
-        "format" => "json",
-        "pageSize" => "1"
-      })
+      query =
+        URI.encode_query(%{
+          "query" => "EXT_ID:#{pmid} AND SRC:MED",
+          "resultType" => "core",
+          "format" => "json",
+          "pageSize" => "1"
+        })
 
       url = "#{@base}?#{query}"
 
       case HTTPoison.get(url, [{"User-Agent", "mehungry-research/1.0"}], recv_timeout: 20_000) do
         {:ok, %{status_code: 200, body: body}} -> parse(body)
+        {:ok, %{status_code: code}} -> {:error, {:http, code}}
+        {:error, reason} -> {:error, reason}
+      end
+    end
+
+    @impl true
+    def full_text_xml(pmcid) do
+      url = "https://www.ebi.ac.uk/europepmc/webservices/rest/#{URI.encode(pmcid)}/fullTextXML"
+
+      case HTTPoison.get(url, [{"User-Agent", "mehungry-research/1.0"}], recv_timeout: 30_000) do
+        {:ok, %{status_code: 200, body: body}} when is_binary(body) and body != "" -> {:ok, body}
+        {:ok, %{status_code: 404}} -> {:error, :not_found}
         {:ok, %{status_code: code}} -> {:error, {:http, code}}
         {:error, reason} -> {:error, reason}
       end

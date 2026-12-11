@@ -555,6 +555,14 @@ defmodule MehungryWeb.NutritionistLive.ResearchCondition do
         <span :if={@pub.publication_year} class="px-2 py-0.5 rounded-full bg-ink text-parchment-dim">
           {@pub.publication_year}
         </span>
+        <%!-- The paper's library page: save it, tag it, keep notes on it. --%>
+        <.link
+          :if={@pub.study_id}
+          navigate={~p"/nutritionist/research/papers/#{@pub.study_id}"}
+          class="px-2 py-0.5 rounded-full bg-ink text-basil hover:underline inline-flex items-center gap-1"
+        >
+          <.icon name="hero-document-text" class="w-3 h-3" /> {gettext("Open paper")}
+        </.link>
         <span
           :if={not @presentable}
           class="px-2 py-0.5 rounded-full bg-ink text-parchment-dim italic"

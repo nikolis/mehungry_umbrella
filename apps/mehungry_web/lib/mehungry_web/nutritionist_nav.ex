@@ -44,6 +44,7 @@ defmodule MehungryWeb.NutritionistNav do
       ),
       item("/nutritionist/research", "hero-academic-cap", gettext("Research"),
         children: [
+          item("/nutritionist/research/papers", "hero-document-text", gettext("Saved papers")),
           item("/nutritionist/research/notes", "hero-bookmark", gettext("My notes"))
         ]
       ),

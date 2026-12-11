@@ -134,6 +134,45 @@
 > is announced. Most visible on the slower All-research full-text path; the Conditions path is an
 > in-memory filter. (If the field cue proves too quiet, the follow-up is `start_async` + skeleton cards.)
 
+> **Any PubMed paper: search, save, notes — the research library (2026-12-12).** The mined research
+> only covers what the fact-miner was asked about. A nutritionist can now find **any** paper on PubMed,
+> keep it and annotate it, under the same licence rule the miner follows.
+> - **Find** — a third **PubMed** tab on `/nutritionist/research` (`ResearchSearch`, `:pubmed` mode).
+>   It searches **on Enter only** (`submit_search`; typing doesn't call NCBI, which rate-limits). A
+>   PMID, `PMID: 123`, or a `pubmed.ncbi.nlm.nih.gov/…` link opens that paper straight away; a PMCID
+>   or DOI is searched as an id; anything else is a title search (every word `[ti]`, punctuation and
+>   AND/OR/NOT dropped, so a pasted full title matches) that falls back to an ordinary PubMed search
+>   when no title matches. Up to 20 results in PubMed's order, already-saved ones badged "Saved".
+>   `Literature.search_pubmed/1` (`Literature.PubmedLookup`, over the existing `Entrez.Client`) writes
+>   nothing; opening a result runs `Literature.fetch_and_upsert_study/1` (the paper enters
+>   `scientific_studies` with its PubMed record, abstract included).
+> - **The paper page** — `/nutritionist/research/papers/:study_id` (`SavedPaperLive`): title,
+>   authors, journal, date, PMID/PMC/DOI links, **Save paper** toggle, **condition tags**, and the
+>   floating notes panel. Every mined publication card on a condition page links to it ("Open paper").
+> - **The licence rule** — the page asks Europe PMC for the paper's licence
+>   (`Literature.paper_access/1`, async, via the existing `FullTextIntegrity` lookup).
+>   - **CC0 / CC BY / CC BY-SA, in the Open Access subset** → saving the paper fetches its JATS full
+>     text from Europe PMC (`Literature.ensure_full_text/1` → `Literature.EuropePmcFullText`), parses
+>     it into the reader's sections (abstract first, nested `<sec>` flattened with a `level`, list
+>     items kept), and stores it as a `StudyFullText` (`source: "europepmc"`, verified, displayable).
+>     The page then shows it in the same reader as before (`ResearchReader` components, shared with
+>     the legacy `ResearchPaper`), with the licence credit, and highlighting a passage makes a note.
+>     If the article's own JATS licence is stricter than the lookup, nothing is stored.
+>   - **Anything else** (NC/ND licences, not Open Access, unknown) → **nothing of the full text is
+>     fetched or stored**. The page shows the PubMed abstract, the links and the nutritionist's notes.
+>     If the licence lookup fails, the page says so and offers "Check again".
+> - **Notes** are ordinary `research_notes` on the study (`kind: "custom"`); a free-text note box when
+>   there is no full text. Writing a note on an unsaved paper saves it. A paper tagged with exactly one
+>   condition files new notes under it. Unsaving keeps the notes.
+> - **Library** — `/nutritionist/research/papers` (`SavedPapersLive`, nav "Saved papers" under
+>   Research): newest first, "Full text" vs "Link and abstract", note count, condition tags, a filter
+>   box, remove. "My notes" now links each note to its paper page.
+> - **Client file** — a paper tagged with a condition the client has is listed under that condition in
+>   the Overview's "Research for this client" card (`SavedPapers.list_for_user_and_conditions/2`).
+> - Data: `research_saved_papers` (user × study, unique) + `research_saved_paper_conditions`
+>   (`Professionals.SavedPapers`). Everything is per nutritionist. See
+>   `docs/features/professionals/research_notes.md` § Saved papers.
+
 ## 1. Goal
 
 A search engine of **pre-digested PubMed publications** for professional nutritionists. The
