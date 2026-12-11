@@ -28,7 +28,9 @@ defmodule Mehungry.Professionals.DietaryPhase do
   # `renal_ckd` (8-G): CKD stages 3–4, not on dialysis. Nothing is excluded by
   # name; the plan is held to the client's nutrient limits
   # (`Professionals.NutrientLimits`) and the guidance below.
-  @phases ~w(low_residue low_fodmap renal_ckd)
+  # `gestational_diabetes` (8-G): carbohydrate spread over 3 meals and 2–3
+  # snacks, at least 175 g a day (the `carbs_g_min` limit), no weight loss.
+  @phases ~w(low_residue low_fodmap renal_ckd gestational_diabetes)
 
   # Regex alternatives matched against ingredient names at word boundaries.
   @ingredient_words %{
@@ -298,6 +300,22 @@ defmodule Mehungry.Professionals.DietaryPhase do
     limited, prefer low-potassium fruit and vegetables (apple, pear, berries,
     grapes, cabbage, peppers, courgette) and keep potatoes, bananas, oranges,
     tomatoes and dried fruit small. Energy should still meet the day's target.
+    """
+  end
+
+  def guidance("gestational_diabetes") do
+    """
+
+    DIETARY PHASE: GESTATIONAL DIABETES (set by the nutritionist). At least
+    175 g of carbohydrate every day (ADA), spread evenly over 3 main meals and
+    2–3 snacks — never a low-carb day, never skip breakfast or a snack — the
+    search results show each recipe's carbohydrate per serving. Prefer
+    low-glycaemic, high-fibre carbohydrate (wholegrain bread, legumes, oats,
+    vegetables, whole fruit rather than juice), pair carbohydrate with protein,
+    keep breakfast's carbohydrate moderate, and avoid sweets, sugary drinks and
+    honey. No weight-loss target. Pregnancy food safety: no raw or undercooked
+    meat, fish or eggs, no unpasteurised cheese, no liver, no high-mercury fish
+    (swordfish, shark), no alcohol.
     """
   end
 

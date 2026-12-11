@@ -13888,3 +13888,93 @@ msgstr ""
 
 msgid "Allergy or food to avoid:"
 msgstr ""
+
+msgid "Healthy gain for pregnancy"
+msgstr ""
+
+msgid "Pregnancy:"
+msgstr ""
+
+msgid "week %{weeks}"
+msgstr ""
+
+msgid "trimester %{t}"
+msgstr ""
+
+msgid "pre-pregnancy BMI %{bmi}"
+msgstr ""
+
+msgid "gained %{gain} kg (IOM 2009 for now: %{lo}–%{hi} kg)"
+msgstr ""
+
+msgid "gestational diabetes"
+msgstr ""
+
+msgid "breastfeeding"
+msgstr ""
+
+msgid "Carbs %{bound}%{g} g / at least %{min} g"
+msgstr ""
+
+msgid "Pregnancy"
+msgstr ""
+
+msgid "pregnancy"
+msgstr ""
+
+msgid "Pregnancy and breastfeeding"
+msgstr ""
+
+msgid "Weeks pregnant"
+msgstr ""
+
+msgid "or trimester"
+msgstr ""
+
+msgid "Weight before pregnancy (kg)"
+msgstr ""
+
+msgid "Gestational diabetes"
+msgstr ""
+
+msgid "Breastfeeding"
+msgstr ""
+
+msgid "Weight gain is followed against IOM 2009 for the pre-pregnancy BMI. No weight-loss range is given in pregnancy; the plan range adds IOM's extra energy (2nd trimester +340, 3rd +452, breastfeeding +330 kcal)."
+msgstr ""
+
+msgid "Carbohydrate at least (g)"
+msgstr ""
+
+msgid "Suggested: kidney disease, KDOQI 2020 — protein 0.55–0.6 g/kg (0.6–0.8 with diabetes), sodium under 2,300 mg; potassium and phosphorus set for this client. Gestational diabetes, ADA — at least 175 g carbohydrate a day. AI drafts aim within these; the Plan flags days outside."
+msgstr ""
+
+msgid "Week %{weeks}"
+msgstr ""
+
+msgid "Pregnant"
+msgstr ""
+
+msgid "Trimester %{t}"
+msgstr ""
+
+msgid "Gained %{gain} kg · IOM 2009 for now: %{lo}–%{hi} kg"
+msgstr ""
+
+msgid "Pre-pregnancy BMI %{bmi}"
+msgstr ""
+
+msgid "Add the weight before pregnancy to follow the gain."
+msgstr ""
+
+msgid "Apply the GDM phase"
+msgstr ""
+
+msgid "Below the range"
+msgstr ""
+
+msgid "Within the range"
+msgstr ""
+
+msgid "Above the range"
+msgstr ""

@@ -432,9 +432,14 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
         <!-- BMI with healthy-band dot -->
         <div class="bg-ink-panel border border-ink-panel2 rounded-xl p-3 flex flex-col gap-0.5">
           <span class="text-xs uppercase tracking-wide font-semibold text-parchment-dim">
-            {gettext("BMI")}
+            {if @summary[:pregnancy], do: gettext("Pregnancy"), else: gettext("BMI")}
           </span>
           <%= cond do %>
+            <% @summary[:pregnancy] -> %>
+              <.pregnancy_card
+                pregnancy={@summary.pregnancy}
+                phase={@summary[:dietary_phase]}
+              />
             <% match?(%{stage: :unsupported}, @summary[:growth]) -> %>
               <span id="growth-unsupported" class="text-parchment-dim text-xs leading-snug">
                 {gettext("Under 2 years: not supported. No figures are computed.")}
@@ -647,6 +652,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
   defp band_basis_label(:goal_lose), do: gettext("lose")
   defp band_basis_label(:goal_gain), do: gettext("gain")
   defp band_basis_label(:goal_maintain), do: gettext("maintain")
+  defp band_basis_label(:goal_pregnancy), do: gettext("pregnancy")
   defp band_basis_label(_), do: nil
 
   defp target_delta(target, tdee) when is_integer(target) and is_integer(tdee) do
@@ -1297,6 +1303,49 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
         )}
       </p>
 
+      <%!-- Pregnancy (8-G): weeks or trimester, the weight before, GDM and
+           breastfeeding. Not shown for a man. --%>
+      <fieldset
+        :if={f[:sex].value != "male"}
+        id="intake-pregnancy"
+        class="mb-4 rounded-lg border border-ink-panel2 p-3"
+      >
+        <legend class="px-1 text-xs font-semibold uppercase tracking-wide text-parchment-dim">
+          {gettext("Pregnancy and breastfeeding")}
+        </legend>
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 items-end">
+          <.field label={gettext("Weeks pregnant")}>
+            <.input field={f[:pregnancy_weeks]} type="number" min="1" max="42" />
+          </.field>
+          <.field label={gettext("or trimester")}>
+            <.input
+              field={f[:pregnancy_trimester]}
+              type="select"
+              options={[{"—", ""}, {"1", 1}, {"2", 2}, {"3", 3}]}
+            />
+          </.field>
+          <.field label={gettext("Weight before pregnancy (kg)")}>
+            <.input
+              field={f[:pre_pregnancy_weight_kg]}
+              type="text"
+              inputmode="decimal"
+              autocomplete="off"
+            />
+          </.field>
+          <.input
+            field={f[:gestational_diabetes]}
+            type="checkbox"
+            label={gettext("Gestational diabetes")}
+          />
+          <.input field={f[:breastfeeding]} type="checkbox" label={gettext("Breastfeeding")} />
+        </div>
+        <p class="mt-2 text-xs text-parchment-dim">
+          {gettext(
+            "Weight gain is followed against IOM 2009 for the pre-pregnancy BMI. No weight-loss range is given in pregnancy; the plan range adds IOM's extra energy (2nd trimester +340, 3rd +452, breastfeeding +330 kcal)."
+          )}
+        </p>
+      </fieldset>
+
       <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
         <div class="sm:col-span-3">
           <.field label={gettext("Goal")}>
@@ -1510,7 +1559,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
            nutritionist, KDOQI 2020 pre-filled when the phase is chosen. --%>
       <.nutrient_limits_form
         :if={
-          @dietary_phase == "renal_ckd" or
+          @dietary_phase in ["renal_ckd", "gestational_diabetes"] or
             Mehungry.Professionals.NutrientLimits.active?(@nutrient_limits)
         }
         limits={@nutrient_limits}
@@ -1539,7 +1588,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
       <p class="text-xs font-semibold uppercase tracking-wide text-parchment-dim mb-2">
         {gettext("Daily limits")}
       </p>
-      <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+      <div class="grid grid-cols-2 sm:grid-cols-6 gap-2">
         <label class="block text-xs text-parchment-dim">
           {gettext("Protein from (g/kg)")}
           <input
@@ -1577,6 +1626,15 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
           />
         </label>
         <label class="block text-xs text-parchment-dim">
+          {gettext("Carbohydrate at least (g)")}
+          <input
+            name="limits[carbs_g_min]"
+            value={@limits["carbs_g_min"]}
+            inputmode="numeric"
+            class="mt-0.5 w-full bg-ink border border-ink-panel2 rounded-lg px-2 py-1 text-parchment text-sm tabular-nums"
+          />
+        </label>
+        <label class="block text-xs text-parchment-dim">
           {gettext("Phosphorus max (mg)")}
           <input
             name="limits[phosphorus_mg]"
@@ -1589,7 +1647,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
       <div class="mt-2 flex flex-wrap items-center justify-between gap-2">
         <p class="text-xs text-parchment-dim">
           {gettext(
-            "Suggested: KDOQI 2020 — protein 0.55–0.6 g/kg (0.6–0.8 with diabetes), sodium under 2,300 mg. Potassium and phosphorus: set them for this client. AI drafts aim within these; the Plan flags days over."
+            "Suggested: kidney disease, KDOQI 2020 — protein 0.55–0.6 g/kg (0.6–0.8 with diabetes), sodium under 2,300 mg; potassium and phosphorus set for this client. Gestational diabetes, ADA — at least 175 g carbohydrate a day. AI drafts aim within these; the Plan flags days outside."
           )}
         </p>
         <.action type="submit" size={:sm} variant={:secondary}>{gettext("Save limits")}</.action>
@@ -1600,6 +1658,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
 
   @doc "The name of a dietary phase, in the reader's language."
   def dietary_phase_label("renal_ckd"), do: gettext("Kidney disease (CKD 3–4)")
+  def dietary_phase_label("gestational_diabetes"), do: gettext("Gestational diabetes")
   def dietary_phase_label("low_residue"), do: gettext("Low-residue")
   def dietary_phase_label("low_fodmap"), do: gettext("Low-FODMAP")
   def dietary_phase_label(_), do: nil
@@ -3083,6 +3142,71 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
   end
 
   defp numeric_age(_), do: nil
+
+  attr(:pregnancy, :map, required: true)
+  attr(:phase, :string, default: nil)
+
+  # In pregnancy (8-G) the BMI card follows the pregnancy: the week, the weight
+  # gained against IOM 2009 for this week, the pre-pregnancy BMI, and GDM.
+  defp pregnancy_card(assigns) do
+    ~H"""
+    <span id="pregnancy-card" class="text-xl font-semibold text-basil leading-tight tabular-nums">
+      {if @pregnancy.weeks,
+        do: gettext("Week %{weeks}", weeks: @pregnancy.weeks),
+        else: gettext("Pregnant")}
+    </span>
+    <span :if={@pregnancy.trimester} class="text-parchment-dim text-xs">
+      {gettext("Trimester %{t}", t: @pregnancy.trimester)}<span :if={@pregnancy.breastfeeding?}> · {gettext(
+        "breastfeeding"
+      )}</span>
+    </span>
+    <span
+      :if={@pregnancy.gain_kg && @pregnancy.expected}
+      id="pregnancy-gain"
+      class="text-parchment-dim text-xs tabular-nums"
+    >
+      {gettext("Gained %{gain} kg · IOM 2009 for now: %{lo}–%{hi} kg",
+        gain: signed(@pregnancy.gain_kg),
+        lo: MehungryWeb.NumFmt.num(elem(@pregnancy.expected, 0)),
+        hi: MehungryWeb.NumFmt.num(elem(@pregnancy.expected, 1))
+      )}
+    </span>
+    <.status_badge
+      :if={@pregnancy.gain_status}
+      tone={if @pregnancy.gain_status == :within, do: :ok, else: :warn}
+      icon={
+        if @pregnancy.gain_status == :within,
+          do: "hero-check-circle",
+          else: "hero-exclamation-triangle"
+      }
+      class="self-start mt-0.5"
+    >
+      {gain_status_label(@pregnancy.gain_status)}
+    </.status_badge>
+    <span :if={@pregnancy.pre_bmi} class="text-parchment-dim text-xs tabular-nums">
+      {gettext("Pre-pregnancy BMI %{bmi}", bmi: MehungryWeb.NumFmt.num(@pregnancy.pre_bmi))}
+    </span>
+    <span :if={is_nil(@pregnancy.pre_bmi)} class="text-parchment-dim text-xs leading-snug">
+      {gettext("Add the weight before pregnancy to follow the gain.")}
+    </span>
+    <span :if={@pregnancy.gdm?} class="text-xs text-status-warn leading-snug">
+      {gettext("Gestational diabetes")}
+      <button
+        :if={@phase != "gestational_diabetes"}
+        type="button"
+        id="apply-gdm-phase"
+        phx-click="apply_gdm_phase"
+        class="ml-1 text-paprika underline"
+      >
+        {gettext("Apply the GDM phase")}
+      </button>
+    </span>
+    """
+  end
+
+  defp gain_status_label(:below), do: gettext("Below the range")
+  defp gain_status_label(:within), do: gettext("Within the range")
+  defp gain_status_label(:above), do: gettext("Above the range")
 
   attr(:bmi, :any, required: true)
   attr(:growth, :map, required: true)

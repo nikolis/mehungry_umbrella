@@ -37,6 +37,17 @@ defmodule MehungryWeb.NutrientLimitLines do
   def weight(nil), do: nil
   def weight(intake), do: intake.adjusted_weight_kg || intake.weight_kg
 
+  defp line(%{key: :carbs, amount: g, missing: missing, limit: {:min, min}, over?: over?}, _w) do
+    text =
+      gettext("Carbs %{bound}%{g} g / at least %{min} g",
+        bound: bound(missing),
+        g: round(g),
+        min: MehungryWeb.NumFmt.num(min)
+      )
+
+    %{text: text <> missing_note(missing), over?: over?, missing: missing}
+  end
+
   defp line(%{key: :protein, amount: g, missing: missing, limit: {lo, hi}, over?: over?}, weight) do
     per_kg = if is_number(weight) and weight > 0, do: g / weight
 

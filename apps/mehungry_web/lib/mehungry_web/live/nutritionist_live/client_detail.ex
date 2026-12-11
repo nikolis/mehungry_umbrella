@@ -422,6 +422,11 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
     end
   end
 
+  # The pregnancy card's "Apply the GDM phase" (8-G).
+  def handle_event("apply_gdm_phase", _params, socket) do
+    handle_event("set_dietary_phase", %{"phase" => "gestational_diabetes"}, socket)
+  end
+
   def handle_event("save_nutrient_limits", %{"limits" => params}, socket) do
     with {:ok, socket, record} <- ensure_record(socket),
          {:ok, record} <- Professionals.set_nutrient_limits(record, params) do
@@ -1372,6 +1377,11 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
       # the newest visit that recorded any.
       next_steps: past_visits |> Enum.filter(&filled?(&1.todo)) |> newest_visit() |> todo(),
       intake: current,
+      # A recorded pregnancy (8-G): weeks, gain against IOM 2009, GDM.
+      pregnancy:
+        current &&
+          Mehungry.Professionals.Pregnancy.status(current, current.weight_kg, today),
+      dietary_phase: a.record && a.record.dietary_phase,
       # Under 18 (8-F): BMI-for-age, not the adult classes.
       growth:
         Mehungry.Professionals.Paediatrics.growth(
@@ -1548,7 +1558,13 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
       activity_level: latest.activity_level,
       goal: latest.goal,
       goal_type: latest.goal_type,
-      details: latest.details || %{}
+      details: latest.details || %{},
+      # The pregnancy carries forward, its weeks moved on to today (8-G).
+      pregnancy_weeks: Mehungry.Professionals.Pregnancy.current_weeks(latest, Date.utc_today()),
+      pregnancy_trimester: latest.pregnancy_trimester,
+      pre_pregnancy_weight_kg: latest.pre_pregnancy_weight_kg,
+      gestational_diabetes: latest.gestational_diabetes,
+      breastfeeding: latest.breastfeeding
     }
   end
 

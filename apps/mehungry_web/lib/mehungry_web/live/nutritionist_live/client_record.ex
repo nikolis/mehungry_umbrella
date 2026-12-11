@@ -238,6 +238,14 @@ defmodule MehungryWeb.NutritionistLive.ClientRecord do
             <.metric label={gettext("Target")} value={@intake.target_kcal} unit="kcal" />
           </div>
 
+          <%!-- The pregnancy (8-G): week, gain against IOM 2009, GDM. --%>
+          <% pregnancy =
+            Mehungry.Professionals.Pregnancy.status(@intake, @intake.weight_kg, @today) %>
+          <p :if={pregnancy} id="record-pregnancy" class="text-sm text-parchment mb-4">
+            <span class="text-parchment-dim">{gettext("Pregnancy:")}</span>
+            {pregnancy_line(pregnancy)}
+          </p>
+
           <%= if @intake.goal do %>
             <p class="text-sm text-parchment mb-4">
               <span class="text-parchment-dim">{gettext("Goal:")}</span> {@intake.goal}
@@ -346,6 +354,25 @@ defmodule MehungryWeb.NutritionistLive.ClientRecord do
   end
 
   # WHO adult BMI class, written out (worklist 3-C 6).
+  defp pregnancy_line(p) do
+    [
+      p.weeks && gettext("week %{weeks}", weeks: p.weeks),
+      p.trimester && gettext("trimester %{t}", t: p.trimester),
+      p.pre_bmi &&
+        gettext("pre-pregnancy BMI %{bmi}", bmi: MehungryWeb.NumFmt.num(p.pre_bmi)),
+      p.gain_kg && p.expected &&
+        gettext("gained %{gain} kg (IOM 2009 for now: %{lo}–%{hi} kg)",
+          gain: MehungryWeb.NumFmt.num(p.gain_kg),
+          lo: MehungryWeb.NumFmt.num(elem(p.expected, 0)),
+          hi: MehungryWeb.NumFmt.num(elem(p.expected, 1))
+        ),
+      p.gdm? && gettext("gestational diabetes"),
+      p.breastfeeding? && gettext("breastfeeding")
+    ]
+    |> Enum.reject(&(&1 in [nil, false]))
+    |> Enum.join(" · ")
+  end
+
   defp growth_note(%{stage: :unsupported}), do: gettext("Under 2 years: not supported")
 
   defp growth_note(%{bmi_for_age: %{z: z, category: category}}) do

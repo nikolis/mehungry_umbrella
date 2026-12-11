@@ -45,6 +45,14 @@ defmodule Mehungry.Professionals.ClientIntake do
     # must land in when no explicit target_kcal is set. nil ⇒ maintain.
     field :goal_type, :string
     field :details, :map, default: %{}
+    # Pregnancy (8-G): weeks — or, when weeks aren't known, the trimester — at
+    # `assessed_on`, the weight before pregnancy, GDM, and breastfeeding.
+    # See `Professionals.Pregnancy`.
+    field :pregnancy_weeks, :integer
+    field :pregnancy_trimester, :integer
+    field :pre_pregnancy_weight_kg, :float
+    field :gestational_diabetes, :boolean, default: false
+    field :breastfeeding, :boolean, default: false
 
     belongs_to :professional_client, Mehungry.Professionals.ProfessionalClient
 
@@ -57,7 +65,8 @@ defmodule Mehungry.Professionals.ClientIntake do
     :bmi,
     :usual_weight_kg,
     :ideal_weight_kg,
-    :adjusted_weight_kg
+    :adjusted_weight_kg,
+    :pre_pregnancy_weight_kg
   ]
 
   def changeset(intake, attrs) do
@@ -81,7 +90,12 @@ defmodule Mehungry.Professionals.ClientIntake do
       :activity_level,
       :goal,
       :goal_type,
-      :details
+      :details,
+      :pregnancy_weeks,
+      :pregnancy_trimester,
+      :pre_pregnancy_weight_kg,
+      :gestational_diabetes,
+      :breastfeeding
     ])
     |> validate_required([:professional_client_id])
     |> validate_inclusion(:sex, Anthropometrics.sex_values())
@@ -89,6 +103,8 @@ defmodule Mehungry.Professionals.ClientIntake do
     |> validate_inclusion(:goal_type, Mehungry.Professionals.CalorieBand.goal_type_values())
     |> validate_number(:age, greater_than: 0, less_than: 130)
     |> validate_number(:target_kcal, greater_than: 0, less_than: 20_000)
+    |> validate_number(:pregnancy_weeks, greater_than: 0, less_than_or_equal_to: 42)
+    |> validate_inclusion(:pregnancy_trimester, [1, 2, 3])
     |> normalize_height()
     |> validate_number(:height_m,
       greater_than_or_equal_to: Anthropometrics.min_height_m(),
@@ -114,7 +130,7 @@ defmodule Mehungry.Professionals.ClientIntake do
 
   defp validate_weights(changeset) do
     Enum.reduce(
-      ~w(weight_kg usual_weight_kg ideal_weight_kg adjusted_weight_kg)a,
+      ~w(weight_kg usual_weight_kg ideal_weight_kg adjusted_weight_kg pre_pregnancy_weight_kg)a,
       changeset,
       fn f, acc ->
         validate_number(acc, f,

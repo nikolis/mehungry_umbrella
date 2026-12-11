@@ -346,6 +346,12 @@ model retry when:
   `protein_g` / `sodium_mg` / `potassium_mg` / `phosphorus_mg` to every recipe search result
   ("unknown" where an ingredient has no value, `NutrientLimits.recipes_missing/1`). The
   limits are aimed at, not validated: the Plan and the printout flag days over.
+- **Gestational diabetes (`gestational_diabetes`, 8-G):** `nutrient_limits.carbs_g_min` (175 g,
+  ADA) in the context, `per_serving.carbs_g` in search results, and guidance to spread
+  carbohydrate over 3 meals and 2–3 snacks (nutritionist drafts always include both snacks),
+  low-GI, no weight loss, pregnancy food safety. A pregnant client's `anthropometrics` carry a
+  `pregnancy` block (weeks, trimester, GDM, breastfeeding, "no weight-loss target", food safety);
+  the calorie band already holds the extra energy and never a deficit (`CalorieBand`).
 - **Foods to avoid (8-G):** the file's "avoid" notes — hard ones through the allergy terms
   (`ClientAllergies.with_avoid_foods/2`), soft ones added to `allergen_terms` — are kept out
   by name like an allergy, and listed for the model as "Never use (nutritionist's

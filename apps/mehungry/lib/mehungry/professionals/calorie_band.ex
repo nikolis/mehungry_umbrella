@@ -18,9 +18,19 @@ defmodule Mehungry.Professionals.CalorieBand do
   **A child** (intake `age` under 18, worklist 8-F) gets a band only from a
   target the nutritionist typed: never one computed from the energy estimate
   (no automatic deficit while growing) nor the child's own profile target.
+
+  **Pregnancy and breastfeeding** (8-G, `Pregnancy`): the estimate gets the IOM
+  2005 additions (+340 / +452 kcal in the 2nd / 3rd trimester, +330 while
+  breastfeeding), and a pregnant client is never given a weight-loss range — a
+  "lose" goal reads as healthy gain. A typed target still wins.
   """
 
-  @goal_types [{"lose", "Lose weight"}, {"maintain", "Maintain weight"}, {"gain", "Gain weight"}]
+  @goal_types [
+    {"lose", "Lose weight"},
+    {"maintain", "Maintain weight"},
+    {"gain", "Gain weight"},
+    {"pregnancy", "Healthy gain for pregnancy"}
+  ]
 
   # {min factor, max factor, aim factor, basis} applied to TDEE. The basis atoms
   # are literals here (never built with String.to_existing_atom/1: in a lazily
@@ -28,7 +38,9 @@ defmodule Mehungry.Professionals.CalorieBand do
   @goal_factors %{
     "lose" => {0.80, 0.90, 0.85, :goal_lose},
     "maintain" => {0.90, 1.10, 1.0, :goal_maintain},
-    "gain" => {1.10, 1.20, 1.15, :goal_gain}
+    "gain" => {1.10, 1.20, 1.15, :goal_gain},
+    # 8-G: the estimate already carries the pregnancy's extra energy.
+    "pregnancy" => {0.90, 1.10, 1.0, :goal_pregnancy}
   }
 
   @tolerance 0.10
@@ -37,7 +49,7 @@ defmodule Mehungry.Professionals.CalorieBand do
           min: integer,
           max: integer,
           aim: integer,
-          basis: :prescribed | :goal_lose | :goal_maintain | :goal_gain | :self
+          basis: :prescribed | :goal_lose | :goal_maintain | :goal_gain | :goal_pregnancy | :self
         }
 
   @doc "Allowed `goal_type` values with English labels, for the picker and validation."
@@ -68,7 +80,15 @@ defmodule Mehungry.Professionals.CalorieBand do
         around(target, :prescribed)
 
       positive?(tdee) ->
-        from_goal(tdee, field(intake, :goal_type))
+        tdee = tdee + Mehungry.Professionals.Pregnancy.extra_kcal(intake, Date.utc_today())
+        goal = field(intake, :goal_type)
+
+        goal =
+          if goal == "lose" and Mehungry.Professionals.Pregnancy.pregnant?(intake),
+            do: "pregnancy",
+            else: goal
+
+        from_goal(tdee, goal)
 
       positive?(own_target) ->
         around(own_target, :self)

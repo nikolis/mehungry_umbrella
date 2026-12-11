@@ -46,6 +46,7 @@ defmodule MehungryWeb.AnthropometricLabels do
   defp translate("Lose weight"), do: gettext("Lose weight")
   defp translate("Maintain weight"), do: gettext("Maintain weight")
   defp translate("Gain weight"), do: gettext("Gain weight")
+  defp translate("Healthy gain for pregnancy"), do: gettext("Healthy gain for pregnancy")
   defp translate("Male"), do: gettext("Male")
   defp translate("Female"), do: gettext("Female")
   defp translate("Sedentary (little/no exercise)"), do: gettext("Sedentary (little/no exercise)")

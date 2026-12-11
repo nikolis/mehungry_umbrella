@@ -4411,7 +4411,9 @@ defmodule Mehungry.Professionals do
       # Which way weight progress runs (7-I): the dashboard colours by it.
       goal_type: intake.goal_type,
       # Under 18 (8-F): no adult healthy bands on the charts.
-      child: Mehungry.Professionals.Paediatrics.paediatric?(intake.age)
+      child: Mehungry.Professionals.Paediatrics.paediatric?(intake.age),
+      # In pregnancy (8-G) weight is meant to rise: no adult healthy bands.
+      pregnant: Mehungry.Professionals.Pregnancy.pregnant?(intake)
     }
   end
 

@@ -156,6 +156,7 @@ defmodule Mehungry.Professionals.ClientMealContext do
         sodium_mg_max: daily.sodium,
         potassium_mg_max: daily.potassium,
         phosphorus_mg_max: daily.phosphorus,
+        carbs_g_min: daily.carbs && elem(daily.carbs, 1),
         note:
           "Keep every day within these. A value 'unknown' in search results means " <>
             "the food has no data — prefer foods with known values."
@@ -374,6 +375,37 @@ defmodule Mehungry.Professionals.ClientMealContext do
       tdee_kcal: intake.tdee_kcal,
       bmr_kcal: intake.bmr_kcal
     }
+    |> with_pregnancy(intake)
+  end
+
+  # 8-G: a pregnant or breastfeeding client is described as one — no weight
+  # loss, the extra energy is in the band, and pregnancy food safety.
+  defp with_pregnancy(summary, intake) do
+    breastfeeding? = Map.get(intake, :breastfeeding) == true
+
+    case Mehungry.Professionals.Pregnancy.status(intake, intake.weight_kg, Date.utc_today()) do
+      nil ->
+        if breastfeeding?,
+          do:
+            Map.put(
+              summary,
+              :breastfeeding,
+              "Breastfeeding: no strict deficit; +330 kcal is in the range."
+            ),
+          else: summary
+
+      p ->
+        Map.put(summary, :pregnancy, %{
+          weeks: p.weeks,
+          trimester: p.trimester,
+          gestational_diabetes: p.gdm?,
+          breastfeeding: p.breastfeeding?,
+          note:
+            "Pregnant: no weight-loss target (the range already includes the pregnancy's " <>
+              "extra energy). Food safety: no raw or undercooked meat, fish or eggs, no " <>
+              "unpasteurised cheese, no liver, no high-mercury fish, no alcohol."
+        })
+    end
   end
 
   # Avoid terms from a client intake's free-form `details` JSONB (allergies,

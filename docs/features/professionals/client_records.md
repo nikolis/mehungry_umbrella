@@ -406,6 +406,23 @@ back/forward/deep-links work):
   `ProfessionalClient.dietary_phase`). The phase's excluded foods are removed from everything
   the planner is offered and the Draft with AI tab shows which phase applies; see
   `docs/implementation/ai/meal_plan.md` → *Client-plan rules* / *Dietary phase*.
+- **Pregnancy and gestational diabetes (2026-12-11, worklist 8-G, `Professionals.Pregnancy`).** The
+  intake records a pregnancy (*Pregnancy and breastfeeding*, not shown for a man): weeks — or, when
+  unknown, the trimester — at the assessment (`pregnancy_weeks`, `pregnancy_trimester`; weeks move
+  on with the date), the **weight before pregnancy**, **gestational diabetes** and **breastfeeding**.
+  While pregnant the Overview's BMI card becomes a **Pregnancy** card: week and trimester, the
+  weight **gained** against **IOM 2009** for this week by pre-pregnancy BMI (underweight 12.5–18 kg,
+  normal 11.5–16, overweight 7–11.5, obese 5–9 in total; 0.5–2 kg over the first 13 weeks, then
+  the IOM weekly rates), "Within / Below / Above the range", and the pre-pregnancy BMI. **No
+  weight-loss range:** a "lose" goal reads as *Healthy gain for pregnancy* (a new goal type), and
+  the range adds IOM 2005's extra energy (2nd trimester +340, 3rd +452 kcal; breastfeeding +330,
+  where a deficit is still allowed) — `CalorieBand`. The progress chart drops adult bands; the
+  printable record has a pregnancy line; the AI is told the week, GDM, "no weight-loss target" and
+  pregnancy food safety. **GDM:** the card offers *Apply the GDM phase*; the
+  `gestational_diabetes` phase pre-fills a **carbohydrate floor** (`carbs_g_min` 175 g, ADA) in the
+  *Daily limits* form, the Plan / printout show "Carbs 56 g / at least 175 g" (flagged under the
+  floor only when every food has data — a total with gaps is a lower bound), the AI gets each
+  recipe's carbohydrate per serving and is told to spread it over 3 meals and 2–3 snacks.
 - **Kidney disease (CKD 3–4, not on dialysis), 2026-12-11, worklist 8-G.** A fourth phase,
   `renal_ckd`, holds the plan to **per-client daily limits** (`professional_clients.nutrient_limits`,
   `Professionals.NutrientLimits`): protein g/kg (a range), sodium, potassium and phosphorus (mg),

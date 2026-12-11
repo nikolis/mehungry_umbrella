@@ -25,14 +25,15 @@ defmodule Mehungry.Professionals.NutrientLimits do
   alias Mehungry.{History, NutrientUtils, Repo}
   alias Mehungry.Food.{IngredientNutrient, Nutrient, RecipeIngredient}
 
-  @keys ~w(protein_g_per_kg_min protein_g_per_kg_max sodium_mg potassium_mg phosphorus_mg)
+  @keys ~w(protein_g_per_kg_min protein_g_per_kg_max sodium_mg potassium_mg phosphorus_mg carbs_g_min)
 
   # The nutrients a limit is about: {key, canonical nutrient name, unit}.
   @nutrients [
     {:sodium, "Sodium", :mg},
     {:potassium, "Potassium", :mg},
     {:phosphorus, "Phosphorus", :mg},
-    {:protein, "Protein", :g}
+    {:protein, "Protein", :g},
+    {:carbs, "Carbohydrate", :g}
   ]
 
   @doc "The limit keys, as stored."
@@ -56,6 +57,10 @@ defmodule Mehungry.Professionals.NutrientLimits do
       "phosphorus_mg" => nil
     }
   end
+
+  # Gestational diabetes (8-G): at least 175 g carbohydrate a day (ADA).
+  def suggested("gestational_diabetes", _diabetes?),
+    do: %{"carbs_g_min" => Mehungry.Professionals.Pregnancy.gdm_carbs_g_min()}
 
   def suggested(_phase, _diabetes?), do: %{}
 
@@ -95,7 +100,9 @@ defmodule Mehungry.Professionals.NutrientLimits do
       protein: protein,
       sodium: limits["sodium_mg"],
       potassium: limits["potassium_mg"],
-      phosphorus: limits["phosphorus_mg"]
+      phosphorus: limits["phosphorus_mg"],
+      # A floor, not a ceiling: `{:min, g}`.
+      carbs: limits["carbs_g_min"] && {:min, limits["carbs_g_min"]}
     }
   end
 
@@ -135,13 +142,22 @@ defmodule Mehungry.Professionals.NutrientLimits do
   limit (protein: above the top of its range).
   """
   def status(totals, daily) do
-    for key <- [:protein, :sodium, :potassium, :phosphorus],
+    for key <- [:carbs, :protein, :sodium, :potassium, :phosphorus],
         limit = daily[key],
         not is_nil(limit) do
       %{amount: amount, missing: missing} = totals[key]
-      max = if is_tuple(limit), do: elem(limit, 1), else: limit
 
-      %{key: key, amount: amount, missing: missing, limit: limit, over?: amount > max}
+      # `over?` = outside the limit. Above a maximum is certain even with gaps
+      # (the known part already exceeds it); under a minimum only when every
+      # food has data — a total with gaps is a lower bound.
+      outside? =
+        case limit do
+          {:min, min} -> missing == 0 and amount < min
+          {_lo, hi} -> amount > hi
+          max -> amount > max
+        end
+
+      %{key: key, amount: amount, missing: missing, limit: limit, over?: outside?}
     end
   end
 

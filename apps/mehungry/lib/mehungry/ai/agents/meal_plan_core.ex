@@ -1665,11 +1665,12 @@ defmodule Mehungry.AI.Agents.MealPlanCore do
         nutrients
         |> Mehungry.Professionals.NutrientLimits.amounts()
         |> Map.new(fn {key, value} ->
-          name = if key == :protein, do: :protein_g, else: :"#{key}_mg"
+          grams? = key in [:protein, :carbs]
+          name = if grams?, do: :"#{key}_g", else: :"#{key}_mg"
 
           cond do
             is_nil(value) or MapSet.member?(missing, key) -> {name, "unknown"}
-            key == :protein -> {name, Float.round(value / servings, 1)}
+            grams? -> {name, Float.round(value / servings, 1)}
             true -> {name, round(value / servings)}
           end
         end)

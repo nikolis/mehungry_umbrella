@@ -16443,3 +16443,93 @@ msgstr "Πίσω στο προφίλ σας"
 
 msgid "Your email and sign-in are managed by Google or Facebook."
 msgstr "Το email και η σύνδεσή σας διαχειρίζονται από το Google ή το Facebook."
+
+msgid "Healthy gain for pregnancy"
+msgstr "Υγιής αύξηση στην εγκυμοσύνη"
+
+msgid "Pregnancy:"
+msgstr "Εγκυμοσύνη:"
+
+msgid "week %{weeks}"
+msgstr "εβδομάδα %{weeks}"
+
+msgid "trimester %{t}"
+msgstr "%{t}ο τρίμηνο"
+
+msgid "pre-pregnancy BMI %{bmi}"
+msgstr "ΔΜΣ πριν την κύηση %{bmi}"
+
+msgid "gained %{gain} kg (IOM 2009 for now: %{lo}–%{hi} kg)"
+msgstr "αύξηση %{gain} kg (IOM 2009 για τώρα: %{lo}–%{hi} kg)"
+
+msgid "gestational diabetes"
+msgstr "διαβήτης κύησης"
+
+msgid "breastfeeding"
+msgstr "θηλασμός"
+
+msgid "Carbs %{bound}%{g} g / at least %{min} g"
+msgstr "Υδατ. %{bound}%{g} g / τουλάχιστον %{min} g"
+
+msgid "Pregnancy"
+msgstr "Εγκυμοσύνη"
+
+msgid "pregnancy"
+msgstr "εγκυμοσύνη"
+
+msgid "Pregnancy and breastfeeding"
+msgstr "Εγκυμοσύνη και θηλασμός"
+
+msgid "Weeks pregnant"
+msgstr "Εβδομάδες κύησης"
+
+msgid "or trimester"
+msgstr "ή τρίμηνο"
+
+msgid "Weight before pregnancy (kg)"
+msgstr "Βάρος πριν την κύηση (kg)"
+
+msgid "Gestational diabetes"
+msgstr "Διαβήτης κύησης"
+
+msgid "Breastfeeding"
+msgstr "Θηλασμός"
+
+msgid "Weight gain is followed against IOM 2009 for the pre-pregnancy BMI. No weight-loss range is given in pregnancy; the plan range adds IOM's extra energy (2nd trimester +340, 3rd +452, breastfeeding +330 kcal)."
+msgstr "Η αύξηση βάρους παρακολουθείται με βάση το IOM 2009 για τον ΔΜΣ πριν την κύηση. Στην εγκυμοσύνη δεν δίνεται εύρος απώλειας βάρους· το εύρος του πλάνου προσθέτει την επιπλέον ενέργεια του IOM (2ο τρίμηνο +340, 3ο +452, θηλασμός +330 kcal)."
+
+msgid "Carbohydrate at least (g)"
+msgstr "Υδατάνθρακες τουλάχιστον (g)"
+
+msgid "Suggested: kidney disease, KDOQI 2020 — protein 0.55–0.6 g/kg (0.6–0.8 with diabetes), sodium under 2,300 mg; potassium and phosphorus set for this client. Gestational diabetes, ADA — at least 175 g carbohydrate a day. AI drafts aim within these; the Plan flags days outside."
+msgstr "Προτάσεις: νεφρική νόσος, KDOQI 2020 — πρωτεΐνη 0,55–0,6 g/kg (0,6–0,8 με διαβήτη), νάτριο κάτω από 2.300 mg· κάλιο και φώσφορο τα ορίζετε για τον πελάτη. Διαβήτης κύησης, ADA — τουλάχιστον 175 g υδατάνθρακες την ημέρα. Τα προσχέδια AI στοχεύουν εντός τους· το Πλάνο επισημαίνει τις ημέρες εκτός."
+
+msgid "Week %{weeks}"
+msgstr "Εβδομάδα %{weeks}"
+
+msgid "Pregnant"
+msgstr "Έγκυος"
+
+msgid "Trimester %{t}"
+msgstr "%{t}ο τρίμηνο"
+
+msgid "Gained %{gain} kg · IOM 2009 for now: %{lo}–%{hi} kg"
+msgstr "Αύξηση %{gain} kg · IOM 2009 για τώρα: %{lo}–%{hi} kg"
+
+msgid "Pre-pregnancy BMI %{bmi}"
+msgstr "ΔΜΣ πριν την κύηση %{bmi}"
+
+msgid "Add the weight before pregnancy to follow the gain."
+msgstr "Προσθέστε το βάρος πριν την κύηση για να παρακολουθείτε την αύξηση."
+
+msgid "Apply the GDM phase"
+msgstr "Εφαρμογή φάσης διαβήτη κύησης"
+
+msgid "Below the range"
+msgstr "Κάτω από το εύρος"
+
+msgid "Within the range"
+msgstr "Εντός του εύρους"
+
+msgid "Above the range"
+msgstr "Πάνω από το εύρος"
