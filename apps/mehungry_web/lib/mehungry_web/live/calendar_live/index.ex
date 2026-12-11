@@ -46,6 +46,9 @@ defmodule MehungryWeb.CalendarLive.Index do
       |> assign(:user, user)
       |> assign(:user_profile, profile)
       |> assign(:calorie_target, calorie_target)
+      # 9-A: a client their nutritionist has on the gestational-diabetes phase
+      # can log a bedtime snack.
+      |> assign(:bedtime_slot, Mehungry.Professionals.gdm_phase_for_user?(user.id))
       |> assign(:calorie_target_source, calorie_target_source)
       |> assign(:avoid_foods, avoid_foods)
       |> assign(:avoid_terms, avoid_terms)

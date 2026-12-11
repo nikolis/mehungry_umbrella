@@ -628,6 +628,7 @@ defmodule MehungryWeb.NutritionistLive.PlanPrint do
   defp meal_label("lunch"), do: gettext("Lunch")
   defp meal_label("afternoon_snack"), do: gettext("Afternoon Snack")
   defp meal_label("dinner"), do: gettext("Dinner")
+  defp meal_label("bedtime_snack"), do: gettext("Before Bed")
   defp meal_label(_), do: gettext("Other")
 
   # ── Helpers ───────────────────────────────────────────────────────────────────

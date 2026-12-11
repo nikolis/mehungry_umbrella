@@ -142,7 +142,9 @@ defmodule Mehungry.Food.MacroAdapter do
     "morning_snack" => 0.10,
     "lunch" => 0.30,
     "afternoon_snack" => 0.10,
-    "dinner" => 0.25
+    "dinner" => 0.25,
+    # 9-A: the gestational-diabetes bedtime snack, a snack's share.
+    "bedtime_snack" => 0.10
   }
 
   @doc """

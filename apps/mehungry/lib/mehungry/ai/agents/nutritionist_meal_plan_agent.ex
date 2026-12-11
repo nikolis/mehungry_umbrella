@@ -125,8 +125,8 @@ defmodule Mehungry.AI.Agents.NutritionistMealPlanAgent do
   defp system_prompt(preferences, %{start_date: start_date, guards: guards, mode: mode} = acc) do
     end_date = Date.add(start_date, 6)
     first_day = acc.first_day
-    max_entries = 5 * (Date.diff(end_date, first_day) + 1)
-    slots = MealPlanCore.slots()
+    slots = MealPlanCore.slots_for_phase(acc.context[:dietary_phase])
+    max_entries = length(slots) * (Date.diff(end_date, first_day) + 1)
 
     """
     You are an AI assistant for a professional nutritionist.
@@ -533,7 +533,9 @@ defmodule Mehungry.AI.Agents.NutritionistMealPlanAgent do
   defp assigned_meals(client_id, first_day, end_date) do
     client_id
     |> History.list_calendar_user_meals(first_day, end_date)
-    |> Enum.filter(&(MealType.label(&1.meal_type) in MealPlanCore.slots()))
+    |> Enum.filter(
+      &(MealType.label(&1.meal_type) in MealPlanCore.slots_for_phase("gestational_diabetes"))
+    )
   end
 
   defp assigned_entry(meal) do

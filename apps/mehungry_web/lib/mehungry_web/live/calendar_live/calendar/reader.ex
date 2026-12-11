@@ -692,7 +692,7 @@ defmodule MehungryWeb.CalendarLive.Calendar.Reader do
   defp meal_type_summaries(meals, language) do
     by_type = Enum.group_by(meals, fn m -> Map.get(m, :meal_type) end)
 
-    for meal_type <- MealType.ordered() ++ [nil],
+    for meal_type <- MealType.all() ++ [nil],
         group = by_type[meal_type],
         group not in [nil, []] do
       %{

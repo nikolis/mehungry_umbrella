@@ -495,4 +495,69 @@ defmodule MehungryWeb.NutritionistLive.PregnancyTest do
       assert "pregnancy_weeks" in keys
     end
   end
+
+  describe "the bedtime snack for gestational diabetes (9-A step 7)" do
+    test "a sixth meal type, planned only in the GDM phase" do
+      alias Mehungry.History.MealType
+      alias Mehungry.AI.Agents.MealPlanCore
+
+      assert MealType.values() == ~w(breakfast morning_snack lunch afternoon_snack dinner)
+      assert "bedtime_snack" in MealType.all()
+      assert MealType.valid?("bedtime_snack")
+      assert MealType.from_slot("Before Bed") == "bedtime_snack"
+      assert MealType.with_bedtime(false) == MealType.values()
+
+      assert "Before Bed" in MealPlanCore.slots_for_phase("gestational_diabetes")
+      refute "Before Bed" in MealPlanCore.slots_for_phase(nil)
+      assert Mehungry.Food.MealRoles.slot_roles("Before Bed") != []
+    end
+
+    setup %{conn: conn} do
+      pro = user_fixture()
+      {:ok, _} = Subscriptions.upsert_subscription(pro.id, %{tier: "pro", status: "active"})
+      client = user_fixture()
+      Repo.insert!(%TutorClientAssignment{professional_id: pro.id, client_id: client.id})
+
+      {:ok, record} =
+        Professionals.create_client_record(%{
+          professional_id: pro.id,
+          user_id: client.id,
+          full_name: "Eleni (ΔΚ)"
+        })
+
+      conn =
+        conn
+        |> log_in_user(pro)
+        |> Phoenix.LiveViewTest.put_connect_params(%{"viewport" => %{"width" => 1280}})
+
+      %{conn: conn, client: client, record: record}
+    end
+
+    test "the Plan grid has the row only on the GDM phase", %{
+      conn: conn,
+      client: client,
+      record: record
+    } do
+      {:ok, view, _html} = live(conn, ~p"/nutritionist/clients/#{client.id}/plan")
+      refute render(view) =~ "Before Bed"
+
+      {:ok, _} = Professionals.set_dietary_phase(record, "gestational_diabetes")
+      {:ok, view, _html} = live(conn, ~p"/nutritionist/clients/#{client.id}/plan")
+      assert render(view) =~ "Before Bed"
+    end
+
+    test "a meal already in the slot shows without the phase", %{conn: conn, client: client} do
+      {:ok, _} =
+        History.create_user_meal(%{
+          user_id: client.id,
+          title: "Before Bed",
+          meal_type: "bedtime_snack",
+          start_dt: NaiveDateTime.new!(Date.add(Date.utc_today(), 1), ~T[22:00:00]),
+          free_food_user_meals: [%{name: "Yogurt", grams: 150.0, nutrients_per_100g: %{}}]
+        })
+
+      {:ok, view, _html} = live(conn, ~p"/nutritionist/clients/#{client.id}/plan")
+      assert render(view) =~ "Before Bed"
+    end
+  end
 end

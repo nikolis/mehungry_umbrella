@@ -37,7 +37,14 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
     meals = assigns.user_meals
 
     has_unsorted = Enum.any?(meals, fn m -> normalize_type(Map.get(m, :meal_type)) == nil end)
-    rows = MealType.ordered() ++ if(has_unsorted, do: [nil], else: [])
+
+    # The bedtime snack (9-A) is a row where it's offered (gestational
+    # diabetes, `:bedtime_slot`) or where a meal already sits in it.
+    bedtime? =
+      Map.get(assigns, :bedtime_slot) == true or
+        Enum.any?(meals, &(Map.get(&1, :meal_type) == MealType.bedtime()))
+
+    rows = MealType.with_bedtime(bedtime?) ++ if(has_unsorted, do: [nil], else: [])
 
     {:ok,
      socket

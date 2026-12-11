@@ -51,7 +51,19 @@ meal can mix a recipe, a DB ingredient, and an off-database food:
 `breakfast, morning_snack, lunch, afternoon_snack, dinner` (ordered), plus **`nil` = the
 "Unsorted" bucket, shown last**. `label/1` maps unknown/`nil` → `"Unsorted"`. This list
 is drift-guarded against `AiBotConfig.meal_types/0` by a test and is reused by
-`MealBlueprints` and the mobile API's `meal_type_vocabulary` (spec §9).
+`MealBlueprints`.
+
+**Bedtime snack (9-A step 7, 2026-12-11).** `bedtime_snack` ("Before Bed", 22:00) is a
+sixth value in `MealType.all/0`, used for gestational diabetes.
+- **Where it is valid:** on every meal, in the grouped views (reader, printout, published
+  plans, the weekly graphic) and in the mobile API's `meal_type_vocabulary` (spec §9).
+- **Where it is an empty slot:** `values/0` / `ordered/0` stay the five. The Plan grid and the
+  meal dialog's type picker offer it only via `MealType.with_bedtime/1`: on the GDM phase
+  (`bedtime_slot`, the client calendar when `Professionals.gdm_phase_for_user?/1`) or where a
+  meal already sits in it.
+- **The AI draft:** the nutritionist's agent plans it on the GDM phase
+  (`MealPlanCore.slots_for_phase/1`, "Before Bed"; the phase guidance asks for it daily).
+- **Defaults it carries:** meal roles as a snack, and a 10% kcal share in the macro adapter.
 
 ### `ConsumeRecipeUserMeal` — "I actually ate N portions"
 

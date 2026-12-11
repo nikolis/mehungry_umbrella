@@ -1069,8 +1069,10 @@ ingredients, or `ingredient_id` is not one of them.
 ## 9. Calendar (meal planner)
 
 Weekly planner. A day groups `UserMeal`s by `meal_type`
-(`breakfast, morning_snack, lunch, afternoon_snack, dinner`, plus `null` =
-Unsorted, shown last). Backed by `History` + `History.UserMeal`.
+(`breakfast, morning_snack, lunch, afternoon_snack, dinner`, then `bedtime_snack`
+"Before Bed" — 2026-12-11, worklist 9-A: used for gestational diabetes, valid for any
+meal; a client may receive meals with it — plus `null` = Unsorted, shown last). Backed by
+`History` + `History.UserMeal`.
 
 ### `GET /api/v1/meals?start=2026-08-10&end=2026-08-16` 🔒
 Reading a range (and `GET /meals/day/:date`) also tells the nutritionist the client has
@@ -1095,7 +1097,8 @@ opened a week they sent: approved drafts overlapping it get `client_seen_at` the
   } ],
   "meal_type_vocabulary": [ {"key":"breakfast","label":"Breakfast"}, {"key":"morning_snack","label":"Morning Snack"},
     {"key":"lunch","label":"Lunch"}, {"key":"afternoon_snack","label":"Afternoon Snack"},
-    {"key":"dinner","label":"Dinner"}, {"key":null,"label":"Unsorted"} ]
+    {"key":"dinner","label":"Dinner"}, {"key":"bedtime_snack","label":"Before Bed"},
+    {"key":null,"label":"Unsorted"} ]
 } }
 ```
 `group_id` (string UUID or `null`, read-only) is set when the nutritionist put

@@ -1088,7 +1088,7 @@ defmodule Mehungry.History do
       |> format_user_meals(locale, opts)
       |> Enum.group_by(&NaiveDateTime.to_date(&1.start_dt))
 
-    order = Map.new(Enum.with_index(Mehungry.History.MealType.ordered()))
+    order = Map.new(Enum.with_index(Mehungry.History.MealType.all()))
 
     for offset <- 0..6 do
       date = Date.add(monday, offset)

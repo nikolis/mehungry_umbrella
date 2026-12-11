@@ -330,7 +330,9 @@ defmodule Mehungry.Professionals.DietaryPhase do
 
     DIETARY PHASE: GESTATIONAL DIABETES (set by the nutritionist). At least
     175 g of carbohydrate every day (ADA), spread evenly over 3 main meals and
-    2–3 snacks — never a low-carb day, never skip breakfast or a snack — the
+    3 snacks — the third is the "Before Bed" slot, a small snack with some
+    carbohydrate and protein (e.g. yogurt with a few nuts, a slice of wholegrain
+    bread with cheese) every day — never a low-carb day, never skip breakfast or a snack — the
     search results show each recipe's carbohydrate per serving. Prefer
     low-glycaemic, high-fibre carbohydrate (wholegrain bread, legumes, oats,
     vegetables, whole fruit rather than juice), pair carbohydrate with protein,

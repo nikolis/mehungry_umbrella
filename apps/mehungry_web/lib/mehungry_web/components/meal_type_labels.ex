@@ -28,7 +28,7 @@ defmodule MehungryWeb.MealTypeLabels do
     do: Gettext.with_locale(locale, fn -> translate(MealType.label(meal_type)) end)
 
   # One clause per canonical label (string literals so extraction can see them).
-  for en <- Enum.uniq(Enum.map(MealType.values() ++ [nil], &MealType.label/1)) do
+  for en <- Enum.uniq(Enum.map(MealType.all() ++ [nil], &MealType.label/1)) do
     def translate(unquote(en)), do: gettext(unquote(en))
   end
 

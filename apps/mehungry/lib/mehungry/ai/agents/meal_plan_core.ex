@@ -42,6 +42,10 @@ defmodule Mehungry.AI.Agents.MealPlanCore do
   # The 5 calendar slots, in the label form the model emits and
   # MealType.from_slot/1 maps back to canonical values.
   @slots ["Breakfast", "Morning Snack", "Lunch", "Afternoon Snack", "Dinner"]
+  # 9-A: the bedtime snack, planned only when the prompt offers it (gestational
+  # diabetes: `slots_for_phase/1`); accepted by the tools and the validation.
+  @bedtime_slot "Before Bed"
+  @all_slots @slots ++ [@bedtime_slot]
 
   @diet_modes [:vegan, :vegetarian, :pescatarian]
 
@@ -61,6 +65,13 @@ defmodule Mehungry.AI.Agents.MealPlanCore do
   def max_tokens, do: 12_000
   def history_days, do: @history_days
   def slots, do: @slots
+
+  @doc """
+  The slots a run plans for a dietary phase: the five, plus "Before Bed" for
+  gestational diabetes (3 meals and 2–3 snacks, one before bed — 9-A).
+  """
+  def slots_for_phase("gestational_diabetes"), do: @all_slots
+  def slots_for_phase(_phase), do: @slots
 
   # ── guards ────────────────────────────────────────────────────────────────────
 
@@ -379,7 +390,7 @@ defmodule Mehungry.AI.Agents.MealPlanCore do
           },
           slot: %{
             type: "string",
-            enum: @slots,
+            enum: @all_slots,
             description:
               "The meal slot you are searching for. Only recipes whose meal roles fit that slot are returned."
           },
@@ -453,7 +464,7 @@ defmodule Mehungry.AI.Agents.MealPlanCore do
               type: "object",
               properties: %{
                 date: %{type: "string", description: "YYYY-MM-DD"},
-                slot: %{type: "string", description: "One of: #{Enum.join(@slots, ", ")}"},
+                slot: %{type: "string", description: "One of: #{Enum.join(@all_slots, ", ")}"},
                 items: %{
                   type: "array",
                   description: "What is eaten at this meal (see the composition rules)",
@@ -547,7 +558,7 @@ defmodule Mehungry.AI.Agents.MealPlanCore do
       "Try a different query, or leave the #{part} out — it is optional."
   end
 
-  defp no_recipes_message(query, slot, _part) when slot in @slots do
+  defp no_recipes_message(query, slot, _part) when slot in @all_slots do
     "No recipes found for '#{query}' that can fill #{slot}. Try a different query " <>
       "(searching with the slot only returns dishes that fit it)."
   end
@@ -1111,7 +1122,7 @@ defmodule Mehungry.AI.Agents.MealPlanCore do
     |> Enum.flat_map(fn meal ->
       label = meal.meal_type && MealType.label(meal.meal_type)
 
-      if label in @slots,
+      if label in @all_slots,
         do: [{meal.start_dt |> NaiveDateTime.to_date() |> Date.to_string(), label}],
         else: []
     end)
@@ -1785,10 +1796,10 @@ defmodule Mehungry.AI.Agents.MealPlanCore do
   end
 
   defp validate_slot(entry) do
-    if entry["slot"] in @slots do
+    if entry["slot"] in @all_slots do
       []
     else
-      ["Invalid slot '#{entry["slot"]}' — must be one of: #{Enum.join(@slots, ", ")}"]
+      ["Invalid slot '#{entry["slot"]}' — must be one of: #{Enum.join(@all_slots, ", ")}"]
     end
   end
 
@@ -1878,7 +1889,7 @@ defmodule Mehungry.AI.Agents.MealPlanCore do
 
     entries
     |> Enum.map(&expand_entry/1)
-    |> Enum.filter(&(is_binary(&1["date"]) and &1["slot"] in @slots))
+    |> Enum.filter(&(is_binary(&1["date"]) and &1["slot"] in @all_slots))
     |> Enum.flat_map(fn e ->
       case normalize_entry(e, start_date, servings?) do
         {:ok, %{items: [_ | _]} = entry} -> [entry]

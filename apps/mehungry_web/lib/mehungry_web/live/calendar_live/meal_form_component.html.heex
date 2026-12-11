@@ -80,7 +80,7 @@
       <% current_meal_type =
         if @form[:meal_type].value in [nil, ""], do: nil, else: @form[:meal_type].value %>
       <div :if={!@add_days} class="flex flex-wrap gap-1.5 mb-3" inert={@read_only}>
-        <%= for meal_type <- Mehungry.History.MealType.ordered() ++ [nil] do %>
+        <%= for meal_type <- Mehungry.History.MealType.with_bedtime(@bedtime_slot or current_meal_type == Mehungry.History.MealType.bedtime()) ++ [nil] do %>
           <% selected = current_meal_type == meal_type %>
           <button
             type="button"

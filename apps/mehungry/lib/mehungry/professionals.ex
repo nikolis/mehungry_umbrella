@@ -4312,6 +4312,15 @@ defmodule Mehungry.Professionals do
     |> Repo.update()
   end
 
+  @doc "Whether any nutritionist has `user_id` on the gestational-diabetes phase (9-A)."
+  def gdm_phase_for_user?(user_id) do
+    Repo.exists?(
+      from(c in ProfessionalClient,
+        where: c.user_id == ^user_id and c.dietary_phase == "gestational_diabetes"
+      )
+    )
+  end
+
   @doc "Whether a gestational-diabetes condition is linked to the file (9-A)."
   def gestational_diabetes_linked?(nil), do: false
 

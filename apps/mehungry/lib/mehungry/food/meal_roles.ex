@@ -57,7 +57,9 @@ defmodule Mehungry.Food.MealRoles do
     "Morning Snack" => @snack,
     "morning_snack" => @snack,
     "Afternoon Snack" => @snack,
-    "afternoon_snack" => @snack
+    "afternoon_snack" => @snack,
+    "Before Bed" => @snack,
+    "bedtime_snack" => @snack
   }
 
   @doc "Every role, in display order."

@@ -96,7 +96,7 @@ defmodule MehungryWeb.Api.V1.MealJSON do
   end
 
   def vocabulary do
-    Enum.map(MealType.values() ++ [nil], fn value ->
+    Enum.map(MealType.all() ++ [nil], fn value ->
       %{key: value, label: MealType.label(value)}
     end)
   end

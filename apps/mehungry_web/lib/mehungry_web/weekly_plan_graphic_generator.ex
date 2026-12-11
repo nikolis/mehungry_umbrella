@@ -32,7 +32,14 @@ defmodule MehungryWeb.WeeklyPlanGraphicGenerator do
       {:error, reason} ->
         {:error, reason}
 
-      {:ok, %{week_data: week_data, summary: summary, caption: caption, locale: locale, goal_label: goal_label}} ->
+      {:ok,
+       %{
+         week_data: week_data,
+         summary: summary,
+         caption: caption,
+         locale: locale,
+         goal_label: goal_label
+       }} ->
         with {:ok, binary} <- WeeklyPlanGraphic.render(week_data),
              key =
                "weekly_plan_graphics/#{user.id}-#{Date.to_iso8601(week_start)}-#{System.system_time(:second)}.png",
@@ -157,7 +164,7 @@ defmodule MehungryWeb.WeeklyPlanGraphicGenerator do
   defp titles_for_day(meals, locale) do
     by_type = Enum.group_by(meals, fn m -> Map.get(m, :meal_type) end)
 
-    for meal_type <- MealType.ordered() ++ [nil],
+    for meal_type <- MealType.all() ++ [nil],
         group = Map.get(by_type, meal_type, []),
         group != [],
         titles = Enum.flat_map(group, &meal_titles/1),

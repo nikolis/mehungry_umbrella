@@ -118,7 +118,7 @@ defmodule Mehungry.Professionals.PlanDrafts do
   def preview(%PlanDraft{} = draft, opts \\ []) do
     entries = entries(draft)
     names = entries |> names_for() |> display_names(opts)
-    slot_order = MealType.ordered() |> Enum.with_index() |> Map.new()
+    slot_order = MealType.all() |> Enum.with_index() |> Map.new()
 
     entries
     |> Enum.with_index()
@@ -348,8 +348,7 @@ defmodule Mehungry.Professionals.PlanDrafts do
       })
     end
     |> Enum.sort_by(
-      &{Date.to_iso8601(&1.date),
-       Enum.find_index(MealType.ordered(), fn t -> t == &1.meal_type end)}
+      &{Date.to_iso8601(&1.date), Enum.find_index(MealType.all(), fn t -> t == &1.meal_type end)}
     )
   end
 

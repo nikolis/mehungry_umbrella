@@ -925,6 +925,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
             read_only={@read_only}
             allergies={@client_allergies}
             calorie_target={@calorie_band}
+            bedtime_slot={@dietary_phase == "gestational_diabetes"}
             day_kcal_others={day_kcal_others(@user_meals, @live_action, @dates, @user_meal)}
             title_id="client_calendar_modal-title"
           />
@@ -1546,6 +1547,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
           calendar_view={@calendar_view}
           user={@client}
           calorie_band={@calorie_band}
+          bedtime_slot={@dietary_phase == "gestational_diabetes"}
           target_href={~p"/nutritionist/clients/#{@client_id}?tab=overview"}
           device_width={@device_width}
           current_language={@current_language}
@@ -1990,7 +1992,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
 
   defp template_preview(socket, %{"plan_id" => plan_id, "start_date" => start}) do
     pro = socket.assigns.current_user.id
-    order = Mehungry.History.MealType.ordered()
+    order = Mehungry.History.MealType.all()
 
     with {id, ""} <- Integer.parse(to_string(plan_id)),
          {:ok, start} <- Date.from_iso8601(to_string(start)),

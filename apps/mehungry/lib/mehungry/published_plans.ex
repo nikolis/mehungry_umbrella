@@ -378,7 +378,7 @@ defmodule Mehungry.PublishedPlans do
   defp build_day_meals(day_meals) do
     by_type = Enum.group_by(day_meals, fn m -> Map.get(m, :meal_type) end)
 
-    for meal_type <- MealType.ordered() ++ [nil],
+    for meal_type <- MealType.all() ++ [nil],
         meals = Map.get(by_type, meal_type, []),
         meals != [],
         reduce: [] do

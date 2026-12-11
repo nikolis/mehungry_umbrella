@@ -159,6 +159,8 @@ defmodule MehungryWeb.CalendarLive.MealFormComponent do
       |> assign(:save_error_kind, nil)
       |> assign(:implausible, [])
       |> assign(:read_only, Map.get(assigns, :read_only, false))
+      # 9-A: the bedtime snack is offered as a meal type for gestational diabetes.
+      |> assign(:bedtime_slot, Map.get(assigns, :bedtime_slot, false) == true)
       # "Add to several days" (client calendar): %{meal_type, days, open, taken}
       # or nil. The chosen days start empty.
       |> assign(:add_days, Map.get(assigns, :add_days) || nil)

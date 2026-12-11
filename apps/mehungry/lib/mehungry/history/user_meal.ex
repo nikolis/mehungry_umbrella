@@ -103,7 +103,7 @@ defmodule Mehungry.History.UserMeal do
   defp validate_meal_type(changeset) do
     case get_field(changeset, :meal_type) do
       nil -> changeset
-      _value -> validate_inclusion(changeset, :meal_type, MealType.values())
+      _value -> validate_inclusion(changeset, :meal_type, MealType.all())
     end
   end
 end
