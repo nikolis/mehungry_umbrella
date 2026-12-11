@@ -30,10 +30,29 @@ defmodule Mehungry.Professionals.DietaryPhase do
   # (`Professionals.NutrientLimits`) and the guidance below.
   # `gestational_diabetes` (8-G): carbohydrate spread over 3 meals and 2–3
   # snacks, at least 175 g a day (the `carbs_g_min` limit), no weight loss.
-  @phases ~w(low_residue low_fodmap renal_ckd gestational_diabetes)
+  # `low_salt` (8-G): sodium under the client's limit (WHO: 2,000 mg a day
+  # pre-filled), the obviously salty products left out by name.
+  @phases ~w(low_residue low_fodmap renal_ckd gestational_diabetes low_salt)
 
   # Regex alternatives matched against ingredient names at word boundaries.
   @ingredient_words %{
+    "low_salt" => [
+      "bouillon",
+      "stock cubes?",
+      "soy sauce",
+      "fish sauce",
+      "anchov(y|ies)",
+      "capers?",
+      "pickles?",
+      "pickled",
+      "salami",
+      "bacon",
+      "prosciutto",
+      "pastrami",
+      "corned",
+      "salted",
+      "cured"
+    ],
     "low_residue" => [
       "almonds?",
       "walnuts?",
@@ -259,6 +278,9 @@ defmodule Mehungry.Professionals.DietaryPhase do
         "asparagus, savoy cabbage, milk and soft dairy (lactose-free is fine), cashews, pistachios, " <>
         "and big wheat dishes (pizza, pasta, pita, couscous, bulgur — gluten-free versions are fine)"
 
+  def excluded_foods("low_salt"),
+    do: "stock cubes, soy and fish sauce, anchovies, capers, pickles, and cured or salted meats"
+
   def excluded_foods(_), do: nil
 
   @doc "The prompt block for `phase`, or `\"\"` for none."
@@ -316,6 +338,18 @@ defmodule Mehungry.Professionals.DietaryPhase do
     honey. No weight-loss target. Pregnancy food safety: no raw or undercooked
     meat, fish or eggs, no unpasteurised cheese, no liver, no high-mercury fish
     (swordfish, shark), no alcohol.
+    """
+  end
+
+  def guidance("low_salt") do
+    """
+
+    DIETARY PHASE: LOW SALT (set by the nutritionist). Keep each day's sodium
+    under the client's limit in `nutrient_limits` — the search results show each
+    recipe's sodium per serving. No added salt; season with herbs, lemon,
+    garlic, spices and olive oil. Keep feta, halloumi, olives, cured meats,
+    ready-made sauces and bread portions small. The search tools already leave
+    out stock cubes, soy sauce, anchovies, capers, pickles and cured meats.
     """
   end
 

@@ -181,10 +181,11 @@ defmodule MehungryWeb.NutritionistLive.PregnancyTest do
       )
       |> render_submit()
 
-      latest = Professionals.get_latest_intake(record.id)
-      assert latest.pregnancy_weeks == 26
-      assert latest.pre_pregnancy_weight_kg == 61.5
-      assert latest.gestational_diabetes == true
+      # Both assessments are dated today: find the new one by its weeks.
+      saved = Enum.find(Professionals.list_intakes(record.id), &(&1.pregnancy_weeks == 26))
+      assert saved.pre_pregnancy_weight_kg == 61.5
+      # Carried forward from the first assessment.
+      assert saved.gestational_diabetes == true
     end
   end
 end

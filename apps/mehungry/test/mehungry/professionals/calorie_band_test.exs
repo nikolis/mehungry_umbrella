@@ -44,7 +44,7 @@ defmodule Mehungry.Professionals.CalorieBandTest do
   end
 
   test "goal_type vocabulary" do
-    assert CalorieBand.goal_type_values() == ~w(lose maintain gain)
+    assert CalorieBand.goal_type_values() == ~w(lose maintain gain pregnancy)
     assert CalorieBand.goal_type_label("lose") == "Lose weight"
     assert CalorieBand.goal_type_label(nil) == nil
   end

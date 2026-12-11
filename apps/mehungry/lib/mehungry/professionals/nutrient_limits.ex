@@ -62,6 +62,9 @@ defmodule Mehungry.Professionals.NutrientLimits do
   def suggested("gestational_diabetes", _diabetes?),
     do: %{"carbs_g_min" => Mehungry.Professionals.Pregnancy.gdm_carbs_g_min()}
 
+  # Low salt (8-G): under 2,000 mg sodium a day (WHO 2012, adults).
+  def suggested("low_salt", _diabetes?), do: %{"sodium_mg" => 2000}
+
   def suggested(_phase, _diabetes?), do: %{}
 
   @doc "Form params → a clean limits map: known keys, positive numbers, blanks dropped."

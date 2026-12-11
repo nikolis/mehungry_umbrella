@@ -406,6 +406,11 @@ back/forward/deep-links work):
   `ProfessionalClient.dietary_phase`). The phase's excluded foods are removed from everything
   the planner is offered and the Draft with AI tab shows which phase applies; see
   `docs/implementation/ai/meal_plan.md` → *Client-plan rules* / *Dietary phase*.
+- **Low salt (2026-12-11, worklist 8-G).** The `low_salt` phase pre-fills a sodium limit of
+  2,000 mg a day (WHO 2012, adults) in *Daily limits*, shown on the Plan and printout like the
+  kidney limits; AI drafts leave out stock cubes, soy and fish sauce, anchovies, capers, pickles
+  and cured or salted meats by name (`DietaryPhase`), see each recipe's sodium per serving, and are
+  told to add no salt.
 - **Pregnancy and gestational diabetes (2026-12-11, worklist 8-G, `Professionals.Pregnancy`).** The
   intake records a pregnancy (*Pregnancy and breastfeeding*, not shown for a man): weeks — or, when
   unknown, the trimester — at the assessment (`pregnancy_weeks`, `pregnancy_trimester`; weeks move

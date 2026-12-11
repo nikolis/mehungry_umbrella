@@ -1559,7 +1559,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
            nutritionist, KDOQI 2020 pre-filled when the phase is chosen. --%>
       <.nutrient_limits_form
         :if={
-          @dietary_phase in ["renal_ckd", "gestational_diabetes"] or
+          @dietary_phase in ["renal_ckd", "gestational_diabetes", "low_salt"] or
             Mehungry.Professionals.NutrientLimits.active?(@nutrient_limits)
         }
         limits={@nutrient_limits}
@@ -1647,7 +1647,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
       <div class="mt-2 flex flex-wrap items-center justify-between gap-2">
         <p class="text-xs text-parchment-dim">
           {gettext(
-            "Suggested: kidney disease, KDOQI 2020 — protein 0.55–0.6 g/kg (0.6–0.8 with diabetes), sodium under 2,300 mg; potassium and phosphorus set for this client. Gestational diabetes, ADA — at least 175 g carbohydrate a day. AI drafts aim within these; the Plan flags days outside."
+            "Suggested: kidney disease, KDOQI 2020 — protein 0.55–0.6 g/kg (0.6–0.8 with diabetes), sodium under 2,300 mg; potassium and phosphorus set for this client. Gestational diabetes, ADA — at least 175 g carbohydrate a day. Low salt, WHO — under 2,000 mg sodium. AI drafts aim within these; the Plan flags days outside."
           )}
         </p>
         <.action type="submit" size={:sm} variant={:secondary}>{gettext("Save limits")}</.action>
@@ -1659,6 +1659,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
   @doc "The name of a dietary phase, in the reader's language."
   def dietary_phase_label("renal_ckd"), do: gettext("Kidney disease (CKD 3–4)")
   def dietary_phase_label("gestational_diabetes"), do: gettext("Gestational diabetes")
+  def dietary_phase_label("low_salt"), do: gettext("Low salt")
   def dietary_phase_label("low_residue"), do: gettext("Low-residue")
   def dietary_phase_label("low_fodmap"), do: gettext("Low-FODMAP")
   def dietary_phase_label(_), do: nil
@@ -1673,6 +1674,12 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
     do:
       gettext(
         "onion, garlic, leek, legumes, high-FODMAP fruit, honey, cauliflower, mushrooms, asparagus, milk and soft dairy, cashews, pistachios"
+      )
+
+  defp dietary_phase_excludes("low_salt"),
+    do:
+      gettext(
+        "stock cubes, soy and fish sauce, anchovies, capers, pickles, and cured or salted meats"
       )
 
   defp dietary_phase_excludes(_), do: ""

@@ -827,7 +827,7 @@ The product's foundation is the relationship, and today it ends at the booking.
   - Hide adult cut-offs (WHR, healthy weight band) on the progress chart.
   - *Done (2026-12-11):* `Professionals.Paediatrics` — WHO 2006/2007 BMI-for-age z-score + category (the boy reads z +2.41, obesity), IOM 2005 EER (2281 kcal) in place of BMR/TDEE, no computed range or goal type for a child, AI drafts refused until a kcal target is typed, under 2 "not supported", adult bands off the chart, printable record likewise. No waist-to-hip cut-off was drawn anywhere. See `client_records.md` → Children.
 
-### 8-G · Kidney disease and pregnancy — L · decided 2026-12-10
+### 8-G · Kidney disease and pregnancy — L · decided 2026-12-10 · ✅
 **Decisions (owner, 2026-12-10)**
 - **Phases, in this order:**
   1. CKD 3–4, not on dialysis.
@@ -857,7 +857,7 @@ The product's foundation is the relationship, and today it ends at the booking.
   - A practice can add and remove foods on top of the standard list, in its own overrides.
   - A client's hard "avoid" foods also drop out of that client's exchange printout.
 
-- [ ] **Dietary phase offers only none, low-residue and low-FODMAP.** *(Renal and gestational diabetes done 2026-12-11; low-salt to come, dialysis later.)* Add renal (CKD 3–4: protein g/kg, K, P, Na limits), low-salt, and pregnancy/GDM (carbohydrate distribution, no weight-loss target). Each phase should feed the AI draft rules the way low-FODMAP does (`Professionals.DietaryPhase`).
+- [x] **Dietary phase offers only none, low-residue and low-FODMAP.** *(Done 2026-12-11: renal CKD 3–4, gestational diabetes, low salt — each with its limits pre-filled and fed to the AI. Dialysis and healthy pregnancy later, as their own phases.)* Add renal (CKD 3–4: protein g/kg, K, P, Na limits), low-salt, and pregnancy/GDM (carbohydrate distribution, no weight-loss target). Each phase should feed the AI draft rules the way low-FODMAP does (`Professionals.DietaryPhase`).
 - [x] **Plan totals show only kcal and P/C/F.** For the phases above, add K, P, Na and protein g/kg per day on the Plan and the printout, with the limit. *Done 2026-12-11 for limits set on the file (renal): Plan row + printout, over in crit, "≥ … (n foods without data)".*
 - [x] **The intake has no pregnancy field.** Add pregnancy (trimester or weeks) and breastfeeding to the intake. The goal type then offers "healthy gain for pregnancy", and weight-loss ranges are withheld. *Done 2026-12-11:* weeks/trimester, pre-pregnancy weight, GDM, breastfeeding; IOM 2009 gain card; no loss range; IOM extra energy; GDM phase with a 175 g carbohydrate floor.
 - [x] **Nutritionists can't add or remove exchange foods.** On the exchange list they can change a portion, but adding and removing foods is admin-only (`:manage`). So a low-potassium fruit list can't be built. Let the practice add or remove foods in its own overrides. *Done 2026-12-11:* practice foods (`exchange_foods.professional_id`) and removals (`exchange_food_overrides.hidden`) on `/nutritionist/exchange-lists`.

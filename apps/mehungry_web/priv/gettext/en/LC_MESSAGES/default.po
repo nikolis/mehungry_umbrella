@@ -12215,3 +12215,12 @@ msgstr ""
 
 msgid "Above the range"
 msgstr ""
+
+msgid "Low salt"
+msgstr ""
+
+msgid "stock cubes, soy and fish sauce, anchovies, capers, pickles, and cured or salted meats"
+msgstr ""
+
+msgid "Suggested: kidney disease, KDOQI 2020 — protein 0.55–0.6 g/kg (0.6–0.8 with diabetes), sodium under 2,300 mg; potassium and phosphorus set for this client. Gestational diabetes, ADA — at least 175 g carbohydrate a day. Low salt, WHO — under 2,000 mg sodium. AI drafts aim within these; the Plan flags days outside."
+msgstr ""
