@@ -13879,3 +13879,12 @@ msgstr ""
 
 msgid "Delete this food from your lists?"
 msgstr ""
+
+msgid "Contains something you're allergic to or must avoid: %{allergens}"
+msgstr ""
+
+msgid "Holds the client's allergy or a food to avoid: %{allergens}"
+msgstr ""
+
+msgid "Allergy or food to avoid:"
+msgstr ""

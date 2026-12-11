@@ -28,13 +28,20 @@ defmodule MehungryWeb.AllergenMarks do
       :if={@codes != []}
       class={["allergen-mark font-semibold text-status-crit", @class]}
       title={
+        # An allergy, or a food the nutritionist said to always avoid (8-G).
         if @viewer == :client,
-          do: gettext("Contains something you're allergic to: %{allergens}", allergens: @labels),
-          else: gettext("Holds the client's allergy: %{allergens}", allergens: @labels)
+          do:
+            gettext("Contains something you're allergic to or must avoid: %{allergens}",
+              allergens: @labels
+            ),
+          else:
+            gettext("Holds the client's allergy or a food to avoid: %{allergens}",
+              allergens: @labels
+            )
       }
     >
       <span aria-hidden="true">⚠</span>
-      <span class="sr-only">{gettext("Allergy:")}</span>
+      <span class="sr-only">{gettext("Allergy or food to avoid:")}</span>
       {@labels}
     </span>
     <span

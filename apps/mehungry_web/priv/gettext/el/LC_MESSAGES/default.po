@@ -16377,3 +16377,12 @@ msgstr "Αφαίρεση από τις λίστες μου"
 
 msgid "Delete this food from your lists?"
 msgstr "Διαγραφή αυτού του τροφίμου από τις λίστες σας;"
+
+msgid "Contains something you're allergic to or must avoid: %{allergens}"
+msgstr "Περιέχει κάτι στο οποίο έχετε αλλεργία ή πρέπει να αποφεύγετε: %{allergens}"
+
+msgid "Holds the client's allergy or a food to avoid: %{allergens}"
+msgstr "Περιέχει αλλεργία του πελάτη ή τρόφιμο προς αποφυγή: %{allergens}"
+
+msgid "Allergy or food to avoid:"
+msgstr "Αλλεργία ή τρόφιμο προς αποφυγή:"
