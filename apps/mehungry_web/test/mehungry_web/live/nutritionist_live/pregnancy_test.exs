@@ -190,4 +190,101 @@ defmodule MehungryWeb.NutritionistLive.PregnancyTest do
       assert saved.gestational_diabetes == true
     end
   end
+
+  describe "one pregnancy switch (9-A)" do
+    test "any sign of pregnancy switches it on; a due date dates it and ends it" do
+      today = ~D[2026-12-11]
+      assert Pregnancy.pregnant?(%{gestational_diabetes: true}, today)
+      assert Pregnancy.pregnant?(%{pregnancy_signal: "gdm_condition"}, today)
+      refute Pregnancy.pregnant?(%{}, today)
+
+      # 40 weeks at the due date: due in 14 weeks → week 26.
+      due = %{due_date: Date.add(today, 98)}
+      assert Pregnancy.pregnant?(due, today)
+      assert Pregnancy.current_weeks(due, today) == 26
+
+      # Two weeks after the due date the file leaves pregnancy mode.
+      refute Pregnancy.pregnant?(%{due_date: Date.add(today, -15), pregnancy_weeks: 30}, today)
+
+      # Without weeks the status asks for them.
+      assert %{weeks: nil, missing: [:weeks, :pre_pregnancy_weight]} =
+               Pregnancy.status(
+                 %{gestational_diabetes: true, pregnancy_trimester: nil},
+                 70.0,
+                 today
+               )
+    end
+
+    setup %{conn: conn} do
+      pro = user_fixture()
+      {:ok, _} = Subscriptions.upsert_subscription(pro.id, %{tier: "pro", status: "active"})
+      client = user_fixture()
+      Repo.insert!(%TutorClientAssignment{professional_id: pro.id, client_id: client.id})
+
+      {:ok, record} =
+        Professionals.create_client_record(%{
+          professional_id: pro.id,
+          user_id: client.id,
+          full_name: "Eleni (ΔΚ)"
+        })
+
+      # Client 83's case: overweight by today's weight, a "lose" goal, no
+      # pregnancy fields filled in.
+      {:ok, _} =
+        Professionals.create_intake(%{
+          professional_client_id: record.id,
+          assessed_on: Date.utc_today(),
+          height_m: 1.65,
+          weight_kg: 78.5,
+          sex: "female",
+          age: 32,
+          activity_level: "light",
+          goal_type: "lose"
+        })
+
+      %{conn: log_in_user(conn, pro), client: client, record: record}
+    end
+
+    test "a linked gestational-diabetes condition puts the file in pregnancy mode", %{
+      conn: conn,
+      client: client,
+      record: record
+    } do
+      {:ok, view, _html} = live(conn, ~p"/nutritionist/clients/#{client.id}")
+      assert render(view) =~ "Overweight"
+      refute has_element?(view, "#pregnancy-card")
+
+      gdm =
+        Mehungry.Repo.insert!(%Mehungry.Health.Condition{
+          name: "Gestational Diabetes Mellitus",
+          icd10_code: "O24.4"
+        })
+
+      Professionals.add_client_condition(record.id, gdm.id)
+      {:ok, view, _html} = live(conn, ~p"/nutritionist/clients/#{client.id}")
+
+      assert has_element?(view, "#pregnancy-card", "Pregnant")
+      assert has_element?(view, "#pregnancy-weeks-missing")
+      assert has_element?(view, "#pregnancy-goal-warning")
+      assert has_element?(view, "#apply-gdm-phase")
+      refute render(view) =~ "Overweight"
+      assert render(view) =~ "kcal in pregnancy"
+      # The plan range is not a weight-loss range.
+      refute render(view) =~ "· lose"
+    end
+
+    test "ΔΚ finds gestational diabetes" do
+      conditions = [
+        %{
+          id: 1,
+          name: "Gestational Diabetes Mellitus",
+          base_name: nil,
+          icd10_code: "O24.4",
+          synonyms: []
+        }
+      ]
+
+      assert [%{id: 1}] = Mehungry.Health.ClinicalConditions.search(conditions, "ΔΚ")
+    end
+  end
 end

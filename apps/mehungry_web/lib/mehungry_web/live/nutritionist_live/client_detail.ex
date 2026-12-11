@@ -361,6 +361,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
         {:noreply,
          socket
          |> assign_conditions(record)
+         |> refresh_pregnancy()
          |> assign(:condition_query, "")
          |> put_flash(:info, gettext("Condition added."))}
 
@@ -415,7 +416,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
 
       record ->
         Professionals.remove_client_condition(record.id, condition_id)
-        {:noreply, assign_conditions(socket, record)}
+        {:noreply, socket |> assign_conditions(record) |> refresh_pregnancy()}
     end
   end
 
@@ -1139,6 +1140,15 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
 
   # The client's conditions plus the nutritionist's own saved findings for
   # them (P2-10).
+  # A gestational-diabetes condition switches pregnancy mode on or off (9-A):
+  # the summary, energy and chart are recomputed from the re-read intake.
+  defp refresh_pregnancy(socket) do
+    socket
+    |> load_intake()
+    |> load_weight_history()
+    |> assign_summary()
+  end
+
   defp assign_conditions(socket, record) do
     conditions = client_conditions(record)
 
@@ -1221,7 +1231,10 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
         record -> Professionals.list_intakes(record.id)
       end
 
-    latest = List.first(intakes)
+    latest =
+      intakes
+      |> List.first()
+      |> Professionals.with_pregnancy_signal(socket.assigns.record && socket.assigns.record.id)
 
     socket
     |> assign(:intakes, intakes)

@@ -4239,7 +4239,35 @@ defmodule Mehungry.Professionals do
   def get_current_intake(professional_client_id, today \\ Date.utc_today()) do
     professional_client_id
     |> get_latest_intake()
+    |> with_pregnancy_signal(professional_client_id)
     |> Anthropometrics.current(list_consultation_notes(professional_client_id), today)
+  end
+
+  @doc """
+  The intake with `pregnancy_signal` set from elsewhere on the file (9-A): a
+  linked gestational-diabetes condition puts the file in pregnancy mode even
+  before weeks are entered (`Pregnancy.pregnant?/2`). `nil` passes through.
+  """
+  def with_pregnancy_signal(nil, _professional_client_id), do: nil
+
+  def with_pregnancy_signal(%ClientIntake{} = intake, professional_client_id) do
+    if gestational_diabetes_linked?(professional_client_id),
+      do: %{intake | pregnancy_signal: "gdm_condition"},
+      else: intake
+  end
+
+  @doc "Whether a gestational-diabetes condition is linked to the file (9-A)."
+  def gestational_diabetes_linked?(nil), do: false
+
+  def gestational_diabetes_linked?(professional_client_id) do
+    Repo.exists?(
+      from(c in Condition,
+        join: cc in ClientCondition,
+        on: cc.condition_id == c.id,
+        where: cc.professional_client_id == ^professional_client_id,
+        where: ilike(c.name, "%gestational%") or like(c.icd10_code, "O24%")
+      )
+    )
   end
 
   def list_intakes(professional_client_id) do
@@ -4408,7 +4436,7 @@ defmodule Mehungry.Professionals do
   def measurement_context(professional_client_id) do
     case get_latest_intake(professional_client_id) do
       nil -> %{}
-      intake -> intake_context(intake)
+      intake -> intake |> with_pregnancy_signal(professional_client_id) |> intake_context()
     end
   end
 
@@ -4421,7 +4449,7 @@ defmodule Mehungry.Professionals do
     ProfessionalClient
     |> where([c], c.user_id == ^user_id)
     |> Repo.all()
-    |> Enum.map(&get_latest_intake(&1.id))
+    |> Enum.map(&(&1.id |> get_latest_intake() |> with_pregnancy_signal(&1.id)))
     |> Enum.reject(&is_nil/1)
     |> Enum.sort_by(&(&1.assessed_on || ~D[0001-01-01]), {:desc, Date})
     |> case do

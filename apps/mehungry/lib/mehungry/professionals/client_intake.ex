@@ -53,6 +53,13 @@ defmodule Mehungry.Professionals.ClientIntake do
     field :pre_pregnancy_weight_kg, :float
     field :gestational_diabetes, :boolean, default: false
     field :breastfeeding, :boolean, default: false
+    # 9-A: the expected date of delivery — dates the pregnancy when weeks
+    # aren't known, and ends pregnancy mode two weeks after it.
+    field :due_date, :date
+    # 9-A: a sign of pregnancy from elsewhere on the file (a linked
+    # gestational-diabetes condition), set by `Professionals` when the intake is
+    # loaded for a client. Not stored.
+    field :pregnancy_signal, :string, virtual: true
 
     belongs_to :professional_client, Mehungry.Professionals.ProfessionalClient
 
@@ -95,7 +102,8 @@ defmodule Mehungry.Professionals.ClientIntake do
       :pregnancy_trimester,
       :pre_pregnancy_weight_kg,
       :gestational_diabetes,
-      :breastfeeding
+      :breastfeeding,
+      :due_date
     ])
     |> validate_required([:professional_client_id])
     |> validate_inclusion(:sex, Anthropometrics.sex_values())

@@ -16766,3 +16766,47 @@ msgstr "Διακοπή της συνεργασίας με αυτό το γραφ
 #, elixir-autogen, elixir-format
 msgid "Your plan next week"
 msgstr "Το πλάνο σας την επόμενη εβδομάδα"
+
+#, elixir-autogen, elixir-format
+msgid "Weeks unknown."
+msgstr "Οι εβδομάδες δεν είναι γνωστές."
+
+#, elixir-autogen, elixir-format
+msgid "Add the weeks or the due date"
+msgstr "Προσθήκη εβδομάδων ή πιθανής ημερομηνίας τοκετού"
+
+#, elixir-autogen, elixir-format
+msgid "Add it"
+msgstr "Προσθήκη"
+
+#, elixir-autogen, elixir-format
+msgid "The goal says weight loss. In pregnancy no weight-loss range is given; the plan follows the pregnancy's needs."
+msgstr "Ο στόχος λέει απώλεια βάρους. Στην εγκυμοσύνη δεν δίνεται εύρος απώλειας βάρους· το πλάνο ακολουθεί τις ανάγκες της εγκυμοσύνης."
+
+#, elixir-autogen, elixir-format
+msgid "Need in pregnancy %{kcal} kcal"
+msgstr "Ανάγκες στην εγκυμοσύνη %{kcal} kcal"
+
+#, elixir-autogen, elixir-format
+msgid "kcal in pregnancy"
+msgstr "kcal στην εγκυμοσύνη"
+
+#, elixir-autogen, elixir-format
+msgid "TDEE %{base} + %{extra} (trimester %{t}, IOM 2005)"
+msgstr "TDEE %{base} + %{extra} (%{t}ο τρίμηνο, IOM 2005)"
+
+#, elixir-autogen, elixir-format
+msgid "TDEE %{base} + %{extra} (breastfeeding)"
+msgstr "TDEE %{base} + %{extra} (θηλασμός)"
+
+#, elixir-autogen, elixir-format
+msgid "The trimester's extra energy is added once the weeks are known."
+msgstr "Η επιπλέον ενέργεια του τριμήνου προστίθεται όταν είναι γνωστές οι εβδομάδες."
+
+#, elixir-autogen, elixir-format
+msgid "1st trimester: no extra energy (IOM 2005)."
+msgstr "1ο τρίμηνο: χωρίς επιπλέον ενέργεια (IOM 2005)."
+
+#, elixir-autogen, elixir-format
+msgid "or due date"
+msgstr "ή πιθανή ημ. τοκετού"

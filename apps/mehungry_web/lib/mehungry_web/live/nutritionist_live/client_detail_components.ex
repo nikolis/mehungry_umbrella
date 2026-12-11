@@ -567,9 +567,11 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
                 </span>
               </button>
               <span :if={@tdee_kcal} class="text-parchment-dim text-xs tabular-nums">
-                {if @child?,
-                  do: gettext("EER %{kcal} kcal", kcal: @tdee_kcal),
-                  else: gettext("TDEE %{kcal} kcal", kcal: @tdee_kcal)}
+                {cond do
+                  @child? -> gettext("EER %{kcal} kcal", kcal: @tdee_kcal)
+                  @pregnant? -> gettext("Need in pregnancy %{kcal} kcal", kcal: @tdee_kcal)
+                  true -> gettext("TDEE %{kcal} kcal", kcal: @tdee_kcal)
+                end}
                 <span :if={@target_delta}>({@target_delta})</span>
               </span>
               <.plan_range band={@calorie_band} />
@@ -580,12 +582,22 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
               >
                 {@tdee_kcal}
                 <span class="text-xs text-parchment-dim ml-0.5 font-sans">
-                  {if @child?, do: gettext("kcal EER"), else: gettext("kcal TDEE")}
+                  {cond do
+                    @child? -> gettext("kcal EER")
+                    @pregnant? -> gettext("kcal in pregnancy")
+                    true -> gettext("kcal TDEE")
+                  end}
                 </span>
               </span>
               <span :if={@child? and @tdee_kcal} class="text-parchment-dim text-xs">
                 {gettext("IOM 2005, with the energy for growth")}
               </span>
+              <.pregnancy_energy
+                :if={@pregnant? or @pregnancy_extra > 0}
+                base={@base_tdee_kcal}
+                extra={@pregnancy_extra}
+                trimester={@pregnancy_trimester}
+              />
               <span :if={@bmr_kcal} class="text-parchment-dim text-xs tabular-nums">
                 {gettext("BMR %{kcal} kcal", kcal: @bmr_kcal)}
               </span>
@@ -669,13 +681,34 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
     target = intake && intake.target_kcal
     tdee = intake && intake.tdee_kcal
 
+    # In pregnancy (9-A) the energy need is the TDEE plus the trimester's
+    # extra (IOM 2005), and a prescribed target is compared with that — not
+    # with the non-pregnant TDEE, which read as a deficit.
+    pregnant? = Mehungry.Professionals.Pregnancy.pregnant?(intake)
+    extra = if pregnant? or (intake && intake.breastfeeding), do: pregnancy_extra(intake), else: 0
+    need = if is_integer(tdee), do: tdee + extra, else: tdee
+
     assigns
     |> assign(:child?, Mehungry.Professionals.Paediatrics.paediatric?(intake && intake.age))
+    |> assign(:pregnant?, pregnant?)
+    |> assign(:pregnancy_extra, extra)
+    |> assign(:pregnancy_trimester, pregnant? && pregnancy_trimester(intake))
     |> assign(:target_kcal, target)
-    |> assign(:tdee_kcal, tdee)
+    |> assign(:tdee_kcal, need)
+    |> assign(:base_tdee_kcal, tdee)
     |> assign(:bmr_kcal, intake && intake.bmr_kcal)
-    |> assign(:target_delta, target_delta(target, tdee))
+    |> assign(:target_delta, target_delta(target, need))
     |> assign(:calorie_band, Mehungry.Professionals.CalorieBand.band(intake))
+  end
+
+  defp pregnancy_extra(intake),
+    do: Mehungry.Professionals.Pregnancy.extra_kcal(intake, Date.utc_today())
+
+  defp pregnancy_trimester(intake) do
+    case Mehungry.Professionals.Pregnancy.current_weeks(intake, Date.utc_today()) do
+      nil -> intake.pregnancy_trimester
+      weeks -> Mehungry.Professionals.Pregnancy.trimester(weeks)
+    end
   end
 
   attr(:band, :any, default: nil)
@@ -1355,9 +1388,12 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
         <legend class="px-1 text-xs font-semibold uppercase tracking-wide text-parchment-dim">
           {gettext("Pregnancy and breastfeeding")}
         </legend>
-        <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 items-end">
+        <div class="grid grid-cols-2 sm:grid-cols-6 gap-3 items-end">
           <.field label={gettext("Weeks pregnant")}>
             <.input field={f[:pregnancy_weeks]} type="number" min="1" max="42" />
+          </.field>
+          <.field label={gettext("or due date")}>
+            <.input field={f[:due_date]} type="date" />
           </.field>
           <.field label={gettext("or trimester")}>
             <.input
@@ -3137,8 +3173,37 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
     <span :if={@pregnancy.pre_bmi} class="text-parchment-dim text-xs tabular-nums">
       {gettext("Pre-pregnancy BMI %{bmi}", bmi: MehungryWeb.NumFmt.num(@pregnancy.pre_bmi))}
     </span>
+    <%!-- What's missing is asked for (9-A): pregnancy mode starts on any
+         sign of it, and the weeks and the weight before are filled in after. --%>
+    <span
+      :if={:weeks in (@pregnancy[:missing] || [])}
+      id="pregnancy-weeks-missing"
+      class="text-status-warn text-xs leading-snug"
+    >
+      {gettext("Weeks unknown.")}
+      <button type="button" phx-click="edit_intake" class="ml-1 text-paprika underline">
+        {gettext("Add the weeks or the due date")}
+      </button>
+    </span>
     <span :if={is_nil(@pregnancy.pre_bmi)} class="text-parchment-dim text-xs leading-snug">
       {gettext("Add the weight before pregnancy to follow the gain.")}
+      <button
+        :if={:pre_pregnancy_weight in (@pregnancy[:missing] || [])}
+        type="button"
+        phx-click="edit_intake"
+        class="ml-1 text-paprika underline"
+      >
+        {gettext("Add it")}
+      </button>
+    </span>
+    <span
+      :if={@pregnancy[:goal_lose?]}
+      id="pregnancy-goal-warning"
+      class="text-status-warn text-xs leading-snug"
+    >
+      {gettext(
+        "The goal says weight loss. In pregnancy no weight-loss range is given; the plan follows the pregnancy's needs."
+      )}
     </span>
     <span :if={@pregnancy.gdm?} class="text-xs text-status-warn leading-snug">
       {gettext("Gestational diabetes")}
@@ -3158,6 +3223,33 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
   defp gain_status_label(:below), do: gettext("Below the range")
   defp gain_status_label(:within), do: gettext("Within the range")
   defp gain_status_label(:above), do: gettext("Above the range")
+
+  attr(:base, :any, required: true)
+  attr(:extra, :integer, required: true)
+  attr(:trimester, :any, default: nil)
+
+  # "TDEE 2,050 + 340 (2nd trimester)" — where the pregnancy figure comes from
+  # (9-A), or that the trimester isn't known yet.
+  defp pregnancy_energy(assigns) do
+    ~H"""
+    <span id="pregnancy-energy" class="text-parchment-dim text-xs tabular-nums leading-snug">
+      <%= cond do %>
+        <% @extra > 0 and @trimester in [2, 3] -> %>
+          {gettext("TDEE %{base} + %{extra} (trimester %{t}, IOM 2005)",
+            base: @base,
+            extra: @extra,
+            t: @trimester
+          )}
+        <% @extra > 0 -> %>
+          {gettext("TDEE %{base} + %{extra} (breastfeeding)", base: @base, extra: @extra)}
+        <% is_nil(@trimester) -> %>
+          {gettext("The trimester's extra energy is added once the weeks are known.")}
+        <% true -> %>
+          {gettext("1st trimester: no extra energy (IOM 2005).")}
+      <% end %>
+    </span>
+    """
+  end
 
   attr(:bmi, :any, required: true)
   attr(:growth, :map, required: true)

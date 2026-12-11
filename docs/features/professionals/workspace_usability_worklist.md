@@ -1005,7 +1005,7 @@ Children's mode (client 82) already behaves the way pregnancy should, and it is 
 
 **Steps.** One branch each, in this order:
 
-1. **One pregnancy switch** (blocker). `Pregnancy.pregnant?/1` is true on any sign:
+1. ✅ *(branch `nutritionist-p9-a1`; the Energy card part of step 3 is included)* **One pregnancy switch** (blocker). `Pregnancy.pregnant?/1` is true on any sign:
    - weeks or a trimester;
    - the GDM box;
    - a linked gestational-diabetes condition;
@@ -1034,7 +1034,7 @@ Children's mode (client 82) already behaves the way pregnancy should, and it is 
    - New questionnaire question, `source_key "pregnancy"`: single choice No / Pregnant / Breastfeeding, plus "How many weeks?". The key also goes in `DietaryHistory.Fields` and `@detail_groups`.
    - **Data step:** a migration or seed inserts the question into `client_default` **and** every nutritionist's `client` snapshot that lacks it. Today `seed_defaults/0` and `ensure_client_questions/1` never reach an existing practice.
    - On the file, a "yes" shows as "The client says: pregnant, 26 weeks — Fill in the pregnancy details / Dismiss", like the 8-C allergy suggestions (consent-gated, through `Onboarding.answer_texts/4`). It also switches pregnancy mode on (step 1).
-6. **"ΔΚ" finds gestational diabetes.** Add it to the `@greek` aliases in `Health.ClinicalConditions` and to the condition's `synonyms`. Small; goes with step 1.
+6. ✅ *(with step 1)* **"ΔΚ" finds gestational diabetes.** Add it to the `@greek` aliases in `Health.ClinicalConditions` and to the condition's `synonyms`. Small; goes with step 1.
 7. **"Πριν τον ύπνο" slot for gestational diabetes.** A sixth `MealType` value (`bedtime_snack`). It is shown only for clients on the GDM phase (grid, printout, client calendar, AI draft), or where a meal already sits in it. *(Decided 2026-12-11: GDM-only.)*
 
    The slot list is hard-coded in 10+ places:

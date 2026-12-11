@@ -35,10 +35,33 @@ defmodule Mehungry.Professionals.Pregnancy do
   @doc "Daily carbohydrate floor in gestational diabetes (ADA), grams."
   def gdm_carbs_g_min, do: 175
 
-  @doc "Whether the intake records a pregnancy (weeks or trimester)."
-  def pregnant?(%{pregnancy_weeks: w}) when is_integer(w) and w > 0, do: true
-  def pregnant?(%{pregnancy_trimester: t}) when t in [1, 2, 3], do: true
-  def pregnant?(_), do: false
+  # Two weeks after the due date the pregnancy is taken as over (9-A).
+  @after_due_days 14
+
+  @doc """
+  Whether the file is in pregnancy mode (9-A): **any** sign of it — weeks, a
+  trimester, a due date not yet past, gestational diabetes ticked, or a sign
+  from elsewhere on the file (`pregnancy_signal`: a linked gestational-diabetes
+  condition). Missing weeks are asked for, never taken as "not pregnant".
+  A due date more than two weeks past ends it.
+  """
+  def pregnant?(intake, today \\ Date.utc_today())
+
+  def pregnant?(nil, _today), do: false
+
+  def pregnant?(intake, %Date{} = today) do
+    due = Map.get(intake, :due_date)
+
+    cond do
+      match?(%Date{}, due) and Date.diff(today, due) > @after_due_days -> false
+      match?(%{pregnancy_weeks: w} when is_integer(w) and w > 0, intake) -> true
+      Map.get(intake, :pregnancy_trimester) in [1, 2, 3] -> true
+      match?(%Date{}, due) -> true
+      Map.get(intake, :gestational_diabetes) == true -> true
+      Map.get(intake, :pregnancy_signal) not in [nil, ""] -> true
+      true -> false
+    end
+  end
 
   @doc """
   Weeks on `today`: the weeks recorded at `assessed_on` plus the whole weeks
@@ -53,6 +76,12 @@ defmodule Mehungry.Professionals.Pregnancy do
       end
 
     min(w + since, 42)
+  end
+
+  # Without weeks, the due date dates it: 40 weeks at the due date.
+  def current_weeks(%{due_date: %Date{} = due}, %Date{} = today) do
+    weeks = 40 - div(Date.diff(due, today) + 6, 7)
+    weeks |> max(1) |> min(42)
   end
 
   def current_weeks(_intake, _today), do: nil
@@ -104,11 +133,11 @@ defmodule Mehungry.Professionals.Pregnancy do
   Gain fields are nil without a pre-pregnancy weight, height or current weight.
   """
   def status(intake, weight_kg, %Date{} = today) do
-    if pregnant?(intake) do
+    if pregnant?(intake, today) do
       weeks = current_weeks(intake, today)
-      trimester = if weeks, do: trimester(weeks), else: intake.pregnancy_trimester
-      pre = intake.pre_pregnancy_weight_kg
-      h = intake.height_m
+      trimester = if weeks, do: trimester(weeks), else: Map.get(intake, :pregnancy_trimester)
+      pre = Map.get(intake, :pre_pregnancy_weight_kg)
+      h = Map.get(intake, :height_m)
 
       pre_bmi =
         if is_number(pre) and is_number(h) and h > 0, do: Float.round(pre / (h * h), 1)
@@ -126,8 +155,20 @@ defmodule Mehungry.Professionals.Pregnancy do
         expected: expected,
         total: class && total_gain(class),
         gain_status: gain_status(gain, expected),
-        gdm?: Map.get(intake, :gestational_diabetes) == true,
-        breastfeeding?: Map.get(intake, :breastfeeding) == true
+        gdm?:
+          Map.get(intake, :gestational_diabetes) == true or
+            Map.get(intake, :pregnancy_signal) == "gdm_condition",
+        breastfeeding?: Map.get(intake, :breastfeeding) == true,
+        # What the nutritionist still has to fill in (9-A): asked, not guessed.
+        missing:
+          Enum.reject(
+            [
+              is_nil(weeks) and is_nil(trimester) && :weeks,
+              not is_number(pre) && :pre_pregnancy_weight
+            ],
+            &(&1 in [nil, false])
+          ),
+        goal_lose?: Map.get(intake, :goal_type) == "lose"
       }
     end
   end
@@ -148,9 +189,9 @@ defmodule Mehungry.Professionals.Pregnancy do
   """
   def extra_kcal(intake, %Date{} = today) do
     pregnancy =
-      if pregnant?(intake) do
+      if pregnant?(intake, today) do
         weeks = current_weeks(intake, today)
-        trimester = if weeks, do: trimester(weeks), else: intake.pregnancy_trimester
+        trimester = if weeks, do: trimester(weeks), else: Map.get(intake, :pregnancy_trimester)
 
         case trimester do
           2 -> 340

@@ -454,6 +454,19 @@ back/forward/deep-links work):
   *Daily limits* form, the Plan / printout show "Carbs 56 g / at least 175 g" (flagged under the
   floor only when every food has data — a total with gaps is a lower bound), the AI gets each
   recipe's carbohydrate per serving and is told to spread it over 3 meals and 2–3 snacks.
+  **One pregnancy switch (9-A step 1).** `Pregnancy.pregnant?/2` is true on **any** sign:
+  - weeks or a trimester;
+  - a **due date** not yet past (`client_intakes.due_date`). It also dates the pregnancy, at 40
+    weeks on the due date, and ends pregnancy mode two weeks after it;
+  - *Gestational diabetes* ticked;
+  - a linked **gestational-diabetes condition** (`Professionals.with_pregnancy_signal/2` sets the
+    virtual `pregnancy_signal` wherever the client's intake is loaded: the file, the kcal range,
+    the AI brief, the chart context).
+
+  What's missing is asked for: "Weeks unknown — Add the weeks or the due date", "Add it" for the
+  weight before. A "lose" goal shows a warning on the card. The Energy card shows the **need in
+  pregnancy**, "TDEE 2,050 + 340 (trimester 2, IOM 2005)", and compares a prescribed target with
+  that, not with the non-pregnant TDEE. Condition search finds gestational diabetes by "ΔΚ".
 - **Kidney disease (CKD 3–4, not on dialysis), 2026-12-11, worklist 8-G.** A fourth phase,
   `renal_ckd`, holds the plan to **per-client daily limits** (`professional_clients.nutrient_limits`,
   `Professionals.NutrientLimits`): protein g/kg (a range), sodium, potassium and phosphorus (mg),
