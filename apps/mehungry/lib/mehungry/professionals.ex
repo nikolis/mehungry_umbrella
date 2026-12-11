@@ -4468,7 +4468,17 @@ defmodule Mehungry.Professionals do
       # Under 18 (8-F): no adult healthy bands on the charts.
       child: Mehungry.Professionals.Paediatrics.paediatric?(intake.age),
       # In pregnancy (8-G) weight is meant to rise: no adult healthy bands.
-      pregnant: Mehungry.Professionals.Pregnancy.pregnant?(intake)
+      pregnant: Mehungry.Professionals.Pregnancy.pregnant?(intake),
+      # 9-A: what the IOM 2009 gain band on the weight chart is drawn from.
+      pregnancy:
+        Mehungry.Professionals.Pregnancy.pregnant?(intake) &&
+          Map.take(intake, [
+            :pre_pregnancy_weight_kg,
+            :height_m,
+            :pregnancy_weeks,
+            :assessed_on,
+            :due_date
+          ])
     }
   end
 

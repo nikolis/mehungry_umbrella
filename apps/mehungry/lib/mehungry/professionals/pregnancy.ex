@@ -86,6 +86,48 @@ defmodule Mehungry.Professionals.Pregnancy do
 
   def current_weeks(_intake, _today), do: nil
 
+  @doc """
+  The week of pregnancy on any `date`, before or after the assessment (9-A: the
+  weight chart's IOM band runs back over earlier readings). From the weeks at
+  `assessed_on`, else from the due date (40 weeks on it). nil before week 1 or
+  without either.
+  """
+  def weeks_at(intake, %Date{} = date) do
+    weeks =
+      case intake do
+        %{pregnancy_weeks: w, assessed_on: %Date{} = on} when is_integer(w) and w > 0 ->
+          w + div(Date.diff(date, on), 7)
+
+        %{due_date: %Date{} = due} ->
+          40 - div(Date.diff(due, date) + 6, 7)
+
+        _ ->
+          nil
+      end
+
+    if is_integer(weeks) and weeks >= 1, do: min(weeks, 42)
+  end
+
+  @doc """
+  The IOM 2009 weight range on `date`: the weight before pregnancy plus the
+  expected gain for that week, `{lo_kg, hi_kg}` — or nil without the weight
+  before, the height or the week (9-A).
+  """
+  def gain_band(intake, %Date{} = date) do
+    pre = Map.get(intake, :pre_pregnancy_weight_kg)
+    h = Map.get(intake, :height_m)
+    weeks = weeks_at(intake, date)
+
+    with true <- is_number(pre) and is_number(h) and h > 0,
+         weeks when is_integer(weeks) <- weeks,
+         class when not is_nil(class) <- bmi_class(pre / (h * h)) do
+      {lo, hi} = expected_gain(class, weeks)
+      {Float.round(pre + lo, 1), Float.round(pre + hi, 1)}
+    else
+      _ -> nil
+    end
+  end
+
   @doc "The trimester (1–3) for a week."
   def trimester(weeks) when is_integer(weeks) and weeks <= @first_trimester_weeks, do: 1
   def trimester(weeks) when is_integer(weeks) and weeks < 28, do: 2
@@ -163,7 +205,7 @@ defmodule Mehungry.Professionals.Pregnancy do
         missing:
           Enum.reject(
             [
-              is_nil(weeks) and is_nil(trimester) && :weeks,
+              (is_nil(weeks) and is_nil(trimester)) && :weeks,
               not is_number(pre) && :pre_pregnancy_weight
             ],
             &(&1 in [nil, false])

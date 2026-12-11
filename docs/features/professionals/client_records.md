@@ -472,6 +472,13 @@ back/forward/deep-links work):
   pregnancy", never a class from today's weight. It also shows the *Need in pregnancy* (TDEE +
   the trimester's extra). The intake form's BMI field reads "current, not for classifying in
   pregnancy" while pregnancy is recorded. The AI brief gets `energy_need_kcal`.
+  **IOM gain band on the weight chart (9-A step 4).** In pregnancy the weight chart draws the
+  IOM 2009 range for each week: the weight before pregnancy plus the expected gain
+  (`Pregnancy.gain_band/2`, `weeks_at/2`, which works back over earlier readings too). It is
+  drawn as a band that widens and rises along the dates, legend "IOM 2009 gain range for the
+  week". The adult ideal-weight goal line is not drawn. This applies to the client file and the
+  client's own "My progress" (`measurement_context*`, `context.pregnancy`). The `/api/v1`
+  progress context is unchanged.
 - **Kidney disease (CKD 3–4, not on dialysis), 2026-12-11, worklist 8-G.** A fourth phase,
   `renal_ckd`, holds the plan to **per-client daily limits** (`professional_clients.nutrient_limits`,
   `Professionals.NutrientLimits`): protein g/kg (a range), sodium, potassium and phosphorus (mg),

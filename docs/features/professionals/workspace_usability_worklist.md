@@ -1025,7 +1025,7 @@ Children's mode (client 82) already behaves the way pregnancy should, and it is 
    - The AI brief's `tdee_kcal` (`client_meal_context.ex:375`) gets the same figure.
    - With weeks unknown, it says the increment can't be set.
    - `CalorieBand` should take the client's date, not `Date.utc_today()`.
-4. **IOM gain band on the weight chart.**
+4. ✅ *(branch `nutritionist-p9-a4`)* **IOM gain band on the weight chart.**
    - The band becomes date-dependent: pre-pregnancy weight + `expected_gain(class, weeks_at(date))`. `MeasurementChart.band` returns a function or a list of points instead of a `{lo, hi}` tuple.
    - The context carries `pre_pregnancy_weight_kg`, `pregnancy_weeks` and `assessed_on`.
    - The adult ideal-weight goal line is hidden in pregnancy.

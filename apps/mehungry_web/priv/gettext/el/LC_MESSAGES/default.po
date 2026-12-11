@@ -16834,3 +16834,7 @@ msgstr "TDEE %{base} + %{extra}"
 #, elixir-autogen, elixir-format
 msgid "BMI (current, not for classifying in pregnancy)"
 msgstr "ΔΜΣ (τωρινός, όχι για ταξινόμηση στην εγκυμοσύνη)"
+
+#, elixir-autogen, elixir-format
+msgid "IOM 2009 gain range for the week"
+msgstr "Εύρος αύξησης βάρους IOM 2009 για την εβδομάδα"

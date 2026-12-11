@@ -33,6 +33,54 @@ defmodule MehungryWeb.NutritionistLive.PregnancyTest do
     end
   end
 
+  describe "the IOM gain band on the weight chart (9-A)" do
+    test "the week and the range on any date, before or after the assessment" do
+      intake = %{
+        pregnancy_weeks: 26,
+        assessed_on: ~D[2026-12-11],
+        pre_pregnancy_weight_kg: 62.0,
+        height_m: 1.65
+      }
+
+      assert Pregnancy.weeks_at(intake, ~D[2026-12-11]) == 26
+      assert Pregnancy.weeks_at(intake, ~D[2026-11-13]) == 22
+      # 62 kg at 1.65 m: normal. Week 23: +4.0–7.0 kg.
+      assert Pregnancy.gain_band(intake, ~D[2026-11-20]) == {66.0, 69.0}
+      # Before conception: no band.
+      assert Pregnancy.gain_band(intake, ~D[2026-01-01]) == nil
+    end
+
+    test "the chart draws it, with no adult band and no ideal-weight goal" do
+      context = %{
+        height_m: 1.65,
+        ideal_weight_kg: 60.0,
+        pregnant: true,
+        pregnancy: %{
+          pregnancy_weeks: 26,
+          assessed_on: ~D[2026-12-11],
+          pre_pregnancy_weight_kg: 62.0,
+          height_m: 1.65
+        }
+      }
+
+      history = [
+        %{date: ~D[2026-10-16], source: :visit, weight_kg: 64.0},
+        %{date: ~D[2026-12-11], source: :visit, weight_kg: 68.0}
+      ]
+
+      svg =
+        history
+        |> MehungryWeb.MeasurementChart.chart_svg("weight_kg", context)
+        |> Phoenix.HTML.safe_to_string()
+
+      assert svg =~ ~s(id="iom-band")
+      refute svg =~ "healthy range"
+      refute svg =~ "goal"
+      assert :iom_band in MehungryWeb.MeasurementChart.legend_items(context, "weight_kg")
+      refute :goal in MehungryWeb.MeasurementChart.legend_items(context, "weight_kg")
+    end
+  end
+
   describe "the plan range" do
     test "no weight-loss range in pregnancy, and the trimester's extra energy" do
       today = Date.utc_today()

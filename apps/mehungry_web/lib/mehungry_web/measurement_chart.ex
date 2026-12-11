@@ -322,6 +322,9 @@ defmodule MehungryWeb.MeasurementChart do
     end
   end
 
+  # In pregnancy (9-A) the adult ideal weight is no goal: weight is meant to rise.
+  defp legacy_goal(%{pregnant: true}, "weight_kg"), do: nil
+
   defp legacy_goal(context, "weight_kg") do
     case context[:ideal_weight_kg] do
       w when is_number(w) and w > 0 -> w * 1.0
@@ -387,7 +390,8 @@ defmodule MehungryWeb.MeasurementChart do
       [:latest] ++
       if(key == "bp_systolic", do: [:diastolic], else: []) ++
       if(goal(context, key), do: [:goal], else: []) ++
-      band_item
+      band_item ++
+      if(key == "weight_kg" and is_map(context[:pregnancy]), do: [:iom_band], else: [])
   end
 
   # ── detail trend chart ─────────────────────────────────────────────────────────
@@ -453,6 +457,7 @@ defmodule MehungryWeb.MeasurementChart do
     svg =
       ~s(<svg viewBox="0 0 #{@w} #{@h}" class="mh-chart mh-axis-chart w-full h-auto block" font-family="ui-sans-serif, system-ui, sans-serif" role="img" aria-label="#{title} over time">) <>
         band_svg(band, {lo, hi}, y_of, plot_w, unit) <>
+        iom_band_svg(metric, context, {min_d, max_d}, x_of, y_of, {lo, hi}) <>
         gridlines_svg(lo, hi, y_of, plot_w, metric) <>
         goal_svg(goal, {lo, hi}, y_of, plot_w) <>
         line_svg(coords2, "4 3") <>
@@ -501,6 +506,39 @@ defmodule MehungryWeb.MeasurementChart do
         ~s(<rect x="#{@ml}" y="#{f(y1)}" width="#{plot_w}" height="#{f(y2 - y1)}" fill="#{@c_basil}" opacity="0.12"/>)
     end
   end
+
+  # The IOM 2009 weight range in pregnancy (9-A): the weight before plus the
+  # expected gain for each week, so the band widens and rises along the dates.
+  # Drawn as a polygon through weekly points, clipped to the axis.
+  defp iom_band_svg("weight_kg", %{pregnancy: %{} = p}, {d0, d1}, x_of, y_of, {lo, hi}) do
+    days = Date.diff(d1, d0)
+    steps = max(div(days, 7), 1)
+
+    points =
+      for i <- 0..steps,
+          d = Date.add(d0, div(days * i, steps)),
+          band = Mehungry.Professionals.Pregnancy.gain_band(p, d),
+          band != nil,
+          do: {d, band}
+
+    case points do
+      [_, _ | _] ->
+        clip = fn v -> v |> max(lo) |> min(hi) end
+        top = Enum.map(points, fn {d, {_l, h}} -> "#{f(x_of.(d))},#{f(y_of.(clip.(h)))}" end)
+
+        bottom =
+          points
+          |> Enum.reverse()
+          |> Enum.map(fn {d, {l, _h}} -> "#{f(x_of.(d))},#{f(y_of.(clip.(l)))}" end)
+
+        ~s(<polygon id="iom-band" points="#{Enum.join(top ++ bottom, " ")}" fill="#{@c_basil}" opacity="0.15"/>)
+
+      _ ->
+        ""
+    end
+  end
+
+  defp iom_band_svg(_metric, _context, _dates, _x_of, _y_of, _range), do: ""
 
   defp edge_note(text, y, plot_w) do
     ~s(<text x="#{@ml + plot_w - 6}" y="#{f(y)}" text-anchor="end" fill="#{@c_basil}" font-size="12">) <>
@@ -837,6 +875,11 @@ defmodule MehungryWeb.MeasurementChart do
       <span :if={:goal in @legend} class="inline-flex items-center gap-1.5">
         <span class="inline-block w-4" style="border-top:2px dashed rgb(var(--c-paprika))"></span>{gettext(
           "goal"
+        )}
+      </span>
+      <span :if={:iom_band in @legend} class="inline-flex items-center gap-1.5">
+        <span class="inline-block w-3.5 h-2.5 rounded-sm" style="background:rgba(69,196,174,0.18)"></span>{gettext(
+          "IOM 2009 gain range for the week"
         )}
       </span>
       <span :if={@band_text} class="inline-flex items-center gap-1.5">
