@@ -1459,6 +1459,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
             plan={@exchange_plan}
             meals={@exchange_meals}
             band={@calorie_band}
+            need={pregnancy_need(@client_id, @current_user.id)}
             saved?={@exchange_saved?}
           />
         </div>
@@ -2309,5 +2310,16 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
       empty: ngettext("1 empty", "%{count} empty", empty),
       target: target
     )
+  end
+
+  # The energy need in pregnancy (TDEE + the trimester's extra), or nil (10-B).
+  defp pregnancy_need(client_id, professional_id) do
+    with %{id: id} <- Professionals.get_client_record_by_user(professional_id, client_id),
+         %{tdee_kcal: tdee} = intake when is_integer(tdee) <- Professionals.get_current_intake(id),
+         true <- Mehungry.Professionals.Pregnancy.pregnant?(intake) do
+      tdee + Mehungry.Professionals.Pregnancy.extra_kcal(intake, Date.utc_today())
+    else
+      _ -> nil
+    end
   end
 end

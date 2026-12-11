@@ -2553,6 +2553,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
   # calendar and the AI draft use (5-A).
   attr(:band, :any, default: nil)
   attr(:saved?, :boolean, default: false)
+  attr(:need, :any, default: nil, doc: "the energy need in pregnancy, kcal (10-B)")
 
   @doc """
   The client's daily exchanges per group, with what they add up to — set
@@ -2567,7 +2568,18 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
         _ -> false
       end
 
-    assigns = assign(assigns, totals: totals, off_band?: off_band?)
+    # More than 10% off the energy need in pregnancy (10-B).
+    need_gap? =
+      is_number(assigns.need) and totals.kcal > 0 and
+        abs(totals.kcal - assigns.need) > assigns.need * 0.1
+
+    assigns =
+      assign(assigns,
+        totals: totals,
+        off_band?: off_band?,
+        need_gap?: need_gap?,
+        gaps: Mehungry.Food.Exchanges.allocation_gaps(assigns.plan, assigns.meals)
+      )
 
     ~H"""
     <.panel_card id="exchange-plan" class="mb-6">
@@ -2676,6 +2688,17 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
             </span>
             <span :if={@off_band?} id="exchange-off-band" class="text-status-warn">
               · {gettext("outside the range")}
+            </span>
+            <span :if={@need_gap?} id="exchange-need-gap" class="block text-status-warn">
+              {gettext("The exchanges give about %{kcal} kcal — the need in pregnancy is %{need}.",
+                kcal: round(@totals.kcal),
+                need: @need
+              )}
+            </span>
+            <span :if={@gaps != []} id="exchange-allocation-gaps" class="block text-status-warn">
+              {gettext("Not split into meals yet: %{groups}.",
+                groups: Enum.map_join(@gaps, ", ", &MehungryWeb.ExchangeLabels.group_label/1)
+              )}
             </span>
           </p>
           <div class="flex items-center gap-3">

@@ -125,11 +125,28 @@ defmodule MehungryWeb.ExchangeListsTest do
              "lunch" => %{"starch" => 3.0}
            }
 
+    # Fruit isn't given to a meal: the sheet shows the daily counts only, and
+    # the nutritionist is told on screen (10-B).
+    {:ok, print, _html} = live(conn, ~p"/nutritionist/clients/#{client.id}/plan/print")
+    table = print |> element("#plan-exchanges table") |> render()
+    refute table =~ "Breakfast"
+    assert has_element?(print, "#print-exchange-gaps", "Fruit")
+
+    # Fully split: a column per meal, "–" where a meal has none.
+    {:ok, _} =
+      Professionals.set_exchange_plan(record, %{
+        "meals" => %{
+          "breakfast" => %{"starch" => "2", "fruit" => "1"},
+          "lunch" => %{"starch" => "3", "fruit" => "1"}
+        }
+      })
+
     {:ok, print, _html} = live(conn, ~p"/nutritionist/clients/#{client.id}/plan/print")
     table = print |> element("#plan-exchanges table") |> render()
     assert table =~ "Breakfast"
     assert table =~ "Lunch"
-    refute table =~ "Dinner"
+    assert table =~ "Dinner"
+    refute has_element?(print, "#print-exchange-gaps")
   end
 
   test "a practice changes a portion for itself, and resets it (5-G)", %{conn: conn} do

@@ -1262,19 +1262,19 @@ These are already listed; the round re-confirmed them. Build them where they are
   - has no space between number and unit ("32έτη", "165cm", "78,5kg", "2396kcal");
   - prints "Στόχος 1900kcal" with no below-need note, although the Overview warns.
 
-### 10-B · One exchange-plan number, allocated to meals — M · blocker · extends 8-H
-- [ ] **The GDM exchange print contradicts itself.** For client 83 there are four figures for the same plan:
+### 10-B · One exchange-plan number, allocated to meals — M · blocker · extends 8-H · ✅ mostly (branch `nutritionist-p10-b`)
+- [x] **The GDM exchange print contradicts itself.** For client 83 there are four figures for the same plan: ✅
   - **Print:** "1710–2090 kcal την ημέρα · Υδατ. 194 g · Πρωτ. 80 g · Λίπος 52 g". The grams work out to ~1564 kcal.
   - **Exchange editor:** "1530 kcal … εκτός εύρους".
   - **Client view:** "Περίπου 1530 kcal την ημέρα".
   - **Need:** "2396 kcal".
 
   Fix: print the kcal computed from the counts (the same number as the client view). The range stays a clinician-only screen note. When the counts sit more than 10% outside the range or the pregnancy need, flag it on the Exchanges panel: "Τα ισοδύναμα δίνουν ~1550 kcal — 2396 οι ανάγκες".
-- [ ] **Daily exchanges aren't given to any meal.** On `prm80`, Φρούτα 3, Λαχανικά 5, Άπαχο κρέας 6 and Λιπαρά 7 per day have "–" in every meal column, and the Πρωινό σνακ column is missing.
+- [x] **Daily exchanges aren't given to any meal.** On `prm80`, Φρούτα 3, Λαχανικά 5, Άπαχο κρέας 6 and Λιπαρά 7 per day have "–" in every meal column, and the Πρωινό σνακ column is missing. ✅ *(daily counts only + screen note; fully split shows every meal column)*
   - Either block print with "3 ομάδες δεν έχουν μοιραστεί σε γεύματα",
   - or drop the per-meal columns when allocation is incomplete.
-- [ ] **An almost-empty week prints with no check.** Client 80's whole week holds two ~150 kcal snacks. Add a screen-only pre-flight before print, as Send has: "5 ημέρες χωρίς γεύματα — εκτύπωση μόνο των ισοδυνάμων;".
-- [ ] **No carbohydrate per meal for GDM.** Day totals and the floor are there, but the nutritionist can't see that a breakfast holds ~57 g, and there's no upper limit or distribution. For the GDM phase:
+- [x] **An almost-empty week prints with no check.** Client 80's whole week holds two ~150 kcal snacks. Add a screen-only pre-flight before print, as Send has: "5 ημέρες χωρίς γεύματα — εκτύπωση μόνο των ισοδυνάμων;". ✅
+- [ ] **No carbohydrate per meal for GDM.** Day totals and the floor are there, but the nutritionist can't see that a breakfast holds ~57 g, and there's no upper limit or distribution. For the GDM phase: ◐ *(carbs per meal on grid and print; a per-meal carb target and the "3+3" note are not built)*
   - show carbs per meal in the grid and print;
   - allow a per-meal carb target (breakfast lowest);
   - show "3+3" against the bedtime slot (9-A step 7).

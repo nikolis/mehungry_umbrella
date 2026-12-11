@@ -102,7 +102,10 @@ defmodule MehungryWeb.NutritionistLive.PlanPanelTest do
 
     {:ok, _} = Mehungry.Professionals.set_exchange_plan(record, %{"starch" => "6"})
     {:ok, print, _html} = live(conn, "/nutritionist/clients/#{client.id}/plan/print?lang=en")
-    assert has_element?(print, "#print-exchange-energy", "1620–1980 kcal a day")
+    # The range is for the nutritionist, on screen; the paper says what the
+    # counts add up to (10-B).
+    assert has_element?(print, "#print-exchange-range.no-print", "1620–1980 kcal")
+    assert has_element?(print, "#print-exchange-energy", "About")
   end
 
   test "with a draft pending, the status and the Plan open on the draft's week", %{

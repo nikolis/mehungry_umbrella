@@ -673,4 +673,28 @@ defmodule Mehungry.Food.Exchanges do
   end
 
   def totals(_), do: totals(%{})
+
+  @doc """
+  The groups whose daily count isn't fully given to meals (10-B), when the day
+  is split into meals at all: `[group_key]`. Empty when there's no split, or
+  every group's meal counts add up to its daily count.
+  """
+  def allocation_gaps(plan, meals) when is_map(plan) and is_map(meals) do
+    if meals == %{} do
+      []
+    else
+      for {key, n} <- plan,
+          is_number(n) and n > 0,
+          allocated =
+            meals
+            |> Map.values()
+            |> Enum.map(&(Map.get(&1 || %{}, key) || 0))
+            |> Enum.filter(&is_number/1)
+            |> Enum.sum(),
+          abs(allocated - n) > 0.01,
+          do: key
+    end
+  end
+
+  def allocation_gaps(_plan, _meals), do: []
 end

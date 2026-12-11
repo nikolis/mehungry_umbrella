@@ -16936,3 +16936,43 @@ msgstr "Εκτός λίστας στην εγκυμοσύνη (ασφάλεια 
 #, elixir-autogen, elixir-format
 msgid "%{kcal} kcal below the need in pregnancy"
 msgstr "%{kcal} kcal κάτω από τις ανάγκες της εγκυμοσύνης"
+
+#, elixir-autogen, elixir-format
+msgid "Plan range %{min}–%{max} kcal (on screen only)."
+msgstr "Εύρος πλάνου %{min}–%{max} kcal (μόνο στην οθόνη)."
+
+#, elixir-autogen, elixir-format
+msgid "Print only the exchanges"
+msgstr "Εκτύπωση μόνο των ισοδυνάμων"
+
+#, elixir-autogen, elixir-format
+msgid "Only the exchanges are printed."
+msgstr "Εκτυπώνονται μόνο τα ισοδύναμα."
+
+#, elixir-autogen, elixir-format
+msgid "Show the meals"
+msgstr "Εμφάνιση των γευμάτων"
+
+#, elixir-autogen, elixir-format
+msgid "1 group isn't split into meals (%{groups}): the sheet shows the daily counts only."
+msgid_plural "%{count} groups aren't split into meals (%{groups}): the sheet shows the daily counts only."
+msgstr[0] "1 ομάδα δεν έχει μοιραστεί σε γεύματα (%{groups}): το φύλλο δείχνει μόνο τα ημερήσια."
+msgstr[1] "%{count} ομάδες δεν έχουν μοιραστεί σε γεύματα (%{groups}): το φύλλο δείχνει μόνο τα ημερήσια."
+
+#, elixir-autogen, elixir-format
+msgid "1 day has no meals."
+msgid_plural "%{count} days have no meals."
+msgstr[0] "1 ημέρα χωρίς γεύματα."
+msgstr[1] "%{count} ημέρες χωρίς γεύματα."
+
+#, elixir-autogen, elixir-format
+msgid "The exchanges give about %{kcal} kcal — the need in pregnancy is %{need}."
+msgstr "Τα ισοδύναμα δίνουν ~%{kcal} kcal — οι ανάγκες της εγκυμοσύνης είναι %{need}."
+
+#, elixir-autogen, elixir-format
+msgid "Not split into meals yet: %{groups}."
+msgstr "Δεν έχουν μοιραστεί σε γεύματα ακόμη: %{groups}."
+
+#, elixir-autogen, elixir-format
+msgid "Carbohydrate in this meal"
+msgstr "Υδατάνθρακες σε αυτό το γεύμα"

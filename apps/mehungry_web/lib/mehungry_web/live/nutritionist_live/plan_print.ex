@@ -118,8 +118,14 @@ defmodule MehungryWeb.NutritionistLive.PlanPrint do
      socket
      |> assign(:lang, lang)
      |> assign(:week, monday)
+     # "Print only the exchanges" (10-B), for a week with hardly any meals.
+     |> assign(
+       :exchanges_only,
+       socket.assigns.viewer == :professional and params["exchanges_only"] == "1"
+     )
      |> assign(:days, History.week_plan(socket.assigns.client_id, monday, lang, workspace: true))
      |> assign_pregnancy()
+     |> assign_gdm()
      |> assign_allergies(lang)
      |> assign_exchanges(lang)
      |> assign(
@@ -253,6 +259,33 @@ defmodule MehungryWeb.NutritionistLive.PlanPrint do
       <p :if={@blocked != []} class="hidden print:block text-parchment">
         {gettext("This plan holds foods the client must avoid. Remove them before printing.")}
       </p>
+      <%!-- An almost-empty week is said before printing (10-B), as Send does:
+           print it anyway, or print only the exchanges. --%>
+      <p
+        :if={@viewer == :professional and not @exchanges_only and empty_days(@days) >= 4}
+        id="plan-print-empty"
+        class="no-print mb-5 rounded-lg border border-status-warn/60 bg-status-warn/10 px-3 py-2 text-sm text-parchment"
+      >
+        {ngettext("1 day has no meals.", "%{count} days have no meals.", empty_days(@days))}
+        <.link
+          :if={@exchange_plan != %{}}
+          id="plan-print-exchanges-only"
+          patch={plan_path(assigns, @week, @lang) <> "&exchanges_only=1"}
+          class="ml-1 text-paprika underline"
+        >
+          {gettext("Print only the exchanges")}
+        </.link>
+      </p>
+      <p
+        :if={@exchanges_only}
+        class="no-print mb-5 text-sm text-parchment-dim"
+      >
+        {gettext("Only the exchanges are printed.")}
+        <.link patch={plan_path(assigns, @week, @lang)} class="ml-1 text-paprika underline">
+          {gettext("Show the meals")}
+        </.link>
+      </p>
+
       <%!-- Days outside the client's limits, said before printing, on screen
            only (10-A): the lines themselves never print. --%>
       <p
@@ -300,7 +333,7 @@ defmodule MehungryWeb.NutritionistLive.PlanPrint do
 
         <section
           :for={day <- @days}
-          :if={day.slots != []}
+          :if={day.slots != [] and not @exchanges_only}
           id={"plan-day-#{day.date}"}
           class="mb-5 rounded-xl border border-ink-panel2 bg-ink-panel p-4"
         >
@@ -333,6 +366,13 @@ defmodule MehungryWeb.NutritionistLive.PlanPrint do
               <tr :for={slot <- day.slots} class="align-top">
                 <th scope="row" class="w-36 py-2 pr-3 text-left font-medium text-parchment-dim">
                   {meal_label(slot.meal_type)}
+                  <%!-- Carbohydrate per meal in gestational diabetes (10-B). --%>
+                  <span
+                    :if={(@gdm? and slot[:totals]) && slot.totals[:carbs_g]}
+                    class="block text-xs font-normal tabular-nums"
+                  >
+                    {gettext("C %{g} g", g: round(slot.totals.carbs_g))}
+                  </span>
                 </th>
                 <td class="py-2 text-parchment">
                   <ul class="space-y-0.5">
@@ -360,6 +400,20 @@ defmodule MehungryWeb.NutritionistLive.PlanPrint do
         <%!-- Daily exchanges and their food lists (Phase 4), when the client has a plan. --%>
         <section :if={@exchange_plan != %{}} id="plan-exchanges" class="mb-5">
           <h2 class="text-base font-semibold text-parchment mb-2">{gettext("Daily exchanges")}</h2>
+          <%!-- Groups not given to meals (10-B): the per-meal columns are left
+               off the paper, and the nutritionist is told on screen. --%>
+          <p
+            :if={@viewer == :professional and @exchange_gaps != []}
+            id="print-exchange-gaps"
+            class="no-print mb-2 rounded-lg border border-status-warn/60 bg-status-warn/10 px-3 py-2 text-sm text-parchment"
+          >
+            {ngettext(
+              "1 group isn't split into meals (%{groups}): the sheet shows the daily counts only.",
+              "%{count} groups aren't split into meals (%{groups}): the sheet shows the daily counts only.",
+              length(@exchange_gaps),
+              groups: Enum.map_join(@exchange_gaps, ", ", &MehungryWeb.ExchangeLabels.group_label/1)
+            )}
+          </p>
           <table class="w-full text-sm mb-4">
             <thead class="bg-ink-panel2 text-left text-xs font-semibold text-parchment-dim">
               <tr>
@@ -390,23 +444,25 @@ defmodule MehungryWeb.NutritionistLive.PlanPrint do
               </tr>
             </tbody>
           </table>
-          <p id="print-exchange-energy" class="text-xs text-parchment-dim tabular-nums mb-4">
-            <%= if @calorie_band do %>
-              {gettext("%{min}–%{max} kcal a day · C %{c} g · P %{p} g · F %{f} g",
-                min: @calorie_band.min,
-                max: @calorie_band.max,
-                c: round(@exchange_totals.carbs),
-                p: round(@exchange_totals.protein),
-                f: round(@exchange_totals.fat)
-              )}
-            <% else %>
-              {gettext("About %{kcal} kcal a day · C %{c} g · P %{p} g · F %{f} g",
-                kcal: round(@exchange_totals.kcal),
-                c: round(@exchange_totals.carbs),
-                p: round(@exchange_totals.protein),
-                f: round(@exchange_totals.fat)
-              )}
-            <% end %>
+          <%!-- What the counts add up to (10-B), the same figure the client's
+               hub shows — never the plan range, which their grams didn't make. --%>
+          <p id="print-exchange-energy" class="text-xs text-parchment-dim tabular-nums mb-1">
+            {gettext("About %{kcal} kcal a day · C %{c} g · P %{p} g · F %{f} g",
+              kcal: round(@exchange_totals.kcal),
+              c: round(@exchange_totals.carbs),
+              p: round(@exchange_totals.protein),
+              f: round(@exchange_totals.fat)
+            )}
+          </p>
+          <p
+            :if={@viewer == :professional and @calorie_band}
+            id="print-exchange-range"
+            class="no-print text-xs text-parchment-dim tabular-nums mb-4"
+          >
+            {gettext("Plan range %{min}–%{max} kcal (on screen only).",
+              min: @calorie_band.min,
+              max: @calorie_band.max
+            )}
           </p>
 
           <div class="grid gap-4 sm:grid-cols-2">
@@ -533,6 +589,25 @@ defmodule MehungryWeb.NutritionistLive.PlanPrint do
     {Enum.reject(kept, &(&1.foods == [])), Enum.uniq(out)}
   end
 
+  # Gestational diabetes (10-B): the phase, or the pregnancy's GDM.
+  defp assign_gdm(socket) do
+    record = socket.assigns[:record]
+
+    gdm? =
+      match?(%{dietary_phase: "gestational_diabetes"}, record) or
+        (match?(%{id: _}, record) &&
+           match?(
+             %{gdm?: true},
+             Mehungry.Professionals.Pregnancy.status(
+               Professionals.get_current_intake(record.id) || %{},
+               nil,
+               Date.utc_today()
+             )
+           ))
+
+    assign(socket, :gdm?, gdm? == true)
+  end
+
   # Whether the client is in pregnancy mode (9-A: any sign on the file).
   defp assign_pregnancy(socket) do
     pregnant? =
@@ -577,11 +652,18 @@ defmodule MehungryWeb.NutritionistLive.PlanPrint do
     socket
     |> assign(:exchange_plan, plan)
     |> assign(:exchange_meals, meals)
-    # Only the meals that have exchanges get a column.
-    |> assign(
-      :exchange_meal_keys,
-      Enum.filter(Mehungry.Food.Exchanges.meal_keys(), &Map.has_key?(meals, &1))
-    )
+    # Fully split: a column for every meal (a snack with none reads "–").
+    # Not fully split (10-B): no meal columns — a sheet with "–" under groups
+    # the client must eat read as "none".
+    |> assign(:exchange_gaps, Mehungry.Food.Exchanges.allocation_gaps(plan, meals))
+    |> then(fn socket ->
+      keys =
+        if meals == %{} or socket.assigns.exchange_gaps != [],
+          do: [],
+          else: Mehungry.Food.Exchanges.meal_keys()
+
+      assign(socket, :exchange_meal_keys, keys)
+    end)
     |> assign(:exchange_rows, Enum.map(keys, &{&1, Map.fetch!(plan, &1)}))
     |> assign(:exchange_totals, Mehungry.Food.Exchanges.totals(plan))
     # The practice's own portions (5-G), without the client's allergens (6-A).
@@ -688,6 +770,8 @@ defmodule MehungryWeb.NutritionistLive.PlanPrint do
       f: round(t[:total_fat_g] || 0)
     )
   end
+
+  defp empty_days(days), do: Enum.count(days || [], &(&1.slots == []))
 
   defp days_over(limit_days) do
     Enum.count(limit_days || %{}, fn {_date, lines} -> Enum.any?(lines, & &1.over?) end)

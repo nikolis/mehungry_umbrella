@@ -55,6 +55,12 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
        days: days,
        rows: rows,
        cells: group_cells(meals, days, rows, assigns.user && assigns.user.id),
+       # Gestational diabetes (10-B): carbohydrate per meal in each cell.
+       cell_carbs:
+         if(Map.get(assigns, :bedtime_slot) == true,
+           do: cell_carbs(meals, days, rows),
+           else: %{}
+         ),
        client_logged?:
          Enum.any?(meals, &(Map.get(&1, :added_by_id) == (assigns.user && assigns.user.id))),
        client_changed?:
@@ -236,6 +242,7 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
               type_str={type || ""}
               past={past?(day, @today)}
               where={slot_and_day(type, day, @current_language)}
+              carbs={Map.get(@cell_carbs, {day, type})}
             />
           <% end %>
 
@@ -569,6 +576,7 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
   attr :drafts, :list, default: [], doc: "labels of a pending AI draft's items here (5-J)"
   attr :allergen_meals, :map, default: %{}, doc: "`%{meal_id => mark}` (6-A, 7-B)"
   attr :draft_marks, :map, default: %{}, doc: "`%{label => mark}` for the drafts here (7-B)"
+  attr :carbs, :any, default: nil, doc: "carbohydrate g for the meal, in GDM (10-B)"
 
   defp cell(assigns) do
     ~H"""
@@ -576,6 +584,13 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
       "group p-1 min-h-[3.2rem] flex flex-col gap-1 bg-ink",
       @past && "[&>*]:opacity-60"
     ]}>
+      <span
+        :if={@carbs}
+        class="cell-carbs self-end text-[11px] tabular-nums text-parchment-dim"
+        title={gettext("Carbohydrate in this meal")}
+      >
+        {gettext("C %{g} g", g: @carbs)}
+      </span>
       <%!-- What the pending AI draft would put here — not on the client's
            calendar until approved (the review above). --%>
       <span
@@ -764,6 +779,24 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
   end
 
   ## ------------------------------------ Aggregation ---------------------------
+
+  defp cell_carbs(meals, days, rows) do
+    for day <- days, type <- rows, into: %{} do
+      ms =
+        Enum.filter(meals, fn m ->
+          NaiveDateTime.to_date(m.start_dt) == day and
+            normalize_type(Map.get(m, :meal_type)) == type
+        end)
+
+      carbs =
+        case ms do
+          [] -> nil
+          _ -> Nu.macro_summary(Nu.summarize_meals_nutrients(ms)).carbs_g
+        end
+
+      {{day, type}, if(is_number(carbs) and carbs > 0, do: round(carbs))}
+    end
+  end
 
   defp group_cells(meals, days, rows, client_id) do
     for day <- days, type <- rows, into: %{} do

@@ -362,6 +362,20 @@ next step from the client's state (`ClientDetail.next_step/1`): **Send their lin
 meals and wasn't sent) → else **Open the plan**; Plan, Schedule appointment, View as client and Edit
 details are secondary. The orange "Get their link" text link is gone.
 
+**One exchange-plan number, given to meals (10-B, 2026-12-11).**
+- **The kcal figure:** the printed exchange sheet says what its counts add up to ("About 1530 kcal
+  a day…"), the same figure as the client's hub. The plan range is a screen-only note for the
+  nutritionist.
+- **Meals not filled in:** when a group isn't given to meals (`Exchanges.allocation_gaps/2`), the
+  sheet prints the daily counts only, with no per-meal columns, and the nutritionist is told on
+  screen. Fully split, every meal has a column.
+- **The exchange editor** says when the counts are more than 10% off the energy need in
+  pregnancy, and which groups aren't split into meals yet.
+- **An almost-empty week:** a week with 4+ days without meals is warned before printing, with
+  **Print only the exchanges** (`?exchanges_only=1`).
+- **Gestational diabetes** (phase or pregnancy): carbohydrate per meal shows in the Plan grid's
+  cells and beside each meal on the printout. History's week plan carries per-meal totals.
+
 **Nothing clinical on the client's paper (10-A, 2026-12-11).**
 - **What stays on screen:** the plan printout's daily limit line ("Carbs 8 g / at least 175 g")
   and the allergy marks are for the nutritionist on screen. They never print (`no-print`), and

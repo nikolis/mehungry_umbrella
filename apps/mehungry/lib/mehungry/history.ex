@@ -1099,7 +1099,8 @@ defmodule Mehungry.History do
         |> Enum.group_by(& &1.meal_type)
         |> Enum.sort_by(fn {type, _} -> Map.get(order, type, 99) end)
         |> Enum.map(fn {type, ms} ->
-          %{meal_type: type, items: Enum.flat_map(ms, &plan_items/1)}
+          # Per-meal totals too (10-B: carbohydrate per meal in GDM).
+          %{meal_type: type, items: Enum.flat_map(ms, &plan_items/1), totals: plan_totals(ms)}
         end)
 
       %{date: date, slots: slots, totals: plan_totals(day_meals)}
