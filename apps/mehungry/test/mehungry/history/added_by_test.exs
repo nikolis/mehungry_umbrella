@@ -51,4 +51,65 @@ defmodule Mehungry.History.AddedByTest do
     assert [%{added_by_id: by}] = Mehungry.History.list_user_meals_in_range(user.id, to, to)
     assert by == pro.id
   end
+
+  describe "a client changing a meal their nutritionist planned (8-D)" do
+    setup do
+      client = user_fixture()
+      pro = user_fixture()
+
+      {:ok, meal} =
+        Mehungry.History.create_user_meal(
+          %{
+            user_id: client.id,
+            title: "Dinner",
+            meal_type: "dinner",
+            start_dt: NaiveDateTime.new!(Date.add(Date.utc_today(), 1), ~T[00:00:00]),
+            free_food_user_meals: [%{name: "Soup", grams: 300.0, nutrients_per_100g: %{}}]
+          },
+          added_by: pro.id
+        )
+
+      %{client: client, pro: pro, meal: meal}
+    end
+
+    test "is stamped", %{client: client, meal: meal} do
+      {:ok, meal} =
+        Mehungry.History.update_user_meal(meal, %{meal_type: "lunch"}, changed_by: client.id)
+
+      assert %NaiveDateTime{} = meal.client_changed_at
+    end
+
+    test "the nutritionist's own edit is not", %{pro: pro, meal: meal} do
+      {:ok, meal} =
+        Mehungry.History.update_user_meal(meal, %{meal_type: "lunch"}, changed_by: pro.id)
+
+      assert is_nil(meal.client_changed_at)
+    end
+
+    test "saving it unchanged is not", %{client: client, meal: meal} do
+      {:ok, meal} =
+        Mehungry.History.update_user_meal(meal, %{meal_type: "dinner"}, changed_by: client.id)
+
+      assert is_nil(meal.client_changed_at)
+    end
+
+    test "the client's own meal is not", %{client: client} do
+      {:ok, meal} =
+        Mehungry.History.create_user_meal(
+          %{
+            user_id: client.id,
+            title: "Lunch",
+            meal_type: "lunch",
+            start_dt: NaiveDateTime.new!(Date.add(Date.utc_today(), 1), ~T[00:00:00]),
+            free_food_user_meals: [%{name: "Pie", grams: 200.0, nutrients_per_100g: %{}}]
+          },
+          added_by: client.id
+        )
+
+      {:ok, meal} =
+        Mehungry.History.update_user_meal(meal, %{meal_type: "dinner"}, changed_by: client.id)
+
+      assert is_nil(meal.client_changed_at)
+    end
+  end
 end

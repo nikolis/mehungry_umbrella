@@ -450,6 +450,43 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
       assert render(view) =~ "logged by the client, not part of your plan"
     end
 
+    test "a planned meal the client changed is marked (8-D)", %{
+      conn: conn,
+      client: client,
+      nutritionist: nutritionist
+    } do
+      at = NaiveDateTime.new!(Date.utc_today(), ~T[00:00:00])
+
+      {:ok, meal} =
+        History.create_user_meal(
+          %{
+            start_dt: at,
+            user_id: client.id,
+            title: "Dinner",
+            meal_type: "dinner",
+            free_food_user_meals: [
+              %{name: "Prescribed soup", grams: 300.0, nutrients_per_100g: %{}}
+            ]
+          },
+          added_by: nutritionist.id
+        )
+
+      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}/plan")
+      refute render(view) =~ "changed by the client"
+
+      {:ok, _} = History.update_user_meal(meal, %{meal_type: "lunch"}, changed_by: client.id)
+
+      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}/plan")
+
+      assert has_element?(
+               view,
+               ~s(button[aria-label^="Edit Prescribed soup"][aria-label*="changed by the client"])
+             )
+
+      refute has_element?(view, ~s(button[aria-label*="logged by the client"]))
+      assert render(view) =~ "the client changed it since"
+    end
+
     test "meals the nutritionist adds or copies are recorded as theirs", %{
       conn: conn,
       client: client,

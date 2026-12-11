@@ -16103,3 +16103,9 @@ msgstr "Προφίλ %{name}"
 #, elixir-autogen, elixir-format
 msgid "Edit Profile Details"
 msgstr "Επεξεργασία στοιχείων προφίλ"
+
+msgid "%{meal}, changed by the client"
+msgstr "%{meal}, άλλαξε από τον πελάτη"
+
+msgid "= you planned it, the client changed it since"
+msgstr "= το προγραμματίσατε εσείς, ο πελάτης το άλλαξε μετά"

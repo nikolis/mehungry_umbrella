@@ -351,6 +351,7 @@ defmodule Mehungry.History do
       title: meal.title,
       meal_type: meal.meal_type,
       added_by_id: meal.added_by_id,
+      client_changed_at: meal.client_changed_at,
       meal_group_id: meal.meal_group_id,
       ingredient_user_meals:
         Enum.map(meal.ingredient_user_meals, fn y ->
@@ -1216,13 +1217,33 @@ defmodule Mehungry.History do
       {:error, %Ecto.Changeset{}}
 
   """
-  def update_user_meal(%UserMeal{} = user_meal, attrs) do
+  def update_user_meal(%UserMeal{} = user_meal, attrs, opts \\ []) do
     user_meal
     |> UserMeal.changeset(attrs)
+    |> mark_client_change(Keyword.get(opts, :changed_by))
     |> leave_group_if_changed()
     |> Repo.update()
     |> maybe_put_ingredient_nutrients()
   end
+
+  # The client changed a meal their nutritionist planned (8-D): stamp it so the
+  # nutritionist's calendar can say so. Ticking what was eaten is not a change
+  # to the plan; neither is the nutritionist editing their own meal.
+  defp mark_client_change(%Ecto.Changeset{data: meal} = changeset, changed_by)
+       when is_integer(changed_by) and changed_by == meal.user_id and
+              is_integer(meal.added_by_id) and meal.added_by_id != meal.user_id do
+    if changeset.changes |> Map.drop([:consume_recipe_user_meals]) |> map_size() > 0 do
+      Ecto.Changeset.put_change(
+        changeset,
+        :client_changed_at,
+        NaiveDateTime.truncate(NaiveDateTime.utc_now(), :second)
+      )
+    else
+      changeset
+    end
+  end
+
+  defp mark_client_change(changeset, _changed_by), do: changeset
 
   # A day changed on its own leaves its group (`History.MealGroups`): the
   # person's own edit, not the nutritionist's plan any more. Saving it with

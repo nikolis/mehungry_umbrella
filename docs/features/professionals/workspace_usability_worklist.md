@@ -795,7 +795,7 @@ The screen where the nutritionist signs off food for a patient is the busiest in
 - [x] **Labels on the client's calendar are in English:** "Message your nutritionist →", "Rate this week's meal plan".
 - [x] **Consumer page titles are English in Greek:** "Meal planner" (`calendar_live/index.ex:54`), "Browse Recipes", "Profile".
 - [x] **The nutritionist's meals aren't marked as theirs on the client's calendar.** Mark them as from the nutritionist and carry the same allergy and "low lactose" notes the nutritionist saw.
-- [ ] **Clients can edit or copy the nutritionist's plan items** (pencil icon). Decide whether that's intended. If it is, show the nutritionist what changed. *Decided 2026-12-11: keep them editable; the nutritionist's calendar marks a prescribed meal the client changed.*
+- [x] **Clients can edit or copy the nutritionist's plan items** (pencil icon). Decide whether that's intended. If it is, show the nutritionist what changed. *Decided 2026-12-11: keep them editable. Done: a planned meal the client changes is stamped (`user_meals.client_changed_at`) and shows a pencil "changed by the client" on the nutritionist's calendar.*
 
 ### 8-E · From booking to a connected client, and "Send to client" — M–L
 The product's foundation is the relationship, and today it ends at the booking.

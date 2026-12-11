@@ -31,7 +31,14 @@ re-stamped with the nutritionist for an approved draft), published-plan imports 
 blueprint imports (`import_plan_to_calendar/4`'s `added_by:` — the nutritionist when they
 apply a template to a client) record it too. Only older meals are nil = unknown. The nutritionist's client calendar draws meals with `added_by_id == client` with
 a dashed outline + person icon ("logged by the client, not part of your plan"); unknown is
-not marked. It owns three independent child collections (all `on_replace: :delete`), so a single
+not marked. A nullable `client_changed_at` (2026-12-11, worklist 8-D) records when the client
+last **changed a meal someone else put on their calendar**: `update_user_meal(meal, attrs,
+changed_by: id)` stamps it when `changed_by` is the meal's owner, `added_by_id` is someone
+else, and something other than the eaten ticks changed (the meal dialog passes the acting
+user, the mobile `PUT /api/v1/meals/:id` the caller; saving unchanged is not a change). The
+nutritionist's client calendar shows such a meal with a pencil icon ("changed by the
+client"). Clients may still edit or copy planned meals — the calendar is also their record
+of what they ate. It owns three independent child collections (all `on_replace: :delete`), so a single
 meal can mix a recipe, a DB ingredient, and an off-database food:
 
 | Child (table) | What it logs | Key fields |

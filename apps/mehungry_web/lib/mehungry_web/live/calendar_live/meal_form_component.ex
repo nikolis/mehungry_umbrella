@@ -656,7 +656,13 @@ defmodule MehungryWeb.CalendarLive.MealFormComponent do
   end
 
   defp save_user_meal(socket, :edit, user_meal_params) do
-    case History.update_user_meal(socket.assigns.user_meal, user_meal_params) do
+    # Who saved it: the client on their own calendar, or the nutritionist on the
+    # client's (`actor_id`). A client's change to a planned meal is stamped (8-D).
+    changed_by = socket.assigns[:actor_id] || socket.assigns.current_user.id
+
+    case History.update_user_meal(socket.assigns.user_meal, user_meal_params,
+           changed_by: changed_by
+         ) do
       {:ok, %{id: meal_id}} when is_integer(socket.assigns.then_adapt) ->
         send(
           self(),

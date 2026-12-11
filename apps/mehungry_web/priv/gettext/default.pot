@@ -13605,3 +13605,9 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "Edit Profile Details"
 msgstr ""
+
+msgid "%{meal}, changed by the client"
+msgstr ""
+
+msgid "= you planned it, the client changed it since"
+msgstr ""

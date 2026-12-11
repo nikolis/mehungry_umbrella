@@ -50,6 +50,11 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
        cells: group_cells(meals, days, rows, assigns.user && assigns.user.id),
        client_logged?:
          Enum.any?(meals, &(Map.get(&1, :added_by_id) == (assigns.user && assigns.user.id))),
+       client_changed?:
+         Enum.any?(meals, fn m ->
+           not is_nil(Map.get(m, :client_changed_at)) and
+             Map.get(m, :added_by_id) != (assigns.user && assigns.user.id)
+         end),
        day_macros: Map.new(days, fn d -> {d, day_macro(meals, d)} end),
        groups: groups_by_type(meals, language),
        today: Date.utc_today(),
@@ -443,6 +448,13 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
         </span>
         {gettext("= logged by the client, not part of your plan")}
       </p>
+      <p
+        :if={@client_changed?}
+        class="hidden md:flex items-center gap-1.5 px-4 pt-2 text-parchment-dim text-xs"
+      >
+        <.icon name="hero-pencil-square" class="w-3.5 h-3.5 text-paprika-soft" />
+        {gettext("= you planned it, the client changed it since")}
+      </p>
       <p class="hidden md:block px-4 pt-2 text-parchment-dim/60 text-xs">
         <%= if @week_past? do %>
           {gettext("This week is over — click a meal to see it; past days can't be changed.")}
@@ -471,6 +483,11 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
     ~H"""
     <span class="flex items-center gap-1">
       <.icon :if={@item.by_client} name="hero-user" class="w-3 h-3 shrink-0 opacity-70" />
+      <.icon
+        :if={@item[:changed_by_client]}
+        name="hero-pencil-square"
+        class="w-3 h-3 shrink-0 text-paprika-soft"
+      />
       <.icon :if={@item[:group_id]} name="hero-link" class="w-3 h-3 shrink-0 opacity-70" />
       <span class="truncate">{@item.title}</span>
     </span>
@@ -709,6 +726,8 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
     # The client put it on their own calendar (not prescribed). Unknown
     # authorship (older meals) is not marked.
     by_client = not is_nil(client_id) and Map.get(meal, :added_by_id) == client_id
+    # A planned meal the client has since changed (8-D).
+    changed = not by_client and not is_nil(Map.get(meal, :client_changed_at))
 
     only = fn kind, item ->
       %{meal | recipe_user_meals: [], ingredient_user_meals: [], free_food_user_meals: []}
@@ -716,17 +735,31 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
     end
 
     Enum.map(meal.recipe_user_meals, fn r ->
-      chip(meal, r.title, recipe_amount(r), only.(:recipe_user_meals, r), by_client)
+      chip(meal, r.title, recipe_amount(r), only.(:recipe_user_meals, r), by_client, changed)
     end) ++
       Enum.map(meal.ingredient_user_meals, fn i ->
-        chip(meal, i.title, ingredient_amount(i), only.(:ingredient_user_meals, i), by_client)
+        chip(
+          meal,
+          i.title,
+          ingredient_amount(i),
+          only.(:ingredient_user_meals, i),
+          by_client,
+          changed
+        )
       end) ++
       Enum.map(Map.get(meal, :free_food_user_meals, []), fn f ->
-        chip(meal, f.title, grams_amount(f.grams), only.(:free_food_user_meals, f), by_client)
+        chip(
+          meal,
+          f.title,
+          grams_amount(f.grams),
+          only.(:free_food_user_meals, f),
+          by_client,
+          changed
+        )
       end)
   end
 
-  defp chip(meal, title, amount, alone, by_client) do
+  defp chip(meal, title, amount, alone, by_client, changed) do
     kcal =
       case Nu.macro_summary(Nu.summarize_meals_nutrients([alone])) do
         %{energy_kcal: k} when is_number(k) and k > 0 -> round(k)
@@ -741,6 +774,7 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
     # Screen readers get the amount too (the chip's aria-label replaces its text).
     label = if detail == "", do: title, else: "#{title} (#{detail})"
     label = if by_client, do: gettext("%{meal}, logged by the client", meal: label), else: label
+    label = if changed, do: gettext("%{meal}, changed by the client", meal: label), else: label
     group_id = Map.get(meal, :meal_group_id)
     label = if group_id, do: gettext("%{meal}, part of a group", meal: label), else: label
 
@@ -750,6 +784,7 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
       detail: detail,
       label: label,
       by_client: by_client,
+      changed_by_client: changed,
       group_id: group_id
     }
   end

@@ -27,6 +27,10 @@ defmodule Mehungry.History.UserMeal do
     # A meal put on several days as one group (`History.MealGroups`); nil for an
     # ordinary meal. Server-set only, like `added_by_id`.
     field :meal_group_id, Ecto.UUID
+    # When the client last changed a meal someone else (their nutritionist) put
+    # on their calendar; nil otherwise. Server-set only
+    # (`History.update_user_meal/3`'s `:changed_by`).
+    field :client_changed_at, :naive_datetime
 
     has_many :recipe_user_meals, RecipeUserMeal, on_replace: :delete, on_delete: :nothing
     has_many :ingredient_user_meals, IngredientUserMeal, on_replace: :delete, on_delete: :nothing

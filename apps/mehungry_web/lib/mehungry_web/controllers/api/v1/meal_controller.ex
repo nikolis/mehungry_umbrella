@@ -49,7 +49,7 @@ defmodule MehungryWeb.Api.V1.MealController do
   def update(conn, %{"id" => id} = params) do
     with {:ok, meal} <- fetch_meal(uid(conn), id),
          {:ok, attrs} <- meal_attrs(params, uid(conn), meal),
-         {:ok, meal} <- History.update_user_meal(meal, attrs) do
+         {:ok, meal} <- History.update_user_meal(meal, attrs, changed_by: uid(conn)) do
       json(conn, data(MealJSON.meal(reload(meal.id, uid(conn)))))
     end
   end
