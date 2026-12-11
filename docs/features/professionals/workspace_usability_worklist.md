@@ -1331,8 +1331,8 @@ These are already listed; the round re-confirmed them. Build them where they are
 - [ ] **Liquids in grams:** "Γάλα 1% — 250 γραμμάρια" and "1 ποτήρι (250 g)". The meal dialog defaults milk to "100 γραμμάρια". Use ml for liquids (open as a polish item since Phase 8). ◐ *(a drink starts in ml when it has an ml unit; dev milk has none until "Generate derived portions" runs)*
 - [ ] **No Greek dishes in recipe search on the dev server:** φακές, φασολάδα, γεμιστά, μουσακάς, σπανακόπιτα, ρεβύθια and others return "Δεν βρέθηκε τίποτα"; only American dishes come back. Prod has the 77 reference dishes (6-B). Seed them into dev (extends 9-L), and confirm prod search finds them by Greek name. — *dev data, not code*
 
-### 10-F · A search box that survives phone keyboards — S · extends 9-C
-- [ ] **Typed text is lost under text-only input** (IME / Android-style: input events with no keydown). The ingredient search box ends empty and focus goes to BODY. With full key events it works. Cause (traced twice): `select_component_deep.ex:173` makes a new `unique_id` on every `update/2`, so the re-render after `validate` replaces the input.
+### 10-F · A search box that survives phone keyboards — S · extends 9-C · ✅ (branch `nutritionist-p10-f`)
+- [x] **Typed text is lost under text-only input** (IME / Android-style: input events with no keydown). The ingredient search box ends empty and focus goes to BODY. With full key events it works. Cause (traced twice): `select_component_deep.ex:173` makes a new `unique_id` on every `update/2`, so the re-render after `validate` replaces the input. ✅ *(the id is set once; the box searches on `phx-change` (input events), not `phx-keyup`, which composing keyboards don't send. Still to do: a check on a real Android phone with Gboard Greek)*
   - Assign the id once in `mount/1`.
   - Test on an Android phone with Gboard Greek.
   - Longer term: an inline combobox instead of a modal on a modal.

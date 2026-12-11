@@ -84,9 +84,10 @@ defmodule MehungryWeb.SelectComponentDeep do
               placeholder={gettext("Search…")}
               aria-label={@modal_title || gettext("Search")}
               data-focus={JS.focus()}
-              phx-keyup="search"
+              phx-change="search"
               phx-target={@myself}
               phx-debounce="300"
+              autocomplete="off"
               class="w-full px-4 py-2 bg-ink border border-ink-panel2 rounded-lg text-parchment placeholder-parchment-dim focus:outline-none focus:border-paprika focus:ring-1 focus:ring-paprika transition-colors"
             />
           </div>
@@ -169,13 +170,13 @@ defmodule MehungryWeb.SelectComponentDeep do
 
   @impl true
   def update(assigns, socket) do
-    # Generate a unique ID for this component instance
-    unique_id = "#{assigns.id}_#{System.unique_integer([:positive])}"
-
+    # One id for the component's whole life (10-F). A new one on every
+    # update replaced the search box on each re-render, so text typed with a
+    # phone keyboard (IME input, no keydown) was lost and focus went to <body>.
     socket =
       socket
       |> assign(assigns)
-      |> assign(:unique_id, unique_id)
+      |> assign_new(:unique_id, fn -> "#{assigns.id}_#{System.unique_integer([:positive])}" end)
 
     # Get the current value from the form
     input_key = String.to_atom(assigns.input_variable)
@@ -225,6 +226,12 @@ defmodule MehungryWeb.SelectComponentDeep do
   def handle_event("close_modal", _, socket) do
     {:noreply, assign(socket, :modal_open, false)}
   end
+
+  # Searched on every change of the box (10-F): `input` events, which phone
+  # keyboards send while composing — `keyup` they often don't. The term comes
+  # as the input's own value, or with the surrounding form's params.
+  def handle_event("search", %{"search_term" => search_term}, socket),
+    do: handle_event("search", %{"value" => search_term}, socket)
 
   def handle_event("search", %{"value" => search_term}, socket) do
     items = load_items(socket, search_term)
