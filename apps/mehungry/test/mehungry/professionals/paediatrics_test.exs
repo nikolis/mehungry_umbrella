@@ -90,7 +90,8 @@ defmodule Mehungry.Professionals.PaediatricsTest do
           activity_level: "moderate"
         })
 
-      assert child == %{bmi: 23.0, tdee_kcal: 2281}
+      # 45 / 1.4² = 22.96, stored rounded down (the z-score reads the exact value).
+      assert child == %{bmi: 22.9, tdee_kcal: 2281}
 
       assert Anthropometrics.compute(%{height_m: 0.75, weight_kg: 10, sex: "male", age: 1}) ==
                %{}

@@ -469,6 +469,11 @@ back/forward/deep-links work):
   that, not with the non-pregnant TDEE; a typed target below the need is said in words ("The
   target is 496 kcal below the energy need in pregnancy (2396 kcal), and so is the plan range"),
   with the same breakdown under it. Condition search finds gestational diabetes by "ΔΚ".
+  **BMI is rounded down (2026-12-11).** Every BMI the app computes (`Anthropometrics.bmi/2`, and
+  the BMI before pregnancy) is rounded **down** to one decimal, so the value shown stays in its
+  WHO class: 24.98 shows 24.9, healthy weight, not "25,0 Overweight". A child's BMI-for-age
+  z-score reads the exact BMI. BMIs already stored on older intakes and visits keep their old
+  rounding until re-saved.
   **BMI before pregnancy (9-A step 2).** The printable record (`/nutritionist/records/:id`)
   shows *BMI before pregnancy* with its class, or the current BMI marked "not classified in
   pregnancy", never a class from today's weight. It also shows the *Need in pregnancy* (TDEE +

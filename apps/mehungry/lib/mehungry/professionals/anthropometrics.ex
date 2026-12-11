@@ -85,13 +85,15 @@ defmodule Mehungry.Professionals.Anthropometrics do
   end
 
   @doc """
-  Body Mass Index from height (m) and weight (kg), rounded to 1 dp.
-  `nil` if either input is missing or outside the plausible human range.
+  Body Mass Index from height (m) and weight (kg), rounded **down** to 1 dp,
+  so the value shown stays in its WHO class: 24.96 is 24.9, healthy weight —
+  rounding to nearest made it "25,0 Overweight" (9-A follow-up). `nil` if
+  either input is missing or outside the plausible human range.
   """
   def bmi(height_m, weight_kg)
       when is_number(height_m) and is_number(weight_kg) and height_m > 0 and weight_kg > 0 do
     if plausible?(height_m, weight_kg),
-      do: Float.round(weight_kg / (height_m * height_m), 1),
+      do: Float.floor(weight_kg / (height_m * height_m), 1),
       else: nil
   end
 

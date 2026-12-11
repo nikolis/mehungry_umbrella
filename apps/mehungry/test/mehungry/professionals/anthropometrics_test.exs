@@ -49,6 +49,14 @@ defmodule Mehungry.Professionals.AnthropometricsTest do
     end
   end
 
+  describe "bmi/2 rounds down (9-A follow-up)" do
+    test "a BMI just under 25 stays healthy weight" do
+      # 68 kg at 1.65 m = 24.98: shown 24.9, never "25,0 Overweight".
+      assert Anthropometrics.bmi(1.65, 68.0) == 24.9
+      assert Anthropometrics.bmi_class(Anthropometrics.bmi(1.65, 68.0)) == :normal
+    end
+  end
+
   describe "compute/1" do
     test "returns all three when inputs suffice (string or atom keys)" do
       assert Anthropometrics.compute(%{
@@ -57,7 +65,7 @@ defmodule Mehungry.Professionals.AnthropometricsTest do
                sex: "male",
                age: 30,
                activity_level: "sedentary"
-             }) == %{bmi: 24.7, bmr_kcal: 1780, tdee_kcal: 2136}
+             }) == %{bmi: 24.6, bmr_kcal: 1780, tdee_kcal: 2136}
 
       # string keys + string numbers (form params)
       assert Anthropometrics.compute(%{
@@ -66,16 +74,16 @@ defmodule Mehungry.Professionals.AnthropometricsTest do
                "sex" => "male",
                "age" => "30",
                "activity_level" => "sedentary"
-             }) == %{bmi: 24.7, bmr_kcal: 1780, tdee_kcal: 2136}
+             }) == %{bmi: 24.6, bmr_kcal: 1780, tdee_kcal: 2136}
     end
 
     test "omits keys it cannot compute" do
       # only height+weight → BMI only
-      assert Anthropometrics.compute(%{height_m: 1.80, weight_kg: 80.0}) == %{bmi: 24.7}
+      assert Anthropometrics.compute(%{height_m: 1.80, weight_kg: 80.0}) == %{bmi: 24.6}
 
       # BMR present but no activity → no TDEE
       assert Anthropometrics.compute(%{height_m: 1.80, weight_kg: 80.0, sex: "male", age: 30}) ==
-               %{bmi: 24.7, bmr_kcal: 1780}
+               %{bmi: 24.6, bmr_kcal: 1780}
 
       assert Anthropometrics.compute(%{}) == %{}
     end

@@ -77,9 +77,20 @@ defmodule Mehungry.Professionals.Paediatrics do
       months: months,
       bmi_for_age:
         if(stage == :child,
-          do: bmi_for_age(Map.get(intake, :sex), months, Map.get(intake, :bmi))
+          do: bmi_for_age(Map.get(intake, :sex), months, exact_bmi(intake))
         )
     }
+  end
+
+  # The z-score is read from the exact BMI where weight and height are known:
+  # the stored one is rounded down for the adult classes (9-A follow-up).
+  defp exact_bmi(intake) do
+    w = Map.get(intake, :weight_kg)
+    h = Map.get(intake, :height_m)
+
+    if is_number(w) and is_number(h) and h > 0,
+      do: w / (h * h),
+      else: Map.get(intake, :bmi)
   end
 
   @doc """
