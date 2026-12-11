@@ -927,6 +927,217 @@ AI draft status:
   - a €40 cash payment for the 8 Dec session.
 ---
 
+## Phase 9 — Review round 6 (2026-12-11)
+
+> **Where this came from.** A sixth review on 2026-12-11 against master `47aff111b`
+> (8-A..8-G kidney part, deployed as v202), served from a separate worktree with Oban off.
+> Two reviewers:
+> - **A clinical dietitian persona.** Athens, ~50 clients, half online. Caseload:
+>   obesity/pre-diabetes, T2D, IBS, **CKD stage 3**, **gestational diabetes**, a
+>   10-year-old with obesity, food allergies. Worked a practice week in Greek at 1440 and
+>   390 px, then logged in as the client. Checked the clinical numbers by hand.
+> - **A product designer.** Workspace, public and client screens at 1440 and 390 px, light
+>   and dark, in Greek only (the language setting is per account, and the persona was on it).
+>
+> **Verdict (both):** "not yet, but closer". The clinical numbers check out by hand: BMI,
+> Mifflin BMR/TDEE, the child's WHO z-score (+2.41) and IOM EER (2281 kcal), the exchange
+> totals, and the CKD protein g/kg, K and P flags. What stops payment:
+> - **Pregnancy gives unsafe numbers** on this build: a weight-loss range, "Υπέρβαρος" and a
+>   50–68 kg healthy band for a pregnant client. Built on `nutritionist-p8-g3` (e90c48ba9), which
+>   was not merged at review time (9-A).
+> - **Hand planning is a trap:** cow's milk can't be found in Greek, default units are English
+>   or garbled, and the chosen Greek name is replaced by the USDA one (9-C).
+> - **The Greek `/for-nutritionists` hero is broken on desktop.** This is the Google Ads
+>   landing page (9-B).
+>
+> The designer adds that the loop is now visible on the **client's** side (the hub is "the
+> best screen in the product"). It isn't yet visible on the nutritionist's side: 8-H is not
+> done and has drifted, and the client file has no next step.
+>
+> **Round-5 items on this build:**
+> - **Hold:** 8-A, 8-B, 8-C, 8-F.
+> - **8-D holds,** but food names are still USDA wording.
+> - **8-E is partial:** Send has no preview; the client view shows only the current week's plan card.
+> - **8-G:** the kidney part holds; pregnancy and low salt were unmerged.
+> - **8-H is not done,** and is worse on the Plan tab.
+> - **8-K is mostly not done.**
+> - **7-E** holds on the Plan, but regresses on the Plan tab.
+> - **7-F, 7-G, 7-H** hold, with leftovers below.
+> - **7-I** partial; **7-J, 7-K, 7-L** not done.
+>
+> **Not tested this round:**
+> - "Send to client" end to end.
+> - AI draft quality: the one draft, for a GDM client, failed with "couldn't compose a whole
+>   week", likely because the local catalogue is small *(data)*.
+> - The English pass.
+>
+> Items that extend an open Phase 7/8 item say so; don't do them twice. Groups are in build
+> order, one branch each from `origin/master` (`nutritionist-p9-<letter>`). Screenshots and
+> full reports were left in that session's scratchpad (not in the repo).
+
+### 9-A · Pregnancy: merge and re-check — S · blocker
+- [ ] **Merge `nutritionist-p8-g3`** (pregnancy, GDM, low salt; migration `20261211170000`), then re-check against what the persona saw:
+  - Client 83 (26 weeks, 78.5 kg, pre-pregnancy 68 kg) reads "28,8 Υπέρβαρος" from her pregnancy weight. IOM 2009 classifies by pre-pregnancy BMI (25.0). The BMI badge, not only the pregnancy card, must use it, or be replaced by the gain-vs-IOM line.
+  - The progress chart drew "▼ υγιές εύρος 50,4–67,8 kg". It must show the IOM gain band, not the adult band.
+  - BMR/TDEE must include the trimester increment.
+  - A connected client who wrote "Έχω διαβήτη κύησης" in Messages and in a booking note (client 79) had a weight-loss range. Nothing will infer pregnancy from text, but the questionnaire should ask it (next item).
+- [ ] **The client questionnaire has no pregnancy question.** Add one (pregnant / weeks / breastfeeding) to the `client_default` seed, and surface a "yes" on the file as a suggestion to fill the pregnancy fields, the way 8-C does for allergies.
+- [ ] **GDM needs a bedtime snack.** The Plan has 5 slots; GDM is 3 meals + 2–3 snacks, one before bed. Add a "Πριν τον ύπνο" slot, at least for the GDM phase.
+- [ ] **"ΔΚ"**, the usual Greek abbreviation for gestational diabetes, isn't found by condition search.
+
+### 9-B · Public landing and booking — S–M · blocker (landing) · extends 7-K
+- [ ] **The Greek `/for-nutritionists` hero is broken at every desktop width** (1024/1280/1440, both themes). The intro paragraph gets a 136 px column, ~20 lines tall. This is the Google Ads landing page.
+  - Cause (confirmed): `lg:grid-cols-[1fr_auto]` (`for_nutritionists_live.ex:187`). The `auto` track holds the pricing line `pro_terms(...)`, which has no max-width, so it grows to the line's full length.
+  - The same pattern is in `landing_live.ex:131` and `self_guided_live.ex:140` (fine today only because those lines are shorter).
+  - Fix: `lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]` or `max-w-sm` on the terms line. Add a test that the hero paragraph is ≥ 400 px wide at 1440 in EL.
+  - Write the price the Greek way: "29,90 €", not "€29.90".
+- [ ] **The booking modal promises a card pre-authorisation for a pay-at-practice service.** The service says "50,00 € · πληρωμή στο γραφείο", the modal says "Η κάρτα σας προεγκρίνεται μόνο τώρα…". Show the card and refund text only when the service is paid online.
+- [ ] **"50%%" in the booking modal.** Cause (confirmed): the msgid in `priv/gettext/el/LC_MESSAGES/default.po:7931` (and its source string) uses `%%`, which Gettext doesn't treat as an escape. Use a single `%`.
+- [ ] **Booking dates and times are English-shaped:** "Τρίτη Δεκ 15", "Δευτέρα Δεκ 14, 09:00 GMT", "Ζητήσατε συνάντηση στις Τρίτη Δεκ 15 at 10:00 GMT". Use "Τρ 15 Δεκ · 12:00 (ώρα σας) · 10:00 ώρα Δουβλίνου". Slots are shown only in the practice's zone; show the visitor's too.
+- [ ] **The client is never asked in person or online** when booking, even though the practice offers both.
+- [ ] **Four "Κλείστε ραντεβού" buttons on the profile.** The hero one only jumps to `#booking`, where a third must be pressed; at 390 a sticky one adds a fourth. The hero CTA opens the modal; drop the side card's duplicate.
+- [ ] **English on the Greek profile:** "15 min" (also in the appointment service select and Services & payments), and the seeded intro description "A short no-cost call to see if we're a good fit." (modal, Services & payments, directory). Localize the seeded description, as 7-F did for the name.
+- [ ] **The booking day strip is clipped** with no scroll affordance. Add an edge fade or arrows.
+- [ ] **The directory on a phone opens with the nutritionist sales pitch,** with no practitioner on the first screen. Sarah's card has no topics and says only "Με φυσική παρουσία" (extends 7-K's gap prompts).
+- [ ] **The language modal is still stacked over the cookie banner on first visit** to `/for-nutritionists` and `/welcome`, even with `Accept-Language: el-GR` and the page already in Greek (7-K, re-confirmed). Default from `Accept-Language` and skip the modal.
+
+### 9-C · Hand planning you can trust — M–L · blocker · extends 8-J
+- [ ] **Cow's milk can't be found in Greek** (plan ingredient search):
+  - "γάλα" → soy milk, coconut cream, banana cream, feta;
+  - "γάλα αγελάδος", "γάλα 1,5%", "γάλα ημιαποβουτυρωμένο" → five kinds of **infant formula**;
+  - "γάλα πλήρες" → feta only.
+  - Only "γάλα χωρίς λακτόζη" or English "milk" finds milk. Rank everyday staples first, and rank infant formula down unless asked for.
+- [ ] **Each food has its own default unit, often English or garbled.**
+  - Bread defaulted to "slice": typing 40 (meant as grams) gave 40 slices, 3,226 kcal, on 5 days.
+  - Tomato defaulted to "μέτρια ολόκληρη (διάμετρος - ")": 150 → 150 tomatoes, K 45 g on the CKD client.
+  - Fix: grams by default for every food, with Greek unit names.
+- [ ] **No check on implausible quantities.** The red totals caught both cases above, but only after saving. Ask before saving a quantity that is implausible for the unit or blows the day past, say, 150% of target.
+- [ ] **The printout shows English units:** "1 slice", "150 medium whole ( - " dia)".
+- [ ] **The Greek name picked is lost.** Picking "Φακές βρασμένες", "Ελαιόλαδο" or "Γιαούρτι στραγγιστό 2%" shows "Lentils mature seeds…", "Oil olive…", "Yogurt Greek, plain, lowfat" in the dialog, and "Φακές, ώριμοι σπόροι, μαγειρεμένες, βρασμένες, χωρίς αλάτι" on the grid and printout. Keep the curated Greek name on the dialog, grid, printout and every client surface (hub, plan, calendar: "Γιαούρτι στραγγιστό 2% · 200 g").
+- [ ] **Still open from 8-J** (re-confirmed): "τραχανάς" finds nothing; oats show "Λ 0 g" (real ≈ 7 g/100 g); "χυμός πορτοκαλιού" appears three times. Feta ranking is now fixed.
+
+### 9-D · Send and print safely — M · extends 8-E
+- [ ] **"Αποστολή στον πελάτη" sends immediately, with no preview.** It is offered for a week holding one 146 kcal snack and no kcal target (`client_calendar.ex:1160-1171`, `handle_event("send_week")` ~615). Clicking it opens a confirm: "Θα σταλεί: 1 ημέρα με γεύματα · 6 κενές · χωρίς στόχο θερμίδων", with the client-view card as preview.
+- [ ] **Two filled primaries in the Plan toolbar** ("Πρόχειρο εβδομάδας με AI" and "Αποστολή στον πελάτη"). Send is the primary once the week has meals; AI draft only while it's empty.
+- [ ] **A hard-avoid food prints on the client's sheet with a warning beside it.** `/nutritionist/clients/81/plan/print`: "Πρωινό — μπανάνα — 100 γραμμάρια ⚠ μπανάνα" under a banner "Αποφυγή: μπανάνα".
+  - Block print and send of a week holding hard-avoid or confirmed-allergy items, with an "Αφαίρεση και εκτύπωση" escape.
+  - At minimum, keep the ⚠ annotations off the client's copy and on the nutritionist's.
+  - The chip reads "μπανάνα / ⚠ μπανάνα"; don't repeat the name.
+  - The Plan banner calls a food-note avoid "πιάτα με αλλεργίες". Use "Πιάτα που ο πελάτης πρέπει να αποφεύγει".
+- [ ] **Anaphylaxis gets the same soft handling as any allergy.** "Καρύδια (αναφυλαξία 2019)" was confirmed as generic "Ξηροί καρποί" with no severity kept. Adding walnuts by hand was allowed, with a toast only after saving. Keep the severity, ask for confirmation **before** adding the item, and print the severity.
+- [ ] **The client view shows only the plan card** (`/nutritionist/clients/:id/client-view`). It doesn't show the appointments, messages or questionnaire the client sees.
+
+### 9-E · The client's side of the week — M · extends 8-D, 8-E
+- [ ] **The client's hub shows only the current week.** On a Friday the week already planned and sent is invisible ("Τίποτα προγραμματισμένο τις άλλες 6 ημέρες"). Show next week as soon as it's sent. The client view and the Planning tab do the same.
+- [ ] **The client's weekly average is wrong.** On `/el/calendar`, "Ημερήσιος μέσος όρος σε 7 ημέρες":
+  - kcal, protein, fat and carbs are divided by 7, but sugars, saturated fat and sodium aren't (7.1 g sugars vs 1.1 g carbs; 2.5 g saturated vs 0.5 g fat);
+  - one 146 kcal snack shows as a 21 kcal average.
+  - Fix: divide every nutrient the same way, and average only over days with meals, or hide the average under 3 planned days.
+- [ ] **The client isn't told that a session is online, and gets no video link.** On `/el/my-nutritionist`: "Τετ 16 Δεκ 2026 · 13:00 EET · Επιβεβαιωμένο", with no "Διαδικτυακά" and no link.
+- [ ] **The questionnaire card says "26 από 26 απαντημένες" when 4 of 23 text fields are filled.** Cause (likely): `Professionals.questionnaire_status/2` counts `map_size(get_answers(...))`, which includes saved blank answers (`professionals.ex:~4086`). Count non-blank answers only, and say "Απαντήσατε 6 από 26 — συνεχίστε".
+- [ ] **"Αποσύνδεση" ends the relationship.** It sits beside "Ραντεβού" and "Μήνυμα" on the practitioner card, and in Greek UIs it means "log out".
+  - Rename it "Διακοπή συνεργασίας", move it into a "⋯" menu, and confirm with the consequences.
+  - Drop the duplicate "Ραντεβού" and "Μήνυμα" (the list and composer are below), or make them anchors.
+  - A floating feedback bubble covers the last past-appointment card at 390.
+- [ ] **Numbers on the client calendar use a decimal point** ("2.8g πρωτεΐνη", "0.0g φυτικές ίνες"). The client also still gets a copy icon on the nutritionist's meal; check that's intended alongside 8-D's edit pencil.
+
+### 9-F · Every client has a name and a next step — M · extends 8-H
+- [ ] **A connected client with no name shows as an email everywhere:** client list, inbox, file H1 (twice), Plan H1, the view-as-client banner ("Τι βλέπει ο/η usability.client@example.com…"), appointments, booking requests. Every self-registered client will look like this.
+  - When a file has no display name, show the email small, with a warn chip "Χωρίς όνομα · Προσθήκη" that opens the PII modal.
+  - Prefill from the account's profile name.
+  - Ask the client's name at invitation acceptance or in the questionnaire.
+- [ ] **The appointment title on the nutritionist's side reads "Συνεδρία με Sarah Murphy"** — the nutritionist's own name — for a client's booking.
+- [ ] **No next step outside session days** (8-H fourth bullet, new detail). Client 79 has four equal outlined buttons (Πλάνο · Προγραμματισμός ραντεβού · Προβολή ως πελάτης · Επεξεργασία στοιχείων), the competing orange "Λήψη συνδέσμου πελάτη" link, and five empty KPI cards. "Πλάνο" is both a button (Plan page) and a tab (planning tab) that go to different screens.
+  - Generalize the session-day banner ("ΣΗΜΕΡΑ 12:00 · Γνωριμία 15′" + one "Καταγραφή επίσκεψης"), which works: no login → "Στείλτε σύνδεσμο"; no name → "Προσθήκη ονόματος"; no visit → "Κλείστε πρώτη επίσκεψη"; reported allergies → "Επιβεβαιώστε αλλεργίες"; pending draft → "Ελέγξτε προσχέδιο"; approved, not sent → "Στείλτε πλάνο"; sent → "Επόμενο ραντεβού σε …".
+  - Make it the header's only filled button, the rest under "Ενέργειες ▾" as on the phone. Show the same line on the Clients row and Today.
+- [ ] **The card contradicts itself:** "Ο/Η πελάτης: δεν έχουν συμπληρωθεί ακόμη … αλλεργίες" sits directly under two allergies the client reported. Say what's actually missing (the profile's food preferences).
+
+### 9-G · One Plan surface, drifted further — L · this is 8-H; do it there
+New detail for 8-H, not a separate build:
+- [ ] **The Plan tab shows the AI draft on all 7 days, past days included,** with 21 "Προσχέδιο · Πρωινό" labels and two filled primaries ("Έλεγχος προσχεδίου", "Άνοιγμα πλάνου"). The Plan page shows the same draft on Fri–Sun only (7-E rule). A nutritionist who reviews on the tab believes Mon–Thu are covered.
+- [ ] **The Print ignores a pending draft:** "Δεν υπάρχει ακόμη πλάνο για αυτή την εβδομάδα". Say "Υπάρχει προσχέδιο προς έλεγχο → Έλεγχος".
+- [ ] **Four calorie expressions for one week:** Overview "Εύρος πλάνου 1744–2132", Plan "Στόχος 1938", draft card "εύρος 1628–1832", tab footer "0 kcal · … · εύρος πλάνου 1628–1832". Use one: the range, with the target as its midpoint.
+- [ ] **The Plan's "Ισοδύναμα" button navigates back** to `?tab=planning#exchange-plan` (`client_calendar.ex:~1143`). Make exchanges a drawer on the Plan.
+- [ ] **Three stacked notices above the grid** (failed AI draft, no account, the inline AI panel). One status strip (with 8-J's AI status component).
+
+### 9-H · Clinical data: labs, minerals, CKD details — M–L
+- [ ] **Labs per visit, trended like weight.** For GDM, T2D and CKD: glucose (fasting / 1-h postprandial), HbA1c, eGFR, K, P, lipids. Today they're free text in the intake, and the persona typed self-monitoring readings into the visit's notes.
+- [ ] **Banana has no K, P or Na data,** so a CKD day reads "K ≥ 0 / 2 g (1 τρόφιμο χωρίς στοιχεία)". Audit mineral completeness for the ~50 foods that matter in renal diets (banana, potato, orange, tomato, dried fruit, legumes, dairy, chocolate, coffee). *(verify on prod)*
+- [ ] **Show K, P and Na in mg,** the unit the limits are typed in. "K 2 / 2 g" hides 1.95 vs 2.0. The phosphorus limit re-displays as "800.0".
+- [ ] **K and P per exchange portion,** so a low-potassium fruit list can be built from the exchange lists.
+- [ ] **CKD limit line crammed into the day cell** on the print ("Πρωτ. 1 g (0,01 g/kg) / 46–51 g / Na ≥ 0 / 2,3 g (1 τρόφιμο χωρίς στοιχεία)"). Put the limit in the row label ("Πρωτ. ≤ 51 g · Na < 2,3 g") and the per-day value in the cell, `crit` when over.
+- [ ] **CKD details:**
+  - protein g/kg uses actual weight (84.6 kg, BMI 28.6), with no adjusted or ideal-weight option;
+  - the file lists metformin but no diabetes condition, so the 0.6–0.8 g/kg suggestion isn't offered (suggest it when a diabetes drug is listed);
+  - the energy target equals TDEE, with no 25–35 kcal/kg hint;
+  - Na totals exclude cooking salt; say so.
+- [ ] **A child's age is in whole years** (no date of birth on the intake), so at 10y11m the z-score is computed as at 10y0m. Take the date of birth.
+- [ ] **The soft-avoid note matches food words inside a whole sentence**, with no way to see which words became foods ("Υδατάνθρακες μοιρασμένοι σε 3 γεύματα" sits in the same note). Show the parsed foods as chips. The toast says "Το χυμός πορτοκαλιού…" (wrong article).
+- [ ] **The AI failure lists only the allergy as a constraint.** It doesn't show the soft-avoid note or the target, so it's unclear whether they were applied. List every constraint the run had.
+- [ ] **The AI panel for a child offers "Δημιουργία"** and explains the kcal-target rule only after the click. Disable it with the reason shown up front.
+
+### 9-I · Research — M · extends 8-K
+- [ ] **Greek queries return nothing** ("φυτικές ίνες").
+- [ ] **"fibre" returns nothing while "fiber" returns 8.** The fibrin correction is gone (8-K), but the synonym isn't handled.
+- [ ] **Relevance is weak.** The UC list leads with azathioprine, upadacitinib and mirikizumab drug trials, endometriosis and male reproductive health. Most "findings" are methods trivia ("Stool samples were analyzed by 16s rRNA sequencing"); 820 of 1,141 are unverified. Rank diet-related, verified findings first. *(partly data: only 3 conditions have research locally, none CKD or GDM)*
+
+### 9-J · Consistency and wording — S–M · extends 7-F, 7-G, 7-L
+- [ ] **One macro and number format.** The Plan grid uses English "P 20 · C 8 · F 4"; print and planning tab "Πρωτ. / Υδατ. / Λίπος"; meal dialog "Π 14 g · Υ 6 g · Λ 8 g"; client calendar "2.8g". One formatter: Π · Υ · Λ with "g" and a Greek comma.
+- [ ] **One duration format:** "15 min" / "60 min" → "15′" or "15 λεπτά" everywhere.
+- [ ] **The appointment hour select shows "09:00"** beside a minutes select ":15", reading as "09:00:15". Show "09".
+- [ ] **"+ Νέο" appointment doesn't fill the title from the service** (7-J, re-confirmed); the placeholder "Αρχική συνεδρία" looks like a value. Cancel is "Κλείσιμο" here and "Ακύρωση" in the visit modal.
+- [ ] **The account page leaves the workspace frame** (`/users/settings` from the sidebar's "Λογαριασμός"): no sidebar, the consumer font, filled-beige inputs. The cookie banner showed again for an account that had already accepted. Render it in the workspace layout for nutritionists, and check why consent isn't seen on that layout.
+- [ ] **Earnings:**
+  - the charts are still VegaLite (default teal, rotated labels, "⋯" menus, weak axis contrast in dark; front-end debt);
+  - Today's "Καθαρά έσοδα" doesn't name its period, while Earnings says "Καθαρά κέρδη · Αυτόν τον μήνα" — one word (έσοδα), period stated;
+  - "Πληρώθηκε" is a fifth button colour (filled basil), repeated four times;
+  - the unpaid-session amount isn't prefilled from the service price (8-K, re-confirmed by the designer; the persona saw it prefilled on the appointment form — check both paths).
+- [ ] **Terminology:**
+  - "διατροφολόγος" on the client side and landing, "διαιτολόγο-διατροφολόγο" in the directory, "Clinical Dietitian" on the profile. Follow the profile's stated title on client surfaces (7-F's rule).
+  - "Ξεκινήστε το ιατρείο σας" (a doctor's practice) while the headline says "γραφείο". Use "γραφείο".
+- [ ] **Slash forms remain:** "Ο/Η πελάτης: …", "του/της Sarah Murphy", "Υπενθύμιση στον/στην πελάτη". Use the file's sex, or rephrase without an article.
+- [ ] **Free-text English on the Greek print:** "ακτινίδιο · kiwi", "Anaphylaxis · carries an EpiPen" (8-J, still open).
+- [ ] **Phone "Περισσότερα"** opens the same full drawer as the hamburger; two controls do one thing.
+- [ ] **The profile editor links "Πληρωμές"**, but the nav item is "Υπηρεσίες & πληρωμές" (7-G).
+- [ ] **Profile-editor topic and language chips** are 44 px but still show a 16 px checkbox inside; the "Δημόσιο" switch is a 16 px checkbox in a pill (7-H/7-K).
+
+### 9-K · Re-confirmed open, no new build
+These are already listed; the round re-confirmed them. Build them where they are:
+- **8-I:** the phone day total says "Χωρίς γεύματα" under four draft meals (and the phone day strip has no dot for draft days); past-day meal dialogs look editable, with the filled orange "Συνταγή (1)" segment and "μερίδες που τρώγονται".
+- **8-J:** the AI-draft panel is inline with no Cancel; a failed-run banner stays underneath it and shows on weeks it doesn't belong to; the brief is wiped on submit.
+- **8-K:**
+  - past appointments carry no status or modality ("Συνεδρία · 8 Δεκ 2026 · 10:00");
+  - creating a client stays on the list, and saving an appointment stays on today.
+- **7-J:**
+  - "Σύνδεση Google Calendar" is still in the Schedule header;
+  - the phone Schedule still defaults to the Day view.
+- **7-K:**
+  - Services & payments leads with Stripe, and the free intro appears twice;
+  - "Κράτηση" vs "Κλείστε ραντεβού";
+  - no gap prompts for topics, languages or online.
+- **7-L:**
+  - Today's "5 από 6 ολοκληρώθηκαν" doesn't name the missing step;
+  - Clients shows "Δεν έχει συνδεθεί ακόμη" on 6 of 7 rows;
+  - the client-file upcoming list duplicates the session banner;
+  - "Εκτυπώσιμος φάκελος →" appears twice on Record;
+  - Messages has no unread styling.
+
+### 9-L · Review setup (not code) — S
+- [ ] **One practice account can't host two reviewers in two languages.** The designer skipped the English pass so as not to flip the persona's screens. Seed a second demo practice login for the designer (extends 7-M / 8-L).
+- [ ] **The only connected client was off-limits for writes**, so "Send to client" wasn't tested end to end. Seed a second connected demo client, with a name, that reviewers may write to.
+- [ ] **Data left in the local dev DB by this round:**
+  - **Client 83 "Ελένη Σ. (ΔΚ)":**
+    - intake, GDM condition, nut allergy, a soft-avoid note, visit 1, kcal target 1900, an exchange plan;
+    - meals 14–18 Dec;
+    - a **failed** AI draft for 21–27 Dec, left on the Plan.
+  - **Client 81:** renal limits (protein 0.6–0.8 g/kg, Na 2300, K 2000, P 800 mg) and meals on 15 Dec.
+  - **Appointment 62:** booked as user 79, accepted, moved to 16 Dec, online.
+  - **Client 79:** two reported allergies confirmed on the file.
+  - **Appointment 63:** client 80, 17 Dec, online, with a €45.50 bank-transfer payment.
+  - **One saved research note.**
+
+---
+
 ## Front-end debt (pick up alongside Phase 3)
 
 - [ ] Remove Alpine from the workspace (`research_condition.ex:428, 556`, `appointment_calendar.ex:821`, `profile_edit.ex:554`) in favour of `<details>` / `JS.toggle`.
