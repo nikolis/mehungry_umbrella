@@ -16854,3 +16854,7 @@ msgstr "έγκυος"
 #, elixir-autogen, elixir-format
 msgid "Fill in the pregnancy details"
 msgstr "Συμπλήρωση στοιχείων εγκυμοσύνης"
+
+#, elixir-autogen, elixir-format
+msgid "The target is %{kcal} kcal below the energy need in pregnancy (%{need} kcal), and so is the plan range. No energy deficit is advised in pregnancy."
+msgstr "Ο στόχος είναι %{kcal} kcal κάτω από τις ενεργειακές ανάγκες της εγκυμοσύνης (%{need} kcal), όπως και το εύρος του πλάνου. Στην εγκυμοσύνη δεν συνιστάται ενεργειακό έλλειμμα."

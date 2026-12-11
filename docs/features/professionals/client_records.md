@@ -466,7 +466,9 @@ back/forward/deep-links work):
   What's missing is asked for: "Weeks unknown — Add the weeks or the due date", "Add it" for the
   weight before. A "lose" goal shows a warning on the card. The Energy card shows the **need in
   pregnancy**, "TDEE 2,050 + 340 (trimester 2, IOM 2005)", and compares a prescribed target with
-  that, not with the non-pregnant TDEE. Condition search finds gestational diabetes by "ΔΚ".
+  that, not with the non-pregnant TDEE; a typed target below the need is said in words ("The
+  target is 496 kcal below the energy need in pregnancy (2396 kcal), and so is the plan range"),
+  with the same breakdown under it. Condition search finds gestational diabetes by "ΔΚ".
   **BMI before pregnancy (9-A step 2).** The printable record (`/nutritionist/records/:id`)
   shows *BMI before pregnancy* with its class, or the current BMI marked "not classified in
   pregnancy", never a class from today's weight. It also shows the *Need in pregnancy* (TDEE +

@@ -574,6 +574,26 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
                 end}
                 <span :if={@target_delta}>({@target_delta})</span>
               </span>
+              <.pregnancy_energy
+                :if={@pregnant? or @pregnancy_extra > 0}
+                base={@base_tdee_kcal}
+                extra={@pregnancy_extra}
+                trimester={@pregnancy_trimester}
+              />
+              <%!-- A target below the energy need in pregnancy (9-A) is said in
+                   words, not only as a signed number: the plan range comes
+                   from the target, so every planned day sits under the need. --%>
+              <span
+                :if={@pregnant? and is_integer(@tdee_kcal) and @target_kcal < @tdee_kcal}
+                id="pregnancy-target-warning"
+                class="text-status-warn text-xs leading-snug"
+              >
+                {gettext(
+                  "The target is %{kcal} kcal below the energy need in pregnancy (%{need} kcal), and so is the plan range. No energy deficit is advised in pregnancy.",
+                  kcal: @tdee_kcal - @target_kcal,
+                  need: @tdee_kcal
+                )}
+              </span>
               <.plan_range band={@calorie_band} />
             <% true -> %>
               <span

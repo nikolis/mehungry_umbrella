@@ -350,6 +350,26 @@ defmodule MehungryWeb.NutritionistLive.PregnancyTest do
       refute render(view) =~ "· lose"
     end
 
+    test "a typed target below the pregnancy need is warned about in words", %{
+      conn: conn,
+      client: client,
+      record: record
+    } do
+      intake = Professionals.get_latest_intake(record.id)
+
+      {:ok, _} =
+        Professionals.update_intake(intake, %{
+          pregnancy_weeks: 26,
+          pre_pregnancy_weight_kg: 68.0,
+          target_kcal: 1900
+        })
+
+      {:ok, view, _html} = live(conn, ~p"/nutritionist/clients/#{client.id}")
+      assert has_element?(view, "#pregnancy-target-warning", "below the energy need in pregnancy")
+      # The breakdown shows with a target too.
+      assert has_element?(view, "#pregnancy-energy", "+ 340")
+    end
+
     test "ΔΚ finds gestational diabetes" do
       conditions = [
         %{
