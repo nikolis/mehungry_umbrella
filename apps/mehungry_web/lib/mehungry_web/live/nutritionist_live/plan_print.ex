@@ -70,6 +70,29 @@ defmodule MehungryWeb.NutritionistLive.PlanPrint do
     |> assign(:workspace_locale, Gettext.get_locale(MehungryWeb.Gettext))
   end
 
+  # "Remove them and print" (9-D): the blocked items leave the client's meals,
+  # then the page reloads its week, ready to print.
+  @impl true
+  def handle_event("remove_blocked", _params, %{assigns: %{viewer: :professional}} = socket) do
+    removed =
+      Mehungry.Professionals.CalendarAllergens.remove_items(
+        socket.assigns.client_id,
+        socket.assigns.blocked
+      )
+
+    {:noreply,
+     socket
+     |> put_flash(
+       :info,
+       ngettext(
+         "Removed 1 item. The plan can be printed.",
+         "Removed %{count} items. The plan can be printed.",
+         removed
+       )
+     )
+     |> push_patch(to: plan_path(socket.assigns, socket.assigns.week, socket.assigns.lang))}
+  end
+
   @impl true
   def handle_params(params, _uri, socket) do
     # The client reads it in the page's language; the nutritionist picks one.
@@ -171,7 +194,7 @@ defmodule MehungryWeb.NutritionistLive.PlanPrint do
               {label}
             </.link>
           </div>
-          <.action size={:sm} onclick="window.print()">
+          <.action size={:sm} onclick="window.print()" disabled={@blocked != []}>
             <.icon name="hero-printer" class="w-4 h-4" /> {gettext("Print / Save as PDF")}
           </.action>
         </div>
@@ -196,176 +219,215 @@ defmodule MehungryWeb.NutritionistLive.PlanPrint do
         </div>
       </header>
 
-      <%!-- Allergies (5-B): the client's allergens and intolerances, on every printout. --%>
-      <p
-        :if={@allergies != []}
-        id="plan-allergies"
-        class="mb-5 rounded-lg border border-paprika/60 bg-paprika/10 px-3 py-2 text-sm text-parchment"
+      <%!-- A week holding a food the client must avoid or is allergic to is not
+           printed for them (9-D): the items are listed with a way to remove
+           them, and the sheet itself won't print until they're gone. --%>
+      <div
+        :if={@blocked != []}
+        id="plan-print-blocked"
+        role="alert"
+        class="no-print mb-5 rounded-lg border border-status-crit/50 bg-status-crit/10 px-3 py-2 text-sm text-parchment"
       >
-        <b class="text-paprika">{gettext("Allergies and intolerances:")}</b>
-        {Enum.join(@allergies, " · ")}
-      </p>
-      <p
-        :if={@viewer == :professional and @allergy_suggestions != []}
-        id="plan-allergy-suggestions"
-        class="no-print mb-5 rounded-lg border border-status-warn/60 px-3 py-2 text-sm text-parchment"
-      >
-        {gettext("Not printed until you confirm them on the client file:")}
-        <b>{Enum.join(@allergy_suggestions, " · ")}</b>
-        <.link
-          navigate={"/nutritionist/clients/#{@client_id}#recorded-allergies"}
-          class="ml-1 text-paprika underline"
+        <p class="font-semibold">
+          {gettext("This week holds foods the client must avoid or is allergic to:")}
+        </p>
+        <ul class="mt-1 list-disc pl-5">
+          <li :for={b <- @blocked}>
+            {MehungryWeb.DateFmt.strftime(b.date, "%a %-d %b")} · {b.item}
+          </li>
+        </ul>
+        <p class="mt-1 text-parchment-dim">
+          {gettext("It can't be printed for the client with them.")}
+        </p>
+        <.action
+          id="plan-print-remove"
+          size={:sm}
+          class="mt-2"
+          phx-click="remove_blocked"
+          data-confirm={gettext("Remove these items from the client's meals?")}
         >
-          {gettext("Review")}
-        </.link>
+          {gettext("Remove them and print")}
+        </.action>
+      </div>
+      <p :if={@blocked != []} class="hidden print:block text-parchment">
+        {gettext("This plan holds foods the client must avoid. Remove them before printing.")}
       </p>
-
-      <p
-        :if={Enum.all?(@days, &(&1.slots == [])) and @exchange_plan == %{}}
-        class="text-parchment-dim text-sm"
-      >
-        {gettext("Nothing is planned for this week yet.")}
-      </p>
-
-      <section
-        :for={day <- @days}
-        :if={day.slots != []}
-        id={"plan-day-#{day.date}"}
-        class="mb-5 rounded-xl border border-ink-panel2 bg-ink-panel p-4"
-      >
-        <div class="flex flex-wrap items-baseline justify-between gap-2 border-b border-ink-panel2 pb-2 mb-2">
-          <h2 class="text-base font-semibold text-parchment">
-            {MehungryWeb.DateFmt.strftime(day.date, "%A %-d %B")}
-          </h2>
-          <p :if={day.totals} class="text-xs text-parchment-dim tabular-nums">
-            {day_totals(day.totals)}
-          </p>
-        </div>
-        <%!-- The day against the client's nutrient limits (8-G). --%>
+      <div class={@blocked != [] && "print:hidden"}>
+        <%!-- Allergies (5-B): the client's allergens and intolerances, on every printout. --%>
         <p
-          :if={Map.get(@limit_days, day.date, []) != []}
-          id={"plan-limits-#{day.date}"}
-          class="mb-2 flex flex-wrap gap-x-3 text-xs tabular-nums"
+          :if={@allergies != []}
+          id="plan-allergies"
+          class="mb-5 rounded-lg border border-paprika/60 bg-paprika/10 px-3 py-2 text-sm text-parchment"
         >
-          <span
-            :for={line <- Map.get(@limit_days, day.date, [])}
-            class={if(line.over?, do: "text-status-crit font-semibold", else: "text-parchment-dim")}
+          <b class="text-paprika">{gettext("Allergies and intolerances:")}</b>
+          {Enum.join(@allergies, " · ")}
+        </p>
+        <p
+          :if={@viewer == :professional and @allergy_suggestions != []}
+          id="plan-allergy-suggestions"
+          class="no-print mb-5 rounded-lg border border-status-warn/60 px-3 py-2 text-sm text-parchment"
+        >
+          {gettext("Not printed until you confirm them on the client file:")}
+          <b>{Enum.join(@allergy_suggestions, " · ")}</b>
+          <.link
+            navigate={"/nutritionist/clients/#{@client_id}#recorded-allergies"}
+            class="ml-1 text-paprika underline"
           >
-            <span :if={line.over?} aria-hidden="true">⚠ </span>{line.text}
-          </span>
-        </p>
-        <table class="w-full text-sm">
-          <tbody class="divide-y divide-ink-panel2">
-            <tr :for={slot <- day.slots} class="align-top">
-              <th scope="row" class="w-36 py-2 pr-3 text-left font-medium text-parchment-dim">
-                {meal_label(slot.meal_type)}
-              </th>
-              <td class="py-2 text-parchment">
-                <ul class="space-y-0.5">
-                  <li :for={item <- slot.items}>
-                    {item_text(item)}
-                    <MehungryWeb.AllergenMarks.allergen_mark
-                      codes={item_mark(@item_marks, item).codes}
-                      low_lactose={item_mark(@item_marks, item).low_lactose}
-                      class="ml-1 text-xs"
-                    />
-                  </li>
-                </ul>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </section>
-
-      <%!-- Daily exchanges and their food lists (Phase 4), when the client has a plan. --%>
-      <section :if={@exchange_plan != %{}} id="plan-exchanges" class="mb-5">
-        <h2 class="text-base font-semibold text-parchment mb-2">{gettext("Daily exchanges")}</h2>
-        <table class="w-full text-sm mb-4">
-          <thead class="bg-ink-panel2 text-left text-xs font-semibold text-parchment-dim">
-            <tr>
-              <th scope="col" class="px-3 py-2">{gettext("Group")}</th>
-              <%!-- Per meal when the nutritionist split the day (5-G). --%>
-              <th
-                :for={meal <- @exchange_meal_keys}
-                scope="col"
-                class="px-2 py-2 text-center"
-              >
-                {MehungryWeb.MealTypeLabels.label(meal, @lang)}
-              </th>
-              <th scope="col" class="px-3 py-2 text-right">{gettext("Exchanges a day")}</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-ink-panel2">
-            <tr :for={{key, n} <- @exchange_rows}>
-              <td class="px-3 py-1.5 text-parchment">
-                {MehungryWeb.ExchangeLabels.group_label(key)}
-              </td>
-              <td
-                :for={meal <- @exchange_meal_keys}
-                class="px-2 py-1.5 text-center tabular-nums text-parchment"
-              >
-                {meal_count(@exchange_meals, meal, key)}
-              </td>
-              <td class="px-3 py-1.5 text-right tabular-nums text-parchment">{count_text(n)}</td>
-            </tr>
-          </tbody>
-        </table>
-        <p id="print-exchange-energy" class="text-xs text-parchment-dim tabular-nums mb-4">
-          <%= if @calorie_band do %>
-            {gettext("%{min}–%{max} kcal a day · C %{c} g · P %{p} g · F %{f} g",
-              min: @calorie_band.min,
-              max: @calorie_band.max,
-              c: round(@exchange_totals.carbs),
-              p: round(@exchange_totals.protein),
-              f: round(@exchange_totals.fat)
-            )}
-          <% else %>
-            {gettext("About %{kcal} kcal a day · C %{c} g · P %{p} g · F %{f} g",
-              kcal: round(@exchange_totals.kcal),
-              c: round(@exchange_totals.carbs),
-              p: round(@exchange_totals.protein),
-              f: round(@exchange_totals.fat)
-            )}
-          <% end %>
+            {gettext("Review")}
+          </.link>
         </p>
 
-        <div class="grid gap-4 sm:grid-cols-2">
-          <div :for={list <- @exchange_lists} class="break-inside-avoid">
-            <h3 class="text-sm font-semibold text-parchment mb-1">
-              {gettext("1 exchange of %{group} =",
-                group: MehungryWeb.ExchangeLabels.group_label(list.group)
+        <p
+          :if={Enum.all?(@days, &(&1.slots == [])) and @exchange_plan == %{}}
+          class="text-parchment-dim text-sm"
+        >
+          {gettext("Nothing is planned for this week yet.")}
+        </p>
+
+        <section
+          :for={day <- @days}
+          :if={day.slots != []}
+          id={"plan-day-#{day.date}"}
+          class="mb-5 rounded-xl border border-ink-panel2 bg-ink-panel p-4"
+        >
+          <div class="flex flex-wrap items-baseline justify-between gap-2 border-b border-ink-panel2 pb-2 mb-2">
+            <h2 class="text-base font-semibold text-parchment">
+              {MehungryWeb.DateFmt.strftime(day.date, "%A %-d %B")}
+            </h2>
+            <p :if={day.totals} class="text-xs text-parchment-dim tabular-nums">
+              {day_totals(day.totals)}
+            </p>
+          </div>
+          <%!-- The day against the client's nutrient limits (8-G). --%>
+          <p
+            :if={Map.get(@limit_days, day.date, []) != []}
+            id={"plan-limits-#{day.date}"}
+            class="mb-2 flex flex-wrap gap-x-3 text-xs tabular-nums"
+          >
+            <span
+              :for={line <- Map.get(@limit_days, day.date, [])}
+              class={if(line.over?, do: "text-status-crit font-semibold", else: "text-parchment-dim")}
+            >
+              <span :if={line.over?} aria-hidden="true">⚠ </span>{line.text}
+            </span>
+          </p>
+          <table class="w-full text-sm">
+            <tbody class="divide-y divide-ink-panel2">
+              <tr :for={slot <- day.slots} class="align-top">
+                <th scope="row" class="w-36 py-2 pr-3 text-left font-medium text-parchment-dim">
+                  {meal_label(slot.meal_type)}
+                </th>
+                <td class="py-2 text-parchment">
+                  <ul class="space-y-0.5">
+                    <li :for={item <- slot.items}>
+                      {item_text(item)}
+                      <%!-- The marks are for the nutritionist; the client's copy
+                         carries none (9-D). --%>
+                      <MehungryWeb.AllergenMarks.allergen_mark
+                        :if={@viewer == :professional}
+                        item_name={item.title}
+                        codes={item_mark(@item_marks, item).codes}
+                        low_lactose={item_mark(@item_marks, item).low_lactose}
+                        class="ml-1 text-xs"
+                      />
+                    </li>
+                  </ul>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
+        <%!-- Daily exchanges and their food lists (Phase 4), when the client has a plan. --%>
+        <section :if={@exchange_plan != %{}} id="plan-exchanges" class="mb-5">
+          <h2 class="text-base font-semibold text-parchment mb-2">{gettext("Daily exchanges")}</h2>
+          <table class="w-full text-sm mb-4">
+            <thead class="bg-ink-panel2 text-left text-xs font-semibold text-parchment-dim">
+              <tr>
+                <th scope="col" class="px-3 py-2">{gettext("Group")}</th>
+                <%!-- Per meal when the nutritionist split the day (5-G). --%>
+                <th
+                  :for={meal <- @exchange_meal_keys}
+                  scope="col"
+                  class="px-2 py-2 text-center"
+                >
+                  {MehungryWeb.MealTypeLabels.label(meal, @lang)}
+                </th>
+                <th scope="col" class="px-3 py-2 text-right">{gettext("Exchanges a day")}</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-ink-panel2">
+              <tr :for={{key, n} <- @exchange_rows}>
+                <td class="px-3 py-1.5 text-parchment">
+                  {MehungryWeb.ExchangeLabels.group_label(key)}
+                </td>
+                <td
+                  :for={meal <- @exchange_meal_keys}
+                  class="px-2 py-1.5 text-center tabular-nums text-parchment"
+                >
+                  {meal_count(@exchange_meals, meal, key)}
+                </td>
+                <td class="px-3 py-1.5 text-right tabular-nums text-parchment">{count_text(n)}</td>
+              </tr>
+            </tbody>
+          </table>
+          <p id="print-exchange-energy" class="text-xs text-parchment-dim tabular-nums mb-4">
+            <%= if @calorie_band do %>
+              {gettext("%{min}–%{max} kcal a day · C %{c} g · P %{p} g · F %{f} g",
+                min: @calorie_band.min,
+                max: @calorie_band.max,
+                c: round(@exchange_totals.carbs),
+                p: round(@exchange_totals.protein),
+                f: round(@exchange_totals.fat)
               )}
-            </h3>
-            <ul class="text-sm text-parchment space-y-0.5">
-              <li :for={food <- list.foods}>
-                {food.name} — {portion_text(food)}
-              </li>
+            <% else %>
+              {gettext("About %{kcal} kcal a day · C %{c} g · P %{p} g · F %{f} g",
+                kcal: round(@exchange_totals.kcal),
+                c: round(@exchange_totals.carbs),
+                p: round(@exchange_totals.protein),
+                f: round(@exchange_totals.fat)
+              )}
+            <% end %>
+          </p>
+
+          <div class="grid gap-4 sm:grid-cols-2">
+            <div :for={list <- @exchange_lists} class="break-inside-avoid">
+              <h3 class="text-sm font-semibold text-parchment mb-1">
+                {gettext("1 exchange of %{group} =",
+                  group: MehungryWeb.ExchangeLabels.group_label(list.group)
+                )}
+              </h3>
+              <ul class="text-sm text-parchment space-y-0.5">
+                <li :for={food <- list.foods}>
+                  {food.name} — {portion_text(food)}
+                </li>
+              </ul>
+            </div>
+          </div>
+          <div
+            :if={household_lines(@exchange_lists) != []}
+            id="exchange-household-note"
+            class="mt-3 text-xs text-parchment-dim"
+          >
+            <p>{MehungryWeb.ExchangeLabels.household_intro()}</p>
+            <ul class="mt-0.5 list-disc pl-4">
+              <li :for={line <- household_lines(@exchange_lists)}>{line}</li>
             </ul>
           </div>
-        </div>
-        <div
-          :if={household_lines(@exchange_lists) != []}
-          id="exchange-household-note"
-          class="mt-3 text-xs text-parchment-dim"
-        >
-          <p>{MehungryWeb.ExchangeLabels.household_intro()}</p>
-          <ul class="mt-0.5 list-disc pl-4">
-            <li :for={line <- household_lines(@exchange_lists)}>{line}</li>
-          </ul>
-        </div>
-        <p
-          :if={@exchange_left_out != []}
-          id="exchange-allergy-note"
-          class="mt-3 text-xs text-parchment-dim"
-        >
-          {ngettext(
-            "%{count} food left out of these lists for the client's allergies: %{foods}.",
-            "%{count} foods left out of these lists for the client's allergies: %{foods}.",
-            length(@exchange_left_out),
-            foods: Enum.join(@exchange_left_out, ", ")
-          )}
-        </p>
-      </section>
+          <p
+            :if={@exchange_left_out != []}
+            id="exchange-allergy-note"
+            class="mt-3 text-xs text-parchment-dim"
+          >
+            {ngettext(
+              "%{count} food left out of these lists for the client's allergies: %{foods}.",
+              "%{count} foods left out of these lists for the client's allergies: %{foods}.",
+              length(@exchange_left_out),
+              foods: Enum.join(@exchange_left_out, ", ")
+            )}
+          </p>
+        </section>
+      </div>
     </div>
     """
   end
@@ -409,7 +471,17 @@ defmodule MehungryWeb.NutritionistLive.PlanPrint do
       )
       |> Map.new(&{{&1.meal_id, &1.ref}, &1})
 
+    blocked =
+      if socket.assigns.viewer == :professional,
+        do:
+          item_marks
+          |> Map.values()
+          |> Mehungry.Professionals.CalendarAllergens.blocking()
+          |> Enum.sort_by(&Date.to_iso8601(&1.date)),
+        else: []
+
     socket
+    |> assign(:blocked, blocked)
     |> assign(:item_marks, item_marks)
     |> assign(:enforced_allergies, allergies)
     |> assign(:allergies, MehungryWeb.AllergenMarks.card_lines(allergies, lang))

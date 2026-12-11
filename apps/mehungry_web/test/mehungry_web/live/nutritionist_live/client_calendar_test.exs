@@ -870,7 +870,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
         live(conn, "/nutritionist/clients/#{client.id}/plan/edit/#{meal.id}")
 
       html = view |> form("form[phx-submit=submit]") |> render_submit()
-      assert html =~ "Check these amounts before saving"
+      assert html =~ "Check before saving"
       assert html =~ "40 portions — did you mean grams?"
       assert has_element?(view, "#client_calendar_modal")
 
@@ -880,6 +880,44 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
       |> render_submit()
 
       assert_patch(view, "/nutritionist/clients/#{client.id}/plan")
+    end
+  end
+
+  describe "a food the client is allergic to (9-D)" do
+    test "is asked about before saving, with the reaction on file", %{
+      conn: conn,
+      client: client,
+      nutritionist: nutritionist
+    } do
+      {:ok, record} = Mehungry.Professionals.ensure_client_record(nutritionist.id, client)
+
+      {:ok, _} =
+        Mehungry.Professionals.set_client_allergies(record, %{
+          "allergens" => ["nuts"],
+          "allergy_notes" => "Walnuts (anaphylaxis 2019)"
+        })
+
+      gram = Mehungry.FoodFixtures.measurement_unit_fixture(%{name: "gram"})
+      walnuts = Mehungry.FoodFixtures.ingredient_fixture(%{name: "Nuts, walnuts, english, test"})
+
+      {:ok, meal} =
+        History.create_user_meal(%{
+          start_dt: NaiveDateTime.new!(Date.add(Date.utc_today(), 1), ~T[10:00:00]),
+          user_id: client.id,
+          title: "Breakfast",
+          meal_type: "breakfast",
+          ingredient_user_meals: [
+            %{ingredient_id: walnuts.id, quantity: 30.0, measurement_unit_id: gram.id}
+          ]
+        })
+
+      {:ok, view, _html} =
+        live(conn, "/nutritionist/clients/#{client.id}/plan/edit/#{meal.id}")
+
+      html = view |> form("form[phx-submit=submit]") |> render_submit()
+      assert html =~ "the client must avoid"
+      assert html =~ "anaphylaxis 2019"
+      assert has_element?(view, "#client_calendar_modal")
     end
   end
 

@@ -14537,8 +14537,8 @@ msgstr "Το «%{item}» περιέχει %{allergens}, μία από τις α�
 
 #: lib/mehungry_web/live/nutritionist_live/client_calendar.ex
 #, elixir-autogen, elixir-format
-msgid "This week has dishes with the client's allergies"
-msgstr "Αυτή την εβδομάδα υπάρχουν πιάτα με αλλεργίες του πελάτη"
+msgid "This week has dishes the client must avoid"
+msgstr "Αυτή την εβδομάδα υπάρχουν πιάτα που ο πελάτης πρέπει να αποφεύγει"
 
 #: lib/mehungry_web/live/nutritionist_live/client_calendar.ex
 #, elixir-autogen, elixir-format
@@ -15094,8 +15094,8 @@ msgstr[0] "Όλες οι επισκέψεις (%{count})"
 msgstr[1] "Όλες οι επισκέψεις (%{count})"
 
 #: lib/mehungry_web/live/nutritionist_live/client_calendar.ex
-msgid "This template has dishes with the client's allergies:"
-msgstr "Αυτό το πρότυπο έχει πιάτα με αλλεργίες του πελάτη:"
+msgid "This template has dishes the client must avoid:"
+msgstr "Αυτό το πρότυπο έχει πιάτα που ο πελάτης πρέπει να αποφεύγει:"
 
 #: lib/mehungry_web/live/nutritionist_live/client_detail_components.ex
 msgid "Blood pressure"
@@ -16616,8 +16616,8 @@ msgid "A short no-cost call to see if we're a good fit."
 msgstr "Μια σύντομη δωρεάν κλήση για να δούμε αν ταιριάζουμε."
 
 #, elixir-autogen, elixir-format
-msgid "Check these amounts before saving:"
-msgstr "Ελέγξτε αυτές τις ποσότητες πριν την αποθήκευση:"
+msgid "Check before saving:"
+msgstr "Ελέγξτε πριν την αποθήκευση:"
 
 #, elixir-autogen, elixir-format
 msgid "Change the amount or the unit, or save as it is."
@@ -16638,3 +16638,101 @@ msgstr "Η ημέρα θα έφτανε τις %{kcal} kcal, πάνω από τ�
 #, elixir-autogen, elixir-format
 msgid "This food"
 msgstr "Αυτό το τρόφιμο"
+
+#, elixir-autogen, elixir-format
+msgid "⚠ %{food}: the client must avoid %{what}"
+msgstr "⚠ %{food}: ο πελάτης πρέπει να αποφεύγει: %{what}"
+
+#, elixir-autogen, elixir-format
+msgid "⚠ %{food}: the client must avoid %{what} (%{reaction})"
+msgstr "⚠ %{food}: ο πελάτης πρέπει να αποφεύγει: %{what} (%{reaction})"
+
+#, elixir-autogen, elixir-format
+msgid "Send this week to %{name}?"
+msgstr "%{name}: αποστολή αυτής της εβδομάδας;"
+
+#, elixir-autogen, elixir-format
+msgid "This week was already sent. The client is told again."
+msgstr "Η εβδομάδα έχει ήδη σταλεί. Ο πελάτης θα ενημερωθεί ξανά."
+
+#, elixir-autogen, elixir-format
+msgid "This week holds foods the client must avoid or is allergic to:"
+msgstr "Αυτή η εβδομάδα έχει τρόφιμα που ο πελάτης πρέπει να αποφεύγει ή στα οποία είναι αλλεργικός:"
+
+#, elixir-autogen, elixir-format
+msgid "It can't be sent with them. Remove them here, or change the meals first."
+msgstr "Δεν μπορεί να σταλεί με αυτά. Αφαιρέστε τα εδώ ή αλλάξτε πρώτα τα γεύματα."
+
+#, elixir-autogen, elixir-format
+msgid "What the client will see"
+msgstr "Τι θα δει ο πελάτης"
+
+#, elixir-autogen, elixir-format
+msgid "Remove these items from the client's meals and send the week?"
+msgstr "Αφαίρεση αυτών από τα γεύματα του πελάτη και αποστολή της εβδομάδας;"
+
+#, elixir-autogen, elixir-format
+msgid "Remove them and send"
+msgstr "Αφαίρεση και αποστολή"
+
+#, elixir-autogen, elixir-format
+msgid "aim %{min}–%{max} kcal a day"
+msgstr "στόχος %{min}–%{max} kcal την ημέρα"
+
+#, elixir-autogen, elixir-format
+msgid "aim %{kcal} kcal a day"
+msgstr "στόχος %{kcal} kcal την ημέρα"
+
+#, elixir-autogen, elixir-format
+msgid "no calorie target"
+msgstr "χωρίς στόχο θερμίδων"
+
+#, elixir-autogen, elixir-format
+msgid "Will send: %{days} · %{empty} · %{target}"
+msgstr "Θα σταλεί: %{days} · %{empty} · %{target}"
+
+#, elixir-autogen, elixir-format
+msgid "It can't be printed for the client with them."
+msgstr "Δεν μπορεί να εκτυπωθεί για τον πελάτη με αυτά."
+
+#, elixir-autogen, elixir-format
+msgid "Remove these items from the client's meals?"
+msgstr "Αφαίρεση αυτών από τα γεύματα του πελάτη;"
+
+#, elixir-autogen, elixir-format
+msgid "Remove them and print"
+msgstr "Αφαίρεση και εκτύπωση"
+
+#, elixir-autogen, elixir-format
+msgid "This plan holds foods the client must avoid. Remove them before printing."
+msgstr "Αυτό το πλάνο έχει τρόφιμα που ο πελάτης πρέπει να αποφεύγει. Αφαιρέστε τα πριν την εκτύπωση."
+
+#, elixir-autogen, elixir-format
+msgid "1 day with meals"
+msgid_plural "%{count} days with meals"
+msgstr[0] "1 ημέρα με γεύματα"
+msgstr[1] "%{count} ημέρες με γεύματα"
+
+#, elixir-autogen, elixir-format
+msgid "1 empty"
+msgid_plural "%{count} empty"
+msgstr[0] "1 κενή"
+msgstr[1] "%{count} κενές"
+
+#, elixir-autogen, elixir-format
+msgid "Removed 1 item. The plan can be printed."
+msgid_plural "Removed %{count} items. The plan can be printed."
+msgstr[0] "Αφαιρέθηκε 1 τρόφιμο. Το πλάνο μπορεί να εκτυπωθεί."
+msgstr[1] "Αφαιρέθηκαν %{count} τρόφιμα. Το πλάνο μπορεί να εκτυπωθεί."
+
+#, elixir-autogen, elixir-format
+msgid "No upcoming appointments."
+msgstr "Δεν υπάρχουν επόμενα ραντεβού."
+
+#, elixir-autogen, elixir-format
+msgid "No messages yet."
+msgstr "Δεν υπάρχουν μηνύματα ακόμη."
+
+#, elixir-autogen, elixir-format
+msgid "Open messages"
+msgstr "Άνοιγμα μηνυμάτων"

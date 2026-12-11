@@ -137,6 +137,32 @@ defmodule Mehungry.Professionals.AllergiesAgreeTest do
       assert allergies.allergens == ["peanuts"]
     end
 
+    test "confirming an allergy with a reaction keeps the reaction and prints it (9-D)", ctx do
+      {:ok, _intake} =
+        Professionals.create_intake(%{
+          professional_client_id: ctx.record.id,
+          details: %{"allergies" => "Καρύδια (αναφυλαξία 2019)"}
+        })
+
+      allergies = Professionals.client_allergies(ctx.pro.id, ctx.client.id)
+      assert [%{key: "allergen:" <> code} = s] = allergies.suggestions
+
+      {:ok, record} = Professionals.confirm_allergy_suggestion(ctx.record, s.key, s.text)
+      assert code in record.allergens
+      assert record.allergy_notes == "Καρύδια (αναφυλαξία 2019)"
+
+      allergies = Professionals.client_allergies(ctx.pro.id, ctx.client.id)
+      assert allergies.suggestions == []
+
+      assert Mehungry.Professionals.ClientAllergies.reaction_for(allergies, code) ==
+               "αναφυλαξία 2019"
+
+      assert [line] =
+               Mehungry.Professionals.ClientAllergies.print_lines(allergies, fn _, c -> c end)
+
+      assert line == code <> " — αναφυλαξία 2019"
+    end
+
     test "a food named only in the intake is suggested; confirming copies it into the note",
          ctx do
       {:ok, _intake} =

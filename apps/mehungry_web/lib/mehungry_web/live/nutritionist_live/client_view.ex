@@ -1,9 +1,11 @@
 defmodule MehungryWeb.NutritionistLive.ClientView do
   @moduledoc """
-  "View as client" (worklist 8-E): what the client sees at the top of their
-  "Your nutritionist" page — this week's plan card (the same
-  `MehungryWeb.ClientPlanWeek` component their hub renders), then their next
-  appointments — and, for a client with no login yet, that they see nothing.
+  "View as client" (worklist 8-E): what the client sees on their "Your
+  nutritionist" page — this week's plan card (the same
+  `MehungryWeb.ClientPlanWeek` component their hub renders), the questionnaire
+  card (`MehungryWeb.ClientQuestionnaireCard`), their next appointments and
+  the latest messages (9-D) — and, for a client with no login yet, that they
+  see nothing.
   """
   use MehungryWeb, :live_view
 
@@ -49,6 +51,12 @@ defmodule MehungryWeb.NutritionistLive.ClientView do
        )
        |> assign(:monday, monday)
        |> assign(:upcoming, upcoming)
+       |> assign(:questionnaire, Professionals.questionnaire_status(professional_id, client_id))
+       |> assign(
+         :messages,
+         professional_id |> Professionals.list_messages(client_id) |> Enum.take(-3)
+       )
+       |> assign(:professional_id, professional_id)
        |> assign(:page_title, gettext("View as client"))}
     else
       _ ->
@@ -118,11 +126,19 @@ defmodule MehungryWeb.NutritionistLive.ClientView do
           </.link>
         </p>
 
-        <section :if={@upcoming != []} id="client-view-appointments">
+        <MehungryWeb.ClientQuestionnaireCard.card
+          :if={@questionnaire}
+          questionnaire={@questionnaire}
+        />
+
+        <section id="client-view-appointments" class="mb-10">
           <h2 class="text-xl font-display font-bold text-parchment mb-3">
             {gettext("Upcoming appointments")}
           </h2>
-          <ul class="space-y-2">
+          <p :if={@upcoming == []} class="text-sm text-parchment-dim">
+            {gettext("No upcoming appointments.")}
+          </p>
+          <ul :if={@upcoming != []} class="space-y-2">
             <li
               :for={appt <- @upcoming}
               class="rounded-xl border border-ink-panel2 bg-ink-panel px-4 py-3 text-sm text-parchment"
@@ -133,6 +149,44 @@ defmodule MehungryWeb.NutritionistLive.ClientView do
               </span>
             </li>
           </ul>
+        </section>
+
+        <section id="client-view-messages">
+          <h2 class="text-xl font-display font-bold text-parchment mb-3">
+            {gettext("Messages")}
+          </h2>
+          <p :if={@messages == []} class="text-sm text-parchment-dim">
+            {gettext("No messages yet.")}
+          </p>
+          <ul :if={@messages != []} class="space-y-2">
+            <li
+              :for={m <- @messages}
+              class={[
+                "rounded-xl px-4 py-2 text-sm",
+                if(m.sender_user_id == @professional_id,
+                  do: "bg-ink-panel2 text-parchment",
+                  else: "border border-ink-panel2 text-parchment"
+                )
+              ]}
+            >
+              <p class="text-xs text-parchment-dim">
+                {if m.sender_user_id == @professional_id,
+                  do: gettext("You"),
+                  else: @client_name} · {MehungryWeb.LocalTime.strftime(
+                  m.inserted_at,
+                  @tz,
+                  "%-d %b, %H:%M"
+                )}
+              </p>
+              <p class="whitespace-pre-line break-words">{m.body}</p>
+            </li>
+          </ul>
+          <.link
+            navigate={~p"/nutritionist/messages"}
+            class="mt-2 inline-block text-sm text-paprika underline"
+          >
+            {gettext("Open messages")}
+          </.link>
         </section>
       </div>
     </div>

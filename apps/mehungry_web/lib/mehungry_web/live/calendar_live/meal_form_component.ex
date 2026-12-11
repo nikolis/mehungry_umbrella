@@ -1153,10 +1153,83 @@ defmodule MehungryWeb.CalendarLive.MealFormComponent do
           end
         end)
 
-      row_lines ++ day_line(socket)
+      allergy_lines(socket, rows, names) ++ row_lines ++ day_line(socket)
     else
       []
     end
+  end
+
+  # A food holding one of the client's allergies, or one they must always
+  # avoid, is said before it is saved — with the reaction on file
+  # ("anaphylaxis 2019"), not only in a toast afterwards (9-D).
+  defp allergy_lines(socket, rows, names) do
+    allergies = socket.assigns[:allergies]
+
+    if Mehungry.Professionals.ClientAllergies.checkable?(allergies) do
+      intolerances = Mehungry.Food.Allergens.intolerance_codes()
+      cache = socket.assigns[:nutrient_ingredients] || %{}
+
+      ingredient_hits =
+        for {row, _i} <- rows,
+            shown = names[row.ingredient_id],
+            catalogue = (Map.get(cache, row.ingredient_id) || %{}) |> Map.get(:name),
+            codes =
+              Mehungry.Professionals.ClientAllergies.codes_in_names(
+                Enum.reject([shown, catalogue], &is_nil/1),
+                allergies
+              ),
+            codes = Enum.reject(codes, &(&1 in intolerances)),
+            codes != [],
+            do: {shown || catalogue, codes}
+
+      recipe_hits = recipe_allergy_hits(socket, allergies, intolerances)
+
+      for {food, codes} <- Enum.uniq(ingredient_hits ++ recipe_hits) do
+        what = MehungryWeb.AllergenMarks.labels(codes)
+
+        reactions =
+          codes
+          |> Enum.map(&Mehungry.Professionals.ClientAllergies.reaction_for(allergies, &1))
+          |> Enum.reject(&is_nil/1)
+          |> Enum.uniq()
+
+        case reactions do
+          [] ->
+            gettext("⚠ %{food}: the client must avoid %{what}", food: food, what: what)
+
+          _ ->
+            gettext("⚠ %{food}: the client must avoid %{what} (%{reaction})",
+              food: food,
+              what: what,
+              reaction: Enum.join(reactions, "; ")
+            )
+        end
+      end
+    else
+      []
+    end
+  end
+
+  defp recipe_allergy_hits(socket, allergies, intolerances) do
+    ids =
+      case socket.assigns[:form] do
+        %{source: %Ecto.Changeset{} = cs} -> Ecto.Changeset.get_assoc(cs, :recipe_user_meals)
+        _ -> []
+      end
+      |> Enum.map(fn
+        %Ecto.Changeset{} = row -> Ecto.Changeset.apply_changes(row)
+        row -> row
+      end)
+      |> Enum.reject(&(Map.get(&1, :delete) == true or is_nil(&1.recipe_id)))
+      |> Enum.map(& &1.recipe_id)
+
+    recipes = Enum.filter(socket.assigns[:recipes] || [], &(&1.id in ids))
+    hits = Mehungry.Professionals.CalendarAllergens.recipe_hits(recipes, allergies)
+
+    for r <- recipes,
+        codes = Enum.reject(Map.get(hits, r.id, []), &(&1 in intolerances)),
+        codes != [],
+        do: {r.title, codes}
   end
 
   defp day_line(socket) do

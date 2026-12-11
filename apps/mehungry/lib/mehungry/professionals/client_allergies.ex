@@ -197,6 +197,31 @@ defmodule Mehungry.Professionals.ClientAllergies do
 
   def print_lines(_allergies, _labeler), do: []
 
+  @doc "Whether an allergy entry names a reaction (\"anaphylaxis 2019\", \"carries an EpiPen\")."
+  def reaction?(text) when is_binary(text), do: Regex.match?(@reaction, text)
+  def reaction?(_), do: false
+
+  @doc """
+  The reaction recorded for allergen `code` in the nutritionist's note
+  ("anaphylaxis 2019"), or nil (9-D: said before a food holding it is added).
+  """
+  def reaction_for(%{notes: notes}, code) do
+    notes
+    |> text_entries()
+    |> Enum.filter(fn entry ->
+      {a, i} = Allergens.codes_in_text(entry)
+      code in a or code in i
+    end)
+    |> Enum.map(&severity_text/1)
+    |> Enum.filter(&reaction?/1)
+    |> case do
+      [] -> nil
+      found -> Enum.join(found, "; ")
+    end
+  end
+
+  def reaction_for(_allergies, _code), do: nil
+
   @doc "The hard \"avoid\" foods to print with the allergies (8-G)."
   def avoid_lines(allergies), do: Map.get(allergies || %{}, :avoid_foods, [])
 

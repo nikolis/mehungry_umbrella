@@ -524,6 +524,7 @@ defmodule MehungryWeb.NutritionistLive.PlanDraftReview do
                       {label}
                     <% end %>
                     <MehungryWeb.AllergenMarks.allergen_mark
+                      item_name={label}
                       codes={item_mark(@marks, day.date, meal.meal_type, label).codes}
                       low_lactose={item_mark(@marks, day.date, meal.meal_type, label).low_lactose}
                       class="ml-1 text-xs"

@@ -19,9 +19,16 @@ defmodule MehungryWeb.AllergenMarks do
   attr :class, :any, default: nil
   attr :viewer, :atom, default: :nutritionist, doc: ":client words it for the client (8-D)"
 
+  attr :item_name, :string,
+    default: nil,
+    doc: "the marked item's own name: a food word it already reads is not repeated (9-D)"
+
   @doc "⚠ + allergen names, or the low-lactose note; nothing when neither."
   def allergen_mark(assigns) do
-    assigns = assign(assigns, :labels, labels(assigns.codes))
+    assigns =
+      assigns
+      |> assign(:labels, labels(assigns.codes))
+      |> assign(:shown, shown_labels(assigns.codes, assigns.item_name))
 
     ~H"""
     <span
@@ -41,8 +48,8 @@ defmodule MehungryWeb.AllergenMarks do
       }
     >
       <span aria-hidden="true">⚠</span>
-      <span class="sr-only">{gettext("Allergy or food to avoid:")}</span>
-      {@labels}
+      <span class="sr-only">{gettext("Allergy or food to avoid:")} {@labels}</span>
+      <span aria-hidden="true">{@shown}</span>
     </span>
     <span
       :if={@codes == [] and @low_lactose}
@@ -82,6 +89,26 @@ defmodule MehungryWeb.AllergenMarks do
       foods -> lines ++ [gettext("Avoid: %{foods}", foods: Enum.join(foods, ", "))]
     end
   end
+
+  @doc """
+  The labels to show beside an item called `item_name`: a food word the name
+  already says is left out ("μπανάνα ⚠", not "μπανάνα ⚠ μπανάνα" — 9-D).
+  """
+  def shown_labels(codes, nil), do: labels(codes)
+
+  def shown_labels(codes, item_name) do
+    name = fold(item_name)
+    locale = Gettext.get_locale(MehungryWeb.Gettext)
+
+    codes
+    |> Enum.uniq()
+    |> Enum.map(&Allergens.label(&1, locale))
+    |> Enum.reject(&String.contains?(name, fold(&1)))
+    |> Enum.join(", ")
+  end
+
+  defp fold(text),
+    do: text |> to_string() |> String.downcase() |> Allergens.strip_accents() |> String.trim()
 
   @doc "The codes' labels in the current locale, comma-joined."
   def labels(codes) do

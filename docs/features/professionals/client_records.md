@@ -321,7 +321,22 @@ Plan toolbar (`PlanDrafts.send_week/3`: the same notice and email as an approved
 again" once sent, with a confirm). For a client with no login the Plan says so and offers
 "Print / PDF" instead of the button. A planned meal the client later changes shows a pencil,
 "changed by the client" (8-D, `user_meals.client_changed_at`). **"View as client"** on the client
-file shows what the client's hub leads with.
+file shows what the client's hub shows: the week's plan card, the questionnaire card
+(`MehungryWeb.ClientQuestionnaireCard`, shared with the hub), upcoming appointments and the latest
+three messages (9-D).
+
+**Send and print safely (9-D, 2026-12-11).** "Send to client" opens a **preview** first: "Will send:
+1 day with meals · 6 empty · no calorie target" (or the aim), and the client's own plan card for
+the week; **Send** confirms. The toolbar has one filled button: the AI draft while the week is
+empty, Send once it holds meals. A week holding a food the client **must avoid or is allergic to**
+(`CalendarAllergens.blocking/1`: any allergen or hard-avoid mark; an intolerance alone does not
+block) can't be sent or printed: the preview and the nutritionist's printout list the items and
+offer **"Remove them and send"** / **"Remove them and print"** (`CalendarAllergens.remove_items/2`
+deletes those rows from the client's meals, and a meal left empty); the printout's Print button is
+disabled and the sheet doesn't print while they remain. The client's own printout
+(`/my-nutritionist/plan`) carries no ⚠ marks. A mark beside an item no longer repeats the item's
+name ("μπανάνα ⚠", not "μπανάνα ⚠ μπανάνα" — `AllergenMarks.shown_labels/2`). The Plan banner reads
+"This week has dishes the client must avoid".
 
 **From booking to client (8-E).** Today (`today_overview/2` → `:bookers`,
 `Professionals.bookers_not_clients/1`) lists people with an account who booked an accepted session
@@ -663,7 +678,11 @@ through `Onboarding.answer_texts/4` and `Professionals.client_reported_allergies
 food named only in the intake or the client's answers — is listed under **Suggested — confirm** with its source ("your note",
 "intake", "the client's answers"). **Confirm** ticks it (a food with no allergen code is
 copied into the note); **Dismiss** stops it being suggested and enforced
-(`Professionals.confirm_allergy_suggestion/3`, `dismiss_allergy_suggestion/2`). Pending
+(`Professionals.confirm_allergy_suggestion/3`, `dismiss_allergy_suggestion/2`); a suggestion that
+names a reaction ("Καρύδια (αναφυλαξία 2019)") also keeps its words in the note, so the printout
+says "Tree nuts — αναφυλαξία 2019" and the meal dialog, before saving a food holding it, says
+"⚠ Walnuts: the client must avoid Tree nuts (anaphylaxis 2019)" (`ClientAllergies.reaction_for/2`,
+9-D). Pending
 suggestions are still enforced by drafts and checks — a missed allergen costs safety —
 and the client's own answers can be confirmed but not dismissed. The printout prints
 only the record: each recorded allergen with what the note says about it ("Tree nuts —

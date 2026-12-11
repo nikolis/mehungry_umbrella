@@ -62,6 +62,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
          |> assign(:client, client)
          # How a plan reaches this client: app (+ email), or PDF only (8-E).
          |> assign(:reach, PlanDrafts.client_reach(client))
+         |> assign(:send_preview, nil)
          |> assign(
            :client_name,
            MehungryWeb.ClientNames.name(
@@ -653,30 +654,36 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
     end
   end
 
-  # "Save as template": the viewed week becomes a template (6-C).
+  # "Send to client" opens a preview first (9-D): what goes, what's empty,
+  # the target, and the client's card. A week holding a food the client must
+  # avoid or is allergic to can't be sent until it is removed.
+  def handle_event("preview_send", _params, socket) do
+    {:noreply, assign(socket, :send_preview, send_preview(socket))}
+  end
+
+  def handle_event("close_send_preview", _params, socket) do
+    {:noreply, assign(socket, :send_preview, nil)}
+  end
+
+  # "Remove them and send": the blocked items go, then the week is sent.
+  def handle_event("remove_blocked_and_send", _params, socket) do
+    blocked = Mehungry.Professionals.CalendarAllergens.blocking(socket.assigns.allergen_hits)
+    Mehungry.Professionals.CalendarAllergens.remove_items(socket.assigns.client_id, blocked)
+
+    socket = reload_meals(socket)
+    handle_event("send_week", %{}, socket)
+  end
+
   def handle_event("send_week", _params, socket) do
     monday = Date.beginning_of_week(current_calendar_date(socket))
+    socket = assign(socket, :send_preview, nil)
 
-    case PlanDrafts.send_week(socket.assigns.current_user.id, socket.assigns.client_id, monday) do
-      {:ok, reach} ->
-        {:noreply,
-         socket
-         |> assign_delivery(monday)
-         |> put_flash(:info, MehungryWeb.NutritionistLive.PlanDraftReview.sent_message(reach))}
+    blocked = Mehungry.Professionals.CalendarAllergens.blocking(socket.assigns.allergen_hits)
 
-      {:error, :no_login} ->
-        {:noreply,
-         put_flash(
-           socket,
-           :error,
-           gettext("This client has no login yet. Print the plan as a PDF instead.")
-         )}
-
-      {:error, :empty_week} ->
-        {:noreply, put_flash(socket, :error, gettext("Nothing is planned for this week yet."))}
-
-      {:error, _} ->
-        {:noreply, put_flash(socket, :error, gettext("This person is no longer your client."))}
+    if blocked != [] do
+      {:noreply, assign(socket, :send_preview, send_preview(socket))}
+    else
+      send_week(socket, monday)
     end
   end
 
@@ -923,6 +930,14 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
           />
         </div>
       </.modal>
+      <.modal
+        :if={@send_preview}
+        id="send_preview_modal"
+        show
+        on_cancel={JS.push("close_send_preview")}
+      >
+        <.send_preview_body preview={@send_preview} client_name={@client_name} delivery={@delivery} />
+      </.modal>
       <.modal :if={@copying} id="client_copy_modal" show on_cancel={JS.push("copy_cancel")}>
         <h2 id="client_copy_modal-title" class="text-parchment text-lg font-semibold">
           <%= if @copying.span == :day do %>
@@ -1109,10 +1124,13 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
             class="max-md:hidden max-md:mt-2 flex flex-wrap items-center justify-between gap-2"
           >
             <div class="flex flex-wrap items-center gap-2">
+              <%!-- One filled button (9-D): the AI draft while the week is
+                   empty, Send once it holds meals. --%>
               <.action
                 :if={@week_open?}
                 id="nutri-ai-toggle"
                 size={:sm}
+                variant={if(@user_meals == [], do: :primary, else: :secondary)}
                 aria-controls="nutri-ai-panel"
                 aria-expanded="false"
                 phx-click={
@@ -1207,11 +1225,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
                 id="plan-send"
                 variant={if(@delivery, do: :secondary, else: :primary)}
                 size={:sm}
-                phx-click="send_week"
-                data-confirm={
-                  @delivery &&
-                    gettext("This week was already sent. Send it again?")
-                }
+                phx-click="preview_send"
               >
                 <.icon name="hero-paper-airplane" class="w-4 h-4" />
                 {if @delivery, do: gettext("Send again"), else: gettext("Send to client")}
@@ -1314,7 +1328,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
                   class="mb-2 rounded-lg border border-status-crit/40 bg-status-crit/10 p-2 text-sm"
                 >
                   <p class="font-semibold text-status-crit">
-                    {gettext("This template has dishes with the client's allergies:")}
+                    {gettext("This template has dishes the client must avoid:")}
                   </p>
                   <ul class="mt-1 text-xs text-parchment space-y-0.5">
                     <li :for={hit <- @template_preview.allergy_hits}>{hit}</li>
@@ -1797,7 +1811,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
     >
       <p class="font-semibold text-status-crit inline-flex items-center gap-1.5">
         <.icon name="hero-exclamation-triangle" class="w-4 h-4" />
-        {gettext("This week has dishes with the client's allergies")}
+        {gettext("This week has dishes the client must avoid")}
       </p>
       <ul class="mt-1 space-y-0.5">
         <li :for={hit <- @hits} class="text-parchment">
@@ -2139,7 +2153,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
         ms ->
           Mehungry.NutrientUtils.macro_summary(
             Mehungry.NutrientUtils.summarize_meals_nutrients(ms)
-          ).energy_kcal || 0
+          ).energy_kcal
       end
     else
       _ -> nil
@@ -2159,4 +2173,139 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
   end
 
   defp to_day(_), do: nil
+
+  defp send_week(socket, monday) do
+    case PlanDrafts.send_week(socket.assigns.current_user.id, socket.assigns.client_id, monday) do
+      {:ok, reach} ->
+        {:noreply,
+         socket
+         |> assign_delivery(monday)
+         |> put_flash(:info, MehungryWeb.NutritionistLive.PlanDraftReview.sent_message(reach))}
+
+      {:error, :no_login} ->
+        {:noreply,
+         put_flash(
+           socket,
+           :error,
+           gettext("This client has no login yet. Print the plan as a PDF instead.")
+         )}
+
+      {:error, :empty_week} ->
+        {:noreply, put_flash(socket, :error, gettext("Nothing is planned for this week yet."))}
+
+      {:error, _} ->
+        {:noreply, put_flash(socket, :error, gettext("This person is no longer your client."))}
+    end
+  end
+
+  # What "Send to client" is about to send (9-D): days with meals, empty
+  # days, the calorie aim, the client's card for the week, and the items that
+  # block it (a must-avoid food or an allergy).
+  defp send_preview(socket) do
+    monday = Date.beginning_of_week(current_calendar_date(socket))
+    meals = socket.assigns.user_meals || []
+
+    days =
+      meals
+      |> Enum.map(&NaiveDateTime.to_date(&1.start_dt))
+      |> Enum.filter(&(Date.diff(&1, monday) in 0..6))
+      |> Enum.uniq()
+      |> length()
+
+    %{
+      monday: monday,
+      days: days,
+      empty: 7 - days,
+      band: socket.assigns[:calorie_band],
+      plan:
+        MehungryWeb.ClientPlanWeek.load(
+          socket.assigns.current_user.id,
+          socket.assigns.client_id,
+          monday,
+          Gettext.get_locale(MehungryWeb.Gettext)
+        ),
+      blocked:
+        Mehungry.Professionals.CalendarAllergens.blocking(socket.assigns[:allergen_hits] || [])
+    }
+  end
+
+  attr :preview, :map, required: true
+  attr :client_name, :string, required: true
+  attr :delivery, :any, default: nil
+
+  defp send_preview_body(assigns) do
+    ~H"""
+    <h2 id="send_preview_modal-title" class="text-parchment text-lg font-semibold">
+      {gettext("Send this week to %{name}?", name: @client_name)}
+    </h2>
+    <p id="send-preview-summary" class="text-parchment-dim text-sm mt-1">
+      {send_summary(@preview)}
+    </p>
+    <p :if={@delivery} class="text-parchment-dim text-sm mt-1">
+      {gettext("This week was already sent. The client is told again.")}
+    </p>
+
+    <div
+      :if={@preview.blocked != []}
+      id="send-preview-blocked"
+      role="alert"
+      class="mt-3 rounded-lg border border-status-crit/40 bg-status-crit/10 px-3 py-2 text-sm text-parchment"
+    >
+      <p class="font-semibold">
+        {gettext("This week holds foods the client must avoid or is allergic to:")}
+      </p>
+      <ul class="mt-1 list-disc pl-5">
+        <li :for={b <- @preview.blocked}>
+          {MehungryWeb.DateFmt.strftime(b.date, "%a %-d %b")} · {b.item}
+        </li>
+      </ul>
+      <p class="mt-1 text-parchment-dim">
+        {gettext("It can't be sent with them. Remove them here, or change the meals first.")}
+      </p>
+    </div>
+
+    <div :if={@preview.plan} class="mt-4 max-h-[50vh] overflow-y-auto rounded-xl">
+      <p class="text-[11px] font-semibold uppercase tracking-wide text-parchment-dim mb-1">
+        {gettext("What the client will see")}
+      </p>
+      <MehungryWeb.ClientPlanWeek.card plan={@preview.plan} today={Date.utc_today()} />
+    </div>
+
+    <div class="mt-4 flex flex-wrap justify-end gap-2">
+      <.action variant={:secondary} size={:sm} phx-click="close_send_preview">
+        {gettext("Cancel")}
+      </.action>
+      <%= if @preview.blocked != [] do %>
+        <.action
+          id="send-preview-remove"
+          size={:sm}
+          phx-click="remove_blocked_and_send"
+          data-confirm={gettext("Remove these items from the client's meals and send the week?")}
+        >
+          {gettext("Remove them and send")}
+        </.action>
+      <% else %>
+        <.action id="send-preview-confirm" size={:sm} phx-click="send_week">
+          <.icon name="hero-paper-airplane" class="w-4 h-4" /> {gettext("Send")}
+        </.action>
+      <% end %>
+    </div>
+    """
+  end
+
+  # "Will send: 1 day with meals · 6 empty · no calorie target".
+  defp send_summary(%{days: days, empty: empty, band: band}) do
+    target =
+      case band do
+        %{min: min, max: max} -> gettext("aim %{min}–%{max} kcal a day", min: min, max: max)
+        n when is_number(n) and n > 0 -> gettext("aim %{kcal} kcal a day", kcal: n)
+        _ -> gettext("no calorie target")
+      end
+
+    gettext("Will send: %{days} · %{empty} · %{target}",
+      days: ngettext("1 day with meals", "%{count} days with meals", days),
+      empty: ngettext("1 empty", "%{count} empty", empty),
+      target: target
+    )
+  end
 end

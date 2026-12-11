@@ -100,6 +100,15 @@ defmodule MehungryWeb.NutritionistLive.SendToClientTest do
       {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}/plan")
       view |> element("#plan-send") |> render_click()
 
+      # A preview first (9-D): what goes, and the client's card.
+      assert has_element?(view, "#send-preview-summary", "1 day with meals")
+      assert has_element?(view, "#send-preview-summary", "6 empty")
+      assert has_element?(view, "#send-preview-summary", "no calorie target")
+      assert has_element?(view, "#send_preview_modal #client-plan-week", "Lentil soup")
+      assert Notifications.list(client.id) == []
+
+      view |> element("#send-preview-confirm") |> render_click()
+
       html = render(view)
       assert html =~ "The client was told in the app"
       assert has_element?(view, "#plan-delivery")
@@ -110,6 +119,49 @@ defmodule MehungryWeb.NutritionistLive.SendToClientTest do
 
       assert week == Date.to_iso8601(monday())
       assert PlanDrafts.last_sent_at(pro.id, client.id, monday())
+    end
+
+    test "a week with a food the client must avoid can't be sent until it's removed (9-D)",
+         %{conn: conn, pro: pro} do
+      client = Mehungry.AccountsFixtures.user_fixture()
+      assign_client(pro, client)
+      {:ok, record} = Professionals.ensure_client_record(pro.id, client)
+      {:ok, _} = Professionals.set_client_allergies(record, %{"allergy_notes" => "lentil"})
+      plan_meal(client, pro, Date.add(monday(), 6))
+
+      {:ok, _} =
+        History.create_user_meal(
+          %{
+            user_id: client.id,
+            title: "Dinner",
+            meal_type: "dinner",
+            start_dt: NaiveDateTime.new!(Date.add(monday(), 6), ~T[19:00:00]),
+            free_food_user_meals: [%{name: "Rice pilaf", grams: 200.0, nutrients_per_100g: %{}}]
+          },
+          added_by: pro.id
+        )
+
+      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}/plan")
+      view |> element("#plan-send") |> render_click()
+
+      assert has_element?(view, "#send-preview-blocked", "Lentil soup")
+      refute has_element?(view, "#send-preview-confirm")
+
+      # A forged send is refused the same way.
+      render_click(view, "send_week", %{})
+      assert Notifications.list(client.id) == []
+
+      view |> element("#send-preview-remove") |> render_click()
+
+      assert [%{type: "plan_published"}] = Notifications.list(client.id)
+      # The lentil soup is gone; the rest of the week stays.
+      foods =
+        client.id
+        |> History.list_calendar_user_meals(monday(), Date.add(monday(), 6))
+        |> Enum.flat_map(& &1.free_food_user_meals)
+        |> Enum.map(& &1.name)
+
+      assert foods == ["Rice pilaf"]
     end
 
     test "a client with no login gets the PDF, not a send button", %{conn: conn, pro: pro} do
@@ -165,5 +217,13 @@ defmodule MehungryWeb.NutritionistLive.SendToClientTest do
     {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}/client-view")
     assert has_element?(view, "#client-plan-week", "Lentil soup")
     refute has_element?(view, "#client-view-no-login")
+
+    # What else the client sees on their page (9-D): appointments and messages.
+    assert has_element?(view, "#client-view-appointments", "No upcoming appointments")
+    assert has_element?(view, "#client-view-messages", "No messages yet")
+
+    {:ok, _} = Professionals.send_message(pro.id, client.id, client.id, "Can I swap lunch?")
+    {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}/client-view")
+    assert has_element?(view, "#client-view-messages", "Can I swap lunch?")
   end
 end

@@ -51,6 +51,78 @@ defmodule Mehungry.Professionals.CalendarAllergens do
   end
 
   @doc """
+  The marks that stop a week from being sent or printed for the client (9-D):
+  an item holding one of the client's allergies or a food they must always
+  avoid. An intolerance alone (lactose) is marked but does not block.
+  """
+  def blocking(marks) do
+    intolerances = Mehungry.Food.Allergens.intolerance_codes()
+
+    Enum.filter(marks, fn m ->
+      Enum.any?(m.codes || [], &(&1 not in intolerances))
+    end)
+  end
+
+  @doc """
+  Removes the marked items from the client's meals (9-D "Remove and print"):
+  each `{meal_id, ref}` row, only on `client_id`'s own meals; a meal left
+  with nothing on it is removed too. Returns the number of items removed.
+  """
+  def remove_items(client_id, marks) do
+    alias Mehungry.History.{FreeFoodUserMeal, IngredientUserMeal, RecipeUserMeal, UserMeal}
+    import Ecto.Query
+    repo = Mehungry.Repo
+
+    meal_ids =
+      from(m in UserMeal,
+        where: m.user_id == ^client_id and m.id in ^Enum.map(marks, & &1.meal_id),
+        select: m.id
+      )
+      |> repo.all()
+      |> MapSet.new()
+
+    mine = Enum.filter(marks, &MapSet.member?(meal_ids, &1.meal_id))
+
+    {:ok, removed} =
+      repo.transaction(fn ->
+        removed =
+          Enum.reduce(mine, 0, fn %{meal_id: meal_id, ref: ref}, n ->
+            query =
+              case ref do
+                {:recipe, id} ->
+                  from(r in RecipeUserMeal,
+                    where: r.user_meal_id == ^meal_id and r.recipe_id == ^id
+                  )
+
+                {:ingredient, id} ->
+                  from(i in IngredientUserMeal,
+                    where: i.user_meal_id == ^meal_id and i.ingredient_id == ^id
+                  )
+
+                {:food, id} ->
+                  from(f in FreeFoodUserMeal, where: f.user_meal_id == ^meal_id and f.id == ^id)
+              end
+
+            {count, _} = repo.delete_all(query)
+            n + count
+          end)
+
+        for id <- MapSet.to_list(meal_ids) do
+          empty? =
+            not repo.exists?(from(r in RecipeUserMeal, where: r.user_meal_id == ^id)) and
+              not repo.exists?(from(i in IngredientUserMeal, where: i.user_meal_id == ^id)) and
+              not repo.exists?(from(f in FreeFoodUserMeal, where: f.user_meal_id == ^id))
+
+          if empty?, do: repo.delete_all(from(m in UserMeal, where: m.id == ^id))
+        end
+
+        removed
+      end)
+
+    removed
+  end
+
+  @doc """
   `%{meal_id => %{codes, low_lactose}}` — a meal's marks, all items together:
   its allergies, and whether a low-lactose food passes on purpose.
   """

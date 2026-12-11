@@ -153,7 +153,7 @@ defmodule MehungryWeb.NutritionistLive.PlanStoryTest do
     assert html =~ "This week has no meals to save."
   end
 
-  test "the template preview names dishes with the client's allergies", ctx do
+  test "the template preview names dishes the client must avoid", ctx do
     peanut = recipe_fixture(ctx.pro, %{title: "Peanut noodle salad", servings: 2})
     monday = Date.add(Date.beginning_of_week(Date.utc_today()), 7)
 

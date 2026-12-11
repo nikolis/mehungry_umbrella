@@ -1016,16 +1016,16 @@ AI draft status:
 - [x] **The Greek name picked is lost.** Picking "Φακές βρασμένες", "Ελαιόλαδο" or "Γιαούρτι στραγγιστό 2%" shows "Lentils mature seeds…", "Oil olive…", "Yogurt Greek, plain, lowfat" in the dialog, and "Φακές, ώριμοι σπόροι, μαγειρεμένες, βρασμένες, χωρίς αλάτι" on the grid and printout. Keep the curated Greek name on the dialog, grid, printout and every client surface (hub, plan, calendar: "Γιαούρτι στραγγιστό 2% · 200 g"). ✅ *(the curated label wins on the dialog, grid, printout and client calendar)*
 - [ ] **Still open from 8-J** (re-confirmed): "τραχανάς" finds nothing; oats show "Λ 0 g" (real ≈ 7 g/100 g); "χυμός πορτοκαλιού" appears three times. Feta ranking is now fixed. — *still open (data): no trahanas in the USDA catalogue (needs a new food); oats fat and the orange-juice duplicates are catalogue rows to fix, not search code.*
 
-### 9-D · Send and print safely — M · extends 8-E
-- [ ] **"Αποστολή στον πελάτη" sends immediately, with no preview.** It is offered for a week holding one 146 kcal snack and no kcal target (`client_calendar.ex:1160-1171`, `handle_event("send_week")` ~615). Clicking it opens a confirm: "Θα σταλεί: 1 ημέρα με γεύματα · 6 κενές · χωρίς στόχο θερμίδων", with the client-view card as preview.
-- [ ] **Two filled primaries in the Plan toolbar** ("Πρόχειρο εβδομάδας με AI" and "Αποστολή στον πελάτη"). Send is the primary once the week has meals; AI draft only while it's empty.
-- [ ] **A hard-avoid food prints on the client's sheet with a warning beside it.** `/nutritionist/clients/81/plan/print`: "Πρωινό — μπανάνα — 100 γραμμάρια ⚠ μπανάνα" under a banner "Αποφυγή: μπανάνα".
+### 9-D · Send and print safely — M · extends 8-E · ✅ (branch `nutritionist-p9-d`)
+- [x] **"Αποστολή στον πελάτη" sends immediately, with no preview.** It is offered for a week holding one 146 kcal snack and no kcal target (`client_calendar.ex:1160-1171`, `handle_event("send_week")` ~615). Clicking it opens a confirm: "Θα σταλεί: 1 ημέρα με γεύματα · 6 κενές · χωρίς στόχο θερμίδων", with the client-view card as preview. ✅ *(preview modal: summary line + the client's card; Send confirms)*
+- [x] **Two filled primaries in the Plan toolbar** ("Πρόχειρο εβδομάδας με AI" and "Αποστολή στον πελάτη"). Send is the primary once the week has meals; AI draft only while it's empty. ✅
+- [x] **A hard-avoid food prints on the client's sheet with a warning beside it.** `/nutritionist/clients/81/plan/print`: "Πρωινό — μπανάνα — 100 γραμμάρια ⚠ μπανάνα" under a banner "Αποφυγή: μπανάνα". ✅ *(send and print blocked with "Remove them and send/print"; the client's copy has no marks; no repeated name; banner reworded)*
   - Block print and send of a week holding hard-avoid or confirmed-allergy items, with an "Αφαίρεση και εκτύπωση" escape.
   - At minimum, keep the ⚠ annotations off the client's copy and on the nutritionist's.
   - The chip reads "μπανάνα / ⚠ μπανάνα"; don't repeat the name.
   - The Plan banner calls a food-note avoid "πιάτα με αλλεργίες". Use "Πιάτα που ο πελάτης πρέπει να αποφεύγει".
-- [ ] **Anaphylaxis gets the same soft handling as any allergy.** "Καρύδια (αναφυλαξία 2019)" was confirmed as generic "Ξηροί καρποί" with no severity kept. Adding walnuts by hand was allowed, with a toast only after saving. Keep the severity, ask for confirmation **before** adding the item, and print the severity.
-- [ ] **The client view shows only the plan card** (`/nutritionist/clients/:id/client-view`). It doesn't show the appointments, messages or questionnaire the client sees.
+- [x] **Anaphylaxis gets the same soft handling as any allergy.** "Καρύδια (αναφυλαξία 2019)" was confirmed as generic "Ξηροί καρποί" with no severity kept. Adding walnuts by hand was allowed, with a toast only after saving. Keep the severity, ask for confirmation **before** adding the item, and print the severity. ✅ *(the reaction is kept in the note on confirm and printed; the meal dialog asks before saving, naming the reaction)*
+- [x] **The client view shows only the plan card** (`/nutritionist/clients/:id/client-view`). It doesn't show the appointments, messages or questionnaire the client sees. ✅ *(plus the questionnaire card, appointments and the latest messages)*
 
 ### 9-E · The client's side of the week — M · extends 8-D, 8-E
 - [ ] **The client's hub shows only the current week.** On a Friday the week already planned and sent is invisible ("Τίποτα προγραμματισμένο τις άλλες 6 ημέρες"). Show next week as soon as it's sent. The client view and the Planning tab do the same.

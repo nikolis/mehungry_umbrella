@@ -1113,11 +1113,16 @@ defmodule Mehungry.Professionals do
 
     changes =
       case String.split(key, ":", parts: 2) do
+        # A suggestion that names a reaction ("Καρύδια (αναφυλαξία 2019)") keeps
+        # its words in the note, so the severity is printed and said beside the
+        # allergen, not lost to a bare "Nuts" (9-D).
         ["allergen", code] ->
           %{allergens: Enum.uniq((record.allergens || []) ++ [code])}
+          |> with_reaction_note(record, text)
 
         ["intolerance", code] ->
           %{intolerances: Enum.uniq((record.intolerances || []) ++ [code])}
+          |> with_reaction_note(record, text)
 
         ["entry", _] when is_binary(text) ->
           %{allergy_notes: append_note(record.allergy_notes, text)}
@@ -1130,6 +1135,13 @@ defmodule Mehungry.Professionals do
     |> ProfessionalClient.allergies_changeset(changes)
     |> Ecto.Changeset.put_change(:allergy_dismissed, dismissed)
     |> Repo.update()
+  end
+
+  defp with_reaction_note(changes, record, text) do
+    if Mehungry.Professionals.ClientAllergies.reaction?(text) and
+         not String.contains?(record.allergy_notes || "", text),
+       do: Map.put(changes, :allergy_notes, append_note(record.allergy_notes, text)),
+       else: changes
   end
 
   defp append_note(nil, text), do: text

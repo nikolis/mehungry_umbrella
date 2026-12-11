@@ -380,6 +380,7 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
                 <span class="sr-only">{gettext("Draft")}:</span>
                 <span class="block truncate">{label}</span>
                 <MehungryWeb.AllergenMarks.allergen_mark
+                  item_name={label}
                   codes={draft_mark(@draft_marks, {@focus, type, label}).codes}
                   low_lactose={draft_mark(@draft_marks, {@focus, type, label}).low_lactose}
                   class="block leading-tight break-words"
@@ -536,6 +537,7 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
     <%!-- Safety text wraps rather than truncate (7-B). --%>
     <MehungryWeb.AllergenMarks.allergen_mark
       :if={@mark}
+      item_name={@item.title}
       codes={@mark.codes}
       low_lactose={@mark.low_lactose}
       class="block leading-tight break-words"
@@ -577,6 +579,7 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
         <span class="sr-only">{gettext("Draft")}:</span>
         <span class="block truncate">{label}</span>
         <MehungryWeb.AllergenMarks.allergen_mark
+          item_name={label}
           codes={draft_mark(@draft_marks, label).codes}
           low_lactose={draft_mark(@draft_marks, label).low_lactose}
           class="block leading-tight break-words"

@@ -7,6 +7,7 @@ defmodule MehungryWeb.NutritionistLive.PlanPrintTest do
 
   import Phoenix.LiveViewTest
   import Mehungry.AccountsFixtures
+  import Ecto.Query
 
   alias Mehungry.{Professionals, Repo, Subscriptions}
   alias Mehungry.History.{FreeFoodUserMeal, UserMeal}
@@ -125,6 +126,55 @@ defmodule MehungryWeb.NutritionistLive.PlanPrintTest do
     refute html =~ "( -"
   end
 
+  describe "a food the client must avoid (9-D)" do
+    setup %{client: client} do
+      nutritionist_id =
+        Repo.one!(
+          from(a in TutorClientAssignment,
+            where: a.client_id == ^client.id,
+            select: a.professional_id
+          )
+        )
+
+      {:ok, record} = Professionals.ensure_client_record(nutritionist_id, client)
+      {:ok, _} = Professionals.set_client_allergies(record, %{"allergy_notes" => "yogurt"})
+      :ok
+    end
+
+    test "blocks the nutritionist's printout until it is removed", %{
+      conn: conn,
+      client: client,
+      monday: monday
+    } do
+      path =
+        ~p"/nutritionist/clients/#{client.id}/plan/print?week=#{Date.to_iso8601(monday)}&lang=en"
+
+      {:ok, view, _html} = live(conn, path)
+
+      assert has_element?(view, "#plan-print-blocked", "Greek yogurt")
+      assert has_element?(view, "button[disabled]", "Print / Save as PDF")
+      # The mark doesn't repeat the food's own name.
+      refute render(view) =~ ~r/Greek yogurt — 200 g\s*<span[^>]*allergen-mark[^>]*>.*yogurt/s
+
+      view |> element("#plan-print-remove") |> render_click()
+      assert_patch(view)
+
+      refute has_element?(view, "#plan-print-blocked")
+      refute has_element?(view, "button[disabled]", "Print / Save as PDF")
+      refute render(view) =~ "Greek yogurt"
+    end
+
+    test "the client's own copy carries no marks", %{client: client, monday: monday} do
+      conn = log_in_user(build_conn(), client)
+
+      {:ok, view, _html} =
+        live(conn, "/el/my-nutritionist/plan?week=#{Date.to_iso8601(monday)}")
+
+      refute has_element?(view, ".allergen-mark")
+      refute has_element?(view, "#plan-print-blocked")
+    end
+  end
+
   test "someone else's client is not printable", %{conn: conn} do
     stranger = user_fixture()
 
@@ -137,7 +187,8 @@ defmodule MehungryWeb.NutritionistLive.PlanPrintTest do
     client: client,
     monday: monday
   } do
-    {:ok, view, _html} = live(conn, ~p"/nutritionist/clients/#{client.id}/plan/#{Date.to_iso8601(monday)}")
+    {:ok, view, _html} =
+      live(conn, ~p"/nutritionist/clients/#{client.id}/plan/#{Date.to_iso8601(monday)}")
 
     assert has_element?(
              view,

@@ -579,42 +579,11 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
       </section>
 
       <%!-- The nutritionist's questionnaire, when they ask one. --%>
-      <section
+      <MehungryWeb.ClientQuestionnaireCard.card
         :if={@questionnaire}
-        id="questionnaire-card"
-        class="mb-10 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-ink-panel2 bg-ink-panel px-5 py-4"
-      >
-        <div class="flex min-w-0 items-center gap-3">
-          <.icon name="hero-clipboard-document-list" class="h-6 w-6 flex-none text-basil" />
-          <div>
-            <p class="text-sm text-parchment">
-              <%= if @questionnaire.answered == 0 do %>
-                {gettext("Your nutritionist has a few questions for you before your session.")}
-              <% else %>
-                {gettext(
-                  "You answered your nutritionist's questionnaire. You can update it any time."
-                )}
-              <% end %>
-            </p>
-            <p class="text-xs text-parchment-dim mt-0.5">
-              {gettext("%{answered} of %{total} answered",
-                answered: @questionnaire.answered,
-                total: @questionnaire.total
-              )}
-            </p>
-          </div>
-        </div>
-        <.link
-          navigate={~p"/nutritionist-onboarding/#{@questionnaire.professional_id}"}
-          class="flex-none text-sm font-semibold text-paprika-soft transition-colors hover:text-parchment"
-        >
-          <%= if @questionnaire.answered == 0 do %>
-            {gettext("Fill in the questionnaire")} →
-          <% else %>
-            {gettext("Review your answers")} →
-          <% end %>
-        </.link>
-      </section>
+        questionnaire={@questionnaire}
+        href={~p"/nutritionist-onboarding/#{@questionnaire.professional_id}"}
+      />
 
       <div :if={@assignment && @food_prefs_nudge?} class="mb-10">
         <MehungryWeb.FoodPreferencesComponents.nudge text={
