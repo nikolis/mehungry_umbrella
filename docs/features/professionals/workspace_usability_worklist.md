@@ -1205,6 +1205,167 @@ These are already listed; the round re-confirmed them. Build them where they are
 
 ---
 
+## Phase 10 — Review round 8 (2026-12-11)
+
+> **Where this came from.** An eighth review on 2026-12-11 against master `d26eebeb5`
+> (9-B..9-E and 9-A steps 1–5), served from a separate worktree with Oban off. Round 7's
+> findings were never filed as a phase; they are re-checked here and folded in. Two reviewers:
+> - **A clinical dietitian persona** (Athens; T2D, GDM, PCOS, IBS, CKD, some children). Worked
+>   a practice day in Greek, planned and **sent** a GDM day to client 79, then logged in as her.
+>   Checked the clinical numbers by hand.
+> - **A product designer.** Workspace, print and client screens at 1440 and 390 px, light and
+>   dark, Greek only.
+>
+> **Verdict (both):** "not yet, but very close". The persona would start a trial now and pay
+> once the GDM exchange sheet and the pregnancy handout are right.
+>
+> **What now holds** (checked by hand):
+> - **Pregnancy:**
+>   - a GDM diagnosis switches pregnancy mode on;
+>   - pre-pregnancy BMI 24,9 is "Φυσιολογικό";
+>   - IOM 2009 "5–8,5 kg" at week 26;
+>   - "TDEE 2056 + 340";
+>   - the below-need warning ("Στην εγκυμοσύνη δεν συνιστάται ενεργειακό έλλειμμα").
+> - **Send:** preview plus one primary button.
+> - **Client side:** the client sees next week once it's sent, with online/in-person marked.
+> - **Questionnaire:** the count is honest.
+> - **Hand planning in Greek:** milk, lentils and greens are found, the Greek name is kept, and grams are the default.
+> - **One kcal figure:** client 79's day came to 1938 kcal, the same on grid, print, send preview, client hub, client calendar and client PDF.
+>
+> **What stops payment:**
+> - the clinician's limit line prints on the client's paper (10-A);
+> - the GDM exchange sheet prints a kcal range its own grams don't add up to (10-B);
+> - pregnancy handouts carry no food-safety advice (10-A);
+> - the food data has wrong values (10-E).
+>
+> **Still open from Phase 9, re-confirmed** (build there, not here):
+> - **9-F:** the client is shown by email, now also in the Send dialog title and the handout header; at 390 px the Plan title overflows.
+> - **9-G / 8-H:** the Plan tab is one line and now misleading (see 10-D).
+> - **9-H:** GDM self-monitoring glucose is still in the visit's free text.
+> - **9-I:** research still lists only three English rare conditions.
+> - **9-J:** macro labels, Earnings, the appointment dialog and slash forms.
+> - **Phase 4:** no myDATA receipts.
+> - **9-A step 7:** the bedtime slot (built on its own branch; not on the reviewed build).
+>
+> Groups are in build order, one branch each from `origin/master` (`nutritionist-p10-<letter>`).
+> The full reports and screenshots were left in that session's scratchpad (not in the repo).
+
+### 10-A · Nothing clinical on the client's paper — S · blocker · extends 9-D
+- [ ] **The limit line prints on the client's handout.** "⚠ Υδατ. 8 g / τουλάχιστον 175 g" (client 79, Thu 10 Dec) shows in red on `/nutritionist/clients/79/plan/print`. It also shows on the client's own `/el/my-nutritionist/plan` print. A GDM patient reads "at least 175 g carbohydrate", or "your plan is wrong", with no context.
+  - Cause: `plan_print.ex:302-313` renders `@limit_days` with no `@viewer` check and no `print:hidden`.
+  - Fix: show it only for `@viewer == :professional`, and keep it off the paper (`print:hidden`). Add a screen-only banner above the sheet: "1 ημέρα εκτός ορίων — ελέγξτε πριν την εκτύπωση".
+- [ ] **A no-login client's print still carries the allergy mark.** Client 80 has no account, so the PDF *is* her plan, and it prints "Γάλα 2% — 250 γραμμάρια ⚠ Αλλεργία ή τρόφιμο προς αποφυγή: Λακτόζη" (`/nutritionist/clients/80/plan/print?week=2026-12-14`). 9-D kept marks off the client's own copy. The nutritionist's print is what such a client takes home, so apply the same rule there (or give the print a "copy for the client" mode). Lactose was listed as an avoid but neither blocked print nor was hidden.
+- [ ] **Pregnancy handouts have no food-safety section.** Neither 79's nor 83's print mentions listeria (deli meats, soft cheeses), raw eggs/fish/meat, liver (vitamin A) or caffeine. 83's exchange list still offers "Γαλοπούλα, φέτες — 45 g".
+  - Add a fixed Greek/English "Ασφάλεια τροφίμων στην εγκυμοσύνη" block to the print and the client hub in pregnancy mode, written from EFSA / ΕΦΕΤ guidance.
+  - In pregnancy, mark or drop deli meats in the exchange lists.
+- [ ] **The printable record** (`/nutritionist/records/:id`):
+  - has no space between number and unit ("32έτη", "165cm", "78,5kg", "2396kcal");
+  - prints "Στόχος 1900kcal" with no below-need note, although the Overview warns.
+
+### 10-B · One exchange-plan number, allocated to meals — M · blocker · extends 8-H
+- [ ] **The GDM exchange print contradicts itself.** For client 83 there are four figures for the same plan:
+  - **Print:** "1710–2090 kcal την ημέρα · Υδατ. 194 g · Πρωτ. 80 g · Λίπος 52 g". The grams work out to ~1564 kcal.
+  - **Exchange editor:** "1530 kcal … εκτός εύρους".
+  - **Client view:** "Περίπου 1530 kcal την ημέρα".
+  - **Need:** "2396 kcal".
+
+  Fix: print the kcal computed from the counts (the same number as the client view). The range stays a clinician-only screen note. When the counts sit more than 10% outside the range or the pregnancy need, flag it on the Exchanges panel: "Τα ισοδύναμα δίνουν ~1550 kcal — 2396 οι ανάγκες".
+- [ ] **Daily exchanges aren't given to any meal.** On `prm80`, Φρούτα 3, Λαχανικά 5, Άπαχο κρέας 6 and Λιπαρά 7 per day have "–" in every meal column, and the Πρωινό σνακ column is missing.
+  - Either block print with "3 ομάδες δεν έχουν μοιραστεί σε γεύματα",
+  - or drop the per-meal columns when allocation is incomplete.
+- [ ] **An almost-empty week prints with no check.** Client 80's whole week holds two ~150 kcal snacks. Add a screen-only pre-flight before print, as Send has: "5 ημέρες χωρίς γεύματα — εκτύπωση μόνο των ισοδυνάμων;".
+- [ ] **No carbohydrate per meal for GDM.** Day totals and the floor are there, but the nutritionist can't see that a breakfast holds ~57 g, and there's no upper limit or distribution. For the GDM phase:
+  - show carbs per meal in the grid and print;
+  - allow a per-meal carb target (breakfast lowest);
+  - show "3+3" against the bedtime slot (9-A step 7).
+
+### 10-C · Pregnancy and GDM: one fact, everywhere — M · extends 9-A
+- [ ] **GDM is recorded three ways for client 79:**
+  - the header chip and Pregnancy card say "Διαβήτης κύησης" (intake box);
+  - Φάκελος says "ΠΑΘΗΣΕΙΣ ΥΓΕΙΑΣ: Δεν έχει καταγραφεί ακόμη τίποτα" with phase "Καμία";
+  - the clients list shows "—".
+
+  Client 83 (condition linked) is offered "Εφαρμογή φάσης διαβήτη κύησης"; 79 isn't. Make the intake box and the O24.4 link one fact: ticking the box links the condition, or offers to. Offer the phase whenever pregnancy mode plus GDM is on.
+- [ ] **The IOM band is in the legend but never drawn.** With one reading, `measurement_chart.ex:513-541` builds a zero-width polygon (`d0 == d1`). The y-range (75,6–81,4) also clips the band (~73–76,5), with no edge note.
+  - With fewer than two readings, show a KPI line instead of the chart: "78,5 kg · IOM για την 26η εβδ.: 73–76,5 kg · πάνω κατά 2 kg".
+  - Otherwise widen the band to ±2 weeks around the readings and include it in the y-range.
+  - Hide the legend item when nothing is drawn.
+- [ ] **Current BMI still shows in pregnancy:** the KPI tile "BMI 28,8 πρώτη μέτρηση" and the visit line "BMI 28,8". Hide them, or show the pre-pregnancy BMI.
+- [ ] **"Τύπος στόχου Απώλεια βάρους" is still listed** under the warning that says weight loss isn't a goal in pregnancy (client 79). Show "Απώλεια βάρους → εγκυμοσύνη", or strike it through. The "ΣΤΟΧΟΣ — Ορίστε στόχο" card beside "1900 kcal στόχος" uses "στόχος" for two things.
+- [ ] **A soft-avoided food has no mark on the grid.** Client 83's note says "όχι χυμοί, μέλι, ζάχαρη", yet "χυμός πορτοκαλιού 200 γραμμάρια" sits on 14 Dec unflagged. Only the walnut allergy is flagged. Fix:
+  - mark soft-avoid matches with a quiet amber tag (not the red allergy style);
+  - list them in the send and print pre-flight.
+- [ ] **The questionnaire diagnosis question** asks "Έχετε διαγνωστεί με ΣΠΩ, διαβήτη ή ινσουλινοαντίσταση;" but offers only "ΣΠΩ / Διαβήτης τύπου 2". Add gestational diabetes and insulin resistance (data step for existing snapshots, as 9-A step 5).
+- [ ] **The child's EER uses the normal-weight equation** for an obese child (client 82: "2281 kcal EER"). Use the IOM 2005 overweight equations when BMI-for-age is ≥ +2 z, or say which equation was used.
+
+### 10-D · One week, one status, one clock — M · extends 8-H / 9-G, 8-J
+- [ ] **Overview and Plan disagree after two visits on the same day.** After visit 6 (78,6 kg), client 80's Overview reads "Εύρος πλάνου 1634–1839". The Plan tab, Plan page and print still say "1643–1849", from visit 5 (79,4 kg) of the same date. Pick the latest visit by `inserted_at` (or visit number) in every reader, not by date alone.
+- [ ] **A failed AI draft shows on every week.** Client 83's "Το προσχέδιο AI δεν ολοκληρώθηκε" (for 21–27 Dec) shows on 7–13 and 14–20 Dec too. On the Plan tab it reads as if *this* week failed. Scope it to its week.
+- [ ] **Notices stack above the grid:** the failed draft, no account, and the avoid warning, which fill the first screen at 390. Merge them into one status strip.
+- [ ] **The AI failure lists only "Ξηροί καρποί"** as a constraint. List every constraint the run had: the GDM note, the phase, the kcal target. The AI panel names the phase but not the kcal range it will aim for.
+- [ ] **"Προβολή ως πελάτης" shows other times than the client sees.** The client view says "11:00" and the message "09:35"; the client's hub says "13:00 EET · Διαδικτυακά" and "11:35". The client view also omits "Διαδικτυακά". Fix:
+  - render the client view in the client's zone, with the hub's appointment component;
+  - in the nutritionist's own lists, name the zone when the client's differs.
+
+### 10-E · Food data you can plan with — M · mostly data, verify on prod first
+- [ ] **Fat is 0 g on everyday foods** in the ingredient search:
+  - "κοτόπουλο μπούτι 130 kcal · Λ 0 g";
+  - "Κοτόπουλο φτερό, με δέρμα, ωμό 173 kcal · Λ 0 g";
+  - "μηρός κοτόπουλου με πέτσα 193 kcal · Λ 0 g";
+  - "κρόκος αυγού 334 kcal · Λ 0 g" (real ≈ 27 g);
+  - "βρώμη 379 kcal · Λ 0 g" (real ≈ 7 g; noted in 9-C as data).
+
+  Fat and saturated-fat totals are understated for T2D and CKD clients. Audit: an ingredient with kcal ≫ 4·P + 4·C has missing fat. Find which nutrient row is missing (likely a USDA "Total lipid" id mismatch) and fix it at import. Add a sweep that flags kcal vs 4/4/9 mismatches over 15%.
+- [ ] **Raw and cooked share one name:**
+  - "ρύζι λευκό μακρύκοκκο" appears at both 370 and 130 kcal; 150 g of the wrong one is 555 kcal instead of 195;
+  - "πορτοκάλι" appears ×3 and "μήλο" ×2.
+
+  Add "ωμό / μαγειρεμένο" (or the USDA distinguishing word) to the curated Greek name, or merge the duplicates.
+- [ ] **Search details:**
+  - "Γάλα πλήρες 3 5%" loses its comma, and "5%" renders smaller;
+  - "φέτα" lists three "ζαμπόν χοιρινό φέτα" before "Τυρί φέτα" (rank the whole-word noun first);
+  - "τραχανάς" finds nothing (9-C noted it's not in USDA; add it by hand);
+  - "Ελαιόλαδο έξτρα παρθένο" has no nutrition line;
+  - "Ραδίκια βραστά" still has a 🧂 icon;
+  - curated names mix lower and upper case ("βρώμη", "μήλο" next to "Γιαούρτι στραγγιστό 2%"). Capitalise the first letter in display.
+- [ ] **Liquids in grams:** "Γάλα 1% — 250 γραμμάρια" and "1 ποτήρι (250 g)". The meal dialog defaults milk to "100 γραμμάρια". Use ml for liquids (open as a polish item since Phase 8).
+- [ ] **No Greek dishes in recipe search on the dev server:** φακές, φασολάδα, γεμιστά, μουσακάς, σπανακόπιτα, ρεβύθια and others return "Δεν βρέθηκε τίποτα"; only American dishes come back. Prod has the 77 reference dishes (6-B). Seed them into dev (extends 9-L), and confirm prod search finds them by Greek name.
+
+### 10-F · A search box that survives phone keyboards — S · extends 9-C
+- [ ] **Typed text is lost under text-only input** (IME / Android-style: input events with no keydown). The ingredient search box ends empty and focus goes to BODY. With full key events it works. Cause (traced twice): `select_component_deep.ex:173` makes a new `unique_id` on every `update/2`, so the re-render after `validate` replaces the input.
+  - Assign the id once in `mount/1`.
+  - Test on an Android phone with Gboard Greek.
+  - Longer term: an inline combobox instead of a modal on a modal.
+
+### 10-G · Smaller fixes — S each
+- [ ] **The client calendar uses a decimal point** again: "P 120.9 · C 261.8 · F 46.9" (`/el/calendar`, Mon 14). 9-E fixed the per-meal numbers but not the day total.
+- [ ] **English leaks:**
+  - the client calendar button "Προσθήκη γεύματος για **Friday**";
+  - the print header "Clinical Dietitian" (seed profile; follow the profile's title, 9-J);
+  - the meal-dialog URL `/plan/2026-12-14/Meal`;
+  - "Follow-up" titles in Today.
+- [ ] **Phone: the client file scrolls sideways** (506 px at 390). The "Γενική σημείωση" select sizes to its longest option. Fix with `w-full sm:w-auto max-w-full` at `food_preferences_components.ex:617`.
+- [ ] **Plan cells cut off the kcal** at 1440 ("200 γραμμάρια · …", "Φακές βρασμέ…"). Put kcal on its own line, and use "g" in the grid.
+- [ ] **An empty "ΗΜΕΡΗΣΙΑ ΟΡΙΑ" row** shows on a week with no meals. Hide it.
+- [ ] **The send preview and the client hub's plan card show no quantities**, only food names. The preview also doesn't mention a day that is out of range ("107 kcal κάτω", "Υδατ. 8 g / τουλάχιστον 175 g"). Add both; the preview has no message field.
+- [ ] **The client hub has three filled buttons on one screen** ("Λήψη PDF", "Προσθήκη προτιμήσεων", cookie "Αποδοχή"). Make "Λήψη PDF" an outline button. The hub also repeats the questionnaire count ("Απαντήσατε 4 από 28" and "4 από 28 απαντημένες").
+- [ ] **"Επόμενα βήματα" is "—"** for client 79 (no visit, no name, no target), though the header's state-driven primary now works. Fill it from the same state list (9-F third bullet).
+- [ ] **The free 15′ intro is listed as an unpaid session** ("Δωρεάν γνωριμία 15′" with an amount field, "0,00"). Leave 0 € sessions out of "Απλήρωτες συνεδρίες".
+- [ ] **Today's "Χρειάζεται την προσοχή σας"** lists only AI drafts. Add unpaid sessions and unanswered client messages.
+- [ ] **The appointment dialog:**
+  - opens in edit mode with four mixed buttons;
+  - offers "Πληρωμή / Πληρώθηκε" on a future session;
+  - titles a client's booking "Συνεδρία με Sarah Murphy", the nutritionist's own name (9-F second bullet).
+
+### 10-H · Review setup (not code) — S
+- [ ] **Data left in the local dev DB by this round:**
+  - **Client 80:** visit #6 on 11 Dec (78,6 kg, 35,5 %, waist 91, hip 108, BP 124/80). It is the second visit that date, and causes 10-D's first item.
+  - **Client 79:** Mon 14 Dec filled with 5 meals (GDM day, 1938 kcal), and that week **sent** to the client.
+  - **Client 83:** the gestational-diabetes phase applied (was "Καμία").
+- [ ] **One practice account still hosts both reviewers** (9-L). The English pass was skipped again.
+
+---
+
 ## Front-end debt (pick up alongside Phase 3)
 
 - [ ] Remove Alpine from the workspace (`research_condition.ex:428, 556`, `appointment_calendar.ex:821`, `profile_edit.ex:554`) in favour of `<details>` / `JS.toggle`.
