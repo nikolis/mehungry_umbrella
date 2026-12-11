@@ -985,6 +985,73 @@ AI draft status:
 - [ ] **GDM needs a bedtime snack.** The Plan has 5 slots; GDM is 3 meals + 2–3 snacks, one before bed. Add a "Πριν τον ύπνο" slot, at least for the GDM phase.
 - [ ] **"ΔΚ"**, the usual Greek abbreviation for gestational diabetes, isn't found by condition search.
 
+#### 9-A plan (2026-12-11)
+
+**What master does today.** 8-G is merged (`nutritionist-p8-g3`, migration `20261211170000`).
+
+- **Storage:** pregnancy lives on `ClientIntake`: `pregnancy_weeks`, `pregnancy_trimester`, `pre_pregnancy_weight_kg`, `gestational_diabetes`, `breastfeeding`.
+- **Logic:** `Professionals.Pregnancy` holds it: `pregnant?/1`, `trimester/1`, the IOM 2009 `expected_gain/2`, `status/3` and `extra_kcal/2` (0 / +340 / +452, +330 while breastfeeding).
+- **Overview:** shows a Pregnancy card in place of the BMI badge.
+- **Weight chart:** `MeasurementChart.band/2` draws no adult band in pregnancy.
+- **Kcal range:** `CalorieBand.band/2` adds the trimester increment and turns a "lose" goal into "pregnancy".
+
+**What's missing.** Pregnancy switches on **only** when weeks or a trimester are typed. A file that records gestational diabetes some other way stays non-pregnant. Client 83 and client 79 show it (re-check round 6):
+
+- **Client 83 (GDM recorded):** "Υπέρβαρος", a −156 kcal target, a 50–68 kg healthy band, and phase "Καμία".
+- **Even with the fields filled,** the Energy card shows the non-pregnant TDEE with a deficit.
+- **Client 79 (pregnant):** goal "Απώλεια βάρους" and no warning.
+
+Children's mode (client 82) already behaves the way pregnancy should, and it is the model.
+
+**Steps.** One branch each, in this order:
+
+1. **One pregnancy switch** (blocker). `Pregnancy.pregnant?/1` is true on any sign:
+   - weeks or a trimester;
+   - the GDM box;
+   - a linked gestational-diabetes condition;
+   - a "pregnant" questionnaire answer (step 5).
+
+   In pregnancy mode:
+   - the Pregnancy card asks for what's missing ("Weeks unknown — add them", the weight before pregnancy) and opens `#intake-pregnancy`;
+   - no weight-loss target: the "lose" goal reads "pregnancy", and the Overview warns "Weight loss isn't set as a goal in pregnancy";
+   - with gestational diabetes recorded and the phase "None", "Apply gestational-diabetes phase" is offered.
+
+   Mirror the child path everywhere the child path branches. **Due date:** add `due_date` (optional), so the file leaves pregnancy mode after it (today weeks cap at 42 and it never ends). *(Proposed. Needs a migration; awaiting confirmation.)*
+2. **BMI before pregnancy, everywhere.**
+   - The Record tab (`client_record.ex:219-227`) and the printable record show the pre-pregnancy BMI and the gain-vs-IOM line, not the current-weight class.
+   - The intake's BMI field is labelled "current — not for classification in pregnancy".
+3. **Energy with the trimester increment, where it is read.**
+   - The Energy card (`client_detail_components.ex:569-581`) and the Record tab show "TDEE 2,050 + 340 (2nd trimester) = 2,390 kcal".
+   - The AI brief's `tdee_kcal` (`client_meal_context.ex:375`) gets the same figure.
+   - With weeks unknown, it says the increment can't be set.
+   - `CalorieBand` should take the client's date, not `Date.utc_today()`.
+4. **IOM gain band on the weight chart.**
+   - The band becomes date-dependent: pre-pregnancy weight + `expected_gain(class, weeks_at(date))`. `MeasurementChart.band` returns a function or a list of points instead of a `{lo, hi}` tuple.
+   - The context carries `pre_pregnancy_weight_kg`, `pregnancy_weeks` and `assessed_on`.
+   - The adult ideal-weight goal line is hidden in pregnancy.
+   - Applies to the client file and to the client's own "My progress".
+5. **The client is asked.**
+   - New questionnaire question, `source_key "pregnancy"`: single choice No / Pregnant / Breastfeeding, plus "How many weeks?". The key also goes in `DietaryHistory.Fields` and `@detail_groups`.
+   - **Data step:** a migration or seed inserts the question into `client_default` **and** every nutritionist's `client` snapshot that lacks it. Today `seed_defaults/0` and `ensure_client_questions/1` never reach an existing practice.
+   - On the file, a "yes" shows as "The client says: pregnant, 26 weeks — Fill in the pregnancy details / Dismiss", like the 8-C allergy suggestions (consent-gated, through `Onboarding.answer_texts/4`). It also switches pregnancy mode on (step 1).
+6. **"ΔΚ" finds gestational diabetes.** Add it to the `@greek` aliases in `Health.ClinicalConditions` and to the condition's `synonyms`. Small; goes with step 1.
+7. **"Πριν τον ύπνο" slot for gestational diabetes.** A sixth `MealType` value (`bedtime_snack`). It is shown only for clients on the GDM phase (grid, printout, client calendar, AI draft), or where a meal already sits in it. *(Proposed GDM-only; awaiting confirmation.)*
+
+   The slot list is hard-coded in 10+ places:
+   - `meal_plan_core.ex` `@slots`, its tool enums and prompts ("35 meals", "up to 5 slots");
+   - `nutritionist_meal_plan_agent.ex`;
+   - AI-bot configs (kept in sync by a test);
+   - `MacroAdapter @meal_shares` (must sum to 1);
+   - `MealRoles @slot_roles`;
+   - blueprint presets;
+   - `PlanPrint.meal_label`;
+   - `meal_type_labels.ex`;
+   - the mobile API spec.
+
+   So it lands last, on its own branch. The AI gets the slot list per context (from the phase), rather than one global list.
+
+**Check after each step:** client 83 (GDM, 26 weeks, 78.5 kg, pre-pregnancy 68 kg) and client 79 (pregnant, "lose" goal) in the dev data, at 1440 and 390 px.
+
 ### 9-B · Public landing and booking — S–M · blocker (landing) · extends 7-K · ✅ (branch `nutritionist-p9-b`)
 - [x] **The Greek `/for-nutritionists` hero is broken at every desktop width** ✅ *(branch `nutritionist-p9-b`: side track is `minmax(0,26rem)` on all three landing heroes, buttons keep their labels on one line and wrap as a whole, Greek prices via `Pricing.display/4`, "ιατρείο" → "γραφείο" in every Greek string; the test checks the grid class, not a measured 400 px, since there are no browser tests — checked by hand at 1024/1440)* (1024/1280/1440, both themes). The intro paragraph gets a 136 px column, ~20 lines tall. This is the Google Ads landing page.
   - Cause (confirmed): `lg:grid-cols-[1fr_auto]` (`for_nutritionists_live.ex:187`). The `auto` track holds the pricing line `pro_terms(...)`, which has no max-width, so it grows to the line's full length.
