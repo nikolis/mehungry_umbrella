@@ -251,8 +251,20 @@ specified" portion is hidden (kept on a row that already uses it), and the row
 starts on a natural portion — one named after the food ("1 banana"), else
 "medium", else large/small/whole/piece/each/slice/serving (a leading word, so
 "medium (7\" to 7-7/8\" long)" counts), matched on the English portion
-description — or on 100 g when there is none. The dialog body has no scroll area
-of its own (the modal scrolls), so the picker lists open in full.
+description — or on 100 g when there is none. **A nutritionist planning a
+client's day always starts in grams** (`picker.grams`, 9-C): a per-food portion
+default turned "40" typed as grams into 40 slices of bread. Before saving, the
+nutritionist is asked about **implausible amounts** (`implausible_amounts/1`): one
+food over 1,200 kcal in a meal, more than 20 of a counted unit (slice, piece, cup,
+a USDA portion — grams and millilitres are never counted), or a day past 150% of
+the client's target (the Plan passes `calorie_target` and `day_kcal_others`);
+"Save anyway" saves. On the Plan grid, printouts and the client's calendar
+(`workspace: true`) a unit with no name in the page's language is written in
+grams ("2 slice" → "60 g"); unit and portion translations are used when they
+exist, and a measure in parentheses is dropped from a portion name
+(`IngredientPortion.strip_amount/1`: "medium whole (2-3/4\" dia)" → "medium
+whole"). The dialog body has no scroll area of its own (the modal scrolls), so
+the picker lists open in full.
 
 Accessibility: the day heading is the dialog's name (each page passes the
 modal's `<id>-title` as `title_id`) and takes first focus; meal-type and

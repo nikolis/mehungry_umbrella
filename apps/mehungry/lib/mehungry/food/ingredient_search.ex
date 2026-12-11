@@ -333,42 +333,51 @@ defmodule Mehungry.Food.IngredientSearch do
           do: english_fallback(search_term, display_locale, owner_id),
           else: found
 
-      Enum.take(found, @max_results)
+      found
+      |> formula_last(search_term)
+      |> Enum.take(@max_results)
     else
       search_term
       |> search([], owner_id)
       |> name_in(display_locale, "en")
+      |> formula_last(search_term)
     end
   end
 
-  # The curated kitchen word's foods, named by their verified Greek name, else
-  # the curated Greek label (in a Greek UI), else the catalogue name.
+  # Infant formula goes after everything else unless the search asks for it:
+  # "γάλα 1,5%" listed five formulas before any milk (9-C).
+  @formula_words ~w(βρεφ infant formula enfamil similac)
+
+  @doc false
+  def formula_last(items, search_term) do
+    term = String.downcase(search_term)
+
+    if Enum.any?(@formula_words, &String.contains?(term, &1)) do
+      items
+    else
+      formula_ids = infant_formula_ids(Enum.map(items, & &1.id))
+      {formula, rest} = Enum.split_with(items, &MapSet.member?(formula_ids, &1.id))
+      rest ++ formula
+    end
+  end
+
+  defp infant_formula_ids([]), do: MapSet.new()
+
+  defp infant_formula_ids(ids) do
+    from(i in Ingredient,
+      where: i.id in ^ids and ilike(i.name, "infant formula%"),
+      select: i.id
+    )
+    |> Repo.all()
+    |> MapSet.new()
+  end
+
+  # The curated kitchen word's foods, named by the curated Greek label in a
+  # Greek UI (the name the nutritionist knows, kept on every surface — 9-C),
+  # else the catalogue name.
   defp curated_hits(search_term, display_locale) do
-    hits = Mehungry.Food.GreekKitchenNames.lookup(search_term)
-
-    verified =
-      if display_locale == "el" and hits != [] do
-        ids = Enum.map(hits, & &1.id)
-
-        from(t in IngredientTranslation.live(),
-          where: t.ingredient_id in ^ids and t.language_name == "el",
-          select: {t.ingredient_id, t.name}
-        )
-        |> Repo.all()
-        |> Map.new()
-      else
-        %{}
-      end
-
-    for %{id: id, name: name, label: label} <- hits do
-      shown =
-        case {display_locale, verified[id]} do
-          {"el", nil} -> label
-          {"el", el} -> el
-          _ -> name
-        end
-
-      %{id: id, name: shown}
+    for %{id: id, name: name, label: label} <- Mehungry.Food.GreekKitchenNames.lookup(search_term) do
+      %{id: id, name: if(display_locale == "el", do: label, else: name)}
     end
   end
 

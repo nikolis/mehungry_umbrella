@@ -357,6 +357,13 @@ defmodule Mehungry.Food.Localization do
     codes = Locale.data_codes(locale)
     code_rank = codes |> Enum.with_index() |> Map.new()
 
+    # A curated everyday Greek name (`GreekKitchenNames`) wins over the
+    # translated USDA wording (9-C).
+    curated =
+      if "el" in codes,
+        do: Mehungry.Food.GreekKitchenNames.labels_by_id(ingredient_ids),
+        else: %{}
+
     from(t in IngredientTranslation,
       where:
         t.ingredient_id in ^ingredient_ids and t.language_name in ^codes and
@@ -367,7 +374,7 @@ defmodule Mehungry.Food.Localization do
     |> Enum.sort_by(fn {_id, _name, status, code} ->
       {if(status == "verified", do: 0, else: 1), Map.get(code_rank, code, 99)}
     end)
-    |> Enum.reduce(%{}, fn {id, name, _status, _code}, acc -> Map.put_new(acc, id, name) end)
+    |> Enum.reduce(curated, fn {id, name, _status, _code}, acc -> Map.put_new(acc, id, name) end)
   end
 
   def workspace_ingredient_names(_ingredient_ids, _locale), do: %{}

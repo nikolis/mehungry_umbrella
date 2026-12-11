@@ -206,7 +206,8 @@ defmodule Mehungry.Food.Measurements do
   def unit_picker(nil, locale, _keep) do
     options = build_unit_options([], locale)
     grams = MapSet.new(get_measurement_unit_by_name("gram"), & &1.id)
-    %{options: options, default: gram_selection(options, grams), default_grams?: true}
+    gram = gram_selection(options, grams)
+    %{options: options, default: gram, default_grams?: true, grams: gram}
   end
 
   def unit_picker(ingredient_id, locale, keep) do
@@ -265,9 +266,13 @@ defmodule Mehungry.Food.Measurements do
         MapSet.new(get_measurement_unit_by_name("gram"), & &1.id)
       end)
 
+    # `:grams` is the gram option whatever the default, for a caller that
+    # starts in grams (the nutritionist's meal dialog, 9-C).
+    gram = gram_selection(options, grams)
+
     case natural_portion(portions, food_word(english_name)) do
-      nil -> %{options: options, default: gram_selection(options, grams), default_grams?: true}
-      portion -> %{options: options, default: -portion.id, default_grams?: false}
+      nil -> %{options: options, default: gram, default_grams?: true, grams: gram}
+      portion -> %{options: options, default: -portion.id, default_grams?: false, grams: gram}
     end
   end
 

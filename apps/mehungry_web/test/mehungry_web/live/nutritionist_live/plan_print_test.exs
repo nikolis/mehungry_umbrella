@@ -80,6 +80,51 @@ defmodule MehungryWeb.NutritionistLive.PlanPrintTest do
     assert render(view) =~ "Εκτύπωση / Αποθήκευση ως PDF"
   end
 
+  test "a Greek printout writes a unit with no Greek name in grams (9-C)", %{
+    conn: conn,
+    client: client,
+    monday: monday
+  } do
+    bread = Mehungry.FoodFixtures.ingredient_fixture(%{name: "Bread, white, print test"})
+
+    slice =
+      Repo.insert!(%Mehungry.Food.IngredientPortion{
+        ingredient_id: bread.id,
+        description: "medium whole (2-3/4\" dia)",
+        gram_weight: 30.0
+      })
+
+    {:ok, _} =
+      Mehungry.History.create_user_meal(%{
+        start_dt: NaiveDateTime.new!(monday, ~T[13:00:00]),
+        user_id: client.id,
+        title: "Lunch",
+        meal_type: "lunch",
+        ingredient_user_meals: [
+          %{ingredient_id: bread.id, quantity: 2.0, ingredient_portion_id: slice.id}
+        ]
+      })
+
+    {:ok, _view, html} =
+      live(
+        conn,
+        ~p"/nutritionist/clients/#{client.id}/plan/print?week=#{Date.to_iso8601(monday)}&lang=el"
+      )
+
+    assert html =~ "— 60 g"
+    refute html =~ "medium whole"
+
+    # In English the portion keeps its name, without the garbled measure.
+    {:ok, _view, html} =
+      live(
+        conn,
+        ~p"/nutritionist/clients/#{client.id}/plan/print?week=#{Date.to_iso8601(monday)}&lang=en"
+      )
+
+    assert html =~ "2 medium whole"
+    refute html =~ "( -"
+  end
+
   test "someone else's client is not printable", %{conn: conn} do
     stranger = user_fixture()
 

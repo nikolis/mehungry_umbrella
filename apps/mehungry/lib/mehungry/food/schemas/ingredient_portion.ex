@@ -75,6 +75,10 @@ defmodule Mehungry.Food.IngredientPortion do
   def strip_amount(label) when is_binary(label) do
     stripped =
       label
+      # A parenthesis that holds a measure ("(2-3/4\" dia)", "(7\" to 7-7/8\"
+      # long)") is dropped whole: with only its digits removed it printed as
+      # "medium whole ( - \" dia)" (9-C).
+      |> String.replace(~r/\s*\([^)]*\d[^)]*\)/u, "")
       # Remove digit runs (incl. decimals/fractions like "1/2", "1,5", "1.5").
       |> String.replace(~r/\d+([.,\/]\d+)*/u, " ")
       # Collapse the whitespace the removal left behind.

@@ -16614,3 +16614,27 @@ msgstr "Οι ώρες είναι στη δική σας ώρα (%{zone}). Το �
 #, elixir-autogen, elixir-format
 msgid "A short no-cost call to see if we're a good fit."
 msgstr "Μια σύντομη δωρεάν κλήση για να δούμε αν ταιριάζουμε."
+
+#, elixir-autogen, elixir-format
+msgid "Check these amounts before saving:"
+msgstr "Ελέγξτε αυτές τις ποσότητες πριν την αποθήκευση:"
+
+#, elixir-autogen, elixir-format
+msgid "Change the amount or the unit, or save as it is."
+msgstr "Αλλάξτε την ποσότητα ή τη μονάδα, ή αποθηκεύστε όπως είναι."
+
+#, elixir-autogen, elixir-format
+msgid "%{food}: %{kcal} kcal in one meal"
+msgstr "%{food}: %{kcal} kcal σε ένα γεύμα"
+
+#, elixir-autogen, elixir-format
+msgid "%{food}: %{count} portions — did you mean grams?"
+msgstr "%{food}: %{count} μερίδες — μήπως εννοούσατε γραμμάρια;"
+
+#, elixir-autogen, elixir-format
+msgid "The day would reach %{kcal} kcal, more than 150% of the target (%{target} kcal)."
+msgstr "Η ημέρα θα έφτανε τις %{kcal} kcal, πάνω από το 150% του στόχου (%{target} kcal)."
+
+#, elixir-autogen, elixir-format
+msgid "This food"
+msgstr "Αυτό το τρόφιμο"

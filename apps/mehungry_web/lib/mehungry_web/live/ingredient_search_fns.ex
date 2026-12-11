@@ -34,12 +34,15 @@ defmodule MehungryWeb.IngredientSearchFns do
     %{
       item_fn: fn term -> IngredientSearch.search_any_language(term, "el", owner_id) end,
       label_fn: fn item -> item.name end,
+      # The same Greek name the grid, the printout and the client's calendar
+      # show (curated kitchen name, else the translation — 9-C), so the name
+      # picked in the list stays after the pick.
       get_by_id_fn: fn id ->
         ingredient = Food.get_ingredient!(id)
 
-        case Food.find_ingredient_translation("el", id) do
-          [greek_name | _] -> %{ingredient | name: greek_name}
-          [] -> ingredient
+        case Food.workspace_ingredient_names([id], "el") do
+          %{^id => greek_name} -> %{ingredient | name: greek_name}
+          _ -> ingredient
         end
       end,
       icon_fn: &icon_map/1,

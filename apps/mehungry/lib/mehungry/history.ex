@@ -300,7 +300,7 @@ defmodule Mehungry.History do
   # view-model costs three queries, not N+1. A no-op (empty maps) for the source
   # locale, keeping the English path exactly as before.
   defp translation_context(_meals, locale, _opts) when locale in [nil, "en", "En"],
-    do: %{ingredients: %{}, units: %{}, recipes: %{}}
+    do: %{ingredients: %{}, units: %{}, recipes: %{}, portions: %{}, grams_per_unit: nil}
 
   # `workspace: true` (the nutritionist's Plan and printouts, 7-C) also takes a
   # food's AI-draft translation while it waits for verification.
@@ -331,8 +331,65 @@ defmodule Mehungry.History do
           else: merge_by_codes(codes, &Localization.ingredient_display_names(ingredient_ids, &1))
         ),
       units: merge_by_codes(codes, &Localization.get_unit_translations_map(unit_ids, &1)),
-      recipes: Localization.load_recipe_translations_map(recipe_ids, locale)
+      recipes: Localization.load_recipe_translations_map(recipe_ids, locale),
+      portions:
+        Localization.portion_display_names(
+          Enum.uniq(
+            for m <- meals,
+                ium <- m.ingredient_user_meals,
+                not is_nil(ium.ingredient_portion_id),
+                do: ium.ingredient_portion_id
+          ),
+          locale
+        ),
+      # The workspace (Plan, printouts, the client's calendar) writes a unit
+      # with no name in this language as grams (9-C): "1 slice" and "150
+      # medium whole ( - " dia)" on a Greek printout.
+      grams_per_unit: if(opts[:workspace], do: grams_per_unit(meals))
     }
+  end
+
+  # `%{{ingredient_id, measurement_unit_id | {:portion, id}} => grams}` for one
+  # of each row's unit, from the food's portions. Gram rows are left out.
+  defp grams_per_unit(meals) do
+    rows = for m <- meals, ium <- m.ingredient_user_meals, do: ium
+    gram_ids = NutrientCalculation.gram_unit_ids()
+
+    by_portion =
+      for %{ingredient_portion: %{gram_weight: g} = p} = ium <- rows,
+          is_number(g),
+          into: %{},
+          do: {{ium.ingredient_id, {:portion, p.id}}, g / max(p.amount || 1.0, 1.0e-9)}
+
+    unit_rows =
+      for ium <- rows,
+          is_nil(ium.ingredient_portion_id),
+          not is_nil(ium.measurement_unit_id),
+          not MapSet.member?(gram_ids, ium.measurement_unit_id),
+          do: {ium.ingredient_id, ium.measurement_unit_id}
+
+    by_unit =
+      case unit_rows do
+        [] ->
+          %{}
+
+        pairs ->
+          {ingredient_ids, unit_ids} =
+            {Enum.map(pairs, &elem(&1, 0)), Enum.map(pairs, &elem(&1, 1))}
+
+          from(p in Mehungry.Food.IngredientPortion,
+            where:
+              p.ingredient_id in ^Enum.uniq(ingredient_ids) and
+                p.measurement_unit_id in ^Enum.uniq(unit_ids) and not is_nil(p.gram_weight),
+            select: {p.ingredient_id, p.measurement_unit_id, p.gram_weight, p.amount}
+          )
+          |> Repo.all()
+          |> Enum.reduce(%{}, fn {i, u, g, a}, acc ->
+            Map.put_new(acc, {i, u}, g / max(a || 1.0, 1.0e-9))
+          end)
+      end
+
+    Map.merge(by_portion, by_unit)
   end
 
   # Merges a per-code translation map across a locale's codes, with the canonical
@@ -362,8 +419,8 @@ defmodule Mehungry.History do
             user_meal_id: y.id,
             title: Map.get(ctx.ingredients, y.ingredient_id) || y.ingredient.name,
             icon: Map.get(ctx.icons, y.ingredient_id),
-            portions: y.quantity,
-            measurement_unit: localized_unit_label(y, ctx.units),
+            portions: elem(localized_amount(y, ctx), 0),
+            measurement_unit: elem(localized_amount(y, ctx), 1),
             primary_size: 6,
             img_url: nil,
             recipe: %{
@@ -412,6 +469,34 @@ defmodule Mehungry.History do
         end)
     }
   end
+
+  # `{quantity, unit}` as shown: the unit's own name in this language (unit or
+  # portion translation); else, on workspace surfaces in a translated
+  # language, the amount in grams; else the English label (9-C).
+  defp localized_amount(y, ctx) do
+    units = ctx.units
+    portions = Map.get(ctx, :portions, %{})
+    grams = Map.get(ctx, :grams_per_unit)
+
+    cond do
+      is_binary(units[y.measurement_unit_id]) ->
+        {y.quantity, units[y.measurement_unit_id]}
+
+      y.ingredient_portion_id && is_binary(portions[y.ingredient_portion_id]) ->
+        {y.quantity, portions[y.ingredient_portion_id]}
+
+      is_map(grams) and is_number(y.quantity) and is_number(grams[gram_key(y)]) ->
+        {round(y.quantity * grams[gram_key(y)]), "g"}
+
+      true ->
+        {y.quantity, localized_unit_label(y, units)}
+    end
+  end
+
+  defp gram_key(%{ingredient_portion_id: id} = y) when not is_nil(id),
+    do: {y.ingredient_id, {:portion, id}}
+
+  defp gram_key(y), do: {y.ingredient_id, y.measurement_unit_id}
 
   # The localized measurement-unit label for a logged ingredient, falling back to
   # the English `RecipeIngredient.unit_label/1` (which also handles description-only

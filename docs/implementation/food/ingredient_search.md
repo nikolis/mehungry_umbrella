@@ -111,6 +111,20 @@ search(search_term, classes \\ [], owner_id \\ nil)
   response shape is unchanged. Extend the table by adding rows (a target missing
   from the catalogue is skipped).
 
+  **9-C (2026-12-11).** The curated label now **wins** over a translated USDA
+  name, in search results and on every surface that names the food:
+  `GreekKitchenNames.labels_by_id/1` is merged first into
+  `Localization.workspace_ingredient_names/2` (Plan grid, printouts, the client's
+  calendar), and the picker's selected label uses the same map — so "Φακές
+  βρασμένες" stays "Φακές βρασμένες" after the pick instead of becoming "Φακές,
+  ώριμοι σπόροι, μαγειρεμένες…". **Cow's milk** has entries ("γάλα",
+  "γάλα αγελάδος", "γάλα 1,5%", "ημιαποβουτυρωμένο", "πλήρες", "0%") → 1% / 2% /
+  whole / skim, both SR Legacy and FNDDS spellings, one row per label. A key
+  starting with `!` must not match, so "γάλα σόγιας", "γάλα αμυγδάλου", "βρεφικό
+  γάλα" and "γάλα χωρίς λακτόζη" are not offered cow's milk. **Infant formula**
+  is moved after every other result unless the search mentions it
+  (`IngredientSearch.formula_last/2`, both languages).
+
 ---
 
 ## `Food.IngredientQueries` — the `search_ingredient*` family

@@ -1001,20 +1001,20 @@ AI draft status:
 - [x] **The directory on a phone opens with the nutritionist sales pitch,** with no practitioner on the first screen. Sarah's card has no topics and says only "Με φυσική παρουσία" (extends 7-K's gap prompts). ✅ *(pitch moved below the list; Sarah's missing topics stay with 7-K)*
 - [x] **The language modal is still stacked over the cookie banner on first visit** to `/for-nutritionists` and `/welcome`, even with `Accept-Language: el-GR` and the page already in Greek (7-K, re-confirmed). Default from `Accept-Language` and skip the modal. ✅ *(no chooser when the page is already in the browser's `Accept-Language`)*
 
-### 9-C · Hand planning you can trust — M–L · blocker · extends 8-J
-- [ ] **Cow's milk can't be found in Greek** (plan ingredient search):
+### 9-C · Hand planning you can trust — M–L · blocker · extends 8-J · ✅ code (branch `nutritionist-p9-c`)
+- [x] **Cow's milk can't be found in Greek** (plan ingredient search): ✅ *(curated milk entries; formula last unless asked; "γάλα σόγιας" etc. excluded)*
   - "γάλα" → soy milk, coconut cream, banana cream, feta;
   - "γάλα αγελάδος", "γάλα 1,5%", "γάλα ημιαποβουτυρωμένο" → five kinds of **infant formula**;
   - "γάλα πλήρες" → feta only.
   - Only "γάλα χωρίς λακτόζη" or English "milk" finds milk. Rank everyday staples first, and rank infant formula down unless asked for.
-- [ ] **Each food has its own default unit, often English or garbled.**
+- [x] **Each food has its own default unit, often English or garbled.** ✅ *(grams by default in the nutritionist's dialog; Greek unit names come from the unit translations — "γραμμάρια")*
   - Bread defaulted to "slice": typing 40 (meant as grams) gave 40 slices, 3,226 kcal, on 5 days.
   - Tomato defaulted to "μέτρια ολόκληρη (διάμετρος - ")": 150 → 150 tomatoes, K 45 g on the CKD client.
   - Fix: grams by default for every food, with Greek unit names.
-- [ ] **No check on implausible quantities.** The red totals caught both cases above, but only after saving. Ask before saving a quantity that is implausible for the unit or blows the day past, say, 150% of target.
-- [ ] **The printout shows English units:** "1 slice", "150 medium whole ( - " dia)".
-- [ ] **The Greek name picked is lost.** Picking "Φακές βρασμένες", "Ελαιόλαδο" or "Γιαούρτι στραγγιστό 2%" shows "Lentils mature seeds…", "Oil olive…", "Yogurt Greek, plain, lowfat" in the dialog, and "Φακές, ώριμοι σπόροι, μαγειρεμένες, βρασμένες, χωρίς αλάτι" on the grid and printout. Keep the curated Greek name on the dialog, grid, printout and every client surface (hub, plan, calendar: "Γιαούρτι στραγγιστό 2% · 200 g").
-- [ ] **Still open from 8-J** (re-confirmed): "τραχανάς" finds nothing; oats show "Λ 0 g" (real ≈ 7 g/100 g); "χυμός πορτοκαλιού" appears three times. Feta ranking is now fixed.
+- [x] **No check on implausible quantities.** The red totals caught both cases above, but only after saving. Ask before saving a quantity that is implausible for the unit or blows the day past, say, 150% of target. ✅ *(asked before saving: >1,200 kcal of one food, >20 of a counted unit, or a day past 150% of target; "Save anyway")*
+- [x] **The printout shows English units:** "1 slice", "150 medium whole ( - " dia)". ✅ *(a unit with no Greek name is written in grams on the Plan, printout and client calendar; measures in parentheses dropped)*
+- [x] **The Greek name picked is lost.** Picking "Φακές βρασμένες", "Ελαιόλαδο" or "Γιαούρτι στραγγιστό 2%" shows "Lentils mature seeds…", "Oil olive…", "Yogurt Greek, plain, lowfat" in the dialog, and "Φακές, ώριμοι σπόροι, μαγειρεμένες, βρασμένες, χωρίς αλάτι" on the grid and printout. Keep the curated Greek name on the dialog, grid, printout and every client surface (hub, plan, calendar: "Γιαούρτι στραγγιστό 2% · 200 g"). ✅ *(the curated label wins on the dialog, grid, printout and client calendar)*
+- [ ] **Still open from 8-J** (re-confirmed): "τραχανάς" finds nothing; oats show "Λ 0 g" (real ≈ 7 g/100 g); "χυμός πορτοκαλιού" appears three times. Feta ranking is now fixed. — *still open (data): no trahanas in the USDA catalogue (needs a new food); oats fat and the orange-juice duplicates are catalogue rows to fix, not search code.*
 
 ### 9-D · Send and print safely — M · extends 8-E
 - [ ] **"Αποστολή στον πελάτη" sends immediately, with no preview.** It is offered for a week holding one 146 kcal snack and no kcal target (`client_calendar.ex:1160-1171`, `handle_event("send_week")` ~615). Clicking it opens a confirm: "Θα σταλεί: 1 ημέρα με γεύματα · 6 κενές · χωρίς στόχο θερμίδων", with the client-view card as preview.

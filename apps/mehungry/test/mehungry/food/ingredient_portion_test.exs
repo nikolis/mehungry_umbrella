@@ -6,6 +6,9 @@ defmodule Mehungry.Food.IngredientPortionTest do
   describe "strip_amount/1" do
     test "drops a leading quantity from an English label" do
       assert IngredientPortion.strip_amount("1 cup") == "cup"
+      # A measure in parentheses goes whole, not as "( - \" dia)" (9-C).
+      assert IngredientPortion.strip_amount("medium whole (2-3/4\" dia)") == "medium whole"
+      assert IngredientPortion.strip_amount("large (8\" to 8-7/8\" long)") == "large"
       assert IngredientPortion.strip_amount("2 tablespoons") == "tablespoons"
     end
 

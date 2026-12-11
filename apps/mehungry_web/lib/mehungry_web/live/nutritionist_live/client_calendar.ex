@@ -917,6 +917,8 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
             add_days={@live_action in [:add_days, :edit_group] && @add_days}
             read_only={@read_only}
             allergies={@client_allergies}
+            calorie_target={@calorie_band}
+            day_kcal_others={day_kcal_others(@user_meals, @live_action, @dates, @user_meal)}
             title_id="client_calendar_modal-title"
           />
         </div>
@@ -2118,4 +2120,43 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
 
   defp target_label(%{meal_kcal: meal}),
     do: gettext("Use the client's target for this meal (%{kcal} kcal)", kcal: meal)
+
+  # The kcal the day already holds besides the meal being edited, so the meal
+  # dialog can ask before a day past 150% of target (9-C). nil for "add to
+  # several days" (no one day).
+  defp day_kcal_others(user_meals, action, dates, user_meal) when action in [:new, :edit] do
+    with %{start: start} <- dates || %{},
+         %Date{} = day <- to_day(start) do
+      others =
+        Enum.filter(user_meals || [], fn m ->
+          NaiveDateTime.to_date(m.start_dt) == day and m.id != Map.get(user_meal || %{}, :id)
+        end)
+
+      case others do
+        [] ->
+          0
+
+        ms ->
+          Mehungry.NutrientUtils.macro_summary(
+            Mehungry.NutrientUtils.summarize_meals_nutrients(ms)
+          ).energy_kcal || 0
+      end
+    else
+      _ -> nil
+    end
+  end
+
+  defp day_kcal_others(_user_meals, _action, _dates, _user_meal), do: nil
+
+  defp to_day(%NaiveDateTime{} = dt), do: NaiveDateTime.to_date(dt)
+  defp to_day(%Date{} = d), do: d
+
+  defp to_day(s) when is_binary(s) do
+    case Date.from_iso8601(String.slice(s, 0, 10)) do
+      {:ok, d} -> d
+      _ -> nil
+    end
+  end
+
+  defp to_day(_), do: nil
 end

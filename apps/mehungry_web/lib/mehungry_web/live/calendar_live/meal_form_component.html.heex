@@ -232,6 +232,28 @@
     <p :if={total_kcal} id="meal-total-kcal" class="mx-4 mb-2 text-sm text-parchment tabular-nums">
       {gettext("This meal ≈ %{kcal} kcal", kcal: total_kcal)}
     </p>
+    <div
+      :if={@implausible != []}
+      id="meal-implausible"
+      role="alert"
+      class="mx-4 mb-2 rounded-lg border border-warn/40 bg-warn/10 px-3 py-2 text-sm text-parchment"
+    >
+      <p class="font-semibold">{gettext("Check these amounts before saving:")}</p>
+      <ul class="mt-1 list-disc pl-5">
+        <li :for={line <- @implausible}>{line}</li>
+      </ul>
+      <p class="mt-1 text-parchment-dim">
+        {gettext("Change the amount or the unit, or save as it is.")}
+      </p>
+      <button
+        type="submit"
+        name="confirm_implausible"
+        value="true"
+        class="mt-2 px-3 py-1.5 rounded-lg border border-ink-panel2 text-parchment hover:bg-ink-panel2 text-sm font-medium"
+      >
+        {gettext("Save anyway")}
+      </button>
+    </div>
     <p
       :if={@save_error}
       role="alert"

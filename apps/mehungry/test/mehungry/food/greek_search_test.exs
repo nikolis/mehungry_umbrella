@@ -42,11 +42,20 @@ defmodule Mehungry.Food.GreekSearchTest do
       assert hd(names("κεφίρ", "en")) == "Kefir"
     end
 
-    test "a verified Greek name wins over the curated label" do
-      gruyere = ingredient_fixture(%{name: "Cheese, gruyere"})
-      el(gruyere, "Τυρί γραβιέρα Κρήτης")
+    test "the curated label wins over a translated USDA name, on every surface (9-C)" do
+      lentils = ingredient_fixture(%{name: "Lentils, mature seeds, cooked, boiled, without salt"})
+      el(lentils, "Φακές, ώριμοι σπόροι, μαγειρεμένες, βρασμένες, χωρίς αλάτι")
 
-      assert hd(names("γραβιέρα")) == "Τυρί γραβιέρα Κρήτης"
+      assert hd(names("φακές")) == "Φακές βρασμένες"
+
+      # The grid, the printout and the client's calendar read the same name.
+      assert Mehungry.Food.workspace_ingredient_names([lentils.id], "el") == %{
+               lentils.id => "Φακές βρασμένες"
+             }
+
+      assert GreekKitchenNames.labels_by_id([lentils.id]) == %{lentils.id => "Φακές βρασμένες"}
+      # English is untouched.
+      assert Mehungry.Food.workspace_ingredient_names([lentils.id], "en") == %{}
     end
 
     test "χόρτα means the greens, best first; alternatives and multi-word keys" do
@@ -108,6 +117,51 @@ defmodule Mehungry.Food.GreekSearchTest do
       found = names("λαχανίδα")
       assert hd(found) == "Zzkale, raw"
       refute "Λαχανίδα ωμή" in found
+    end
+  end
+
+  describe "cow's milk (9-C)" do
+    setup do
+      low = ingredient_fixture(%{name: "Milk, low fat (1%)"})
+      ingredient_fixture(%{name: "Milk, reduced fat (2%)"})
+      ingredient_fixture(%{name: "Milk, whole"})
+      ingredient_fixture(%{name: "Milk, fat free (skim)"})
+      soy = ingredient_fixture(%{name: "Soy milk, plain, test #{System.unique_integer([:positive])}"})
+      el(soy, "γάλα σόγιας")
+
+      formula =
+        ingredient_fixture(%{
+          name: "Infant formula, ABBOTT NUTRITION, SIMILAC, GO AND GROW, powder"
+        })
+
+      el(formula, "βρεφικό γάλα σε σκόνη")
+      %{low: low}
+    end
+
+    test "γάλα finds cow's milk first, infant formula last" do
+      found = names("γάλα")
+
+      assert Enum.take(found, 4) == [
+               "Γάλα 1%",
+               "Γάλα 2%",
+               "Γάλα πλήρες 3,5%",
+               "Γάλα αποβουτυρωμένο 0%"
+             ]
+
+      assert List.last(found) == "βρεφικό γάλα σε σκόνη"
+    end
+
+    test "the everyday ways of asking for it" do
+      assert hd(names("γάλα αγελάδος")) == "Γάλα 1%"
+      assert hd(names("γάλα 1,5%")) == "Γάλα 1%"
+      assert hd(names("γάλα ημιαποβουτυρωμένο")) == "Γάλα 1%"
+      assert hd(names("γάλα πλήρες")) == "Γάλα πλήρες 3,5%"
+      assert hd(names("γάλα 0%")) == "Γάλα αποβουτυρωμένο 0%"
+    end
+
+    test "another milk is not cow's milk; formula when asked for" do
+      assert names("γάλα σόγιας") == ["γάλα σόγιας"]
+      assert hd(names("βρεφικό γάλα")) == "βρεφικό γάλα σε σκόνη"
     end
   end
 end

@@ -12,9 +12,10 @@ defmodule Mehungry.Food.GreekKitchenNames do
   Keys are matched against the words of the search, lower-case, without accents
   and with ς as σ: a key ending in `*` matches a word starting with it
   ("γραβιερ*" ← "γραβιέρα"), any other key the whole word only ("μελι" is honey,
-  not "μελιτζάνα"), and `|` separates alternatives ("φακεσ|φακη"). An entry
-  with several keys needs all of them ("ψωμ*", "ολικ*"). Entries matching more
-  keys rank first.
+  not "μελιτζάνα"), and `|` separates alternatives ("φακεσ|φακη"). A key
+  starting with `!` must *not* match ("γάλα σόγιας" is not cow's milk). An
+  entry with several keys needs all of them ("ψωμ*", "ολικ*"). Entries
+  matching more keys rank first.
 
   Extend by adding rows; a target that isn't in the catalogue is skipped.
   """
@@ -37,6 +38,40 @@ defmodule Mehungry.Food.GreekKitchenNames do
      [
        {"Milk, lactose free, low fat (1%)", "Γάλα χωρίς λακτόζη 1%"},
        {"Milk, lactose free, whole", "Γάλα χωρίς λακτόζη, πλήρες"}
+     ]},
+    # Cow's milk (9-C): "γάλα" alone found soy/almond milk and infant formula.
+    # Greek semi-skimmed is 1.5%; USDA has 1% and 2%, so both are offered and
+    # labelled by their real fat content. Both USDA spellings are listed (SR
+    # Legacy and FNDDS); whichever the catalogue holds is used.
+    {~w(γαλα πληρ* !σογι* !αμυγδαλ* !βρωμ* !καρυδ* !ρυζ* !βρεφ* !σοκολατ* !κρεμ* !λακτοζ* !εβαπορ* !συμπυκν* !σκονη !κατσικ* !προβει*),
+     [
+       {"Milk, whole, 3.25% milkfat, with added vitamin D", "Γάλα πλήρες 3,5%"},
+       {"Milk, whole", "Γάλα πλήρες 3,5%"}
+     ]},
+    {~w(γαλα ημιαποβουτυρ*|ημιαποβουτυρο|ελαφρ*|1|2 !σογι* !αμυγδαλ* !βρωμ* !καρυδ* !ρυζ* !βρεφ* !σοκολατ* !κρεμ* !λακτοζ* !εβαπορ* !συμπυκν* !σκονη !κατσικ* !προβει*),
+     [
+       {"Milk, lowfat, fluid, 1% milkfat, with added vitamin A and vitamin D", "Γάλα 1%"},
+       {"Milk, low fat (1%)", "Γάλα 1%"},
+       {"Milk, reduced fat, fluid, 2% milkfat, with added vitamin A and vitamin D", "Γάλα 2%"},
+       {"Milk, reduced fat (2%)", "Γάλα 2%"}
+     ]},
+    {~w(γαλα αποβουτυρ*|0 !σογι* !αμυγδαλ* !βρωμ* !καρυδ* !ρυζ* !βρεφ* !σοκολατ* !κρεμ* !λακτοζ* !εβαπορ* !συμπυκν* !σκονη !κατσικ* !προβει*),
+     [
+       {"Milk, nonfat, fluid, with added vitamin A and vitamin D (fat free or skim)",
+        "Γάλα αποβουτυρωμένο 0%"},
+       {"Milk, fat free (skim)", "Γάλα αποβουτυρωμένο 0%"}
+     ]},
+    {~w(γαλα !σογι* !αμυγδαλ* !βρωμ* !καρυδ* !ρυζ* !βρεφ* !σοκολατ* !κρεμ* !λακτοζ* !εβαπορ* !συμπυκν* !σκονη !κατσικ* !προβει*),
+     [
+       {"Milk, lowfat, fluid, 1% milkfat, with added vitamin A and vitamin D", "Γάλα 1%"},
+       {"Milk, low fat (1%)", "Γάλα 1%"},
+       {"Milk, reduced fat, fluid, 2% milkfat, with added vitamin A and vitamin D", "Γάλα 2%"},
+       {"Milk, reduced fat (2%)", "Γάλα 2%"},
+       {"Milk, whole, 3.25% milkfat, with added vitamin D", "Γάλα πλήρες 3,5%"},
+       {"Milk, whole", "Γάλα πλήρες 3,5%"},
+       {"Milk, nonfat, fluid, with added vitamin A and vitamin D (fat free or skim)",
+        "Γάλα αποβουτυρωμένο 0%"},
+       {"Milk, fat free (skim)", "Γάλα αποβουτυρωμένο 0%"}
      ]},
     {~w(γιαουρτ* στραγγιστ*),
      [
@@ -155,7 +190,7 @@ defmodule Mehungry.Food.GreekKitchenNames do
       @entries
       |> Enum.with_index()
       |> Enum.filter(fn {{keys, _}, _} -> Enum.all?(keys, &key_matches?(&1, words)) end)
-      |> Enum.sort_by(fn {{keys, _}, index} -> {-length(keys), index} end)
+      |> Enum.sort_by(fn {{keys, _}, index} -> {-positive_keys(keys), index} end)
       |> Enum.flat_map(fn {{_keys, targets}, _} -> targets end)
       |> Enum.uniq_by(&elem(&1, 0))
 
@@ -164,6 +199,34 @@ defmodule Mehungry.Food.GreekKitchenNames do
 
   def lookup(_term), do: []
 
+  @doc """
+  `%{ingredient_id => Greek label}` for those of `ingredient_ids` that are a
+  curated kitchen food (9-C): the everyday name the nutritionist picked
+  ("Φακές βρασμένες"), shown instead of the long translated USDA name
+  ("Φακές, ώριμοι σπόροι, μαγειρεμένες…") on every surface that names the food.
+  A food listed under several words keeps its first label.
+  """
+  def labels_by_id([]), do: %{}
+
+  def labels_by_id(ingredient_ids) when is_list(ingredient_ids) do
+    labels = labels_by_name()
+
+    from(i in Ingredient,
+      where: i.id in ^ingredient_ids and i.name in ^Map.keys(labels),
+      select: {i.id, i.name}
+    )
+    |> Repo.all()
+    |> Map.new(fn {id, name} -> {id, labels[name]} end)
+  end
+
+  @labels_by_name @entries
+                  |> Enum.flat_map(fn {_keys, targets} -> targets end)
+                  |> Enum.reduce(%{}, fn {name, label}, acc -> Map.put_new(acc, name, label) end)
+
+  defp labels_by_name, do: @labels_by_name
+
+  defp positive_keys(keys), do: Enum.count(keys, &(not String.starts_with?(&1, "!")))
+
   @doc "A word lower-cased, without accents, with ς as σ (how keys are written)."
   def normalize(word),
     do: word |> String.downcase() |> Allergens.strip_accents() |> String.replace("ς", "σ")
@@ -171,7 +234,10 @@ defmodule Mehungry.Food.GreekKitchenNames do
   defp words(term),
     do: term |> normalize() |> String.split(~r/[^\p{L}\d]+/u, trim: true)
 
-  # A key may list alternatives ("φακεσ|φακη"): any one of them matches.
+  # A key may list alternatives ("φακεσ|φακη"): any one of them matches. A key
+  # starting with "!" matches when none of its alternatives does.
+  defp key_matches?("!" <> key, words), do: not key_matches?(key, words)
+
   defp key_matches?(key, words) do
     key |> String.split("|") |> Enum.any?(&alternative_matches?(&1, words))
   end
@@ -199,6 +265,9 @@ defmodule Mehungry.Food.GreekKitchenNames do
       |> Repo.all()
       |> Enum.reduce(%{}, fn {name, id}, acc -> Map.put_new(acc, name, id) end)
 
-    for {name, label} <- targets, id = by_name[name], do: %{id: id, name: name, label: label}
+    # One food per label: where the catalogue holds a food twice (SR Legacy and
+    # FNDDS), the first listed is offered, not two lines reading "Γάλα 1%".
+    for({name, label} <- targets, id = by_name[name], do: %{id: id, name: name, label: label})
+    |> Enum.uniq_by(& &1.label)
   end
 end

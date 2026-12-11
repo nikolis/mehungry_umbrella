@@ -2,6 +2,7 @@ defmodule MehungryWeb.CalendarLive.MealFormComponent do
   use MehungryWeb, :live_component
 
   import MehungryWeb.CoreComponents
+  import Ecto.Query, only: [from: 2]
 
   alias Mehungry.History.UserMeal
   alias Mehungry.History.IngredientUserMeal
@@ -36,7 +37,7 @@ defmodule MehungryWeb.CalendarLive.MealFormComponent do
           List.update_at(existing, index, fn row_cs ->
             row_cs
             |> Ecto.Changeset.put_change(:ingredient_id, ingredient_id)
-            |> start_on_default_unit(picker)
+            |> start_on_default_unit(picker, planner?(socket))
           end)
 
         changeset
@@ -156,6 +157,7 @@ defmodule MehungryWeb.CalendarLive.MealFormComponent do
       |> assign(:submitted, false)
       |> assign(:save_error, nil)
       |> assign(:save_error_kind, nil)
+      |> assign(:implausible, [])
       |> assign(:read_only, Map.get(assigns, :read_only, false))
       # "Add to several days" (client calendar): %{meal_type, days, open, taken}
       # or nil. The chosen days start empty.
@@ -307,9 +309,16 @@ defmodule MehungryWeb.CalendarLive.MealFormComponent do
 
   # A newly picked ingredient starts on its natural portion ("1 medium"), or on
   # 100 g when it has none — unless the row already holds a unit this
-  # ingredient offers.
-  defp start_on_default_unit(row_cs, picker) do
+  # ingredient offers. A nutritionist planning a client's day always starts in
+  # grams (9-C): a per-food default ("slice", "medium whole") turned a typed
+  # "40" meant as grams into 40 slices of bread.
+  defp start_on_default_unit(row_cs, picker, planner?) do
     current = Ecto.Changeset.get_field(row_cs, :unit_selection)
+
+    {default, grams?} =
+      if planner? and picker[:grams],
+        do: {picker.grams, true},
+        else: {picker.default, picker.default_grams?}
 
     if current && Enum.any?(picker.options, &(&1.unit_selection == current)) do
       row_cs
@@ -317,11 +326,18 @@ defmodule MehungryWeb.CalendarLive.MealFormComponent do
       # The unit changed, so the old amount means nothing (100 g of rice must
       # not become 100 bananas): start at 100 g, or at one portion.
       row_cs
-      |> Ecto.Changeset.put_change(:unit_selection, picker.default)
+      |> Ecto.Changeset.put_change(:unit_selection, default)
       # The real unit fields too, so the kcal preview uses the new food's unit.
-      |> IngredientUserMeal.put_unit_selection(picker.default)
-      |> Ecto.Changeset.put_change(:quantity, if(picker.default_grams?, do: 100.0, else: 1.0))
+      |> IngredientUserMeal.put_unit_selection(default)
+      |> Ecto.Changeset.put_change(:quantity, if(grams?, do: 100.0, else: 1.0))
     end
+  end
+
+  # The dialog is open on someone else's calendar: a nutritionist planning a
+  # client's meals (the client calendar passes `actor_id`).
+  defp planner?(socket) do
+    actor = socket.assigns[:actor_id]
+    actor != nil and actor != socket.assigns.current_user.id
   end
 
   defp gram_options do
@@ -411,7 +427,14 @@ defmodule MehungryWeb.CalendarLive.MealFormComponent do
          )}
 
       true ->
-        save_user_meal(socket, socket.assigns.live_action, user_meal_params)
+        # A nutritionist planning a client's day is asked before an amount that
+        # can't be meant: 40 slices of bread, 150 tomatoes (9-C).
+        warnings =
+          if params["confirm_implausible"] == "true", do: [], else: implausible_amounts(socket)
+
+        if warnings == [],
+          do: save_user_meal(socket, socket.assigns.live_action, user_meal_params),
+          else: {:noreply, assign(socket, :implausible, warnings)}
     end
   end
 
@@ -569,6 +592,8 @@ defmodule MehungryWeb.CalendarLive.MealFormComponent do
       socket
       |> assign(:form, to_form(changeset))
       |> clear_resolved_error(user_meal_params)
+      # A changed amount is asked about again on the next save.
+      |> assign(:implausible, [])
       |> with_ingredient_kcal()
 
     {:noreply, assign(socket, :changeset, changeset)}
@@ -1087,5 +1112,118 @@ defmodule MehungryWeb.CalendarLive.MealFormComponent do
 
   defp list_recipe_incomplete_user_meals(user) do
     History.list_incomplete_user_meals2(user.id, nil)
+  end
+
+  # One food over this many kcal in one meal is not a portion anyone means.
+  @implausible_row_kcal 1200
+  # More than this many of a counted unit (slice, medium, cup…).
+  @implausible_count 20
+  # A day past this share of the client's target.
+  @implausible_day_share 1.5
+
+  @doc false
+  # The lines to ask about before saving, or [] (planner only).
+  def implausible_amounts(socket) do
+    if planner?(socket) do
+      rows = ingredient_rows(socket)
+      names = row_names(socket, rows)
+      kcal = socket.assigns[:ingredient_kcal] || %{}
+      measures = measure_unit_ids(rows)
+
+      row_lines =
+        Enum.flat_map(rows, fn {row, i} ->
+          name = names[row.ingredient_id] || gettext("This food")
+          row_kcal = kcal[i]
+
+          cond do
+            is_number(row_kcal) and row_kcal > @implausible_row_kcal ->
+              [gettext("%{food}: %{kcal} kcal in one meal", food: name, kcal: row_kcal)]
+
+            is_number(row.quantity) and row.quantity > @implausible_count and
+                not MapSet.member?(measures, row.measurement_unit_id) ->
+              [
+                gettext("%{food}: %{count} portions — did you mean grams?",
+                  food: name,
+                  count: MehungryWeb.NumFmt.num(row.quantity)
+                )
+              ]
+
+            true ->
+              []
+          end
+        end)
+
+      row_lines ++ day_line(socket)
+    else
+      []
+    end
+  end
+
+  defp day_line(socket) do
+    upper = target_upper(socket.assigns[:calorie_target])
+    others = socket.assigns[:day_kcal_others]
+
+    meal =
+      meal_kcal(socket.assigns.form, socket.assigns.recipes, socket.assigns[:ingredient_kcal])
+
+    if is_number(upper) and is_number(meal) do
+      day = round((others || 0) + meal)
+
+      if day > upper * @implausible_day_share,
+        do: [
+          gettext(
+            "The day would reach %{kcal} kcal, more than 150% of the target (%{target} kcal).",
+            kcal: day,
+            target: upper
+          )
+        ],
+        else: []
+    else
+      []
+    end
+  end
+
+  # Weights and volumes (250 ml, 120 g) are measured, not counted: only a
+  # count of slices, pieces, cups or portions can be "too many".
+  @measure_units ~w(gram g grams kg kilogram milligram mg microgram ml milliliter liter l oz ounces
+                    fluid_ounce lb) ++ ["fl oz"]
+
+  defp measure_unit_ids(rows) do
+    ids = rows |> Enum.map(fn {row, _} -> row.measurement_unit_id end) |> Enum.reject(&is_nil/1)
+
+    from(u in Mehungry.Food.MeasurementUnit,
+      where: u.id in ^ids and u.name in ^@measure_units,
+      select: u.id
+    )
+    |> Mehungry.Repo.all()
+    |> MapSet.new()
+  end
+
+  defp target_upper(%{max: max}) when is_number(max), do: max
+  defp target_upper(target) when is_number(target) and target > 0, do: target
+  defp target_upper(_), do: nil
+
+  defp ingredient_rows(socket) do
+    case socket.assigns[:form] do
+      %{source: %Ecto.Changeset{} = cs} -> Ecto.Changeset.get_assoc(cs, :ingredient_user_meals)
+      _ -> []
+    end
+    |> Enum.map(fn
+      %Ecto.Changeset{} = row -> Ecto.Changeset.apply_changes(row)
+      row -> row
+    end)
+    |> Enum.with_index()
+    |> Enum.reject(fn {row, _i} -> Map.get(row, :delete) == true or is_nil(row.ingredient_id) end)
+  end
+
+  # The names the grid shows (Greek in a Greek workspace), else the catalogue's.
+  defp row_names(socket, rows) do
+    ids = rows |> Enum.map(fn {row, _} -> row.ingredient_id end) |> Enum.uniq()
+    shown = Food.workspace_ingredient_names(ids, socket.assigns[:current_language] || "en")
+    cache = socket.assigns[:nutrient_ingredients] || %{}
+
+    Map.new(ids, fn id ->
+      {id, shown[id] || (Map.get(cache, id) || %{}) |> Map.get(:name)}
+    end)
   end
 end

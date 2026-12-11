@@ -830,8 +830,56 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
 
       # 100 g of rice → 100 g of banana (grams exist for every food).
       assert quantity.(0) =~ ~s(value="100")
-      # 2 cups of rice → 1 medium banana, not 2.
-      assert quantity.(1) =~ ~s(value="1")
+      # 2 cups of rice → 100 g of banana: a nutritionist planning a client's
+      # day always starts in grams, never on a per-food portion (9-C).
+      assert quantity.(1) =~ ~s(value="100")
+    end
+  end
+
+  describe "implausible amounts (9-C)" do
+    setup %{client: client} do
+      bread = Mehungry.FoodFixtures.ingredient_fixture(%{name: "Bread, white, test"})
+
+      slice =
+        Repo.insert!(%Mehungry.Food.IngredientPortion{
+          ingredient_id: bread.id,
+          description: "slice",
+          gram_weight: 30.0
+        })
+
+      {:ok, meal} =
+        History.create_user_meal(%{
+          start_dt: NaiveDateTime.new!(Date.add(Date.utc_today(), 1), ~T[08:00:00]),
+          user_id: client.id,
+          title: "Breakfast",
+          meal_type: "breakfast",
+          ingredient_user_meals: [
+            %{ingredient_id: bread.id, quantity: 40.0, ingredient_portion_id: slice.id}
+          ]
+        })
+
+      %{meal: meal}
+    end
+
+    test "40 slices are asked about before saving; Save anyway saves", %{
+      conn: conn,
+      client: client,
+      meal: meal
+    } do
+      {:ok, view, _html} =
+        live(conn, "/nutritionist/clients/#{client.id}/plan/edit/#{meal.id}")
+
+      html = view |> form("form[phx-submit=submit]") |> render_submit()
+      assert html =~ "Check these amounts before saving"
+      assert html =~ "40 portions — did you mean grams?"
+      assert has_element?(view, "#client_calendar_modal")
+
+      view
+      |> form("form[phx-submit=submit]")
+      |> Phoenix.LiveViewTest.put_submitter("#meal-implausible button[name=confirm_implausible]")
+      |> render_submit()
+
+      assert_patch(view, "/nutritionist/clients/#{client.id}/plan")
     end
   end
 
