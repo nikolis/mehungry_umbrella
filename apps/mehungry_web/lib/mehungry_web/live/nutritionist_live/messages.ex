@@ -58,6 +58,16 @@ defmodule MehungryWeb.NutritionistLive.Messages do
               ]}>
                 {MehungryWeb.ClientNames.name(t.client, @full_names)}
               </span>
+              <%!-- As on the client file's Messages tab: a client with no login
+                   yet can't read this thread (8-E). --%>
+              <span
+                :if={Mehungry.Accounts.managed_unclaimed?(t.client)}
+                id={"thread-no-login-#{t.client.id}"}
+                class="mt-0.5 inline-flex items-center gap-1 rounded border border-status-warn/50 px-1.5 py-px text-xs text-status-warn"
+              >
+                <.icon name="hero-eye-slash" class="w-3 h-3" />
+                {gettext("Can't read this yet — not connected")}
+              </span>
               <span class="block truncate text-sm text-parchment-dim">
                 <span :if={t.last.sender_user_id == @current_user.id}>{gettext("You:")}</span>
                 {t.last.body}

@@ -16109,3 +16109,110 @@ msgstr "%{meal}, άλλαξε από τον πελάτη"
 
 msgid "= you planned it, the client changed it since"
 msgstr "= το προγραμματίσατε εσείς, ο πελάτης το άλλαξε μετά"
+
+msgid "Your plan this week"
+msgstr "Το πλάνο σας αυτή την εβδομάδα"
+
+msgid "%{from} – %{to}"
+msgstr "%{from} – %{to}"
+
+msgid "Download PDF"
+msgstr "Λήψη PDF"
+
+msgid "Open calendar"
+msgstr "Άνοιγμα ημερολογίου"
+
+msgid "Nothing planned"
+msgstr "Τίποτα προγραμματισμένο"
+
+msgid "How many portions of each group to eat a day. The PDF lists the foods that count as one."
+msgstr "Πόσα ισοδύναμα από κάθε ομάδα να τρώτε την ημέρα. Το PDF γράφει ποια τρόφιμα μετρούν ως ένα."
+
+msgid "Can't read this yet — not connected"
+msgstr "Δεν μπορεί να το διαβάσει ακόμη — δεν έχει συνδεθεί"
+
+msgid "The meal changed in the meantime, so the adapted recipe was not used."
+msgstr "Το γεύμα άλλαξε στο μεταξύ, οπότε η προσαρμοσμένη συνταγή δεν χρησιμοποιήθηκε."
+
+msgid "This client has no login yet. Print the plan as a PDF instead."
+msgstr "Ο πελάτης δεν έχει ακόμη λογαριασμό. Εκτυπώστε το πλάνο ως PDF."
+
+msgid "Choose another day to copy onto."
+msgstr "Επιλέξτε άλλη ημέρα για αντιγραφή."
+
+msgid "This week was already sent. Send it again?"
+msgstr "Αυτή η εβδομάδα έχει ήδη σταλεί. Να σταλεί ξανά;"
+
+msgid "Send again"
+msgstr "Αποστολή ξανά"
+
+msgid "Send to client"
+msgstr "Αποστολή στον πελάτη"
+
+msgid "dietary phase"
+msgstr "διατροφική φάση"
+
+msgid "%{name} has no login yet, so they can't see this calendar. The plan will be sent as a PDF: print it and hand it over, or send them their link from the client file."
+msgstr "Ο/Η %{name} δεν έχει ακόμη λογαριασμό, οπότε δεν βλέπει αυτό το ημερολόγιο. Το πλάνο θα σταλεί ως PDF: εκτυπώστε το και δώστε το, ή στείλτε τον σύνδεσμό του/της από τον φάκελο πελάτη."
+
+msgid "Print / PDF"
+msgstr "Εκτύπωση / PDF"
+
+msgid "This recipe can't be adapted here."
+msgstr "Αυτή η συνταγή δεν μπορεί να προσαρμοστεί εδώ."
+
+msgid "The meals could not be copied. Nothing was changed."
+msgstr "Τα γεύματα δεν αντιγράφηκαν. Δεν άλλαξε τίποτα."
+
+msgid "The client was told in the app and by email."
+msgstr "Ο πελάτης ενημερώθηκε στην εφαρμογή και με email."
+
+msgid "The client was told in the app."
+msgstr "Ο πελάτης ενημερώθηκε στην εφαρμογή."
+
+msgid "The client has no login yet, so the plan will be sent as a PDF: print it from the Plan."
+msgstr "Ο πελάτης δεν έχει ακόμη λογαριασμό, οπότε το πλάνο θα σταλεί ως PDF: εκτυπώστε το από το Πλάνο."
+
+msgid "View as client"
+msgstr "Προβολή ως πελάτης"
+
+msgid "What %{name} sees at the top of their “Your nutritionist” page, under your name. Their calendar shows the same meals, marked as from you."
+msgstr "Τι βλέπει ο/η %{name} στην κορυφή της σελίδας «Ο διατροφολόγος σας», κάτω από το όνομά σας. Το ημερολόγιό του/της δείχνει τα ίδια γεύματα, σημειωμένα ως δικά σας."
+
+msgid "%{name} has no login yet, so they see none of this. Until they connect, the plan reaches them as a PDF."
+msgstr "Ο/Η %{name} δεν έχει ακόμη λογαριασμό, οπότε δεν βλέπει τίποτα από αυτά. Μέχρι να συνδεθεί, το πλάνο φτάνει ως PDF."
+
+msgid "Nothing is planned for this week yet, so %{name} sees no plan here."
+msgstr "Δεν υπάρχει ακόμη τίποτα για αυτή την εβδομάδα, οπότε ο/η %{name} δεν βλέπει πλάνο εδώ."
+
+msgid "Upcoming appointments"
+msgstr "Επερχόμενα ραντεβού"
+
+msgid "waiting for you to accept"
+msgstr "περιμένει την αποδοχή σας"
+
+msgid "Past appointments"
+msgstr "Προηγούμενα ραντεβού"
+
+msgid "They are already your client."
+msgstr "Είναι ήδη πελάτης σας."
+
+msgid "Could not send the invitation. Please try again."
+msgstr "Η πρόσκληση δεν στάλθηκε. Δοκιμάστε ξανά."
+
+msgid "Booked, not yet your client"
+msgstr "Έκλεισαν ραντεβού, δεν είναι ακόμη πελάτες"
+
+msgid "Invite them to open a file, message them and plan their meals."
+msgstr "Προσκαλέστε τους για να ανοίξετε φάκελο, να τους στέλνετε μηνύματα και να σχεδιάζετε τα γεύματά τους."
+
+msgid "You don't have a nutritionist yet."
+msgstr "Δεν έχετε ακόμη διατροφολόγο."
+
+msgid "Your meal plan"
+msgstr "Το πλάνο γευμάτων σας"
+
+msgid "Nothing planned on the other day."
+msgid_plural "Nothing planned on the other %{count} days."
+msgstr[0] "Τίποτα προγραμματισμένο την άλλη ημέρα."
+msgstr[1] "Τίποτα προγραμματισμένο τις άλλες %{count} ημέρες."

@@ -55,8 +55,11 @@ defmodule Mehungry.ObanWorkers.ClientConnectionMailerWorker do
     |> Oban.insert()
   end
 
-  @doc "Queue the 'your meal plan is ready' email for an approved draft."
-  def enqueue_plan_published(%Mehungry.Professionals.PlanDraft{} = draft) do
+  @doc """
+  Queue the 'your meal plan is ready' email for an approved draft, or for a week
+  the nutritionist sent (`%{professional_id, client_id, start_date}`, 8-E).
+  """
+  def enqueue_plan_published(%{professional_id: _, client_id: _, start_date: %Date{}} = draft) do
     %{
       "kind" => "plan_published",
       "professional_id" => draft.professional_id,
@@ -150,7 +153,8 @@ defmodule Mehungry.ObanWorkers.ClientConnectionMailerWorker do
         client.email,
         Professionals.professional_display_name(pid),
         Date.from_iso8601!(start),
-        AppLinks.site_url("/#{locale(client)}/calendar"),
+        # The hub leads with the week's plan and its PDF (8-E).
+        AppLinks.site_url("/#{locale(client)}/my-nutritionist"),
         locale(client)
       )
       |> result()
@@ -210,7 +214,8 @@ defmodule Mehungry.ObanWorkers.ClientConnectionMailerWorker do
     if Accounts.get_user_language(id) == "el", do: "el", else: "en"
   end
 
-  defp emailable?(%User{email: email} = user) do
+  @doc "Whether this person can be emailed: a real address and a login of their own."
+  def emailable?(%User{email: email} = user) do
     is_binary(email) and not String.ends_with?(email, "@facebook.user") and
       not Accounts.managed_unclaimed?(user)
   end

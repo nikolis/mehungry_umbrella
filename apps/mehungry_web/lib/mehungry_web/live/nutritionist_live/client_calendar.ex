@@ -59,6 +59,8 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
         {:ok,
          socket
          |> assign(:client, client)
+         # How a plan reaches this client: app (+ email), or PDF only (8-E).
+         |> assign(:reach, PlanDrafts.client_reach(client))
          |> assign(
            :client_name,
            MehungryWeb.ClientNames.name(
@@ -610,6 +612,32 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
   end
 
   # "Save as template": the viewed week becomes a template (6-C).
+  def handle_event("send_week", _params, socket) do
+    monday = Date.beginning_of_week(current_calendar_date(socket))
+
+    case PlanDrafts.send_week(socket.assigns.current_user.id, socket.assigns.client_id, monday) do
+      {:ok, reach} ->
+        {:noreply,
+         socket
+         |> assign_delivery(monday)
+         |> put_flash(:info, MehungryWeb.NutritionistLive.PlanDraftReview.sent_message(reach))}
+
+      {:error, :no_login} ->
+        {:noreply,
+         put_flash(
+           socket,
+           :error,
+           gettext("This client has no login yet. Print the plan as a PDF instead.")
+         )}
+
+      {:error, :empty_week} ->
+        {:noreply, put_flash(socket, :error, gettext("Nothing is planned for this week yet."))}
+
+      {:error, _} ->
+        {:noreply, put_flash(socket, :error, gettext("This person is no longer your client."))}
+    end
+  end
+
   def handle_event("save_week_template", %{"name" => name}, socket) do
     name = String.trim(name || "")
     week = viewed_week(socket.assigns)
@@ -1126,6 +1154,22 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
               >
                 <.icon name="hero-printer" class="w-4 h-4" /> {gettext("Print")}
               </.action>
+              <%!-- Send the week as it stands (8-E): the client is told in the
+                   app and by email. A client with no login gets the PDF. --%>
+              <.action
+                :if={@week_open? and @user_meals != [] and @reach != :no_login}
+                id="plan-send"
+                variant={if(@delivery, do: :secondary, else: :primary)}
+                size={:sm}
+                phx-click="send_week"
+                data-confirm={
+                  @delivery &&
+                    gettext("This week was already sent. Send it again?")
+                }
+              >
+                <.icon name="hero-paper-airplane" class="w-4 h-4" />
+                {if @delivery, do: gettext("Send again"), else: gettext("Send to client")}
+              </.action>
             </div>
           </div>
         </div>
@@ -1373,20 +1417,47 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
         </div>
 
         <%!-- An approved week: sent, and whether the client has opened it (5-J). --%>
-        <p :if={@delivery} id="plan-delivery" class="px-3 sm:px-4 pt-3 text-sm text-parchment-dim">
+        <p
+          :if={@delivery && @reach != :no_login}
+          id="plan-delivery"
+          class="px-3 sm:px-4 pt-3 text-sm text-parchment-dim"
+        >
           <.icon name="hero-paper-airplane" class="w-4 h-4 inline" />
           {gettext("Sent to %{name} on %{date}",
             name: @client_name,
-            date: MehungryWeb.LocalTime.strftime(@delivery.approved_at, @tz, "%a %-d %b")
+            date: MehungryWeb.LocalTime.strftime(@delivery.sent_at, @tz, "%a %-d %b")
           )}
-          <%= if @delivery.client_seen_at do %>
-            ·
-            <span class="text-status-ok">{gettext("Seen %{when}",
-              when: MehungryWeb.LocalTime.strftime(@delivery.client_seen_at, @tz, "%a %-d %b, %H:%M")
-            )}</span>
-          <% else %>
-            · {gettext("Not opened yet")}
+          <%= cond do %>
+            <% @delivery.client_seen_at -> %>
+              ·
+              <span class="text-status-ok">{gettext("Seen %{when}",
+                when:
+                  MehungryWeb.LocalTime.strftime(@delivery.client_seen_at, @tz, "%a %-d %b, %H:%M")
+              )}</span>
+            <% @delivery.seen_known? -> %>
+              · {gettext("Not opened yet")}
+            <% true -> %>
           <% end %>
+        </p>
+        <%!-- No login yet: nothing on this calendar reaches them (8-E). --%>
+        <p
+          :if={@reach == :no_login and @user_meals != []}
+          id="plan-no-login"
+          class="mx-3 sm:mx-4 mt-3 rounded-lg border border-status-warn/50 px-3 py-2 text-sm text-parchment"
+        >
+          <.icon name="hero-eye-slash" class="w-4 h-4 inline text-status-warn" />
+          {gettext(
+            "%{name} has no login yet, so they can't see this calendar. The plan will be sent as a PDF: print it and hand it over, or send them their link from the client file.",
+            name: @client_name
+          )}
+          <.link
+            navigate={
+              ~p"/nutritionist/clients/#{@client_id}/plan/print?#{[week: Date.to_iso8601(viewed_week(assigns))]}"
+            }
+            class="ml-1 text-paprika underline whitespace-nowrap"
+          >
+            {gettext("Print / PDF")}
+          </.link>
         </p>
         <div :if={@allergen_hits != []} class="px-3 sm:px-4 pt-3">
           <.calendar_allergen_hits hits={@allergen_hits} />

@@ -226,4 +226,9 @@
 <!-- Content area offset -->
 <div class="md:ml-60 h-full">
   {@inner_content}
+  <%!-- While the cookie banner is up (it sets --cookie-banner-h), the page can
+        scroll its last line clear of it and of the phone's bottom nav (8-E).
+        The page overflows this h-full box, so the spacer after <main> in the
+        root layout lands after the first screen, not after the content. --%>
+  <div aria-hidden="true" style="height: var(--cookie-banner-h, 0px)"></div>
 </div>

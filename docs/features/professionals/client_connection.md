@@ -49,6 +49,18 @@ the nutritionist asks any questions), the message thread, booking, and the
 appointment list. A confirmed appointment shows a **Join video call** link from
 acceptance until the appointment is over.
 
+**The hub leads with the plan (8-E).** A connected client's hub opens on
+**"Your plan this week"** (`MehungryWeb.ClientPlanWeek`): the days that have
+meals (and today) with their meals, **Download PDF** — the printable plan under
+the nutritionist's letterhead at `/my-nutritionist/plan?week=` (`PlanPrint`,
+`:client` action, never headed with a login email) — "Open calendar", and the
+daily **exchanges**, read-only. The card shows when the week has meals or the
+file has an exchange plan; seeing it (or the PDF) marks an approved draft seen,
+as the calendar does. Then come the **upcoming appointments**, then the
+messages; past appointments stay at the bottom. The nutritionist sees the same
+card on the client file's **"View as client"** (`/nutritionist/clients/:id/client-view`,
+`NutritionistLive.ClientView`), with a warning when the client has no login yet.
+
 What the client reads (8-A):
 
 - **The nutritionist's name** everywhere on the client side (hub card, invitation

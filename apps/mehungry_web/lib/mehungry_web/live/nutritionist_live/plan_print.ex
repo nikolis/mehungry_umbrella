@@ -7,6 +7,11 @@ defmodule MehungryWeb.NutritionistLive.PlanPrint do
   Greek plan can be printed from an English workspace. Data comes from
   `History.week_plan/3` (the calendar's own view-model and nutrient pipeline).
   Print styles: `#printable` in `assets/css/app.css`, shared with the record.
+
+  Two viewers (8-E): the nutritionist (`:show`, `/nutritionist/clients/:id/plan/print`,
+  with the workspace controls) and the client (`:client`, `/my-nutritionist/plan`,
+  the hub's "Download PDF"): their own week under their nutritionist's
+  letterhead, in the language of the page, without the workspace's controls.
   """
   use MehungryWeb, :live_view
 
@@ -16,6 +21,25 @@ defmodule MehungryWeb.NutritionistLive.PlanPrint do
   @langs ~w(el en)
 
   @impl true
+  def mount(_params, _session, %{assigns: %{live_action: :client}} = socket) do
+    client = socket.assigns.current_user
+
+    case Professionals.get_assignment_for_client(client.id) do
+      %{professional_id: professional_id} = assignment ->
+        {:ok,
+         socket
+         |> assign_people(professional_id, client)
+         |> assign(:viewer, :client)
+         |> assign(:professional_name, MehungryWeb.ProfessionalName.of(assignment.professional))}
+
+      nil ->
+        {:ok,
+         socket
+         |> put_flash(:error, gettext("You don't have a nutritionist yet."))
+         |> push_navigate(to: ~p"/my-nutritionist")}
+    end
+  end
+
   def mount(%{"id" => id}, _session, socket) do
     professional_id = socket.assigns.current_user.id
     client_id = parse_id(id)
@@ -23,11 +47,9 @@ defmodule MehungryWeb.NutritionistLive.PlanPrint do
     if client_id && Professionals.get_assignment(professional_id, client_id) do
       {:ok,
        socket
-       |> assign(:client_id, client_id)
-       |> assign(:client, Accounts.get_user!(client_id))
-       |> assign(:record, Professionals.get_client_record_by_user(professional_id, client_id))
-       |> assign(:profile, Professionals.get_professional_profile(professional_id))
-       |> assign(:workspace_locale, Gettext.get_locale(MehungryWeb.Gettext))}
+       |> assign_people(professional_id, Accounts.get_user!(client_id))
+       |> assign(:viewer, :professional)
+       |> assign(:professional_name, MehungryWeb.ProfessionalName.of(socket.assigns.current_user))}
     else
       {:ok,
        socket
@@ -36,9 +58,24 @@ defmodule MehungryWeb.NutritionistLive.PlanPrint do
     end
   end
 
+  defp assign_people(socket, professional_id, client) do
+    socket
+    |> assign(:professional_id, professional_id)
+    |> assign(:client_id, client.id)
+    |> assign(:client, client)
+    |> assign(:record, Professionals.get_client_record_by_user(professional_id, client.id))
+    |> assign(:profile, Professionals.get_professional_profile(professional_id))
+    |> assign(:workspace_locale, Gettext.get_locale(MehungryWeb.Gettext))
+  end
+
   @impl true
   def handle_params(params, _uri, socket) do
-    lang = if params["lang"] in @langs, do: params["lang"], else: socket.assigns.workspace_locale
+    # The client reads it in the page's language; the nutritionist picks one.
+    lang =
+      if socket.assigns.viewer == :professional and params["lang"] in @langs,
+        do: params["lang"],
+        else: socket.assigns.workspace_locale
+
     # The page is printed in the chosen language: this LiveView process only.
     Gettext.put_locale(MehungryWeb.Gettext, lang)
     monday = week_param(params["week"])
@@ -46,6 +83,11 @@ defmodule MehungryWeb.NutritionistLive.PlanPrint do
     # Foods with no name in the printed language are sent for translation (5-C).
     if connected?(socket),
       do: History.request_week_translations(socket.assigns.client_id, monday, lang)
+
+    # The client opening their week counts as having seen it (5-J).
+    if connected?(socket) and socket.assigns.viewer == :client,
+      do:
+        Professionals.PlanDrafts.mark_seen(socket.assigns.client_id, monday, Date.add(monday, 6))
 
     {:noreply,
      socket
@@ -55,7 +97,7 @@ defmodule MehungryWeb.NutritionistLive.PlanPrint do
      |> assign_allergies(lang)
      |> assign_exchanges(lang)
      |> assign(:today, MehungryWeb.LocalTime.today(socket.assigns[:tz]))
-     |> assign(:page_title, gettext("Plan: %{name}", name: client_name(socket.assigns)))}
+     |> assign(:page_title, page_title(socket.assigns))}
   end
 
   @impl true
@@ -63,31 +105,45 @@ defmodule MehungryWeb.NutritionistLive.PlanPrint do
     ~H"""
     <div id="printable" class="max-w-4xl mx-auto">
       <div class="no-print mb-4 flex flex-wrap items-center justify-between gap-3">
-        <MehungryWeb.NutritionistNav.breadcrumbs items={[
-          {gettext("Clients"), ~p"/nutritionist/clients"},
-          {client_name(assigns), ~p"/nutritionist/clients/#{@client_id}?tab=planning"},
-          {gettext("Plan"), ~p"/nutritionist/clients/#{@client_id}/plan"},
-          {gettext("Print"), nil}
-        ]} />
+        <.link
+          :if={@viewer == :client}
+          navigate={~p"/my-nutritionist"}
+          class="text-sm text-paprika hover:text-paprika-soft"
+        >
+          ← {gettext("Your nutritionist")}
+        </.link>
+        <MehungryWeb.NutritionistNav.breadcrumbs
+          :if={@viewer == :professional}
+          items={[
+            {gettext("Clients"), ~p"/nutritionist/clients"},
+            {client_name(assigns), ~p"/nutritionist/clients/#{@client_id}?tab=planning"},
+            {gettext("Plan"), ~p"/nutritionist/clients/#{@client_id}/plan"},
+            {gettext("Print"), nil}
+          ]}
+        />
         <div class="flex flex-wrap items-center gap-2">
           <.link
-            patch={plan_path(@client_id, Date.add(@week, -7), @lang)}
+            patch={plan_path(assigns, Date.add(@week, -7), @lang)}
             class="rounded-lg p-1.5 text-parchment-dim hover:bg-ink-panel2 hover:text-parchment"
             aria-label={gettext("Previous week")}
           >
             <.icon name="hero-chevron-left" class="w-4 h-4" />
           </.link>
           <.link
-            patch={plan_path(@client_id, Date.add(@week, 7), @lang)}
+            patch={plan_path(assigns, Date.add(@week, 7), @lang)}
             class="rounded-lg p-1.5 text-parchment-dim hover:bg-ink-panel2 hover:text-parchment"
             aria-label={gettext("Next week")}
           >
             <.icon name="hero-chevron-right" class="w-4 h-4" />
           </.link>
-          <div id="plan-language" class="flex items-center gap-1 rounded-lg border border-line p-0.5">
+          <div
+            :if={@viewer == :professional}
+            id="plan-language"
+            class="flex items-center gap-1 rounded-lg border border-line p-0.5"
+          >
             <.link
               :for={{code, label} <- [{"el", "Ελληνικά"}, {"en", "English"}]}
-              patch={plan_path(@client_id, @week, code)}
+              patch={plan_path(assigns, @week, code)}
               lang={code}
               aria-current={@lang == code && "true"}
               class={[
@@ -108,10 +164,12 @@ defmodule MehungryWeb.NutritionistLive.PlanPrint do
       </div>
 
       <header class="record-letterhead flex flex-wrap items-start justify-between gap-4 pb-4 mb-6 border-b border-ink-panel2">
-        <PracticeLetterhead.practice profile={@profile} fallback_name={@current_user.name} />
+        <PracticeLetterhead.practice profile={@profile} fallback_name={@professional_name} />
         <div class="text-sm sm:text-right">
           <p class="text-parchment-dim text-xs uppercase tracking-wide">{gettext("Meal plan")}</p>
-          <h1 class="text-2xl font-display font-bold text-parchment">{client_name(assigns)}</h1>
+          <h1 :if={client_name(assigns)} class="text-2xl font-display font-bold text-parchment">
+            {client_name(assigns)}
+          </h1>
           <p class="text-parchment">
             {gettext("Week %{from} – %{to}",
               from: MehungryWeb.DateFmt.strftime(@week, "%d/%m/%Y"),
@@ -134,7 +192,7 @@ defmodule MehungryWeb.NutritionistLive.PlanPrint do
         {Enum.join(@allergies, " · ")}
       </p>
       <p
-        :if={@allergy_suggestions != []}
+        :if={@viewer == :professional and @allergy_suggestions != []}
         id="plan-allergy-suggestions"
         class="no-print mb-5 rounded-lg border border-status-warn/60 px-3 py-2 text-sm text-parchment"
       >
@@ -282,7 +340,7 @@ defmodule MehungryWeb.NutritionistLive.PlanPrint do
   defp assign_allergies(socket, lang) do
     allergies =
       Mehungry.Professionals.ClientMealContext.enforced_allergies(
-        socket.assigns.current_user.id,
+        socket.assigns.professional_id,
         socket.assigns.client_id
       )
 
@@ -363,7 +421,7 @@ defmodule MehungryWeb.NutritionistLive.PlanPrint do
     |> then(fn socket ->
       {lists, left_out} =
         keys
-        |> Mehungry.Food.Exchanges.lists_for(lang, socket.assigns.current_user.id)
+        |> Mehungry.Food.Exchanges.lists_for(lang, socket.assigns.professional_id)
         |> without_allergens(socket.assigns.enforced_allergies)
 
       socket |> assign(:exchange_lists, lists) |> assign(:exchange_left_out, left_out)
@@ -465,12 +523,24 @@ defmodule MehungryWeb.NutritionistLive.PlanPrint do
 
   # ── Helpers ───────────────────────────────────────────────────────────────────
 
+  # The client's own printout never heads it with a login address.
+  defp client_name(%{viewer: :client} = assigns) do
+    [assigns.record && assigns.record.full_name, assigns.client.name]
+    |> Enum.find(&(is_binary(&1) and String.trim(&1) != "" and not String.contains?(&1, "@")))
+  end
+
   defp client_name(%{record: %{full_name: name}}) when is_binary(name) and name != "", do: name
   defp client_name(%{client: client}), do: client.name || gettext("Client")
 
-  defp plan_path(client_id, week, lang),
+  defp plan_path(%{viewer: :client}, week, _lang),
+    do: ~p"/my-nutritionist/plan?#{[week: Date.to_iso8601(week)]}"
+
+  defp plan_path(%{client_id: client_id}, week, lang),
     do:
       ~p"/nutritionist/clients/#{client_id}/plan/print?#{[week: Date.to_iso8601(week), lang: lang]}"
+
+  defp page_title(%{viewer: :client}), do: gettext("Your meal plan")
+  defp page_title(assigns), do: gettext("Plan: %{name}", name: client_name(assigns))
 
   # Monday of the given ISO date's week; this week when absent or invalid.
   defp week_param(value) do

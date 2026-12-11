@@ -94,9 +94,15 @@ Trigger sites (context):
   subject: appointment/<id>, data: %{scheduled_at, other_name})` for accepted appointments
   starting within 24h, once per appointment (`reminder_sent_at`).
 - **Meal plan published** — `PlanDrafts.approve/1`, after the nutritionist approves an AI
-  draft into the client's calendar → `emit(client, "plan_published", actor_id: professional,
-  subject: meal_plan_week (no id), data: %{start_date, meals_created, professional_name})`,
-  plus a `plan_published` email linking to the calendar (`ClientConnectionMailerWorker`).
+  draft into the client's calendar, **and** `PlanDrafts.send_week/3`, the Plan's
+  **"Send to client"** for a week planned by hand (8-E) → `emit(client, "plan_published",
+  actor_id: professional, subject: meal_plan_week (no id), data: %{start_date, meals_created,
+  professional_name})`, plus a `plan_published` email linking to the client's hub
+  (`/my-nutritionist`, which leads with the week and its PDF) (`ClientConnectionMailerWorker`,
+  only for an `emailable?/1` client). `send_week/3` refuses a client with no login yet
+  (`client_reach/1` → `:no_login`): their plan goes out as the printout. The Plan shows
+  "Sent on …" from `PlanDrafts.delivery/3` (the later of the approved draft and the last
+  `plan_published` notification for that week, `last_sent_at/3`).
 - **Questionnaire requested** — `Professionals.request_questionnaire/2` (the client file's
   "Send questionnaire") → `emit(client, "questionnaire_requested", actor_id: professional,
   subject: questionnaire/<professional user id>, data: %{professional_name})`, plus the

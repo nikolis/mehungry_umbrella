@@ -286,7 +286,25 @@ kcal / protein / carbs / fat. The data is `History.week_plan/3` — the calendar
 (`format_user_meals/2`, localized) and nutrient pipeline, so names and numbers match the calendar.
 The language is picked on the page (Ελληνικά / English, default the workspace language) so a Greek
 plan prints from an English workspace; "Print / Save as PDF" uses the browser, with the same
-`#printable` print styles as the record. Only the nutritionist's own (current) clients.
+`#printable` print styles as the record. Only the nutritionist's own (current) clients. The client
+prints the same page themselves from their hub (`/my-nutritionist/plan`, 8-E), in the page's
+language, without the workspace controls.
+
+**Sending the week (2026-12-11, worklist 8-E).** Approving a draft says how it reached the client
+("told in the app and by email" / "in the app" / "no login yet — it will be sent as a PDF",
+`PlanDraftReview.sent_message/1`). A week planned by hand is sent with **"Send to client"** on the
+Plan toolbar (`PlanDrafts.send_week/3`: the same notice and email as an approved draft; "Send
+again" once sent, with a confirm). For a client with no login the Plan says so and offers
+"Print / PDF" instead of the button. A planned meal the client later changes shows a pencil,
+"changed by the client" (8-D, `user_meals.client_changed_at`). **"View as client"** on the client
+file shows what the client's hub leads with.
+
+**From booking to client (8-E).** Today (`today_overview/2` → `:bookers`,
+`Professionals.bookers_not_clients/1`) lists people with an account who booked an accepted session
+in the last 60 days (or ahead), are not clients and have no pending invitation, each with **"Invite
+as client"**; a session row for such a person offers it too ("Invitation sent" once invited). The
+Messages inbox marks a thread the client can't read yet (no login), as the client file's Messages
+tab does.
 
 **Daily exchanges (2026-12-06, Phase 4).** The Planning tab has a "Daily exchanges" panel (how many
 exchanges of each group a day, with the kcal and macros they add up to); they print with the plan,

@@ -490,21 +490,50 @@ defmodule Mehungry.Professionals.PlanDrafts do
   end
 
   @doc """
-  The latest approved draft of `professional_id` for `client_id` whose week
-  overlaps the week starting `week_start` — when it was sent and whether the
-  client has opened it — or nil.
+  Whether the week starting `week_start` was sent to the client, and whether
+  they opened it, or nil: `%{sent_at, client_seen_at, seen_known?}`. Sent means
+  an approved draft overlapping the week (5-J) or the week sent with "Send to
+  client" (8-E), whichever is later. Only a draft records when the client opened
+  it (`seen_known?`); a week sent by hand doesn't.
   """
   def delivery(professional_id, client_id, %Date{} = week_start) do
-    from(d in PlanDraft,
-      where:
-        d.professional_id == ^professional_id and d.client_id == ^client_id and
-          d.status == "approved" and d.start_date <= ^Date.add(week_start, 6) and
-          d.start_date >= ^Date.add(week_start, -6),
-      order_by: [desc: d.approved_at],
-      limit: 1,
-      select: %{approved_at: d.approved_at, client_seen_at: d.client_seen_at}
-    )
-    |> Repo.one()
+    draft =
+      from(d in PlanDraft,
+        where:
+          d.professional_id == ^professional_id and d.client_id == ^client_id and
+            d.status == "approved" and d.start_date <= ^Date.add(week_start, 6) and
+            d.start_date >= ^Date.add(week_start, -6),
+        order_by: [desc: d.approved_at],
+        limit: 1,
+        select: %{approved_at: d.approved_at, client_seen_at: d.client_seen_at}
+      )
+      |> Repo.one()
+
+    sent =
+      case last_sent_at(professional_id, client_id, week_start) do
+        %NaiveDateTime{} = at -> DateTime.from_naive!(at, "Etc/UTC")
+        nil -> nil
+      end
+
+    case {draft, sent} do
+      {nil, nil} ->
+        nil
+
+      {nil, sent} ->
+        %{sent_at: sent, client_seen_at: nil, seen_known?: false}
+
+      {draft, sent} when is_nil(sent) ->
+        %{sent_at: draft.approved_at, client_seen_at: draft.client_seen_at, seen_known?: true}
+
+      {draft, sent} ->
+        # Sent again after the draft: the draft's "seen" may predate it.
+        if DateTime.compare(sent, draft.approved_at) == :gt and
+             DateTime.diff(sent, draft.approved_at) > 60 do
+          %{sent_at: sent, client_seen_at: nil, seen_known?: false}
+        else
+          %{sent_at: draft.approved_at, client_seen_at: draft.client_seen_at, seen_known?: true}
+        end
+    end
   end
 
   def approve(%PlanDraft{id: id}) do
@@ -527,17 +556,84 @@ defmodule Mehungry.Professionals.PlanDrafts do
   end
 
   defp notify_published(%PlanDraft{} = draft) do
-    Mehungry.Notifications.emit(draft.client_id, "plan_published",
-      actor_id: draft.professional_id,
+    notify_week(draft.professional_id, draft.client_id, draft.start_date, draft.meals_created)
+  end
+
+  # The client is told in the app (and by push) and, when they can be emailed,
+  # by email; a client with no login yet is not (they can't open it).
+  defp notify_week(professional_id, client_id, %Date{} = monday, meals) do
+    Mehungry.Notifications.emit(client_id, "plan_published",
+      actor_id: professional_id,
       subject_type: "meal_plan_week",
       data: %{
-        "start_date" => Date.to_iso8601(draft.start_date),
-        "meals_created" => draft.meals_created,
-        "professional_name" => Professionals.professional_display_name(draft.professional_id)
+        "start_date" => Date.to_iso8601(monday),
+        "meals_created" => meals,
+        "professional_name" => Professionals.professional_display_name(professional_id)
       }
     )
 
-    Mehungry.ObanWorkers.ClientConnectionMailerWorker.enqueue_plan_published(draft)
+    Mehungry.ObanWorkers.ClientConnectionMailerWorker.enqueue_plan_published(%{
+      professional_id: professional_id,
+      client_id: client_id,
+      start_date: monday
+    })
+  end
+
+  @doc """
+  How a plan reaches `client` (worklist 8-E): `:app_and_email` (they can log in
+  and have a real address), `:app`, or `:no_login` (a managed client who hasn't
+  claimed their account — the plan reaches them only as a printout / PDF).
+  """
+  def client_reach(%Mehungry.Accounts.User{} = client) do
+    cond do
+      Mehungry.Accounts.managed_unclaimed?(client) -> :no_login
+      Mehungry.ObanWorkers.ClientConnectionMailerWorker.emailable?(client) -> :app_and_email
+      true -> :app
+    end
+  end
+
+  @doc """
+  Sends the client the week starting `monday` as it stands on their calendar
+  (8-E "Send to client"): the same notice and email an approved draft sends.
+  `{:ok, delivery}` (see `client_reach/1`), or `{:error, :not_assigned | :no_login
+  | :empty_week}`.
+  """
+  def send_week(professional_id, client_id, %Date{} = monday) do
+    if Professionals.get_assignment(professional_id, client_id) do
+      client = Mehungry.Accounts.get_user!(client_id)
+      sunday = Date.add(monday, 6)
+
+      case {client_reach(client),
+            Mehungry.History.count_user_meals_in_date_range(client_id, monday, sunday)} do
+        {:no_login, _} ->
+          {:error, :no_login}
+
+        {_, 0} ->
+          {:error, :empty_week}
+
+        {delivery, meals} ->
+          notify_week(professional_id, client_id, monday, meals)
+          {:ok, delivery}
+      end
+    else
+      {:error, :not_assigned}
+    end
+  end
+
+  @doc """
+  When the client was last sent the week starting `monday` by this nutritionist
+  (an approved draft or "Send to client"), or nil.
+  """
+  def last_sent_at(professional_id, client_id, %Date{} = monday) do
+    week = Date.to_iso8601(monday)
+
+    from(n in Mehungry.Notifications.Notification,
+      where: n.recipient_id == ^client_id and n.actor_id == ^professional_id,
+      where: n.type == "plan_published",
+      where: fragment("?->>'start_date' = ?", n.data, ^week),
+      select: max(n.inserted_at)
+    )
+    |> Repo.one()
   end
 
   defp approve_in_transaction(id) do

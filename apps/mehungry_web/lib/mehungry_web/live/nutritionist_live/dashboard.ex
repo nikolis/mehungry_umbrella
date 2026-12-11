@@ -28,6 +28,9 @@ defmodule MehungryWeb.NutritionistLive.Dashboard do
       # Links to a client file only for actual clients: someone who merely
       # booked has no file to open ("Client not found").
       |> assign(:client_ids, Professionals.client_ids(user.id))
+      # People who booked and have a pending invitation: their session row says
+      # so instead of offering the invite again (8-E).
+      |> assign(:invited_ids, invited_ids(user.id))
       # The names the nutritionist gave their clients (5-D).
       |> assign(:full_names, Professionals.client_full_names(user.id))
       |> assign(:pending_invitations_sent, pending_sent)
@@ -89,6 +92,39 @@ defmodule MehungryWeb.NutritionistLive.Dashboard do
   def handle_info(:ai_runs_refresh, socket), do: {:noreply, assign_ai_runs(socket)}
 
   @impl true
+  # Someone who booked but is not a client yet (8-E): invite them from Today,
+  # as from their appointment (they are notified and emailed).
+  def handle_event("invite_booker", %{"id" => id}, socket) do
+    professional_id = socket.assigns.current_user.id
+
+    message =
+      with {client_id, ""} <- Integer.parse(to_string(id)),
+           true <- Professionals.booked_by?(professional_id, client_id) do
+        case Professionals.invite_client_by_id(professional_id, client_id) do
+          {:ok, _} ->
+            {:info, gettext("Invitation sent — they become your client once they accept.")}
+
+          {:error, :already_invited} ->
+            {:info, gettext("You have already invited them.")}
+
+          {:error, :already_client} ->
+            {:info, gettext("They are already your client.")}
+
+          _ ->
+            {:error, gettext("Could not send the invitation. Please try again.")}
+        end
+      else
+        _ -> {:error, gettext("Could not send the invitation. Please try again.")}
+      end
+
+    {:noreply,
+     socket
+     |> assign(:overview, Professionals.today_overview(professional_id, socket.assigns.tz))
+     |> assign(:client_ids, Professionals.client_ids(professional_id))
+     |> assign(:invited_ids, invited_ids(professional_id))
+     |> put_flash(elem(message, 0), elem(message, 1))}
+  end
+
   def handle_event("hide_setup", _params, socket) do
     case Professionals.hide_setup_checklist(socket.assigns.current_user.id) do
       {:ok, profile} -> {:noreply, socket |> assign(:profile, profile) |> assign_setup_state()}
@@ -324,6 +360,24 @@ defmodule MehungryWeb.NutritionistLive.Dashboard do
                     >
                       {gettext("Log visit")}
                     </a>
+                    <%= if booker?(appt, @client_ids) do %>
+                      <span
+                        :if={MapSet.member?(@invited_ids, appt.client_id)}
+                        class="inline-flex items-center gap-1 text-parchment-dim whitespace-nowrap"
+                      >
+                        <.icon name="hero-clock" class="h-4 w-4" />{gettext("Invitation sent")}
+                      </span>
+                      <button
+                        :if={!MapSet.member?(@invited_ids, appt.client_id)}
+                        type="button"
+                        id={"invite-booker-#{appt.id}"}
+                        phx-click="invite_booker"
+                        phx-value-id={appt.client_id}
+                        class="text-paprika hover:text-paprika-soft font-medium whitespace-nowrap"
+                      >
+                        {gettext("Invite as client")}
+                      </button>
+                    <% end %>
                     <a
                       :if={meeting_url(appt)}
                       href={meeting_url(appt)}
@@ -432,6 +486,36 @@ defmodule MehungryWeb.NutritionistLive.Dashboard do
                 </a>
               </div>
 
+              <div :if={@overview.bookers != []} id="bookers">
+                <p class="text-sm text-parchment font-medium">
+                  {gettext("Booked, not yet your client")}
+                </p>
+                <p class="text-xs text-parchment-dim">
+                  {gettext("Invite them to open a file, message them and plan their meals.")}
+                </p>
+                <div
+                  :for={%{client: client, appointment: appt} <- @overview.bookers}
+                  id={"booker-#{client.id}"}
+                  class="flex items-center justify-between gap-2 text-xs mt-1"
+                >
+                  <span class="truncate text-parchment-dim">
+                    {user_name(client, @full_names)} · {MehungryWeb.LocalTime.strftime(
+                      appt.scheduled_at,
+                      @tz,
+                      "%-d %b"
+                    )}
+                  </span>
+                  <button
+                    type="button"
+                    phx-click="invite_booker"
+                    phx-value-id={client.id}
+                    class="shrink-0 text-paprika hover:text-paprika-soft font-medium"
+                  >
+                    {gettext("Invite as client")}
+                  </button>
+                </div>
+              </div>
+
               <div :if={@overview.quiet != []}>
                 <p class="text-sm text-parchment font-medium">
                   {gettext("No visit in over a month")}
@@ -501,6 +585,19 @@ defmodule MehungryWeb.NutritionistLive.Dashboard do
     end
   end
 
+  defp invited_ids(professional_id) do
+    professional_id
+    |> Professionals.list_sent_invitations()
+    |> Enum.filter(&(&1.status == "pending"))
+    |> MapSet.new(& &1.client_id)
+  end
+
+  # A booker with an account who is not a client: offer the invitation (8-E).
+  defp booker?(%{client_id: id}, client_ids) when is_integer(id),
+    do: not MapSet.member?(client_ids, id)
+
+  defp booker?(_appt, _client_ids), do: false
+
   # Only actual clients have a file to open or a visit to log; someone who
   # merely booked does not ("Client not found").
   defp client?(%{client_id: id}, client_ids) when is_integer(id),
@@ -512,7 +609,9 @@ defmodule MehungryWeb.NutritionistLive.Dashboard do
   defp meeting_url(_appt), do: nil
 
   defp attention_empty?(o, ai_runs),
-    do: o.requests == [] and o.drafts == [] and o.unread == [] and o.quiet == [] and ai_runs == []
+    do:
+      o.requests == [] and o.drafts == [] and o.unread == [] and o.quiet == [] and
+        o.bookers == [] and ai_runs == []
 
   defp person_name(%{client: %{} = client}, names), do: user_name(client, names)
 

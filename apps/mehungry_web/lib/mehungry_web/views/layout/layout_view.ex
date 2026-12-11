@@ -189,9 +189,9 @@ defmodule MehungryWeb.LayoutView do
         id="cookie-consent-banner"
         role="dialog"
         aria-label="Cookie consent"
-        class="fixed bottom-0 left-0 right-0 z-50 flex flex-col gap-3 border-t border-ink-panel2 bg-ink-panel/95 px-4 py-4 backdrop-blur-sm sm:flex-row sm:items-center sm:justify-between sm:px-8"
+        class="fixed bottom-0 left-0 right-0 z-50 flex flex-col gap-2 border-t border-ink-panel2 bg-ink-panel/95 px-4 py-3 backdrop-blur-sm sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:px-8 sm:py-4"
       >
-        <p class="text-sm text-parchment-dim">
+        <p class="text-xs sm:text-sm text-parchment-dim">
           {gettext(
             "We use cookies to keep you logged in, to understand how the site is used, and to measure which of our ads work."
           )}
@@ -199,7 +199,7 @@ defmodule MehungryWeb.LayoutView do
             {gettext("Cookie Policy")}
           </a>
         </p>
-        <div class="flex shrink-0 gap-3">
+        <div class="flex shrink-0 gap-3 [&>form]:flex-1 sm:[&>form]:flex-none [&_button]:w-full">
           <form action="/cookie-consent/decline" method="post">
             <input type="hidden" name="_csrf_token" value={Plug.CSRFProtection.get_csrf_token()} />
             <button
@@ -226,10 +226,20 @@ defmodule MehungryWeb.LayoutView do
         (function () {
           var el = document.getElementById("cookie-consent-banner");
           if (!el) return;
+          // On a phone the app's bottom nav stays usable: the banner sits on
+          // top of it, not over it (8-E).
+          var nav = document.getElementById("nav_bar_mobile");
           var set = function () {
-            document.documentElement.style.setProperty("--cookie-banner-h", el.offsetHeight + "px");
+            // (offsetParent is always null for a fixed element: measure instead.)
+            var navH = nav && getComputedStyle(nav).display !== "none" ? nav.getBoundingClientRect().height : 0;
+            el.style.bottom = navH + "px";
+            // The page can scroll its last line clear of the banner.
+            var spacer = document.getElementById("cookie-consent-spacer");
+            if (spacer) spacer.style.height = el.offsetHeight + navH + 16 + "px";
+            document.documentElement.style.setProperty("--cookie-banner-h", el.offsetHeight + navH + "px");
           };
           set();
+          window.addEventListener("resize", set);
           if (window.ResizeObserver) new ResizeObserver(set).observe(el);
         })();
       </script>

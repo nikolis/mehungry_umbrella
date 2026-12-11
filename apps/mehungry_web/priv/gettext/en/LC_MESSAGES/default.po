@@ -11848,3 +11848,110 @@ msgstr ""
 
 msgid "= you planned it, the client changed it since"
 msgstr ""
+
+msgid "Your plan this week"
+msgstr ""
+
+msgid "%{from} – %{to}"
+msgstr ""
+
+msgid "Download PDF"
+msgstr ""
+
+msgid "Open calendar"
+msgstr ""
+
+msgid "Nothing planned"
+msgstr ""
+
+msgid "How many portions of each group to eat a day. The PDF lists the foods that count as one."
+msgstr ""
+
+msgid "Can't read this yet — not connected"
+msgstr ""
+
+msgid "The meal changed in the meantime, so the adapted recipe was not used."
+msgstr ""
+
+msgid "This client has no login yet. Print the plan as a PDF instead."
+msgstr ""
+
+msgid "Choose another day to copy onto."
+msgstr ""
+
+msgid "This week was already sent. Send it again?"
+msgstr ""
+
+msgid "Send again"
+msgstr ""
+
+msgid "Send to client"
+msgstr ""
+
+msgid "dietary phase"
+msgstr ""
+
+msgid "%{name} has no login yet, so they can't see this calendar. The plan will be sent as a PDF: print it and hand it over, or send them their link from the client file."
+msgstr ""
+
+msgid "Print / PDF"
+msgstr ""
+
+msgid "This recipe can't be adapted here."
+msgstr ""
+
+msgid "The meals could not be copied. Nothing was changed."
+msgstr ""
+
+msgid "The client was told in the app and by email."
+msgstr ""
+
+msgid "The client was told in the app."
+msgstr ""
+
+msgid "The client has no login yet, so the plan will be sent as a PDF: print it from the Plan."
+msgstr ""
+
+msgid "View as client"
+msgstr ""
+
+msgid "What %{name} sees at the top of their “Your nutritionist” page, under your name. Their calendar shows the same meals, marked as from you."
+msgstr ""
+
+msgid "%{name} has no login yet, so they see none of this. Until they connect, the plan reaches them as a PDF."
+msgstr ""
+
+msgid "Nothing is planned for this week yet, so %{name} sees no plan here."
+msgstr ""
+
+msgid "Upcoming appointments"
+msgstr ""
+
+msgid "waiting for you to accept"
+msgstr ""
+
+msgid "Past appointments"
+msgstr ""
+
+msgid "They are already your client."
+msgstr ""
+
+msgid "Could not send the invitation. Please try again."
+msgstr ""
+
+msgid "Booked, not yet your client"
+msgstr ""
+
+msgid "Invite them to open a file, message them and plan their meals."
+msgstr ""
+
+msgid "You don't have a nutritionist yet."
+msgstr ""
+
+msgid "Your meal plan"
+msgstr ""
+
+msgid "Nothing planned on the other day."
+msgid_plural "Nothing planned on the other %{count} days."
+msgstr[0] ""
+msgstr[1] ""

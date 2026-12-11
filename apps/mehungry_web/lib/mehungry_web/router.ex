@@ -479,6 +479,7 @@ defmodule MehungryWeb.Router do
       live("/records/:id", NutritionistLive.ClientRecord, :show)
       live("/clients/:id", NutritionistLive.ClientDetail, :show)
       live("/clients/:id/plan/print", NutritionistLive.PlanPrint, :show)
+      live("/clients/:id/client-view", NutritionistLive.ClientView, :show)
       # The client's Plan (5-J). `/plan` is the name; the `/calendar` routes
       # below stay so earlier links and bookmarks keep working.
       live("/clients/:id/plan", NutritionistLive.ClientCalendar, :index)
@@ -544,6 +545,8 @@ defmodule MehungryWeb.Router do
       on_mount: [MehungryWeb.RestoreLocale, MehungryWeb.UserAuthLive, MehungryWeb.SessionMetrics] do
       localized_live("/notifications/invitations", NutritionistLive.UserInvitations, :index)
       localized_live("/my-nutritionist", MyNutritionistLive.Index, :index)
+      # The client's week as a printable plan / PDF (8-E).
+      localized_live("/my-nutritionist/plan", NutritionistLive.PlanPrint, :client)
       # Backwards-compatible alias for old "/appointments" links (authed, so no SEO concern).
       localized_live("/appointments", MyNutritionistLive.Index, :index)
       localized_live("/basket", ShoppingBasketLive.Index, :index)

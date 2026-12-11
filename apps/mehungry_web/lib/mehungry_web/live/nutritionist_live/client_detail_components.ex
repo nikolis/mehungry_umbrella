@@ -169,6 +169,15 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
           >
             {gettext("Schedule Appointment")}
           </.action>
+          <%!-- What the client sees on their hub (8-E). --%>
+          <.action
+            id="view-as-client"
+            variant={:secondary}
+            size={:sm}
+            navigate={~p"/nutritionist/clients/#{@client_id}/client-view"}
+          >
+            <.icon name="hero-eye" class="w-4 h-4" /> {gettext("View as client")}
+          </.action>
           <.action
             id="edit-client-details"
             variant={:secondary}
@@ -195,6 +204,12 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
               class="flex items-center gap-2 px-3 py-2 text-sm text-parchment hover:bg-ink-panel2"
             >
               <.icon name="hero-clock" class="w-4 h-4" /> {gettext("Schedule Appointment")}
+            </a>
+            <a
+              href={~p"/nutritionist/clients/#{@client_id}/client-view"}
+              class="flex items-center gap-2 px-3 py-2 text-sm text-parchment hover:bg-ink-panel2"
+            >
+              <.icon name="hero-eye" class="w-4 h-4" /> {gettext("View as client")}
             </a>
             <button
               type="button"

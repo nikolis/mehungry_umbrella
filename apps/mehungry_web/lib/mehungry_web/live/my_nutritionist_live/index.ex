@@ -119,9 +119,34 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
       not is_nil(assignment) and not Mehungry.Accounts.food_preferences_complete?(user.id)
     )
     |> assign(:connected_profile, connected_profile)
+    |> assign_plan_week(assignment, connected_profile)
     |> assign(:invitations, Professionals.list_pending_invitations_for_client(user.id))
     |> assign(:past_files, Professionals.past_files_for_client(user.id))
     |> assign_booked_profile()
+  end
+
+  # The week the hub leads with (8-E): the plan, its PDF and the exchanges.
+  # Seeing it here counts as having seen the plan (5-J).
+  defp assign_plan_week(socket, nil, _profile),
+    do: socket |> assign(:plan_week, nil) |> assign(:today, Date.utc_today())
+
+  defp assign_plan_week(socket, assignment, profile) do
+    client_id = socket.assigns.current_user.id
+    today = Mehungry.Time.local_today(socket.assigns.viewer_tz || Mehungry.Time.tz(profile))
+    monday = Date.beginning_of_week(today)
+
+    plan =
+      MehungryWeb.ClientPlanWeek.load(
+        assignment.professional_id,
+        client_id,
+        monday,
+        Gettext.get_locale(MehungryWeb.Gettext)
+      )
+
+    if plan && connected?(socket),
+      do: Professionals.PlanDrafts.mark_seen(client_id, monday, Date.add(monday, 6))
+
+    socket |> assign(:plan_week, plan) |> assign(:today, today)
   end
 
   # The connected nutritionist's questionnaire, when they ask one: how many
@@ -325,6 +350,15 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
           do: gettext("Your nutritionist"),
           else: gettext("Find a nutritionist")}
       </h1>
+
+      <%!-- The hub leads with the week's plan (8-E). --%>
+      <MehungryWeb.ClientPlanWeek.card
+        :if={@assignment && @plan_week}
+        plan={@plan_week}
+        today={@today}
+        pdf_href={~p"/my-nutritionist/plan?#{[week: Date.to_iso8601(@plan_week.monday)]}"}
+        calendar_href={~p"/calendar"}
+      />
 
       <%!-- Pending invitations — only when unconnected (a connected client has one
            nutritionist; invitations from others aren't surfaced on this hub). --%>
@@ -601,6 +635,20 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
         } />
       </div>
 
+      <%!-- The next appointments, after the plan and before messages (8-E). --%>
+      <section :if={@upcoming_appointments != []} id="upcoming-appointments" class="mb-10">
+        <h2 class="text-xl font-display font-bold text-parchment mb-4">
+          {gettext("Upcoming appointments")}
+        </h2>
+        <div class="space-y-3">
+          <.appointment_row
+            :for={appt <- @upcoming_appointments}
+            appt={appt}
+            viewer_tz={@viewer_tz}
+          />
+        </div>
+      </section>
+
       <%!-- Messages — the client↔nutritionist thread, embedded here (no standalone
            page): messaging is only meaningful once a client is connected. --%>
       <section :if={@assignment} id="messages" class="mb-10">
@@ -667,7 +715,12 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
 
       <%!-- Appointments — secondary section --%>
       <section id="appointments">
-        <h2 class="text-xl font-display font-bold text-parchment mb-4">{gettext("Appointments")}</h2>
+        <h2
+          :if={@upcoming_appointments == []}
+          class="text-xl font-display font-bold text-parchment mb-4"
+        >
+          {gettext("Appointments")}
+        </h2>
 
         <p
           :if={@upcoming_appointments == [] and @past_appointments == []}
@@ -676,19 +729,14 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
           {gettext("You have no appointments yet.")}
         </p>
 
-        <div :if={@upcoming_appointments != []} id="upcoming-appointments" class="mb-6">
-          <h3 class="text-sm font-semibold text-parchment-dim mb-2">{gettext("Upcoming")}</h3>
-          <div class="space-y-3">
-            <.appointment_row
-              :for={appt <- @upcoming_appointments}
-              appt={appt}
-              viewer_tz={@viewer_tz}
-            />
-          </div>
-        </div>
+        <%!-- Upcoming ones lead the hub, after the plan (8-E). --%>
 
         <div :if={@past_appointments != []} id="past-appointments">
-          <h3 class="text-sm font-semibold text-parchment-dim mb-2">{gettext("Past")}</h3>
+          <h3 class="text-sm font-semibold text-parchment-dim mb-2">
+            {if @upcoming_appointments == [],
+              do: gettext("Past"),
+              else: gettext("Past appointments")}
+          </h3>
           <div class="space-y-3 max-h-96 overflow-y-auto pr-1">
             <.appointment_row :for={appt <- @past_appointments} appt={appt} viewer_tz={@viewer_tz} />
           </div>

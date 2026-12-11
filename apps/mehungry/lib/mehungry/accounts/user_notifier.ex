@@ -1539,7 +1539,7 @@ defmodule Mehungry.Accounts.UserNotifier do
           "Ο/Η <strong>#{html_escape(professional_name)}</strong> πρόσθεσε το πλάνο γευμάτων σας για την " <>
             "εβδομάδα <strong>#{week}</strong> στο ημερολόγιό σας."
         ),
-        tr(locale, "Open your calendar", "Άνοιγμα ημερολογίου"),
+        tr(locale, "Open your plan", "Άνοιγμα πλάνου"),
         url,
         tr(
           locale,

@@ -1673,7 +1673,9 @@ defmodule Mehungry.Professionals do
     * `:unread` — `[%{client: user, count: n}]`, threads with unread messages;
     * `:quiet` — `[%{client: user, last_visit: date | nil}]`, clients with no
       visit in #{@quiet_after_days}+ days (or none since joining that long ago),
-      longest-quiet first, at most 5.
+      longest-quiet first, at most 5;
+    * `:bookers` — people who booked but are not clients yet
+      (`bookers_not_clients/1`, 8-E).
   """
   def today_overview(professional_id, tz) do
     today = Mehungry.Time.local_today(tz)
@@ -1711,8 +1713,58 @@ defmodule Mehungry.Professionals do
       requests: list_pending_requests(professional_id),
       drafts: Mehungry.Professionals.PlanDrafts.list_pending_for_professional(professional_id),
       unread: unread_threads(professional_id),
-      quiet: quiet_clients(professional_id, today)
+      quiet: quiet_clients(professional_id, today),
+      bookers: bookers_not_clients(professional_id)
     }
+  end
+
+  @doc "Whether `client_id` has ever booked an appointment with `professional_id`."
+  def booked_by?(professional_id, client_id) do
+    Repo.exists?(
+      from(a in Appointment,
+        where: a.professional_id == ^professional_id and a.client_id == ^client_id
+      )
+    )
+  end
+
+  @bookers_window_days 60
+
+  @doc """
+  People with an account who booked this nutritionist (an accepted appointment
+  from #{@bookers_window_days} days ago onwards, past or coming) but are not their
+  client yet and have no pending invitation (worklist 8-E) — the "Invite as
+  client" list on Today. `[%{client: user, appointment: latest}]`, most recent
+  booking first, at most 5.
+  """
+  def bookers_not_clients(professional_id) do
+    since = NaiveDateTime.add(NaiveDateTime.utc_now(), -@bookers_window_days * 86_400, :second)
+
+    Repo.all(
+      from(a in Appointment,
+        where: a.professional_id == ^professional_id and a.status == "accepted",
+        where: not is_nil(a.client_id) and a.scheduled_at >= ^since,
+        where:
+          a.client_id not in subquery(
+            from(t in TutorClientAssignment,
+              where: t.professional_id == ^professional_id,
+              select: t.client_id
+            )
+          ),
+        where:
+          a.client_id not in subquery(
+            from(i in TutorInvitation,
+              where: i.professional_id == ^professional_id and i.status == "pending",
+              where: not is_nil(i.client_id),
+              select: i.client_id
+            )
+          ),
+        order_by: [desc: a.scheduled_at],
+        preload: [client: :user_profile]
+      )
+    )
+    |> Enum.uniq_by(& &1.client_id)
+    |> Enum.take(5)
+    |> Enum.map(&%{client: &1.client, appointment: &1})
   end
 
   defp unread_threads(professional_id) do

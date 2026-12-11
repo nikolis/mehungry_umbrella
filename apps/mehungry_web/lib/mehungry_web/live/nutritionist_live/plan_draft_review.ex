@@ -250,16 +250,19 @@ defmodule MehungryWeb.NutritionistLive.PlanDraftReview do
   defp do_approve(draft, socket) do
     case PlanDrafts.approve(draft) do
       {:ok, approved} ->
+        reach = approved.client_id |> Mehungry.Accounts.get_user!() |> PlanDrafts.client_reach()
+
+        added =
+          ngettext(
+            "Approved — 1 meal added to the client's calendar.",
+            "Approved — %{count} meals added to the client's calendar.",
+            approved.meals_created
+          )
+
+        # Say how the plan reached the client, not just that it was saved (8-E).
         {socket
          |> put_draft(nil)
-         |> Phoenix.LiveView.put_flash(
-           :info,
-           ngettext(
-             "Approved — 1 meal added to the client's calendar.",
-             "Approved — %{count} meals added to the client's calendar.",
-             approved.meals_created
-           )
-         ), :approved}
+         |> Phoenix.LiveView.put_flash(:info, added <> " " <> sent_message(reach)), :approved}
 
       {:error, reason} ->
         {socket
@@ -267,6 +270,18 @@ defmodule MehungryWeb.NutritionistLive.PlanDraftReview do
          |> Phoenix.LiveView.put_flash(:error, approve_error(reason)), :changed}
     end
   end
+
+  @doc "What reached the client when a week was sent (8-E), for the flash."
+  def sent_message(:app_and_email),
+    do: gettext("The client was told in the app and by email.")
+
+  def sent_message(:app), do: gettext("The client was told in the app.")
+
+  def sent_message(:no_login),
+    do:
+      gettext(
+        "The client has no login yet, so the plan will be sent as a PDF: print it from the Plan."
+      )
 
   defp approve_error(:week_in_past),
     do:

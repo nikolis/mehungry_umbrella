@@ -36,7 +36,7 @@ defmodule Mehungry.Professionals.ClientUpdatesTest do
   defp types(user), do: user.id |> Notifications.list() |> Enum.map(& &1.type)
 
   describe "an approved meal plan" do
-    test "notifies the client and emails them a link to their calendar", ctx do
+    test "notifies the client and emails them a link to their plan on the hub", ctx do
       connect(ctx)
       recipe = recipe_fixture(ctx.pro, %{})
       monday = Date.add(Date.utc_today(), 8 - Date.day_of_week(Date.utc_today()))
@@ -67,7 +67,8 @@ defmodule Mehungry.Professionals.ClientUpdatesTest do
       assert %{failure: 0} = Oban.drain_queue(queue: :mailers)
 
       assert_email_sent(fn email ->
-        email.subject =~ "Dr. Updates added your meal plan" and email.text_body =~ "/calendar"
+        email.subject =~ "Dr. Updates added your meal plan" and
+          email.text_body =~ "/my-nutritionist"
       end)
     end
   end

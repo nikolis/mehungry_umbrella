@@ -797,14 +797,14 @@ The screen where the nutritionist signs off food for a patient is the busiest in
 - [x] **The nutritionist's meals aren't marked as theirs on the client's calendar.** Mark them as from the nutritionist and carry the same allergy and "low lactose" notes the nutritionist saw.
 - [x] **Clients can edit or copy the nutritionist's plan items** (pencil icon). Decide whether that's intended. If it is, show the nutritionist what changed. *Decided 2026-12-11: keep them editable. Done: a planned meal the client changes is stamped (`user_meals.client_changed_at`) and shows a pencil "changed by the client" on the nutritionist's calendar.*
 
-### 8-E · From booking to a connected client, and "Send to client" — M–L
+### 8-E · From booking to a connected client, and "Send to client" — M–L · ✅
 The product's foundation is the relationship, and today it ends at the booking.
-- [ ] **A booking doesn't lead to a client.** The client who booked and attended a session wasn't on the roster. An accepted booking from a logged-in user should offer "Προσθήκη ως πελάτη" on Today and on the appointment (extends P1-04's one-click invite).
-- [ ] **The Messages inbox doesn't warn that a client can't read the thread.** Rows for unconnected clients should show the "δεν μπορεί να διαβάσει" badge, as the client-file Messages tab does. The test nutritionist wrote "σας στέλνω το πλάνο" into a thread nobody could read.
-- [ ] **Approval ends silently.** It writes to a calendar that, for every client in the practice, nobody can see. After approval, offer "Αποστολή: εφαρμογή / PDF / email". When the client has no login, say "θα σταλεί ως PDF".
-- [ ] **The client's hub doesn't open on the plan.** It should lead with "Το πλάνο σας αυτή την εβδομάδα": days at a glance, "Λήψη PDF", the exchange list read-only. Then the next appointment, then messages. Today the plan reaches the client only as meals in the generic calendar, and exchanges never reach the client at all.
-- [ ] **The nutritionist can't see what the client sees.** Add a "Προβολή ως πελάτης" preview to the client file.
-- [ ] **The cookie banner still covers the bottom of the client's 390 px view.**
+- [x] **A booking doesn't lead to a client.** The client who booked and attended a session wasn't on the roster. An accepted booking from a logged-in user should offer "Προσθήκη ως πελάτη" on Today and on the appointment (extends P1-04's one-click invite). *Done:* "Booked, not yet your client" on Today (accepted bookings, last 60 days or ahead) and on the session row.
+- [x] **The Messages inbox doesn't warn that a client can't read the thread.** Rows for unconnected clients should show the "δεν μπορεί να διαβάσει" badge, as the client-file Messages tab does. The test nutritionist wrote "σας στέλνω το πλάνο" into a thread nobody could read. *Done.*
+- [x] **Approval ends silently.** It writes to a calendar that, for every client in the practice, nobody can see. After approval, offer "Αποστολή: εφαρμογή / PDF / email". When the client has no login, say "θα σταλεί ως PDF". *Done:* approval says how it reached the client; "Send to client" on the Plan for a week planned by hand; no login → the Plan says so and offers Print / PDF. Email is the existing plan email, now linking to the hub.
+- [x] **The client's hub doesn't open on the plan.** It should lead with "Το πλάνο σας αυτή την εβδομάδα": days at a glance, "Λήψη PDF", the exchange list read-only. Then the next appointment, then messages. Today the plan reaches the client only as meals in the generic calendar, and exchanges never reach the client at all. *Done:* "Το πλάνο σας αυτή την εβδομάδα" leads the hub (days with meals + today, Λήψη PDF at `/my-nutritionist/plan`, exchanges read-only), then upcoming appointments, then messages.
+- [x] **The nutritionist can't see what the client sees.** Add a "Προβολή ως πελάτης" preview to the client file. *Done:* `/nutritionist/clients/:id/client-view`.
+- [x] **The cookie banner still covers the bottom of the client's 390 px view.** *Done:* on a phone the banner sits above the bottom nav and is shorter (119 px, was 163); the page can scroll its last line clear of it.
 
 ### 8-F · Children — M–L · decided 2026-12-10
 **Decisions (owner, 2026-12-10)**
