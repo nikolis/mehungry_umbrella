@@ -180,7 +180,7 @@ defmodule MehungryWeb.NutritionistLive.MyResearchNotes do
               navigate={reader_link(note)}
               class="inline-flex items-center gap-0.5 text-basil hover:underline"
             >
-              <.icon name="hero-arrow-top-right-on-square" class="w-3 h-3" /> {gettext("Open in text")}
+              <.icon name="hero-arrow-top-right-on-square" class="w-3 h-3" /> {gettext("Open paper")}
             </.link>
             <a
               :if={is_nil(reader_link(note)) and pubmed_link(note)}
@@ -201,12 +201,13 @@ defmodule MehungryWeb.NutritionistLive.MyResearchNotes do
   defp condition_name(nil), do: gettext("Unlinked")
   defp condition_name(condition), do: condition.name
 
-  # Deep-link back to the in-app reader when we captured a paragraph anchor and
-  # still know the condition + study it belongs to.
-  defp reader_link(%{condition_id: cid, study_id: sid, paragraph_id: pid})
-       when is_integer(cid) and is_integer(sid) and is_binary(pid) do
-    ~p"/nutritionist/research/#{cid}/paper/#{sid}" <> "#par-#{pid}"
-  end
+  # Deep-link back to the paper's page (its full text when the licence allows
+  # it, else its abstract), at the marked passage when the note has one.
+  defp reader_link(%{study_id: sid, paragraph_id: pid}) when is_integer(sid) and is_binary(pid),
+    do: ~p"/nutritionist/research/papers/#{sid}" <> "#par-#{pid}"
+
+  defp reader_link(%{study_id: sid}) when is_integer(sid),
+    do: ~p"/nutritionist/research/papers/#{sid}"
 
   defp reader_link(_), do: nil
 

@@ -511,6 +511,10 @@ defmodule MehungryWeb.Router do
       # `/research/notes` must precede `/research/:condition_id` (else "notes"
       # matches as a condition id).
       live("/research/notes", NutritionistLive.MyResearchNotes, :index)
+      # The research library: any PubMed paper, saved + annotated. Also before
+      # `/research/:condition_id`.
+      live("/research/papers", NutritionistLive.SavedPapersLive, :index)
+      live("/research/papers/:study_id", NutritionistLive.SavedPaperLive, :show)
       live("/exchange-lists", ExchangeListsLive, :show)
       live("/research/:condition_id", NutritionistLive.ResearchCondition, :show)
       live("/research/:condition_id/paper/:study_id", NutritionistLive.ResearchPaper, :show)

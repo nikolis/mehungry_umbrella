@@ -10,6 +10,10 @@ defmodule MehungryWeb.NutritionistLive.ResearchSearch do
     rendered as **one card per PMID** with a per-condition labelled row list — a
     finding-match outranks a title/abstract-only one (abstract-inclusive). Both
     modes share the one search box; a segmented toggle switches intent.
+  - **PubMed** (any paper): a title, PMID, PMCID, DOI or PubMed link is looked up
+    on PubMed itself (`Literature.search_pubmed/1`), on submit only (NCBI rate
+    limits). Opening a result puts it in the study registry and goes to its
+    library page (`SavedPaperLive`), where it can be saved and annotated.
 
   Read-only over already-mined literature (the external biomed-fact-miner) —
   nothing is crawled on demand.
@@ -20,6 +24,8 @@ defmodule MehungryWeb.NutritionistLive.ResearchSearch do
 
   alias Mehungry.FactMining
   alias Mehungry.FactMining.QueryTranslation
+  alias Mehungry.Literature
+  alias Mehungry.Professionals.SavedPapers
 
   @impl true
   def mount(_params, _session, socket) do
@@ -36,20 +42,157 @@ defmodule MehungryWeb.NutritionistLive.ResearchSearch do
      # When a typo'd query returns nothing, we auto-retry a trigram-corrected
      # spelling and show `{original, corrected}` here as a "showing results for…".
      |> assign(:corrected, nil)
-     |> assign(:untranslated, nil)}
+     |> assign(:untranslated, nil)
+     # PubMed tab: :idle | :searching | :done | :error, its results (plain maps,
+     # nothing stored) and which of them the nutritionist already saved.
+     |> assign(:pubmed_state, :idle)
+     |> assign(:pubmed_results, [])
+     |> assign(:saved_pmids, MapSet.new())
+     # Which All-research cards (by study id) the nutritionist saved.
+     |> assign(:saved_study_ids, MapSet.new())
+     |> assign(:opening_pmid, nil)}
   end
 
   @impl true
   def handle_event("set_mode", %{"mode" => mode}, socket) do
-    mode = if mode == "papers", do: :papers, else: :conditions
+    mode =
+      case mode do
+        "papers" -> :papers
+        "pubmed" -> :pubmed
+        _ -> :conditions
+      end
+
     {:noreply, assign(socket, mode: mode) |> run_query(socket.assigns.query)}
   end
 
-  # Both phx-change (typing) and phx-submit (Enter) route here — the submit
-  # binding is what stops Enter from doing a native form submit that would reload
-  # the page and reset the mode back to Conditions.
+  # Typing (phx-change). Enter is `submit_search` — the submit binding is what
+  # stops Enter from doing a native form submit that would reload the page and
+  # reset the mode back to Conditions.
   def handle_event("search", %{"q" => q}, socket) do
     {:noreply, assign(socket, :query, q) |> run_query(q)}
+  end
+
+  # Enter. PubMed is searched only here — typing (`search`) just keeps the text.
+  def handle_event("submit_search", %{"q" => q}, %{assigns: %{mode: :pubmed}} = socket) do
+    {:noreply, socket |> assign(:query, q) |> search_pubmed(q)}
+  end
+
+  def handle_event("submit_search", params, socket), do: handle_event("search", params, socket)
+
+  def handle_event("open_paper", %{"pmid" => pmid}, socket) do
+    {:noreply, open_paper(socket, pmid)}
+  end
+
+  # All-research card: the paper is already in the registry.
+  def handle_event("toggle_saved_paper", %{"study_id" => study_id}, socket) do
+    user_id = socket.assigns.current_user.id
+
+    case Integer.parse(study_id) do
+      {id, ""} ->
+        if MapSet.member?(socket.assigns.saved_study_ids, id),
+          do: SavedPapers.unsave(user_id, id),
+          else: SavedPapers.save(user_id, id)
+
+        {:noreply, socket |> assign_saved_cards() |> refresh_saved_pmids()}
+
+      _ ->
+        {:noreply, socket}
+    end
+  end
+
+  # PubMed result: unsave at once; saving first puts the paper in the registry
+  # (a PubMed fetch), so it runs async.
+  def handle_event("toggle_saved_paper", %{"pmid" => pmid}, socket) do
+    user_id = socket.assigns.current_user.id
+
+    with {int, ""} <- Integer.parse(pmid) do
+      if MapSet.member?(socket.assigns.saved_pmids, int) do
+        if study = Literature.get_study_by_pmid(int), do: SavedPapers.unsave(user_id, study.id)
+        {:noreply, refresh_saved_pmids(socket)}
+      else
+        {:noreply,
+         start_async(socket, {:save_pmid, int}, fn ->
+           with {:ok, study} <- Literature.fetch_and_upsert_study(int),
+                do: SavedPapers.save(user_id, study.id)
+         end)}
+      end
+    else
+      _ -> {:noreply, socket}
+    end
+  end
+
+  defp refresh_saved_pmids(socket) do
+    pmids = Enum.map(socket.assigns.pubmed_results, & &1.pmid)
+    assign(socket, :saved_pmids, SavedPapers.saved_pmids(socket.assigns.current_user.id, pmids))
+  end
+
+  @impl true
+  def handle_async(:pubmed_search, {:ok, {:ok, results}}, socket) do
+    pmids = Enum.map(results, & &1.pmid)
+
+    {:noreply,
+     assign(socket,
+       pubmed_state: :done,
+       pubmed_results: results,
+       saved_pmids: SavedPapers.saved_pmids(socket.assigns.current_user.id, pmids)
+     )}
+  end
+
+  def handle_async({:save_pmid, _pmid}, {:ok, {:ok, _saved}}, socket) do
+    {:noreply,
+     socket
+     |> refresh_saved_pmids()
+     |> put_flash(:info, gettext("Saved to your papers."))}
+  end
+
+  def handle_async({:save_pmid, _pmid}, _failed, socket) do
+    {:noreply,
+     put_flash(socket, :error, gettext("PubMed could not be reached. Try again in a moment."))}
+  end
+
+  def handle_async(:pubmed_search, _error, socket) do
+    {:noreply, assign(socket, pubmed_state: :error, pubmed_results: [])}
+  end
+
+  def handle_async(:open_paper, {:ok, {:ok, study}}, socket) do
+    {:noreply, push_navigate(socket, to: ~p"/nutritionist/research/papers/#{study.id}")}
+  end
+
+  def handle_async(:open_paper, {:ok, {:error, :not_found}}, socket) do
+    {:noreply,
+     socket
+     |> assign(:opening_pmid, nil)
+     |> put_flash(:error, gettext("PubMed has no paper with that PMID."))}
+  end
+
+  def handle_async(:open_paper, _error, socket) do
+    {:noreply,
+     socket
+     |> assign(:opening_pmid, nil)
+     |> put_flash(:error, gettext("PubMed could not be reached. Try again in a moment."))}
+  end
+
+  # A PMID (or a PubMed link) opens that paper straight away; anything else is a
+  # PubMed search.
+  defp search_pubmed(socket, q) do
+    case Literature.parse_pubmed_query(q) do
+      :blank ->
+        assign(socket, pubmed_state: :idle, pubmed_results: [])
+
+      {:pmid, pmid} ->
+        open_paper(socket, pmid)
+
+      _ ->
+        socket
+        |> assign(:pubmed_state, :searching)
+        |> start_async(:pubmed_search, fn -> Literature.search_pubmed(q) end)
+    end
+  end
+
+  defp open_paper(socket, pmid) do
+    socket
+    |> assign(:opening_pmid, to_string(pmid))
+    |> start_async(:open_paper, fn -> Literature.fetch_and_upsert_study(to_string(pmid)) end)
   end
 
   # Run the active mode's query. Conditions filters the catalog (tolerant: accents,
@@ -66,9 +209,27 @@ defmodule MehungryWeb.NutritionistLive.ResearchSearch do
     )
   end
 
-  defp run_query(%{assigns: %{mode: :papers}} = socket, q) do
-    socket = assign(socket, condition_matches: condition_matches(q), untranslated: nil)
+  # PubMed runs on submit (see handle_event "search"), never while typing.
+  defp run_query(%{assigns: %{mode: :pubmed}} = socket, _q), do: socket
 
+  defp run_query(%{assigns: %{mode: :papers}} = socket, q) do
+    socket
+    |> assign(condition_matches: condition_matches(q), untranslated: nil)
+    |> run_papers_query(q)
+    |> assign_saved_cards()
+  end
+
+  defp assign_saved_cards(socket) do
+    ids = socket.assigns.results |> Enum.map(& &1.study_id) |> Enum.reject(&is_nil/1)
+
+    assign(
+      socket,
+      :saved_study_ids,
+      SavedPapers.saved_study_ids(socket.assigns.current_user.id, ids)
+    )
+  end
+
+  defp run_papers_query(socket, q) do
     # The papers are English (7-F): a Greek query is searched in English and
     # says so; one with words we can't translate asks for the English term.
     case QueryTranslation.to_english(q) do
@@ -216,7 +377,11 @@ defmodule MehungryWeb.NutritionistLive.ResearchSearch do
       >
         <button
           :for={
-            {key, label} <- [{:conditions, gettext("Conditions")}, {:papers, gettext("All research")}]
+            {key, label} <- [
+              {:conditions, gettext("Conditions")},
+              {:papers, gettext("All research")},
+              {:pubmed, gettext("PubMed")}
+            ]
           }
           type="button"
           role="tab"
@@ -235,7 +400,7 @@ defmodule MehungryWeb.NutritionistLive.ResearchSearch do
         </button>
       </div>
 
-      <form id="research-search-form" phx-change="search" phx-submit="search" class="mb-2">
+      <form id="research-search-form" phx-change="search" phx-submit="submit_search" class="mb-2">
         <div class="relative">
           <%!-- Magnifier (idle) swaps to a spinner while a search request is in
                flight. LiveView stamps phx-change-loading/phx-submit-loading on this
@@ -263,17 +428,21 @@ defmodule MehungryWeb.NutritionistLive.ResearchSearch do
             type="text"
             name="q"
             aria-label={
-              if @mode == :papers,
-                do: gettext("Search all research"),
-                else: gettext("Search conditions")
+              case @mode do
+                :papers -> gettext("Search all research")
+                :pubmed -> gettext("Search PubMed")
+                _ -> gettext("Search conditions")
+              end
             }
             value={@query}
             phx-debounce="250"
             autocomplete="off"
             placeholder={
-              if @mode == :papers,
-                do: gettext("Search all research — e.g. curcumin, low-FODMAP"),
-                else: gettext("Search a condition — e.g. Ulcerative Colitis")
+              case @mode do
+                :papers -> gettext("Search all research — e.g. curcumin, low-FODMAP")
+                :pubmed -> gettext("Paper title, PMID or PubMed link")
+                _ -> gettext("Search a condition — e.g. Ulcerative Colitis")
+              end
             }
             class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-ink-panel2 border border-ink-panel2 text-parchment placeholder:text-parchment-dim focus:outline-none focus:border-basil"
           />
@@ -292,7 +461,72 @@ defmodule MehungryWeb.NutritionistLive.ResearchSearch do
           "Searches distilled findings, titles, and abstracts across every condition — not full paper text."
         )}
       </p>
+      <p :if={@mode == :pubmed} class="text-xs text-parchment-dim/80 mb-5">
+        {gettext(
+          "Any paper on PubMed. Type a title (or words from it) and press Enter, or paste a PMID or PubMed link. Save a paper to come back to it and keep notes on it."
+        )}
+        <.link navigate={~p"/nutritionist/research/papers"} class="text-basil hover:underline">
+          {gettext("Saved papers")}
+        </.link>
+      </p>
       <div :if={@mode == :conditions} class="mb-5"></div>
+
+      <%!-- ── PubMed mode (any paper) ──────────────────────────────────────── --%>
+      <div :if={@mode == :pubmed} id="pubmed-results" aria-live="polite">
+        <p :if={@opening_pmid} class="text-sm text-parchment-dim py-4">
+          {gettext("Opening PMID %{pmid}…", pmid: @opening_pmid)}
+        </p>
+        <p :if={@pubmed_state == :searching} class="text-sm text-parchment-dim py-8 text-center">
+          {gettext("Searching PubMed…")}
+        </p>
+        <p :if={@pubmed_state == :error} class="text-sm text-status-crit py-8 text-center">
+          {gettext("PubMed could not be reached. Try again in a moment.")}
+        </p>
+        <p
+          :if={@pubmed_state == :done and @pubmed_results == []}
+          class="text-sm text-parchment-dim py-8 text-center"
+        >
+          {gettext("PubMed found no paper for “%{q}”.", q: @query)}
+        </p>
+
+        <ul :if={@pubmed_state == :done and @pubmed_results != []} class="space-y-2">
+          <li
+            :for={paper <- @pubmed_results}
+            id={"pubmed-#{paper.pmid}"}
+            class="p-4 rounded-xl bg-ink-panel2 border border-ink-panel2"
+          >
+            <button
+              type="button"
+              phx-click="open_paper"
+              phx-value-pmid={paper.pmid}
+              class="text-left text-parchment font-medium hover:text-basil hover:underline"
+            >
+              {paper.title || gettext("PMID %{pmid}", pmid: paper.pmid)}
+            </button>
+            <p :if={authors_line(paper.authors)} class="text-xs text-parchment-dim mt-1">
+              {authors_line(paper.authors)}
+            </p>
+            <div class="flex flex-wrap items-center gap-1.5 mt-2 text-xs">
+              <.save_paper_button
+                saved={MapSet.member?(@saved_pmids, paper.pmid)}
+                phx-value-pmid={paper.pmid}
+              />
+              <span :if={paper.journal} class="px-2 py-0.5 rounded-full bg-ink text-parchment-dim">
+                {paper.journal}
+              </span>
+              <span
+                :if={paper.publication_date}
+                class="px-2 py-0.5 rounded-full bg-ink text-parchment-dim"
+              >
+                {paper.publication_date}
+              </span>
+              <span class="px-2 py-0.5 rounded-full bg-ink text-parchment-dim">
+                PMID {paper.pmid}
+              </span>
+            </div>
+          </li>
+        </ul>
+      </div>
 
       <%!-- ── Conditions mode ──────────────────────────────────────────────── --%>
       <div :if={@mode == :conditions}>
@@ -416,7 +650,12 @@ defmodule MehungryWeb.NutritionistLive.ResearchSearch do
           )}<span :if={length(@results) == 50}>{gettext("(showing the top 50)")}</span>
         </p>
 
-        <.global_result_card :for={card <- @results} card={card} query={@query} />
+        <.global_result_card
+          :for={card <- @results}
+          card={card}
+          query={@query}
+          saved={MapSet.member?(@saved_study_ids, card.study_id)}
+        />
       </div>
     </div>
     """
@@ -426,6 +665,7 @@ defmodule MehungryWeb.NutritionistLive.ResearchSearch do
   # filed under — each row keeps its own verification label (never collapsed).
   attr(:card, :map, required: true)
   attr(:query, :any, required: true)
+  attr(:saved, :boolean, default: false)
 
   defp global_result_card(assigns) do
     ~H"""
@@ -474,6 +714,18 @@ defmodule MehungryWeb.NutritionistLive.ResearchSearch do
         <span :if={@card.publication_year} class="px-2 py-0.5 rounded-full bg-ink text-parchment-dim">
           {@card.publication_year}
         </span>
+        <.save_paper_button
+          :if={@card.study_id}
+          saved={@saved}
+          phx-value-study_id={@card.study_id}
+        />
+        <.link
+          :if={@card.study_id}
+          navigate={~p"/nutritionist/research/papers/#{@card.study_id}"}
+          class="px-2 py-0.5 rounded-full bg-ink text-basil hover:underline inline-flex items-center gap-1"
+        >
+          <.icon name="hero-document-text" class="w-3 h-3" /> {gettext("Open paper")}
+        </.link>
       </div>
 
       <%!-- Abstract snippet only when the match was abstract-only (no finding hit). --%>

@@ -1256,9 +1256,16 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
         Enum.map(conditions, & &1.id)
       )
 
+    papers =
+      Mehungry.Professionals.SavedPapers.list_for_user_and_conditions(
+        socket.assigns.current_user.id,
+        Enum.map(conditions, & &1.id)
+      )
+
     socket
     |> assign(:conditions, conditions)
     |> assign(:research_notes, notes)
+    |> assign(:research_papers, papers)
   end
 
   # The message is a textarea; the plan brief is a one-line input.
@@ -1734,6 +1741,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
         <.research_panel
           conditions={@conditions}
           notes={@research_notes}
+          papers={@research_papers}
           client_id={@client_id}
         />
 

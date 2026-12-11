@@ -1,6 +1,6 @@
 # Design — Suggested Notes (per-nutritionist research notes)
 
-> Status: **Phases 1–2 SHIPPED (2026-10-27); Phase 3 (client surfacing) not started.** Builds
+> Status: **Phases 1–2 SHIPPED (2026-10-27); Phase 3 client card SHIPPED (P2-10); saved papers (any PubMed paper, §6a) 2026-12-12.** Builds
 > directly on the nutritionist research search (`docs/features/professionals/research_search.md`).
 > Phasing in §7; §6 (surfacing) is deliberately left open — the user asked to "evaluate later where
 > this is surfaced."
@@ -171,6 +171,33 @@ condition." Two things to resolve before building this:
    note is looked up by id **scoped to the owner** (`ResearchNotes.get_note/2`). Still open:
    - the **consultation-note composer** (`ConsultationNote`) — suggested notes offered as the
      nutritionist writes up a visit.
+
+## 6a. Saved papers — notes on any PubMed paper (2026-12-12)
+
+Notes are no longer limited to the mined research. The nutritionist can find **any** PubMed paper
+(PubMed tab on `/nutritionist/research`, by title, PMID, PMCID, DOI or PubMed link — see
+[`research_search.md`](research_search.md) § "Any PubMed paper"), **save** it, tag it with
+**conditions** and write notes on it, on its page `/nutritionist/research/papers/:study_id`
+(`SavedPaperLive`). The library is `/nutritionist/research/papers` (`SavedPapersLive`).
+
+- **Licence rule (same as the miner's quote rule).** When Europe PMC confirms the paper is Open
+  Access under CC0 / CC BY / CC BY-SA, saving it stores its **full text** (`StudyFullText`,
+  `source: "europepmc"`) and the page shows it in the reader, where a highlighted passage becomes
+  the note's quote (the same `NoteSelection` flow as §3b, shared through
+  `NutritionistLive.ResearchReader`). Every other paper keeps only its PubMed record (title,
+  authors, journal, **abstract**) and links; the nutritionist's notes are kept either way.
+- **Data.** `research_saved_papers` (`Professionals.SavedPaper`, unique per user × study) and
+  `research_saved_paper_conditions` (`SavedPaperCondition`, existing conditions only); context
+  `Professionals.SavedPapers` (`save/2` idempotent, `unsave/2`, `set_conditions/3`, `list_for_user/1`
+  with note counts, `list_for_user_and_conditions/2`, `saved_pmids/2`). Owner-scoped throughout.
+  Notes stay in `research_notes` (`kind: "custom"`, `study_id` set; `condition_id` set when the paper
+  is tagged with exactly one condition). Unsaving a paper keeps its notes.
+- **Writing a note on an unsaved paper saves it**; tagging a condition saves it too.
+- **"My notes"** links every note with a study to that paper's page ("Open paper", with the `#par-`
+  anchor when the note marked a passage) — for mined papers as well.
+- **Client file.** The "Research for this client" card lists, under each of the client's
+  conditions, the saved papers tagged with it (newest 3, then "All N saved papers"), next to the
+  saved findings.
 
 > **YMYL / scope caution** (from `CLAUDE.md` Health context): condition-specific content stays inside
 > the nutritionist-gated panel; do not surface notes to consumers / anonymous users.

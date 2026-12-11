@@ -276,6 +276,45 @@ defmodule Mehungry.Literature do
     end
   end
 
+  @doc """
+  Search PubMed for any paper by title words, PMID, PMCID or DOI (the
+  nutritionist research library's PubMed tab). Writes nothing. See
+  `Mehungry.Literature.PubmedLookup.search/1`.
+  """
+  defdelegate search_pubmed(query), to: Mehungry.Literature.PubmedLookup, as: :search
+
+  @doc "Classify a PubMed search-box query. See `PubmedLookup.parse_query/1`."
+  defdelegate parse_pubmed_query(query), to: Mehungry.Literature.PubmedLookup, as: :parse_query
+
+  @doc """
+  What may be shown of a paper: its licence, whether reuse is allowed, whether
+  the full text is stored. See `Mehungry.Literature.EuropePmcFullText.access/1`.
+  """
+  defdelegate paper_access(study), to: Mehungry.Literature.EuropePmcFullText, as: :access
+
+  @doc """
+  Fetch and store a paper's full text from Europe PMC — only when its licence
+  allows reuse. See `Mehungry.Literature.EuropePmcFullText.ensure/1`.
+  """
+  defdelegate ensure_full_text(study), to: Mehungry.Literature.EuropePmcFullText, as: :ensure
+
+  @doc """
+  The subset of `study_ids` whose full text we keep and may show (licence allows
+  reuse, verified, has sections) — a `MapSet`.
+  """
+  def displayable_full_text_study_ids([]), do: MapSet.new()
+
+  def displayable_full_text_study_ids(study_ids) when is_list(study_ids) do
+    from(ft in StudyFullText,
+      where:
+        ft.study_id in ^study_ids and ft.full_text_displayable == true and
+          ft.integrity_status == "verified" and fragment("jsonb_array_length(?) > 0", ft.sections),
+      select: ft.study_id
+    )
+    |> Repo.all()
+    |> MapSet.new()
+  end
+
   def list_studies, do: Repo.all(from(s in ScientificStudy, order_by: [desc: s.id]))
 
   # ── Study ↔ ingredient / compound links (idempotent) ──────────────────────

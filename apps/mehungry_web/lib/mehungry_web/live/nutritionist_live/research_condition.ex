@@ -21,7 +21,7 @@ defmodule MehungryWeb.NutritionistLive.ResearchCondition do
 
   alias Mehungry.FactMining
   alias Mehungry.Health
-  alias Mehungry.Professionals.ResearchNotes
+  alias Mehungry.Professionals.{ResearchNotes, SavedPapers}
 
   # Within-group ordering the nutritionist can pick. `:relevance` is the default
   # (MEDLINE-indexed → most recent — the context's own order).
@@ -49,6 +49,7 @@ defmodule MehungryWeb.NutritionistLive.ResearchCondition do
      |> assign(:selected_labels, MapSet.new([:verified, :unverified]))
      |> assign(:label_counts, label_counts(research))
      |> assign(:saved_keys, ResearchNotes.saved_claim_keys(user.id, condition.id))
+     |> assign(:saved_papers, SavedPapers.saved_study_ids(user.id, study_ids(research)))
      |> assign(:composing_study_id, nil)
      # Search: `query` is the raw box text; `search` is nil in browse mode and a
      # `%{results, result_count}` in search mode (a flat, rank-ordered list).
@@ -121,6 +122,28 @@ defmodule MehungryWeb.NutritionistLive.ResearchCondition do
   end
 
   # Reveal / dismiss the "write your own note" composer for one paper.
+  def handle_event("toggle_saved_paper", %{"study_id" => study_id}, socket) do
+    user_id = socket.assigns.current_user.id
+
+    case Integer.parse(study_id) do
+      {id, ""} ->
+        if MapSet.member?(socket.assigns.saved_papers, id),
+          do: SavedPapers.unsave(user_id, id),
+          else: SavedPapers.save(user_id, id)
+
+        ids =
+          study_ids(%{
+            groups: socket.assigns.groups,
+            free_publications: socket.assigns.free_publications
+          })
+
+        {:noreply, assign(socket, :saved_papers, SavedPapers.saved_study_ids(user_id, ids))}
+
+      _ ->
+        {:noreply, socket}
+    end
+  end
+
   def handle_event("compose_note", %{"study_id" => study_id}, socket) do
     {:noreply, assign(socket, :composing_study_id, String.to_integer(study_id))}
   end
@@ -222,6 +245,13 @@ defmodule MehungryWeb.NutritionistLive.ResearchCondition do
 
   # :relevance — the context already sorts by MEDLINE → year; keep that order.
   defp sort_publications(pubs, _relevance), do: pubs
+
+  defp study_ids(research) do
+    (Enum.flat_map(research.groups, & &1.publications) ++ research.free_publications)
+    |> Enum.map(& &1.study_id)
+    |> Enum.reject(&is_nil/1)
+    |> Enum.uniq()
+  end
 
   # Locate a fact (by study_id + fact_id) within the loaded publications so a Save
   # can snapshot it server-side — never trusting a client-submitted body/quote.
@@ -407,6 +437,7 @@ defmodule MehungryWeb.NutritionistLive.ResearchCondition do
           presentable={pub.presentable?}
           selected_labels={@selected_labels}
           saved_keys={@saved_keys}
+          saved_papers={@saved_papers}
           composing_study_id={@composing_study_id}
           query={@query}
           matched_in_finding={pub.matched_in_finding}
@@ -455,6 +486,7 @@ defmodule MehungryWeb.NutritionistLive.ResearchCondition do
             presentable={true}
             selected_labels={@selected_labels}
             saved_keys={@saved_keys}
+            saved_papers={@saved_papers}
             composing_study_id={@composing_study_id}
           />
         </div>
@@ -480,6 +512,7 @@ defmodule MehungryWeb.NutritionistLive.ResearchCondition do
           presentable={false}
           selected_labels={@selected_labels}
           saved_keys={@saved_keys}
+          saved_papers={@saved_papers}
           composing_study_id={@composing_study_id}
         />
       </section>
@@ -493,6 +526,7 @@ defmodule MehungryWeb.NutritionistLive.ResearchCondition do
   attr(:presentable, :boolean, required: true)
   attr(:selected_labels, :any, required: true)
   attr(:saved_keys, :any, required: true)
+  attr(:saved_papers, :any, required: true)
   attr(:composing_study_id, :any, required: true)
   # Search-mode only (browse keeps the defaults): the active query for term
   # highlighting, and whether the match hit this paper's findings band.
@@ -555,6 +589,19 @@ defmodule MehungryWeb.NutritionistLive.ResearchCondition do
         <span :if={@pub.publication_year} class="px-2 py-0.5 rounded-full bg-ink text-parchment-dim">
           {@pub.publication_year}
         </span>
+        <%!-- Save the paper to the library; its page tags conditions + keeps notes. --%>
+        <.save_paper_button
+          :if={@pub.study_id}
+          saved={MapSet.member?(@saved_papers, @pub.study_id)}
+          phx-value-study_id={@pub.study_id}
+        />
+        <.link
+          :if={@pub.study_id}
+          navigate={~p"/nutritionist/research/papers/#{@pub.study_id}"}
+          class="px-2 py-0.5 rounded-full bg-ink text-basil hover:underline inline-flex items-center gap-1"
+        >
+          <.icon name="hero-document-text" class="w-3 h-3" /> {gettext("Open paper")}
+        </.link>
         <span
           :if={not @presentable}
           class="px-2 py-0.5 rounded-full bg-ink text-parchment-dim italic"

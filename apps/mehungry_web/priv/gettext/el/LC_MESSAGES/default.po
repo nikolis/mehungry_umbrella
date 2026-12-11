@@ -17121,3 +17121,143 @@ msgstr "από %{limit} mg"
 
 msgid "%{name}: %{amount}, %{pct}% of reference"
 msgstr "%{name}: %{amount}, %{pct}% της τιμής αναφοράς"
+# Research library: any PubMed paper, saved + annotated
+
+msgid "That paper could not be found."
+msgstr "Δεν βρέθηκε αυτή η δημοσίευση."
+
+msgid "Removed from your saved papers. Your notes on it stay."
+msgstr "Αφαιρέθηκε από τις αποθηκευμένες δημοσιεύσεις σας. Οι σημειώσεις σας μένουν."
+
+msgid "Saved to your papers."
+msgstr "Αποθηκεύτηκε στις δημοσιεύσεις σας."
+
+msgid "Write something in your note first."
+msgstr "Γράψτε πρώτα κάτι στη σημείωσή σας."
+
+msgid "Note saved."
+msgstr "Η σημείωση αποθηκεύτηκε."
+
+msgid "The conditions could not be saved."
+msgstr "Δεν ήταν δυνατή η αποθήκευση των παθήσεων."
+
+msgid "Saved papers"
+msgstr "Αποθηκευμένες δημοσιεύσεις"
+
+msgid "Save paper"
+msgstr "Αποθήκευση δημοσίευσης"
+
+msgid "Getting the full text from Europe PMC…"
+msgstr "Λήψη του πλήρους κειμένου από το Europe PMC…"
+
+msgid "The full text could not be fetched."
+msgstr "Δεν ήταν δυνατή η λήψη του πλήρους κειμένου."
+
+msgid "Its licence lets us keep the full text: save the paper to read it here and mark passages in it."
+msgstr "Η άδεια χρήσης μάς επιτρέπει να κρατήσουμε το πλήρες κείμενο: αποθηκεύστε τη δημοσίευση για να τη διαβάσετε εδώ και να επισημάνετε αποσπάσματα."
+
+msgid "Abstract"
+msgstr "Περίληψη"
+
+msgid "PubMed has no abstract for this paper."
+msgstr "Το PubMed δεν έχει περίληψη για αυτή τη δημοσίευση."
+
+msgid "Abstract from PubMed. Read the paper itself at the links above."
+msgstr "Περίληψη από το PubMed. Διαβάστε την ίδια τη δημοσίευση στους συνδέσμους παραπάνω."
+
+msgid "Checking the licence…"
+msgstr "Έλεγχος της άδειας χρήσης…"
+
+msgid "Open licence (%{licence}): we keep the full text"
+msgstr "Ανοιχτή άδεια (%{licence}): κρατάμε το πλήρες κείμενο"
+
+msgid "%{licence}: we keep the link, the abstract and your notes, not the full text"
+msgstr "%{licence}: κρατάμε τον σύνδεσμο, την περίληψη και τις σημειώσεις σας, όχι το πλήρες κείμενο"
+
+msgid "The licence could not be checked, so only the link is kept for now."
+msgstr "Η άδεια χρήσης δεν μπόρεσε να ελεγχθεί, οπότε προς το παρόν κρατάμε μόνο τον σύνδεσμο."
+
+msgid "Check again"
+msgstr "Νέος έλεγχος"
+
+msgid "Tag the conditions this paper is about. It then shows on the file of every client with one of them."
+msgstr "Σημειώστε τις παθήσεις που αφορά η δημοσίευση. Θα εμφανίζεται στον φάκελο κάθε πελάτη που έχει κάποια από αυτές."
+
+msgid "Removed. Your notes on it stay."
+msgstr "Αφαιρέθηκε. Οι σημειώσεις σας μένουν."
+
+msgid "When a paper's licence allows it we keep its full text; otherwise its link and abstract."
+msgstr "Όταν η άδεια χρήσης το επιτρέπει, κρατάμε το πλήρες κείμενο· αλλιώς τον σύνδεσμο και την περίληψη."
+
+msgid "No saved papers yet. Find any paper on the Research page's PubMed tab, by title or PMID, and save it."
+msgstr "Δεν έχετε αποθηκευμένες δημοσιεύσεις ακόμη. Βρείτε οποιαδήποτε δημοσίευση στην καρτέλα PubMed της σελίδας Έρευνα, με τίτλο ή PMID, και αποθηκεύστε τη."
+
+msgid "Go to Research"
+msgstr "Μετάβαση στην Έρευνα"
+
+msgid "Filter saved papers"
+msgstr "Φιλτράρισμα αποθηκευμένων δημοσιεύσεων"
+
+msgid "Filter by title, author, journal or PMID"
+msgstr "Φιλτράρισμα με τίτλο, συγγραφέα, περιοδικό ή PMID"
+
+msgid "No saved paper matches “%{query}”."
+msgstr "Καμία αποθηκευμένη δημοσίευση δεν ταιριάζει με «%{query}»."
+
+msgid "Remove this paper from your saved papers?"
+msgstr "Να αφαιρεθεί αυτή η δημοσίευση από τις αποθηκευμένες;"
+
+msgid "Remove from saved papers"
+msgstr "Αφαίρεση από τις αποθηκευμένες"
+
+msgid "Link and abstract"
+msgstr "Σύνδεσμος και περίληψη"
+
+msgid "Note title"
+msgstr "Τίτλος σημείωσης"
+
+msgid "Your note…"
+msgstr "Η σημείωσή σας…"
+
+msgid "PubMed has no paper with that PMID."
+msgstr "Το PubMed δεν έχει δημοσίευση με αυτό το PMID."
+
+msgid "PubMed could not be reached. Try again in a moment."
+msgstr "Δεν ήταν δυνατή η σύνδεση με το PubMed. Δοκιμάστε ξανά σε λίγο."
+
+msgid "PubMed"
+msgstr "PubMed"
+
+msgid "Search PubMed"
+msgstr "Αναζήτηση στο PubMed"
+
+msgid "Paper title, PMID or PubMed link"
+msgstr "Τίτλος δημοσίευσης, PMID ή σύνδεσμος PubMed"
+
+msgid "Any paper on PubMed. Type a title (or words from it) and press Enter, or paste a PMID or PubMed link. Save a paper to come back to it and keep notes on it."
+msgstr "Οποιαδήποτε δημοσίευση του PubMed. Γράψτε έναν τίτλο (ή λέξεις του) και πατήστε Enter, ή επικολλήστε ένα PMID ή σύνδεσμο PubMed. Αποθηκεύστε μια δημοσίευση για να επιστρέψετε σε αυτήν και να κρατάτε σημειώσεις."
+
+msgid "Opening PMID %{pmid}…"
+msgstr "Άνοιγμα PMID %{pmid}…"
+
+msgid "Searching PubMed…"
+msgstr "Αναζήτηση στο PubMed…"
+
+msgid "PubMed found no paper for “%{q}”."
+msgstr "Το PubMed δεν βρήκε δημοσίευση για «%{q}»."
+
+msgid "All %{count} saved papers"
+msgstr "Και οι %{count} αποθηκευμένες δημοσιεύσεις"
+
+msgid "Open paper"
+msgstr "Άνοιγμα δημοσίευσης"
+
+msgid "%{count} saved paper"
+msgid_plural "%{count} saved papers"
+msgstr[0] "%{count} αποθηκευμένη δημοσίευση"
+msgstr[1] "%{count} αποθηκευμένες δημοσιεύσεις"
+
+msgid "%{count} note"
+msgid_plural "%{count} notes"
+msgstr[0] "%{count} σημείωση"
+msgstr[1] "%{count} σημειώσεις"
