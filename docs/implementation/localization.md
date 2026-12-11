@@ -112,6 +112,13 @@ unprefixed `/welcome` duplicate (changed 2026-11-30). A first-time anonymous vis
 and `LayoutView.show_language_chooser?/1` shows the first-visit chooser even though the URL is
 prefixed, because the locale was only guessed.
 
+**No chooser when the browser already named the language (9-B, 2026-12-11).** `SetLocale` sets a
+`locale_from_browser` session flag whenever the page's locale is the first supported language in
+`Accept-Language` (`Locale.browser_locale/1`); `RestoreLocale` assigns it, the chooser is skipped
+and `/` sets no `offer_language_choice`. A Greek browser landing on `/for-nutritionists` gets the
+Greek page with only the cookie banner; a browser asking only for an unsupported language still
+gets the chooser.
+
 The bare locale roots `/en` and `/el` (also `/en/`) used to 404. They are now **literal** routes
 → `HomePageController.locale_root/2` (the locale comes from the route's `assigns:`), which funnel
 like `/` in the named language. There is still intentionally **no** `/:locale` index route: it

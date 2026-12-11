@@ -14,7 +14,9 @@ defmodule MehungryWeb.LayoutView do
   Whether to show the first-visit language chooser to an unrecognized visitor.
 
   Shown only on public live surfaces when **all** hold: not logged in, the
-  visitor has not already picked a language this session, the request URL
+  visitor has not already picked a language this session, the page is not
+  already in the language the browser asks for (`Accept-Language`, marked by
+  `SetLocale` as `"locale_from_browser"` — 9-B), the request URL
   carries no explicit `/:locale` prefix (a bare entry — a prefixed URL already
   expresses a language) *or* the visitor was sent to a prefixed URL by `/` on a
   guessed locale (`:offer_language_choice`), and a supported locale is in play (nil on the
@@ -23,6 +25,7 @@ defmodule MehungryWeb.LayoutView do
   def show_language_chooser?(assigns) do
     is_nil(assigns[:current_user]) and
       assigns[:locale_selected] != true and
+      assigns[:locale_from_browser] != true and
       (assigns[:url_locale_present] != true or assigns[:offer_language_choice] == true) and
       MehungryWeb.Locale.supported?(assigns[:locale])
   end
@@ -43,6 +46,7 @@ defmodule MehungryWeb.LayoutView do
   attr(:locale_selected, :boolean, default: false)
   attr(:url_locale_present, :boolean, default: false)
   attr(:offer_language_choice, :boolean, default: false)
+  attr(:locale_from_browser, :boolean, default: false)
 
   attr(:variant, :atom,
     default: :dialog,

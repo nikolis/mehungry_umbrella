@@ -18,6 +18,7 @@
     current_user={assigns[:current_user]}
     locale={assigns[:locale]}
     locale_selected={assigns[:locale_selected] == true}
+    locale_from_browser={assigns[:locale_from_browser] == true}
     url_locale_present={assigns[:url_locale_present] == true}
     offer_language_choice={assigns[:offer_language_choice] == true}
   />
@@ -36,7 +37,9 @@
         {MehungryWeb.SvgComponents.get_logo(%{id: "directory-nav"})}
       </.link>
       <.link
-        navigate={MehungryWeb.Locale.swap_path("/nutritionists", Gettext.get_locale(MehungryWeb.Gettext))}
+        navigate={
+          MehungryWeb.Locale.swap_path("/nutritionists", Gettext.get_locale(MehungryWeb.Gettext))
+        }
         class="hidden text-sm font-medium text-parchment hover:underline sm:inline"
       >
         {gettext("Find a nutritionist")}
@@ -131,5 +134,4 @@
       </.link>
     </div>
   </footer>
-
 </div>

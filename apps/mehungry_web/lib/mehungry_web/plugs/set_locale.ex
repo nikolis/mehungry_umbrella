@@ -55,5 +55,15 @@ defmodule MehungryWeb.Plugs.SetLocale do
     conn
     |> assign(:locale, locale)
     |> put_session("locale", locale)
+    |> mark_browser_language(locale)
+  end
+
+  # The page is already in the language the browser asks for, so there is
+  # nothing to choose: the first-visit language chooser is skipped (9-B). Kept
+  # for the session, since later requests resolve the locale from the session.
+  defp mark_browser_language(conn, locale) do
+    if Locale.browser_locale(conn) == locale,
+      do: put_session(conn, "locale_from_browser", true),
+      else: conn
   end
 end

@@ -453,7 +453,7 @@ defmodule MehungryWeb.NutritionistLive.Payments do
                   </span>
                 </div>
                 <p :if={service.description} class="text-parchment-dim text-sm mt-1">
-                  {service.description}
+                  {MehungryWeb.SessionTitle.service_description(service)}
                 </p>
                 <p class="text-parchment-dim text-xs mt-1">
                   {service_meta(service)}
@@ -587,7 +587,7 @@ defmodule MehungryWeb.NutritionistLive.Payments do
 
   defp kind_badge(_), do: Phoenix.HTML.raw("")
 
-  defp service_meta(%{kind: "intro"}), do: gettext("Free · 15 min")
+  defp service_meta(%{kind: "intro"}), do: gettext("Free · 15′")
 
   defp service_meta(%{kind: "package"} = s),
     do:

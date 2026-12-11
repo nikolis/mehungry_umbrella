@@ -19,7 +19,8 @@ defmodule MehungryWeb.HomePageController do
     locale = conn.assigns[:locale] || Locale.default()
 
     conn =
-      if is_nil(conn.assigns[:current_user]) and get_session(conn, "locale_selected") != true do
+      if is_nil(conn.assigns[:current_user]) and get_session(conn, "locale_selected") != true and
+           get_session(conn, "locale_from_browser") != true do
         # First visit, no language chosen yet: the locale above is only a guess
         # (usually from Accept-Language), so let the landing page offer the
         # language chooser even though its URL carries a `/:locale` prefix.

@@ -22,7 +22,12 @@ defmodule MehungryWeb.AppointmentBookingComponent do
     * `:current_user` — the viewer (nil → the wizard prompts to log in)
     * `:return_path` — path Stripe returns to (without the `?booking=…` query)
     * `:payments_enabled` — whether paid bookings are live
+    * `:viewer_tz` — the visitor's browser zone (optional). Times are shown on
+      the visitor's clock, with the practice's time beside the chosen one when
+      the two differ (worklist 9-B)
     * `:variant` — `:card` (default, a "Book a session" panel) or `:button`
+    * `:card_class` — extra classes on the card (e.g. hide it on a phone where
+      the page opens the modal itself, by id `"book-appointment-modal-<id>"`)
   """
   use MehungryWeb, :live_component
 
@@ -42,6 +47,8 @@ defmodule MehungryWeb.AppointmentBookingComponent do
         socket
         |> assign(:booking_window_days, @booking_window_days)
         |> assign_new(:variant, fn -> :card end)
+        |> assign_new(:viewer_tz, fn -> nil end)
+        |> assign_new(:card_class, fn -> nil end)
         |> assign_modalities()
         |> reset_booking_state()
         # Services first: the chosen service's duration sets the slot length.
@@ -292,11 +299,13 @@ defmodule MehungryWeb.AppointmentBookingComponent do
   end
 
   # Slots come back as UTC naive datetimes (the stored form, and what is
-  # submitted). Days are grouped and times shown on the nutritionist's local
-  # wall clock (`profile.timezone`), tagged with the zone abbreviation.
+  # submitted). Days are grouped and times shown on the visitor's clock
+  # (`:viewer_tz`, from the browser), or on the nutritionist's
+  # (`profile.timezone`) when the visitor's zone is unknown.
   defp load_slots(socket) do
     profile = socket.assigns.profile
     tz = Mehungry.Time.tz(profile)
+    view_tz = view_tz(socket.assigns[:viewer_tz], tz)
     today = Mehungry.Time.local_today(tz)
 
     duration = selected_duration(socket.assigns, profile)
@@ -306,11 +315,12 @@ defmodule MehungryWeb.AppointmentBookingComponent do
       |> Professionals.available_slots(today, Date.add(today, @booking_window_days),
         duration_minutes: duration
       )
-      |> Enum.group_by(&(&1 |> Mehungry.Time.to_local(tz) |> NaiveDateTime.to_date()))
+      |> Enum.group_by(&(&1 |> Mehungry.Time.to_local(view_tz) |> NaiveDateTime.to_date()))
       |> Enum.sort_by(fn {date, _} -> date end, Date)
 
     socket
     |> assign(:tz, tz)
+    |> assign(:view_tz, view_tz)
     |> assign(:slots_by_date, slots_by_date)
   end
 
@@ -319,19 +329,66 @@ defmodule MehungryWeb.AppointmentBookingComponent do
     Professionals.service_duration(service, profile)
   end
 
-  # "09:00", or "Monday Dec 7, 09:00 EET" — a UTC slot on the nutritionist's clock.
+  defp view_tz(viewer_tz, practice_tz) do
+    if Mehungry.Time.valid_zone?(viewer_tz), do: viewer_tz, else: practice_tz
+  end
+
+  # "09:00" — a UTC slot on `tz`'s clock.
   defp local_time(slot, tz) do
     slot |> Mehungry.Time.to_local_dt(tz) |> MehungryWeb.DateFmt.strftime("%H:%M")
   end
 
-  defp local_when(slot, tz, format) do
-    dt = Mehungry.Time.to_local_dt(slot, tz)
-    MehungryWeb.DateFmt.strftime(dt, format) <> " " <> dt.zone_abbr
+  # Whether the visitor's clock and the practice's read the same at `slot`.
+  defp same_clock?(slot, tz, view_tz) do
+    a = Mehungry.Time.to_local_dt(slot, tz)
+    b = Mehungry.Time.to_local_dt(slot, view_tz)
+    a.utc_offset + a.std_offset == b.utc_offset + b.std_offset
+  end
+
+  @doc false
+  # "Tue 15 Dec · 10:00 GMT" when both clocks agree; otherwise the visitor's
+  # time first and the practice's beside it:
+  # "Tue 15 Dec · 12:00 (your time) · 10:00 at the practice (GMT)".
+  def when_label(slot, tz, view_tz) do
+    dt = Mehungry.Time.to_local_dt(slot, view_tz)
+    day_time = MehungryWeb.DateFmt.strftime(dt, "%a %-d %b · %H:%M")
+
+    if same_clock?(slot, tz, view_tz) do
+      day_time <> " " <> dt.zone_abbr
+    else
+      practice = Mehungry.Time.to_local_dt(slot, tz)
+
+      gettext("%{when} (your time) · %{time} at the practice (%{zone})",
+        when: day_time,
+        time: MehungryWeb.DateFmt.strftime(practice, "%H:%M"),
+        zone: practice.zone_abbr
+      )
+    end
+  end
+
+  # Which clock the times are on, under the time buttons.
+  defp zone_note(day_slots, tz, view_tz, profile) do
+    case day_slots do
+      [slot | _] ->
+        if same_clock?(slot, tz, view_tz) do
+          gettext("Times are %{name}'s local time (%{zone}).",
+            name: display_name(profile),
+            zone: zone_label(slot, tz)
+          )
+        else
+          gettext("Times are on your clock (%{zone}). The practice is on %{practice}.",
+            zone: zone_label(slot, view_tz),
+            practice: zone_label(slot, tz)
+          )
+        end
+
+      [] ->
+        nil
+    end
   end
 
   # "Europe/Athens, EET" — the abbreviation of the chosen day (DST-aware).
-  defp zone_label([slot | _], tz), do: "#{tz}, #{Mehungry.Time.to_local_dt(slot, tz).zone_abbr}"
-  defp zone_label([], tz), do: tz
+  defp zone_label(slot, tz), do: "#{tz}, #{Mehungry.Time.to_local_dt(slot, tz).zone_abbr}"
 
   defp slots_for(_slots_by_date, nil), do: []
 
@@ -350,6 +407,7 @@ defmodule MehungryWeb.AppointmentBookingComponent do
       assigns
       |> assign(:modal_id, "book-appointment-modal-#{assigns.id}")
       |> assign(:day_slots, slots_for(assigns.slots_by_date, assigns.booking_date))
+      |> assign(:paid_online, paid_online?(assigns.profile, assigns.payments_enabled))
 
     ~H"""
     <div>
@@ -370,7 +428,10 @@ defmodule MehungryWeb.AppointmentBookingComponent do
             )}
           </p>
         <% _ -> %>
-          <div class="bg-ink-panel border border-ink-panel2 rounded-xl p-5 sticky top-4">
+          <div class={[
+            "bg-ink-panel border border-ink-panel2 rounded-xl p-5 sticky top-4",
+            @card_class
+          ]}>
             <h2 class="font-display font-semibold text-parchment mb-1">
               {gettext("Book a session")}
             </h2>
@@ -420,7 +481,7 @@ defmodule MehungryWeb.AppointmentBookingComponent do
                   <p class="text-sm text-parchment-dim">
                     {gettext(
                       "Your appointment with %{name} on %{when} is confirmed. The invite is on its way to your email.",
-                      when: local_when(@booked_slot, @tz, "%A %b %-d at %H:%M"),
+                      when: when_label(@booked_slot, @tz, @view_tz),
                       name: display_name(@profile)
                     )}
                   </p>
@@ -431,7 +492,7 @@ defmodule MehungryWeb.AppointmentBookingComponent do
                   <p class="text-sm text-parchment-dim">
                     {gettext(
                       "You asked to meet on %{when}. %{name} will confirm by email — nothing is charged or final until they accept.",
-                      when: local_when(@booked_slot, @tz, "%A %b %-d at %H:%M"),
+                      when: when_label(@booked_slot, @tz, @view_tz),
                       name: display_name(@profile)
                     )}
                   </p>
@@ -500,11 +561,11 @@ defmodule MehungryWeb.AppointmentBookingComponent do
                         :if={service.description}
                         class="block text-xs text-parchment-dim truncate"
                       >
-                        {service.description}
+                        {MehungryWeb.SessionTitle.service_description(service)}
                       </span>
                     </span>
                     <span class="flex-none text-sm text-paprika font-medium">
-                      {service_price_label(service)}
+                      {service_price_label(service, @paid_online)}
                     </span>
                   </button>
                 </div>
@@ -546,30 +607,43 @@ defmodule MehungryWeb.AppointmentBookingComponent do
               <p class="text-[11px] font-semibold text-parchment-dim uppercase tracking-wide mb-2">
                 {gettext("%{n} · Choose a day", n: if(@services != [], do: "2", else: "1"))}
               </p>
-              <div class="flex gap-2 overflow-x-auto pb-2 m3-scrollbar mb-5">
-                <button
-                  :for={{date, _slots} <- @slots_by_date}
-                  type="button"
-                  phx-click="select_booking_date"
-                  phx-value-date={Date.to_iso8601(date)}
-                  phx-target={@myself}
-                  class={[
-                    "flex-none w-16 py-2 rounded-lg border text-center transition",
-                    if(@booking_date == date,
-                      do: "border-paprika bg-paprika/10 text-paprika",
-                      else:
-                        "border-ink-panel2 text-parchment-dim hover:border-paprika/50 hover:text-parchment"
-                    )
-                  ]}
+              <%!-- More days scroll sideways; the right edge fades while there
+                   are more than fit, so the strip doesn't look cut off (9-B). --%>
+              <div class="relative mb-5">
+                <div id="booking-day-strip" class="flex gap-2 overflow-x-auto pb-2 pr-8 m3-scrollbar">
+                  <button
+                    :for={{date, _slots} <- @slots_by_date}
+                    type="button"
+                    phx-click="select_booking_date"
+                    phx-value-date={Date.to_iso8601(date)}
+                    phx-target={@myself}
+                    class={[
+                      "flex-none w-16 py-2 rounded-lg border text-center transition",
+                      if(@booking_date == date,
+                        do: "border-paprika bg-paprika/10 text-paprika",
+                        else:
+                          "border-ink-panel2 text-parchment-dim hover:border-paprika/50 hover:text-parchment"
+                      )
+                    ]}
+                  >
+                    <span class="block text-xs uppercase tracking-wide">
+                      {MehungryWeb.DateFmt.strftime(date, "%a")}
+                    </span>
+                    <span class="block text-sm font-semibold">{MehungryWeb.DateFmt.strftime(
+                      date,
+                      "%-d"
+                    )}</span>
+                    <span class="block text-xs text-parchment-dim">
+                      {MehungryWeb.DateFmt.strftime(date, "%b")}
+                    </span>
+                  </button>
+                </div>
+                <div
+                  :if={length(@slots_by_date) > 4}
+                  aria-hidden="true"
+                  class="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-ink-panel to-transparent"
                 >
-                  <span class="block text-xs uppercase tracking-wide">
-                    {MehungryWeb.DateFmt.strftime(date, "%a")}
-                  </span>
-                  <span class="block text-sm font-semibold">{MehungryWeb.DateFmt.strftime(date, "%-d")}</span>
-                  <span class="block text-xs text-parchment-dim">
-                    {MehungryWeb.DateFmt.strftime(date, "%b")}
-                  </span>
-                </button>
+                </div>
               </div>
 
               <!-- Step · time -->
@@ -577,11 +651,8 @@ defmodule MehungryWeb.AppointmentBookingComponent do
                 <p class="text-[11px] font-semibold text-parchment-dim uppercase tracking-wide mb-2">
                   {gettext("%{n} · Choose a time", n: if(@services != [], do: "3", else: "2"))}
                 </p>
-                <p class="text-xs text-parchment-dim mb-2">
-                  {gettext("Times are %{name}'s local time (%{zone}).",
-                    name: display_name(@profile),
-                    zone: zone_label(@day_slots, @tz)
-                  )}
+                <p class="text-xs text-parchment-dim mb-2" data-role="zone-note">
+                  {zone_note(@day_slots, @tz, @view_tz, @profile)}
                 </p>
                 <div class="flex flex-wrap gap-2 mb-5 max-h-40 overflow-y-auto m3-scrollbar">
                   <button
@@ -598,7 +669,7 @@ defmodule MehungryWeb.AppointmentBookingComponent do
                       )
                     ]}
                   >
-                    {local_time(slot, @tz)}
+                    {local_time(slot, @view_tz)}
                   </button>
                 </div>
               </div>
@@ -620,11 +691,11 @@ defmodule MehungryWeb.AppointmentBookingComponent do
                   placeholder={gettext("What would you like to discuss?")}
                 ></textarea>
                 <p
-                  :if={@payments_enabled and selected_paid_service(@services, @booking_service_id)}
+                  :if={@paid_online and selected_paid_service(@services, @booking_service_id)}
                   class="text-xs text-parchment-dim mb-4 leading-relaxed"
                 >
                   {gettext(
-                    "Your card is only authorised now — you're charged once %{name} accepts. Paid bookings follow our cancellation policy: full refund %{full}h+ before, 50%% between %{partial} and %{full}h before, none under %{partial}h or for a no-show.",
+                    "Your card is only authorised now — you're charged once %{name} accepts. Paid bookings follow our cancellation policy: full refund %{full}h+ before, 50% between %{partial} and %{full}h before, none under %{partial}h or for a no-show.",
                     name: display_name(@profile),
                     full: Professionals.free_cancel_hours(),
                     partial: Professionals.partial_refund_hours()
@@ -636,7 +707,7 @@ defmodule MehungryWeb.AppointmentBookingComponent do
                 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                   <p class="text-sm text-parchment flex items-center gap-1.5">
                     <.icon name="hero-calendar-days" class="w-4 h-4 text-paprika flex-none" />
-                    {local_when(@booking_slot, @tz, "%A %b %-d, %H:%M")}
+                    {when_label(@booking_slot, @tz, @view_tz)}
                   </p>
                   <%= if @current_user do %>
                     <button
@@ -678,20 +749,28 @@ defmodule MehungryWeb.AppointmentBookingComponent do
 
   # ── View helpers ───────────────────────────────────────────────────────────────
 
-  defp service_price_label(%{kind: "intro"}), do: gettext("Free · 15 min")
+  defp service_price_label(%{kind: "intro"}, _paid_online), do: gettext("Free · 15′")
 
-  defp service_price_label(%{price_cents: cents} = service)
+  # Without online payments the client pays at the session, and the price says
+  # so — the same words as the profile's service list.
+  defp service_price_label(%{price_cents: cents} = service, paid_online)
        when is_integer(cents) and cents > 0 do
     price = MehungryWeb.NumFmt.euros(cents)
 
-    if service.kind == "package" do
-      gettext("%{price} · %{count} sessions", price: price, count: service.session_count)
-    else
-      price
-    end
+    price =
+      if service.kind == "package",
+        do: gettext("%{price} · %{count} sessions", price: price, count: service.session_count),
+        else: price
+
+    if paid_online, do: price, else: gettext("%{price} · pay at the practice", price: price)
   end
 
-  defp service_price_label(_), do: gettext("Free")
+  defp service_price_label(_, _paid_online), do: gettext("Free")
+
+  # A card is taken online only when payments are live and the practice can
+  # be paid (Stripe Connect set up); otherwise the client pays at the session.
+  defp paid_online?(profile, payments_enabled),
+    do: payments_enabled == true and Professionals.ProfessionalProfile.payable?(profile)
 
   # The selected service if it carries a real price (drives the paid-booking
   # cancellation-policy notice). nil for the free intro or when none is selected.

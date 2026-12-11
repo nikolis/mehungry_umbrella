@@ -129,6 +129,11 @@ defmodule MehungryWeb.Locale do
     end
   end
 
+  @doc """
+  The supported language the browser asks for first (`Accept-Language`), or nil.
+  """
+  def browser_locale(%Plug.Conn{} = conn), do: accept_language(conn)
+
   defp accept_language(conn) do
     conn
     |> Plug.Conn.get_req_header("accept-language")

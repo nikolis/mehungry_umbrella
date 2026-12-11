@@ -1558,6 +1558,9 @@ defmodule Mehungry.Professionals do
   @doc "The name the free intro is seeded with; the web layer shows it localized."
   def default_intro_name, do: "Free 15-minute intro"
 
+  @doc "The seeded intro description (shown in the viewer's language while unchanged)."
+  def default_intro_description, do: "A short no-cost call to see if we're a good fit."
+
   @doc "All services for a nutritionist, intro first, then by `position`."
   def list_services(professional_id) do
     ProfessionalService
@@ -1624,7 +1627,7 @@ defmodule Mehungry.Professionals do
           professional_id: professional_id,
           kind: "intro",
           name: default_intro_name(),
-          description: "A short no-cost call to see if we're a good fit.",
+          description: default_intro_description(),
           position: 0,
           active: false
         })

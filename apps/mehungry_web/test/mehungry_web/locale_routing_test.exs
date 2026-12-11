@@ -44,6 +44,30 @@ defmodule MehungryWeb.LocaleRoutingTest do
       assert html =~ ~s(id="language-chooser")
     end
 
+    test "a browser that asks for a language we have gets no chooser (9-B)", %{conn: conn} do
+      conn =
+        conn
+        |> put_req_header("accept-language", "el-GR,el;q=0.9,en;q=0.8")
+        |> get("/for-nutritionists")
+
+      html = html_response(conn, 200)
+      refute html =~ ~s(id="language-chooser")
+      assert html =~ ~s(lang="el")
+      assert get_session(conn, "locale_from_browser") == true
+    end
+
+    test "a browser that asks only for a language we don't have still gets the chooser", %{
+      conn: conn
+    } do
+      html =
+        conn
+        |> put_req_header("accept-language", "de-DE,de;q=0.9")
+        |> get("/welcome")
+        |> html_response(200)
+
+      assert html =~ ~s(id="language-chooser")
+    end
+
     test "a locale-prefixed page does not show the language chooser", %{conn: conn} do
       html = conn |> get("/el/welcome") |> html_response(200)
       refute html =~ ~s(id="language-chooser")
@@ -85,7 +109,8 @@ defmodule MehungryWeb.LocaleRoutingTest do
     end
 
     test "a bare localized page still canonicalises to its prefixed twin", %{conn: conn} do
-      html = conn |> init_test_session(%{"locale" => "en"}) |> get("/browse") |> html_response(200)
+      html =
+        conn |> init_test_session(%{"locale" => "en"}) |> get("/browse") |> html_response(200)
 
       assert html =~ ~s(<link rel="canonical" href="https://www.m3hungry.com/en/browse")
       assert html =~ ~s(hreflang="el")

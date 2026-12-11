@@ -52,6 +52,8 @@ defmodule MehungryWeb.PublicNutritionistLive.Show do
          # Price, free intro and next free time, near the top (5-I).
          |> assign(:booking, Professionals.booking_summary(profile.user_id))
          |> assign(:resume, nil)
+         |> assign(:booking_modal_id, "book-appointment-modal-public-profile-booking")
+         |> assign(:viewer_tz, MehungryWeb.LocalTime.viewer_tz(socket))
          |> assign_seo(profile), layout: {MehungryWeb.LayoutView, :directory_live}}
     end
   end
@@ -275,12 +277,14 @@ defmodule MehungryWeb.PublicNutritionistLive.Show do
       <span class="min-w-0 text-xs text-parchment-dim truncate">
         {MehungryWeb.BookingSummary.next_slot(@booking)}
       </span>
-      <a
-        href="#booking"
+      <button
+        :if={@booking.next_slot}
+        type="button"
+        phx-click={show_modal(@booking_modal_id)}
         class="flex-shrink-0 inline-flex items-center gap-1.5 rounded-lg bg-paprika px-4 py-2 text-sm font-semibold text-ink"
       >
         {gettext("Book a session")}
-      </a>
+      </button>
     </div>
     <div class="max-w-4xl mx-auto px-4 pt-8 pb-28 lg:pb-8">
       <!-- Header -->
@@ -331,14 +335,19 @@ defmodule MehungryWeb.PublicNutritionistLive.Show do
               {PracticeLabels.specialty_label(topic)}
             </li>
           </ul>
-          <%!-- What it costs and when they're free, with Book, above the fold (5-I). --%>
+          <%!-- What it costs and when they're free, with Book, above the fold (5-I).
+               One press opens the booking (9-B). On a wide screen the booking
+               card beside this is the button, so this one is for phones. --%>
           <div id="profile-booking-summary" class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
-            <a
-              href="#booking"
-              class="inline-flex items-center gap-1.5 rounded-lg bg-paprika px-4 py-2 text-sm font-semibold text-ink hover:bg-paprika-soft"
+            <button
+              :if={@booking.next_slot}
+              type="button"
+              id="profile-hero-book"
+              phx-click={show_modal(@booking_modal_id)}
+              class="lg:hidden inline-flex items-center gap-1.5 rounded-lg bg-paprika px-4 py-2 text-sm font-semibold text-ink hover:bg-paprika-soft"
             >
               <.icon name="hero-calendar-days" class="w-4 h-4" /> {gettext("Book a session")}
-            </a>
+            </button>
             <span class="text-sm text-parchment">
               {[
                 MehungryWeb.BookingSummary.price(@booking, paid_online?(@profile, @payments_enabled)),
@@ -430,7 +439,7 @@ defmodule MehungryWeb.PublicNutritionistLive.Show do
                     {gettext("%{minutes} min", minutes: service.duration_minutes)}
                   </span>
                   <span :if={service.description} class="block text-sm text-parchment-dim">
-                    {service.description}
+                    {MehungryWeb.SessionTitle.service_description(service)}
                   </span>
                 </span>
                 <span class="text-sm text-parchment tabular-nums">
@@ -459,12 +468,16 @@ defmodule MehungryWeb.PublicNutritionistLive.Show do
           </p>
         </div>
 
-        <!-- Booking: stays in view on a wide screen (5-I). -->
+        <!-- Booking: stays in view on a wide screen (5-I). On a phone the card
+             is hidden (the hero and the bottom bar open the booking directly);
+             its modal still renders. -->
         <div id="booking" class="lg:col-span-1 scroll-mt-6 lg:sticky lg:top-6 lg:self-start">
           <.live_component
             module={MehungryWeb.AppointmentBookingComponent}
             id="public-profile-booking"
             variant={:card}
+            card_class="hidden lg:block"
+            viewer_tz={@viewer_tz}
             profile={@profile}
             current_user={@current_user}
             payments_enabled={@payments_enabled}

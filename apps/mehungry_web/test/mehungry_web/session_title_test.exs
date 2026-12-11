@@ -24,4 +24,15 @@ defmodule MehungryWeb.SessionTitleTest do
 
     assert SessionTitle.for_professional(%{title: "  ", service: nil}) == "Consultation"
   end
+
+  test "the seeded intro description is shown in the viewer's language (9-B)" do
+    seeded = %{description: Mehungry.Professionals.default_intro_description()}
+
+    assert Gettext.with_locale(MehungryWeb.Gettext, "el", fn ->
+             SessionTitle.service_description(seeded)
+           end) == "Μια σύντομη δωρεάν κλήση για να δούμε αν ταιριάζουμε."
+
+    assert SessionTitle.service_description(%{description: "Γνωριμία"}) == "Γνωριμία"
+    assert SessionTitle.service_description(%{description: nil}) == nil
+  end
 end

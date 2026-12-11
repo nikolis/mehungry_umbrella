@@ -354,9 +354,18 @@ drops the tokens + cached busy rows.
   browser's zone can't be read, and "Set your timezone" is a dashboard setup step until one is
   saved. Where it applies:
   - **Public booking widget** (`AppointmentBookingComponent`): slots are grouped into days and
-    labelled in the nutritionist's zone, with a "Times are ‹name›'s local time (Europe/Athens,
-    EET)" note and the zone abbreviation on the confirm line. The submitted value stays the UTC
+    labelled on the **visitor's** clock (the browser zone from the LiveView connect params,
+    `MehungryWeb.LocalTime.viewer_tz/1`, passed as `viewer_tz`), falling back to the
+    nutritionist's zone. When both clocks read the same, the note says "Times are ‹name›'s local
+    time (Europe/Athens, EET)"; when they differ it says "Times are on your clock (…). The
+    practice is on …", and the chosen time reads "Tue 15 Dec · 12:00 (your time) · 10:00 at the
+    practice (GMT)" (9-B; day first, Greek names in Greek). The submitted value stays the UTC
     ISO string.
+  - **Pay at the practice (9-B):** the card-authorisation and refund text shows only when the
+    service is paid online — payments live **and** the practice can be paid
+    (`ProfessionalProfile.payable?/1`); otherwise the modal's prices read "€50.00 · pay at the
+    practice", the same as the profile. The free intro reads "Free · 15′", and its seeded English
+    description is shown in the viewer's language (`SessionTitle.service_description/1`).
   - **Client "My nutritionist" hub**: each appointment in its professional's zone with the
     abbreviation (e.g. `14:00 EET`); the message thread uses the same zone.
   - **Nutritionist workspace**: `NutritionistAuthLive` assigns `@tz` once per mount; the

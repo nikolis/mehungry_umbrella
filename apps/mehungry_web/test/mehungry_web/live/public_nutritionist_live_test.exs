@@ -409,6 +409,14 @@ defmodule MehungryWeb.PublicNutritionistLiveTest do
           duration_minutes: 60
         })
 
+      # The practice can be paid online (Stripe Connect set up).
+      profile
+      |> Ecto.Changeset.change(
+        stripe_connect_account_id: "acct_test",
+        stripe_charges_enabled: true
+      )
+      |> Mehungry.Repo.update!()
+
       client = Mehungry.AccountsFixtures.user_fixture()
       conn = log_in_user(conn, client)
 
@@ -430,7 +438,51 @@ defmodule MehungryWeb.PublicNutritionistLiveTest do
       assert html =~ "cancellation"
       # Thresholds interpolated from config (24h / 4h) so copy can't drift.
       assert html =~ "full refund 24h+ before"
+      assert html =~ "50% between"
+      refute html =~ "50%%"
       assert html =~ ~r/href="[^"]*\/terms"/
+    end
+
+    test "a pay-at-the-practice service promises no card hold (9-B)", %{
+      conn: conn,
+      profile: profile
+    } do
+      # Payments are live, but this practice can't be paid online yet.
+      prev = Application.get_env(:mehungry, :consultation_payments_enabled)
+      Application.put_env(:mehungry, :consultation_payments_enabled, true)
+
+      on_exit(fn ->
+        if is_nil(prev),
+          do: Application.delete_env(:mehungry, :consultation_payments_enabled),
+          else: Application.put_env(:mehungry, :consultation_payments_enabled, prev)
+      end)
+
+      {:ok, service} =
+        Professionals.create_service(%{
+          professional_id: profile.user_id,
+          kind: "session",
+          name: "Initial consultation",
+          price_cents: 5000,
+          currency: "eur",
+          duration_minutes: 60
+        })
+
+      conn = log_in_user(conn, Mehungry.AccountsFixtures.user_fixture())
+      {:ok, view, _html} = live(conn, ~p"/nutritionists/#{profile.slug}")
+
+      html =
+        view
+        |> element(~s|button[phx-click="select_booking_service"][phx-value-id="#{service.id}"]|)
+        |> render_click()
+
+      assert html =~ "pay at the practice"
+
+      today = Date.utc_today()
+      [slot | _] = Professionals.available_slots(profile.user_id, today, Date.add(today, 30))
+      select_date(view, slot)
+      html = select_slot(view, slot)
+
+      refute html =~ "authorised now"
     end
 
     test "a slot taken before confirm surfaces a friendly error", %{conn: conn, profile: profile} do
@@ -597,7 +649,11 @@ defmodule MehungryWeb.PublicNutritionistLiveTest do
       assert summary =~ "From"
       assert summary =~ "pay at the practice"
       assert summary =~ "Next free:"
-      assert has_element?(view, "#profile-sticky-book a[href='#booking']")
+      # One press opens the booking (9-B): the hero and the phone bar open the
+      # modal directly; the side card is hidden on a phone.
+      assert has_element?(view, "#profile-hero-book[phx-click]")
+      assert has_element?(view, "#profile-sticky-book button[phx-click]")
+      refute has_element?(view, "a[href='#booking']")
       assert has_element?(view, "#booking")
     end
 

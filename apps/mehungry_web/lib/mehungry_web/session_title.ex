@@ -68,6 +68,18 @@ defmodule MehungryWeb.SessionTitle do
   def service_label(%{name: name}), do: intro_label(name)
   def service_label(_service), do: nil
 
+  @doc """
+  A service's description for display: the seeded intro description in the
+  viewer's language while unchanged (worklist 9-B), otherwise as written.
+  """
+  def service_description(%{
+        description: unquote(Mehungry.Professionals.default_intro_description())
+      }),
+      do: gettext("A short no-cost call to see if we're a good fit.")
+
+  def service_description(%{description: description}), do: description
+  def service_description(_service), do: nil
+
   defp intro_label(unquote(Mehungry.Professionals.default_intro_name())),
     do: gettext("Free 15-minute intro")
 

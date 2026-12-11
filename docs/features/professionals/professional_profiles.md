@@ -78,9 +78,13 @@ waitlist matching use the same query.
 package divided by its sessions; else the profile's consultation fee), whether a free intro is
 offered, and the next bookable slot in three weeks; `MehungryWeb.BookingSummary` words it ("From
 €50 · pay at the practice", "Free intro call", "Next free: Thu 11 Dec, 10:00"). The profile shows it
-with a **Book a session** button under the name (`#profile-booking-summary`); the booking card is
+with a **Book a session** button under the name (`#profile-hero-book`); the booking card is
 `#booking`, sticky on a wide screen, and on a phone a bar with the next free time and Book stays at
-the bottom (`#profile-sticky-book`). Directory cards end with the price, the next free time and a
+the bottom (`#profile-sticky-book`). **One press opens the booking (9-B):** the hero and phone-bar
+buttons open the booking modal directly (they used to jump to `#booking`, where a third button had
+to be pressed); the hero button is phone-only (on a wide screen the card beside it is the button)
+and the card is hidden on a phone. Both are shown only while there is a free time. The directory
+lists practitioners first; the "Are you a dietitian?" pitch comes after the list (9-B). Directory cards end with the price, the next free time and a
 **Book** link to `#booking`; the city carries a map-pin icon (no 📍 emoji). The nutritionists'
 public pages open **light** like the workspace unless the visitor chose otherwise.
 

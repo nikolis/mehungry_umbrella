@@ -266,8 +266,6 @@ defmodule MehungryWeb.PublicNutritionistLive.Index do
         <p class="text-parchment-dim mb-6">
           {gettext("Browse qualified nutritionists and dietitians and book a consultation.")}
         </p>
-
-        <.nutritionist_recruit_cta current_user={assigns[:current_user]} variant={:banner} />
       <% end %>
 
       <form
@@ -364,6 +362,12 @@ defmodule MehungryWeb.PublicNutritionistLive.Index do
           />
         </div>
       <% end %>
+
+      <%!-- The pitch to nutritionists comes after the people a visitor came
+           for, so a phone opens on practitioners, not on sales copy (9-B). --%>
+      <div :if={!@directory_empty?} class="mt-10">
+        <.nutritionist_recruit_cta current_user={assigns[:current_user]} variant={:banner} />
+      </div>
     </div>
     """
   end

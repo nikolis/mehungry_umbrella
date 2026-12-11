@@ -3482,7 +3482,7 @@ msgstr " (%{skipped} παραλείφθηκαν)"
 #: lib/mehungry_web/live/nutritionist_live/payments.ex:477
 #, elixir-autogen, elixir-format
 msgid " · %{count} min"
-msgstr " · %{count} min"
+msgstr " · %{count} λεπτά"
 
 #: lib/mehungry_web/live/nutritionist_live/appointment_calendar.ex:974
 #, elixir-autogen, elixir-format
@@ -7894,7 +7894,7 @@ msgstr "Τι θα θέλατε να συζητήσετε;"
 #: lib/mehungry_web/live/components/appointment_booking_component.ex:270
 #, elixir-autogen, elixir-format
 msgid "You asked to meet on %{when}. %{name} will confirm by email — nothing is charged or final until they accept."
-msgstr "Ζητήσατε συνάντηση στις %{when}. Θα λάβετε επιβεβαίωση με email — τίποτα δεν χρεώνεται ούτε οριστικοποιείται πριν από την αποδοχή."
+msgstr "Ζητήσατε συνάντηση για %{when}. Θα λάβετε επιβεβαίωση με email — τίποτα δεν χρεώνεται ούτε οριστικοποιείται πριν από την αποδοχή."
 
 #: lib/mehungry_web/live/my_nutritionist_live/index.ex:388
 #, elixir-autogen, elixir-format
@@ -7928,8 +7928,8 @@ msgstr "Το ποσό έχει δεσμευτεί στην κάρτα σας —
 
 #: lib/mehungry_web/live/components/appointment_booking_component.ex:435
 #, elixir-autogen, elixir-format
-msgid "Your card is only authorised now — you're charged once %{name} accepts. Paid bookings follow our cancellation policy: full refund %{full}h+ before, 50%% between %{partial} and %{full}h before, none under %{partial}h or for a no-show."
-msgstr "Η κάρτα σας προεγκρίνεται μόνο τώρα — χρεώνεστε όταν ο/η %{name} αποδεχτεί. Οι επί πληρωμή κρατήσεις ακολουθούν την πολιτική ακύρωσής μας: πλήρης επιστροφή %{full}+ ώρες πριν, 50%% μεταξύ %{partial} και %{full} ωρών πριν, καμία επιστροφή κάτω από %{partial} ώρες ή σε περίπτωση μη εμφάνισης."
+msgid "Your card is only authorised now — you're charged once %{name} accepts. Paid bookings follow our cancellation policy: full refund %{full}h+ before, 50% between %{partial} and %{full}h before, none under %{partial}h or for a no-show."
+msgstr "Η κάρτα σας προεγκρίνεται μόνο τώρα — χρεώνεστε όταν ο/η %{name} αποδεχτεί. Οι επί πληρωμή κρατήσεις ακολουθούν την πολιτική ακύρωσής μας: πλήρης επιστροφή %{full}+ ώρες πριν, 50% μεταξύ %{partial} και %{full} ωρών πριν, καμία επιστροφή κάτω από %{partial} ώρες ή σε περίπτωση μη εμφάνισης."
 
 #: lib/mehungry_web/live/nutritionist_live/profile_edit.ex:348
 #, elixir-autogen, elixir-format
@@ -13651,7 +13651,7 @@ msgid "You're booked!"
 msgstr "Το ραντεβού κλείστηκε!"
 
 msgid "Your appointment with %{name} on %{when} is confirmed. The invite is on its way to your email."
-msgstr "Το ραντεβού σας με τον/την %{name} στις %{when} επιβεβαιώθηκε. Η πρόσκληση έρχεται στο email σας."
+msgstr "Το ραντεβού σας (%{name}, %{when}) επιβεβαιώθηκε. Η πρόσκληση έρχεται στο email σας."
 
 msgid "Returning clients book instantly"
 msgstr "Οι υπάρχοντες πελάτες κλείνουν ραντεβού αμέσως"
@@ -16598,3 +16598,19 @@ msgid "1 meal planned · not sent"
 msgid_plural "%{count} meals planned · not sent"
 msgstr[0] "1 γεύμα στο πλάνο · δεν στάλθηκε"
 msgstr[1] "%{count} γεύματα στο πλάνο · δεν στάλθηκε"
+
+#, elixir-autogen, elixir-format
+msgid "Free · 15′"
+msgstr "Δωρεάν · 15′"
+
+#, elixir-autogen, elixir-format
+msgid "%{when} (your time) · %{time} at the practice (%{zone})"
+msgstr "%{when} (ώρα σας) · %{time} στο γραφείο (%{zone})"
+
+#, elixir-autogen, elixir-format
+msgid "Times are on your clock (%{zone}). The practice is on %{practice}."
+msgstr "Οι ώρες είναι στη δική σας ώρα (%{zone}). Το γραφείο είναι σε %{practice}."
+
+#, elixir-autogen, elixir-format
+msgid "A short no-cost call to see if we're a good fit."
+msgstr "Μια σύντομη δωρεάν κλήση για να δούμε αν ταιριάζουμε."

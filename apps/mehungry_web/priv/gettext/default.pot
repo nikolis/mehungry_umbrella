@@ -7920,7 +7920,7 @@ msgstr ""
 
 #: lib/mehungry_web/live/components/appointment_booking_component.ex:435
 #, elixir-autogen, elixir-format
-msgid "Your card is only authorised now — you're charged once %{name} accepts. Paid bookings follow our cancellation policy: full refund %{full}h+ before, 50%% between %{partial} and %{full}h before, none under %{partial}h or for a no-show."
+msgid "Your card is only authorised now — you're charged once %{name} accepts. Paid bookings follow our cancellation policy: full refund %{full}h+ before, 50% between %{partial} and %{full}h before, none under %{partial}h or for a no-show."
 msgstr ""
 
 #: lib/mehungry_web/live/nutritionist_live/profile_edit.ex:348

@@ -22,6 +22,14 @@ defmodule MehungryWeb.HomePageControllerTest do
       assert html =~ ~s(id="language-chooser")
     end
 
+    test "a Greek browser lands on the Greek page without the chooser (9-B)", %{conn: conn} do
+      conn = conn |> put_req_header("accept-language", "el-GR,el;q=0.9") |> get("/")
+      assert redirected_to(conn) == "/el/welcome"
+
+      html = conn |> recycle() |> get("/el/welcome") |> html_response(200)
+      refute html =~ ~s(id="language-chooser")
+    end
+
     test "a visitor who already chose a language is not offered the chooser", %{conn: conn} do
       conn = get(conn, "/users/language/el?return_to=/welcome")
       conn = conn |> recycle() |> get("/")

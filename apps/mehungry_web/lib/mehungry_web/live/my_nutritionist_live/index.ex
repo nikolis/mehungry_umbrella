@@ -49,7 +49,7 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
      socket
      |> assign(:page_title, gettext("My nutritionist"))
      |> assign(:payments_enabled, Professionals.consultation_payments_enabled?())
-     |> assign(:viewer_tz, viewer_tz(socket))
+     |> assign(:viewer_tz, MehungryWeb.LocalTime.viewer_tz(socket))
      |> load_appointments()
      |> load_connection()}
   end
@@ -195,19 +195,6 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
       end)
 
     assign(socket, :booked_profile, profile)
-  end
-
-  # The browser's IANA zone (sent with the LiveView connect params), so a client
-  # reads times on their own clock. nil before the socket connects, or when the
-  # zone is unknown — the practice's zone is used then.
-  defp viewer_tz(socket) do
-    with true <- connected?(socket),
-         %{"timezone" => tz} <- get_connect_params(socket),
-         true <- Mehungry.Time.valid_zone?(tz) do
-      tz
-    else
-      _ -> nil
-    end
   end
 
   # ── Events ─────────────────────────────────────────────────────────────────
@@ -416,6 +403,7 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
                   profile={@connected_profile}
                   current_user={@current_user}
                   payments_enabled={@payments_enabled}
+                  viewer_tz={@viewer_tz}
                   return_path={~p"/my-nutritionist"}
                 />
                 <.link
@@ -515,6 +503,7 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
                   profile={@booked_profile}
                   current_user={@current_user}
                   payments_enabled={@payments_enabled}
+                  viewer_tz={@viewer_tz}
                   return_path={~p"/my-nutritionist"}
                 />
                 <.link

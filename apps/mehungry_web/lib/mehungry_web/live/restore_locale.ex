@@ -44,6 +44,7 @@ defmodule MehungryWeb.RestoreLocale do
      |> assign(:current_language, locale)
      |> assign(:url_locale_present, url_locale_present)
      |> assign(:locale_selected, session["locale_selected"] == true)
+     |> assign(:locale_from_browser, session["locale_from_browser"] == true)
      |> assign(:offer_language_choice, session["offer_language_choice"] == true)}
   end
 end

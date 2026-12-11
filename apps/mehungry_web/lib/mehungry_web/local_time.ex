@@ -36,4 +36,19 @@ defmodule MehungryWeb.LocalTime do
 
   @doc "Today's date in `tz`."
   defdelegate today(tz), to: Mehungry.Time, as: :local_today
+
+  @doc """
+  The browser's IANA zone (sent with the LiveView connect params), so a visitor
+  reads times on their own clock. nil before the socket connects, or when the
+  zone is unknown — callers fall back to the practice's zone.
+  """
+  def viewer_tz(socket) do
+    with true <- Phoenix.LiveView.connected?(socket),
+         %{"timezone" => tz} <- Phoenix.LiveView.get_connect_params(socket),
+         true <- Mehungry.Time.valid_zone?(tz) do
+      tz
+    else
+      _ -> nil
+    end
+  end
 end
