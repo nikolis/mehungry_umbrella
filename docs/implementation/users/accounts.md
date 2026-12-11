@@ -90,6 +90,22 @@ Accounts modules directly.**
    (§5 engagement, §6 profiles); the web feed/grading read the same graph via
    `list_user_follows/1` (`Grading` follow bonus).
 
+## The Account page (`/users/settings`)
+
+`UserSettingsController` changes email (confirmed by a link to the new address) and password, both
+checked against the current password. It is linked as **Account** in the nutritionist sidebar and
+has a back link to the workspace (nutritionists) or to `/profile`. It is localized (EN/EL).
+
+Accounts created by a Google or Facebook login have **no password**
+(`OAuth.register_3rd_party_user/1` never sets one), so their email and sign-in are managed by that
+provider:
+- the page shows a note instead of the forms;
+- an update is refused (redirect with a flash);
+- the sidebar hides the **Account** link.
+
+"No password" is the test, because the login method isn't stored. An account that registered
+with email and later signed in with Google keeps its password and its forms.
+
 ## Read next
 
 - [`../entities/user.md`](../entities/user.md) — the User entity (schema, fields, relationships).

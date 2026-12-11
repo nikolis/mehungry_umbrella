@@ -684,6 +684,7 @@ defmodule MehungryWeb.LayoutView do
         </div>
         <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
           <a
+            :if={password_account?(@current_user)}
             href="/users/settings"
             id="nav-account"
             class="inline-flex items-center gap-2 text-parchment-dim hover:text-parchment transition"
@@ -704,6 +705,11 @@ defmodule MehungryWeb.LayoutView do
     </nav>
     """
   end
+
+  # The Account page (email / password) is only for accounts with a password: a
+  # Google or Facebook login has none, its email is managed there.
+  defp password_account?(%{hashed_password: hp}), do: is_binary(hp)
+  defp password_account?(_), do: false
 
   # Counts shown beside sidebar entries. Queried per layout render, not live
   # (worklist debt C5).

@@ -16386,3 +16386,60 @@ msgstr "Περιέχει αλλεργία του πελάτη ή τρόφιμο 
 
 msgid "Allergy or food to avoid:"
 msgstr "Αλλεργία ή τρόφιμο προς αποφυγή:"
+
+msgid "Signed in as %{email}"
+msgstr "Συνδεδεμένος/η ως %{email}"
+
+msgid "Change email"
+msgstr "Αλλαγή email"
+
+msgid "Something went wrong. Please check the errors below."
+msgstr "Κάτι πήγε στραβά. Ελέγξτε τα σφάλματα παρακάτω."
+
+msgid "New email"
+msgstr "Νέο email"
+
+msgid "Current password"
+msgstr "Τρέχων κωδικός"
+
+msgid "We send a link to the new address. The change is made when you open it."
+msgstr "Στέλνουμε έναν σύνδεσμο στη νέα διεύθυνση. Η αλλαγή γίνεται όταν τον ανοίξετε."
+
+msgid "Change password"
+msgstr "Αλλαγή κωδικού"
+
+msgid "New password"
+msgstr "Νέος κωδικός"
+
+msgid "Confirm new password"
+msgstr "Επιβεβαίωση νέου κωδικού"
+
+msgid "Forgot your current password?"
+msgstr "Ξεχάσατε τον τρέχοντα κωδικό;"
+
+msgid "You sign in with Google or Facebook"
+msgstr "Συνδέεστε με Google ή Facebook"
+
+msgid "Your email and sign-in are managed by that account, so there is nothing to change here."
+msgstr "Το email και η σύνδεσή σας διαχειρίζονται από εκείνον τον λογαριασμό, οπότε δεν υπάρχει κάτι να αλλάξετε εδώ."
+
+msgid "A link to confirm your email change has been sent to the new address."
+msgstr "Στάλθηκε σύνδεσμος επιβεβαίωσης της αλλαγής στη νέα διεύθυνση."
+
+msgid "Password updated successfully."
+msgstr "Ο κωδικός άλλαξε."
+
+msgid "Email changed successfully."
+msgstr "Το email άλλαξε."
+
+msgid "Email change link is invalid or it has expired."
+msgstr "Ο σύνδεσμος αλλαγής email δεν είναι έγκυρος ή έχει λήξει."
+
+msgid "Back to your workspace"
+msgstr "Πίσω στον χώρο εργασίας"
+
+msgid "Back to your profile"
+msgstr "Πίσω στο προφίλ σας"
+
+msgid "Your email and sign-in are managed by Google or Facebook."
+msgstr "Το email και η σύνδεσή σας διαχειρίζονται από το Google ή το Facebook."

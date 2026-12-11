@@ -1,71 +1,154 @@
-<h1>Settings</h1>
+<div class="min-h-screen bg-ink py-8 px-4">
+  <div class="max-w-xl mx-auto space-y-6">
+    <a
+      href={@back_path}
+      id="settings-back"
+      class="inline-flex items-center gap-1 text-sm text-parchment-dim hover:text-parchment"
+    >
+      ← {@back_label}
+    </a>
 
-<h3>Change email</h3>
-
-<.form
-  :let={f}
-  for={@email_changeset}
-  action={Routes.user_settings_path(@conn, :update)}
-  id="update_email"
->
-  <%= if @email_changeset.action do %>
-    <div class="alert alert-danger">
-      <p>Oops, something went wrong! Please check the errors below.</p>
+    <div>
+      <h1 class="font-display font-medium text-2xl text-parchment">{gettext("Account")}</h1>
+      <p class="text-sm text-parchment-dim mt-1">
+        {gettext("Signed in as %{email}", email: @current_user.email)}
+      </p>
     </div>
-  <% end %>
 
-  {hidden_input(f, :action, name: "action", value: "update_email")}
+    <%= if @has_password do %>
+      <section
+        id="email-section"
+        class="bg-ink-panel border border-ink-panel2 rounded-2xl p-6 space-y-4"
+      >
+        <h2 class="text-lg font-semibold text-parchment">{gettext("Change email")}</h2>
 
-  {label(f, :email)}
-  {email_input(f, :email, required: true)}
-  {error_tag(f, :email)}
+        <.form
+          :let={f}
+          for={@email_changeset}
+          action={Routes.user_settings_path(@conn, :update)}
+          id="update_email"
+          class="space-y-4"
+        >
+          <div
+            :if={@email_changeset.action}
+            class="rounded-lg border border-red-500/30 bg-red-500/10 text-red-400 text-sm px-3 py-2"
+          >
+            {gettext("Something went wrong. Please check the errors below.")}
+          </div>
 
-  {label(f, :current_password, for: "current_password_for_email")}
-  {password_input(f, :current_password,
-    required: true,
-    name: "current_password",
-    id: "current_password_for_email"
-  )}
-  {error_tag(f, :current_password)}
+          {hidden_input(f, :action, name: "action", value: "update_email")}
 
-  <div>
-    {submit("Change email")}
+          <div>
+            <label for="update_email_email" class={label_class()}>{gettext("New email")}</label>
+            {email_input(f, :email, required: true, class: input_class())}
+            <p class={error_class()}>{error_tag(f, :email)}</p>
+          </div>
+
+          <div>
+            <label for="current_password_for_email" class={label_class()}>
+              {gettext("Current password")}
+            </label>
+            {password_input(f, :current_password,
+              required: true,
+              name: "current_password",
+              id: "current_password_for_email",
+              autocomplete: "current-password",
+              class: input_class()
+            )}
+            <p class={error_class()}>{error_tag(f, :current_password)}</p>
+          </div>
+
+          <p class="text-xs text-parchment-dim">
+            {gettext("We send a link to the new address. The change is made when you open it.")}
+          </p>
+
+          {submit(gettext("Change email"), class: button_class())}
+        </.form>
+      </section>
+
+      <section
+        id="password-section"
+        class="bg-ink-panel border border-ink-panel2 rounded-2xl p-6 space-y-4"
+      >
+        <h2 class="text-lg font-semibold text-parchment">{gettext("Change password")}</h2>
+
+        <.form
+          :let={f}
+          for={@password_changeset}
+          action={Routes.user_settings_path(@conn, :update)}
+          id="update_password"
+          class="space-y-4"
+        >
+          <div
+            :if={@password_changeset.action}
+            class="rounded-lg border border-red-500/30 bg-red-500/10 text-red-400 text-sm px-3 py-2"
+          >
+            {gettext("Something went wrong. Please check the errors below.")}
+          </div>
+
+          {hidden_input(f, :action, name: "action", value: "update_password")}
+
+          <div>
+            <label for="update_password_password" class={label_class()}>{gettext("New password")}</label>
+            {password_input(f, :password,
+              required: true,
+              autocomplete: "new-password",
+              class: input_class()
+            )}
+            <p class={error_class()}>{error_tag(f, :password)}</p>
+          </div>
+
+          <div>
+            <label for="update_password_password_confirmation" class={label_class()}>
+              {gettext("Confirm new password")}
+            </label>
+            {password_input(f, :password_confirmation,
+              required: true,
+              autocomplete: "new-password",
+              class: input_class()
+            )}
+            <p class={error_class()}>{error_tag(f, :password_confirmation)}</p>
+          </div>
+
+          <div>
+            <label for="current_password_for_password" class={label_class()}>
+              {gettext("Current password")}
+            </label>
+            {password_input(f, :current_password,
+              required: true,
+              name: "current_password",
+              id: "current_password_for_password",
+              autocomplete: "current-password",
+              class: input_class()
+            )}
+            <p class={error_class()}>{error_tag(f, :current_password)}</p>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            {submit(gettext("Change password"), class: button_class())}
+            <a
+              href={Routes.user_reset_password_path(@conn, :new)}
+              class="text-xs text-parchment-dim hover:text-parchment"
+            >
+              {gettext("Forgot your current password?")}
+            </a>
+          </div>
+        </.form>
+      </section>
+    <% else %>
+      <section
+        id="oauth-account"
+        class="bg-ink-panel border border-ink-panel2 rounded-2xl p-6 space-y-2"
+      >
+        <h2 class="text-lg font-semibold text-parchment">
+          {gettext("You sign in with Google or Facebook")}
+        </h2>
+        <p class="text-sm text-parchment-dim">
+          {gettext(
+            "Your email and sign-in are managed by that account, so there is nothing to change here."
+          )}
+        </p>
+      </section>
+    <% end %>
   </div>
-</.form>
-
-<h3>Change password</h3>
-
-<.form
-  :let={f}
-  for={@password_changeset}
-  action={Routes.user_settings_path(@conn, :update)}
-  id="update_password"
->
-  <%= if @password_changeset.action do %>
-    <div class="alert alert-danger">
-      <p>Oops, something went wrong! Please check the errors below.</p>
-    </div>
-  <% end %>
-
-  {hidden_input(f, :action, name: "action", value: "update_password")}
-
-  {label(f, :password, "New password")}
-  {password_input(f, :password, required: true)}
-  {error_tag(f, :password)}
-
-  {label(f, :password_confirmation, "Confirm new password")}
-  {password_input(f, :password_confirmation, required: true)}
-  {error_tag(f, :password_confirmation)}
-
-  {label(f, :current_password, for: "current_password_for_password")}
-  {password_input(f, :current_password,
-    required: true,
-    name: "current_password",
-    id: "current_password_for_password"
-  )}
-  {error_tag(f, :current_password)}
-
-  <div>
-    {submit("Change password")}
-  </div>
-</.form>
+</div>

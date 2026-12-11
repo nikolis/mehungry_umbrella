@@ -10,7 +10,7 @@ defmodule MehungryWeb.UserSettingsControllerTest do
     test "renders settings page", %{conn: conn} do
       conn = get(conn, Routes.user_settings_path(conn, :edit))
       response = html_response(conn, 200)
-      assert response =~ "<h1>Settings</h1>"
+      assert response =~ "id=\"update_password\""
     end
 
     test "redirects if user is not logged in" do
@@ -50,7 +50,7 @@ defmodule MehungryWeb.UserSettingsControllerTest do
         })
 
       response = html_response(old_password_conn, 200)
-      assert response =~ "<h1>Settings</h1>"
+      assert response =~ "id=\"update_password\""
       assert response =~ "should be at least 12 character(s)"
       assert response =~ "does not match password"
       assert response =~ "is not valid"
@@ -83,7 +83,7 @@ defmodule MehungryWeb.UserSettingsControllerTest do
         })
 
       response = html_response(conn, 200)
-      assert response =~ "<h1>Settings</h1>"
+      assert response =~ "id=\"update_password\""
       assert response =~ "must have the @ sign and no spaces"
       assert response =~ "is not valid"
     end
@@ -124,6 +124,39 @@ defmodule MehungryWeb.UserSettingsControllerTest do
       conn = build_conn()
       conn = get(conn, Routes.user_settings_path(conn, :confirm_email, token))
       assert redirected_to(conn) == Routes.user_session_path(conn, :new)
+    end
+  end
+
+  describe "a Google or Facebook account (no password)" do
+    setup %{conn: conn} do
+      {:ok, user} =
+        Accounts.register_3rd_party_user(%{
+          email: unique_user_email(),
+          name: "Oauth User"
+        })
+
+      %{conn: log_in_user(conn, user), oauth_user: user}
+    end
+
+    test "sees a note instead of the email and password forms", %{conn: conn} do
+      response = conn |> get(Routes.user_settings_path(conn, :edit)) |> html_response(200)
+
+      assert response =~ "id=\"oauth-account\""
+      refute response =~ "id=\"update_email\""
+      refute response =~ "id=\"update_password\""
+    end
+
+    test "can't update email or password", %{conn: conn, oauth_user: user} do
+      conn =
+        put(conn, Routes.user_settings_path(conn, :update), %{
+          "action" => "update_email",
+          "current_password" => "",
+          "user" => %{"email" => unique_user_email()}
+        })
+
+      assert redirected_to(conn) == Routes.user_settings_path(conn, :edit)
+      assert Phoenix.Flash.get(conn.assigns.flash, :error) =~ "Google or Facebook"
+      assert Accounts.get_user!(user.id).email == user.email
     end
   end
 end
