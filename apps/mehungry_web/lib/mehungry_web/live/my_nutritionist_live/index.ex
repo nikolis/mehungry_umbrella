@@ -130,6 +130,7 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
   defp assign_plan_week(socket, nil, _profile),
     do:
       socket
+      |> assign(:pregnant?, false)
       |> assign(:plan_week, nil)
       |> assign(:plan_next_week, nil)
       |> assign(:today, Date.utc_today())
@@ -167,7 +168,19 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
     if next_plan && connected?(socket),
       do: Professionals.PlanDrafts.mark_seen(client_id, next_monday, Date.add(next_monday, 6))
 
+    # In pregnancy mode on the file (9-A), the client gets the food-safety
+    # advice on their hub too (10-A).
+    pregnant? =
+      case Professionals.get_client_record_by_user(assignment.professional_id, client_id) do
+        %{id: id} ->
+          Mehungry.Professionals.Pregnancy.pregnant?(Professionals.get_current_intake(id))
+
+        _ ->
+          false
+      end
+
     socket
+    |> assign(:pregnant?, pregnant?)
     |> assign(:plan_week, plan)
     |> assign(:plan_next_week, next_plan)
     |> assign(:today, today)
@@ -603,6 +616,12 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
         <MehungryWeb.ClinicalConsent.consent_card :if={not @clinical_consent?} />
         <MehungryWeb.ClinicalConsent.consent_status :if={@clinical_consent?} />
       </section>
+
+      <MehungryWeb.PregnancyFoodSafety.block
+        :if={@assignment && @pregnant?}
+        locale={Gettext.get_locale(MehungryWeb.Gettext)}
+        class="mb-10"
+      />
 
       <%!-- A client with no name is asked for it (9-F): otherwise their
            nutritionist knows them only by their email address. --%>

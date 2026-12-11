@@ -152,6 +152,8 @@ defmodule MehungryWeb.NutritionistLive.PlanPrintTest do
       {:ok, view, _html} = live(conn, path)
 
       assert has_element?(view, "#plan-print-blocked", "Greek yogurt")
+      # The mark is on screen for the nutritionist, never on the paper (10-A).
+      assert has_element?(view, ".allergen-mark.no-print")
       assert has_element?(view, "button[disabled]", "Print / Save as PDF")
       # The mark doesn't repeat the food's own name.
       refute render(view) =~ ~r/Greek yogurt — 200 g\s*<span[^>]*allergen-mark[^>]*>.*yogurt/s

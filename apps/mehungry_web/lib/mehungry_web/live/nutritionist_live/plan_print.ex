@@ -119,6 +119,7 @@ defmodule MehungryWeb.NutritionistLive.PlanPrint do
      |> assign(:lang, lang)
      |> assign(:week, monday)
      |> assign(:days, History.week_plan(socket.assigns.client_id, monday, lang, workspace: true))
+     |> assign_pregnancy()
      |> assign_allergies(lang)
      |> assign_exchanges(lang)
      |> assign(
@@ -252,6 +253,19 @@ defmodule MehungryWeb.NutritionistLive.PlanPrint do
       <p :if={@blocked != []} class="hidden print:block text-parchment">
         {gettext("This plan holds foods the client must avoid. Remove them before printing.")}
       </p>
+      <%!-- Days outside the client's limits, said before printing, on screen
+           only (10-A): the lines themselves never print. --%>
+      <p
+        :if={@viewer == :professional and days_over(@limit_days) > 0}
+        id="plan-print-limits"
+        class="no-print mb-5 rounded-lg border border-status-warn/60 bg-status-warn/10 px-3 py-2 text-sm text-parchment"
+      >
+        {ngettext(
+          "1 day outside the limits — check it before printing.",
+          "%{count} days outside the limits — check them before printing.",
+          days_over(@limit_days)
+        )}
+      </p>
       <div class={@blocked != [] && "print:hidden"}>
         <%!-- Allergies (5-B): the client's allergens and intolerances, on every printout. --%>
         <p
@@ -298,11 +312,14 @@ defmodule MehungryWeb.NutritionistLive.PlanPrint do
               {day_totals(day.totals)}
             </p>
           </div>
-          <%!-- The day against the client's nutrient limits (8-G). --%>
+          <%!-- The day against the client's nutrient limits (8-G): for the
+               nutritionist, on screen only — never on the paper the client
+               takes home ("at least 175 g carbohydrate" read as "your plan is
+               wrong", 10-A). --%>
           <p
-            :if={Map.get(@limit_days, day.date, []) != []}
+            :if={@viewer == :professional and Map.get(@limit_days, day.date, []) != []}
             id={"plan-limits-#{day.date}"}
-            class="mb-2 flex flex-wrap gap-x-3 text-xs tabular-nums"
+            class="no-print print:hidden mb-2 flex flex-wrap gap-x-3 text-xs tabular-nums"
           >
             <span
               :for={line <- Map.get(@limit_days, day.date, [])}
@@ -321,14 +338,16 @@ defmodule MehungryWeb.NutritionistLive.PlanPrint do
                   <ul class="space-y-0.5">
                     <li :for={item <- slot.items}>
                       {item_text(item)}
-                      <%!-- The marks are for the nutritionist; the client's copy
-                         carries none (9-D). --%>
+                      <%!-- The marks are for the nutritionist, on screen: the
+                         client's copy carries none (9-D), and neither does the
+                         paper the nutritionist prints, which is the client's copy
+                         when they have no login (10-A). --%>
                       <MehungryWeb.AllergenMarks.allergen_mark
                         :if={@viewer == :professional}
                         item_name={item.title}
                         codes={item_mark(@item_marks, item).codes}
                         low_lactose={item_mark(@item_marks, item).low_lactose}
-                        class="ml-1 text-xs"
+                        class="no-print print:hidden ml-1 text-xs"
                       />
                     </li>
                   </ul>
@@ -426,7 +445,18 @@ defmodule MehungryWeb.NutritionistLive.PlanPrint do
               foods: Enum.join(@exchange_left_out, ", ")
             )}
           </p>
+          <p
+            :if={@exchange_pregnancy_out != []}
+            id="exchange-pregnancy-note"
+            class="mt-1 text-xs text-parchment-dim"
+          >
+            {gettext("Left out in pregnancy (food safety): %{foods}.",
+              foods: Enum.join(@exchange_pregnancy_out, ", ")
+            )}
+          </p>
         </section>
+        <%!-- Pregnancy (10-A): what to avoid, on every copy. --%>
+        <MehungryWeb.PregnancyFoodSafety.block :if={@pregnant?} locale={@lang} class="mt-5" />
       </div>
     </div>
     """
@@ -489,6 +519,34 @@ defmodule MehungryWeb.NutritionistLive.PlanPrint do
   end
 
   # Drops exchange foods the client must avoid; `{lists, left_out_names}`.
+  defp without_unsafe_in_pregnancy(lists) do
+    alias Mehungry.Professionals.PregnancyFoodSafety
+
+    {kept, out} =
+      Enum.map_reduce(lists, [], fn list, out ->
+        {bad, ok} =
+          Enum.split_with(list.foods, &PregnancyFoodSafety.unsafe?([&1.name | &1.match_names]))
+
+        {%{list | foods: ok}, out ++ Enum.map(bad, & &1.name)}
+      end)
+
+    {Enum.reject(kept, &(&1.foods == [])), Enum.uniq(out)}
+  end
+
+  # Whether the client is in pregnancy mode (9-A: any sign on the file).
+  defp assign_pregnancy(socket) do
+    pregnant? =
+      case socket.assigns[:record] do
+        %{id: id} ->
+          Mehungry.Professionals.Pregnancy.pregnant?(Professionals.get_current_intake(id))
+
+        _ ->
+          false
+      end
+
+    assign(socket, :pregnant?, pregnant?)
+  end
+
   defp without_allergens(lists, allergies) do
     alias Mehungry.Professionals.ClientAllergies
 
@@ -533,7 +591,15 @@ defmodule MehungryWeb.NutritionistLive.PlanPrint do
         |> Mehungry.Food.Exchanges.lists_for(lang, socket.assigns.professional_id)
         |> without_allergens(socket.assigns.enforced_allergies)
 
-      socket |> assign(:exchange_lists, lists) |> assign(:exchange_left_out, left_out)
+      # In pregnancy, deli meats, pâté, liver and cold-smoked fish come off
+      # the lists (10-A).
+      {lists, pregnancy_out} =
+        if socket.assigns.pregnant?, do: without_unsafe_in_pregnancy(lists), else: {lists, []}
+
+      socket
+      |> assign(:exchange_lists, lists)
+      |> assign(:exchange_left_out, left_out)
+      |> assign(:exchange_pregnancy_out, pregnancy_out)
     end)
   end
 
@@ -621,6 +687,10 @@ defmodule MehungryWeb.NutritionistLive.PlanPrint do
       c: round(t[:carbs_g] || 0),
       f: round(t[:total_fat_g] || 0)
     )
+  end
+
+  defp days_over(limit_days) do
+    Enum.count(limit_days || %{}, fn {_date, lines} -> Enum.any?(lines, & &1.over?) end)
   end
 
   defp meal_label("breakfast"), do: gettext("Breakfast")

@@ -1250,15 +1250,15 @@ These are already listed; the round re-confirmed them. Build them where they are
 > Groups are in build order, one branch each from `origin/master` (`nutritionist-p10-<letter>`).
 > The full reports and screenshots were left in that session's scratchpad (not in the repo).
 
-### 10-A · Nothing clinical on the client's paper — S · blocker · extends 9-D
-- [ ] **The limit line prints on the client's handout.** "⚠ Υδατ. 8 g / τουλάχιστον 175 g" (client 79, Thu 10 Dec) shows in red on `/nutritionist/clients/79/plan/print`. It also shows on the client's own `/el/my-nutritionist/plan` print. A GDM patient reads "at least 175 g carbohydrate", or "your plan is wrong", with no context.
+### 10-A · Nothing clinical on the client's paper — S · blocker · extends 9-D · ✅ (branch `nutritionist-p10-a`)
+- [x] **The limit line prints on the client's handout.** "⚠ Υδατ. 8 g / τουλάχιστον 175 g" (client 79, Thu 10 Dec) shows in red on `/nutritionist/clients/79/plan/print`. It also shows on the client's own `/el/my-nutritionist/plan` print. A GDM patient reads "at least 175 g carbohydrate", or "your plan is wrong", with no context. ✅
   - Cause: `plan_print.ex:302-313` renders `@limit_days` with no `@viewer` check and no `print:hidden`.
   - Fix: show it only for `@viewer == :professional`, and keep it off the paper (`print:hidden`). Add a screen-only banner above the sheet: "1 ημέρα εκτός ορίων — ελέγξτε πριν την εκτύπωση".
-- [ ] **A no-login client's print still carries the allergy mark.** Client 80 has no account, so the PDF *is* her plan, and it prints "Γάλα 2% — 250 γραμμάρια ⚠ Αλλεργία ή τρόφιμο προς αποφυγή: Λακτόζη" (`/nutritionist/clients/80/plan/print?week=2026-12-14`). 9-D kept marks off the client's own copy. The nutritionist's print is what such a client takes home, so apply the same rule there (or give the print a "copy for the client" mode). Lactose was listed as an avoid but neither blocked print nor was hidden.
-- [ ] **Pregnancy handouts have no food-safety section.** Neither 79's nor 83's print mentions listeria (deli meats, soft cheeses), raw eggs/fish/meat, liver (vitamin A) or caffeine. 83's exchange list still offers "Γαλοπούλα, φέτες — 45 g".
+- [x] **A no-login client's print still carries the allergy mark.** Client 80 has no account, so the PDF *is* her plan, and it prints "Γάλα 2% — 250 γραμμάρια ⚠ Αλλεργία ή τρόφιμο προς αποφυγή: Λακτόζη" (`/nutritionist/clients/80/plan/print?week=2026-12-14`). 9-D kept marks off the client's own copy. The nutritionist's print is what such a client takes home, so apply the same rule there (or give the print a "copy for the client" mode). Lactose was listed as an avoid but neither blocked print nor was hidden. ✅
+- [x] **Pregnancy handouts have no food-safety section.** Neither 79's nor 83's print mentions listeria (deli meats, soft cheeses), raw eggs/fish/meat, liver (vitamin A) or caffeine. 83's exchange list still offers "Γαλοπούλα, φέτες — 45 g". ✅
   - Add a fixed Greek/English "Ασφάλεια τροφίμων στην εγκυμοσύνη" block to the print and the client hub in pregnancy mode, written from EFSA / ΕΦΕΤ guidance.
   - In pregnancy, mark or drop deli meats in the exchange lists.
-- [ ] **The printable record** (`/nutritionist/records/:id`):
+- [x] **The printable record** (`/nutritionist/records/:id`): ✅
   - has no space between number and unit ("32έτη", "165cm", "78,5kg", "2396kcal");
   - prints "Στόχος 1900kcal" with no below-need note, although the Overview warns.
 

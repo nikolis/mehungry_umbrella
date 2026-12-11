@@ -244,6 +244,64 @@ defmodule MehungryWeb.NutritionistLive.PregnancyTest do
       assert NutrientLimits.suggested("gestational_diabetes", false) == %{"carbs_g_min" => 175}
     end
 
+    test "nothing clinical on the client's paper; food safety on every copy (10-A)", %{
+      conn: conn,
+      client: client,
+      record: record
+    } do
+      {:ok, _} = Professionals.set_dietary_phase(record, "gestational_diabetes")
+      today = Date.utc_today()
+
+      {:ok, _} =
+        History.create_user_meal(%{
+          user_id: client.id,
+          title: "Lunch",
+          meal_type: "lunch",
+          start_dt: NaiveDateTime.new!(today, ~T[12:00:00]),
+          free_food_user_meals: [
+            %{
+              name: "Rice",
+              grams: 200.0,
+              nutrients_per_100g: %{
+                "Carbohydrate, by difference" => %{"unit" => "g", "amount" => 28.0}
+              }
+            }
+          ]
+        })
+
+      week = Date.to_iso8601(Date.beginning_of_week(today))
+
+      # The nutritionist sees the limit line and a warning, on screen only.
+      {:ok, view, _html} =
+        live(conn, ~p"/nutritionist/clients/#{client.id}/plan/print?week=#{week}&lang=en")
+
+      assert has_element?(view, "#plan-print-limits", "1 day outside the limits")
+      assert has_element?(view, ~s([id^="plan-limits-"].no-print))
+      assert has_element?(view, "#pregnancy-food-safety", "Food safety in pregnancy")
+
+      # The client's own copy: no limit line, the food-safety block.
+      client_conn = log_in_user(build_conn(), client)
+
+      {:ok, _} =
+        Professionals.grant_clinical_consent(client.id, Professionals.clinical_consent_version())
+
+      {:ok, mine, _html} = live(client_conn, "/en/my-nutritionist/plan?week=#{week}")
+      refute has_element?(mine, ~s([id^="plan-limits-"]))
+      refute has_element?(mine, "#plan-print-limits")
+      assert has_element?(mine, "#pregnancy-food-safety")
+
+      {:ok, hub, _html} = live(client_conn, "/en/my-nutritionist")
+      assert has_element?(hub, "#pregnancy-food-safety", "Liver")
+    end
+
+    test "deli meats and liver are spotted for pregnancy" do
+      alias Mehungry.Professionals.PregnancyFoodSafety
+      assert PregnancyFoodSafety.unsafe?(["Γαλοπούλα, φέτες"])
+      assert PregnancyFoodSafety.unsafe?(["Ham, sliced"])
+      assert PregnancyFoodSafety.unsafe?(["Μοσχαρίσιο συκώτι"])
+      refute PregnancyFoodSafety.unsafe?(["Chicken breast, roasted", "Γαλοπούλα ψητή"])
+    end
+
     test "the intake form records a pregnancy, and a new assessment carries it", %{
       conn: conn,
       client: client,

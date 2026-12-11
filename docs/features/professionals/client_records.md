@@ -362,6 +362,23 @@ next step from the client's state (`ClientDetail.next_step/1`): **Send their lin
 meals and wasn't sent) → else **Open the plan**; Plan, Schedule appointment, View as client and Edit
 details are secondary. The orange "Get their link" text link is gone.
 
+**Nothing clinical on the client's paper (10-A, 2026-12-11).**
+- **What stays on screen:** the plan printout's daily limit line ("Carbs 8 g / at least 175 g")
+  and the allergy marks are for the nutritionist on screen. They never print (`no-print`), and
+  the client's own copy doesn't show them at all. The nutritionist's paper is what a client with
+  no login takes home.
+- **The pre-print warning:** a screen-only banner says how many days are outside the limits
+  before printing.
+- **Pregnancy food safety:** in pregnancy mode, every copy of the printout and the client's hub
+  carry a **"Food safety in pregnancy"** block (`Professionals.PregnancyFoodSafety`, from EFSA /
+  ΕΦΕΤ guidance). It covers deli meats and pâté, unpasteurised and mould-ripened cheese, raw or
+  undercooked meat, fish and eggs, liver, high-mercury fish, caffeine up to 200 mg and no
+  alcohol.
+- **Exchange lists in pregnancy:** deli meats, pâté, liver and cold-smoked fish are left out,
+  with a note.
+- **The printable record:** it spaces numbers from units ("78,5 kg"), and a target below the
+  need in pregnancy says by how much.
+
 **Every client has a name and a next step (9-F, 2026-12-11).**
 - **What "no name" means:** a client "has no name" when neither the file nor the account holds
   one, only an email or "Client" (`ClientNames.missing?/2`). Every self-registered client's

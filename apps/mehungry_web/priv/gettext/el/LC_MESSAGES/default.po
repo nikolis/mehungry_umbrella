@@ -16918,3 +16918,21 @@ msgstr "Ευχαριστούμε — ο διατροφολόγος σας θα �
 #, elixir-autogen, elixir-format
 msgid "Please type your name (2 letters or more)."
 msgstr "Γράψτε το όνομά σας (τουλάχιστον 2 γράμματα)."
+
+#, elixir-autogen, elixir-format
+msgid "1 day outside the limits — check it before printing."
+msgid_plural "%{count} days outside the limits — check them before printing."
+msgstr[0] "1 ημέρα εκτός ορίων — ελέγξτε την πριν την εκτύπωση."
+msgstr[1] "%{count} ημέρες εκτός ορίων — ελέγξτε τες πριν την εκτύπωση."
+
+#, elixir-autogen, elixir-format
+msgid "Food safety in pregnancy"
+msgstr "Ασφάλεια τροφίμων στην εγκυμοσύνη"
+
+#, elixir-autogen, elixir-format
+msgid "Left out in pregnancy (food safety): %{foods}."
+msgstr "Εκτός λίστας στην εγκυμοσύνη (ασφάλεια τροφίμων): %{foods}."
+
+#, elixir-autogen, elixir-format
+msgid "%{kcal} kcal below the need in pregnancy"
+msgstr "%{kcal} kcal κάτω από τις ανάγκες της εγκυμοσύνης"

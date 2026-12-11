@@ -279,7 +279,20 @@ defmodule MehungryWeb.NutritionistLive.ClientRecord do
               value={@intake.tdee_kcal}
               unit="kcal"
             />
-            <.metric label={gettext("Target")} value={@intake.target_kcal} unit="kcal" />
+            <%!-- A target below the energy need in pregnancy says so (10-A),
+                 as the Overview does. --%>
+            <.metric
+              label={gettext("Target")}
+              value={@intake.target_kcal}
+              unit="kcal"
+              note={
+                @pregnancy && is_integer(@intake.target_kcal) && is_integer(@intake.tdee_kcal) &&
+                  @intake.target_kcal < @intake.tdee_kcal + @pregnancy_extra &&
+                  gettext("%{kcal} kcal below the need in pregnancy",
+                    kcal: @intake.tdee_kcal + @pregnancy_extra - @intake.target_kcal
+                  )
+              }
+            />
           </div>
 
           <%!-- The pregnancy (8-G): week, gain against IOM 2009, GDM. --%>
@@ -388,7 +401,7 @@ defmodule MehungryWeb.NutritionistLive.ClientRecord do
         {MehungryWeb.NumFmt.num(@value)}<span
           :if={@unit != ""}
           class="text-parchment-dim font-normal"
-        >{@unit}</span>
+        >&nbsp;{@unit}</span>
       </p>
       <p :if={@note} class="text-parchment-dim text-xs">{@note}</p>
     </div>
