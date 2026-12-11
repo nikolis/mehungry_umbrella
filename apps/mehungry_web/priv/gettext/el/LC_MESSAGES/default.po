@@ -16838,3 +16838,19 @@ msgstr "ΔΜΣ (τωρινός, όχι για ταξινόμηση στην εγ
 #, elixir-autogen, elixir-format
 msgid "IOM 2009 gain range for the week"
 msgstr "Εύρος αύξησης βάρους IOM 2009 για την εβδομάδα"
+
+#, elixir-autogen, elixir-format
+msgid "The client says:"
+msgstr "Ο πελάτης λέει:"
+
+#, elixir-autogen, elixir-format
+msgid "pregnant, %{weeks} weeks"
+msgstr "έγκυος, %{weeks} εβδομάδες"
+
+#, elixir-autogen, elixir-format
+msgid "pregnant"
+msgstr "έγκυος"
+
+#, elixir-autogen, elixir-format
+msgid "Fill in the pregnancy details"
+msgstr "Συμπλήρωση στοιχείων εγκυμοσύνης"

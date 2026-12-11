@@ -3238,6 +3238,52 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
       f[:gestational_diabetes].value in [true, "true"]
   end
 
+  attr(:reported, :map, required: true)
+
+  # The client said they're pregnant or breastfeeding (9-A), and the file
+  # doesn't record it yet: a suggestion to fill it in, like the allergies the
+  # client reports (8-C).
+  def reported_pregnancy(assigns) do
+    ~H"""
+    <div
+      id="reported-pregnancy"
+      class="mb-4 rounded-xl border border-status-warn/50 bg-status-warn/10 px-4 py-3 text-sm text-parchment flex flex-wrap items-center gap-x-4 gap-y-2"
+    >
+      <span>
+        <span class="text-parchment-dim">{gettext("The client says:")}</span>
+        <b>
+          <%= cond do %>
+            <% @reported.status == "breastfeeding" -> %>
+              {gettext("breastfeeding")}
+            <% @reported.weeks -> %>
+              {gettext("pregnant, %{weeks} weeks", weeks: @reported.weeks)}
+            <% true -> %>
+              {gettext("pregnant")}
+          <% end %>
+        </b>
+      </span>
+      <span class="flex flex-wrap gap-3">
+        <button
+          type="button"
+          id="fill-reported-pregnancy"
+          phx-click="fill_reported_pregnancy"
+          class="text-paprika underline"
+        >
+          {gettext("Fill in the pregnancy details")}
+        </button>
+        <button
+          type="button"
+          id="dismiss-reported-pregnancy"
+          phx-click="dismiss_reported_pregnancy"
+          class="text-parchment-dim hover:text-parchment"
+        >
+          {gettext("Dismiss")}
+        </button>
+      </span>
+    </div>
+    """
+  end
+
   attr(:base, :any, required: true)
   attr(:extra, :integer, required: true)
   attr(:trimester, :any, default: nil)

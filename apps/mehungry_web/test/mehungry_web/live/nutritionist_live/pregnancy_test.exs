@@ -350,4 +350,115 @@ defmodule MehungryWeb.NutritionistLive.PregnancyTest do
       assert [%{id: 1}] = Mehungry.Health.ClinicalConditions.search(conditions, "ΔΚ")
     end
   end
+
+  describe "the client says they're pregnant (9-A step 5)" do
+    setup %{conn: conn} do
+      pro = user_fixture()
+      {:ok, _} = Subscriptions.upsert_subscription(pro.id, %{tier: "pro", status: "active"})
+      client = user_fixture()
+      Repo.insert!(%TutorClientAssignment{professional_id: pro.id, client_id: client.id})
+
+      {:ok, record} =
+        Professionals.create_client_record(%{
+          professional_id: pro.id,
+          user_id: client.id,
+          full_name: "Client 79"
+        })
+
+      {:ok, _} =
+        Professionals.create_intake(%{
+          professional_client_id: record.id,
+          assessed_on: Date.utc_today(),
+          height_m: 1.65,
+          weight_kg: 70.0,
+          sex: "female",
+          age: 30,
+          activity_level: "light",
+          goal_type: "lose"
+        })
+
+      {:ok, choice} =
+        Mehungry.Onboarding.create_question(%{
+          scope: "client",
+          professional_id: pro.id,
+          prompt_en: "Are you pregnant or breastfeeding?",
+          question_type: "single_choice",
+          source_key: "pregnancy",
+          options: [
+            %{key: "no", label_en: "No"},
+            %{key: "pregnant", label_en: "Pregnant"},
+            %{key: "breastfeeding", label_en: "Breastfeeding"}
+          ]
+        })
+
+      {:ok, weeks} =
+        Mehungry.Onboarding.create_question(%{
+          scope: "client",
+          professional_id: pro.id,
+          prompt_en: "If you are pregnant: how many weeks?",
+          question_type: "value",
+          value_kind: "number",
+          source_key: "pregnancy_weeks"
+        })
+
+      Mehungry.Onboarding.upsert_answers(
+        "professional_client",
+        record.id,
+        %{
+          to_string(choice.id) => %{"selected_options" => ["pregnant"]},
+          to_string(weeks.id) => %{"value_text" => "26"}
+        },
+        [choice, weeks]
+      )
+
+      %{conn: log_in_user(conn, pro), client: client, record: record}
+    end
+
+    test "with consent, the answer is a suggestion and puts the file in pregnancy mode", %{
+      conn: conn,
+      client: client,
+      record: record
+    } do
+      # Without clinical-data consent nothing is read.
+      assert Professionals.reported_pregnancy(record.id) == nil
+
+      {:ok, _} =
+        Professionals.grant_clinical_consent(client.id, Professionals.clinical_consent_version())
+
+      assert %{status: "pregnant", weeks: 26} = Professionals.reported_pregnancy(record.id)
+
+      {:ok, view, _html} = live(conn, ~p"/nutritionist/clients/#{client.id}")
+      assert has_element?(view, "#reported-pregnancy", "pregnant, 26 weeks")
+      assert has_element?(view, "#pregnancy-card")
+      assert has_element?(view, "#pregnancy-goal-warning")
+
+      # Fill in: the intake form opens on the Record tab with the weeks in it.
+      view |> element("#fill-reported-pregnancy") |> render_click()
+      assert_patch(view, ~p"/nutritionist/clients/#{client.id}?tab=record")
+      assert has_element?(view, ~s(input[name="intake[pregnancy_weeks]"][value="26"]))
+    end
+
+    test "a dismissed answer is no longer suggested or used", %{
+      conn: conn,
+      client: client,
+      record: record
+    } do
+      {:ok, _} =
+        Professionals.grant_clinical_consent(client.id, Professionals.clinical_consent_version())
+
+      {:ok, view, _html} = live(conn, ~p"/nutritionist/clients/#{client.id}")
+      view |> element("#dismiss-reported-pregnancy") |> render_click()
+
+      refute has_element?(view, "#reported-pregnancy")
+      refute has_element?(view, "#pregnancy-card")
+      assert Professionals.reported_pregnancy(record.id) == nil
+    end
+
+    test "a fresh template carries the pregnancy questions" do
+      :ok = Mehungry.Onboarding.seed_defaults()
+      keys = "client_default" |> Mehungry.Onboarding.list_questions() |> Enum.map(& &1.source_key)
+      assert "pregnancy" in keys
+      assert "pregnancy_weeks" in keys
+    end
+  end
 end

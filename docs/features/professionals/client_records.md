@@ -479,6 +479,21 @@ back/forward/deep-links work):
   week". The adult ideal-weight goal line is not drawn. This applies to the client file and the
   client's own "My progress" (`measurement_context*`, `context.pregnancy`). The `/api/v1`
   progress context is unchanged.
+  **The client is asked (9-A step 5).** The client questionnaire asks "Are you pregnant or
+  breastfeeding?" (No / Pregnant / Breastfeeding, `source_key "pregnancy"`) and "If you are
+  pregnant: how many weeks?" (`pregnancy_weeks`).
+  - **Where the questions come from:** they are in the seeded template, and migration
+    `20261211210000` added them once to the existing template and to every nutritionist's copy.
+    They are not re-added on deploy, so a deleted question stays deleted.
+  - **How the answer is read:** with clinical-data consent, `Professionals.reported_pregnancy/1`
+    reads the answer. "Pregnant" makes it a pregnancy signal (`pregnancy_signal
+    "questionnaire"`).
+  - **What the Overview shows:** while the intake doesn't record it, "The client says: pregnant,
+    26 weeks — Fill in the pregnancy details / Dismiss". *Fill in* opens the intake form on the
+    Record tab with the weeks (or breastfeeding) filled in; *Dismiss* stores `pregnancy:<answer>`
+    in `allergy_dismissed`, so a changed answer comes back.
+  - **Record tab:** the Overview's "Add the weeks…" buttons now go to the Record tab, where the
+    intake form is.
 - **Kidney disease (CKD 3–4, not on dialysis), 2026-12-11, worklist 8-G.** A fourth phase,
   `renal_ckd`, holds the plan to **per-client daily limits** (`professional_clients.nutrient_limits`,
   `Professionals.NutrientLimits`): protein g/kg (a range), sodium, potassium and phosphorus (mg),

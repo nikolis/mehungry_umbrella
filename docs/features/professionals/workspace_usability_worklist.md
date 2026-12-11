@@ -1030,7 +1030,7 @@ Children's mode (client 82) already behaves the way pregnancy should, and it is 
    - The context carries `pre_pregnancy_weight_kg`, `pregnancy_weeks` and `assessed_on`.
    - The adult ideal-weight goal line is hidden in pregnancy.
    - Applies to the client file and to the client's own "My progress".
-5. **The client is asked.**
+5. ✅ *(branch `nutritionist-p9-a5`, migration `20261211210000`)* **The client is asked.**
    - New questionnaire question, `source_key "pregnancy"`: single choice No / Pregnant / Breastfeeding, plus "How many weeks?". The key also goes in `DietaryHistory.Fields` and `@detail_groups`.
    - **Data step:** a migration or seed inserts the question into `client_default` **and** every nutritionist's `client` snapshot that lacks it. Today `seed_defaults/0` and `ensure_client_questions/1` never reach an existing practice.
    - On the file, a "yes" shows as "The client says: pregnant, 26 weeks — Fill in the pregnancy details / Dismiss", like the 8-C allergy suggestions (consent-gated, through `Onboarding.answer_texts/4`). It also switches pregnancy mode on (step 1).

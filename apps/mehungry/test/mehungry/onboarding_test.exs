@@ -218,7 +218,8 @@ defmodule Mehungry.OnboardingTest do
     test "seeds the client_default template from Fields, idempotently" do
       assert :ok = Onboarding.seed_defaults()
       count = length(Onboarding.list_questions("client_default"))
-      assert count == length(Fields.detail_labels())
+      # The Fields questions plus the two pregnancy questions (9-A).
+      assert count == length(Fields.detail_labels()) + 2
 
       assert :ok = Onboarding.seed_defaults()
       assert length(Onboarding.list_questions("client_default")) == count

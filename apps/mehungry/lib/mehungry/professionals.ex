@@ -4251,9 +4251,65 @@ defmodule Mehungry.Professionals do
   def with_pregnancy_signal(nil, _professional_client_id), do: nil
 
   def with_pregnancy_signal(%ClientIntake{} = intake, professional_client_id) do
-    if gestational_diabetes_linked?(professional_client_id),
-      do: %{intake | pregnancy_signal: "gdm_condition"},
-      else: intake
+    cond do
+      gestational_diabetes_linked?(professional_client_id) ->
+        %{intake | pregnancy_signal: "gdm_condition"}
+
+      match?(%{status: "pregnant"}, reported_pregnancy(professional_client_id)) ->
+        %{intake | pregnancy_signal: "questionnaire"}
+
+      true ->
+        intake
+    end
+  end
+
+  @doc """
+  What the client answered in the questionnaire about pregnancy (9-A):
+  `%{status: "pregnant" | "breastfeeding", weeks: integer | nil, key}`, or nil
+  when they said no, didn't answer, haven't given clinical-data consent, or
+  the nutritionist dismissed that answer (`key` in `allergy_dismissed`).
+  """
+  def reported_pregnancy(nil), do: nil
+
+  def reported_pregnancy(professional_client_id) do
+    with %ProfessionalClient{user_id: user_id} = record when not is_nil(user_id) <-
+           Repo.get(ProfessionalClient, professional_client_id),
+         true <- clinical_consent_granted?(user_id),
+         %{"pregnancy" => answer} = answers <-
+           Mehungry.Onboarding.answers_by_source_key("professional_client", record.id, [
+             "pregnancy",
+             "pregnancy_weeks"
+           ]),
+         [status] when status in ["pregnant", "breastfeeding"] <- answer.selected_options do
+      weeks =
+        case answers["pregnancy_weeks"] do
+          %{value_text: text} when is_binary(text) ->
+            case Integer.parse(String.trim(text)) do
+              {w, _} when w in 1..42 -> w
+              _ -> nil
+            end
+
+          _ ->
+            nil
+        end
+
+      key = "pregnancy:#{status}"
+
+      if key in (record.allergy_dismissed || []),
+        do: nil,
+        else: %{status: status, weeks: if(status == "pregnant", do: weeks), key: key}
+    else
+      _ -> nil
+    end
+  end
+
+  @doc "Dismisses the client's pregnancy answer on the file (9-A)."
+  def dismiss_reported_pregnancy(%ProfessionalClient{} = record, key) when is_binary(key) do
+    record
+    |> Ecto.Changeset.change(
+      allergy_dismissed: Enum.uniq((record.allergy_dismissed || []) ++ [key])
+    )
+    |> Repo.update()
   end
 
   @doc "Whether a gestational-diabetes condition is linked to the file (9-A)."

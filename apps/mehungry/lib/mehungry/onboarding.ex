@@ -194,6 +194,24 @@ defmodule Mehungry.Onboarding do
   answered question: the typed value, else the chosen options' labels in
   `locale`. Blank answers are left out (8-C).
   """
+  @doc """
+  `%{source_key => %Answer{}}` for a subject's answers to the questions with
+  those `source_keys` (9-A: the pregnancy answer is read by its option key,
+  not its label). Blank answers are left out.
+  """
+  def answers_by_source_key(subject_type, subject_id, source_keys) do
+    from(a in Answer,
+      join: q in assoc(a, :question),
+      where:
+        a.subject_type == ^subject_type and a.subject_id == ^subject_id and
+          q.source_key in ^source_keys,
+      select: {q.source_key, a}
+    )
+    |> Repo.all()
+    |> Enum.filter(fn {_key, a} -> answered?(a) end)
+    |> Map.new()
+  end
+
   def answer_texts(subject_type, subject_id, source_keys, locale \\ "el") do
     from(a in Answer,
       join: q in assoc(a, :question),
@@ -329,6 +347,28 @@ defmodule Mehungry.Onboarding do
                         }
                       )
 
+  # The pregnancy questions of the client template (9-A).
+  @pregnancy_questions [
+    %{
+      prompt_en: "Are you pregnant or breastfeeding?",
+      prompt_el: "Είστε έγκυος ή θηλάζετε;",
+      question_type: "single_choice",
+      source_key: "pregnancy",
+      options: [
+        %{key: "no", label_en: "No", label_el: "Όχι"},
+        %{key: "pregnant", label_en: "Pregnant", label_el: "Έγκυος"},
+        %{key: "breastfeeding", label_en: "Breastfeeding", label_el: "Θηλάζω"}
+      ]
+    },
+    %{
+      prompt_en: "If you are pregnant: how many weeks?",
+      prompt_el: "Αν είστε έγκυος: πόσες εβδομάδες;",
+      question_type: "value",
+      value_kind: "number",
+      source_key: "pregnancy_weeks"
+    }
+  ]
+
   def seed_defaults do
     if list_questions("client_default") == [] do
       Fields.detail_entries()
@@ -345,6 +385,18 @@ defmodule Mehungry.Onboarding do
           active: true
         }
         |> Map.merge(Map.get(@template_overrides, key, %{}))
+        |> create_question()
+      end)
+
+      # 9-A: the pregnancy questions (existing databases get them from
+      # migration 20261211210000).
+      base = length(Fields.detail_entries())
+
+      @pregnancy_questions
+      |> Enum.with_index()
+      |> Enum.each(fn {q, i} ->
+        q
+        |> Map.merge(%{scope: "client_default", position: base + i, active: true})
         |> create_question()
       end)
     end

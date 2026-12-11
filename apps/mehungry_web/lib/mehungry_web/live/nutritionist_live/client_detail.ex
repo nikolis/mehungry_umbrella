@@ -634,6 +634,45 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
   # ── Intake (dietary history) events ─────────────────────────────────────────────
 
   @impl true
+  # "Fill in the pregnancy details" (9-A): the intake form opens with what the
+  # client said already in it — weeks, or breastfeeding — to check and save.
+  def handle_event("fill_reported_pregnancy", _params, socket) do
+    case {ensure_record(socket), socket.assigns.reported_pregnancy} do
+      {{:ok, socket, record}, %{} = reported} ->
+        intake = socket.assigns.latest_intake || %ClientIntake{professional_client_id: record.id}
+
+        prefill =
+          case reported do
+            %{status: "breastfeeding"} -> %{"breastfeeding" => "true"}
+            %{weeks: w} when is_integer(w) -> %{"pregnancy_weeks" => w}
+            _ -> %{}
+          end
+
+        {:noreply,
+         socket
+         |> assign(:intake, intake)
+         |> assign(:selected_intake_id, intake.id)
+         |> assign(:intake_editing?, true)
+         |> assign(
+           :intake_form,
+           to_form(Professionals.change_intake(intake, prefill), as: :intake)
+         )
+         |> to_record_tab()}
+
+      _ ->
+        {:noreply, socket}
+    end
+  end
+
+  def handle_event("dismiss_reported_pregnancy", _params, socket) do
+    with %{record: %{} = record, reported_pregnancy: %{key: key}} <- socket.assigns,
+         {:ok, record} <- Professionals.dismiss_reported_pregnancy(record, key) do
+      {:noreply, socket |> assign(:record, record) |> refresh_pregnancy()}
+    else
+      _ -> {:noreply, socket}
+    end
+  end
+
   def handle_event("edit_intake", _params, socket) do
     case ensure_record(socket) do
       {:ok, socket, record} ->
@@ -646,7 +685,8 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
          |> assign(:intake, intake)
          |> assign(:selected_intake_id, intake.id)
          |> assign(:intake_editing?, true)
-         |> assign(:intake_form, to_form(new_intake_changeset(intake, record), as: :intake))}
+         |> assign(:intake_form, to_form(new_intake_changeset(intake, record), as: :intake))
+         |> to_record_tab()}
 
       {:error, reason} ->
         Logger.error("Could not start editing intake: #{inspect(reason)}")
@@ -1140,6 +1180,35 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
 
   # The client's conditions plus the nutritionist's own saved findings for
   # them (P2-10).
+  # What the client said in the questionnaire about pregnancy (9-A), while the
+  # file doesn't record it yet — shown as a suggestion to fill it in.
+  defp unrecorded_pregnancy(nil, _intake), do: nil
+
+  defp unrecorded_pregnancy(record, intake) do
+    case Professionals.reported_pregnancy(record.id) do
+      %{status: "breastfeeding"} = reported ->
+        if intake && intake.breastfeeding, do: nil, else: reported
+
+      %{status: "pregnant"} = reported ->
+        recorded? =
+          intake &&
+            (is_integer(intake.pregnancy_weeks) or intake.pregnancy_trimester in [1, 2, 3] or
+               not is_nil(intake.due_date))
+
+        if recorded?, do: nil, else: reported
+
+      _ ->
+        nil
+    end
+  end
+
+  # The intake form lives on the Record tab: opened from the Overview's
+  # Pregnancy card or a suggestion, the page goes there (9-A).
+  defp to_record_tab(%{assigns: %{tab: "record"}} = socket), do: socket
+
+  defp to_record_tab(socket),
+    do: push_patch(socket, to: ~p"/nutritionist/clients/#{socket.assigns.client_id}?tab=record")
+
   # A gestational-diabetes condition switches pregnancy mode on or off (9-A):
   # the summary, energy and chart are recomputed from the re-read intake.
   defp refresh_pregnancy(socket) do
@@ -1238,6 +1307,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
 
     socket
     |> assign(:intakes, intakes)
+    |> assign(:reported_pregnancy, unrecorded_pregnancy(socket.assigns.record, latest))
     # `@latest_intake` is the current clinical picture — it drives the Overview
     # (summary, inline goal, new-assessment prefill) and never changes to a
     # browsed historical row. `@intake` is the display/edit focus on the Record
@@ -1590,6 +1660,8 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
           client_id={@client_id}
           tz={@tz}
         />
+
+        <.reported_pregnancy :if={@reported_pregnancy} reported={@reported_pregnancy} />
 
         <.client_summary
           summary={@summary}
