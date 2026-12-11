@@ -2766,7 +2766,7 @@ msgstr "Πίνακας ελέγχου"
 #: lib/mehungry_web/live/landing_live.ex:300
 #, elixir-autogen, elixir-format
 msgid "Example dashboard — your practice once you're set up"
-msgstr "Ενδεικτικός πίνακας ελέγχου — το ιατρείο σας μόλις ολοκληρώσετε τη ρύθμιση"
+msgstr "Ενδεικτικός πίνακας ελέγχου — το γραφείο σας μόλις ολοκληρώσετε τη ρύθμιση"
 
 #: lib/mehungry_web/live/create_recipe_live/index.html.heex:12
 #, elixir-autogen, elixir-format
@@ -2786,12 +2786,12 @@ msgstr "Γίνετε ευδιάκριτοι, διαχειριστείτε του
 #: lib/mehungry_web/live/landing_live.ex:160
 #, elixir-autogen, elixir-format
 msgid "Grow your nutrition practice."
-msgstr "Αναπτύξτε το διατροφικό σας ιατρείο."
+msgstr "Αναπτύξτε το διατροφικό σας γραφείο."
 
 #: lib/mehungry_web/components/core_components.ex:1843
 #, elixir-autogen, elixir-format
 msgid "Grow your practice"
-msgstr "Αναπτύξτε το ιατρείο σας"
+msgstr "Αναπτύξτε το γραφείο σας"
 
 #: lib/mehungry_web/live/create_recipe_live/recipe_form_component.ex:226
 #, elixir-autogen, elixir-format
@@ -2826,7 +2826,7 @@ msgstr "Ζωντανή προεπισκόπηση"
 #: lib/mehungry_web/live/landing_live.ex:28
 #, elixir-autogen, elixir-format
 msgid "M3Hungry — Grow Your Nutrition Practice"
-msgstr "M3Hungry — Αναπτύξτε το διατροφικό σας ιατρείο"
+msgstr "M3Hungry — Αναπτύξτε το διατροφικό σας γραφείο"
 
 #: lib/mehungry_web/live/landing_live.ex:527
 #, elixir-autogen, elixir-format
@@ -2890,7 +2890,7 @@ msgstr "Δείτε ένα προφίλ διατροφολόγου →"
 #: lib/mehungry_web/components/core_components.ex:1852
 #, elixir-autogen, elixir-format
 msgid "See how it grows your practice →"
-msgstr "Δείτε πώς αναπτύσσει το ιατρείο σας →"
+msgstr "Δείτε πώς αναπτύσσει το γραφείο σας →"
 
 #: lib/mehungry_web/live/create_recipe_live/recipe_form_component.ex:223
 #, elixir-autogen, elixir-format
@@ -2900,7 +2900,7 @@ msgstr "Διαχωρισμός σε μέρη"
 #: lib/mehungry_web/live/landing_live.ex:175
 #, elixir-autogen, elixir-format
 msgid "Start your practice"
-msgstr "Ξεκινήστε το ιατρείο σας"
+msgstr "Ξεκινήστε το γραφείο σας"
 
 #: lib/mehungry_web/live/landing_live.ex:267
 #, elixir-autogen, elixir-format
@@ -2922,7 +2922,7 @@ msgstr "Το όνομά σας εδώ"
 #: lib/mehungry_web/views/layout/templates/menu/mobile_menu.html.heex:106
 #, elixir-autogen, elixir-format
 msgid "Your practice"
-msgstr "Το ιατρείο σας"
+msgstr "Το γραφείο σας"
 
 #: lib/mehungry_web/components/recipe_components.ex:490
 #, elixir-autogen, elixir-format
@@ -3053,7 +3053,7 @@ msgstr "Κρατήσεις"
 #: lib/mehungry_web/live/landing_live.ex:1145
 #, elixir-autogen, elixir-format
 msgid "Build a practice that's unmistakably yours."
-msgstr "Χτίστε ένα ιατρείο αναμφισβήτητα δικό σας."
+msgstr "Χτίστε ένα γραφείο αναμφισβήτητα δικό σας."
 
 #: lib/mehungry_web/live/landing_live.ex:473
 #, elixir-autogen, elixir-format
@@ -3187,7 +3187,7 @@ msgstr "Τίποτα δεν δημοσιεύεται αν δεν το εγκρί
 #: lib/mehungry_web/live/landing_live.ex:518
 #, elixir-autogen, elixir-format
 msgid "One platform runs the whole practice — from getting found, to the first appointment, to the evidence behind every plan."
-msgstr "Μία πλατφόρμα για όλο το ιατρείο σας — από το να σας βρίσκουν, ως το πρώτο ραντεβού, ως τα τεκμήρια πίσω από κάθε πλάνο."
+msgstr "Μία πλατφόρμα για όλο το γραφείο σας — από το να σας βρίσκουν, ως το πρώτο ραντεβού, ως τα τεκμήρια πίσω από κάθε πλάνο."
 
 #: lib/mehungry_web/live/landing_live.ex:256
 #, elixir-autogen, elixir-format
@@ -3277,7 +3277,7 @@ msgstr "Ισχυρότερα"
 #: lib/mehungry_web/live/landing_live.ex:512
 #, elixir-autogen, elixir-format
 msgid "The complete practice"
-msgstr "Το πλήρες ιατρείο"
+msgstr "Το πλήρες γραφείο"
 
 #: lib/mehungry_web/live/landing_live.ex:323
 #, elixir-autogen, elixir-format
@@ -3297,7 +3297,7 @@ msgstr "Η πλατφόρμα που χρησιμοποιούν οι πελάτ�
 #: lib/mehungry_web/live/landing_live.ex:108
 #, elixir-autogen, elixir-format
 msgid "The practice"
-msgstr "Το ιατρείο"
+msgstr "Το γραφείο"
 
 #: lib/mehungry_web/live/landing_live.ex:379
 #, elixir-autogen, elixir-format
@@ -10269,7 +10269,7 @@ msgstr "Συνταγές με υπολογισμένη διατροφική αξ
 #: lib/mehungry_web/live/landing_live.ex
 #, elixir-autogen, elixir-format
 msgid "Run your whole practice in one place."
-msgstr "Όλο το ιατρείο σας σε ένα μέρος."
+msgstr "Όλο το γραφείο σας σε ένα μέρος."
 
 #: lib/mehungry_web/live/landing_live.ex
 #, elixir-autogen, elixir-format
@@ -10329,7 +10329,7 @@ msgstr "Από πού προέρχονται τα διατροφικά δεδο�
 #: lib/mehungry_web/live/landing_live.ex
 #, elixir-autogen, elixir-format
 msgid "Whether you run a practice, work with a nutritionist, or are finding your own way, M3Hungry gives you tools built around what you need."
-msgstr "Είτε έχετε ιατρείο, είτε συνεργάζεστε με διατροφολόγο, είτε βρίσκετε τον δικό σας δρόμο, το M3Hungry σας δίνει εργαλεία φτιαγμένα γύρω από ό,τι χρειάζεστε."
+msgstr "Είτε έχετε γραφείο, είτε συνεργάζεστε με διατροφολόγο, είτε βρίσκετε τον δικό σας δρόμο, το M3Hungry σας δίνει εργαλεία φτιαγμένα γύρω από ό,τι χρειάζεστε."
 
 #: lib/mehungry_web/live/landing_live.ex
 #, elixir-autogen, elixir-format
@@ -10354,7 +10354,7 @@ msgstr "Το πρόγραμμα του διατροφολόγου σας, στη
 #: lib/mehungry_web/live/landing_live.ex
 #, elixir-autogen, elixir-format
 msgid "Your whole practice."
-msgstr "Όλο το ιατρείο σας."
+msgstr "Όλο το γραφείο σας."
 
 #: lib/mehungry_web/live/landing_live.ex
 #, elixir-autogen, elixir-format

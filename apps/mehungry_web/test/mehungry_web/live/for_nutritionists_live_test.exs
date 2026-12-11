@@ -156,6 +156,23 @@ defmodule MehungryWeb.ForNutritionistsLiveTest do
       assert Mehungry.FactMining.count_conditions_with_mined_facts() == 1
     end
 
+    test "the Greek page writes prices the Greek way", %{conn: conn} do
+      {:ok, _lv, html} = live(conn, "/el/for-nutritionists")
+
+      assert html =~ "29,90\u00A0€ τον μήνα"
+      refute html =~ "€29.90"
+    end
+
+    # The hero's second grid track holds the pricing sentence. An `auto` track
+    # grows to that sentence's full length and squeezes the intro paragraph
+    # into a ~136 px column on desktop (worse in Greek, where it is longer).
+    test "the hero's side column is bounded, not sized by its content", %{conn: conn} do
+      {:ok, _lv, html} = live(conn, "/el/for-nutritionists")
+
+      assert html =~ "lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]"
+      refute html =~ "lg:grid-cols-[1fr_auto]"
+    end
+
     test "advertises the Pro free trial that checkout really grants", %{conn: conn} do
       {:ok, _lv, html} = live(conn, "/en/for-nutritionists")
 

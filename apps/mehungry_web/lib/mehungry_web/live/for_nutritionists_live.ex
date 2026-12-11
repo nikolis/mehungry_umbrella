@@ -82,8 +82,10 @@ defmodule MehungryWeb.ForNutritionistsLive do
        # Shown in the visitor's currency (`MehungryWeb.Currency`); `/upgrade`
        # and checkout use the same one.
        currency: currency,
-       pro_price: Pricing.display("pro", "monthly", currency),
-       pro_yearly_price: Pricing.display("pro", "yearly", currency)
+       pro_price:
+         Pricing.display("pro", "monthly", currency, Gettext.get_locale(MehungryWeb.Gettext)),
+       pro_yearly_price:
+         Pricing.display("pro", "yearly", currency, Gettext.get_locale(MehungryWeb.Gettext))
      )}
   end
 
@@ -184,14 +186,14 @@ defmodule MehungryWeb.ForNutritionistsLive do
           )}</span></span>
         </h1>
 
-        <div class="mt-10 grid gap-8 border-t border-ink-panel2 pt-8 lg:grid-cols-[1fr_auto] lg:items-end lg:gap-16">
+        <div class="mt-10 grid gap-8 border-t border-ink-panel2 pt-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:items-end lg:gap-16">
           <p class="lp-rise max-w-xl text-lg leading-relaxed text-parchment-dim" style="--d: 420ms">
             {gettext(
               "A public profile page of your own, a file for every client, graded PubMed evidence by condition, and AI meal-plan drafts that wait for your approval. Your whole practice, in one place."
             )}
           </p>
           <div class="lp-rise" style="--d: 540ms">
-            <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center [&>a]:whitespace-nowrap">
               <a href="/register?plan=pro" class={primary_button_class()}>
                 {gettext("Start your practice")}
               </a>
@@ -732,13 +734,17 @@ defmodule MehungryWeb.ForNutritionistsLive do
 
         <p class="mt-10 text-sm text-parchment-dim" data-reveal>
           {gettext("The full detail is in the")}
-          <a href="/privacy_policy" class="text-paprika-soft underline-offset-4 hover:underline">{gettext("privacy policy")}</a>
+          <a href="/privacy_policy" class="text-paprika-soft underline-offset-4 hover:underline">{gettext(
+            "privacy policy"
+          )}</a>
           {gettext("and the list of providers in the")}
           <a href="/legal" class="text-paprika-soft underline-offset-4 hover:underline">{gettext("legal notice")}</a>.
         </p>
 
         <div class="mt-10 rounded-2xl border border-ink-panel2 bg-ink p-6" data-reveal>
-          <p class="font-display text-lg font-medium text-parchment">{gettext("Who runs M3Hungry")}</p>
+          <p class="font-display text-lg font-medium text-parchment">
+            {gettext("Who runs M3Hungry")}
+          </p>
           <p class="mt-2 text-sm leading-relaxed text-parchment-dim">
             {gettext(
               "M3Hungry is built and run by one software engineer, Nikolaos Galerakis, in Greece — not a clinic and not a venture-funded company. When you write in, you reach the person who builds the product."

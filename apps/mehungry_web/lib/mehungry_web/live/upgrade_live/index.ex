@@ -579,7 +579,8 @@ defmodule MehungryWeb.UpgradeLive.Index do
   end
 
   # Display price for the cards, in the visitor's currency.
-  defp price(tier, interval, currency), do: Pricing.display(tier, interval, currency)
+  defp price(tier, interval, currency),
+    do: Pricing.display(tier, interval, currency, Gettext.get_locale(MehungryWeb.Gettext))
 
   defp track_purchase(socket, params, subscription) do
     transaction_id = subscription.stripe_subscription_id || to_string(subscription.id)

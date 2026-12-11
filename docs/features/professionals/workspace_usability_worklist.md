@@ -986,7 +986,7 @@ AI draft status:
 - [ ] **"ΔΚ"**, the usual Greek abbreviation for gestational diabetes, isn't found by condition search.
 
 ### 9-B · Public landing and booking — S–M · blocker (landing) · extends 7-K
-- [ ] **The Greek `/for-nutritionists` hero is broken at every desktop width** (1024/1280/1440, both themes). The intro paragraph gets a 136 px column, ~20 lines tall. This is the Google Ads landing page.
+- [x] **The Greek `/for-nutritionists` hero is broken at every desktop width** ✅ *(branch `nutritionist-p9-b`: side track is `minmax(0,26rem)` on all three landing heroes, buttons keep their labels on one line and wrap as a whole, Greek prices via `Pricing.display/4`, "ιατρείο" → "γραφείο" in every Greek string; the test checks the grid class, not a measured 400 px, since there are no browser tests — checked by hand at 1024/1440)* (1024/1280/1440, both themes). The intro paragraph gets a 136 px column, ~20 lines tall. This is the Google Ads landing page.
   - Cause (confirmed): `lg:grid-cols-[1fr_auto]` (`for_nutritionists_live.ex:187`). The `auto` track holds the pricing line `pro_terms(...)`, which has no max-width, so it grows to the line's full length.
   - The same pattern is in `landing_live.ex:131` and `self_guided_live.ex:140` (fine today only because those lines are shorter).
   - Fix: `lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]` or `max-w-sm` on the terms line. Add a test that the hero paragraph is ≥ 400 px wide at 1440 in EL.

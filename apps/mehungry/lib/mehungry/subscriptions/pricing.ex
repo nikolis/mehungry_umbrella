@@ -62,13 +62,21 @@ defmodule Mehungry.Subscriptions.Pricing do
   @doc """
   Display string: symbol + amount, decimals only when there are any
   (`"€29.90"`, `"£249"`). Nil for an unknown tier/interval.
+
+  With `locale` `"el"` it is written the Greek way: decimal comma, symbol
+  after the amount (`"29,90 €"`).
   """
-  def display(tier, interval, currency \\ @default_currency) do
+  def display(tier, interval, currency \\ @default_currency, locale \\ "en") do
     case cents(tier, interval, currency) do
       nil -> nil
-      cents -> symbol(currency) <> format(cents)
+      cents -> written(cents, symbol(currency), locale)
     end
   end
+
+  defp written(cents, symbol, "el"),
+    do: String.replace(format(cents), ".", ",") <> "\u00A0" <> symbol
+
+  defp written(cents, symbol, _locale), do: symbol <> format(cents)
 
   @doc "Price as a number in major units (for analytics events), or nil."
   def value(tier, interval, currency \\ @default_currency) do

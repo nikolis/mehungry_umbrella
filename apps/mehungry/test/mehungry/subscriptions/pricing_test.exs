@@ -29,6 +29,13 @@ defmodule Mehungry.Subscriptions.PricingTest do
     assert Pricing.cents("pro", "monthly", "gbp") == 2590
   end
 
+  test "Greek prices: decimal comma, symbol after the amount" do
+    assert Pricing.display("pro", "monthly", "eur", "el") == "29,90\u00A0€"
+    assert Pricing.display("pro", "yearly", "eur", "el") == "290\u00A0€"
+    assert Pricing.display("pro", "monthly", "gbp", "el") == "25,90\u00A0£"
+    assert Pricing.display("pro", "monthly", "eur", "en") == "€29.90"
+  end
+
   test "value/3 is a number in major units" do
     assert Pricing.value("pro", "monthly", "gbp") == 25.9
     assert Pricing.value("pro", "yearly", "gbp") == 249

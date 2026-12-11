@@ -34,7 +34,7 @@
 
 ## Currencies (EUR + GBP)
 
-Subscription prices live in one table, `Mehungry.Subscriptions.Pricing` (tier × interval × currency, in minor units). Everything that shows or reports a price reads it: `/upgrade`, `/for-nutritionists`, `/eat-well`, the mobile plans endpoint, and the GA4 `begin_checkout` / `purchase` events.
+Subscription prices live in one table, `Mehungry.Subscriptions.Pricing` (tier × interval × currency, in minor units). Everything that shows or reports a price reads it: `/upgrade`, `/for-nutritionists`, `/eat-well`, the mobile plans endpoint, and the GA4 `begin_checkout` / `purchase` events. Web pages pass the page locale to `Pricing.display/4`, so Greek pages write "29,90 €" (decimal comma, symbol after); English pages and the mobile endpoint keep "€29.90".
 
 | | Monthly | Yearly |
 |---|---|---|

@@ -53,8 +53,20 @@ defmodule MehungryWeb.SelfGuidedLive do
        plus_recipes: Subscriptions.monthly_limit("m3hungry_plus", "recipe_generation"),
        plus_meal_plans: Subscriptions.monthly_limit("m3hungry_plus", "meal_plan"),
        currency: currency,
-       plus_price: Pricing.display("m3hungry_plus", "monthly", currency),
-       plus_yearly_price: Pricing.display("m3hungry_plus", "yearly", currency)
+       plus_price:
+         Pricing.display(
+           "m3hungry_plus",
+           "monthly",
+           currency,
+           Gettext.get_locale(MehungryWeb.Gettext)
+         ),
+       plus_yearly_price:
+         Pricing.display(
+           "m3hungry_plus",
+           "yearly",
+           currency,
+           Gettext.get_locale(MehungryWeb.Gettext)
+         )
      )}
   end
 
@@ -137,12 +149,12 @@ defmodule MehungryWeb.SelfGuidedLive do
           )}</span></span>
         </h1>
 
-        <div class="mt-10 grid gap-8 border-t border-ink-panel2 pt-8 lg:grid-cols-[1fr_auto] lg:items-end lg:gap-16">
+        <div class="mt-10 grid gap-8 border-t border-ink-panel2 pt-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:items-end lg:gap-16">
           <p class="lp-rise max-w-xl text-lg leading-relaxed text-parchment-dim" style="--d: 420ms">
             {hero_lead(@nutrient_count)}
           </p>
           <div class="lp-rise" style="--d: 540ms">
-            <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center [&>a]:whitespace-nowrap">
               <a href="/register" class={primary_button_class()}>
                 {gettext("Create a free account")}
               </a>

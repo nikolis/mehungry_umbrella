@@ -128,7 +128,7 @@ defmodule MehungryWeb.LandingLive do
           )}</span></span>
         </h1>
 
-        <div class="mt-10 grid gap-8 border-t border-ink-panel2 pt-8 lg:grid-cols-[1fr_auto] lg:items-end lg:gap-16">
+        <div class="mt-10 grid gap-8 border-t border-ink-panel2 pt-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:items-end lg:gap-16">
           <p class="lp-rise max-w-xl text-lg leading-relaxed text-parchment-dim" style="--d: 420ms">
             {gettext(
               "A diagnosis, a blood test, a goal. M3Hungry brings together the people who need to change how they eat and the nutritionists who know how, and gives both the tools to keep going."
