@@ -414,6 +414,8 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
       {:noreply,
        socket
        |> assign(:record, record)
+       # The summary shows the phase (the pregnancy card's GDM button, 8-G).
+       |> assign_summary()
        |> assign_food_safety()
        |> PlanDraftReview.assign_draft()
        |> put_flash(:info, gettext("Dietary phase saved. New AI drafts follow it."))}

@@ -108,6 +108,8 @@ defmodule MehungryWeb.NutritionistLive.PregnancyTest do
       refute render(view) =~ "· lose"
 
       view |> element("#apply-gdm-phase") |> render_click()
+      # Applied: the card no longer offers it.
+      refute has_element?(view, "#apply-gdm-phase")
       record = Repo.reload!(record)
       assert record.dietary_phase == "gestational_diabetes"
       assert record.nutrient_limits == %{"carbs_g_min" => 175}
