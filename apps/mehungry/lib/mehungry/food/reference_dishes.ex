@@ -24,7 +24,7 @@ defmodule Mehungry.Food.ReferenceDishes do
   import Ecto.Query
 
   alias Mehungry.Repo
-  alias Mehungry.Food.{Ingredient, Recipe, ReferenceDishRecipe}
+  alias Mehungry.Food.{Ingredient, Recipe, ReferenceDishRecipe, ReferenceDishWarnings}
   alias Mehungry.Professionals.DietaryPhase
 
   @topic "reference_dishes"
@@ -34,6 +34,8 @@ defmodule Mehungry.Food.ReferenceDishes do
   @dishes @external_resource |> File.read!() |> Jason.decode!()
 
   @groups ~w(everyday low_fodmap sweet_potato)
+
+  @line_preloads [:ingredient, :ingredient_portion, :measurement_unit]
 
   @doc "Every dish of the list: `%{\"key\", \"group\", \"name\", \"url\"}`, in list order."
   def dishes, do: @dishes
@@ -54,8 +56,26 @@ defmodule Mehungry.Food.ReferenceDishes do
   def rows_by_key do
     ReferenceDishRecipe
     |> Repo.all()
-    |> Repo.preload(recipe: [recipe_ingredients: [:ingredient, :ingredient_portion]])
+    |> Repo.preload(recipe: [recipe_ingredients: @line_preloads])
     |> Map.new(&{&1.dish_key, &1})
+  end
+
+  @doc """
+  The ingredient warnings for a row (`Mehungry.Food.ReferenceDishWarnings`):
+  `%{recipe: [...], lines: %{recipe_ingredient_id => [...]}}`, empty when the row
+  has no recipe.
+  """
+  def warnings(%ReferenceDishRecipe{recipe: %Recipe{} = recipe} = row),
+    do: ReferenceDishWarnings.for_recipe(recipe, row.dish_key, row.source_ingredients)
+
+  def warnings(_row), do: %{recipe: [], lines: %{}}
+
+  @doc "The row for `key` with its recipe and the recipe's lines preloaded, or nil."
+  def get_row_with_recipe(key) do
+    case get_row(key) do
+      nil -> nil
+      row -> Repo.preload(row, recipe: [recipe_ingredients: @line_preloads])
+    end
   end
 
   @doc """

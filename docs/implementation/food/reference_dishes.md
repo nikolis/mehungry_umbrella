@@ -92,6 +92,41 @@ like this:
   must be unpublished first.
 - Rows update live over PubSub (`ReferenceDishes.topic/0`).
 
+### Ingredient warnings
+
+The 2026-12-11 check of production found that the import, while it never invented an
+ingredient (no `ai_estimate` rows), often picked the **wrong** real food or the wrong amount:
+salt cod saved as a fast-food chicken sandwich, κριθαράκι as barley, 10 tablespoons of rice as
+1,950 g, dry beans as cooked beans, and 31 lines with no unit (counted as grams, so "2 onions"
+= 2 g). `Food.ReferenceDishWarnings` turns this into warnings, shown as a red
+"⚠ N ingredient warnings" badge on the dish row and next to each line in **Review** and in the
+editor. **Approve** asks for confirmation while warnings remain.
+
+- **Rules**, checked on every recipe:
+  - a line with neither a unit nor a portion;
+  - a prepared dish or another product (sandwich, fast food, creamed, pickled, giblets, julep…);
+  - a cooked food ("cooked", "from dried", "boiled", "stewed") when no reference line is cooked
+    (βρασμ…, μαγειρεμ…);
+  - kcal per serving outside 80–1200.
+- **The hand check** (`priv/reference_dishes/ingredient_audit.json`, read at compile time):
+  notes per dish and ingredient name, and for an amount also the audited grams. A note shows
+  while its line is unchanged, so it goes away once the ingredient is replaced or the amount
+  is changed.
+
+### Editing a dish
+
+**Edit ingredients** (on the row and in Review) opens `/professional/reference-dishes/:key/edit`
+(`ProfessionalLive.ReferenceDishEdit`). It is laid out like the import reviews (UniTools,
+Gutenberg, MyPlate):
+- left, our recipe in the shared `RecipeFormComponent` (ingredient search, unit or portion,
+  amount, steps);
+- right, the reference's title, link and ingredient lines, and the saved recipe's lines with
+  their warnings and kcal per serving.
+
+**Save** updates the recipe in place with `Food.update_recipe/2`. The owner (the bot account),
+visibility, `source` and reference link are kept, since the form doesn't submit them. Nutrition
+is recalculated in the background, so the kcal check catches up a few seconds after a save.
+
 ## Search in two languages
 
 The meal dialog's recipe picker had two problems:

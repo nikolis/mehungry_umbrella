@@ -8,7 +8,7 @@ defmodule MehungryWeb.ProfessionalLive.ReferenceDishes do
   """
   use MehungryWeb, :live_view
 
-  alias Mehungry.Food.{MacroAdapter, ReferenceDishes}
+  alias Mehungry.Food.{MacroAdapter, ReferenceDishes, ReferenceDishWarnings}
 
   @group_titles %{
     "everyday" => "Everyday Greek dishes",
@@ -31,7 +31,13 @@ defmodule MehungryWeb.ProfessionalLive.ReferenceDishes do
      |> load_rows()}
   end
 
-  defp load_rows(socket), do: assign(socket, :rows, ReferenceDishes.rows_by_key())
+  defp load_rows(socket) do
+    rows = ReferenceDishes.rows_by_key()
+
+    socket
+    |> assign(:rows, rows)
+    |> assign(:warnings, Map.new(rows, fn {key, row} -> {key, ReferenceDishes.warnings(row)} end))
+  end
 
   @impl true
   def handle_info({:reference_dish, _key}, socket), do: {:noreply, load_rows(socket)}
@@ -154,7 +160,12 @@ defmodule MehungryWeb.ProfessionalLive.ReferenceDishes do
           id={"dish-#{dish["key"]}"}
           class="bg-ink-panel border border-ink-panel2/60 rounded-xl"
         >
-          <.dish_row dish={dish} row={@rows[dish["key"]]} open={@open == dish["key"]} />
+          <.dish_row
+            dish={dish}
+            row={@rows[dish["key"]]}
+            warnings={@warnings[dish["key"]] || %{recipe: [], lines: %{}}}
+            open={@open == dish["key"]}
+          />
         </div>
       </section>
     </div>
@@ -163,10 +174,14 @@ defmodule MehungryWeb.ProfessionalLive.ReferenceDishes do
 
   attr :dish, :map, required: true
   attr :row, :any, required: true
+  attr :warnings, :map, required: true
   attr :open, :boolean, required: true
 
   defp dish_row(assigns) do
-    assigns = assign(assigns, :status, (assigns.row && assigns.row.status) || "not_started")
+    assigns =
+      assigns
+      |> assign(:status, (assigns.row && assigns.row.status) || "not_started")
+      |> assign(:warning_count, ReferenceDishWarnings.count(assigns.warnings))
 
     ~H"""
     <div class="flex flex-wrap items-center gap-3 p-3">
@@ -196,6 +211,13 @@ defmodule MehungryWeb.ProfessionalLive.ReferenceDishes do
       >
         ⚠ {length(@row.check_issues)} check
       </span>
+      <span
+        :if={@warning_count > 0}
+        class="px-2 py-0.5 rounded-full text-[11px] font-semibold border border-rose-500/50 text-rose-300"
+        title="Ingredient lines to check — open Review or Edit ingredients"
+      >
+        ⚠ {@warning_count} ingredient {if @warning_count == 1, do: "warning", else: "warnings"}
+      </span>
       <div class="flex gap-2">
         <button
           :if={@row && @row.recipe}
@@ -205,6 +227,13 @@ defmodule MehungryWeb.ProfessionalLive.ReferenceDishes do
         >
           {if @open, do: "Close", else: "Review"}
         </button>
+        <.link
+          :if={@row && @row.recipe && @status != "generating"}
+          navigate={~p"/professional/reference-dishes/#{@dish["key"]}/edit"}
+          class="px-2 py-1 rounded-md border border-ink-panel2 text-xs text-parchment hover:bg-ink-panel2"
+        >
+          Edit ingredients
+        </.link>
         <button
           :if={@status in ["not_started", "failed", "rejected", "pending_review"]}
           phx-click="generate"
@@ -222,13 +251,22 @@ defmodule MehungryWeb.ProfessionalLive.ReferenceDishes do
     <p :if={@status == "failed" && @row.error} class="px-3 pb-3 text-xs text-rose-400">
       {@row.error}
     </p>
-    <.review :if={@open && @row && @row.recipe} dish={@dish} row={@row} status={@status} />
+    <.review
+      :if={@open && @row && @row.recipe}
+      dish={@dish}
+      row={@row}
+      status={@status}
+      warnings={@warnings}
+      warning_count={@warning_count}
+    />
     """
   end
 
   attr :dish, :map, required: true
   attr :row, :any, required: true
   attr :status, :string, required: true
+  attr :warnings, :map, required: true
+  attr :warning_count, :integer, required: true
 
   defp review(assigns) do
     assigns = assign(assigns, :macros, MacroAdapter.per_serving_macros(assigns.row.recipe))
@@ -239,6 +277,9 @@ defmodule MehungryWeb.ProfessionalLive.ReferenceDishes do
         <li :for={issue <- @row.check_issues}>
           ⚠ Still holds a food the low-FODMAP phase excludes: {issue}
         </li>
+      </ul>
+      <ul :if={@warnings.recipe != []} class="text-xs text-rose-300 space-y-0.5">
+        <li :for={msg <- @warnings.recipe}>⚠ {msg}</li>
       </ul>
       <div class="grid md:grid-cols-2 gap-4">
         <div>
@@ -260,7 +301,17 @@ defmodule MehungryWeb.ProfessionalLive.ReferenceDishes do
             </span>
           </div>
           <ul class="mt-1 text-xs text-parchment space-y-0.5 list-disc pl-4">
-            <li :for={ri <- @row.recipe.recipe_ingredients}>{ingredient_line(ri)}</li>
+            <li :for={ri <- @row.recipe.recipe_ingredients} id={"line-#{ri.id}"}>
+              <span class={@warnings.lines[ri.id] && "text-rose-300"}>
+                {ingredient_line(ri)}
+              </span>
+              <span
+                :for={msg <- @warnings.lines[ri.id] || []}
+                class="block text-[11px] text-rose-300/90 pl-2"
+              >
+                ⚠ {msg}
+              </span>
+            </li>
           </ul>
         </div>
       </div>
@@ -271,10 +322,20 @@ defmodule MehungryWeb.ProfessionalLive.ReferenceDishes do
         <li :for={step <- Enum.sort_by(@row.recipe.steps || [], & &1.index)}>{step.description}</li>
       </ol>
       <div class="flex gap-2">
+        <.link
+          navigate={~p"/professional/reference-dishes/#{@dish["key"]}/edit"}
+          class="px-3 py-1.5 rounded-lg border border-ink-panel2 text-parchment text-xs font-medium hover:bg-ink-panel2"
+        >
+          Edit ingredients
+        </.link>
         <button
           :if={@status != "approved"}
           phx-click="approve"
           phx-value-key={@dish["key"]}
+          data-confirm={
+            @warning_count > 0 &&
+              "This recipe still has #{@warning_count} ingredient warnings. Make it public anyway?"
+          }
           class="px-3 py-1.5 rounded-lg bg-basil hover:opacity-90 text-white text-xs font-medium"
         >
           Approve — make public
@@ -292,18 +353,27 @@ defmodule MehungryWeb.ProfessionalLive.ReferenceDishes do
     """
   end
 
-  # "2 medium Potatoes, raw" / "150 g Feta cheese".
-  defp ingredient_line(ri) do
+  # "2 medium (220 g) Onions, raw" / "150 gram Feta cheese" / "2 (no unit) Onions, raw".
+  @doc false
+  def ingredient_line(ri) do
     name = (ri.ingredient && ri.ingredient.name) || "?"
     qty = ri.quantity && :erlang.float_to_binary(ri.quantity * 1.0, [:compact, decimals: 2])
 
     unit =
-      case ri.ingredient_portion do
-        %{description: d} when is_binary(d) and d != "" -> d
-        _ -> "g"
+      if is_nil(ri.measurement_unit_id) and is_nil(ri.ingredient_portion_id),
+        do: "(no unit)",
+        else: Mehungry.Food.RecipeIngredient.unit_label(ri)
+
+    grams =
+      case ReferenceDishWarnings.line_grams(ri) do
+        g when is_number(g) and unit not in ["g", "gram", "grams", "(no unit)"] ->
+          "(#{round(g)} g)"
+
+        _ ->
+          nil
       end
 
-    Enum.join(Enum.reject([qty, unit, name], &is_nil/1), " ")
+    Enum.join(Enum.reject([qty, unit, grams, name], &is_nil/1), " ")
   end
 
   defp counts(rows, dishes) do

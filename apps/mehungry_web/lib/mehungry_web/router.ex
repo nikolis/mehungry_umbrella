@@ -362,6 +362,7 @@ defmodule MehungryWeb.Router do
       live("/recipe-meal-roles", ProfessionalLive.RecipeMealRoles, :index)
       live("/recipe-times", ProfessionalLive.RecipeTimes, :index)
       live("/reference-dishes", ProfessionalLive.ReferenceDishes, :index)
+      live("/reference-dishes/:key/edit", ProfessionalLive.ReferenceDishEdit, :edit)
 
       # Dried nuts the AI meal-plan assistant may offer as snacks (curation only,
       # no AI wiring yet). See docs/implementation/food/snack_ingredients.md.

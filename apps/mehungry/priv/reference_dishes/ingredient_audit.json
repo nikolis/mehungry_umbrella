@@ -1,0 +1,220 @@
+{
+  "agria-chorta-vrasta": [
+    {
+      "ingredient": "Greens with ham or pork",
+      "message": "Wrong food: the reference has wild greens (άγρια χόρτα); this is greens cooked with ham or pork."
+    },
+    {
+      "ingredient": "Vinegar",
+      "message": "Not in the reference."
+    }
+  ],
+  "fasolakia-ladera-kokkinista": [
+    {
+      "ingredient": "Peas and carrots, fresh, cooked, fat added",
+      "message": "Wrong food: the reference has δυόσμος (mint)."
+    }
+  ],
+  "fava-santorinis": [
+    {
+      "ingredient": "Capers, canned",
+      "message": "Wrong food: θρούμπι is savory, a herb, not capers."
+    }
+  ],
+  "frikase-kotopoulo": [
+    {
+      "ingredient": "Peas, green, raw",
+      "message": "Wrong food: αντίδια is endive, not peas."
+    }
+  ],
+  "gavros-sto-fourno": [
+    {
+      "ingredient": "Anchovies, canned in olive oil, with salt, drained",
+      "message": "The reference has fresh anchovies; these are canned in oil (more fat and salt)."
+    }
+  ],
+  "giouvarlakia-avgolemono": [
+    {
+      "ingredient": "Egg, creamed",
+      "message": "Wrong food: \"Egg, creamed\" is a dish, not a plain egg (1 egg is about 50 g)."
+    }
+  ],
+  "giouvetsi-me-kima": [
+    {
+      "ingredient": "Barley, pearled, cooked",
+      "message": "Wrong food: κριθαράκι is orzo, a pasta, not barley."
+    },
+    {
+      "ingredient": "Meat, ground, NFS",
+      "grams": 125.0,
+      "message": "The reference says \"1 δόση σάλτσα κιμά\" (one batch of meat sauce); 125 g of meat is a guess. Check the amount."
+    }
+  ],
+  "kalamarakia-gemista-me-ryzi": [
+    {
+      "ingredient": "Tomato, roma",
+      "grams": 600,
+      "message": "Wrong amount: the reference has cherry tomatoes (6 in the filling, 10 in the pan), about 15 g each."
+    },
+    {
+      "ingredient": "Tomato, roma",
+      "grams": 1200,
+      "message": "Wrong amount: the reference has cherry tomatoes (6 in the filling, 10 in the pan), about 15 g each."
+    }
+  ],
+  "kolokuthakia-gemista-augolemono": [
+    {
+      "ingredient": "Mint julep",
+      "message": "Wrong food: the reference has δυόσμος (mint); a mint julep is a cocktail."
+    },
+    {
+      "ingredient": "Rice, white, medium-grain, raw, enriched",
+      "grams": 1950.0,
+      "message": "Wrong amount: the reference has 10 tablespoons of rice, about 125 g."
+    },
+    {
+      "ingredient": "Cornstarch",
+      "message": "Not in the reference."
+    }
+  ],
+  "kolokythakia-gemista-sto-fourno": [
+    {
+      "ingredient": "Cheese, romano",
+      "message": "Not in the reference."
+    }
+  ],
+  "kolokythakia-sto-fourno": [
+    {
+      "ingredient": "Zucchini, pickled",
+      "message": "Wrong food: the reference has fresh zucchini, not pickled."
+    }
+  ],
+  "kolokythakia-tiganita": [
+    {
+      "ingredient": "Olive oil",
+      "grams": 500,
+      "message": "Frying oil counted in full (500 g): only what the food absorbs belongs in the recipe. The reference fries in sunflower oil."
+    }
+  ],
+  "kolokythokeftedes-fournou": [
+    {
+      "ingredient": "Corn flour, whole-grain, yellow",
+      "message": "Not in the reference (it has 1 cup of self-raising flour only)."
+    }
+  ],
+  "kolokythopita-choris-fyllo": [
+    {
+      "ingredient": "Flowers or blossoms of sesbania, squash, or lily, cooked",
+      "message": "Not in the reference."
+    }
+  ],
+  "kotopoulo-kokkinisto": [
+    {
+      "ingredient": "Chicken, broilers or fryers, meat and skin, raw",
+      "grams": 276.0,
+      "message": "Wrong amount: the reference has a whole chicken, about 1.5 kg."
+    },
+    {
+      "ingredient": "Tomatoes, raw",
+      "grams": 340.0,
+      "message": "Wrong amount: the reference has 2 cans of tomatoes, about 800 g."
+    }
+  ],
+  "kotopoulo-me-patates-sto-fourno": [
+    {
+      "ingredient": "Chicken, roasting, giblets, raw",
+      "message": "Wrong food: the reference has a whole chicken; giblets are the organs."
+    }
+  ],
+  "kotosoupa-avgolemono": [
+    {
+      "ingredient": "Chicken, roasting, meat only, raw",
+      "grams": 355.3,
+      "message": "Wrong amount: the reference has a 1.7 kg chicken."
+    }
+  ],
+  "lavraki-sto-foyrno-me-traganes-glykopatates": [
+    {
+      "ingredient": "Sea bass, Chilean, frozen, wild caught",
+      "message": "Wrong food: λαβράκι is European sea bass; Chilean sea bass is toothfish, with about three times the fat. The weight is whole fish, bones included."
+    }
+  ],
+  "lefkos-trachanas-me-feta": [
+    {
+      "ingredient": "Spices, oregano, dried",
+      "message": "Wrong food: μπούκοβο is chili flakes, not oregano."
+    },
+    {
+      "ingredient": "Couscous, dry",
+      "message": "τραχανάς is approximated with couscous. Check it is close enough."
+    }
+  ],
+  "mousakas": [
+    {
+      "ingredient": "Olive oil",
+      "grams": 56.0,
+      "message": "Frying oil counted in full (280 g): only what the vegetables absorb belongs in the recipe."
+    },
+    {
+      "ingredient": "Olive oil",
+      "grams": 280.0,
+      "message": "Frying oil counted in full (280 g): only what the vegetables absorb belongs in the recipe."
+    }
+  ],
+  "mpakaliaros-lemonatos-stin-katsarola": [
+    {
+      "ingredient": "Fast foods, chicken fillet sandwich, plain with pickles",
+      "message": "Wrong food: the reference has salt cod (μπακαλιάρος παστός); this is a fast-food chicken sandwich."
+    }
+  ],
+  "ntomatosalata-nisiotiki": [
+    {
+      "ingredient": "Purslane, raw",
+      "grams": 3.0,
+      "message": "Wrong amount: the reference has a bunch of purslane, about 100 g."
+    }
+  ],
+  "omeleta-me-kolokythakia": [
+    {
+      "ingredient": "Zucchini, pickled",
+      "message": "Wrong food: the reference has fresh zucchini, not pickled."
+    }
+  ],
+  "pikantikes-sardeles": [
+    {
+      "ingredient": "Fish, raw",
+      "message": "The reference has sardines, an oily fish; \"Fish, raw\" is a generic lean fish."
+    }
+  ],
+  "sardeles-sti-schara-me-gkremolata": [
+    {
+      "ingredient": "Sardine sandwich",
+      "message": "Wrong food: the reference has fresh sardines; this is a sardine sandwich."
+    }
+  ],
+  "soutzoukakia-smyrneika": [
+    {
+      "ingredient": "Eggs, Grade A, Large, egg whole",
+      "grams": 2,
+      "message": "Wrong amount: the reference has 2 eggs, about 100 g."
+    }
+  ],
+  "trachanas-soypa-vinteo": [
+    {
+      "ingredient": "Pasta, dry, enriched",
+      "message": "τραχανάς is approximated with dry pasta. Check it is close enough."
+    }
+  ],
+  "tsipoura-sto-fourno-apo-tin-argyro": [
+    {
+      "ingredient": "Sea bass, Chilean, frozen, wild caught",
+      "message": "Wrong food: τσιπούρα is gilt-head sea bream; Chilean sea bass is toothfish, with about three times the fat. The weight is whole fish, bones included."
+    }
+  ],
+  "veloyte-glykopatatas-me-straggisto-giaoyrti": [
+    {
+      "ingredient": "Soup, chicken",
+      "message": "The reference has chicken stock or water; this is a prepared chicken soup."
+    }
+  ]
+}
