@@ -182,10 +182,22 @@ defmodule Mehungry.Professionals.Anthropometrics do
           %{}
 
         :child ->
-          %{
-            bmi: bmi(height_m, weight_kg),
-            tdee_kcal: Paediatrics.eer_kcal(sex, trunc(age), height_m, weight_kg, activity)
-          }
+          # An overweight child gets IOM's weight-maintenance equation (10-C),
+          # not the normal-weight one with energy for growth.
+          exact =
+            if is_number(height_m) and is_number(weight_kg) and height_m > 0,
+              do: weight_kg / (height_m * height_m)
+
+          tdee =
+            case Paediatrics.eer_equation(sex, age, exact) do
+              :overweight ->
+                Paediatrics.eer_overweight_kcal(sex, trunc(age), height_m, weight_kg, activity)
+
+              :normal ->
+                Paediatrics.eer_kcal(sex, trunc(age), height_m, weight_kg, activity)
+            end
+
+          %{bmi: bmi(height_m, weight_kg), tdee_kcal: tdee}
 
         _adult_or_unknown ->
           bmr = bmr_kcal(sex, age, height_m, weight_kg)

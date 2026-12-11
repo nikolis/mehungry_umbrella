@@ -60,7 +60,8 @@ defmodule MehungryWeb.NutritionistLive.ChildClientTest do
   } do
     stored = intake(record, %{})
     assert stored.bmr_kcal == nil
-    assert stored.tdee_kcal == 2281
+    # Obese (BMI-for-age z +2.4): IOM 2005 weight-maintenance equation (10-C).
+    assert stored.tdee_kcal == 2409
 
     {:ok, view, _html} = live(conn, ~p"/nutritionist/clients/#{client.id}")
     html = render(view)

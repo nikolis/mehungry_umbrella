@@ -286,6 +286,17 @@ defmodule MehungryWeb.NutritionistLive.PlanPrint do
         </.link>
       </p>
 
+      <p
+        :if={@viewer == :professional and @soft_avoid != []}
+        id="plan-print-soft"
+        class="no-print mb-5 rounded-lg border border-status-warn/60 bg-status-warn/10 px-3 py-2 text-sm text-parchment"
+      >
+        {gettext("On the client's list of foods to avoid:")}
+        {Enum.map_join(@soft_avoid, ", ", fn h ->
+          MehungryWeb.DateFmt.strftime(h.date, "%a %-d %b") <> " · " <> h.item
+        end)}
+      </p>
+
       <%!-- Days outside the client's limits, said before printing, on screen
            only (10-A): the lines themselves never print. --%>
       <p
@@ -566,7 +577,25 @@ defmodule MehungryWeb.NutritionistLive.PlanPrint do
           |> Enum.sort_by(&Date.to_iso8601(&1.date)),
         else: []
 
+    # Foods the client should avoid — not allergies (10-C): said on screen
+    # before printing, never printed.
+    soft =
+      with :professional <- socket.assigns.viewer,
+           %{id: record_id} <- socket.assigns[:record],
+           %{} = check <- Mehungry.Professionals.ClientFoodNotes.soft_avoid_check(record_id) do
+        Mehungry.Professionals.CalendarAllergens.hits_for(
+          check,
+          socket.assigns.client_id,
+          socket.assigns.week,
+          Date.add(socket.assigns.week, 6),
+          locale: lang
+        )
+      else
+        _ -> []
+      end
+
     socket
+    |> assign(:soft_avoid, soft)
     |> assign(:blocked, blocked)
     |> assign(:item_marks, item_marks)
     |> assign(:enforced_allergies, allergies)

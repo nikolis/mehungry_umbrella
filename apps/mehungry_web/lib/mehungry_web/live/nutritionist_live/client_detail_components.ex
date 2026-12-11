@@ -625,7 +625,9 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
                 </span>
               </span>
               <span :if={@child? and @tdee_kcal} class="text-parchment-dim text-xs">
-                {gettext("IOM 2005, with the energy for growth")}
+                {if @child_equation == :overweight,
+                  do: gettext("IOM 2005, overweight equation (weight maintenance)"),
+                  else: gettext("IOM 2005, with the energy for growth")}
               </span>
               <.pregnancy_energy
                 :if={@pregnant? or @pregnancy_extra > 0}
@@ -725,6 +727,17 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
 
     assigns
     |> assign(:child?, Mehungry.Professionals.Paediatrics.paediatric?(intake && intake.age))
+    # Which IOM equation a child's EER comes from (10-C), said on the card.
+    |> assign(
+      :child_equation,
+      intake &&
+        Mehungry.Professionals.Paediatrics.eer_equation(
+          intake.sex,
+          intake.age,
+          (is_number(intake.weight_kg) and is_number(intake.height_m) and intake.height_m > 0) &&
+            intake.weight_kg / (intake.height_m * intake.height_m)
+        )
+    )
     |> assign(:pregnant?, pregnant?)
     |> assign(:pregnancy_extra, extra)
     |> assign(:pregnancy_trimester, pregnant? && pregnancy_trimester(intake))
@@ -782,10 +795,19 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
   defp reference_items(intake) do
     # A child's goal type has no effect (8-F: no computed deficit), so it isn't shown.
     child? = Mehungry.Professionals.Paediatrics.paediatric?(intake.age)
+    pregnant? = Mehungry.Professionals.Pregnancy.pregnant?(intake)
+
+    goal_type =
+      intake.goal_type && AnthropometricLabels.goal_type_label(intake.goal_type)
+
+    # In pregnancy a weight-loss goal type has no effect (10-C): it reads so.
+    goal_type =
+      if pregnant? and intake.goal_type == "lose",
+        do: gettext("%{goal} → pregnancy", goal: goal_type),
+        else: goal_type
 
     [
-      {gettext("Goal type"),
-       !child? && intake.goal_type && AnthropometricLabels.goal_type_label(intake.goal_type)},
+      {gettext("Goal type"), !child? && goal_type},
       {gettext("Sex"), intake.sex && AnthropometricLabels.sex_label(intake.sex)},
       {gettext("Age"), intake.age && "#{intake.age} #{gettext("yrs")}"},
       {gettext("Activity"),

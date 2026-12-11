@@ -618,4 +618,64 @@ defmodule MehungryWeb.NutritionistLive.PregnancyTest do
       assert render(view) =~ "Before Bed"
     end
   end
+
+  describe "pregnancy and GDM as one fact (10-C)" do
+    test "ticking gestational diabetes on the intake links the condition" do
+      pro = user_fixture()
+      client = user_fixture()
+
+      {:ok, record} =
+        Professionals.create_client_record(%{
+          professional_id: pro.id,
+          user_id: client.id,
+          full_name: "A"
+        })
+
+      gdm =
+        Repo.insert!(%Mehungry.Health.Condition{
+          name: "Gestational Diabetes Mellitus",
+          icd10_code: "O24.4"
+        })
+
+      {:ok, _} =
+        Professionals.create_intake(%{
+          professional_client_id: record.id,
+          assessed_on: Date.utc_today(),
+          pregnancy_weeks: 26,
+          gestational_diabetes: true
+        })
+
+      assert gdm.id in Enum.map(Professionals.list_client_conditions(record.id), & &1.id)
+    end
+
+    test "the IOM band is drawn when the readings share a date; no BMI card in pregnancy" do
+      context = %{
+        height_m: 1.65,
+        pregnant: true,
+        pregnancy: %{
+          pregnancy_weeks: 26,
+          assessed_on: ~D[2026-12-11],
+          pre_pregnancy_weight_kg: 68.0,
+          height_m: 1.65
+        }
+      }
+
+      history = [
+        %{date: ~D[2026-12-11], source: :intake, weight_kg: 78.5, bmi: 28.8},
+        %{date: ~D[2026-12-11], source: :visit, weight_kg: 78.6, bmi: 28.8}
+      ]
+
+      svg =
+        history
+        |> MehungryWeb.MeasurementChart.chart_svg("weight_kg", context)
+        |> Phoenix.HTML.safe_to_string()
+
+      assert svg =~ ~s(<rect id="iom-band")
+      refute Enum.any?(MehungryWeb.MeasurementChart.cards(history, context), &(&1.key == "bmi"))
+    end
+
+    test "the child's energy says which IOM equation" do
+      assert Mehungry.Professionals.Paediatrics.eer_equation("female", 10, 25.0) == :overweight
+    end
+  end
 end

@@ -1279,24 +1279,24 @@ These are already listed; the round re-confirmed them. Build them where they are
   - allow a per-meal carb target (breakfast lowest);
   - show "3+3" against the bedtime slot (9-A step 7).
 
-### 10-C · Pregnancy and GDM: one fact, everywhere — M · extends 9-A
-- [ ] **GDM is recorded three ways for client 79:**
+### 10-C · Pregnancy and GDM: one fact, everywhere — M · extends 9-A · ✅ (branch `nutritionist-p10-c`)
+- [x] **GDM is recorded three ways for client 79:** ✅ *(ticking the intake box links O24.4; the phase is offered whenever GDM shows)*
   - the header chip and Pregnancy card say "Διαβήτης κύησης" (intake box);
   - Φάκελος says "ΠΑΘΗΣΕΙΣ ΥΓΕΙΑΣ: Δεν έχει καταγραφεί ακόμη τίποτα" with phase "Καμία";
   - the clients list shows "—".
 
   Client 83 (condition linked) is offered "Εφαρμογή φάσης διαβήτη κύησης"; 79 isn't. Make the intake box and the O24.4 link one fact: ticking the box links the condition, or offers to. Offer the phase whenever pregnancy mode plus GDM is on.
-- [ ] **The IOM band is in the legend but never drawn.** With one reading, `measurement_chart.ex:513-541` builds a zero-width polygon (`d0 == d1`). The y-range (75,6–81,4) also clips the band (~73–76,5), with no edge note.
+- [x] **The IOM band is in the legend but never drawn.** With one reading, `measurement_chart.ex:513-541` builds a zero-width polygon (`d0 == d1`). The y-range (75,6–81,4) also clips the band (~73–76,5), with no edge note. ✅ *(drawn across the plot for one date, included in the y-range; the one-reading KPI line is not built)*
   - With fewer than two readings, show a KPI line instead of the chart: "78,5 kg · IOM για την 26η εβδ.: 73–76,5 kg · πάνω κατά 2 kg".
   - Otherwise widen the band to ±2 weeks around the readings and include it in the y-range.
   - Hide the legend item when nothing is drawn.
-- [ ] **Current BMI still shows in pregnancy:** the KPI tile "BMI 28,8 πρώτη μέτρηση" and the visit line "BMI 28,8". Hide them, or show the pre-pregnancy BMI.
-- [ ] **"Τύπος στόχου Απώλεια βάρους" is still listed** under the warning that says weight loss isn't a goal in pregnancy (client 79). Show "Απώλεια βάρους → εγκυμοσύνη", or strike it through. The "ΣΤΟΧΟΣ — Ορίστε στόχο" card beside "1900 kcal στόχος" uses "στόχος" for two things.
-- [ ] **A soft-avoided food has no mark on the grid.** Client 83's note says "όχι χυμοί, μέλι, ζάχαρη", yet "χυμός πορτοκαλιού 200 γραμμάρια" sits on 14 Dec unflagged. Only the walnut allergy is flagged. Fix:
+- [x] **Current BMI still shows in pregnancy:** the KPI tile "BMI 28,8 πρώτη μέτρηση" and the visit line "BMI 28,8". Hide them, or show the pre-pregnancy BMI. ✅
+- [x] **"Τύπος στόχου Απώλεια βάρους" is still listed** under the warning that says weight loss isn't a goal in pregnancy (client 79). Show "Απώλεια βάρους → εγκυμοσύνη", or strike it through. The "ΣΤΟΧΟΣ — Ορίστε στόχο" card beside "1900 kcal στόχος" uses "στόχος" for two things. ✅
+- [x] **A soft-avoided food has no mark on the grid.** Client 83's note says "όχι χυμοί, μέλι, ζάχαρη", yet "χυμός πορτοκαλιού 200 γραμμάρια" sits on 14 Dec unflagged. Only the walnut allergy is flagged. Fix: ✅
   - mark soft-avoid matches with a quiet amber tag (not the red allergy style);
   - list them in the send and print pre-flight.
-- [ ] **The questionnaire diagnosis question** asks "Έχετε διαγνωστεί με ΣΠΩ, διαβήτη ή ινσουλινοαντίσταση;" but offers only "ΣΠΩ / Διαβήτης τύπου 2". Add gestational diabetes and insulin resistance (data step for existing snapshots, as 9-A step 5).
-- [ ] **The child's EER uses the normal-weight equation** for an obese child (client 82: "2281 kcal EER"). Use the IOM 2005 overweight equations when BMI-for-age is ≥ +2 z, or say which equation was used.
+- [ ] **The questionnaire diagnosis question** asks "Έχετε διαγνωστεί με ΣΠΩ, διαβήτη ή ινσουλινοαντίσταση;" but offers only "ΣΠΩ / Διαβήτης τύπου 2". Add gestational diabetes and insulin resistance (data step for existing snapshots, as 9-A step 5). — *not code: the demo practice wrote that question (`onboarding_questions` 121, nutritionist 75); the practice adds the options in its questionnaire editor.*
+- [x] **The child's EER uses the normal-weight equation** for an obese child (client 82: "2281 kcal EER"). Use the IOM 2005 overweight equations when BMI-for-age is ≥ +2 z, or say which equation was used. ✅ *(IOM 2005 overweight equation above +1 z, IOM's own cut-off)*
 
 ### 10-D · One week, one status, one clock — M · extends 8-H / 9-G, 8-J
 - [ ] **Overview and Plan disagree after two visits on the same day.** After visit 6 (78,6 kg), client 80's Overview reads "Εύρος πλάνου 1634–1839". The Plan tab, Plan page and print still say "1643–1849", from visit 5 (79,4 kg) of the same date. Pick the latest visit by `inserted_at` (or visit number) in every reader, not by date alone.

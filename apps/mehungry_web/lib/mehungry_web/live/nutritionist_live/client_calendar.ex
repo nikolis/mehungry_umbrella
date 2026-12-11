@@ -1542,6 +1542,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
           draft_items={draft_items(@plan_draft_preview)}
           draft_macros={@plan_draft_nutrition}
           allergen_meals={@allergen_meals}
+          soft_avoid={Enum.group_by(@soft_avoid_hits || [], & &1.meal_id, & &1.item)}
           limit_days={@limit_days}
           draft_marks={@plan_draft_marks}
           particular_date={@particular_date}
@@ -2228,7 +2229,9 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
           Gettext.get_locale(MehungryWeb.Gettext)
         ),
       blocked:
-        Mehungry.Professionals.CalendarAllergens.blocking(socket.assigns[:allergen_hits] || [])
+        Mehungry.Professionals.CalendarAllergens.blocking(socket.assigns[:allergen_hits] || []),
+      # Foods the client should avoid (not allergies, 10-C): listed, not blocking.
+      soft: socket.assigns[:soft_avoid_hits] || []
     }
   end
 
@@ -2266,6 +2269,17 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
         {gettext("It can't be sent with them. Remove them here, or change the meals first.")}
       </p>
     </div>
+
+    <p
+      :if={@preview.soft != []}
+      id="send-preview-soft"
+      class="mt-3 rounded-lg border border-status-warn/40 bg-status-warn/10 px-3 py-2 text-sm text-parchment"
+    >
+      {gettext("On the client's list of foods to avoid:")}
+      {Enum.map_join(@preview.soft, ", ", fn h ->
+        MehungryWeb.DateFmt.strftime(h.date, "%a %-d %b") <> " · " <> h.item
+      end)}
+    </p>
 
     <div :if={@preview.plan} class="mt-4 max-h-[50vh] overflow-y-auto rounded-xl">
       <p class="text-[11px] font-semibold uppercase tracking-wide text-parchment-dim mb-1">

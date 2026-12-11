@@ -367,8 +367,11 @@ defmodule MehungryWeb.NutritionistLive.ClientRecord do
                   </span>
                   <span class="text-parchment-dim">· {modality_label(note.modality)}</span>
                 </div>
-                <p :if={measurements(note) != []} class="text-parchment tabular-nums mt-1">
-                  {Enum.join(measurements(note), " · ")}
+                <p
+                  :if={measurements(note, @pregnancy) != []}
+                  class="text-parchment tabular-nums mt-1"
+                >
+                  {Enum.join(measurements(note, @pregnancy), " · ")}
                 </p>
                 <p :if={present?(note.body)} class="text-parchment whitespace-pre-line mt-1">
                   {note.body}
@@ -479,9 +482,12 @@ defmodule MehungryWeb.NutritionistLive.ClientRecord do
   end
 
   # One line of what was measured at a visit: "Weight 80 kg · BMI 27.7 · …".
-  defp measurements(note) do
+  # In pregnancy a visit's BMI (from that day's weight) isn't printed (10-C).
+  defp measurements(note, pregnancy) do
+    bmi = if pregnancy, do: [], else: [{gettext("BMI"), note.bmi, ""}]
+
     (MehungryWeb.VisitMeasurements.readings(note) ++
-       [{gettext("BMI"), note.bmi, ""}, {gettext("BMR"), note.bmr_kcal, "kcal"}])
+       bmi ++ [{gettext("BMR"), note.bmr_kcal, "kcal"}])
     |> Enum.reject(fn {_label, value, _unit} -> is_nil(value) end)
     |> Enum.map(fn {label, value, unit} ->
       String.trim("#{label} #{MehungryWeb.NumFmt.num(value)} #{unit}")

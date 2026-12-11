@@ -4348,12 +4348,37 @@ defmodule Mehungry.Professionals do
     %ClientIntake{}
     |> ClientIntake.changeset(attrs)
     |> Repo.insert()
+    |> tap(&link_gdm_from_intake/1)
   end
 
   def update_intake(%ClientIntake{} = intake, attrs) do
     intake
     |> ClientIntake.changeset(attrs)
     |> Repo.update()
+    |> tap(&link_gdm_from_intake/1)
+  end
+
+  # Gestational diabetes is one fact (10-C): ticking it on the intake links the
+  # condition, so the file's conditions, the Clients list and the phase offer
+  # agree with the Pregnancy card. Unticking leaves the condition (the
+  # nutritionist removes it there).
+  defp link_gdm_from_intake({:ok, %ClientIntake{gestational_diabetes: true} = intake}) do
+    case gestational_diabetes_condition() do
+      %Condition{id: id} -> add_client_condition(intake.professional_client_id, id)
+      nil -> :ok
+    end
+  end
+
+  defp link_gdm_from_intake(_result), do: :ok
+
+  defp gestational_diabetes_condition do
+    Repo.one(
+      from(c in Condition,
+        where: like(c.icd10_code, "O24%") or ilike(c.name, "%gestational%"),
+        order_by: [asc: c.id],
+        limit: 1
+      )
+    )
   end
 
   def change_intake(%ClientIntake{} = intake, attrs \\ %{}) do

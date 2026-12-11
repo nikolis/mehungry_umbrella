@@ -61,6 +61,11 @@ defmodule Mehungry.Professionals.PaediatricsTest do
     test "a 10-year-old boy, moderately active" do
       # 88.5 − 61.9×10 + 1.13 × (26.7×45 + 903×1.40) + 25
       assert Paediatrics.eer_kcal("male", 10, 1.40, 45, "moderate") == 2281
+      # The same boy is obese for his age (10-C): IOM's overweight equation,
+      # weight maintenance, is what the file uses.
+      assert Paediatrics.eer_equation("male", 10, 45 / (1.40 * 1.40)) == :overweight
+      assert Paediatrics.eer_overweight_kcal("male", 10, 1.40, 45, "moderate") == 2409
+      assert Paediatrics.eer_equation("male", 10, 17.0) == :normal
     end
 
     test "girls 3–8 add 20 kcal for growth" do
@@ -91,7 +96,7 @@ defmodule Mehungry.Professionals.PaediatricsTest do
         })
 
       # 45 / 1.4² = 22.96, stored rounded down (the z-score reads the exact value).
-      assert child == %{bmi: 22.9, tdee_kcal: 2281}
+      assert child == %{bmi: 22.9, tdee_kcal: 2409}
 
       assert Anthropometrics.compute(%{height_m: 0.75, weight_kg: 10, sex: "male", age: 1}) ==
                %{}
@@ -110,7 +115,7 @@ defmodule Mehungry.Professionals.PaediatricsTest do
         assessed_on: ~D[2026-12-01]
       }
 
-      assert %{bmr_kcal: nil, tdee_kcal: 2281} =
+      assert %{bmr_kcal: nil, tdee_kcal: 2409} =
                Anthropometrics.current(intake, [], ~D[2026-12-11])
     end
 

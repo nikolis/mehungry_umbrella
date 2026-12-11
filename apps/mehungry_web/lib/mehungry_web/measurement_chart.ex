@@ -171,6 +171,8 @@ defmodule MehungryWeb.MeasurementChart do
     history
     |> available_metrics()
     |> Enum.reject(&(&1 in @not_cards))
+    # In pregnancy today's BMI isn't a measure to follow (10-C): it isn't shown.
+    |> Enum.reject(&(&1 == "bmi" and match?(%{pregnant: true}, context)))
     |> Enum.map(&card(history, &1, context || %{}))
   end
 
@@ -435,6 +437,9 @@ defmodule MehungryWeb.MeasurementChart do
     # goal are drawn where they fall inside it and noted at the edge when they
     # fall outside, instead of stretching the axis until the trend is flat.
     {lo0, hi0} = (pts ++ second) |> Enum.map(&(&1.value * 1.0)) |> Enum.min_max()
+    # The IOM gain band in pregnancy (10-C) is part of the y-range, so it is
+    # drawn rather than clipped away above or below the readings.
+    {lo0, hi0} = with_iom_range({lo0, hi0}, metric, context, min_d, max_d)
     # A minimum span (7-I): a 1 kg change over 82 kg no longer fills the whole
     # height (an 81.4–82.7 axis made it look like a plunge).
     {lo0, hi0} = min_span(lo0, hi0)
@@ -510,6 +515,20 @@ defmodule MehungryWeb.MeasurementChart do
   # The IOM 2009 weight range in pregnancy (9-A): the weight before plus the
   # expected gain for each week, so the band widens and rises along the dates.
   # Drawn as a polygon through weekly points, clipped to the axis.
+  # Readings on one date (10-C): the band is that week's range, across the plot.
+  defp iom_band_svg("weight_kg", %{pregnancy: %{} = p}, {d, d}, _x_of, y_of, {lo, hi}) do
+    case Mehungry.Professionals.Pregnancy.gain_band(p, d) do
+      {blo, bhi} ->
+        y1 = y_of.(min(bhi, hi))
+        y2 = y_of.(max(blo, lo))
+
+        ~s(<rect id="iom-band" x="#{@ml}" y="#{f(y1)}" width="#{@w - @ml - @mr}" height="#{f(max(y2 - y1, 0))}" fill="#{@c_basil}" opacity="0.15"/>)
+
+      nil ->
+        ""
+    end
+  end
+
   defp iom_band_svg("weight_kg", %{pregnancy: %{} = p}, {d0, d1}, x_of, y_of, {lo, hi}) do
     days = Date.diff(d1, d0)
     steps = max(div(days, 7), 1)
@@ -539,6 +558,24 @@ defmodule MehungryWeb.MeasurementChart do
   end
 
   defp iom_band_svg(_metric, _context, _dates, _x_of, _y_of, _range), do: ""
+
+  defp with_iom_range({lo, hi}, "weight_kg", %{pregnancy: %{} = p}, d0, d1) do
+    bands =
+      [d0, d1]
+      |> Enum.map(&Mehungry.Professionals.Pregnancy.gain_band(p, &1))
+      |> Enum.reject(&is_nil/1)
+
+    case bands do
+      [] ->
+        {lo, hi}
+
+      _ ->
+        {min(lo, bands |> Enum.map(&elem(&1, 0)) |> Enum.min()),
+         max(hi, bands |> Enum.map(&elem(&1, 1)) |> Enum.max())}
+    end
+  end
+
+  defp with_iom_range(range, _metric, _context, _d0, _d1), do: range
 
   defp edge_note(text, y, plot_w) do
     ~s(<text x="#{@ml + plot_w - 6}" y="#{f(y)}" text-anchor="end" fill="#{@c_basil}" font-size="12">) <>

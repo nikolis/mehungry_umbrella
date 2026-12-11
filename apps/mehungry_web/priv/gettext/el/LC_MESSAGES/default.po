@@ -9181,7 +9181,7 @@ msgstr "Επεξεργασία θερμιδικού στόχου"
 #: lib/mehungry_web/live/nutritionist_live/client_detail_components.ex
 #, elixir-autogen, elixir-format
 msgid "kcal target"
-msgstr "kcal στόχος"
+msgstr "kcal ημερήσιος στόχος θερμίδων"
 
 #: lib/mehungry_web/live/nutritionist_live/client_detail_components.ex
 #, elixir-autogen, elixir-format
@@ -16976,3 +16976,23 @@ msgstr "Δεν έχουν μοιραστεί σε γεύματα ακόμη: %{g
 #, elixir-autogen, elixir-format
 msgid "Carbohydrate in this meal"
 msgstr "Υδατάνθρακες σε αυτό το γεύμα"
+
+#, elixir-autogen, elixir-format
+msgid "%{goal} → pregnancy"
+msgstr "%{goal} → εγκυμοσύνη"
+
+#, elixir-autogen, elixir-format
+msgid "On the client's list of foods to avoid"
+msgstr "Στη λίστα τροφίμων που ο πελάτης αποφεύγει"
+
+#, elixir-autogen, elixir-format
+msgid "to avoid"
+msgstr "προς αποφυγή"
+
+#, elixir-autogen, elixir-format
+msgid "On the client's list of foods to avoid:"
+msgstr "Στη λίστα τροφίμων που ο πελάτης αποφεύγει:"
+
+#, elixir-autogen, elixir-format
+msgid "IOM 2005, overweight equation (weight maintenance)"
+msgstr "IOM 2005, εξίσωση υπέρβαρων παιδιών (διατήρηση βάρους)"

@@ -362,6 +362,20 @@ next step from the client's state (`ClientDetail.next_step/1`): **Send their lin
 meals and wasn't sent) → else **Open the plan**; Plan, Schedule appointment, View as client and Edit
 details are secondary. The orange "Get their link" text link is gone.
 
+**Pregnancy and GDM, one fact (10-C, 2026-12-11).**
+- **Gestational diabetes:** ticking it on the intake also links the gestational-diabetes
+  condition (O24.4), so the conditions, the Clients list and the phase offer agree.
+- **The IOM band** is drawn even when the readings share one date (across the plot), and the
+  y-axis includes it.
+- **BMI in pregnancy:** today's BMI is no progress card, and the printable record's visit lines
+  leave it out.
+- **The goal type:** a "lose" goal type reads "Weight loss → pregnancy". The Energy card's target
+  is "kcal ημερήσιος στόχος θερμίδων", no longer the same word as the Goal card.
+- **Foods to avoid that aren't allergies** (the client file's soft avoids): a quiet amber "to
+  avoid" tag on the Plan grid, and listed in the send preview and before printing (screen only).
+- **A child's energy:** an overweight child (BMI-for-age > +1 z) gets the IOM 2005
+  weight-maintenance equation (`Paediatrics.eer_overweight_kcal/5`), and the card says which.
+
 **One exchange-plan number, given to meals (10-B, 2026-12-11).**
 - **The kcal figure:** the printed exchange sheet says what its counts add up to ("About 1530 kcal
   a day…"), the same figure as the client's hub. The plan range is a screen-only note for the

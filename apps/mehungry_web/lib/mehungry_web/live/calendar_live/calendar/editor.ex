@@ -85,6 +85,8 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
        # with the allergen's name, or "low lactose" (6-A, 7-B):
        # %{meal_id => %{codes, low_lactose}}. Nutritionist Plan only.
        allergen_meals: Map.get(assigns, :allergen_meals) || %{},
+       # Foods the client should avoid — not allergies (10-C): `%{meal_id => [item]}`.
+       soft_avoid: Map.get(assigns, :soft_avoid) || %{},
        # The same marks for a pending draft's items (7-B):
        # %{{date, meal_type, label} => %{codes, low_lactose}}.
        draft_marks: Map.get(assigns, :draft_marks) || %{},
@@ -238,6 +240,7 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
               drafts={Map.get(@draft_items, {day, type}, [])}
               draft_marks={cell_draft_marks(@draft_marks, day, type)}
               allergen_meals={@allergen_meals}
+              soft_avoid={@soft_avoid}
               date_str={Calendar.strftime(day, "%Y-%m-%d")}
               type_str={type || ""}
               past={past?(day, @today)}
@@ -420,6 +423,7 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
                     <.chip_text
                       item={item}
                       mark={Map.get(@allergen_meals, item.meal_id)}
+                      soft={soft_avoid?(@soft_avoid, item)}
                     />
                   </button>
                 <% else %>
@@ -445,6 +449,7 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
                     <.chip_text
                       item={item}
                       mark={Map.get(@allergen_meals, item.meal_id)}
+                      soft={soft_avoid?(@soft_avoid, item)}
                     />
                   </button>
                 <% end %>
@@ -536,6 +541,10 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
   attr :item, :map, required: true
   attr :mark, :map, default: nil, doc: "`%{codes, low_lactose}` for this meal (7-B)"
 
+  attr :soft, :boolean,
+    default: false,
+    doc: "a food the client should avoid, not an allergy (10-C)"
+
   defp chip_text(assigns) do
     ~H"""
     <span class="flex items-center gap-1">
@@ -556,6 +565,15 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
       low_lactose={@mark.low_lactose}
       class="block leading-tight break-words"
     />
+    <%!-- A food on the client's avoid list (10-C): a quiet amber tag, not the
+         red allergy style. --%>
+    <span
+      :if={@soft}
+      class="soft-avoid-mark self-start rounded px-1 text-[11px] font-medium bg-status-warn/15 text-status-warn"
+      title={gettext("On the client's list of foods to avoid")}
+    >
+      {gettext("to avoid")}
+    </span>
     <span
       :if={@item.detail != ""}
       class="block truncate text-xs opacity-75 [font-variant-numeric:tabular-nums]"
@@ -575,6 +593,11 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
   attr :where, :string, required: true, doc: "slot and day, for screen readers"
   attr :drafts, :list, default: [], doc: "labels of a pending AI draft's items here (5-J)"
   attr :allergen_meals, :map, default: %{}, doc: "`%{meal_id => mark}` (6-A, 7-B)"
+
+  attr :soft_avoid, :map,
+    default: %{},
+    doc: "`%{meal_id => [item]}` to avoid, not allergies (10-C)"
+
   attr :draft_marks, :map, default: %{}, doc: "`%{label => mark}` for the drafts here (7-B)"
   attr :carbs, :any, default: nil, doc: "carbohydrate g for the meal, in GDM (10-B)"
 
@@ -621,7 +644,11 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
               item.by_client && "border border-dashed border-parchment-dim/40"
             ]}
           >
-            <.chip_text item={item} mark={Map.get(@allergen_meals, item.meal_id)} />
+            <.chip_text
+              item={item}
+              mark={Map.get(@allergen_meals, item.meal_id)}
+              soft={soft_avoid?(@soft_avoid, item)}
+            />
           </button>
         <% else %>
           <button
@@ -639,7 +666,11 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
               )
             ]}
           >
-            <.chip_text item={item} mark={Map.get(@allergen_meals, item.meal_id)} />
+            <.chip_text
+              item={item}
+              mark={Map.get(@allergen_meals, item.meal_id)}
+              soft={soft_avoid?(@soft_avoid, item)}
+            />
           </button>
         <% end %>
       <% end %>
@@ -779,6 +810,8 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
   end
 
   ## ------------------------------------ Aggregation ---------------------------
+
+  defp soft_avoid?(soft, item), do: item.title in Map.get(soft || %{}, item.meal_id, [])
 
   defp cell_carbs(meals, days, rows) do
     for day <- days, type <- rows, into: %{} do

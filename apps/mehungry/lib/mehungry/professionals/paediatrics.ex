@@ -211,4 +211,60 @@ defmodule Mehungry.Professionals.Paediatrics do
   end
 
   def eer_kcal(_, _, _, _, _), do: nil
+
+  # IOM 2005 physical-activity coefficients for the overweight equations.
+  @pa_overweight %{
+    "male" => %{
+      "sedentary" => 1.0,
+      "light" => 1.0,
+      "moderate" => 1.12,
+      "active" => 1.24,
+      "very_active" => 1.45
+    },
+    "female" => %{
+      "sedentary" => 1.0,
+      "light" => 1.0,
+      "moderate" => 1.18,
+      "active" => 1.35,
+      "very_active" => 1.60
+    }
+  }
+
+  @doc """
+  Which IOM 2005 equation applies to a child (10-C): `:overweight` when
+  BMI-for-age is above +1 z (WHO overweight; IOM's ≥ 85th percentile), else
+  `:normal`. Age in whole years stands in for months here.
+  """
+  def eer_equation(sex, age, bmi) when is_number(age) and age >= 3 and age < @adult_age do
+    case bmi_for_age(sex, trunc(age) * 12 + 6, bmi) do
+      %{z: z} when z > 1 -> :overweight
+      _ -> :normal
+    end
+  end
+
+  def eer_equation(_sex, _age, _bmi), do: :normal
+
+  @doc """
+  Energy for weight maintenance in an overweight child of 3–18 (IOM 2005,
+  10-C), rounded; nil without sex / height / weight / activity:
+
+    * boys: `114 − 50.9 × age + PA × (19.5 × kg + 1161.4 × m)`
+    * girls: `389 − 41.2 × age + PA × (15.0 × kg + 701.6 × m)`
+  """
+  def eer_overweight_kcal(sex, age, height_m, weight_kg, activity)
+      when sex in ["male", "female"] and is_number(age) and age >= 3 and age < @adult_age and
+             is_number(height_m) and height_m > 0 and is_number(weight_kg) and weight_kg > 0 do
+    case get_in(@pa_overweight, [sex, activity]) do
+      nil ->
+        nil
+
+      pa ->
+        case sex do
+          "male" -> round(114 - 50.9 * age + pa * (19.5 * weight_kg + 1161.4 * height_m))
+          "female" -> round(389 - 41.2 * age + pa * (15.0 * weight_kg + 701.6 * height_m))
+        end
+    end
+  end
+
+  def eer_overweight_kcal(_, _, _, _, _), do: nil
 end
