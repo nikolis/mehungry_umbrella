@@ -307,7 +307,15 @@ defmodule Mehungry.Food.SpeciesEnrichment do
     |> SpeciesFact.changeset(Map.put_new(attrs, :retrieved_at, now()))
     |> Repo.insert(
       on_conflict:
-        {:replace, [:value_text, :value_json, :confidence, :enrichment_source_id, :retrieved_at, :updated_at]},
+        {:replace,
+         [
+           :value_text,
+           :value_json,
+           :confidence,
+           :enrichment_source_id,
+           :retrieved_at,
+           :updated_at
+         ]},
       conflict_target: [:foundemental_species_id, :fact_key, :locale, :source],
       returning: true
     )
@@ -363,7 +371,8 @@ defmodule Mehungry.Food.SpeciesEnrichment do
     )
   end
 
-  def get_fact!(id), do: Repo.get!(SpeciesFact, id) |> Repo.preload([:species, :enrichment_source])
+  def get_fact!(id),
+    do: Repo.get!(SpeciesFact, id) |> Repo.preload([:species, :enrichment_source])
 
   def count_pending_facts, do: count_by_status("pending")
   def count_promoted_facts, do: count_by_status("promoted")

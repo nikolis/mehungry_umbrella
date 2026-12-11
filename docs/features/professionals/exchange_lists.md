@@ -30,6 +30,17 @@ exchange table is copied).
   in its virtual `standard`). A food whose short or catalogue name repeats one above it in the
   group (two "Feta") is listed once to nutritionists and flagged on the admin page
   (`Exchanges.duplicate_ids/1`).
+- **A practice adds and removes foods (8-G, 2026-12-11).** On the same page a nutritionist can
+  **add a food to their own lists** (ingredient search + group; portion computed as for the
+  standard list — `Exchanges.add_practice_food/3`, `exchange_foods.professional_id`, marked
+  "yours", deletable) and **take a standard food off their lists** ("Remove from my lists" →
+  `Exchanges.set_practice_hidden/3`, an `exchange_food_overrides.hidden` row; greyed with
+  "Restore"). Only that practice's lists and printouts change — e.g. a low-potassium fruit list for
+  a kidney client. `foods_by_group/2` shows the standard list plus the practice's own foods and
+  leaves out its removed ones (`include_hidden: true` lists them to restore); the admin's standard
+  list never shows practice foods. Unique per standard `(ingredient, group)` and per practice
+  `(professional, ingredient, group)`. A client's **hard "avoid" foods** also drop out of that
+  client's exchange printout (through the enforced allergy terms).
 
 ## Groups (`Mehungry.Food.Exchanges.groups/0`)
 

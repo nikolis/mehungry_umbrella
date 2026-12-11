@@ -133,11 +133,15 @@ defmodule Mehungry.Food.PortionConversion do
   def canonical_unit(_), do: nil
 
   @doc "Grams-per-one-unit for a mass unit, or `nil` if `name` is not a mass unit."
-  def mass_grams_per_unit(name) when is_binary(name), do: Map.get(@grams_per_unit, canonical_unit(name))
+  def mass_grams_per_unit(name) when is_binary(name),
+    do: Map.get(@grams_per_unit, canonical_unit(name))
+
   def mass_grams_per_unit(_), do: nil
 
   @doc "Millilitres-per-one-unit for a volume unit, or `nil` if not a volume unit."
-  def volume_ml_per_unit(name) when is_binary(name), do: Map.get(@ml_per_unit, canonical_unit(name))
+  def volume_ml_per_unit(name) when is_binary(name),
+    do: Map.get(@ml_per_unit, canonical_unit(name))
+
   def volume_ml_per_unit(_), do: nil
 
   @doc "The mass/volume canonical tokens the generation sweep creates portions for."
@@ -165,7 +169,8 @@ defmodule Mehungry.Food.PortionConversion do
     from(ip in IngredientPortion,
       left_join: mu in MeasurementUnit,
       on: mu.id == ip.measurement_unit_id,
-      where: ip.ingredient_id == ^ingredient_id and not is_nil(ip.gram_weight) and ip.gram_weight > 0.0,
+      where:
+        ip.ingredient_id == ^ingredient_id and not is_nil(ip.gram_weight) and ip.gram_weight > 0.0,
       order_by: [asc: ip.id],
       select: %{gw: ip.gram_weight, amount: ip.amount, unit_name: mu.name, desc: ip.description}
     )

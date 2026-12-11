@@ -16,6 +16,9 @@ defmodule Mehungry.Food.ExchangeFood do
     field(:measure_en, :string)
     field(:measure_el, :string)
     field(:position, :integer, default: 0)
+    # A practice's own food (8-G): only that nutritionist's lists show it; nil
+    # for the standard list.
+    field(:professional_id, :id)
     # Set when a practice's own portion replaces the standard one (5-G): the
     # standard grams and measures, kept to show beside it and to reset to.
     field(:standard, :map, virtual: true)
@@ -36,12 +39,14 @@ defmodule Mehungry.Food.ExchangeFood do
       :name_el,
       :measure_en,
       :measure_el,
-      :position
+      :position,
+      :professional_id
     ])
     |> validate_required([:ingredient_id, :group, :portion_g])
     |> validate_inclusion(:group, Mehungry.Food.Exchanges.group_keys())
     |> validate_number(:portion_g, greater_than: 0)
-    |> unique_constraint([:ingredient_id, :group])
+    |> unique_constraint([:ingredient_id, :group], name: :exchange_foods_standard_unique)
+    |> unique_constraint([:ingredient_id, :group], name: :exchange_foods_practice_unique)
     |> foreign_key_constraint(:ingredient_id)
   end
 end

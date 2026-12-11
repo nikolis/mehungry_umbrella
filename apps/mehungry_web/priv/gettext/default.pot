@@ -13852,3 +13852,30 @@ msgid "(1 food without data)"
 msgid_plural "(%{count} foods without data)"
 msgstr[0] ""
 msgstr[1] ""
+
+msgid "That ingredient has no nutrient data for this group."
+msgstr ""
+
+msgid "Already in this group."
+msgstr ""
+
+msgid "Add a food to your own lists, or take one off them below. Only your lists and printouts change; each food's portion is worked out from its nutrient data."
+msgstr ""
+
+msgid "Search ingredients…"
+msgstr ""
+
+msgid "yours"
+msgstr ""
+
+msgid "removed from your lists"
+msgstr ""
+
+msgid "Restore"
+msgstr ""
+
+msgid "Remove from my lists"
+msgstr ""
+
+msgid "Delete this food from your lists?"
+msgstr ""

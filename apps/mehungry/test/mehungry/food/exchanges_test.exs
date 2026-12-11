@@ -210,4 +210,48 @@ defmodule Mehungry.Food.ExchangesTest do
       assert %{measure_el: "1 φλιτζάνι"} = foods["Σπανάκι, ωμό"]
     end
   end
+
+  describe "a practice's own foods (8-G)" do
+    setup do
+      pro = Mehungry.AccountsFixtures.user_fixture()
+      other = Mehungry.AccountsFixtures.user_fixture()
+      apple = with_nutrients("Test apple", %{"Carbohydrate, by difference" => 14.0})
+      banana = with_nutrients("Test banana", %{"Carbohydrate, by difference" => 23.0})
+      {:ok, std_banana} = Exchanges.add_food(banana.id, "fruit")
+      %{pro: pro, other: other, apple: apple, banana: banana, std_banana: std_banana}
+    end
+
+    defp names(by_group, group),
+      do: by_group |> Map.get(group, []) |> Enum.map(& &1.ingredient_id)
+
+    test "a practice adds a food only to its own lists", ctx do
+      assert {:ok, own} = Exchanges.add_practice_food(ctx.pro.id, ctx.apple.id, "fruit")
+      assert own.professional_id == ctx.pro.id
+
+      assert ctx.apple.id in names(Exchanges.foods_by_group(ctx.pro.id), "fruit")
+      refute ctx.apple.id in names(Exchanges.foods_by_group(ctx.other.id), "fruit")
+      refute ctx.apple.id in names(Exchanges.foods_by_group(), "fruit")
+
+      # The same food in the standard list doesn't block a practice copy, and
+      # deleting is only for the practice's own.
+      assert {:error, :not_found} = Exchanges.delete_practice_food(ctx.other.id, own.id)
+      assert {:ok, _} = Exchanges.delete_practice_food(ctx.pro.id, own.id)
+    end
+
+    test "a practice removes a standard food (a low-potassium fruit list), and restores it",
+         ctx do
+      {:ok, _} = Exchanges.set_practice_hidden(ctx.pro.id, ctx.std_banana.id, true)
+
+      refute ctx.banana.id in names(Exchanges.foods_by_group(ctx.pro.id), "fruit")
+      assert ctx.banana.id in names(Exchanges.foods_by_group(ctx.other.id), "fruit")
+
+      assert [%{hidden: true}] =
+               Exchanges.foods_by_group(ctx.pro.id, include_hidden: true)["fruit"]
+
+      assert Exchanges.lists_for(["fruit"], "en", ctx.pro.id) == []
+
+      {:ok, _} = Exchanges.set_practice_hidden(ctx.pro.id, ctx.std_banana.id, false)
+      assert ctx.banana.id in names(Exchanges.foods_by_group(ctx.pro.id), "fruit")
+    end
+  end
 end

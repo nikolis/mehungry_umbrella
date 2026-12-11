@@ -147,14 +147,24 @@ defmodule Mehungry.Food.Exchanges do
   replace the standard ones (the standard kept in `food.standard`) and a food
   whose name repeats one above it in its group is left out (5-G: two "Feta").
   """
-  def foods_by_group(professional_id \\ nil) do
+  def foods_by_group(professional_id \\ nil, opts \\ []) do
     overrides = overrides_for(professional_id)
+    hidden = for {id, %{hidden: true}} <- overrides, into: MapSet.new(), do: id
 
     ExchangeFood
+    |> where_visible(professional_id)
     |> order_by([f], asc: f.position, asc: f.id)
     |> preload(:ingredient)
     |> Repo.all()
-    |> Enum.map(&apply_override(&1, Map.get(overrides, &1.id)))
+    # A practice's removed foods (8-G) are left out, unless the caller lists
+    # them to offer "Restore" (`include_hidden: true`, marked `hidden: true`).
+    |> Enum.flat_map(fn f ->
+      cond do
+        not MapSet.member?(hidden, f.id) -> [apply_override(f, Map.get(overrides, f.id))]
+        opts[:include_hidden] -> [Map.put(f, :hidden, true)]
+        true -> []
+      end
+    end)
     |> Enum.group_by(& &1.group)
     |> then(fn by_group ->
       if professional_id,
@@ -194,6 +204,48 @@ defmodule Mehungry.Food.Exchanges do
         |> Mehungry.Food.Allergens.strip_accents()
         |> String.trim())
     )
+  end
+
+  # The standard list, plus a practice's own foods for that practice (8-G).
+  defp where_visible(query, nil), do: where(query, [f], is_nil(f.professional_id))
+
+  defp where_visible(query, professional_id),
+    do: where(query, [f], is_nil(f.professional_id) or f.professional_id == ^professional_id)
+
+  @doc """
+  Takes a standard food off a practice's lists and printouts, or brings it back
+  (8-G). The practice's own portion for it, if any, is kept.
+  """
+  def set_practice_hidden(professional_id, exchange_food_id, hidden?) do
+    existing =
+      Repo.get_by(ExchangeFoodOverride,
+        professional_id: professional_id,
+        exchange_food_id: exchange_food_id
+      ) || %ExchangeFoodOverride{}
+
+    existing
+    |> ExchangeFoodOverride.changeset(%{
+      "professional_id" => professional_id,
+      "exchange_food_id" => exchange_food_id,
+      "hidden" => hidden?
+    })
+    |> Repo.insert_or_update()
+  end
+
+  @doc """
+  Adds `ingredient_id` to `group` on `professional_id`'s own lists only (8-G),
+  with its computed portion — as `add_food/3` does for the standard list.
+  """
+  def add_practice_food(professional_id, ingredient_id, group) do
+    add_food(ingredient_id, group, %{"professional_id" => professional_id})
+  end
+
+  @doc "Removes one of a practice's own foods. `{:error, :not_found}` for any other."
+  def delete_practice_food(professional_id, id) do
+    case Repo.get_by(ExchangeFood, id: id, professional_id: professional_id) do
+      nil -> {:error, :not_found}
+      food -> Repo.delete(food)
+    end
   end
 
   defp overrides_for(nil), do: %{}
@@ -302,7 +354,7 @@ defmodule Mehungry.Food.Exchanges do
 
         extra =
           Map.new(attrs, fn {k, v} -> {to_string(k), v} end)
-          |> Map.take(~w(name_en name_el measure_en measure_el))
+          |> Map.take(~w(name_en name_el measure_en measure_el professional_id))
 
         %ExchangeFood{}
         |> ExchangeFood.changeset(Map.merge(base, extra))

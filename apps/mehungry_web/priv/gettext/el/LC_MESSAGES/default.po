@@ -16350,3 +16350,30 @@ msgid "(1 food without data)"
 msgid_plural "(%{count} foods without data)"
 msgstr[0] "(1 τρόφιμο χωρίς στοιχεία)"
 msgstr[1] "(%{count} τρόφιμα χωρίς στοιχεία)"
+
+msgid "That ingredient has no nutrient data for this group."
+msgstr "Αυτό το συστατικό δεν έχει διατροφικά στοιχεία για αυτή την ομάδα."
+
+msgid "Already in this group."
+msgstr "Υπάρχει ήδη σε αυτή την ομάδα."
+
+msgid "Add a food to your own lists, or take one off them below. Only your lists and printouts change; each food's portion is worked out from its nutrient data."
+msgstr "Προσθέστε ένα τρόφιμο στις δικές σας λίστες ή αφαιρέστε κάποιο παρακάτω. Αλλάζουν μόνο οι δικές σας λίστες και εκτυπώσεις· η μερίδα κάθε τροφίμου υπολογίζεται από τα διατροφικά του στοιχεία."
+
+msgid "Search ingredients…"
+msgstr "Αναζήτηση συστατικών…"
+
+msgid "yours"
+msgstr "δικό σας"
+
+msgid "removed from your lists"
+msgstr "αφαιρέθηκε από τις λίστες σας"
+
+msgid "Restore"
+msgstr "Επαναφορά"
+
+msgid "Remove from my lists"
+msgstr "Αφαίρεση από τις λίστες μου"
+
+msgid "Delete this food from your lists?"
+msgstr "Διαγραφή αυτού του τροφίμου από τις λίστες σας;"

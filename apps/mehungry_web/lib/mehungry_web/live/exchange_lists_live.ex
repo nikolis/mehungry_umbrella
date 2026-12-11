@@ -42,7 +42,11 @@ defmodule MehungryWeb.ExchangeListsLive do
       )
     else
       socket
-      |> assign(:foods, Exchanges.foods_by_group(socket.assigns.current_user.id))
+      # Removed foods stay listed, greyed, to restore (8-G).
+      |> assign(
+        :foods,
+        Exchanges.foods_by_group(socket.assigns.current_user.id, include_hidden: true)
+      )
       |> assign(:duplicates, MapSet.new())
     end
   end
@@ -69,24 +73,45 @@ defmodule MehungryWeb.ExchangeListsLive do
      socket
      |> assign(:term, term)
      |> assign(:add_group, group)
-     |> assign(:results, if(manage?(socket), do: Exchanges.search_ingredients(term), else: []))}
+     # Nutritionists add to their own lists too (8-G).
+     |> assign(:results, Exchanges.search_ingredients(term))}
   end
 
   def handle_event("add", %{"id" => id}, socket) do
-    if manage?(socket) do
-      case Exchanges.add_food(String.to_integer(id), socket.assigns.add_group) do
-        {:ok, _} ->
-          {:noreply, socket |> load() |> assign(:results, []) |> assign(:term, "")}
+    added =
+      if manage?(socket),
+        do: Exchanges.add_food(String.to_integer(id), socket.assigns.add_group),
+        else:
+          Exchanges.add_practice_food(
+            socket.assigns.current_user.id,
+            String.to_integer(id),
+            socket.assigns.add_group
+          )
 
-        {:error, :no_nutrients} ->
-          {:noreply,
-           put_flash(socket, :error, "That ingredient has no nutrient data for this group.")}
+    case added do
+      {:ok, _} ->
+        {:noreply, socket |> load() |> assign(:results, []) |> assign(:term, "")}
 
-        {:error, _} ->
-          {:noreply, put_flash(socket, :error, "Already in this group.")}
-      end
+      {:error, :no_nutrients} ->
+        {:noreply,
+         put_flash(
+           socket,
+           :error,
+           gettext("That ingredient has no nutrient data for this group.")
+         )}
+
+      {:error, _} ->
+        {:noreply, put_flash(socket, :error, gettext("Already in this group."))}
+    end
+  end
+
+  # A practice takes a standard food off its lists, or brings it back (8-G).
+  def handle_event("hide_food", %{"food_id" => id, "hidden" => hidden}, socket) do
+    with false <- manage?(socket), {food_id, ""} <- Integer.parse(id) do
+      Exchanges.set_practice_hidden(socket.assigns.current_user.id, food_id, hidden == "true")
+      {:noreply, load(socket)}
     else
-      {:noreply, socket}
+      _ -> {:noreply, socket}
     end
   end
 
@@ -126,7 +151,10 @@ defmodule MehungryWeb.ExchangeListsLive do
   end
 
   def handle_event("remove", %{"id" => id}, socket) do
-    if manage?(socket), do: Exchanges.delete_food(id)
+    if manage?(socket),
+      do: Exchanges.delete_food(id),
+      else: Exchanges.delete_practice_food(socket.assigns.current_user.id, id)
+
     {:noreply, load(socket)}
   end
 
@@ -143,11 +171,13 @@ defmodule MehungryWeb.ExchangeListsLive do
         }
       />
 
-      <div
-        :if={@live_action == :manage}
-        class="mb-6 rounded-xl border border-line bg-ink-panel p-4 space-y-3"
-      >
-        <div class="flex flex-wrap items-center gap-3">
+      <div class="mb-6 rounded-xl border border-line bg-ink-panel p-4 space-y-3">
+        <p :if={@live_action == :show} class="text-sm text-parchment">
+          {gettext(
+            "Add a food to your own lists, or take one off them below. Only your lists and printouts change; each food's portion is worked out from its nutrient data."
+          )}
+        </p>
+        <div :if={@live_action == :manage} class="flex flex-wrap items-center gap-3">
           <button
             type="button"
             phx-click="seed"
@@ -164,7 +194,7 @@ defmodule MehungryWeb.ExchangeListsLive do
           class="flex flex-wrap items-end gap-2"
         >
           <label class="text-sm text-parchment">
-            Group
+            {gettext("Group")}
             <select name="group" class="ml-1 rounded-lg border px-2 py-1.5 text-sm">
               <option :for={g <- Exchanges.groups()} value={g.key} selected={g.key == @add_group}>
                 {ExchangeLabels.group_label(g.key)}
@@ -175,7 +205,7 @@ defmodule MehungryWeb.ExchangeListsLive do
             type="search"
             name="term"
             value={@term}
-            placeholder="Search ingredients…"
+            placeholder={gettext("Search ingredients…")}
             phx-debounce="300"
             class="flex-1 min-w-[12rem] rounded-lg border px-3 py-1.5 text-sm"
           />
@@ -193,7 +223,7 @@ defmodule MehungryWeb.ExchangeListsLive do
               phx-value-id={r.id}
               class="text-paprika hover:underline"
             >
-              Add
+              {gettext("Add")}
             </button>
           </li>
         </ul>
@@ -230,9 +260,25 @@ defmodule MehungryWeb.ExchangeListsLive do
             </tr>
           </thead>
           <tbody class="divide-y divide-line">
-            <tr :for={f <- Map.get(@foods, g.key, [])} id={"exchange-food-#{f.id}"}>
+            <tr
+              :for={f <- Map.get(@foods, g.key, [])}
+              id={"exchange-food-#{f.id}"}
+              class={Map.get(f, :hidden) && "opacity-50"}
+            >
               <td class="py-1.5 pr-3 text-parchment">
                 {ExchangeLabels.food_name(f)}
+                <span
+                  :if={@live_action == :show and f.professional_id}
+                  class="ml-1 rounded bg-basil/15 px-1.5 text-xs text-basil-soft"
+                >
+                  {gettext("yours")}
+                </span>
+                <span
+                  :if={Map.get(f, :hidden)}
+                  class="ml-1 rounded bg-ink-panel2 px-1.5 text-xs text-parchment-dim"
+                >
+                  {gettext("removed from your lists")}
+                </span>
                 <span
                   :if={@live_action == :manage}
                   class="block text-xs text-parchment-dim"
@@ -251,7 +297,45 @@ defmodule MehungryWeb.ExchangeListsLive do
                 <span :if={f.standard} class="block text-xs text-parchment-dim">
                   {gettext("Your practice · standard %{portion}", portion: portion_text(f.standard))}
                 </span>
-                <div :if={@live_action == :show} class="mt-1 flex flex-wrap items-center gap-3">
+                <div
+                  :if={@live_action == :show and Map.get(f, :hidden)}
+                  class="mt-1"
+                >
+                  <button
+                    type="button"
+                    phx-click="hide_food"
+                    phx-value-food_id={f.id}
+                    phx-value-hidden="false"
+                    class="text-xs text-paprika hover:underline"
+                  >
+                    {gettext("Restore")}
+                  </button>
+                </div>
+                <div
+                  :if={@live_action == :show and !Map.get(f, :hidden)}
+                  class="mt-1 flex flex-wrap items-center gap-3"
+                >
+                  <button
+                    :if={is_nil(f.professional_id)}
+                    type="button"
+                    id={"hide-food-#{f.id}"}
+                    phx-click="hide_food"
+                    phx-value-food_id={f.id}
+                    phx-value-hidden="true"
+                    class="text-xs text-parchment-dim underline underline-offset-2 hover:text-status-crit"
+                  >
+                    {gettext("Remove from my lists")}
+                  </button>
+                  <button
+                    :if={f.professional_id}
+                    type="button"
+                    phx-click="remove"
+                    phx-value-id={f.id}
+                    data-confirm={gettext("Delete this food from your lists?")}
+                    class="text-xs text-parchment-dim underline underline-offset-2 hover:text-status-crit"
+                  >
+                    {gettext("Delete")}
+                  </button>
                   <details class="group">
                     <summary class="cursor-pointer list-none text-xs text-paprika hover:underline [&::-webkit-details-marker]:hidden">
                       {gettext("Change")}
