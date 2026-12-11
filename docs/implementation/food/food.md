@@ -109,3 +109,13 @@ Unifying them is a behavior change and was deferred.
   nutrient-claim badges derived from `nutrients`, persisted on `recipes.badges`.
 - [`reference_dishes.md`](reference_dishes.md) — the Greek dish catalogue (6-B): dishes tied to a
   reference recipe, AI-written from it, reviewed before they go public; two-language recipe search.
+
+**Total fat with no breakdown (10-E, 2026-12-11).** `NutrientHierarchyBuilder` dropped "Total Fat"
+when a food had no fatty-acid rows under it. That covered 117 foods in the dev catalogue (nuts,
+seeds, pork belly, dried egg…), which read **0 g fat** in the picker, meals, recipes and every fat
+total. The total is now kept as a node with no children. Stored `recipes.nutrients` and
+`ingredient_user_meals.nutrients` are recomputed after deploy by
+`Food.enqueue_nutrient_recalculation_for_all/0` and `History.start_ingredient_nutrient_backfill/0`.
+"without salt" in a USDA name no longer gives the 🧂 icon. A drink starts in millilitres in the
+nutritionist's meal dialog when it has an ml unit.
+

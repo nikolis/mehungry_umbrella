@@ -336,11 +336,119 @@ defmodule Mehungry.Food.IngredientSearch do
       found
       |> formula_last(search_term)
       |> Enum.take(@max_results)
+      |> presentable(display_locale)
     else
       search_term
       |> search([], owner_id)
       |> name_in(display_locale, "en")
       |> formula_last(search_term)
+      |> presentable(display_locale)
+    end
+  end
+
+  # 10-E: names start with a capital ("βρώμη" beside "Γιαούρτι στραγγιστό 2%"),
+  # and foods that share a name say what tells them apart — raw rice at 370
+  # kcal and cooked at 130 both read "ρύζι λευκό μακρύκοκκο".
+  @doc false
+  def presentable(items, locale) do
+    items =
+      items
+      |> without_energy_less()
+      |> Enum.map(&Map.update!(&1, :name, fn n -> capitalize_first(n) end))
+
+    dup_names =
+      items
+      |> Enum.frequencies_by(&String.downcase(&1.name || ""))
+      |> Enum.filter(fn {_n, c} -> c > 1 end)
+      |> Enum.map(&elem(&1, 0))
+      |> MapSet.new()
+
+    if MapSet.size(dup_names) == 0 do
+      items
+    else
+      english = english_names(Enum.map(items, & &1.id))
+
+      items
+      |> Enum.map(fn item ->
+        if MapSet.member?(dup_names, String.downcase(item.name || "")) do
+          case qualifier(english[item.id], locale) do
+            nil -> item
+            q -> %{item | name: "#{item.name} (#{q})"}
+          end
+        else
+          item
+        end
+      end)
+      # What still reads the same is offered once — the best-ranked (three
+      # raw oranges were three identical lines).
+      |> Enum.uniq_by(&String.downcase(&1.name || ""))
+    end
+  end
+
+  # A food USDA publishes with no energy figure (some Foundation records: the
+  # oils, butters, dry beans…) can't be planned with — it would count 0 kcal —
+  # so it isn't offered (10-E). Checked against the USDA API: 42 of 43 such
+  # foods have no energy at USDA either.
+  defp without_energy_less([]), do: []
+
+  defp without_energy_less(items) do
+    ids = Enum.map(items, & &1.id)
+
+    # USDA records only (an `fdc_id`): a person's own or an admin-made food
+    # with no nutrient rows is theirs to fill in, and stays.
+    usda =
+      from(i in Ingredient, where: i.id in ^ids and not is_nil(i.fdc_id), select: i.id)
+      |> Repo.all()
+      |> MapSet.new()
+
+    with_energy =
+      from(inu in Mehungry.Food.IngredientNutrient,
+        join: n in assoc(inu, :nutrient),
+        where: inu.ingredient_id in ^ids and like(n.name, "Energy%") and inu.amount >= 0.0,
+        distinct: true,
+        select: inu.ingredient_id
+      )
+      |> Repo.all()
+      |> MapSet.new()
+
+    energy_less = MapSet.difference(usda, with_energy)
+
+    Enum.reject(items, &MapSet.member?(energy_less, &1.id))
+  end
+
+  defp capitalize_first(name) when is_binary(name) do
+    case String.next_grapheme(name) do
+      {first, rest} -> String.upcase(first) <> rest
+      nil -> name
+    end
+  end
+
+  defp capitalize_first(name), do: name
+
+  defp english_names(ids) do
+    from(i in Ingredient, where: i.id in ^ids, select: {i.id, i.name})
+    |> Repo.all()
+    |> Map.new()
+  end
+
+  @qualifiers [
+    {~r/\braw\b/i, "ωμό", "raw"},
+    {~r/\b(cooked|boiled|steamed|baked|roasted|grilled|fried)\b/i, "μαγειρεμένο", "cooked"},
+    {~r/\b(dried|dehydrated)\b/i, "αποξηραμένο", "dried"},
+    {~r/\bcanned\b/i, "κονσέρβα", "canned"},
+    {~r/\bfrozen\b/i, "κατεψυγμένο", "frozen"},
+    {~r/\bjuice\b/i, "χυμός", "juice"},
+    {~r/\bpeeled\b/i, "χωρίς φλούδα", "peeled"},
+    {~r/\bwith skin\b/i, "με φλούδα", "with skin"}
+  ]
+
+  # The first USDA word that tells duplicates apart, in the display language.
+  defp qualifier(nil, _locale), do: nil
+
+  defp qualifier(english, locale) do
+    case Enum.find(@qualifiers, fn {re, _el, _en} -> Regex.match?(re, english) end) do
+      {_re, el, en} -> if locale == "el", do: el, else: en
+      nil -> nil
     end
   end
 

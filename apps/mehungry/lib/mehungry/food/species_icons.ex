@@ -288,7 +288,16 @@ defmodule Mehungry.Food.SpeciesIcons do
   matched first, then the whole name, then the generic plate.
   """
   def ingredient_icon(name) when is_binary(name) do
-    lower = String.downcase(name)
+    # "…, without salt" / "no salt added" describe the cooking, not the food:
+    # boiled dandelion greens wore 🧂 (10-E).
+    lower =
+      name
+      |> String.downcase()
+      |> String.replace(
+        ~r/\b(without|with|no|added|low|reduced)\s+salt\b|\bsalt added\b|\bsalted\b/u,
+        ""
+      )
+
     head = lower |> String.split(",", parts: 2) |> hd() |> String.trim()
 
     keyword_match(head) || keyword_match(lower) || @default

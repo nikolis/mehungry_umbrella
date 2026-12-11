@@ -126,7 +126,10 @@ defmodule Mehungry.Food.GreekSearchTest do
       ingredient_fixture(%{name: "Milk, reduced fat (2%)"})
       ingredient_fixture(%{name: "Milk, whole"})
       ingredient_fixture(%{name: "Milk, fat free (skim)"})
-      soy = ingredient_fixture(%{name: "Soy milk, plain, test #{System.unique_integer([:positive])}"})
+
+      soy =
+        ingredient_fixture(%{name: "Soy milk, plain, test #{System.unique_integer([:positive])}"})
+
       el(soy, "γάλα σόγιας")
 
       formula =
@@ -148,7 +151,7 @@ defmodule Mehungry.Food.GreekSearchTest do
                "Γάλα αποβουτυρωμένο 0%"
              ]
 
-      assert List.last(found) == "βρεφικό γάλα σε σκόνη"
+      assert List.last(found) == "Βρεφικό γάλα σε σκόνη"
     end
 
     test "the everyday ways of asking for it" do
@@ -160,8 +163,8 @@ defmodule Mehungry.Food.GreekSearchTest do
     end
 
     test "another milk is not cow's milk; formula when asked for" do
-      assert names("γάλα σόγιας") == ["γάλα σόγιας"]
-      assert hd(names("βρεφικό γάλα")) == "βρεφικό γάλα σε σκόνη"
+      assert names("γάλα σόγιας") == ["Γάλα σόγιας"]
+      assert hd(names("βρεφικό γάλα")) == "Βρεφικό γάλα σε σκόνη"
     end
   end
 end

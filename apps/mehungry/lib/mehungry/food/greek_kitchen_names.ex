@@ -122,10 +122,15 @@ defmodule Mehungry.Food.GreekKitchenNames do
        {"Egg, whole, raw, fresh", "Αυγό, ολόκληρο, ωμό"},
        {"Egg, whole, cooked, hard-boiled", "Αυγό βραστό"}
      ]},
-    {~w(ελαιολαδ*),
+    # 10-E: USDA's "extra virgin" record (Foundation) has no energy figure and
+    # only "Total fat (NLEA)" 93.7 g; "salad or cooking" (SR Legacy) has 884
+    # kcal and 100 g fat. For nutrients they are the same oil.
+    {~w(ελαιολαδ*), [{"Oil, olive, salad or cooking", "Ελαιόλαδο"}]},
+    # 10-E: USDA's Foundation butters have no energy figure (hidden); these do.
+    {~w(βουτυρο),
      [
-       {"Oil, olive, extra virgin", "Ελαιόλαδο έξτρα παρθένο"},
-       {"Oil, olive, salad or cooking", "Ελαιόλαδο"}
+       {"Butter, without salt", "Βούτυρο ανάλατο"},
+       {"Butter, salted", "Βούτυρο αλατισμένο"}
      ]},
     {~w(φετα), [{"Cheese, feta", "Φέτα"}]},
     {~w(γιαουρτ*),

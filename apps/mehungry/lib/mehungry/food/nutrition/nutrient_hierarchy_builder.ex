@@ -274,7 +274,18 @@ defmodule Mehungry.Food.NutrientHierarchyBuilder do
         children: convert_to_atom_keys(Enum.sort_by(fat_subcategories, & &1.name))
       }
     else
-      nil
+      # A food with a total fat but no fatty-acid breakdown (nuts, seeds, pork
+      # belly, dried egg… 10-E) keeps its total. Dropping it read them as 0 g
+      # of fat, understating fat for every plan that used them.
+      if total_fat_parent do
+        %{
+          name: total_fat_parent.name,
+          amount: total_fat_parent.amount,
+          children_sum: 0.0,
+          measurement_unit: total_fat_parent.measurement_unit,
+          children: []
+        }
+      end
     end
   end
 

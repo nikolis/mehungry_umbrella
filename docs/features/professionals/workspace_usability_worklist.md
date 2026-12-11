@@ -1307,8 +1307,8 @@ These are already listed; the round re-confirmed them. Build them where they are
   - render the client view in the client's zone, with the hub's appointment component;
   - in the nutritionist's own lists, name the zone when the client's differs.
 
-### 10-E · Food data you can plan with — M · mostly data, verify on prod first
-- [ ] **Fat is 0 g on everyday foods** in the ingredient search:
+### 10-E · Food data you can plan with — M · mostly data, verify on prod first · ✅ mostly (branch `nutritionist-p10-e`)
+- [x] **Fat is 0 g on everyday foods** in the ingredient search: ✅ *(the hierarchy builder dropped a total fat with no fatty-acid rows — 117 foods on dev; stored meals and recipes need the recalculation after deploy)*
   - "κοτόπουλο μπούτι 130 kcal · Λ 0 g";
   - "Κοτόπουλο φτερό, με δέρμα, ωμό 173 kcal · Λ 0 g";
   - "μηρός κοτόπουλου με πέτσα 193 kcal · Λ 0 g";
@@ -1316,20 +1316,20 @@ These are already listed; the round re-confirmed them. Build them where they are
   - "βρώμη 379 kcal · Λ 0 g" (real ≈ 7 g; noted in 9-C as data).
 
   Fat and saturated-fat totals are understated for T2D and CKD clients. Audit: an ingredient with kcal ≫ 4·P + 4·C has missing fat. Find which nutrient row is missing (likely a USDA "Total lipid" id mismatch) and fix it at import. Add a sweep that flags kcal vs 4/4/9 mismatches over 15%.
-- [ ] **Raw and cooked share one name:**
+- [x] **Raw and cooked share one name:** ✅ *(qualifier from the USDA name; identical names offered once)*
   - "ρύζι λευκό μακρύκοκκο" appears at both 370 and 130 kcal; 150 g of the wrong one is 555 kcal instead of 195;
   - "πορτοκάλι" appears ×3 and "μήλο" ×2.
 
   Add "ωμό / μαγειρεμένο" (or the USDA distinguishing word) to the curated Greek name, or merge the duplicates.
-- [ ] **Search details:**
+- [ ] **Search details:** ◐ *(🧂 fixed; first letter capitalised; olive oil and butter map to USDA records with energy; USDA foods with no energy hidden. Not done: the "3 5%" rendering, τραχανάς (needs a hand-made food), feta ranking re-check)*
   - "Γάλα πλήρες 3 5%" loses its comma, and "5%" renders smaller;
   - "φέτα" lists three "ζαμπόν χοιρινό φέτα" before "Τυρί φέτα" (rank the whole-word noun first);
   - "τραχανάς" finds nothing (9-C noted it's not in USDA; add it by hand);
   - "Ελαιόλαδο έξτρα παρθένο" has no nutrition line;
   - "Ραδίκια βραστά" still has a 🧂 icon;
   - curated names mix lower and upper case ("βρώμη", "μήλο" next to "Γιαούρτι στραγγιστό 2%"). Capitalise the first letter in display.
-- [ ] **Liquids in grams:** "Γάλα 1% — 250 γραμμάρια" and "1 ποτήρι (250 g)". The meal dialog defaults milk to "100 γραμμάρια". Use ml for liquids (open as a polish item since Phase 8).
-- [ ] **No Greek dishes in recipe search on the dev server:** φακές, φασολάδα, γεμιστά, μουσακάς, σπανακόπιτα, ρεβύθια and others return "Δεν βρέθηκε τίποτα"; only American dishes come back. Prod has the 77 reference dishes (6-B). Seed them into dev (extends 9-L), and confirm prod search finds them by Greek name.
+- [ ] **Liquids in grams:** "Γάλα 1% — 250 γραμμάρια" and "1 ποτήρι (250 g)". The meal dialog defaults milk to "100 γραμμάρια". Use ml for liquids (open as a polish item since Phase 8). ◐ *(a drink starts in ml when it has an ml unit; dev milk has none until "Generate derived portions" runs)*
+- [ ] **No Greek dishes in recipe search on the dev server:** φακές, φασολάδα, γεμιστά, μουσακάς, σπανακόπιτα, ρεβύθια and others return "Δεν βρέθηκε τίποτα"; only American dishes come back. Prod has the 77 reference dishes (6-B). Seed them into dev (extends 9-L), and confirm prod search finds them by Greek name. — *dev data, not code*
 
 ### 10-F · A search box that survives phone keyboards — S · extends 9-C
 - [ ] **Typed text is lost under text-only input** (IME / Android-style: input events with no keydown). The ingredient search box ends empty and focus goes to BODY. With full key events it works. Cause (traced twice): `select_component_deep.ex:173` makes a new `unique_id` on every `update/2`, so the re-render after `validate` replaces the input.

@@ -238,3 +238,17 @@ directly.
 - Recipe full-text search: `Mehungry.Search.RecipeSearch`
 - Species search (analogous prefix/translation search): `Food.SpeciesSearch`
 - AI recipe agent tool wiring: [`../ai/ai.md`](../ai/ai.md)
+
+  **10-E (2026-12-11).**
+  - **Results that can't be planned with:** a USDA food with no energy figure is not offered
+    (`without_energy_less/1`). Checked against the USDA FoodData Central API: 42 of the 43 such
+    foods (Foundation oils, butters, dry beans…) have no energy at USDA either. The one USDA has
+    since added is pie pumpkin, FDC 1068.
+  - **Display:** names start with a capital. Foods that share a name get a qualifier from the
+    USDA name: raw / cooked / dried / canned / frozen ("Ρύζι λευκό μακρύκοκκο (ωμό)" vs
+    "(μαγειρεμένο)"). What still reads the same is offered once, the best-ranked
+    (`presentable/2`).
+  - **Kitchen words:** "ελαιόλαδο" maps to "Oil, olive, salad or cooking" (SR Legacy: 884 kcal,
+    100 g fat). The extra-virgin Foundation record has only "Total fat (NLEA)" 93.7 g and no
+    energy. "βούτυρο" maps to the SR Legacy butters.
+

@@ -267,8 +267,12 @@ defmodule Mehungry.Food.Measurements do
       end)
 
     # `:grams` is the gram option whatever the default, for a caller that
-    # starts in grams (the nutritionist's meal dialog, 9-C).
-    gram = gram_selection(options, grams)
+    # starts in grams (the nutritionist's meal dialog, 9-C) — millilitres for
+    # a drink when it has them (10-E: "Γάλα 1% — 250 γραμμάρια").
+    gram =
+      if liquid?(english_name),
+        do: ml_selection(options) || gram_selection(options, grams),
+        else: gram_selection(options, grams)
 
     case natural_portion(portions, food_word(english_name)) do
       nil -> %{options: options, default: gram, default_grams?: true, grams: gram}
@@ -343,6 +347,27 @@ defmodule Mehungry.Food.Measurements do
     do: d |> IngredientPortion.strip_amount() |> String.downcase() |> String.trim()
 
   defp portion_word(_), do: nil
+
+  @liquid ~r/^(milk|beverages|.*\bjuice\b|water\b|kefir|soy milk|almond milk|oat milk|rice milk|coconut milk|buttermilk|tea\b|coffee\b)/i
+
+  defp liquid?(name) when is_binary(name), do: Regex.match?(@liquid, name)
+  defp liquid?(_), do: false
+
+  defp ml_selection(options) do
+    case Enum.find(
+           options,
+           &(String.downcase(to_string(&1[:label] || "")) in [
+               "ml",
+               "milliliter",
+               "millilitre",
+               "χιλιοστόλιτρα",
+               "χιλιοστόλιτρο"
+             ])
+         ) do
+      %{unit_selection: sel} -> sel
+      nil -> nil
+    end
+  end
 
   defp gram_selection(options, grams) do
     case Enum.find(options, &MapSet.member?(grams, &1.unit_selection)) do
