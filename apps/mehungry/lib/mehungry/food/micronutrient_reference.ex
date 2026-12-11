@@ -24,6 +24,22 @@ defmodule Mehungry.Food.MicronutrientReference do
   XIII, `Food.NutrientClaims.nrv/0`) for an average adult is used. Under 18
   there is no reference (adult values do not apply to children): amounts only.
 
+  **The nutritionist's own limits win.** Where the client file sets a daily
+  limit for a mineral — the dietary phase's limits (`ProfessionalClient.
+  nutrient_limits`: sodium, potassium, phosphorus, e.g. kidney disease or low
+  salt) — `with_client_limits/3` puts it in place of the EFSA value: the row
+  becomes a limit (over it is flagged), marked as set by the nutritionist. This
+  holds for a child too (a limit needs no adult reference).
+
+  **Focus.** The nutrients the nutritionist watches for the client
+  (`ProfessionalClient.focus_micronutrients`, `with_focus/2`) — only these are
+  reported as low; the others still show their amounts. Until chosen, the
+  default for the profile (`default_focus/1`): pregnancy folate, iron,
+  calcium, vitamin D, B12; breastfeeding calcium, vitamin D, vitamin A, B12,
+  folate; a woman iron, calcium, folate, vitamin D, magnesium; otherwise
+  calcium, vitamin D, magnesium, potassium, folate (the nutrients EU adults
+  most often fall short of).
+
   Upper limits (EFSA tolerable upper intake levels) are given only where they
   apply to the total diet: vitamin D 100 µg, vitamin B6 12 mg, calcium
   2500 mg, zinc 25 mg, copper 5 mg, selenium 255 µg. Vitamin A, folic acid and
@@ -129,8 +145,13 @@ defmodule Mehungry.Food.MicronutrientReference do
     * `source` — `:efsa`, `:nrv` (no sex on the file) or `:none` (under 18);
     * `profile` — `%{sex, age_band, state}` for the wording: `age_band` is
       `"18-24" | "25-49" | "50+" | nil`, `state` `:pregnant | :breastfeeding | nil`;
-    * `values` — `%{key => %{amount, upper}}` in the nutrient's unit
-      (sodium's `amount` is its limit, `upper` nil).
+    * `values` — `%{key => %{amount, upper, kind, set_by}}` in the nutrient's
+      unit: `kind` `:target` (reach it) or `:limit` (stay under it — sodium's
+      2 g), `set_by` `:efsa | :nrv | :nutritionist`;
+    * `client_limits` — the keys the client file overrides (`with_client_limits/3`),
+      `phase` the file's dietary phase;
+    * `focus` — the keys reported as low (`with_focus/2`), `focus_chosen?`
+      whether the nutritionist chose them (else the profile's default).
 
   `person` takes `:sex`, `:age`, `:pregnant?`, `:breastfeeding?`, `:kcal`.
   """
@@ -151,14 +172,66 @@ defmodule Mehungry.Food.MicronutrientReference do
 
     cond do
       is_integer(age) and age < 18 ->
-        %{source: :none, profile: profile, values: %{}}
+        %{source: :none, profile: profile, values: %{}, client_limits: [], phase: nil}
+        |> put_default_focus()
 
       sex in ["male", "female"] ->
-        %{source: :efsa, profile: profile, values: efsa(sex, age, state, Map.get(person, :kcal))}
+        %{
+          source: :efsa,
+          profile: profile,
+          values: efsa(sex, age, state, Map.get(person, :kcal)),
+          client_limits: [],
+          phase: nil
+        }
+        |> put_default_focus()
 
       true ->
-        %{source: :nrv, profile: profile, values: nrv()}
+        %{source: :nrv, profile: profile, values: nrv(), client_limits: [], phase: nil}
+        |> put_default_focus()
     end
+  end
+
+  @doc "The default focus for a reference's profile (see the moduledoc)."
+  def default_focus(%{profile: %{state: :pregnant}}),
+    do: [:folate, :iron, :calcium, :vitamin_d, :vitamin_b12]
+
+  def default_focus(%{profile: %{state: :breastfeeding}}),
+    do: [:calcium, :vitamin_d, :vitamin_a, :vitamin_b12, :folate]
+
+  def default_focus(%{profile: %{sex: "female"}}),
+    do: [:iron, :calcium, :folate, :vitamin_d, :magnesium]
+
+  def default_focus(_reference), do: [:calcium, :vitamin_d, :magnesium, :potassium, :folate]
+
+  defp put_default_focus(reference),
+    do: Map.merge(reference, %{focus: default_focus(reference), focus_chosen?: false})
+
+  @doc """
+  `reference` with the nutritionist's chosen focus (stored keys, strings or
+  atoms); `nil` keeps the profile's default.
+  """
+  def with_focus(reference, nil), do: put_default_focus(reference)
+
+  def with_focus(reference, keys),
+    do: %{
+      reference
+      | focus: keys |> normalize_focus() |> Enum.map(&String.to_existing_atom/1),
+        focus_chosen?: true
+    }
+
+  @doc """
+  Focus keys as stored: known nutrient keys only, no duplicates, as strings;
+  `nil` stays `nil` (the default).
+  """
+  def normalize_focus(nil), do: nil
+
+  def normalize_focus(keys) when is_list(keys) do
+    known = MapSet.new(@nutrients, fn {key, _, _, _} -> Atom.to_string(key) end)
+
+    keys
+    |> Enum.map(&to_string/1)
+    |> Enum.filter(&MapSet.member?(known, &1))
+    |> Enum.uniq()
   end
 
   defp age_band(age) when is_integer(age) and age >= 18 and age <= 24, do: "18-24"
@@ -197,8 +270,34 @@ defmodule Mehungry.Food.MicronutrientReference do
       end
 
     values
-    |> Map.new(fn {key, amount} -> {key, %{amount: amount, upper: @upper[key]}} end)
-    |> Map.put(:sodium, %{amount: @sodium_limit_mg, upper: nil})
+    |> Map.new(fn {key, amount} -> {key, target(amount, @upper[key], :efsa)} end)
+    |> Map.put(:sodium, limit(@sodium_limit_mg, :efsa))
+  end
+
+  defp target(amount, upper, set_by),
+    do: %{amount: amount, upper: upper, kind: :target, set_by: set_by}
+
+  defp limit(amount, set_by), do: %{amount: amount, upper: nil, kind: :limit, set_by: set_by}
+
+  @doc """
+  `reference` with the client file's own daily limits in place of the EFSA /
+  NRV values: `limits` is `%{sodium: mg, potassium: mg, phosphorus: mg}` (nil
+  or absent = no limit; `Professionals.NutrientLimits.daily/2`), `phase` the
+  file's dietary phase, for the wording.
+  """
+  def with_client_limits(reference, limits, phase \\ nil) do
+    set =
+      for key <- [:sodium, :potassium, :phosphorus],
+          mg = Map.get(limits || %{}, key),
+          is_number(mg) and mg > 0,
+          do: {key, mg}
+
+    values =
+      Enum.reduce(set, reference.values, fn {key, mg}, acc ->
+        Map.put(acc, key, limit(mg, :nutritionist))
+      end)
+
+    %{reference | values: values, client_limits: Enum.map(set, &elem(&1, 0)), phase: phase}
   end
 
   # mg per MJ of the energy target; the NRV amount when there is none.
@@ -213,12 +312,12 @@ defmodule Mehungry.Food.MicronutrientReference do
     @nutrients
     |> Enum.flat_map(fn {key, label, unit, _group} ->
       case nrv[label] do
-        {amount, nrv_unit} -> [{key, %{amount: in_unit(amount, nrv_unit, unit), upper: nil}}]
+        {amount, nrv_unit} -> [{key, target(in_unit(amount, nrv_unit, unit), nil, :nrv)}]
         nil -> []
       end
     end)
     |> Map.new()
-    |> Map.put(:sodium, %{amount: @sodium_limit_mg, upper: nil})
+    |> Map.put(:sodium, limit(@sodium_limit_mg, :efsa))
   end
 
   defp in_unit(amount, "µg", :ug), do: amount

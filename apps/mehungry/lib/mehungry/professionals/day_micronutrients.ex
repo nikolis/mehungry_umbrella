@@ -13,13 +13,15 @@ defmodule Mehungry.Professionals.DayMicronutrients do
   Statuses, per nutrient:
 
     * `:no_data` — no food of the day has a value;
-    * `:no_reference` — a child (amounts only);
+    * `:no_reference` — no reference (a child: amounts only);
+    * a limit (sodium's 2 g, or one the nutritionist set on the client file —
+      `MicronutrientReference.with_client_limits/3`): `:over_limit` /
+      `:limit_ok`;
     * `:over_upper` — above the EFSA upper limit (certain even with gaps);
     * `:met` — at or above the reference;
     * `:not_enough_data` — under 70% with more than a fifth of the foods
       lacking a value, so the shortfall may be the data's;
-    * `:low` — under 70%; `:near` — 70–99%;
-    * sodium (a limit, not a target): `:over_limit` / `:limit_ok`.
+    * `:low` — under 70%; `:near` — 70–99%.
   """
 
   alias Mehungry.Food.MicronutrientReference, as: Reference
@@ -32,27 +34,36 @@ defmodule Mehungry.Professionals.DayMicronutrients do
   @doc """
   The reference for `client_id` as `professional_id` sees them: sex, age,
   pregnancy and breastfeeding from the current intake, thiamin/niacin on the
-  client's calorie aim.
+  client's calorie aim — and the nutritionist's own daily limits from the
+  client file (its dietary phase's sodium / potassium / phosphorus) in place of
+  the EFSA values.
   """
   def reference_for_client(professional_id, client_id) do
     record = Professionals.get_client_record_by_user(professional_id, client_id)
     intake = record && Professionals.get_current_intake(record.id)
 
-    Reference.for_person(%{
+    %{
       sex: intake && intake.sex,
       age: intake && intake.age,
       pregnant?: Pregnancy.pregnant?(intake),
       breastfeeding?: (intake && intake.breastfeeding) == true,
       kcal: Professionals.client_calorie_target(professional_id, client_id)
-    })
+    }
+    |> Reference.for_person()
+    |> Reference.with_client_limits(
+      record && NutrientLimits.daily(record.nutrient_limits || %{}, nil),
+      record && record.dietary_phase
+    )
+    |> Reference.with_focus(record && record.focus_micronutrients)
   end
 
   @doc """
   `%{date => day}` for meals grouped by date (calendar meals from
   `History.format_user_meals/2`, or a draft's `PlanDrafts.day_meals/1`). A
-  day is `%{rows, low_count, foods}`; a row is
-  `%{key, label, unit, group, amount, missing, missing_foods, reference,
-  upper, pct, status}`. Dates without food are left out.
+  day is `%{rows, low, low_count, foods}` — `low` the focus nutrients under 70%
+  (only those are reported as low); a row is `%{key, label, unit, group,
+  amount, missing, missing_foods, reference, upper, limit?, focus?, set_by,
+  pct, status}`. Dates without food are left out.
   """
   def days(meals_by_date, reference) do
     meals = meals_by_date |> Map.values() |> List.flatten()
@@ -101,31 +112,37 @@ defmodule Mehungry.Professionals.DayMicronutrients do
           missing_foods: Enum.uniq(missing_foods),
           reference: ref && ref.amount,
           upper: ref && ref.upper,
+          limit?: (ref && ref.kind) == :limit,
+          focus?: key in reference.focus,
+          set_by: ref && ref.set_by,
           pct: pct
         }
 
-        Map.put(row, :status, status(row, length(items), reference.source))
+        Map.put(row, :status, status(row, length(items)))
       end
 
-    %{rows: rows, low_count: Enum.count(rows, &(&1.status == :low)), foods: length(items)}
+    # Only the focus nutrients are reported as low (the rest still show).
+    low = for r <- rows, r.focus?, r.status == :low, do: r.key
+
+    %{rows: rows, low: low, low_count: length(low), foods: length(items)}
   end
 
-  defp status(%{amount: nil}, _foods, _source), do: :no_data
-  defp status(_row, _foods, :none), do: :no_reference
-  defp status(%{reference: nil}, _foods, _source), do: :no_reference
+  defp status(%{amount: nil}, _foods), do: :no_data
+  defp status(%{reference: nil}, _foods), do: :no_reference
 
-  defp status(%{group: :limit, amount: amount, reference: limit}, _foods, _source),
+  # Over a limit is certain even with gaps: the known part already exceeds it.
+  defp status(%{limit?: true, amount: amount, reference: limit}, _foods),
     do: if(amount > limit, do: :over_limit, else: :limit_ok)
 
-  defp status(%{amount: amount, upper: upper}, _foods, _source)
+  defp status(%{amount: amount, upper: upper}, _foods)
        when is_number(upper) and amount > upper,
        do: :over_upper
 
-  defp status(%{pct: pct}, _foods, _source) when pct >= 100, do: :met
+  defp status(%{pct: pct}, _foods) when pct >= 100, do: :met
 
-  defp status(%{pct: pct, missing: missing}, foods, _source) when pct < @low_pct do
+  defp status(%{pct: pct, missing: missing}, foods) when pct < @low_pct do
     if foods > 0 and missing / foods > @max_missing_share, do: :not_enough_data, else: :low
   end
 
-  defp status(_row, _foods, _source), do: :near
+  defp status(_row, _foods), do: :near
 end

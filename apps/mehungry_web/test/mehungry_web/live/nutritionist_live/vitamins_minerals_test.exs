@@ -81,15 +81,21 @@ defmodule MehungryWeb.NutritionistLive.VitaminsMineralsTest do
     view = open(conn, client)
 
     cell = view |> element("#micros-#{today}") |> render()
-    # Vitamin C 40 of 95 mg and calcium 40 of 950 mg, every food with data.
-    assert cell =~ "2 low"
+    # Calcium 40 of 950 mg is low and in a woman's default focus; vitamin C
+    # (40 of 95 mg) is low too but not in focus, so it isn't reported.
+    assert cell =~ "Calcium low"
+    refute cell =~ "Vitamin C"
 
     view |> element("#micros-#{today}") |> render_click()
     assert has_element?(view, "#day_micros_modal")
     html = view |> element("#day_micros_modal") |> render()
 
     assert html =~ "Compared with: EFSA reference, woman 25–49."
-    assert view |> element("#micro-vitamin_c") |> render() =~ "42%"
+    vitamin_c = view |> element("#micro-vitamin_c") |> render()
+    assert vitamin_c =~ "42%"
+    # Out of focus: shown, but not in the warning colour.
+    refute vitamin_c =~ "text-status-warn"
+    assert view |> element("#micro-calcium") |> render() =~ "text-status-warn"
     # Iron: no food has a value — "No data", never 0%.
     iron = view |> element("#micro-iron") |> render()
     assert iron =~ "No data"
@@ -116,7 +122,7 @@ defmodule MehungryWeb.NutritionistLive.VitaminsMineralsTest do
     assert row =~ "Home bread"
   end
 
-  test "pregnancy puts folate, iron, calcium and vitamin D first", %{
+  test "pregnancy's default focus (folate, iron, calcium, vitamin D, B12) comes first", %{
     conn: conn,
     client: client,
     record: record
@@ -129,7 +135,8 @@ defmodule MehungryWeb.NutritionistLive.VitaminsMineralsTest do
     html = view |> element("#day_micros_modal") |> render()
 
     assert html =~ "woman 25–49, pregnant"
-    assert html =~ "Pregnancy"
+    assert html =~ "Focus for this client"
+    assert html =~ "Default for this client"
     # 360 µg of the 600 µg pregnancy reference.
     assert view |> element("#micro-folate") |> render() =~ "60%"
   end
@@ -213,5 +220,71 @@ defmodule MehungryWeb.NutritionistLive.VitaminsMineralsTest do
 
     render_click(view, "micros_close", %{})
     refute has_element?(view, "#day_micros_modal")
+  end
+
+  test "the client file's limits replace EFSA and are marked as the nutritionist's", %{
+    conn: conn,
+    client: client,
+    record: record
+  } do
+    intake(record, %{sex: "male", age: 60})
+    {:ok, record} = Professionals.set_dietary_phase(record, "renal_ckd")
+
+    {:ok, _} =
+      Professionals.set_nutrient_limits(record, %{"sodium_mg" => "2000", "potassium_mg" => "2000"})
+
+    food(client, "Banana", 600.0, %{"Potassium" => %{"unit" => "mg", "amount" => 360.0}})
+
+    view = open(conn, client)
+    assert view |> element("#micros-#{Date.utc_today()}") |> render() =~ "1 over a limit"
+
+    view |> element("#micros-#{Date.utc_today()}") |> render_click()
+
+    assert view |> element("#day_micros_modal-client-limits") |> render() =~
+             "Potassium, Sodium: your limits from the client file (Kidney disease (CKD 3–4)), in place of EFSA."
+
+    potassium = view |> element("#micro-potassium") |> render()
+    assert potassium =~ "your limit"
+    assert potassium =~ "of 2000 mg"
+    assert potassium =~ "Above the limit"
+  end
+
+  test "the nutritionist stars the nutrients to watch; only those are reported as low", %{
+    conn: conn,
+    client: client,
+    record: record
+  } do
+    intake(record, %{sex: "female", age: 30})
+
+    food(client, "Orange", 100.0, %{
+      "Vitamin C" => %{"unit" => "mg", "amount" => 40.0},
+      "Calcium" => %{"unit" => "mg", "amount" => 40.0}
+    })
+
+    today = Date.utc_today()
+    view = open(conn, client)
+    view |> element("#micros-#{today}") |> render_click()
+
+    # Unstar calcium, star vitamin C: now vitamin C is the low one.
+    view |> element("#micro-calcium button[phx-click=micros_focus]") |> render_click()
+    view |> element("#micro-vitamin_c button[phx-click=micros_focus]") |> render_click()
+
+    assert Repo.reload!(record).focus_micronutrients ==
+             ~w(iron folate vitamin_d magnesium vitamin_c)
+
+    assert view |> element("#micros-#{today}") |> render() =~ "Vitamin C low"
+    assert view |> element("#day_micros_modal-focus-note") |> render() =~ "Chosen by you"
+
+    # No cap: a sixth and seventh can be added.
+    view |> element("#micro-zinc button[phx-click=micros_focus]") |> render_click()
+    view |> element("#micro-selenium button[phx-click=micros_focus]") |> render_click()
+
+    assert Repo.reload!(record).focus_micronutrients ==
+             ~w(iron folate vitamin_d magnesium vitamin_c zinc selenium)
+
+    # Back to the defaults.
+    view |> element("#day_micros_modal-focus-note button", "Use defaults") |> render_click()
+    assert Repo.reload!(record).focus_micronutrients == nil
+    assert view |> element("#micros-#{today}") |> render() =~ "Calcium low"
   end
 end
