@@ -30,6 +30,8 @@ defmodule Mehungry.Professionals.ProfessionalClient do
     # A clinical dietary phase AI drafts must respect (P2-05), see
     # `Mehungry.Professionals.DietaryPhase`; nil when none applies.
     field(:dietary_phase, :string)
+    # Daily nutrient limits for a renal plan (8-G, `Professionals.NutrientLimits`).
+    field(:nutrient_limits, :map, default: %{})
     # Allergies the nutritionist records (5-B): EU-14 allergen and intolerance
     # codes (`Mehungry.Food.Allergens`) plus free text. AI drafts always follow
     # them — they are the nutritionist's own record, not the client's

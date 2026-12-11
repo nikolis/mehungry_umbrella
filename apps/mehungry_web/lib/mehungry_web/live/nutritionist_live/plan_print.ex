@@ -96,6 +96,18 @@ defmodule MehungryWeb.NutritionistLive.PlanPrint do
      |> assign(:days, History.week_plan(socket.assigns.client_id, monday, lang, workspace: true))
      |> assign_allergies(lang)
      |> assign_exchanges(lang)
+     |> assign(
+       :limit_days,
+       MehungryWeb.NutrientLimitLines.week(
+         socket.assigns.client_id,
+         monday,
+         (socket.assigns.record && socket.assigns.record.nutrient_limits) || %{},
+         MehungryWeb.NutrientLimitLines.weight(
+           socket.assigns.record &&
+             Professionals.get_current_intake(socket.assigns.record.id)
+         )
+       )
+     )
      |> assign(:today, MehungryWeb.LocalTime.today(socket.assigns[:tz]))
      |> assign(:page_title, page_title(socket.assigns))}
   end
@@ -227,6 +239,19 @@ defmodule MehungryWeb.NutritionistLive.PlanPrint do
             {day_totals(day.totals)}
           </p>
         </div>
+        <%!-- The day against the client's nutrient limits (8-G). --%>
+        <p
+          :if={Map.get(@limit_days, day.date, []) != []}
+          id={"plan-limits-#{day.date}"}
+          class="mb-2 flex flex-wrap gap-x-3 text-xs tabular-nums"
+        >
+          <span
+            :for={line <- Map.get(@limit_days, day.date, [])}
+            class={if(line.over?, do: "text-status-crit font-semibold", else: "text-parchment-dim")}
+          >
+            <span :if={line.over?} aria-hidden="true">⚠ </span>{line.text}
+          </span>
+        </p>
         <table class="w-full text-sm">
           <tbody class="divide-y divide-ink-panel2">
             <tr :for={slot <- day.slots} class="align-top">

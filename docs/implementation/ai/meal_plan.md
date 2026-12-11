@@ -338,6 +338,18 @@ model retry when:
 
   `MealPlanCore.composition_block/1` renders the same rules into both agents'
   prompts, so the prompt and the check can't drift.
+- **Kidney disease (`renal_ckd`, 8-G):** nothing is excluded by name. The client context
+  carries `nutrient_limits` (protein g/day range from g/kg × weight, sodium / potassium /
+  phosphorus mg maxima — `ClientMealContext`), `DietaryPhase.guidance/1` tells the model to
+  keep each day within them (no added salt, fresh over processed, low-potassium produce when
+  potassium is limited), and with limits set the guards' `:report_limits` adds `per_serving`
+  `protein_g` / `sodium_mg` / `potassium_mg` / `phosphorus_mg` to every recipe search result
+  ("unknown" where an ingredient has no value, `NutrientLimits.recipes_missing/1`). The
+  limits are aimed at, not validated: the Plan and the printout flag days over.
+- **Foods to avoid (8-G):** the file's "avoid" notes — hard ones through the allergy terms
+  (`ClientAllergies.with_avoid_foods/2`), soft ones added to `allergen_terms` — are kept out
+  by name like an allergy, and listed for the model as "Never use (nutritionist's
+  instruction)".
 - **Fill-gaps occupied cells:** in a fill-gaps run each agent passes
   `acc.occupied_cells` (`MealPlanCore.occupied_cells/3` — the `(date, slot)` cells
   already on the calendar; the user agent also lists them in its prompt). Entries

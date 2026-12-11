@@ -1470,6 +1470,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
           draft_items={draft_items(@plan_draft_preview)}
           draft_macros={@plan_draft_nutrition}
           allergen_meals={@allergen_meals}
+          limit_days={@limit_days}
           draft_marks={@plan_draft_marks}
           particular_date={@particular_date}
           calendar_view={@calendar_view}
@@ -1647,10 +1648,23 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
           )
       end
 
+    # Each day against the file's nutrient limits (8-G, renal); %{} without.
+    limit_days =
+      if record,
+        do:
+          MehungryWeb.NutrientLimitLines.week(
+            socket.assigns.client_id,
+            week_start,
+            record.nutrient_limits,
+            MehungryWeb.NutrientLimitLines.weight(Professionals.get_current_intake(record.id))
+          ),
+        else: %{}
+
     socket
     |> assign(:client_allergies, allergies)
     |> assign(:allergen_hits, Enum.filter(marks, &(&1.codes != [])))
     |> assign(:soft_avoid_hits, soft_hits)
+    |> assign(:limit_days, limit_days)
     |> assign(:allergen_meals, Mehungry.Professionals.CalendarAllergens.marks_by_meal(marks))
   end
 

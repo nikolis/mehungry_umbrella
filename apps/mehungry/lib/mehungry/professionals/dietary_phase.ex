@@ -25,7 +25,10 @@ defmodule Mehungry.Professionals.DietaryPhase do
   alias Mehungry.Repo
   alias Mehungry.Food.Ingredient
 
-  @phases ~w(low_residue low_fodmap)
+  # `renal_ckd` (8-G): CKD stages 3–4, not on dialysis. Nothing is excluded by
+  # name; the plan is held to the client's nutrient limits
+  # (`Professionals.NutrientLimits`) and the guidance below.
+  @phases ~w(low_residue low_fodmap renal_ckd)
 
   # Regex alternatives matched against ingredient names at word boundaries.
   @ingredient_words %{
@@ -181,6 +184,15 @@ defmodule Mehungry.Professionals.DietaryPhase do
   Queried per draft (cheap: one regex scan of the ingredient names).
   """
   def ingredient_ids(phase) when phase in @phases do
+    case Map.get(@ingredient_words, phase, []) do
+      [] -> []
+      _words -> phase_ingredient_ids(phase)
+    end
+  end
+
+  def ingredient_ids(_phase), do: []
+
+  defp phase_ingredient_ids(phase) do
     pattern = "\\m(" <> Enum.join(@ingredient_words[phase], "|") <> ")\\M"
     # A pattern nothing matches when the phase keeps no exceptions.
     kept = Map.get(@kept, phase, "^$x")
@@ -192,15 +204,14 @@ defmodule Mehungry.Professionals.DietaryPhase do
     |> Repo.all()
   end
 
-  def ingredient_ids(_phase), do: []
-
   @doc """
   Whether `phase` excludes the food a name or term describes ("lentils",
   "Almonds, raw") — the same word list `ingredient_ids/1` matches in the
   database. Used to warn when a client's favourite food is off for the phase.
   """
   def excludes?(phase, text) when phase in @phases and is_binary(text) do
-    Regex.match?(~r/\b(#{Enum.join(@ingredient_words[phase], "|")})\b/iu, text) and
+    Map.get(@ingredient_words, phase, []) != [] and
+      Regex.match?(~r/\b(#{Enum.join(@ingredient_words[phase], "|")})\b/iu, text) and
       not (Map.has_key?(@kept, phase) and Regex.match?(~r/#{@kept[phase]}/iu, text))
   end
 
@@ -229,7 +240,7 @@ defmodule Mehungry.Professionals.DietaryPhase do
   end
 
   @doc "Words (substrings) that drop a recipe by its title in `phase`."
-  def title_terms(phase) when phase in @phases, do: @title_terms[phase]
+  def title_terms(phase) when phase in @phases, do: Map.get(@title_terms, phase, [])
   def title_terms(_phase), do: []
 
   @doc "What the excluded foods are, in plain words, for the prompt and the client record."
@@ -270,6 +281,23 @@ defmodule Mehungry.Professionals.DietaryPhase do
     and low-FODMAP fruit (orange, kiwi, strawberries, grapes, firm banana). Season
     with herbs and garlic-infused oil instead of onion/garlic. The search tools
     already exclude the foods to leave out.
+    """
+  end
+
+  def guidance("renal_ckd") do
+    """
+
+    DIETARY PHASE: CHRONIC KIDNEY DISEASE, STAGES 3–4, NOT ON DIALYSIS (set by the
+    nutritionist). Keep each day within the client's nutrient limits given in the
+    client context (`nutrient_limits`: protein per day, and sodium, potassium and
+    phosphorus where set) — the search results show each recipe's protein,
+    sodium, potassium and phosphorus per serving. Protein: modest portions,
+    much of it from plant foods. Sodium: no added salt, avoid cured meats, salty
+    cheeses (feta, halloumi), olives, pickles, stock cubes and ready-made sauces.
+    Prefer fresh over processed foods (phosphate additives). When potassium is
+    limited, prefer low-potassium fruit and vegetables (apple, pear, berries,
+    grapes, cabbage, peppers, courgette) and keep potatoes, bananas, oranges,
+    tomatoes and dried fruit small. Energy should still meet the day's target.
     """
   end
 

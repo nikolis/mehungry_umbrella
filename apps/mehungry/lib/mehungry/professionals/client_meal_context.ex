@@ -140,9 +140,31 @@ defmodule Mehungry.Professionals.ClientMealContext do
       food_preferences: food_prefs && model_food_preferences(food_prefs),
       food_prefs_summary: food_prefs,
       nutritionist_food_limits: limits,
-      nutritionist_food_notes: notes
+      nutritionist_food_notes: notes,
+      # Daily nutrient limits (8-G, renal), in absolute terms; nil without any.
+      nutrient_limits: model_nutrient_limits(record, intake)
     }
   end
+
+  defp model_nutrient_limits(%{nutrient_limits: limits}, intake) do
+    if Mehungry.Professionals.NutrientLimits.active?(limits) do
+      weight = intake && (intake.adjusted_weight_kg || intake.weight_kg)
+      daily = Mehungry.Professionals.NutrientLimits.daily(limits, weight)
+
+      %{
+        protein_g_per_day: daily.protein && "#{elem(daily.protein, 0)}–#{elem(daily.protein, 1)}",
+        sodium_mg_max: daily.sodium,
+        potassium_mg_max: daily.potassium,
+        phosphorus_mg_max: daily.phosphorus,
+        note:
+          "Keep every day within these. A value 'unknown' in search results means " <>
+            "the food has no data — prefer foods with known values."
+      }
+      |> Map.reject(fn {_k, v} -> is_nil(v) end)
+    end
+  end
+
+  defp model_nutrient_limits(_record, _intake), do: nil
 
   # The nutritionist's own food notes on the file: limits (a food, optional
   # text) and free-text notes.

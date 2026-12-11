@@ -422,6 +422,21 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
     end
   end
 
+  def handle_event("save_nutrient_limits", %{"limits" => params}, socket) do
+    with {:ok, socket, record} <- ensure_record(socket),
+         {:ok, record} <- Professionals.set_nutrient_limits(record, params) do
+      {:noreply,
+       socket
+       |> assign(:record, record)
+       |> put_flash(
+         :info,
+         gettext("Limits saved. AI drafts aim within them; the Plan flags days over.")
+       )}
+    else
+      _ -> {:noreply, put_flash(socket, :error, gettext("Could not save the limits."))}
+    end
+  end
+
   def handle_event("remove_condition", %{"id" => condition_id}, socket) do
     case socket.assigns.record do
       nil ->

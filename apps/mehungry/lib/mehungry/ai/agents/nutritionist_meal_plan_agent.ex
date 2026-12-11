@@ -407,6 +407,9 @@ defmodule Mehungry.AI.Agents.NutritionistMealPlanAgent do
       # The allergies the nutritionist recorded — enforced with or without the
       # client's consent, and against every ingredient of a recipe.
       allergen_terms: Map.get(context, :allergen_terms, []),
+      # A client with nutrient limits (8-G, renal): search results show each
+      # recipe's protein / sodium / potassium / phosphorus per serving.
+      report_limits: not is_nil(Map.get(context, :nutrient_limits)),
       diet_mode: MealPlanCore.diet_mode_for_diet(context.diet)
     ]
     # The client's own allergens / never foods / fasting / cooking time (consent-gated).

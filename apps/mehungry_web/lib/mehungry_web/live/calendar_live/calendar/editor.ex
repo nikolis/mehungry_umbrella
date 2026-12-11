@@ -75,6 +75,9 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
        # A pending draft's day totals (`%{date => macro summary}`), shown in the
        # Totals row where the calendar has none yet (6-C).
        draft_macros: Map.get(assigns, :draft_macros) || %{},
+       # Each day against the client's nutrient limits (8-G):
+       # %{date => [%{text, over?, missing}]}. Nutritionist Plan only.
+       limit_days: Map.get(assigns, :limit_days) || %{},
        current_language: language
      )}
   end
@@ -239,6 +242,29 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
             draft={@draft_macros[day]}
             target={@calorie_target}
           />
+
+          <%!-- Each day against the client's nutrient limits (8-G, renal). --%>
+          <%= if @limit_days != %{} do %>
+            <div class="bg-ink-panel flex flex-col justify-center px-2 py-2">
+              <span class="text-xs uppercase tracking-wide text-basil-soft">
+                {gettext("Daily limits")}
+              </span>
+            </div>
+            <div
+              :for={day <- @days}
+              id={"limits-#{day}"}
+              class="bg-ink-panel px-2 py-1.5 text-[11px] leading-snug tabular-nums"
+            >
+              <p
+                :for={line <- Map.get(@limit_days, day, [])}
+                class={
+                  if(line.over?, do: "text-status-crit font-semibold", else: "text-parchment-dim")
+                }
+              >
+                <span :if={line.over?} aria-hidden="true">⚠ </span>{line.text}
+              </p>
+            </div>
+          <% end %>
         </div>
       </div>
 
@@ -436,6 +462,18 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
         </div>
         <div :if={is_nil(@calorie_target) and @target_href} class="mt-1 px-1">
           <.target_note target={nil} href={@target_href} />
+        </div>
+        <div
+          :if={Map.get(@limit_days, @current_date, []) != []}
+          id="focus-limits"
+          class="mt-2 rounded-xl border border-ink-panel2 bg-ink-panel px-4 py-2 text-xs tabular-nums"
+        >
+          <p
+            :for={line <- Map.get(@limit_days, @current_date, [])}
+            class={if(line.over?, do: "text-status-crit font-semibold", else: "text-parchment-dim")}
+          >
+            <span :if={line.over?} aria-hidden="true">⚠ </span>{line.text}
+          </p>
         </div>
       </div>
 

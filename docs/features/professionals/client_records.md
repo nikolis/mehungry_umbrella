@@ -406,6 +406,22 @@ back/forward/deep-links work):
   `ProfessionalClient.dietary_phase`). The phase's excluded foods are removed from everything
   the planner is offered and the Draft with AI tab shows which phase applies; see
   `docs/implementation/ai/meal_plan.md` → *Client-plan rules* / *Dietary phase*.
+- **Kidney disease (CKD 3–4, not on dialysis), 2026-12-11, worklist 8-G.** A fourth phase,
+  `renal_ckd`, holds the plan to **per-client daily limits** (`professional_clients.nutrient_limits`,
+  `Professionals.NutrientLimits`): protein g/kg (a range), sodium, potassium and phosphorus (mg),
+  **entered by the nutritionist** in a *Daily limits* form under the phase. Choosing the phase with
+  no limits set pre-fills KDOQI 2020 (protein 0.55–0.6 g/kg, 0.6–0.8 when the client has a diabetes
+  condition; sodium < 2,300 mg; potassium and phosphorus blank — individualise); limits already
+  entered are kept (`Professionals.set_dietary_phase/2`, `set_nutrient_limits/2`). Protein per kg is
+  counted on the intake's adjusted weight, else the current weight. **Each day against the
+  limits** shows on the Plan (a *Daily limits* row under Totals, and under the day total on a
+  phone) and on the printed plan: "Protein 40 g (0.57 g/kg) / 39–42 g · Na ≥ 3 / 2.3 g (1 food
+  without data)", a day over a limit in red with ⚠ — flagged, never blocked
+  (`MehungryWeb.NutrientLimitLines`). **Missing data is never read as 0:** a day counts only the
+  foods with a value and says how many have none ("≥"); a recipe counts as without data for a
+  nutrient when any of its ingredients lacks it (`NutrientLimits.recipes_missing/1`). The AI is
+  given the limits and each recipe's per-serving protein / sodium / potassium / phosphorus
+  ("unknown" for gaps) and aims within them (see `meal_plan.md`).
 
 When an **appointment with this client falls within the next ~48h** (`next_session/1`, derived
 in-memory from the already-loaded appointment list), the Overview opens with a paprika-edged

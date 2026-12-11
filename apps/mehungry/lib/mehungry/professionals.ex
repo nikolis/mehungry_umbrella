@@ -951,10 +951,54 @@ defmodule Mehungry.Professionals do
   """
   def set_dietary_phase(%ProfessionalClient{} = record, phase) do
     if is_nil(phase) or Mehungry.Professionals.DietaryPhase.valid?(phase) do
-      record |> Ecto.Changeset.change(dietary_phase: phase) |> Repo.update()
+      record
+      |> Ecto.Changeset.change(dietary_phase: phase)
+      |> prefill_nutrient_limits(phase)
+      |> Repo.update()
     else
       {:error, :unknown_phase}
     end
+  end
+
+  # Choosing the renal phase with no limits set pre-fills the guideline values
+  # (KDOQI 2020; 0.6–0.8 g/kg protein with diabetes) for the nutritionist to
+  # adjust (8-G). Limits already entered are kept.
+  defp prefill_nutrient_limits(changeset, phase) do
+    record = changeset.data
+
+    if Mehungry.Professionals.NutrientLimits.active?(record.nutrient_limits) do
+      changeset
+    else
+      diabetes? =
+        record.id
+        |> list_client_conditions()
+        |> Enum.any?(&(&1.name =~ ~r/diabet/i and not (&1.name =~ ~r/gestational|insipidus/i)))
+
+      case Mehungry.Professionals.NutrientLimits.suggested(phase, diabetes?) do
+        empty when empty == %{} ->
+          changeset
+
+        suggested ->
+          Ecto.Changeset.put_change(
+            changeset,
+            :nutrient_limits,
+            Mehungry.Professionals.NutrientLimits.normalize(suggested)
+          )
+      end
+    end
+  end
+
+  @doc """
+  Sets a client's daily nutrient limits (8-G): protein g/kg range, sodium,
+  potassium, phosphorus (mg), normalized by `NutrientLimits.normalize/1`; blanks
+  clear a limit.
+  """
+  def set_nutrient_limits(%ProfessionalClient{} = record, params) do
+    record
+    |> Ecto.Changeset.change(
+      nutrient_limits: Mehungry.Professionals.NutrientLimits.normalize(params)
+    )
+    |> Repo.update()
   end
 
   @doc """

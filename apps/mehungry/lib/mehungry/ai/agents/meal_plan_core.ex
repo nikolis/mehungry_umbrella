@@ -97,6 +97,7 @@ defmodule Mehungry.AI.Agents.MealPlanCore do
 
     %{
       allergen_terms: allergen_terms,
+      report_limits: Keyword.get(opts, :report_limits, false),
       catalog: Keyword.fetch!(opts, :catalog),
       ingredient_owner_id: Keyword.get(opts, :ingredient_owner_id),
       avoid_terms: avoid_terms,
@@ -613,6 +614,7 @@ defmodule Mehungry.AI.Agents.MealPlanCore do
 
     recipes
     |> Enum.map(&Map.put(&1, :roles, Map.get(roles_by_id, &1.recipe_id, [])))
+    |> with_limit_nutrients(Map.get(guards, :report_limits, false))
     # `component` (sauces, doughs, stocks) is never a meal on its own.
     |> Enum.reject(&(&1.roles == ["component"]))
   end
@@ -1633,6 +1635,47 @@ defmodule Mehungry.AI.Agents.MealPlanCore do
   defp gram_units do
     Food.get_measurement_unit_by_name("gram")
     |> Enum.map(fn mu -> %{unit_selection: mu.id, label: mu.name} end)
+  end
+
+  # 8-G: per-serving protein (g) and sodium / potassium / phosphorus (mg) for a
+  # client with nutrient limits — "unknown" where an ingredient has no value,
+  # so the model never reads a gap as zero.
+  defp with_limit_nutrients(recipes, false), do: recipes
+
+  defp with_limit_nutrients(recipes, true) do
+    ids = Enum.map(recipes, & &1.recipe_id)
+
+    by_id =
+      Mehungry.Repo.all(
+        from(r in Mehungry.Food.Recipe,
+          where: r.id in ^ids,
+          select: {r.id, r.nutrients, r.servings}
+        )
+      )
+      |> Map.new(fn {id, n, s} -> {id, {n, s}} end)
+
+    gaps = Mehungry.Professionals.NutrientLimits.recipes_missing(ids)
+
+    Enum.map(recipes, fn r ->
+      {nutrients, servings} = Map.get(by_id, r.recipe_id, {nil, 1})
+      servings = if is_integer(servings) and servings > 0, do: servings, else: 1
+      missing = Map.get(gaps, r.recipe_id, MapSet.new())
+
+      per_serving =
+        nutrients
+        |> Mehungry.Professionals.NutrientLimits.amounts()
+        |> Map.new(fn {key, value} ->
+          name = if key == :protein, do: :protein_g, else: :"#{key}_mg"
+
+          cond do
+            is_nil(value) or MapSet.member?(missing, key) -> {name, "unknown"}
+            key == :protein -> {name, Float.round(value / servings, 1)}
+            true -> {name, round(value / servings)}
+          end
+        end)
+
+      Map.put(r, :per_serving, per_serving)
+    end)
   end
 
   @doc false

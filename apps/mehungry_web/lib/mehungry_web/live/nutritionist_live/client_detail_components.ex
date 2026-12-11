@@ -897,6 +897,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
             allergies={@allergies}
             conditions={@conditions}
             dietary_phase={@record && @record.dietary_phase}
+            nutrient_limits={(@record && @record.nutrient_limits) || %{}}
             all_conditions={@all_conditions}
             condition_query={@condition_query}
           />
@@ -907,6 +908,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
             all_conditions={@all_conditions}
             condition_query={@condition_query}
             dietary_phase={@record && @record.dietary_phase}
+            nutrient_limits={(@record && @record.nutrient_limits) || %{}}
           />
       <% end %>
     </.panel_card>
@@ -959,6 +961,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
   attr(:all_conditions, :list, default: [])
   attr(:condition_query, :string, default: "")
   attr(:dietary_phase, :string, default: nil)
+  attr(:nutrient_limits, :map, default: %{})
 
   # Chip label for an assessment — its assessed date, falling back to when it was
   # recorded.
@@ -1005,6 +1008,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
         all_conditions={@all_conditions}
         condition_query={@condition_query}
         dietary_phase={@dietary_phase}
+        nutrient_limits={@nutrient_limits}
       />
 
       <div
@@ -1370,6 +1374,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
   attr(:all_conditions, :list, default: [])
   attr(:condition_query, :string, default: "")
   attr(:dietary_phase, :string, default: nil)
+  attr(:nutrient_limits, :map, default: %{})
 
   defp conditions_panel(assigns) do
     linked_ids = Enum.map(assigns.conditions, & &1.id)
@@ -1491,12 +1496,25 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
             {dietary_phase_label(phase)}
           </option>
         </select>
-        <span :if={@dietary_phase} class="text-xs text-parchment-dim">
+        <span
+          :if={@dietary_phase && dietary_phase_excludes(@dietary_phase) != ""}
+          class="text-xs text-parchment-dim"
+        >
           {gettext("AI drafts leave out: %{foods}",
             foods: dietary_phase_excludes(@dietary_phase)
           )}
         </span>
       </form>
+
+      <%!-- Daily limits a renal plan is held to (8-G): entered by the
+           nutritionist, KDOQI 2020 pre-filled when the phase is chosen. --%>
+      <.nutrient_limits_form
+        :if={
+          @dietary_phase == "renal_ckd" or
+            Mehungry.Professionals.NutrientLimits.active?(@nutrient_limits)
+        }
+        limits={@nutrient_limits}
+      />
     </div>
     """
   end
@@ -1509,7 +1527,79 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
 
   def condition_option_label(%{name: name}), do: name
 
+  attr(:limits, :map, default: %{})
+
+  defp nutrient_limits_form(assigns) do
+    ~H"""
+    <form
+      id="nutrient-limits-form"
+      phx-submit="save_nutrient_limits"
+      class="mt-3 rounded-lg border border-ink-panel2 p-3"
+    >
+      <p class="text-xs font-semibold uppercase tracking-wide text-parchment-dim mb-2">
+        {gettext("Daily limits")}
+      </p>
+      <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+        <label class="block text-xs text-parchment-dim">
+          {gettext("Protein from (g/kg)")}
+          <input
+            name="limits[protein_g_per_kg_min]"
+            value={@limits["protein_g_per_kg_min"]}
+            inputmode="decimal"
+            class="mt-0.5 w-full bg-ink border border-ink-panel2 rounded-lg px-2 py-1 text-parchment text-sm tabular-nums"
+          />
+        </label>
+        <label class="block text-xs text-parchment-dim">
+          {gettext("Protein to (g/kg)")}
+          <input
+            name="limits[protein_g_per_kg_max]"
+            value={@limits["protein_g_per_kg_max"]}
+            inputmode="decimal"
+            class="mt-0.5 w-full bg-ink border border-ink-panel2 rounded-lg px-2 py-1 text-parchment text-sm tabular-nums"
+          />
+        </label>
+        <label class="block text-xs text-parchment-dim">
+          {gettext("Sodium max (mg)")}
+          <input
+            name="limits[sodium_mg]"
+            value={@limits["sodium_mg"]}
+            inputmode="numeric"
+            class="mt-0.5 w-full bg-ink border border-ink-panel2 rounded-lg px-2 py-1 text-parchment text-sm tabular-nums"
+          />
+        </label>
+        <label class="block text-xs text-parchment-dim">
+          {gettext("Potassium max (mg)")}
+          <input
+            name="limits[potassium_mg]"
+            value={@limits["potassium_mg"]}
+            inputmode="numeric"
+            class="mt-0.5 w-full bg-ink border border-ink-panel2 rounded-lg px-2 py-1 text-parchment text-sm tabular-nums"
+          />
+        </label>
+        <label class="block text-xs text-parchment-dim">
+          {gettext("Phosphorus max (mg)")}
+          <input
+            name="limits[phosphorus_mg]"
+            value={@limits["phosphorus_mg"]}
+            inputmode="numeric"
+            class="mt-0.5 w-full bg-ink border border-ink-panel2 rounded-lg px-2 py-1 text-parchment text-sm tabular-nums"
+          />
+        </label>
+      </div>
+      <div class="mt-2 flex flex-wrap items-center justify-between gap-2">
+        <p class="text-xs text-parchment-dim">
+          {gettext(
+            "Suggested: KDOQI 2020 — protein 0.55–0.6 g/kg (0.6–0.8 with diabetes), sodium under 2,300 mg. Potassium and phosphorus: set them for this client. AI drafts aim within these; the Plan flags days over."
+          )}
+        </p>
+        <.action type="submit" size={:sm} variant={:secondary}>{gettext("Save limits")}</.action>
+      </div>
+    </form>
+    """
+  end
+
   @doc "The name of a dietary phase, in the reader's language."
+  def dietary_phase_label("renal_ckd"), do: gettext("Kidney disease (CKD 3–4)")
   def dietary_phase_label("low_residue"), do: gettext("Low-residue")
   def dietary_phase_label("low_fodmap"), do: gettext("Low-FODMAP")
   def dietary_phase_label(_), do: nil

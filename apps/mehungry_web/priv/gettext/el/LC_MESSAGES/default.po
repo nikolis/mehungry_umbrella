@@ -16306,3 +16306,47 @@ msgstr "Το %{item} είναι στη λίστα τροφίμων προς απ
 
 msgid "Write a note, pick a food to limit, or name the foods to avoid."
 msgstr "Γράψτε σημείωση, επιλέξτε τρόφιμο για όριο ή ονομάστε τα τρόφιμα προς αποφυγή."
+
+msgid "Limits saved. AI drafts aim within them; the Plan flags days over."
+msgstr "Τα όρια αποθηκεύτηκαν. Τα προσχέδια AI στοχεύουν εντός τους· το Πλάνο επισημαίνει τις ημέρες που τα ξεπερνούν."
+
+msgid "Could not save the limits."
+msgstr "Τα όρια δεν αποθηκεύτηκαν."
+
+msgid "Protein %{bound}%{g} g / %{lo}–%{hi} g"
+msgstr "Πρωτ. %{bound}%{g} g / %{lo}–%{hi} g"
+
+msgid "Protein %{bound}%{g} g (%{per_kg} g/kg) / %{lo}–%{hi} g"
+msgstr "Πρωτ. %{bound}%{g} g (%{per_kg} g/kg) / %{lo}–%{hi} g"
+
+msgid "Daily limits"
+msgstr "Ημερήσια όρια"
+
+msgid "Protein from (g/kg)"
+msgstr "Πρωτεΐνη από (g/kg)"
+
+msgid "Protein to (g/kg)"
+msgstr "Πρωτεΐνη έως (g/kg)"
+
+msgid "Sodium max (mg)"
+msgstr "Νάτριο έως (mg)"
+
+msgid "Potassium max (mg)"
+msgstr "Κάλιο έως (mg)"
+
+msgid "Phosphorus max (mg)"
+msgstr "Φώσφορος έως (mg)"
+
+msgid "Suggested: KDOQI 2020 — protein 0.55–0.6 g/kg (0.6–0.8 with diabetes), sodium under 2,300 mg. Potassium and phosphorus: set them for this client. AI drafts aim within these; the Plan flags days over."
+msgstr "Πρόταση: KDOQI 2020 — πρωτεΐνη 0,55–0,6 g/kg (0,6–0,8 με διαβήτη), νάτριο κάτω από 2.300 mg. Κάλιο και φώσφορο: ορίστε τα για τον πελάτη. Τα προσχέδια AI στοχεύουν εντός τους· το Πλάνο επισημαίνει τις ημέρες που τα ξεπερνούν."
+
+msgid "Save limits"
+msgstr "Αποθήκευση ορίων"
+
+msgid "Kidney disease (CKD 3–4)"
+msgstr "Νεφρική νόσος (ΧΝΝ 3–4)"
+
+msgid "(1 food without data)"
+msgid_plural "(%{count} foods without data)"
+msgstr[0] "(1 τρόφιμο χωρίς στοιχεία)"
+msgstr[1] "(%{count} τρόφιμα χωρίς στοιχεία)"
