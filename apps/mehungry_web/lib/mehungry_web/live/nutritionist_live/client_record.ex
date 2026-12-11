@@ -70,8 +70,17 @@ defmodule MehungryWeb.NutritionistLive.ClientRecord do
         do: Mehungry.Professionals.Anthropometrics.current(intake, [], today),
         else: intake
 
+    # A pregnancy (9-A) is read from every sign on the file, as on the Overview.
+    shown = Professionals.with_pregnancy_signal(shown, socket.assigns.record.id)
+    pregnancy = shown && Mehungry.Professionals.Pregnancy.status(shown, shown.weight_kg, today)
+
     socket
     |> assign(:intake, shown)
+    |> assign(:pregnancy, pregnancy)
+    |> assign(
+      :pregnancy_extra,
+      if(pregnancy, do: Mehungry.Professionals.Pregnancy.extra_kcal(shown, today), else: 0)
+    )
     |> assign(:child?, child?)
     |> assign(
       :growth,
@@ -216,21 +225,56 @@ defmodule MehungryWeb.NutritionistLive.ClientRecord do
               unit="cm"
             />
             <.metric label={gettext("Weight")} value={@intake.weight_kg} unit="kg" />
-            <.metric
-              label={gettext("BMI")}
-              value={@intake.bmi}
-              unit=""
-              note={
-                if @child?,
-                  do: growth_note(@growth),
-                  else: bmi_class_label(Mehungry.Professionals.Anthropometrics.bmi_class(@intake.bmi))
-              }
-            />
+            <%!-- In pregnancy (9-A) the class comes from the BMI before
+                 pregnancy (IOM 2009), never from today's weight. --%>
+            <%= cond do %>
+              <% @pregnancy && @pregnancy.pre_bmi -> %>
+                <.metric
+                  label={gettext("BMI before pregnancy")}
+                  value={@pregnancy.pre_bmi}
+                  unit=""
+                  note={
+                    bmi_class_label(
+                      Mehungry.Professionals.Anthropometrics.bmi_class(@pregnancy.pre_bmi)
+                    )
+                  }
+                />
+              <% @pregnancy -> %>
+                <.metric
+                  label={gettext("BMI (current)")}
+                  value={@intake.bmi}
+                  unit=""
+                  note={gettext("not classified in pregnancy")}
+                />
+              <% true -> %>
+                <.metric
+                  label={gettext("BMI")}
+                  value={@intake.bmi}
+                  unit=""
+                  note={
+                    if @child?,
+                      do: growth_note(@growth),
+                      else:
+                        bmi_class_label(Mehungry.Professionals.Anthropometrics.bmi_class(@intake.bmi))
+                  }
+                />
+            <% end %>
             <.metric label={gettext("Ideal wt")} value={@intake.ideal_weight_kg} unit="kg" />
             <.metric label={gettext("Usual wt")} value={@intake.usual_weight_kg} unit="kg" />
             <.metric label={gettext("Adjusted wt")} value={@intake.adjusted_weight_kg} unit="kg" />
             <.metric :if={!@child?} label={gettext("BMR")} value={@intake.bmr_kcal} unit="kcal" />
+            <%!-- The energy need in pregnancy: TDEE + the trimester's extra (9-A). --%>
             <.metric
+              :if={@pregnancy && is_integer(@intake.tdee_kcal)}
+              label={gettext("Need in pregnancy")}
+              value={@intake.tdee_kcal + @pregnancy_extra}
+              unit="kcal"
+              note={
+                gettext("TDEE %{base} + %{extra}", base: @intake.tdee_kcal, extra: @pregnancy_extra)
+              }
+            />
+            <.metric
+              :if={!(@pregnancy && is_integer(@intake.tdee_kcal))}
               label={if @child?, do: gettext("EER"), else: gettext("TDEE")}
               value={@intake.tdee_kcal}
               unit="kcal"
@@ -239,11 +283,9 @@ defmodule MehungryWeb.NutritionistLive.ClientRecord do
           </div>
 
           <%!-- The pregnancy (8-G): week, gain against IOM 2009, GDM. --%>
-          <% pregnancy =
-            Mehungry.Professionals.Pregnancy.status(@intake, @intake.weight_kg, @today) %>
-          <p :if={pregnancy} id="record-pregnancy" class="text-sm text-parchment mb-4">
+          <p :if={@pregnancy} id="record-pregnancy" class="text-sm text-parchment mb-4">
             <span class="text-parchment-dim">{gettext("Pregnancy:")}</span>
-            {pregnancy_line(pregnancy)}
+            {pregnancy_line(@pregnancy)}
           </p>
 
           <%= if @intake.goal do %>

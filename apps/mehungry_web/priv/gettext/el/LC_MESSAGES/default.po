@@ -16810,3 +16810,27 @@ msgstr "1ο τρίμηνο: χωρίς επιπλέον ενέργεια (IOM 20
 #, elixir-autogen, elixir-format
 msgid "or due date"
 msgstr "ή πιθανή ημ. τοκετού"
+
+#, elixir-autogen, elixir-format
+msgid "BMI before pregnancy"
+msgstr "ΔΜΣ πριν την εγκυμοσύνη"
+
+#, elixir-autogen, elixir-format
+msgid "BMI (current)"
+msgstr "ΔΜΣ (τωρινός)"
+
+#, elixir-autogen, elixir-format
+msgid "not classified in pregnancy"
+msgstr "δεν ταξινομείται στην εγκυμοσύνη"
+
+#, elixir-autogen, elixir-format
+msgid "Need in pregnancy"
+msgstr "Ανάγκες στην εγκυμοσύνη"
+
+#, elixir-autogen, elixir-format
+msgid "TDEE %{base} + %{extra}"
+msgstr "TDEE %{base} + %{extra}"
+
+#, elixir-autogen, elixir-format
+msgid "BMI (current, not for classifying in pregnancy)"
+msgstr "ΔΜΣ (τωρινός, όχι για ταξινόμηση στην εγκυμοσύνη)"

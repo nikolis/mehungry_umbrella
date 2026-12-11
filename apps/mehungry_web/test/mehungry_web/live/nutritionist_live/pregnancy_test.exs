@@ -115,6 +115,21 @@ defmodule MehungryWeb.NutritionistLive.PregnancyTest do
       assert record.nutrient_limits == %{"carbs_g_min" => 175}
     end
 
+    test "the printable record classifies by the BMI before pregnancy (9-A)", %{
+      conn: conn,
+      record: record
+    } do
+      {:ok, view, _html} = live(conn, ~p"/nutritionist/records/#{record.id}")
+      html = render(view)
+
+      # 62 kg at 1.65 m before → 22.8, normal; today's 68 kg is not classified.
+      assert html =~ "BMI before pregnancy"
+      assert html =~ "22.8"
+      assert html =~ "Healthy weight"
+      refute html =~ "Overweight"
+      assert html =~ "Need in pregnancy"
+    end
+
     test "a GDM day under 175 g carbohydrate is flagged; with gaps it is not", %{
       client: client,
       record: record

@@ -1336,7 +1336,13 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
         <.field label={gettext("Weight (kg)")}>
           <.input field={f[:weight_kg]} type="text" inputmode="decimal" autocomplete="off" />
         </.field>
-        <.field label={gettext("BMI (auto)")}>
+        <%!-- In pregnancy (9-A) this BMI is from today's weight: kept, but
+             not used to classify (the pre-pregnancy BMI is). --%>
+        <.field label={
+          if pregnancy_in_form?(f),
+            do: gettext("BMI (current, not for classifying in pregnancy)"),
+            else: gettext("BMI (auto)")
+        }>
           <.input field={f[:bmi]} type="text" inputmode="decimal" autocomplete="off" />
         </.field>
         <.field label={gettext("Usual wt (kg)")}>
@@ -3223,6 +3229,14 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
   defp gain_status_label(:below), do: gettext("Below the range")
   defp gain_status_label(:within), do: gettext("Within the range")
   defp gain_status_label(:above), do: gettext("Above the range")
+
+  # Whether the intake form being edited records a pregnancy (9-A).
+  defp pregnancy_in_form?(f) do
+    filled = fn key -> f[key].value not in [nil, "", false, "false"] end
+
+    Enum.any?([:pregnancy_weeks, :pregnancy_trimester, :due_date], filled) or
+      f[:gestational_diabetes].value in [true, "true"]
+  end
 
   attr(:base, :any, required: true)
   attr(:extra, :integer, required: true)

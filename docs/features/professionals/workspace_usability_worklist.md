@@ -1017,10 +1017,10 @@ Children's mode (client 82) already behaves the way pregnancy should, and it is 
    - with gestational diabetes recorded and the phase "None", "Apply gestational-diabetes phase" is offered.
 
    Mirror the child path everywhere the child path branches. **Due date:** add `due_date` (optional), so the file leaves pregnancy mode after it (today weeks cap at 42 and it never ends). *(Decided 2026-12-11: yes.)*
-2. **BMI before pregnancy, everywhere.**
+2. ✅ *(branch `nutritionist-p9-a2`, with the rest of step 3: record TDEE and the AI brief)* **BMI before pregnancy, everywhere.**
    - The Record tab (`client_record.ex:219-227`) and the printable record show the pre-pregnancy BMI and the gain-vs-IOM line, not the current-weight class.
    - The intake's BMI field is labelled "current — not for classification in pregnancy".
-3. **Energy with the trimester increment, where it is read.**
+3. ✅ *(done across steps 1–2; `CalorieBand` still uses `Date.utc_today()`)* **Energy with the trimester increment, where it is read.**
    - The Energy card (`client_detail_components.ex:569-581`) and the Record tab show "TDEE 2,050 + 340 (2nd trimester) = 2,390 kcal".
    - The AI brief's `tdee_kcal` (`client_meal_context.ex:375`) gets the same figure.
    - With weeks unknown, it says the increment can't be set.

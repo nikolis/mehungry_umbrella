@@ -467,6 +467,11 @@ back/forward/deep-links work):
   weight before. A "lose" goal shows a warning on the card. The Energy card shows the **need in
   pregnancy**, "TDEE 2,050 + 340 (trimester 2, IOM 2005)", and compares a prescribed target with
   that, not with the non-pregnant TDEE. Condition search finds gestational diabetes by "ΔΚ".
+  **BMI before pregnancy (9-A step 2).** The printable record (`/nutritionist/records/:id`)
+  shows *BMI before pregnancy* with its class, or the current BMI marked "not classified in
+  pregnancy", never a class from today's weight. It also shows the *Need in pregnancy* (TDEE +
+  the trimester's extra). The intake form's BMI field reads "current, not for classifying in
+  pregnancy" while pregnancy is recorded. The AI brief gets `energy_need_kcal`.
 - **Kidney disease (CKD 3–4, not on dialysis), 2026-12-11, worklist 8-G.** A fourth phase,
   `renal_ckd`, holds the plan to **per-client daily limits** (`professional_clients.nutrient_limits`,
   `Professionals.NutrientLimits`): protein g/kg (a range), sodium, potassium and phosphorus (mg),

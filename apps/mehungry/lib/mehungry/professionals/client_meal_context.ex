@@ -395,9 +395,13 @@ defmodule Mehungry.Professionals.ClientMealContext do
           else: summary
 
       p ->
+        extra = Mehungry.Professionals.Pregnancy.extra_kcal(intake, Date.utc_today())
+
         Map.put(summary, :pregnancy, %{
           weeks: p.weeks,
           trimester: p.trimester,
+          # 9-A: the energy need in pregnancy, TDEE + the trimester's extra.
+          energy_need_kcal: is_integer(intake.tdee_kcal) && intake.tdee_kcal + extra,
           gestational_diabetes: p.gdm?,
           breastfeeding: p.breastfeeding?,
           note:
