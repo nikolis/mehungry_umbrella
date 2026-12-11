@@ -140,11 +140,30 @@ defmodule Mehungry.Professionals.ClientIntake do
         activity_level: get_field(changeset, :activity_level)
       })
 
-    Enum.reduce([:bmi, :bmr_kcal, :tdee_kcal], changeset, fn field, acc ->
-      case {get_field(acc, field), Map.get(derived, field)} do
-        {nil, value} when not is_nil(value) -> put_change(acc, field, value)
-        _ -> acc
-      end
-    end)
+    changeset =
+      Enum.reduce([:bmi, :bmr_kcal, :tdee_kcal], changeset, fn field, acc ->
+        case {get_field(acc, field), Map.get(derived, field)} do
+          {nil, value} when not is_nil(value) -> put_change(acc, field, value)
+          _ -> acc
+        end
+      end)
+
+    child_energy(changeset, derived)
+  end
+
+  # Under 18 (8-F) there is no adult BMR; energy is the IOM EER unless the
+  # nutritionist typed one in this save. An adult figure stored before is
+  # replaced.
+  defp child_energy(changeset, derived) do
+    if Mehungry.Professionals.Paediatrics.paediatric?(get_field(changeset, :age)) do
+      changeset = put_change(changeset, :bmr_kcal, nil)
+
+      if Map.has_key?(changeset.changes, :tdee_kcal) and
+           get_change(changeset, :tdee_kcal) != Map.get(derived, :tdee_kcal),
+         do: changeset,
+         else: put_change(changeset, :tdee_kcal, Map.get(derived, :tdee_kcal))
+    else
+      changeset
+    end
   end
 end

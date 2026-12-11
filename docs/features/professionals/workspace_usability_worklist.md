@@ -806,7 +806,7 @@ The product's foundation is the relationship, and today it ends at the booking.
 - [x] **The nutritionist can't see what the client sees.** Add a "Προβολή ως πελάτης" preview to the client file. *Done:* `/nutritionist/clients/:id/client-view`.
 - [x] **The cookie banner still covers the bottom of the client's 390 px view.** *Done:* on a phone the banner sits above the bottom nav and is shorter (119 px, was 163); the page can scroll its last line clear of it.
 
-### 8-F · Children — M–L · decided 2026-12-10
+### 8-F · Children — M–L · decided 2026-12-10 · ✅
 **Decisions (owner, 2026-12-10)**
 - **Growth reference:**
   - WHO 2007 BMI-for-age for ages 5–19, WHO 2006 below 5.
@@ -821,10 +821,11 @@ The product's foundation is the relationship, and today it ends at the booking.
 - **AI drafts for a child** only once the nutritionist has entered the kcal target, never from a computed range.
 - **Order:** 8-F together with the CKD phase of 8-G first; gestational diabetes after.
 
-- [ ] **Children get adult numbers.** A 10-year-old boy at 140 cm / 45 kg (`/nutritionist/clients/82`) is shown "BMI 23 · Φυσιολογικό βάρος". By IOTF/WHO cut-offs that is overweight, near obese. He also gets adult BMR 1280 / TDEE 1984 and an adult "Εύρος πλάνου 1587–1786 kcal · απώλεια", which also feeds the AI draft.
+- [x] **Children get adult numbers.** A 10-year-old boy at 140 cm / 45 kg (`/nutritionist/clients/82`) is shown "BMI 23 · Φυσιολογικό βάρος". By IOTF/WHO cut-offs that is overweight, near obese. He also gets adult BMR 1280 / TDEE 1984 and an adult "Εύρος πλάνου 1587–1786 kcal · απώλεια", which also feeds the AI draft.
   - Fix: below 18, classify by BMI-for-age (WHO, decided) with a z-score, and use paediatric energy equations (e.g. Schofield or IOM by age and sex).
   - Don't offer a weight-loss range by default for a child. Say "weight maintenance while growing", or leave the target to the nutritionist.
   - Hide adult cut-offs (WHR, healthy weight band) on the progress chart.
+  - *Done (2026-12-11):* `Professionals.Paediatrics` — WHO 2006/2007 BMI-for-age z-score + category (the boy reads z +2.41, obesity), IOM 2005 EER (2281 kcal) in place of BMR/TDEE, no computed range or goal type for a child, AI drafts refused until a kcal target is typed, under 2 "not supported", adult bands off the chart, printable record likewise. No waist-to-hip cut-off was drawn anywhere. See `client_records.md` → Children.
 
 ### 8-G · Kidney disease and pregnancy — L · decided 2026-12-10
 **Decisions (owner, 2026-12-10)**

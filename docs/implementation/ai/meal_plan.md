@@ -424,6 +424,13 @@ checked the day total. The band closes all three.
 | else the client's own profile target | ±10% of it | the target |
 | nothing | no band — no calorie check | — |
 
+**A child** (current intake `age` under 18, worklist 8-F) gets a band **only** from a typed
+`target_kcal` — never from the energy estimate (the IOM EER) or the client's own target — so
+a growing child is never given a computed deficit. `NutritionistAgentWorker.start/1` refuses
+to draft for a child without one (`{:error, :child_needs_target}`,
+`ClientMealContext.child_without_target?/2`), and the agent's client facts describe them as
+a growing child (`estimated_energy_requirement_kcal`, no BMR, "no weight-loss deficit").
+
 - **Nutritionist drafts** take the band from `ClientMealContext.resolve/2`
   (`calorie_band`; `calorie_target` is its aim). Its TDEE is the client's *current*
   one (`Professionals.get_current_intake/1`: the latest intake brought up to date from

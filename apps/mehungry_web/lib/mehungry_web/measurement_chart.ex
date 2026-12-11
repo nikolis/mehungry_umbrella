@@ -331,7 +331,11 @@ defmodule MehungryWeb.MeasurementChart do
 
   defp legacy_goal(_context, _key), do: nil
 
-  @doc "A `{low, high}` healthy band for `key` from `context`, or `nil`."
+  @doc """
+  A `{low, high}` healthy band for `key` from `context`, or `nil`. A child
+  (`context.child`, 8-F) has no adult band: BMI is read for age instead.
+  """
+  def band(%{child: true}, _key), do: nil
   def band(_context, "bmi"), do: {18.5, 24.9}
 
   def band(context, "weight_kg") do

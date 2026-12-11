@@ -1537,6 +1537,15 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
           gettext("That week is already over — pick the current or a future week.")
         )
 
+      {:error, :child_needs_target} ->
+        put_flash(
+          socket,
+          :error,
+          gettext(
+            "This client is under 18. Set their daily kcal target on the client file first: a child's plan is never drafted from a computed range."
+          )
+        )
+
       {:error, _reason} ->
         put_flash(socket, :error, gettext("Could not start the AI draft. Please try again."))
     end

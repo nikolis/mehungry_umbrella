@@ -60,7 +60,9 @@ defmodule Mehungry.Professionals.AppointmentPayment do
     belongs_to :appointment, Mehungry.Professionals.Appointment
     belongs_to :professional, Mehungry.Accounts.User
     belongs_to :client, Mehungry.Accounts.User
-    belongs_to :service, Mehungry.Professionals.ProfessionalService, foreign_key: :professional_service_id
+
+    belongs_to :service, Mehungry.Professionals.ProfessionalService,
+      foreign_key: :professional_service_id
 
     timestamps()
   end

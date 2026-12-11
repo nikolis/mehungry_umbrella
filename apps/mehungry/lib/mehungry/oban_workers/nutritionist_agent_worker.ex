@@ -75,13 +75,20 @@ defmodule Mehungry.ObanWorkers.NutritionistAgentWorker do
       `"el"`): the draft's summary is written in it (6-K)
 
   Returns `{:ok, job}`, `{:error, :quota_exceeded}`, `{:error, :already_running}`,
-  `{:error, :week_in_past}`, or `{:error, reason}`.
+  `{:error, :week_in_past}`, `{:error, :child_needs_target}` (a client under 18
+  with no kcal target typed, 8-F), or `{:error, reason}`.
   """
   def start(%{professional_id: professional_id, client_id: client_id} = params) do
     start_date = Map.get(params, :start_date) || NutritionistMealPlanAgent.default_start_date()
     mode = MealPlanGenerator.parse_mode(Map.get(params, :mode))
 
     with true <- plannable?(start_date) || {:error, :week_in_past},
+         # A child is planned only to a target the nutritionist typed (8-F).
+         false <-
+           Mehungry.Professionals.ClientMealContext.child_without_target?(
+             professional_id,
+             client_id
+           ) && {:error, :child_needs_target},
          # Usage is recorded only when a draft succeeds, so drafts still in
          # flight count against the limit here — otherwise drafts queued for
          # several clients could all pass the check and overshoot it.

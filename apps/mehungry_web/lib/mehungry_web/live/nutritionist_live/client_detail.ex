@@ -1349,7 +1349,14 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
       # earns a card. A measurement-only visit doesn't wipe them: they come from
       # the newest visit that recorded any.
       next_steps: past_visits |> Enum.filter(&filled?(&1.todo)) |> newest_visit() |> todo(),
-      intake: current
+      intake: current,
+      # Under 18 (8-F): BMI-for-age, not the adult classes.
+      growth:
+        Mehungry.Professionals.Paediatrics.growth(
+          current,
+          a.record && a.record.date_of_birth,
+          today
+        )
     }
 
     assign(socket, :summary, summary)

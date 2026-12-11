@@ -51,12 +51,32 @@ defmodule MehungryWeb.NutritionistLive.ClientRecord do
            |> Professionals.list_client_conditions()
            |> MehungryWeb.ConditionNames.localize()
          )
-         |> assign(:intake, Professionals.get_latest_intake(client_id))
          |> assign(:notes, Professionals.list_consultation_notes(client_id))
          |> assign(:profile, Professionals.get_professional_profile(professional_id))
          |> assign(:today, MehungryWeb.LocalTime.today(socket.assigns[:tz]))
+         |> assign_intake(Professionals.get_latest_intake(client_id))
          |> assign(:page_title, gettext("Record: %{name}", name: record.full_name))}
     end
+  end
+
+  # A child's intake (8-F) prints re-derived figures — BMI-for-age, the IOM EER,
+  # no adult BMR — never an adult figure an older save stored.
+  defp assign_intake(socket, intake) do
+    today = socket.assigns.today
+    child? = Mehungry.Professionals.Paediatrics.paediatric?(intake && intake.age)
+
+    shown =
+      if child?,
+        do: Mehungry.Professionals.Anthropometrics.current(intake, [], today),
+        else: intake
+
+    socket
+    |> assign(:intake, shown)
+    |> assign(:child?, child?)
+    |> assign(
+      :growth,
+      Mehungry.Professionals.Paediatrics.growth(shown, socket.assigns.record.date_of_birth, today)
+    )
   end
 
   defp fetch_record(professional_id, id) do
@@ -200,13 +220,21 @@ defmodule MehungryWeb.NutritionistLive.ClientRecord do
               label={gettext("BMI")}
               value={@intake.bmi}
               unit=""
-              note={bmi_class_label(Mehungry.Professionals.Anthropometrics.bmi_class(@intake.bmi))}
+              note={
+                if @child?,
+                  do: growth_note(@growth),
+                  else: bmi_class_label(Mehungry.Professionals.Anthropometrics.bmi_class(@intake.bmi))
+              }
             />
             <.metric label={gettext("Ideal wt")} value={@intake.ideal_weight_kg} unit="kg" />
             <.metric label={gettext("Usual wt")} value={@intake.usual_weight_kg} unit="kg" />
             <.metric label={gettext("Adjusted wt")} value={@intake.adjusted_weight_kg} unit="kg" />
-            <.metric label={gettext("BMR")} value={@intake.bmr_kcal} unit="kcal" />
-            <.metric label={gettext("TDEE")} value={@intake.tdee_kcal} unit="kcal" />
+            <.metric :if={!@child?} label={gettext("BMR")} value={@intake.bmr_kcal} unit="kcal" />
+            <.metric
+              label={if @child?, do: gettext("EER"), else: gettext("TDEE")}
+              value={@intake.tdee_kcal}
+              unit="kcal"
+            />
             <.metric label={gettext("Target")} value={@intake.target_kcal} unit="kcal" />
           </div>
 
@@ -318,6 +346,26 @@ defmodule MehungryWeb.NutritionistLive.ClientRecord do
   end
 
   # WHO adult BMI class, written out (worklist 3-C 6).
+  defp growth_note(%{stage: :unsupported}), do: gettext("Under 2 years: not supported")
+
+  defp growth_note(%{bmi_for_age: %{z: z, category: category}}) do
+    sign = if z > 0, do: "+", else: ""
+
+    gettext("BMI-for-age z %{z} · %{category}",
+      z: sign <> MehungryWeb.NumFmt.num(z),
+      category: growth_category(category)
+    )
+  end
+
+  defp growth_note(_), do: nil
+
+  defp growth_category(:severe_thinness), do: gettext("Severe thinness")
+  defp growth_category(:thinness), do: gettext("Thinness")
+  defp growth_category(:normal), do: gettext("Normal for age")
+  defp growth_category(:risk_of_overweight), do: gettext("Possible risk of overweight")
+  defp growth_category(:overweight), do: gettext("Overweight")
+  defp growth_category(:obesity), do: gettext("Obesity")
+
   defp bmi_class_label(:underweight), do: gettext("Underweight")
   defp bmi_class_label(:normal), do: gettext("Healthy weight")
   defp bmi_class_label(:overweight), do: gettext("Overweight")

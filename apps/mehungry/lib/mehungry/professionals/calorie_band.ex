@@ -14,6 +14,10 @@ defmodule Mehungry.Professionals.CalorieBand do
     4. else `nil` — no target, nothing to check.
 
   `aim` is the point the planner steers at (the middle of the range).
+
+  **A child** (intake `age` under 18, worklist 8-F) gets a band only from a
+  target the nutritionist typed: never one computed from the energy estimate
+  (no automatic deficit while growing) nor the child's own profile target.
   """
 
   @goal_types [{"lose", "Lose weight"}, {"maintain", "Maintain weight"}, {"gain", "Gain weight"}]
@@ -57,10 +61,20 @@ defmodule Mehungry.Professionals.CalorieBand do
     tdee = field(intake, :tdee_kcal)
 
     cond do
-      positive?(target) -> around(target, :prescribed)
-      positive?(tdee) -> from_goal(tdee, field(intake, :goal_type))
-      positive?(own_target) -> around(own_target, :self)
-      true -> nil
+      Mehungry.Professionals.Paediatrics.paediatric?(field(intake, :age)) ->
+        if positive?(target), do: around(target, :prescribed), else: nil
+
+      positive?(target) ->
+        around(target, :prescribed)
+
+      positive?(tdee) ->
+        from_goal(tdee, field(intake, :goal_type))
+
+      positive?(own_target) ->
+        around(own_target, :self)
+
+      true ->
+        nil
     end
   end
 

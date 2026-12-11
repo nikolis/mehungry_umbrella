@@ -101,6 +101,25 @@ client keyed by `assessed_on`, so a client can be re-assessed over time.
   refuses heights outside 0.5–2.5 m and weights outside 2–400 kg. `Anthropometrics.bmi/2` and
   `bmr_kcal/4` return `nil` for out-of-range inputs, so a typo can no longer produce "BMI 0" and
   a 100,000 kcal plan range.
+- **Children (2026-12-11, worklist 8-F, `Mehungry.Professionals.Paediatrics`).** Below 18 a
+  client gets no adult figures. **Growth:** BMI is read as **BMI-for-age** — a WHO z-score and
+  category (WHO Child Growth Standards 2006 for 2–5 years, WHO Growth Reference 2007 for
+  5–19; LMS tables from WHO's own files in `apps/mehungry/priv/growth/who_bmi_for_age.json`,
+  scores beyond ±3 by WHO's restricted method). Categories: 5–19 thinness < −2 (severe < −3),
+  overweight > +1, obesity > +2; 2–5 risk of overweight > +1, overweight > +2, obesity > +3.
+  Age is in months from the client file's date of birth when set, else the intake's whole
+  years. **Energy:** the IOM 2005 Estimated Energy Requirement (age, sex, height, weight,
+  activity, plus 20/25 kcal for growth) is stored in `tdee_kcal` and labelled **EER**; no BMR
+  (an adult figure an older save stored is dropped: `Anthropometrics.current/3` always
+  re-derives a child's figures). The app's activity levels map onto IOM's PAL bands by their
+  factor (sedentary and light → sedentary, moderate → low active, active → active, very
+  active → very active). **No automatic deficit:** the Energy card says "Weight maintenance
+  while growing", the goal type is not shown and has no effect, and the plan range — and an
+  AI draft — come only from a kcal target the nutritionist types. **Under 2** nothing is
+  computed and the BMI card says the age isn't supported. The progress chart drops the adult
+  healthy bands (BMI, weight, body fat) for a child, and the printable record prints
+  BMI-for-age and EER. *(The 2023 National Academies DRI for Energy replaces the 2005
+  equations; the owner chose IOM 2005 on 2026-12-10.)*
 - **Auto-calculated energy figures.** `bmi`, `bmr_kcal` (Mifflin–St Jeor) and `tdee_kcal`
   (BMR × activity factor) are derived from `height_m`/`weight_kg`/`sex`/`age`/`activity_level`
   by the pure `Mehungry.Professionals.Anthropometrics` calculator (also the single source of

@@ -434,21 +434,28 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
           <span class="text-xs uppercase tracking-wide font-semibold text-parchment-dim">
             {gettext("BMI")}
           </span>
-          <%= if @summary.bmi do %>
-            <span class="text-xl font-semibold text-basil leading-tight tabular-nums">
-              {MehungryWeb.NumFmt.num(@summary.bmi)}
-            </span>
-            <% class = Mehungry.Professionals.Anthropometrics.bmi_class(@summary.bmi) %>
-            <.status_badge
-              :if={class}
-              tone={bmi_class_tone(class)}
-              icon={bmi_class_icon(class)}
-              class="self-start mt-0.5"
-            >
-              {bmi_class_label(class)}
-            </.status_badge>
-          <% else %>
-            <span class="text-parchment-dim text-sm">—</span>
+          <%= cond do %>
+            <% match?(%{stage: :unsupported}, @summary[:growth]) -> %>
+              <span id="growth-unsupported" class="text-parchment-dim text-xs leading-snug">
+                {gettext("Under 2 years: not supported. No figures are computed.")}
+              </span>
+            <% match?(%{stage: :child}, @summary[:growth]) and @summary.bmi -> %>
+              <.child_bmi bmi={@summary.bmi} growth={@summary.growth} />
+            <% @summary.bmi -> %>
+              <span class="text-xl font-semibold text-basil leading-tight tabular-nums">
+                {MehungryWeb.NumFmt.num(@summary.bmi)}
+              </span>
+              <% class = Mehungry.Professionals.Anthropometrics.bmi_class(@summary.bmi) %>
+              <.status_badge
+                :if={class}
+                tone={bmi_class_tone(class)}
+                icon={bmi_class_icon(class)}
+                class="self-start mt-0.5"
+              >
+                {bmi_class_label(class)}
+              </.status_badge>
+            <% true -> %>
+              <span class="text-parchment-dim text-sm">—</span>
           <% end %>
         </div>
 
@@ -490,7 +497,9 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
                 </button>
               </form>
               <span class="text-parchment-dim text-xs">
-                {gettext("Leave empty to plan to TDEE")}
+                {if @child?,
+                  do: gettext("A child's plan needs a target you set"),
+                  else: gettext("Leave empty to plan to TDEE")}
               </span>
             <% @target_kcal -> %>
               <button
@@ -511,7 +520,9 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
                 </span>
               </button>
               <span :if={@tdee_kcal} class="text-parchment-dim text-xs tabular-nums">
-                {gettext("TDEE %{kcal} kcal", kcal: @tdee_kcal)}
+                {if @child?,
+                  do: gettext("EER %{kcal} kcal", kcal: @tdee_kcal),
+                  else: gettext("TDEE %{kcal} kcal", kcal: @tdee_kcal)}
                 <span :if={@target_delta}>({@target_delta})</span>
               </span>
               <.plan_range band={@calorie_band} />
@@ -522,11 +533,24 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
               >
                 {@tdee_kcal}
                 <span class="text-xs text-parchment-dim ml-0.5 font-sans">
-                  {gettext("kcal TDEE")}
+                  {if @child?, do: gettext("kcal EER"), else: gettext("kcal TDEE")}
                 </span>
+              </span>
+              <span :if={@child? and @tdee_kcal} class="text-parchment-dim text-xs">
+                {gettext("IOM 2005, with the energy for growth")}
               </span>
               <span :if={@bmr_kcal} class="text-parchment-dim text-xs tabular-nums">
                 {gettext("BMR %{kcal} kcal", kcal: @bmr_kcal)}
+              </span>
+              <%!-- A child: no computed range, no deficit (8-F). --%>
+              <span
+                :if={@child?}
+                id="child-energy-note"
+                class="text-parchment-dim text-xs leading-snug"
+              >
+                {gettext(
+                  "Weight maintenance while growing. Set a kcal target to plan or draft with AI."
+                )}
               </span>
               <.plan_range band={@calorie_band} />
               <.action
@@ -599,6 +623,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
     tdee = intake && intake.tdee_kcal
 
     assigns
+    |> assign(:child?, Mehungry.Professionals.Paediatrics.paediatric?(intake && intake.age))
     |> assign(:target_kcal, target)
     |> assign(:tdee_kcal, tdee)
     |> assign(:bmr_kcal, intake && intake.bmr_kcal)
@@ -639,9 +664,12 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
   defp reference_items(nil), do: []
 
   defp reference_items(intake) do
+    # A child's goal type has no effect (8-F: no computed deficit), so it isn't shown.
+    child? = Mehungry.Professionals.Paediatrics.paediatric?(intake.age)
+
     [
       {gettext("Goal type"),
-       intake.goal_type && AnthropometricLabels.goal_type_label(intake.goal_type)},
+       !child? && intake.goal_type && AnthropometricLabels.goal_type_label(intake.goal_type)},
       {gettext("Sex"), intake.sex && AnthropometricLabels.sex_label(intake.sex)},
       {gettext("Age"), intake.age && "#{intake.age} #{gettext("yrs")}"},
       {gettext("Activity"),
@@ -1235,16 +1263,27 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
         <.field label={gettext("Adjusted wt (kg)")}>
           <.input field={f[:adjusted_weight_kg]} type="text" inputmode="decimal" autocomplete="off" />
         </.field>
-        <.field label={gettext("BMR (auto, kcal)")}>
+        <%!-- Under 18 (8-F): no adult BMR; energy is the IOM EER. --%>
+        <% child? = Mehungry.Professionals.Paediatrics.paediatric?(numeric_age(f[:age].value)) %>
+        <.field :if={!child?} label={gettext("BMR (auto, kcal)")}>
           <.input field={f[:bmr_kcal]} type="number" />
         </.field>
-        <.field label={gettext("TDEE (auto, kcal)")}>
+        <.field label={if child?, do: gettext("EER (auto, kcal)"), else: gettext("TDEE (auto, kcal)")}>
           <.input field={f[:tdee_kcal]} type="number" />
         </.field>
         <.field label={gettext("Target (kcal)")}>
           <.input field={f[:target_kcal]} type="number" />
         </.field>
       </div>
+      <p
+        :if={Mehungry.Professionals.Paediatrics.paediatric?(numeric_age(f[:age].value))}
+        id="intake-child-note"
+        class="text-parchment-dim text-xs -mt-2 mb-2"
+      >
+        {gettext(
+          "Under 18: BMI is read for age (WHO) and energy is the IOM 2005 EER, with the energy for growth. No weight-loss range is computed: a lower target is yours to set."
+        )}
+      </p>
       <p class="text-parchment-dim text-xs -mt-2 mb-4">
         {gettext(
           "BMI, BMR and TDEE recompute from height, weight, sex, age and activity — type to override."
@@ -2943,6 +2982,63 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
   end
 
   # ── tiny presentation utilities ───────────────────────────────────────────────────────
+
+  defp numeric_age(n) when is_integer(n), do: n
+
+  defp numeric_age(s) when is_binary(s) do
+    case Integer.parse(String.trim(s)) do
+      {n, _} -> n
+      :error -> nil
+    end
+  end
+
+  defp numeric_age(_), do: nil
+
+  attr(:bmi, :any, required: true)
+  attr(:growth, :map, required: true)
+
+  # A child's BMI (8-F): BMI-for-age as a WHO z-score and category, never the
+  # adult classes.
+  defp child_bmi(assigns) do
+    ~H"""
+    <span class="text-xl font-semibold text-basil leading-tight tabular-nums">
+      {MehungryWeb.NumFmt.num(@bmi)}
+    </span>
+    <%= if bfa = @growth.bmi_for_age do %>
+      <span id="bmi-for-age" class="text-parchment-dim text-xs tabular-nums">
+        {gettext("BMI-for-age z %{z}", z: signed(bfa.z))} · {growth_reference(bfa.reference)}
+      </span>
+      <.status_badge
+        tone={growth_tone(bfa.category)}
+        icon={if bfa.category == :normal, do: "hero-check-circle", else: "hero-exclamation-triangle"}
+        class="self-start mt-0.5"
+      >
+        {growth_label(bfa.category)}
+      </.status_badge>
+    <% else %>
+      <span class="text-parchment-dim text-xs leading-snug">
+        {gettext("Under 18: add sex and age to read BMI-for-age.")}
+      </span>
+    <% end %>
+    """
+  end
+
+  defp signed(z) when z > 0, do: "+" <> MehungryWeb.NumFmt.num(z)
+  defp signed(z), do: MehungryWeb.NumFmt.num(z)
+
+  defp growth_reference(:who_2006), do: gettext("WHO 2006")
+  defp growth_reference(:who_2007), do: gettext("WHO 2007")
+
+  defp growth_label(:severe_thinness), do: gettext("Severe thinness")
+  defp growth_label(:thinness), do: gettext("Thinness")
+  defp growth_label(:normal), do: gettext("Normal for age")
+  defp growth_label(:risk_of_overweight), do: gettext("Possible risk of overweight")
+  defp growth_label(:overweight), do: gettext("Overweight")
+  defp growth_label(:obesity), do: gettext("Obesity")
+
+  defp growth_tone(:normal), do: :ok
+  defp growth_tone(c) when c in [:thinness, :risk_of_overweight, :overweight], do: :warn
+  defp growth_tone(_), do: :crit
 
   # WHO adult BMI classes (worklist 3-C 2): named, with an icon, never colour alone.
   defp bmi_class_label(:underweight), do: gettext("Underweight")

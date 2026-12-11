@@ -245,6 +245,25 @@ defmodule Mehungry.Professionals.ClientMealContext do
     calorie_band_from(intake, Accounts.get_user_profile_by_user_id(client_id))
   end
 
+  @doc """
+  Whether `client_id` is a child (under 18 on their current intake, 8-F) for
+  whom the nutritionist hasn't typed a daily kcal target — an AI draft for a
+  child needs one, never a computed range.
+  """
+  def child_without_target?(professional_id, client_id) do
+    record = Professionals.get_client_record_by_user(professional_id, client_id)
+    intake = record && Professionals.get_current_intake(record.id)
+
+    case intake do
+      %{age: age, target_kcal: target} ->
+        Mehungry.Professionals.Paediatrics.paediatric?(age) and
+          not (is_integer(target) and target > 0)
+
+      _ ->
+        false
+    end
+  end
+
   defp calorie_band_from(intake, profile),
     do: CalorieBand.band(intake, profile && profile.daily_calorie_target)
 
@@ -289,6 +308,22 @@ defmodule Mehungry.Professionals.ClientMealContext do
   end
 
   defp anthropometrics_summary(nil), do: nil
+
+  # A child (8-F) is described as one: energy is the IOM EER, no BMR, and the
+  # model is told not to plan a deficit (the band is the nutritionist's target).
+  defp anthropometrics_summary(%{age: age} = intake) when is_integer(age) and age < 18 do
+    %{
+      weight_kg: intake.weight_kg,
+      bmi: intake.bmi,
+      sex: intake.sex,
+      age: age,
+      activity_level: intake.activity_level,
+      estimated_energy_requirement_kcal: intake.tdee_kcal,
+      child:
+        "Under 18 and growing: plan for growth and the nutritionist's kcal target; " <>
+          "no weight-loss deficit, child-sized portions."
+    }
+  end
 
   defp anthropometrics_summary(intake) do
     %{

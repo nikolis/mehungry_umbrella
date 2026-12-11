@@ -13718,3 +13718,66 @@ msgid "Nothing planned on the other day."
 msgid_plural "Nothing planned on the other %{count} days."
 msgstr[0] ""
 msgstr[1] ""
+
+msgid "This client is under 18. Set their daily kcal target on the client file first: a child's plan is never drafted from a computed range."
+msgstr ""
+
+msgid "Under 2 years: not supported. No figures are computed."
+msgstr ""
+
+msgid "A child's plan needs a target you set"
+msgstr ""
+
+msgid "EER %{kcal} kcal"
+msgstr ""
+
+msgid "kcal EER"
+msgstr ""
+
+msgid "IOM 2005, with the energy for growth"
+msgstr ""
+
+msgid "Weight maintenance while growing. Set a kcal target to plan or draft with AI."
+msgstr ""
+
+msgid "EER (auto, kcal)"
+msgstr ""
+
+msgid "Under 18: BMI is read for age (WHO) and energy is the IOM 2005 EER, with the energy for growth. No weight-loss range is computed: a lower target is yours to set."
+msgstr ""
+
+msgid "BMI-for-age z %{z}"
+msgstr ""
+
+msgid "Under 18: add sex and age to read BMI-for-age."
+msgstr ""
+
+msgid "WHO 2006"
+msgstr ""
+
+msgid "WHO 2007"
+msgstr ""
+
+msgid "Severe thinness"
+msgstr ""
+
+msgid "Thinness"
+msgstr ""
+
+msgid "Normal for age"
+msgstr ""
+
+msgid "Possible risk of overweight"
+msgstr ""
+
+msgid "Obesity"
+msgstr ""
+
+msgid "EER"
+msgstr ""
+
+msgid "Under 2 years: not supported"
+msgstr ""
+
+msgid "BMI-for-age z %{z} · %{category}"
+msgstr ""

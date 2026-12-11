@@ -14,6 +14,8 @@ defmodule Mehungry.Professionals.Anthropometrics do
   callers can fill only what they can compute.
   """
 
+  alias Mehungry.Professionals.Paediatrics
+
   @sexes [{"male", "Male"}, {"female", "Female"}]
 
   # {value, label, activity factor}
@@ -160,6 +162,10 @@ defmodule Mehungry.Professionals.Anthropometrics do
   Derive `%{bmi:, bmr_kcal:, tdee_kcal:}` from an input map, including **only**
   the keys it could actually compute. Accepts string or atom keys for
   `height_m`, `weight_kg`, `sex`, `age`, `activity_level`.
+
+  A child (2–17, 8-F) gets no adult BMR: `tdee_kcal` holds the IOM 2005
+  Estimated Energy Requirement (`Paediatrics.eer_kcal/5`) and BMI is read as
+  BMI-for-age by the caller. Under 2 nothing is computed.
   """
   def compute(attrs) when is_map(attrs) do
     height_m = numeric(fetch(attrs, :height_m))
@@ -168,11 +174,23 @@ defmodule Mehungry.Professionals.Anthropometrics do
     age = numeric(fetch(attrs, :age))
     activity = fetch(attrs, :activity_level)
 
-    bmi = bmi(height_m, weight_kg)
-    bmr = bmr_kcal(sex, age, height_m, weight_kg)
-    tdee = tdee_kcal(bmr, activity)
+    figures =
+      case Paediatrics.stage(age) do
+        :unsupported ->
+          %{}
 
-    %{bmi: bmi, bmr_kcal: bmr, tdee_kcal: tdee}
+        :child ->
+          %{
+            bmi: bmi(height_m, weight_kg),
+            tdee_kcal: Paediatrics.eer_kcal(sex, trunc(age), height_m, weight_kg, activity)
+          }
+
+        _adult_or_unknown ->
+          bmr = bmr_kcal(sex, age, height_m, weight_kg)
+          %{bmi: bmi(height_m, weight_kg), bmr_kcal: bmr, tdee_kcal: tdee_kcal(bmr, activity)}
+      end
+
+    figures
     |> Enum.reject(fn {_k, v} -> is_nil(v) end)
     |> Map.new()
   end
@@ -193,6 +211,31 @@ defmodule Mehungry.Professionals.Anthropometrics do
   upcoming appointment must not read as the latest. `nil` intake → `nil`.
   """
   def current(nil, _visits, _today), do: nil
+
+  def current(%{age: age} = intake, visits, %Date{} = today)
+      when is_integer(age) and age < 18 do
+    # A child's figures are always re-derived (8-F): any adult BMR / TDEE an
+    # older intake stored is dropped, and energy follows the newest weight.
+    visit = latest_measured_visit(visits, Map.get(intake, :assessed_on), today)
+    weight = (visit && visit.weight_kg) || intake.weight_kg
+
+    derived =
+      compute(%{
+        height_m: intake.height_m,
+        weight_kg: weight,
+        sex: intake.sex,
+        age: age,
+        activity_level: intake.activity_level
+      })
+
+    %{
+      intake
+      | weight_kg: weight,
+        bmi: derived[:bmi],
+        bmr_kcal: nil,
+        tdee_kcal: derived[:tdee_kcal]
+    }
+  end
 
   def current(intake, visits, %Date{} = today) do
     case latest_measured_visit(visits, Map.get(intake, :assessed_on), today) do

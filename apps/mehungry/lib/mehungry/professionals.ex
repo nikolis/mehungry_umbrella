@@ -4361,7 +4361,9 @@ defmodule Mehungry.Professionals do
       sex: intake.sex,
       ideal_weight_kg: intake.ideal_weight_kg,
       # Which way weight progress runs (7-I): the dashboard colours by it.
-      goal_type: intake.goal_type
+      goal_type: intake.goal_type,
+      # Under 18 (8-F): no adult healthy bands on the charts.
+      child: Mehungry.Professionals.Paediatrics.paediatric?(intake.age)
     }
   end
 

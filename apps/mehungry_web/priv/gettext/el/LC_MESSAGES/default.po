@@ -16216,3 +16216,66 @@ msgid "Nothing planned on the other day."
 msgid_plural "Nothing planned on the other %{count} days."
 msgstr[0] "Τίποτα προγραμματισμένο την άλλη ημέρα."
 msgstr[1] "Τίποτα προγραμματισμένο τις άλλες %{count} ημέρες."
+
+msgid "This client is under 18. Set their daily kcal target on the client file first: a child's plan is never drafted from a computed range."
+msgstr "Ο πελάτης είναι κάτω των 18. Ορίστε πρώτα τον ημερήσιο στόχο θερμίδων στον φάκελο: το πλάνο ενός παιδιού δεν συντάσσεται ποτέ από υπολογισμένο εύρος."
+
+msgid "Under 2 years: not supported. No figures are computed."
+msgstr "Κάτω των 2 ετών: δεν υποστηρίζεται. Δεν υπολογίζονται τιμές."
+
+msgid "A child's plan needs a target you set"
+msgstr "Το πλάνο ενός παιδιού χρειάζεται στόχο που ορίζετε εσείς"
+
+msgid "EER %{kcal} kcal"
+msgstr "EER %{kcal} kcal"
+
+msgid "kcal EER"
+msgstr "kcal EER"
+
+msgid "IOM 2005, with the energy for growth"
+msgstr "IOM 2005, με την ενέργεια για ανάπτυξη"
+
+msgid "Weight maintenance while growing. Set a kcal target to plan or draft with AI."
+msgstr "Διατήρηση βάρους κατά την ανάπτυξη. Ορίστε στόχο θερμίδων για να σχεδιάσετε ή να συντάξετε πρόχειρο με AI."
+
+msgid "EER (auto, kcal)"
+msgstr "EER (αυτόματα, kcal)"
+
+msgid "Under 18: BMI is read for age (WHO) and energy is the IOM 2005 EER, with the energy for growth. No weight-loss range is computed: a lower target is yours to set."
+msgstr "Κάτω των 18: ο ΔΜΣ διαβάζεται για την ηλικία (WHO) και η ενέργεια είναι το EER του IOM 2005, με την ενέργεια για ανάπτυξη. Δεν υπολογίζεται εύρος απώλειας βάρους: χαμηλότερο στόχο ορίζετε εσείς."
+
+msgid "BMI-for-age z %{z}"
+msgstr "ΔΜΣ για την ηλικία z %{z}"
+
+msgid "Under 18: add sex and age to read BMI-for-age."
+msgstr "Κάτω των 18: προσθέστε φύλο και ηλικία για τον ΔΜΣ για την ηλικία."
+
+msgid "WHO 2006"
+msgstr "WHO 2006"
+
+msgid "WHO 2007"
+msgstr "WHO 2007"
+
+msgid "Severe thinness"
+msgstr "Σοβαρή λιποβαρής κατάσταση"
+
+msgid "Thinness"
+msgstr "Λιποβαρής κατάσταση"
+
+msgid "Normal for age"
+msgstr "Φυσιολογικό για την ηλικία"
+
+msgid "Possible risk of overweight"
+msgstr "Πιθανός κίνδυνος υπέρβαρου"
+
+msgid "Obesity"
+msgstr "Παχυσαρκία"
+
+msgid "EER"
+msgstr "EER"
+
+msgid "Under 2 years: not supported"
+msgstr "Κάτω των 2 ετών: δεν υποστηρίζεται"
+
+msgid "BMI-for-age z %{z} · %{category}"
+msgstr "ΔΜΣ για την ηλικία z %{z} · %{category}"
