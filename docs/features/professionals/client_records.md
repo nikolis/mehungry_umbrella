@@ -373,7 +373,14 @@ details are secondary. The orange "Get their link" text link is gone.
 - **"View as client"** shows times on the client's clock (from their profile's country,
   `Mehungry.Time.country_zone/1`, else the practice's), with the zone, and marks online
   sessions.
-- **The no-login notice** is one line.
+- **One status strip** above the Plan grid (`#plan-status-strip`): the AI run, what was sent, a
+  client with no login and the dishes they must avoid are one line each. The details of a failed
+  draft and of the dishes fold under their line ("3 dishes the client must avoid ▾").
+- **The client's clock in the nutritionist's lists:** when the client's zone (from their profile
+  country, `Professionals.client_zones/1`) differs from the practice's, Today's sessions, the
+  client file's session ribbon and the booking requests add "13:00 for the client (EET)"
+  (`MehungryWeb.ClientClock`). Booking requests now show the practice's local time and zone;
+  they used to print UTC.
 
 **Pregnancy and GDM, one fact (10-C, 2026-12-11).**
 - **Gestational diabetes:** ticking it on the intake also links the gestational-diabetes

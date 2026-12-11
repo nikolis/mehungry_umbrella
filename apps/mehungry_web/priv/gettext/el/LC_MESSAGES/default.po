@@ -17016,3 +17016,13 @@ msgstr "Χωρίς εύρος θερμίδων: ορίστε πρώτα στόχ
 #, elixir-autogen, elixir-format
 msgid "No login yet — the plan reaches them as a PDF."
 msgstr "Χωρίς σύνδεση ακόμη — το πλάνο φτάνει ως PDF."
+
+#, elixir-autogen, elixir-format
+msgid "1 dish the client must avoid"
+msgid_plural "%{count} dishes the client must avoid"
+msgstr[0] "1 πιάτο που ο πελάτης πρέπει να αποφεύγει"
+msgstr[1] "%{count} πιάτα που ο πελάτης πρέπει να αποφεύγει"
+
+#, elixir-autogen, elixir-format
+msgid "%{time} for the client (%{zone})"
+msgstr "%{time} για τον πελάτη (%{zone})"

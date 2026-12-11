@@ -48,4 +48,13 @@ defmodule MehungryWeb.NutritionistLive.WeekStatusTest do
     assert Mehungry.Time.country_zone("gr") == "Europe/Athens"
     assert Mehungry.Time.country_zone("US") == nil
   end
+
+  test "the client's clock is named when it differs from the practice's" do
+    # 10:00 UTC on 16 Dec: 10:00 in Dublin, 12:00 in Athens.
+    at = ~N[2026-12-16 10:00:00]
+    assert MehungryWeb.ClientClock.note(at, "Europe/Dublin", "Europe/Athens") =~ "12:00"
+    assert MehungryWeb.ClientClock.note(at, "Europe/Dublin", "Europe/Athens") =~ "EET"
+    assert MehungryWeb.ClientClock.note(at, "Europe/Athens", "Europe/Athens") == nil
+    assert MehungryWeb.ClientClock.note(at, "Europe/Athens", nil) == nil
+  end
 end

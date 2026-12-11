@@ -1473,17 +1473,85 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
           />
         </div>
 
-        <%!-- A failed run shows on the week it was for (10-D). --%>
-        <div
-          :if={AiDraftStatus.for_week?(@ai_status, Date.beginning_of_week(viewed_week(assigns)))}
-          class="px-3 sm:px-4 pt-3"
+        <%!-- One status strip above the grid (10-D): the AI run, what was
+             sent, a client with no login and the dishes they must avoid, one
+             line each, details folded — they used to stack and fill a phone's
+             first screen. --%>
+        <% show_ai? = AiDraftStatus.for_week?(@ai_status, viewed_week(assigns)) %>
+        <% no_login? = @reach == :no_login and @user_meals != [] %>
+        <% sent? = @delivery != nil and @reach != :no_login %>
+        <section
+          :if={show_ai? or no_login? or sent? or @allergen_hits != []}
+          id="plan-status-strip"
+          class="mx-3 sm:mx-4 mt-3 rounded-xl border border-ink-panel2 bg-ink-panel divide-y divide-ink-panel2 text-sm"
         >
-          <AiDraftStatus.banner
-            status={@ai_status}
-            retry_event={if @ai_status.state == :failed, do: "ai_retry"}
-            dismiss_event={if @ai_status.state == :failed, do: "ai_status_dismiss"}
-          />
-        </div>
+          <%= if show_ai? and @ai_status.state == :running do %>
+            <AiDraftStatus.banner status={@ai_status} class="!border-0 !rounded-none !bg-transparent" />
+          <% end %>
+          <details
+            :if={show_ai? and @ai_status.state == :failed}
+            id="plan-status-ai"
+            class="px-3 py-2"
+          >
+            <summary class="cursor-pointer list-none [&::-webkit-details-marker]:hidden font-semibold text-status-crit inline-flex items-center gap-1.5">
+              <.icon name="hero-exclamation-triangle" class="w-4 h-4" />
+              {gettext("The AI draft didn't finish")}
+              <.icon name="hero-chevron-down" class="w-3.5 h-3.5" />
+            </summary>
+            <AiDraftStatus.banner
+              status={@ai_status}
+              retry_event="ai_retry"
+              dismiss_event="ai_status_dismiss"
+              class="mt-2"
+            />
+          </details>
+          <details :if={@allergen_hits != []} id="plan-status-allergens" class="px-3 py-2">
+            <summary class="cursor-pointer list-none [&::-webkit-details-marker]:hidden font-semibold text-status-crit inline-flex items-center gap-1.5">
+              <.icon name="hero-exclamation-triangle" class="w-4 h-4" />
+              {ngettext(
+                "1 dish the client must avoid",
+                "%{count} dishes the client must avoid",
+                length(@allergen_hits)
+              )}
+              <.icon name="hero-chevron-down" class="w-3.5 h-3.5" />
+            </summary>
+            <div class="mt-2">
+              <.calendar_allergen_hits hits={@allergen_hits} />
+            </div>
+          </details>
+          <%!-- An approved week: sent, and whether the client has opened it (5-J). --%>
+          <p :if={sent?} id="plan-delivery" class="px-3 py-2 text-parchment-dim">
+            <.icon name="hero-paper-airplane" class="w-4 h-4 inline" />
+            {gettext("Sent to %{name} on %{date}",
+              name: @client_name,
+              date: MehungryWeb.LocalTime.strftime(@delivery.sent_at, @tz, "%a %-d %b")
+            )}
+            <%= cond do %>
+              <% @delivery.client_seen_at -> %>
+                ·
+                <span class="text-status-ok">{gettext("Seen %{when}",
+                  when:
+                    MehungryWeb.LocalTime.strftime(@delivery.client_seen_at, @tz, "%a %-d %b, %H:%M")
+                )}</span>
+              <% @delivery.seen_known? -> %>
+                · {gettext("Not opened yet")}
+              <% true -> %>
+            <% end %>
+          </p>
+          <%!-- No login yet: nothing on this calendar reaches them (8-E). --%>
+          <p :if={no_login?} id="plan-no-login" class="px-3 py-2 text-parchment">
+            <.icon name="hero-eye-slash" class="w-4 h-4 inline text-status-warn" />
+            {gettext("No login yet — the plan reaches them as a PDF.")}
+            <.link
+              navigate={
+                ~p"/nutritionist/clients/#{@client_id}/plan/print?#{[week: Date.to_iso8601(viewed_week(assigns))]}"
+              }
+              class="ml-1 text-paprika underline whitespace-nowrap"
+            >
+              {gettext("Print / PDF")}
+            </.link>
+          </p>
+        </section>
 
         <div :if={@plan_draft} class="px-3 sm:px-4 pt-3">
           <PlanDraftReview.review
@@ -1499,52 +1567,6 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
             client_name={@client_name}
             adapt_event="draft_adapt_item"
           />
-        </div>
-
-        <%!-- An approved week: sent, and whether the client has opened it (5-J). --%>
-        <p
-          :if={@delivery && @reach != :no_login}
-          id="plan-delivery"
-          class="px-3 sm:px-4 pt-3 text-sm text-parchment-dim"
-        >
-          <.icon name="hero-paper-airplane" class="w-4 h-4 inline" />
-          {gettext("Sent to %{name} on %{date}",
-            name: @client_name,
-            date: MehungryWeb.LocalTime.strftime(@delivery.sent_at, @tz, "%a %-d %b")
-          )}
-          <%= cond do %>
-            <% @delivery.client_seen_at -> %>
-              ·
-              <span class="text-status-ok">{gettext("Seen %{when}",
-                when:
-                  MehungryWeb.LocalTime.strftime(@delivery.client_seen_at, @tz, "%a %-d %b, %H:%M")
-              )}</span>
-            <% @delivery.seen_known? -> %>
-              · {gettext("Not opened yet")}
-            <% true -> %>
-          <% end %>
-        </p>
-        <%!-- No login yet: nothing on this calendar reaches them (8-E). --%>
-        <p
-          :if={@reach == :no_login and @user_meals != []}
-          id="plan-no-login"
-          class="mx-3 sm:mx-4 mt-3 rounded-lg border border-status-warn/50 px-3 py-2 text-sm text-parchment"
-        >
-          <.icon name="hero-eye-slash" class="w-4 h-4 inline text-status-warn" />
-          <%!-- One line (10-D): the notices above the grid filled a phone's
-               first screen. --%>
-          {gettext("No login yet — the plan reaches them as a PDF.")}
-          <.link
-            navigate={
-              ~p"/nutritionist/clients/#{@client_id}/plan/print?#{[week: Date.to_iso8601(viewed_week(assigns))]}"
-            }
-            class="ml-1 text-paprika underline whitespace-nowrap"
-          >
-            {gettext("Print / PDF")}
-          </.link>
-        </p>
-        <div :if={@allergen_hits != []} class="px-3 sm:px-4 pt-3">
-          <.calendar_allergen_hits hits={@allergen_hits} />
         </div>
 
         <.live_component

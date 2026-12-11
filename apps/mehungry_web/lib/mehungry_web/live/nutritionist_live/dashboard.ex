@@ -25,6 +25,7 @@ defmodule MehungryWeb.NutritionistLive.Dashboard do
       |> assign(:client_count, client_count)
       # Today's work: sessions, then what is waiting on the nutritionist.
       |> assign(:overview, Professionals.today_overview(user.id, socket.assigns.tz))
+      |> assign_client_zones()
       # Links to a client file only for actual clients: someone who merely
       # booked has no file to open ("Client not found").
       |> assign(:client_ids, Professionals.client_ids(user.id))
@@ -120,6 +121,7 @@ defmodule MehungryWeb.NutritionistLive.Dashboard do
     {:noreply,
      socket
      |> assign(:overview, Professionals.today_overview(professional_id, socket.assigns.tz))
+     |> assign_client_zones()
      |> assign(:client_ids, Professionals.client_ids(professional_id))
      |> assign(:invited_ids, invited_ids(professional_id))
      |> put_flash(elem(message, 0), elem(message, 1))}
@@ -343,6 +345,22 @@ defmodule MehungryWeb.NutritionistLive.Dashboard do
                       {MehungryWeb.SessionTitle.for_professional(appt, person_name(appt, @full_names))}<span :if={
                         modality_label(appt)
                       }> · {modality_label(appt)}</span>
+                    </p>
+                    <p
+                      :if={
+                        MehungryWeb.ClientClock.note(
+                          appt.scheduled_at,
+                          @tz,
+                          @client_zones[appt.client_id]
+                        )
+                      }
+                      class="text-xs text-parchment-dim"
+                    >
+                      {MehungryWeb.ClientClock.note(
+                        appt.scheduled_at,
+                        @tz,
+                        @client_zones[appt.client_id]
+                      )}
                     </p>
                   </div>
                   <div class="w-full sm:w-auto pl-[3.75rem] sm:pl-0 flex flex-wrap gap-x-4 gap-y-1 text-sm">
@@ -622,4 +640,14 @@ defmodule MehungryWeb.NutritionistLive.Dashboard do
 
   # The name on the client file, else the account's; never a placeholder address.
   defp user_name(client, names), do: MehungryWeb.ClientNames.name(client, names)
+
+  # The clients' own zones (10-D), for the sessions listed.
+  defp assign_client_zones(socket) do
+    ids =
+      for %{appointment: %{client_id: id}} <- socket.assigns.overview.sessions,
+          not is_nil(id),
+          do: id
+
+    assign(socket, :client_zones, Professionals.client_zones(ids))
+  end
 end

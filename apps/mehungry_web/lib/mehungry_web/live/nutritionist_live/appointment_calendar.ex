@@ -74,6 +74,14 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
       |> assign(:appointments, appointments)
       |> assign(:clients, clients)
       |> assign(:full_names, Professionals.client_full_names(professional_id))
+      # The clients' own zones, when their profile's country gives them (10-D).
+      |> then(fn socket ->
+        assign(
+          socket,
+          :client_zones,
+          Professionals.client_zones(Map.keys(socket.assigns.full_names))
+        )
+      end)
       |> assign(:invited_ids, invited_ids(professional_id))
       |> assign(:pending_requests, pending)
       |> assign(:cancellations, unseen_cancellations(professional_id, tz))
@@ -2031,7 +2039,20 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
                       {gettext("Not yet your client")}
                     </p>
                     <p class="text-parchment-dim text-xs mb-2">
-                      {MehungryWeb.DateFmt.strftime(req.scheduled_at, "%a %b %-d, %H:%M")}
+                      {MehungryWeb.LocalTime.strftime_zoned(req.scheduled_at, @tz, "%a %-d %b, %H:%M")}
+                      <span :if={
+                        MehungryWeb.ClientClock.note(
+                          req.scheduled_at,
+                          @tz,
+                          @client_zones[req.client_id]
+                        )
+                      }>
+                        · {MehungryWeb.ClientClock.note(
+                          req.scheduled_at,
+                          @tz,
+                          @client_zones[req.client_id]
+                        )}
+                      </span>
                       <%= if req.notes && req.notes != "" do %>
                         · “{req.notes}”
                       <% end %>

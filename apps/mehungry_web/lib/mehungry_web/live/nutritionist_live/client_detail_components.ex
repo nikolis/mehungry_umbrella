@@ -346,6 +346,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
   attr(:next_session, :any, default: nil)
   attr(:summary, :map, required: true)
   attr(:tz, :string, default: nil)
+  attr(:client_tz, :string, default: nil, doc: "the client's zone when known (10-D)")
   attr(:client_id, :any, required: true)
 
   # Opens the Overview when there's an appointment within the window: the whole
@@ -367,6 +368,12 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
         <p class="text-parchment font-medium truncate">
           {MehungryWeb.SessionTitle.for_professional(@next_session)}
           <span class="text-parchment-dim font-normal">· {appointment_modality(@next_session)}</span>
+        </p>
+        <p
+          :if={MehungryWeb.ClientClock.note(@next_session.scheduled_at, @tz, @client_tz)}
+          class="text-xs text-parchment-dim"
+        >
+          {MehungryWeb.ClientClock.note(@next_session.scheduled_at, @tz, @client_tz)}
         </p>
       </div>
 

@@ -89,6 +89,8 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
          |> assign(:client, client)
          |> assign(:client_id, client_id_int)
          |> assign(:appointments, appointments)
+         # The client's own zone, when their profile's country gives it (10-D).
+         |> assign(:client_tz, Professionals.client_zones([client_id_int])[client_id_int])
          |> assign(:next_session, next_session(appointments))
          |> assign(:ratings, ratings)
          |> assign(:meal_plans, meal_plans)
@@ -1679,6 +1681,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
           summary={@summary}
           client_id={@client_id}
           tz={@tz}
+          client_tz={@client_tz}
         />
 
         <.reported_pregnancy :if={@reported_pregnancy} reported={@reported_pregnancy} />

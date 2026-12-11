@@ -229,6 +229,8 @@ defmodule MehungryWeb.NutritionistLive.ClientAllergiesTest do
 
       {:ok, view, _html} = live(ctx.conn, "/nutritionist/clients/#{ctx.client.id}/plan")
       alert = view |> element("#calendar-allergen-hits") |> render()
+      # One status strip above the grid; the dishes fold under a count (10-D).
+      assert has_element?(view, "#plan-status-strip #plan-status-allergens")
       assert alert =~ "Asian salad"
       assert alert =~ "Peanuts"
     end

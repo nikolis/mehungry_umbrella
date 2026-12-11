@@ -4312,6 +4312,27 @@ defmodule Mehungry.Professionals do
     |> Repo.update()
   end
 
+  @doc """
+  `%{user_id => IANA zone}` for clients whose zone is known from their
+  profile's country (10-D: the nutritionist's lists name it when it differs
+  from the practice's).
+  """
+  def client_zones([]), do: %{}
+
+  def client_zones(user_ids) when is_list(user_ids) do
+    from(p in Mehungry.Accounts.UserProfile,
+      where: p.user_id in ^Enum.uniq(user_ids) and not is_nil(p.country),
+      select: {p.user_id, p.country}
+    )
+    |> Repo.all()
+    |> Enum.reduce(%{}, fn {id, country}, acc ->
+      case Mehungry.Time.country_zone(country) do
+        nil -> acc
+        zone -> Map.put(acc, id, zone)
+      end
+    end)
+  end
+
   @doc "Whether any nutritionist has `user_id` on the gestational-diabetes phase (9-A)."
   def gdm_phase_for_user?(user_id) do
     Repo.exists?(
