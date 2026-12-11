@@ -301,12 +301,12 @@ for ‹condition›"** link. A finding reaches the client only when the nutritio
 message"** or **"Use in the plan brief"** — it lands in the composer / AI brief as an editable draft
 with a "put it in your own words" reminder; nothing is sent automatically.
 
-**Printable meal plan (2026-12-06, worklist Phase 4).** "Print plan" on the Planning tab's Plan
-panel opens `/nutritionist/clients/:id/plan/print?week=YYYY-MM-DD&lang=el|en`
+**Printable meal plan (2026-12-06, worklist Phase 4).** "Print" on the Plan toolbar opens `/nutritionist/clients/:id/plan/print?week=YYYY-MM-DD&lang=el|en`
 (`NutritionistLive.PlanPrint`): the practice letterhead (shared with the printable record,
 `NutritionistLive.PracticeLetterhead`), the client's name and week, and each day's meals in calendar
 order with portions (recipe servings, ingredient quantity + unit, free-food grams) and the day's
-kcal / protein / carbs / fat. The data is `History.week_plan/3` — the calendar's own view-model
+kcal / protein / carbs / fat; the exchanges table's energy line gives the client's calorie range
+(8-H), not the exchanges' own total. The data is `History.week_plan/3` — the calendar's own view-model
 (`format_user_meals/2`, localized) and nutrient pipeline, so names and numbers match the calendar.
 The language is picked on the page (Ελληνικά / English, default the workspace language) so a Greek
 plan prints from an English workspace; "Print / Save as PDF" uses the browser, with the same
@@ -330,9 +330,22 @@ as client"**; a session row for such a person offers it too ("Invitation sent" o
 Messages inbox marks a thread the client can't read yet (no login), as the client file's Messages
 tab does.
 
-**Daily exchanges (2026-12-06, Phase 4).** The Planning tab has a "Daily exchanges" panel (how many
-exchanges of each group a day, with the kcal and macros they add up to); they print with the plan,
-followed by the food lists for those groups. See [`exchange_lists.md`](exchange_lists.md).
+**Daily exchanges (2026-12-06, Phase 4).** The Plan's toolbar **Exchanges** opens a "Daily
+exchanges" panel (how many exchanges of each group a day, with the kcal and macros they add up to,
+against the plan range; on the Plan since 8-H); they print with the plan, followed by the food lists
+for those groups. See [`exchange_lists.md`](exchange_lists.md).
+
+**One Plan surface, one next step (2026-12-11, worklist 8-H).** The week lives on the Plan only:
+grid, draft review (its day-by-day list, where meals are removed or adapted, now opens unfolded),
+exchanges, sending and print. The client file's **Plan** tab is one status line —
+"Week 7–13 Dec · draft to review · 1660–1868 kcal · Open the plan →" (drafting / draft to review /
+the AI draft did not finish / *n* meals planned · not sent / sent … · seen … / nothing planned;
+`ClientDetailComponents.plan_status/1`) — above the plan history and ratings. Every calorie number is
+the range (`Professionals.client_calorie_band/2`). The file's header has **one primary button**, the
+next step from the client's state (`ClientDetail.next_step/1`): **Send their link** (no login yet) →
+**Log a visit** (no visit and no assessment) → **Review draft** → **Send the plan** (the week has
+meals and wasn't sent) → else **Open the plan**; Plan, Schedule appointment, View as client and Edit
+details are secondary. The orange "Get their link" text link is gone.
 
 ## The client file — tabbed by job
 
@@ -346,12 +359,10 @@ back/forward/deep-links work):
 - **Record** (the clinical file) — the Dietary History intake + conditions, and the client's
   onboarding answers.
 - **Messages** — the full-height thread (its tab label carries the unread badge).
-- **Planning** — (worklist P2-05, reshaped in 5-J) the week at a glance (`?week=` Monday; ‹ ›
-  move a week; default: the pending AI draft's week, else this week) — what is on the client's
-  calendar that week (`History.week_summary/2`) — with **Open the plan** and **Print plan**, a
-  pending AI draft as one line linking to its week on the Plan ("Review draft") and its meals
-  in their days, marked **Draft** (6-C — the week no longer reads "Nothing planned" under it), a
-  running draft as "Drafting in progress…", the **Daily exchanges** and the plan history.
+- **Plan** (`?tab=planning`) — (worklist P2-05, reshaped in 5-J and 8-H) one status line for the
+  week (`?week=` Monday; default: the pending AI draft's week, else this week): where it stands,
+  the calorie range and **Open the plan** — then the plan history and ratings. Until 8-H it held
+  a week-at-a-glance panel and the Daily exchanges; both now live on the Plan only.
   Filling the week happens on the client's **Plan** (`/nutritionist/clients/:id/plan`): its
   toolbar has **Copy last week** (`History.copy_week/4`), **Apply template** (a finished
   template — a blueprint plan, the starter diet patterns included —
@@ -364,7 +375,7 @@ back/forward/deep-links work):
   missing breakfast / lunch / dinner. When any day fails, the problems are listed and **Approve**
   becomes a secondary **"Approve anyway"** with a confirmation; a plain approve is refused
   server-side too (worklist 5-A). A run that **failed** while the page was closed or reconnecting
-  still shows on return — on the Plan, the Planning tab and Today, for a day unless a draft was
+  still shows on return — on the Plan, the Plan tab's status line and Today, for a day unless a draft was
   stored since, with why in the workspace language and what to do (7-D,
   `NutritionistLive.AiDraftStatus` over `NutritionistAgentWorker.status/3`). The draft form takes a
   labelled **brief** ("low GI, 1700 kcal, legumes twice a week, fasting Wed and Fri") and names the

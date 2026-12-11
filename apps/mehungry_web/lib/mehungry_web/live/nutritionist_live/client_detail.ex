@@ -140,10 +140,6 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
          # Where a research note was just put as a draft (P2-10): "message",
          # "plan" or nil — drives the "put it in your own words" reminder.
          |> assign(:note_inserted, nil)
-         # Daily exchanges (Phase 4): the plan being edited, and a saved tick.
-         |> assign(:exchange_plan, (record && record.exchange_plan) || %{})
-         |> assign(:exchange_meals, (record && record.exchange_meals) || %{})
-         |> assign(:exchange_saved?, false)
          |> assign(:unread_count, unread_count)
          |> assign(:messages_visible?, false)
          |> assign(:tab, "overview")
@@ -151,7 +147,6 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
          |> assign(:target_editing?, false)
          |> assign(:reference_visit, nil)
          |> assign(:plan_week, nil)
-         |> assign(:plan_meal_marks, %{})
          |> load_intake()
          |> load_visits()
          |> load_weight_history()
@@ -257,28 +252,23 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
     end
   end
 
+  # The week the Plan tab's status line describes (8-H): its meals, whether it
+  # was sent, and the client's calorie range.
   defp load_plan_week(socket, week) do
     %{current_user: %{id: professional_id}, client_id: client_id} = socket.assigns
-
-    allergies =
-      Mehungry.Professionals.ClientMealContext.enforced_allergies(professional_id, client_id)
-
-    # Each meal names the client's allergy, as on the Plan (7-B); drafted
-    # dishes get theirs from `PlanDraftReview.assign_draft/1` (`:plan_draft_marks`).
-    meal_marks =
-      allergies
-      |> Mehungry.Professionals.CalendarAllergens.marks_for(client_id, week, Date.add(week, 6),
-        locale: Gettext.get_locale(MehungryWeb.Gettext)
-      )
-      |> Mehungry.Professionals.CalendarAllergens.marks_by_meal()
+    days = History.week_summary(client_id, week, Gettext.get_locale(MehungryWeb.Gettext))
+    planned? = Enum.any?(days, &(&1.items != []))
 
     socket
     |> assign(:plan_week, week)
+    |> assign(:plan_days, days)
     |> assign(
-      :plan_days,
-      History.week_summary(client_id, week, Gettext.get_locale(MehungryWeb.Gettext))
+      :plan_delivery,
+      if(planned?,
+        do: Mehungry.Professionals.PlanDrafts.delivery(professional_id, client_id, week)
+      )
     )
-    |> assign(:plan_meal_marks, meal_marks)
+    |> assign(:plan_band, Professionals.client_calorie_band(professional_id, client_id))
   end
 
   defp reload_plan_week(socket),
@@ -380,32 +370,6 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
   end
 
   # The client's dietary phase (P2-05): AI drafts leave out what it excludes.
-  # Daily exchanges (worklist Phase 4): totals follow the inputs as typed;
-  # saving stores them on the client file (created if needed).
-  def handle_event("preview_exchange_plan", %{"exchange" => params}, socket) do
-    {plan, meals} = Mehungry.Food.Exchanges.normalize_split(params)
-
-    {:noreply,
-     socket
-     |> assign(:exchange_plan, plan)
-     |> assign(:exchange_meals, meals)
-     |> assign(:exchange_saved?, false)}
-  end
-
-  def handle_event("save_exchange_plan", %{"exchange" => params}, socket) do
-    with {:ok, socket, record} <- ensure_record(socket),
-         {:ok, record} <- Professionals.set_exchange_plan(record, params) do
-      {:noreply,
-       socket
-       |> assign(:record, record)
-       |> assign(:exchange_plan, record.exchange_plan)
-       |> assign(:exchange_meals, record.exchange_meals)
-       |> assign(:exchange_saved?, true)}
-    else
-      _ -> {:noreply, put_flash(socket, :error, gettext("Could not save the exchanges."))}
-    end
-  end
-
   def handle_event("set_dietary_phase", %{"phase" => phase}, socket) do
     phase = if phase == "", do: nil, else: phase
 
@@ -1103,19 +1067,6 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
     if Mehungry.Accounts.placeholder_email?(email), do: %{record | email: nil}, else: record
   end
 
-  # The pending draft's meals in the panel's week, by date (6-C).
-  defp draft_days(nil, _week), do: %{}
-
-  defp draft_days(draft, week) do
-    week_end = Date.add(week, 6)
-
-    for %{date: date, meals: meals} <-
-          Mehungry.Professionals.PlanDrafts.preview(draft, PlanDraftReview.draft_opts()),
-        Date.compare(date, week) != :lt and Date.compare(date, week_end) != :gt,
-        into: %{},
-        do: {date, meals}
-  end
-
   defp ensure_record(%{assigns: %{record: nil}} = socket) do
     case Professionals.ensure_client_record(socket.assigns.current_user.id, socket.assigns.client) do
       {:ok, record} -> {:ok, assign(socket, :record, record), record}
@@ -1612,6 +1563,8 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
         unread_count={@unread_count}
         conditions={@conditions}
         dietary_phase={@record && @record.dietary_phase}
+        next_step={next_step(assigns)}
+        plan_href={plan_href(@client_id, @plan_week)}
       />
 
       <.client_tabs tab={@tab} client_id={@client_id} unread_count={@unread_count} />
@@ -1728,35 +1681,17 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
         />
       </div>
 
-      <!-- ── Planning: plans, AI, ratings ──────────────────────────────────── -->
+      <!-- ── Plan: where the week stands; the work is on the Plan page (8-H) ── -->
       <div :if={@tab == "planning"}>
         <.note_draft_hint :if={@note_inserted == "plan"} id="note-hint-plan" />
-        <%!-- The draft is reviewed and approved on the Plan, in the week it
-             fills (5-J) — not repeated here. --%>
-        <.draft_waiting :if={@plan_draft} draft={@plan_draft} client_id={@client_id} />
-        <%!-- The AI draft run: drafting, or failed and why (7-D). --%>
-        <AiDraftStatus.banner
-          :if={@ai_status && is_nil(@plan_draft)}
-          status={@ai_status}
-          class="mb-6"
-          retry_href={~p"/nutritionist/clients/#{@client_id}/plan"}
-          retry_label={
-            if @ai_status.state == :failed, do: gettext("Try again on the Plan"), else: nil
-          }
-        />
-        <.plan_panel
-          week={@plan_week}
+        <.plan_status
           client_id={@client_id}
-          days={@plan_days}
-          draft_days={draft_days(@plan_draft, @plan_week)}
-          meal_marks={@plan_meal_marks}
-          draft_marks={@plan_draft_marks}
-        />
-        <.exchange_plan_panel
-          plan={@exchange_plan}
-          meals={@exchange_meals}
-          band={Mehungry.Professionals.CalorieBand.band(@summary.intake)}
-          saved?={@exchange_saved?}
+          week={@plan_week}
+          state={plan_state(assigns)}
+          meal_count={plan_meal_count(@plan_days)}
+          delivery={@plan_delivery}
+          band={@plan_band}
+          tz={@tz}
         />
         <%!-- Only when there is something to show (P1-09). --%>
         <.meal_plan_history :if={@meal_plans != []} meal_plans={@meal_plans} />
@@ -1777,6 +1712,42 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
     </main>
     """
   end
+
+  # ── The plan's state, and the file's one next step (8-H) ─────────────────────
+
+  defp plan_meal_count(days), do: days |> Enum.map(&length(&1.items)) |> Enum.sum()
+
+  # Where the week stands, in the order a nutritionist acts on it.
+  defp plan_state(assigns) do
+    meals = plan_meal_count(assigns.plan_days)
+
+    cond do
+      match?(%{state: :running}, assigns.ai_status) -> :drafting
+      assigns.plan_draft -> :draft
+      match?(%{state: :failed}, assigns.ai_status) -> :failed
+      meals > 0 and assigns.plan_delivery != nil -> :sent
+      meals > 0 -> :planned
+      true -> :empty
+    end
+  end
+
+  # The page's one primary button, from the client's state: send their link,
+  # log the first visit (no visit and no assessment yet), review a draft, send
+  # the week — else open the plan.
+  defp next_step(assigns) do
+    cond do
+      Accounts.managed_unclaimed?(assigns.client) and is_nil(assigns.claim_link) -> :send_link
+      assigns.visits == [] and assigns.intakes == [] -> :log_visit
+      assigns.plan_draft -> :review_draft
+      plan_state(assigns) == :planned -> :send_plan
+      true -> :open_plan
+    end
+  end
+
+  defp plan_href(client_id, %Date{} = week),
+    do: ~p"/nutritionist/clients/#{client_id}/plan/#{Date.to_iso8601(week)}"
+
+  defp plan_href(client_id, _week), do: ~p"/nutritionist/clients/#{client_id}/plan"
 
   # ── AI Assist helpers ─────────────────────────────────────────────────────────
 

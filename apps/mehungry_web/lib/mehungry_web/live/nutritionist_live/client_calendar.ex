@@ -36,6 +36,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
         # the nutritionist's prescribed target, else the intake TDEE, else the
         # client's own profile target — the same precedence the AI draft plans to.
         calorie_target = Professionals.client_calorie_target(professional_id, client_id)
+        record = Professionals.get_client_record_by_user(professional_id, client_id)
 
         socket = assign_device_kind(socket)
 
@@ -81,6 +82,14 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
          |> assign(:delivery, nil)
          |> assign(:calendar_view, "week_view")
          |> assign(:calorie_target, calorie_target)
+         # What the grid shows (8-H): the range, as on the client file and the
+         # draft review — never the single aim.
+         |> assign(:calorie_band, Professionals.client_calorie_band(professional_id, client_id))
+         # The client's daily exchanges, edited here (8-H: their one home).
+         |> assign(:exchange_plan, (record && record.exchange_plan) || %{})
+         |> assign(:exchange_meals, (record && record.exchange_meals) || %{})
+         |> assign(:exchange_saved?, false)
+         |> assign(:exchanges_open?, false)
          |> assign(:pending_meal_type, nil)
          |> assign(:ai_plan_generating, ai_running?)
          |> assign(:ai_status, ai_status)
@@ -92,7 +101,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
          # AI drafts follow the client's dietary phase (P2-05); shown in the AI panel.
          |> assign(
            :dietary_phase,
-           case Professionals.get_client_record_by_user(professional_id, client_id) do
+           case record do
              %{dietary_phase: phase} -> phase
              _ -> nil
            end
@@ -120,6 +129,8 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
     {:noreply,
      socket
      |> assign_brief(params["brief"])
+     # `?exchanges=1` opens the exchange editor (links from the client file).
+     |> then(&if(params["exchanges"], do: assign(&1, :exchanges_open?, true), else: &1))
      |> apply_action(socket.assigns.live_action, params)}
   end
 
@@ -609,6 +620,37 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
   # before Apply (6-C).
   def handle_event("preview_template", %{"assign" => params}, socket) do
     {:noreply, assign(socket, :template_preview, template_preview(socket, params))}
+  end
+
+  # Daily exchanges (worklist Phase 4, here since 8-H): totals follow the
+  # inputs as typed; saving stores them on the client file (made if needed).
+  def handle_event("toggle_exchanges", _params, socket),
+    do: {:noreply, update(socket, :exchanges_open?, &(not &1))}
+
+  def handle_event("preview_exchange_plan", %{"exchange" => params}, socket) do
+    {plan, meals} = Mehungry.Food.Exchanges.normalize_split(params)
+
+    {:noreply,
+     socket
+     |> assign(:exchange_plan, plan)
+     |> assign(:exchange_meals, meals)
+     |> assign(:exchange_saved?, false)}
+  end
+
+  def handle_event("save_exchange_plan", %{"exchange" => params}, socket) do
+    professional_id = socket.assigns.current_user.id
+
+    with {:ok, record} <-
+           Professionals.ensure_client_record(professional_id, socket.assigns.client),
+         {:ok, record} <- Professionals.set_exchange_plan(record, params) do
+      {:noreply,
+       socket
+       |> assign(:exchange_plan, record.exchange_plan)
+       |> assign(:exchange_meals, record.exchange_meals)
+       |> assign(:exchange_saved?, true)}
+    else
+      _ -> {:noreply, put_flash(socket, :error, gettext("Could not save the exchanges."))}
+    end
   end
 
   # "Save as template": the viewed week becomes a template (6-C).
@@ -1140,7 +1182,9 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
                 id="plan-exchanges-link"
                 variant={:secondary}
                 size={:sm}
-                navigate={~p"/nutritionist/clients/#{@client_id}?tab=planning" <> "#exchange-plan"}
+                phx-click="toggle_exchanges"
+                aria-controls="exchange-plan"
+                aria-expanded={to_string(@exchanges_open?)}
               >
                 <.icon name="hero-scale" class="w-4 h-4" /> {gettext("Exchanges")}
               </.action>
@@ -1392,6 +1436,16 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
         </div>
 
         <%!-- The AI draft run: drafting, or failed and why (7-D). --%>
+        <%!-- The client's daily exchanges: set here, printed with the plan (8-H). --%>
+        <div :if={@exchanges_open?} class="px-3 sm:px-4 pt-3">
+          <MehungryWeb.NutritionistLive.ClientDetailComponents.exchange_plan_panel
+            plan={@exchange_plan}
+            meals={@exchange_meals}
+            band={@calorie_band}
+            saved?={@exchange_saved?}
+          />
+        </div>
+
         <div :if={@ai_status} class="px-3 sm:px-4 pt-3">
           <AiDraftStatus.banner
             status={@ai_status}
@@ -1475,7 +1529,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
           particular_date={@particular_date}
           calendar_view={@calendar_view}
           user={@client}
-          calorie_target={@calorie_target}
+          calorie_band={@calorie_band}
           target_href={~p"/nutritionist/clients/#{@client_id}?tab=overview"}
           device_width={@device_width}
           current_language={@current_language}

@@ -41,7 +41,9 @@ defmodule MehungryWeb.NutritionistLive.GreekPlanNamesTest do
     salad =
       recipe_fixture(client, %{
         title: "Chicken Salad",
-        recipe_ingredients: [%{ingredient_id: peanut.id, measurement_unit_id: mu.id, quantity: 30}]
+        recipe_ingredients: [
+          %{ingredient_id: peanut.id, measurement_unit_id: mu.id, quantity: 30}
+        ]
       })
 
     {:ok, _} =
@@ -72,7 +74,9 @@ defmodule MehungryWeb.NutritionistLive.GreekPlanNamesTest do
         meal_type: "breakfast",
         start_dt: NaiveDateTime.new!(week, ~T[08:00:00]),
         end_dt: NaiveDateTime.new!(week, ~T[08:30:00]),
-        ingredient_user_meals: [%{ingredient_id: yogurt.id, measurement_unit_id: mu.id, quantity: 1}]
+        ingredient_user_meals: [
+          %{ingredient_id: yogurt.id, measurement_unit_id: mu.id, quantity: 1}
+        ]
       })
 
     draft =
@@ -133,16 +137,6 @@ defmodule MehungryWeb.NutritionistLive.GreekPlanNamesTest do
     })
 
     assert Repo.get!(PlanDraft, ctx.draft.id).status == "approved"
-  end
-
-  test "the client file's week glance is in Greek", ctx do
-    {:ok, view, _html} =
-      live(ctx.conn, "/nutritionist/clients/#{ctx.client.id}?tab=planning&week=#{ctx.week}")
-
-    glance = view |> element("#plan-week-days") |> render()
-    assert glance =~ "Σαλάτα Κοτόπουλου"
-    assert glance =~ "Γιαούρτι στραγγιστό"
-    refute glance =~ "Chicken Salad"
   end
 
   test "the printout names a food still waiting for verification in Greek", ctx do

@@ -475,12 +475,11 @@ defmodule MehungryWeb.NutritionistLive.PlanDraftReview do
         </div>
       </details>
 
-      <%!-- The grid below already shows the draft in its cells, so the day list
-           is folded (6-C: the Plan showed the draft twice). It is where meals
-           are removed or adapted, so it stays one tap away. --%>
-      <details id="plan-draft-days" class="group">
+      <%!-- The day list is where meals are removed or adapted — the review
+           itself — so it opens unfolded (8-H; folded since 6-C). --%>
+      <details id="plan-draft-days" class="group" open>
         <summary class="mb-2 cursor-pointer text-sm font-medium text-paprika">
-          {gettext("Show the draft day by day — remove or adapt a meal")}
+          {gettext("The draft day by day — remove or adapt a meal")}
         </summary>
         <ol class="space-y-3">
           <li :for={day <- @preview} class="rounded-lg bg-ink border border-line p-3">

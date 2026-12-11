@@ -59,19 +59,21 @@ defmodule MehungryWeb.NutritionistLive.PlanStoryTest do
     meal
   end
 
-  test "the Planning tab shows the waiting draft's meals, and one Review button", ctx do
+  test "the client file says a draft waits, and the way to it (8-H)", ctx do
     week = Date.beginning_of_week(Date.utc_today())
     draft!(ctx, week)
 
-    {:ok, view, html} =
+    {:ok, view, _html} =
       live(ctx.conn, "/nutritionist/clients/#{ctx.client.id}?tab=planning&week=#{week}")
 
-    refute html =~ "Nothing planned for this week yet."
-    assert has_element?(view, "#plan-week-days .draft-meal", "Fakes soup")
-    assert view |> element("#draft-waiting") |> render() =~ "Review draft"
+    assert has_element?(view, "#plan-status-state", "draft to review")
+    assert has_element?(
+             view,
+             ~s(#open-plan[href="/nutritionist/clients/#{ctx.client.id}/plan/#{week}"])
+           )
   end
 
-  test "the Plan: the phone day view, the totals row, past days and the folded day list", ctx do
+  test "the Plan: the phone day view, the totals row, past days and the open day list", ctx do
     week = Date.beginning_of_week(Date.utc_today())
     draft!(ctx, week)
 
@@ -85,9 +87,8 @@ defmodule MehungryWeb.NutritionistLive.PlanStoryTest do
     assert html =~ "draft-chip"
     # The grid's Totals row carries the draft's day totals.
     assert html =~ "draft-total"
-    # The day list is folded, the grid shows the draft.
-    assert has_element?(view, "details#plan-draft-days")
-    refute html =~ ~s(<details id="plan-draft-days" open)
+    # The day list — where meals are removed or adapted — opens unfolded (8-H).
+    assert has_element?(view, "details#plan-draft-days[open]")
 
     # A day that passed isn't shown at all: approving never adds it (7-E).
     refute html =~ "Passed — not added on approval"

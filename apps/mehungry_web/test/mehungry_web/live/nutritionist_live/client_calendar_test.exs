@@ -75,7 +75,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
       assert has_element?(view, ~s(button[phx-click="add_cell"]))
     end
 
-    test "meal cards show what is eaten and its kcal; totals show % of target", %{
+    test "meal cards show what is eaten and its kcal; totals read against the range", %{
       conn: conn,
       client: client
     } do
@@ -102,7 +102,10 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
       grid = view |> element(~s([style*="grid-template-columns"])) |> render()
 
       assert grid =~ ~r/0\.5 portions · \d+ kcal/
-      assert grid =~ ~r/\d+% of target/
+      # One calorie expression, the range (8-H): 2,000 kcal ± 10%.
+      assert grid =~ "Range 1800–2200 kcal"
+      assert grid =~ ~r/\d+ kcal under/
+      refute grid =~ "% of target"
     end
 
     test "clicking an empty cell opens the meal form modal pre-set to that day/type", %{
@@ -1612,10 +1615,9 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
       {:ok, view, html} = live(conn, "/nutritionist/clients/#{client.id}/plan")
       assert html =~ "Make one in Templates"
 
-      assert has_element?(
-               view,
-               ~s(#plan-exchanges-link[href="/nutritionist/clients/#{client.id}?tab=planning#exchange-plan"])
-             )
+      # The exchanges open here, on the Plan (8-H).
+      view |> element("#plan-exchanges-link") |> render_click()
+      assert has_element?(view, "#exchange-plan-form")
 
       assert has_element?(view, "#plan-print-link")
     end

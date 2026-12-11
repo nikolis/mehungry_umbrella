@@ -58,7 +58,10 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
        day_macros: Map.new(days, fn d -> {d, day_macro(meals, d)} end),
        groups: groups_by_type(meals, language),
        today: Date.utc_today(),
-       calorie_target: Map.get(assigns, :calorie_target),
+       # The nutritionist's Plan passes the client's calorie range (8-H: one
+       # calorie expression, the range, everywhere); a person's own calendar
+       # its single target. The helpers below take either.
+       calorie_target: Map.get(assigns, :calorie_band) || Map.get(assigns, :calorie_target),
        target_href: Map.get(assigns, :target_href),
        week_past?: Date.compare(last, Date.utc_today()) == :lt,
        device_width: Map.get(assigns, :device_width),
@@ -450,8 +453,9 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
                 {@focus_macro.energy_kcal}
               </span>
               <span :if={@calorie_target} class="text-parchment-dim text-sm">
-                / {@calorie_target} kcal · {gettext("%{pct}% of target",
-                  pct: round(@focus_macro.energy_kcal / @calorie_target * 100)
+                / {target_text(@calorie_target)} kcal · {meter_text(
+                  @focus_macro.energy_kcal,
+                  @calorie_target
                 )}
               </span>
               <span class="text-parchment-dim text-xs ml-2">{macro_line(@focus_macro)}</span>
@@ -661,7 +665,7 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
       </div>
       <%= if @macro do %>
         <div class={["text-sm font-bold", kcal_class(@macro.energy_kcal, @target)]}>
-          {@macro.energy_kcal}<span :if={@target && @macro.energy_kcal > @target * 1.05}>▲</span>
+          {@macro.energy_kcal}<span :if={over?(@macro.energy_kcal, @target)}>▲</span>
         </div>
         <.target_meter :if={@target} kcal={@macro.energy_kcal} target={@target} />
         <div class="text-parchment-dim text-xs leading-tight">{macro_line(@macro)}</div>
@@ -678,7 +682,8 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
   attr :target, :integer, required: true
 
   defp target_meter(assigns) do
-    assigns = assign(assigns, :pct, round(assigns.kcal / assigns.target * 100))
+    top = if is_map(assigns.target), do: assigns.target.max, else: assigns.target
+    assigns = assign(assigns, pct: round(assigns.kcal / top * 100), top: top)
 
     ~H"""
     <div class="mx-auto my-1 w-full max-w-[5.5rem]">
@@ -686,9 +691,9 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
         class="h-1 rounded-full bg-ink-panel2 overflow-hidden"
         role="meter"
         aria-valuemin="0"
-        aria-valuemax={@target}
+        aria-valuemax={@top}
         aria-valuenow={@kcal}
-        aria-label={gettext("%{pct}% of the %{target} kcal target", pct: @pct, target: @target)}
+        aria-label={meter_label(@kcal, @target, @pct)}
       >
         <div
           class={["h-full rounded-full", meter_class(@kcal, @target)]}
@@ -697,7 +702,7 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
         </div>
       </div>
       <div class={["mt-0.5 text-xs leading-tight", kcal_class(@kcal, @target)]}>
-        {gettext("%{pct}% of target", pct: @pct)}
+        {meter_text(@kcal, @target)}
       </div>
     </div>
     """
@@ -712,8 +717,15 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
     ~H"""
     <%= cond do %>
       <% @target -> %>
-        <span class="text-xs text-parchment-dim [font-variant-numeric:tabular-nums]">
-          {gettext("Target %{kcal} kcal", kcal: @target)}
+        <span
+          id="plan-calorie-target"
+          class="text-xs text-parchment-dim [font-variant-numeric:tabular-nums]"
+        >
+          <%= if is_map(@target) do %>
+            {gettext("Range %{min}–%{max} kcal", min: @target.min, max: @target.max)}
+          <% else %>
+            {gettext("Target %{kcal} kcal", kcal: @target)}
+          <% end %>
         </span>
       <% @href -> %>
         <.link
@@ -912,13 +924,50 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
   # Over target (5% grace) reads paprika, on target (90–105%) basil, under it
   # neutral — an under-planned day is not "good". No target → neutral.
   defp kcal_class(_kcal, nil), do: "text-parchment"
+  defp kcal_class(kcal, %{max: max}) when kcal > max, do: "text-paprika-soft"
+  defp kcal_class(kcal, %{min: min}) when kcal >= min, do: "text-basil"
+  defp kcal_class(_kcal, %{}), do: "text-parchment"
   defp kcal_class(kcal, target) when kcal > target * 1.05, do: "text-paprika-soft"
   defp kcal_class(kcal, target) when kcal >= target * 0.9, do: "text-basil"
   defp kcal_class(_kcal, _target), do: "text-parchment"
 
+  defp meter_class(kcal, %{max: max}) when kcal > max, do: "bg-paprika"
+  defp meter_class(kcal, %{min: min}) when kcal >= min, do: "bg-basil"
+  defp meter_class(_kcal, %{}), do: "bg-parchment-dim"
   defp meter_class(kcal, target) when kcal > target * 1.05, do: "bg-paprika"
   defp meter_class(kcal, target) when kcal >= target * 0.9, do: "bg-basil"
   defp meter_class(_kcal, _target), do: "bg-parchment-dim"
+
+  defp over?(_kcal, nil), do: false
+  defp over?(kcal, %{max: max}), do: kcal > max
+  defp over?(kcal, target), do: kcal > target * 1.05
+
+  defp target_text(%{min: min, max: max}), do: "#{min}–#{max}"
+  defp target_text(target), do: target
+
+  # Against a range (8-H): in it, or how far under / over; against a single
+  # target, the percentage.
+  defp meter_text(kcal, %{min: min, max: max}) do
+    cond do
+      kcal > max -> gettext("%{kcal} kcal over", kcal: kcal - max)
+      kcal < min -> gettext("%{kcal} kcal under", kcal: min - kcal)
+      true -> gettext("in range")
+    end
+  end
+
+  defp meter_text(kcal, target), do: gettext("%{pct}% of target", pct: round(kcal / target * 100))
+
+  defp meter_label(kcal, %{min: min, max: max} = band, _pct),
+    do:
+      gettext("%{kcal} kcal, range %{min}–%{max}: %{status}",
+        kcal: kcal,
+        min: min,
+        max: max,
+        status: meter_text(kcal, band)
+      )
+
+  defp meter_label(_kcal, target, pct),
+    do: gettext("%{pct}% of the %{target} kcal target", pct: pct, target: target)
 
   defp parse_date(s) do
     case Date.from_iso8601(s) do

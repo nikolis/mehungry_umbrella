@@ -64,6 +64,8 @@ defmodule MehungryWeb.NutritionistLive.PlanPrint do
     |> assign(:client_id, client.id)
     |> assign(:client, client)
     |> assign(:record, Professionals.get_client_record_by_user(professional_id, client.id))
+    # One calorie expression, the range, as on the Plan (8-H).
+    |> assign(:calorie_band, Professionals.client_calorie_band(professional_id, client.id))
     |> assign(:profile, Professionals.get_professional_profile(professional_id))
     |> assign(:workspace_locale, Gettext.get_locale(MehungryWeb.Gettext))
   end
@@ -128,7 +130,7 @@ defmodule MehungryWeb.NutritionistLive.PlanPrint do
           :if={@viewer == :professional}
           items={[
             {gettext("Clients"), ~p"/nutritionist/clients"},
-            {client_name(assigns), ~p"/nutritionist/clients/#{@client_id}?tab=planning"},
+            {client_name(assigns), ~p"/nutritionist/clients/#{@client_id}"},
             {gettext("Plan"), ~p"/nutritionist/clients/#{@client_id}/plan"},
             {gettext("Print"), nil}
           ]}
@@ -308,13 +310,23 @@ defmodule MehungryWeb.NutritionistLive.PlanPrint do
             </tr>
           </tbody>
         </table>
-        <p class="text-xs text-parchment-dim tabular-nums mb-4">
-          {gettext("About %{kcal} kcal a day · C %{c} g · P %{p} g · F %{f} g",
-            kcal: round(@exchange_totals.kcal),
-            c: round(@exchange_totals.carbs),
-            p: round(@exchange_totals.protein),
-            f: round(@exchange_totals.fat)
-          )}
+        <p id="print-exchange-energy" class="text-xs text-parchment-dim tabular-nums mb-4">
+          <%= if @calorie_band do %>
+            {gettext("%{min}–%{max} kcal a day · C %{c} g · P %{p} g · F %{f} g",
+              min: @calorie_band.min,
+              max: @calorie_band.max,
+              c: round(@exchange_totals.carbs),
+              p: round(@exchange_totals.protein),
+              f: round(@exchange_totals.fat)
+            )}
+          <% else %>
+            {gettext("About %{kcal} kcal a day · C %{c} g · P %{p} g · F %{f} g",
+              kcal: round(@exchange_totals.kcal),
+              c: round(@exchange_totals.carbs),
+              p: round(@exchange_totals.protein),
+              f: round(@exchange_totals.fat)
+            )}
+          <% end %>
         </p>
 
         <div class="grid gap-4 sm:grid-cols-2">

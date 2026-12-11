@@ -78,7 +78,7 @@ Booking/ICS flow: [`professionals/appointments_booking.md`](professionals/appoin
   the session has a meeting link — plus the total confirmed ahead (5-E);
   **Needs your attention** — booking requests to answer, AI meal-plan drafts to
   approve (`PlanDrafts.list_pending_for_professional/1`, each linking to the
-  client's Planning tab), unread messages per client (to the Messages tab), and
+  draft's week on the client's Plan, 8-H), unread messages per client (to the Messages tab), and
   clients with no visit in over 30 days (or none since joining that long ago);
   then small counts (active clients, pending invitations of both kinds, net
   earnings while payments are on). The sidebar's **Appointments** link carries a
@@ -89,7 +89,7 @@ Booking/ICS flow: [`professionals/appointments_booking.md`](professionals/appoin
   done", with the next step's link) once at most one step is left or the
   nutritionist pressed **Hide for now** (`Professionals.hide_setup_checklist/1`,
   `professional_profiles.setup_hidden_at`); it opens on a tap (5-E). The last
-  step is the advertised feature: it opens the first client's Planning tab (the
+  step is the advertised feature: it opens the first client's Plan (the
   client list when there is none) and ticks once any client draft exists
   (`PlanDrafts.any_for_professional?/1`). The "Net Earnings" tile shows only
   while consultation payments are on. The workspace **sidebar** (worklist 7-G, 2026-12-10; regrouped from 5-K):
@@ -134,10 +134,14 @@ Booking/ICS flow: [`professionals/appointments_booking.md`](professionals/appoin
   (`CalendarLive.Calendar.Editor`) shows on every meal card what is eaten and
   its kcal ("0.5 portions · 454 kcal", "30 g · 219 kcal", "leftovers") — each
   item run alone through the day totals' summariser, so a day's cards add up to
-  its total — and totals each day as kcal, "% of target" with a thin bar (on
-  target 90–105% basil, over paprika ▲, under neutral: an under-planned day no
-  longer reads as "on target") plus rounded "P · C · F" grams; under "Totals"
-  it shows the client's daily target, or a
+  its total — and totals each day as kcal against the client's **calorie range**
+  (8-H: one calorie expression, the range, on the client file, the Plan, the
+  draft review and the printout — `Professionals.client_calorie_band/2`, the
+  `CalorieBand` the AI draft is held to): "in range", "320 kcal under" or
+  "80 kcal over" with a thin bar (in range basil, over paprika ▲, under
+  neutral) plus rounded "P · C · F" grams; under "Totals" it shows
+  "Range 1660–1868 kcal" (a person's own calendar keeps its single target and
+  "% of target"), or a
   "Set a calorie target" link to the client file's Overview when there is
   none. "Copy last week" (beside "AI draft week") copies the previous week onto
   this one from today on (past days stay read-only), and each day header with

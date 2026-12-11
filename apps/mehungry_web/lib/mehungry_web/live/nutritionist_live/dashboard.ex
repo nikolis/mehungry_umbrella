@@ -198,7 +198,7 @@ defmodule MehungryWeb.NutritionistLive.Dashboard do
   end
 
   defp draft_step_href(nil), do: "/nutritionist/clients"
-  defp draft_step_href(client_id), do: "/nutritionist/clients/#{client_id}?tab=planning"
+  defp draft_step_href(client_id), do: "/nutritionist/clients/#{client_id}/plan"
 
   defp first_client_id(_professional_id, 0), do: nil
 
@@ -459,7 +459,7 @@ defmodule MehungryWeb.NutritionistLive.Dashboard do
                 </p>
                 <a
                   :for={draft <- @overview.drafts}
-                  href={"/nutritionist/clients/#{draft.client_id}?tab=planning"}
+                  href={"/nutritionist/clients/#{draft.client_id}/plan/#{Date.to_iso8601(Date.beginning_of_week(draft.start_date))}"}
                   class="block text-xs text-paprika hover:text-paprika-soft truncate mt-0.5"
                 >
                   {user_name(draft.client, @full_names)} · {gettext("week of %{date}",

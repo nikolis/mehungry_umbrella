@@ -12224,3 +12224,59 @@ msgstr ""
 
 msgid "Suggested: kidney disease, KDOQI 2020 — protein 0.55–0.6 g/kg (0.6–0.8 with diabetes), sodium under 2,300 mg; potassium and phosphorus set for this client. Gestational diabetes, ADA — at least 175 g carbohydrate a day. Low salt, WHO — under 2,000 mg sodium. AI drafts aim within these; the Plan flags days outside."
 msgstr ""
+
+msgid "Range %{min}–%{max} kcal"
+msgstr ""
+
+msgid "%{kcal} kcal over"
+msgstr ""
+
+msgid "%{kcal} kcal under"
+msgstr ""
+
+msgid "in range"
+msgstr ""
+
+msgid "%{kcal} kcal, range %{min}–%{max}: %{status}"
+msgstr ""
+
+msgid "The draft day by day — remove or adapt a meal"
+msgstr ""
+
+msgid "%{min}–%{max} kcal"
+msgstr ""
+
+msgid "AI drafting"
+msgstr ""
+
+msgid "draft to review"
+msgstr ""
+
+msgid "the AI draft did not finish"
+msgstr ""
+
+msgid "sent %{date}"
+msgstr ""
+
+msgid "seen %{date}"
+msgstr ""
+
+msgid "not opened yet"
+msgstr ""
+
+msgid "Send their link"
+msgstr ""
+
+msgid "Log a visit"
+msgstr ""
+
+msgid "Send the plan"
+msgstr ""
+
+msgid "%{min}–%{max} kcal a day · C %{c} g · P %{p} g · F %{f} g"
+msgstr ""
+
+msgid "1 meal planned · not sent"
+msgid_plural "%{count} meals planned · not sent"
+msgstr[0] ""
+msgstr[1] ""

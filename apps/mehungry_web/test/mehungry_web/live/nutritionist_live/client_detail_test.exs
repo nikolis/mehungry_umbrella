@@ -977,9 +977,9 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailTest do
 
     # Planning tab reveals the plan/AI tools.
     html = render_patch(view, "/nutritionist/clients/#{client_user.id}?tab=planning")
-    assert html =~ "Copy last week"
+    # One status line; the week is built on the Plan (8-H).
+    assert html =~ "plan-status"
     assert html =~ "Open the plan"
-    assert html =~ "draft the week with AI on the plan"
   end
 
   test "an unknown tab falls back to Overview", %{conn: conn, client_user: client_user} do
@@ -1161,9 +1161,9 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailTest do
         preferences: "low-carb"
       })
 
-    {:ok, _view, html} = live(conn, "/nutritionist/clients/#{client_user.id}?tab=planning")
+    {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client_user.id}?tab=planning")
 
-    assert html =~ "Drafting the week with AI"
+    assert has_element?(view, "#plan-status-state", "AI drafting")
   end
 
   test "editing the goal after browsing an older assessment writes to the latest, not the browsed row",

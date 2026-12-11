@@ -104,7 +104,7 @@ draft discards the older one). The client sees nothing.
 (`/nutritionist/clients/:id/plan`, `NutritionistLive.ClientCalendar`; the `/calendar` routes
 stay for old links), opened on the draft's week; the week grid shows the draft's meals in
 their cells as dashed **Draft** chips (`draft_items` on the shared calendar `Editor`). The
-client file's Planning tab only says a draft is waiting, with a link to that week on the Plan.
+client file's Plan tab only says a draft is waiting (one status line, 8-H), with a link to that week on the Plan.
 After approval the Plan shows **"Sent to … on … · Seen …"** or **"Not opened yet"**
 (`PlanDrafts.delivery/3`; `nutritionist_plan_drafts.client_seen_at`, migration
 `20261209160000`, set by `PlanDrafts.mark_seen/3` the first time the client opens that week on
@@ -138,7 +138,7 @@ panel. **Run status (7-D, 2026-12-10):** where a client's latest run stands is r
 from the Oban job table — `NutritionistAgentWorker.status/3` (`:running`,
 `{:failed, reason, ended_at}` within a day with no draft stored since, or nil) and
 `run_statuses/2` for a whole practice — so a run that ended while a page was closed
-is still reported. The Plan, the client file's Planning tab and **Today** show it
+is still reported. The Plan, the client file's Plan tab (status line) and **Today** show it
 through `MehungryWeb.NutritionistLive.AiDraftStatus` (drafting…, or failed with why in
 the workspace language and the client's limits in words — allergies, intolerances,
 dietary phase — never the planner's word stems; "Try again" reopens the draft form).

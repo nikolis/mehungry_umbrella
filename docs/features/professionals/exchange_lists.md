@@ -6,7 +6,9 @@ exchange table is copied).
 
 ## What the nutritionist gets
 
-- **Daily exchanges on the client file** (Planning tab → "Daily exchanges"): how many exchanges of
+- **Daily exchanges on the Plan** (the Plan toolbar's **Exchanges** opens the editor above the
+  week; `?exchanges=1` opens it from a link — their one home per client since 8-H, 2026-12-11;
+  they used to sit on the client file's Planning tab too): how many exchanges of
   each group a day — starch, fruit, milk & yogurt, vegetables, lean / medium-fat / high-fat meat,
   fat — in half steps, as a grid of groups × meals (breakfast, morning snack, lunch, afternoon
   snack, dinner) with the day last (5-G). A group split over the meals takes its day from their
@@ -21,7 +23,8 @@ exchange table is copied).
   adds a "Daily exchanges" table — with a column per meal that has exchanges when the day is
   split — and, for each group in the plan, "1 exchange of … =" with the
   foods, a household measure and grams — in Greek or English.
-- **The lists** at `/nutritionist/exchange-lists` (sidebar → Knowledge → Exchange lists). A
+- **The lists** at `/nutritionist/exchange-lists` (sidebar → Plans & tools → Exchange lists) —
+  the practice's food lists, not a client's. A
   nutritionist can **change a food's portion for their own practice** (grams and the household
   measure in the page's language — "Change" under the portion) and **reset it to the standard**;
   their lists and printouts use it, marked "Your practice · standard …", and nobody else's change

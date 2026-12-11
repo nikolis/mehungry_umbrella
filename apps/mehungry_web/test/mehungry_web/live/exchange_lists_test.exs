@@ -46,9 +46,12 @@ defmodule MehungryWeb.ExchangeListsTest do
     {log_in_user(conn, nutritionist), nutritionist, client}
   end
 
-  test "daily exchanges are set on the client file and print with the plan", %{conn: conn} do
+  test "daily exchanges are set on the Plan and print with the plan", %{conn: conn} do
     {conn, nutritionist, client} = nutritionist_with_client(conn)
-    {:ok, view, _html} = live(conn, ~p"/nutritionist/clients/#{client.id}?tab=planning")
+    # Their one home is the Plan (8-H): the toolbar opens the editor.
+    {:ok, view, _html} = live(conn, ~p"/nutritionist/clients/#{client.id}/plan")
+    refute has_element?(view, "#exchange-plan-form")
+    view |> element("#plan-exchanges-link") |> render_click()
 
     html =
       view
@@ -102,7 +105,7 @@ defmodule MehungryWeb.ExchangeListsTest do
 
   test "the day is split over the meals, and prints per meal (5-G)", %{conn: conn} do
     {conn, nutritionist, client} = nutritionist_with_client(conn)
-    {:ok, view, _html} = live(conn, ~p"/nutritionist/clients/#{client.id}?tab=planning")
+    {:ok, view, _html} = live(conn, ~p"/nutritionist/clients/#{client.id}/plan?exchanges=1")
 
     view
     |> form("#exchange-plan-form", %{

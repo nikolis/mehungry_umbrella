@@ -1,8 +1,9 @@
 defmodule MehungryWeb.NutritionistLive.PlanPanelTest do
   @moduledoc """
-  The client file's Plan panel (worklist P2-05, 5-J): one week at a glance, a
-  pending draft pointing to the Plan, and "Open the plan" — filling the week
-  (copy, template, AI) happens on the Plan.
+  The client file's Plan tab (worklist P2-05, 5-J, 8-H): one status line —
+  the week, where it stands, the calorie range — and "Open the plan"; the
+  week is built, reviewed, sent and printed on the Plan. The file's header
+  has one primary next step.
   """
   use MehungryWeb.ConnCase
 
@@ -46,34 +47,65 @@ defmodule MehungryWeb.NutritionistLive.PlanPanelTest do
   defp planning_path(client, week),
     do: "/nutritionist/clients/#{client.id}?tab=planning&week=#{week}"
 
-  test "shows the week's meals and links to the calendar on that week", %{
+  test "one status line: the week, its state, the range, and the way to the Plan", %{
     conn: conn,
     client: client,
     week: week
   } do
+    {:ok, view, _html} = live(conn, planning_path(client, week))
+    assert has_element?(view, "#plan-status-state", "nothing planned")
+
     meal(client, week, "breakfast", "Oat porridge")
     {:ok, view, _html} = live(conn, planning_path(client, week))
 
-    assert has_element?(view, "#plan-week-days", "Oat porridge")
+    assert has_element?(view, "#plan-status-state", "1 meal planned · not sent")
 
     assert has_element?(
              view,
-             ~s(#plan-panel a[href="/nutritionist/clients/#{client.id}/plan/#{week}"])
+             ~s(#open-plan[href="/nutritionist/clients/#{client.id}/plan/#{week}"])
            )
+
+    # The week itself, and the exchanges, are on the Plan now.
+    refute has_element?(view, "#plan-panel")
+    refute has_element?(view, "#exchange-plan")
 
     # Empty history / ratings cards are hidden.
     refute render(view) =~ "Meal Plan History"
     refute render(view) =~ "Meal Plan Ratings"
   end
 
-  test "the week navigator moves a week at a time", %{conn: conn, client: client, week: week} do
-    {:ok, view, _html} = live(conn, planning_path(client, week))
+  test "the range is the client's plan range", %{conn: conn, client: client, nutritionist: n} do
+    {:ok, record} =
+      Mehungry.Professionals.create_client_record(%{
+        professional_id: n.id,
+        user_id: client.id,
+        full_name: "Range Client"
+      })
 
-    view |> element(~s(a[aria-label="Next week"])) |> render_click()
-    assert_patch(view, planning_path(client, Date.add(week, 7)))
+    {:ok, _} =
+      Mehungry.Professionals.create_intake(%{
+        professional_client_id: record.id,
+        assessed_on: Date.utc_today(),
+        target_kcal: 1800
+      })
+
+    {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}?tab=planning")
+    assert has_element?(view, "#plan-status-range", "1620–1980 kcal")
+
+    # The Plan grid and the printout say the same range, not a single number.
+    {:ok, plan, _html} =
+      conn
+      |> put_connect_params(%{"viewport" => %{"width" => 1440}})
+      |> live("/nutritionist/clients/#{client.id}/plan")
+
+    assert has_element?(plan, "#plan-calorie-target", "Range 1620–1980 kcal")
+
+    {:ok, _} = Mehungry.Professionals.set_exchange_plan(record, %{"starch" => "6"})
+    {:ok, print, _html} = live(conn, "/nutritionist/clients/#{client.id}/plan/print?lang=en")
+    assert has_element?(print, "#print-exchange-energy", "1620–1980 kcal a day")
   end
 
-  test "with a draft pending, the panel and the client calendar open on the draft's week", %{
+  test "with a draft pending, the status and the Plan open on the draft's week", %{
     conn: conn,
     client: client,
     week: week,
@@ -89,15 +121,73 @@ defmodule MehungryWeb.NutritionistLive.PlanPanelTest do
 
     {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}?tab=planning")
 
+    assert has_element?(view, "#plan-status-state", "draft to review")
+
     assert has_element?(
              view,
-             ~s(#plan-panel a[href="/nutritionist/clients/#{client.id}/plan/#{week}"])
+             ~s(#open-plan[href="/nutritionist/clients/#{client.id}/plan/#{week}"])
            )
+
+    refute has_element?(view, "#plan-draft-review")
 
     assert {:error, {:live_redirect, %{to: to}}} =
              live(conn, "/nutritionist/clients/#{client.id}/plan")
 
     assert to == "/nutritionist/clients/#{client.id}/plan/#{week}"
+  end
+
+  describe "the header's one next step" do
+    test "log the first visit, then review a draft, then send the week", %{
+      conn: conn,
+      client: client,
+      week: week,
+      nutritionist: nutritionist
+    } do
+      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}")
+      assert has_element?(view, "#next-step", "Log a visit")
+
+      {:ok, record} =
+        Mehungry.Professionals.create_client_record(%{
+          professional_id: nutritionist.id,
+          user_id: client.id,
+          full_name: "Next Step Client"
+        })
+
+      {:ok, _} =
+        Mehungry.Professionals.create_consultation_note(%{
+          professional_client_id: record.id,
+          visit_date: Date.utc_today()
+        })
+
+      draft =
+        Repo.insert!(%Mehungry.Professionals.PlanDraft{
+          professional_id: nutritionist.id,
+          client_id: client.id,
+          start_date: week,
+          entries: [],
+          status: "pending"
+        })
+
+      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}")
+
+      assert has_element?(
+               view,
+               ~s(#next-step[href="/nutritionist/clients/#{client.id}/plan/#{week}"]),
+               "Review draft"
+             )
+
+      Repo.delete!(draft)
+      meal(client, week, "lunch", "Lentil soup")
+      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}?week=#{week}")
+      assert has_element?(view, "#next-step", "Send the plan")
+    end
+
+    test "a client with no login: send their link first", %{conn: conn, nutritionist: n} do
+      {:ok, %{user: managed}} = Mehungry.Professionals.create_managed_client(n.id, "Eleni")
+      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{managed.id}")
+      assert has_element?(view, "#get-claim-link", "Send their link")
+      refute has_element?(view, "#next-step")
+    end
   end
 
   test "the nutritionist sets a dietary phase on the Record tab; the AI tab shows it", %{
@@ -122,33 +212,5 @@ defmodule MehungryWeb.NutritionistLive.PlanPanelTest do
 
     assert Mehungry.Professionals.get_client_record_by_user(nutritionist.id, client.id).dietary_phase ==
              nil
-  end
-
-  test "filling the week happens on the plan; a pending draft points there (5-J)", %{
-    conn: conn,
-    client: client,
-    week: week,
-    nutritionist: nutritionist
-  } do
-    {:ok, view, html} = live(conn, planning_path(client, week))
-    assert html =~ "draft the week with AI on the plan"
-    refute has_element?(view, "#plan-tab-ai")
-    assert has_element?(view, "#open-plan")
-
-    Repo.insert!(%Mehungry.Professionals.PlanDraft{
-      professional_id: nutritionist.id,
-      client_id: client.id,
-      start_date: week,
-      entries: [],
-      status: "pending"
-    })
-
-    {:ok, view, _html} = live(conn, planning_path(client, week))
-    refute has_element?(view, "#plan-draft-review")
-
-    assert has_element?(
-             view,
-             ~s(#draft-waiting a[href="/nutritionist/clients/#{client.id}/plan/#{week}"])
-           )
   end
 end

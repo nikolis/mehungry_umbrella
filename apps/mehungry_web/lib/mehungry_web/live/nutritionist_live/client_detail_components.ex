@@ -31,6 +31,13 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
   attr(:dietary_phase, :string, default: nil)
   attr(:claim_link, :string, default: nil, doc: "a just-made link for a client with no login")
 
+  attr(:next_step, :atom,
+    default: :open_plan,
+    doc: ":send_link | :log_visit | :review_draft | :send_plan | :open_plan (8-H)"
+  )
+
+  attr(:plan_href, :string, default: nil, doc: "the Plan, on the week in question")
+
   def client_header(assigns) do
     assigns =
       assigns
@@ -73,15 +80,6 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
               <.icon name="hero-clock" class="w-4 h-4" />
               {gettext("Not connected yet — can't see plans or messages")}
             </span>
-            <button
-              :if={is_nil(@claim_link)}
-              type="button"
-              id="get-claim-link"
-              phx-click="get_claim_link"
-              class="text-sm font-medium text-paprika hover:text-paprika-soft"
-            >
-              {gettext("Get their link")}
-            </button>
           <% end %>
         </p>
         <div
@@ -154,11 +152,14 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
             count: @unread_count
           )}
         </.link>
+        <%!-- The one next step, from the client's state (8-H); on a phone too. --%>
+        <.next_step_button step={@next_step} plan_href={@plan_href} client_id={@client_id} />
         <div class="hidden sm:flex flex-wrap items-center gap-2">
           <.action
+            :if={@next_step not in [:review_draft, :send_plan, :open_plan]}
             variant={:secondary}
             size={:sm}
-            href={"/nutritionist/clients/#{@client_id}/plan"}
+            href={@plan_href || "/nutritionist/clients/#{@client_id}/plan"}
           >
             <.icon name="hero-calendar-days" class="w-4 h-4" /> {gettext("Plan")}
           </.action>
@@ -224,6 +225,47 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
     </div>
     """
   end
+
+  attr(:step, :atom, required: true)
+  attr(:plan_href, :string, default: nil)
+  attr(:client_id, :any, required: true)
+
+  defp next_step_button(%{step: :send_link} = assigns) do
+    ~H"""
+    <.action id="get-claim-link" size={:sm} phx-click="get_claim_link">
+      <.icon name="hero-link" class="w-4 h-4" /> {gettext("Send their link")}
+    </.action>
+    """
+  end
+
+  defp next_step_button(%{step: :log_visit} = assigns) do
+    ~H"""
+    <.action id="next-step" size={:sm} phx-click="new_visit">
+      <.icon name="hero-clipboard-document-list" class="w-4 h-4" /> {gettext("Log a visit")}
+    </.action>
+    """
+  end
+
+  defp next_step_button(assigns) do
+    assigns =
+      assign(assigns,
+        href: assigns.plan_href || "/nutritionist/clients/#{assigns.client_id}/plan"
+      )
+
+    ~H"""
+    <.action id="next-step" size={:sm} navigate={@href}>
+      <.icon name={next_step_icon(@step)} class="w-4 h-4" /> {next_step_label(@step)}
+    </.action>
+    """
+  end
+
+  defp next_step_label(:review_draft), do: gettext("Review draft")
+  defp next_step_label(:send_plan), do: gettext("Send the plan")
+  defp next_step_label(_), do: gettext("Open the plan")
+
+  defp next_step_icon(:review_draft), do: "hero-sparkles"
+  defp next_step_icon(:send_plan), do: "hero-paper-airplane"
+  defp next_step_icon(_), do: "hero-calendar-days"
 
   # ── Tab bar ───────────────────────────────────────────────────────────────────────
 
@@ -2729,186 +2771,88 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
     """
   end
 
-  attr(:draft, :any, required: true)
+  # ── Plan: one status line (8-H) ────────────────────────────────────────────
+
   attr(:client_id, :any, required: true)
-
-  @doc "A pending AI draft, pointing to the Plan where it is reviewed (5-J)."
-  def draft_waiting(assigns) do
-    ~H"""
-    <div
-      id="draft-waiting"
-      class="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-status-warn/40 bg-status-warn/10 px-4 py-3"
-    >
-      <p class="text-sm text-parchment">
-        <.icon name="hero-sparkles" class="w-4 h-4 text-status-warn" />
-        {gettext("An AI draft for the week of %{date} is waiting for your review.",
-          date: MehungryWeb.DateFmt.strftime(@draft.start_date, "%-d %b")
-        )}
-      </p>
-      <.action
-        variant={:primary}
-        size={:sm}
-        navigate={
-          ~p"/nutritionist/clients/#{@client_id}/plan/#{Date.to_iso8601(Date.beginning_of_week(@draft.start_date))}"
-        }
-      >
-        {gettext("Review draft")}
-      </.action>
-    </div>
-    """
-  end
-
-  # ── Planning: one Plan panel (worklist P2-05) ─────────────────────────────────
-
   attr(:week, Date, required: true)
-  attr(:client_id, :any, required: true)
-  attr(:days, :list, required: true)
 
-  attr(:draft_days, :map,
-    default: %{},
-    doc: "`%{date => [%{meal_type, items}]}` — a pending AI draft's meals this week (6-C)"
+  attr(:state, :atom,
+    required: true,
+    doc: ":drafting | :draft | :failed | :sent | :planned | :empty"
   )
 
-  attr(:meal_marks, :map, default: %{}, doc: "`CalendarAllergens.marks_by_meal/1` (7-B)")
-  attr(:draft_marks, :map, default: %{}, doc: "`PlanDrafts.marks_by_item/1` (7-B)")
+  attr(:meal_count, :integer, default: 0)
+  attr(:delivery, :any, default: nil, doc: "`PlanDrafts.delivery/3`")
+  attr(:band, :any, default: nil, doc: "`CalorieBand`: the client's range")
+  attr(:tz, :string, default: nil)
 
   @doc """
-  The client's week and the three ways to fill it: copy last week, apply a
-  saved template, or draft with AI. Editing a meal happens on the calendar,
-  which opens on the same week. A pending draft's meals show in their days,
-  marked "Draft" (6-C), so the week never reads "Nothing planned" under a
-  banner saying a draft for it is waiting.
+  Where the client's week stands, in one line, and the way to the Plan — where
+  the week is built, reviewed, sent and printed (8-H): "Week 7–13 Dec · draft
+  to review · 1660–1868 kcal · Open the plan →".
   """
-  def plan_panel(assigns) do
-    assigns =
-      assign(assigns,
-        meal_count: Enum.sum(Enum.map(assigns.days, &length(&1.items))),
-        draft_count: assigns.draft_days |> Map.values() |> Enum.map(&length/1) |> Enum.sum(),
-        week_end: Date.add(assigns.week, 6)
-      )
-
+  def plan_status(assigns) do
     ~H"""
-    <.panel_card id="plan-panel" class="mb-6">
-      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-        <h2 class="text-base font-semibold text-parchment inline-flex items-center gap-2">
-          <.icon name="hero-calendar-days" class="w-4 h-4 text-basil" />
-          {gettext("Plan")}
-        </h2>
-        <div class="flex items-center gap-1">
-          <.link
-            patch={plan_week_path(@client_id, Date.add(@week, -7))}
-            class="p-1.5 rounded-lg text-parchment-dim hover:text-parchment hover:bg-ink-panel2"
-            aria-label={gettext("Previous week")}
-          >
-            <.icon name="hero-chevron-left" class="w-4 h-4" />
-          </.link>
-          <span id="plan-week-label" class="text-sm text-parchment font-medium tabular-nums px-1">
-            {MehungryWeb.DateFmt.strftime(@week, "%b %-d")} – {MehungryWeb.DateFmt.strftime(
-              @week_end,
-              "%b %-d, %Y"
+    <.panel_card id="plan-status" class="mb-6">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <p class="text-sm text-parchment tabular-nums">
+          <.icon name="hero-calendar-days" class="w-4 h-4 text-basil inline" />
+          <span class="font-medium">
+            {gettext("Week %{from} – %{to}",
+              from: MehungryWeb.DateFmt.strftime(@week, "%-d %b"),
+              to: MehungryWeb.DateFmt.strftime(Date.add(@week, 6), "%-d %b")
             )}
           </span>
-          <.link
-            patch={plan_week_path(@client_id, Date.add(@week, 7))}
-            class="p-1.5 rounded-lg text-parchment-dim hover:text-parchment hover:bg-ink-panel2"
-            aria-label={gettext("Next week")}
-          >
-            <.icon name="hero-chevron-right" class="w-4 h-4" />
-          </.link>
-        </div>
-        <%!-- The week as a printable plan, in Greek or English (Phase 4). --%>
-        <.action
-          id="print-plan"
-          variant={:secondary}
-          size={:sm}
-          navigate={
-            ~p"/nutritionist/clients/#{@client_id}/plan/print?#{[week: Date.to_iso8601(@week)]}"
-          }
-        >
-          <.icon name="hero-printer" class="w-4 h-4" /> {gettext("Print plan")}
-        </.action>
+          · <span id="plan-status-state" class={state_class(@state)}>{plan_state_text(assigns)}</span>
+          <span :if={@band} id="plan-status-range" class="text-parchment-dim">
+            · {gettext("%{min}–%{max} kcal", min: @band.min, max: @band.max)}
+          </span>
+        </p>
         <.action
           id="open-plan"
-          variant={:primary}
+          variant={:secondary}
           size={:sm}
           navigate={~p"/nutritionist/clients/#{@client_id}/plan/#{Date.to_iso8601(@week)}"}
         >
-          <.icon name="hero-calendar-days" class="w-4 h-4" /> {gettext("Open the plan")}
+          {gettext("Open the plan")} <.icon name="hero-arrow-right" class="w-4 h-4" />
         </.action>
       </div>
-
-      <%!-- What is on the client's calendar this week --%>
-      <p :if={@meal_count == 0 and @draft_count == 0} class="text-parchment-dim text-sm mb-4">
-        {gettext("Nothing planned for this week yet.")}
-      </p>
-      <p :if={@meal_count == 0 and @draft_count > 0} class="text-parchment-dim text-sm mb-4">
-        {gettext("Nothing on the client's calendar yet — the AI draft below waits for your review.")}
-      </p>
-      <ol
-        :if={@meal_count > 0 or @draft_count > 0}
-        id="plan-week-days"
-        class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-2 mb-4"
-      >
-        <li :for={day <- @days} class="rounded-lg bg-ink-panel2/60 p-2 min-w-0">
-          <p class="text-xs font-semibold text-parchment mb-1">
-            {MehungryWeb.DateFmt.strftime(day.date, "%a %-d")}
-          </p>
-          <p
-            :if={day.items == [] and Map.get(@draft_days, day.date, []) == []}
-            class="text-xs text-parchment-dim"
-          >
-            —
-          </p>
-          <ul class="space-y-0.5">
-            <li :for={item <- day.items} class="text-xs min-w-0">
-              <span class="text-parchment-dim">{MehungryWeb.MealTypeLabels.label(item.meal_type)}</span>
-              <span class="block text-parchment truncate" title={item.title}>{item.title}</span>
-              <MehungryWeb.AllergenMarks.allergen_mark
-                codes={glance_mark(@meal_marks[item.meal_id]).codes}
-                low_lactose={glance_mark(@meal_marks[item.meal_id]).low_lactose}
-                class="block leading-tight break-words"
-              />
-            </li>
-            <li
-              :for={meal <- Map.get(@draft_days, day.date, [])}
-              class="draft-meal text-xs min-w-0 rounded border border-dashed border-paprika/60 px-1"
-            >
-              <span class="text-paprika font-semibold">{gettext("Draft")}</span>
-              <span class="text-parchment-dim">· {MehungryWeb.MealTypeLabels.label(meal.meal_type)}</span>
-              <span class="block text-parchment truncate" title={Enum.join(meal.items, ", ")}>
-                {Enum.join(meal.items, ", ")}
-              </span>
-              <MehungryWeb.AllergenMarks.allergen_mark
-                codes={draft_glance_mark(@draft_marks, day.date, meal).codes}
-                low_lactose={draft_glance_mark(@draft_marks, day.date, meal).low_lactose}
-                class="block leading-tight break-words"
-              />
-            </li>
-          </ul>
-        </li>
-      </ol>
-
-      <%!-- Filling the week — copy last week, a template, an AI draft — and
-           the meal-by-meal grid are on the Plan (5-J). --%>
-      <p class="text-parchment-dim text-sm">
-        {gettext("Copy last week, apply a template or draft the week with AI on the plan.")}
-      </p>
     </.panel_card>
     """
   end
 
-  defp glance_mark(nil), do: %{codes: [], low_lactose: false}
-  defp glance_mark(mark), do: mark
+  defp plan_state_text(%{state: :drafting}), do: gettext("AI drafting")
+  defp plan_state_text(%{state: :draft}), do: gettext("draft to review")
+  defp plan_state_text(%{state: :failed}), do: gettext("the AI draft did not finish")
+  defp plan_state_text(%{state: :empty}), do: gettext("nothing planned")
 
-  # A drafted meal's items together (7-B).
-  defp draft_glance_mark(marks, date, meal) do
-    meal.items
-    |> Enum.flat_map(&List.wrap(Map.get(marks, {date, meal.meal_type, &1})))
-    |> Mehungry.Professionals.CalendarAllergens.merge_marks()
+  defp plan_state_text(%{state: :planned, meal_count: n}),
+    do: ngettext("1 meal planned · not sent", "%{count} meals planned · not sent", n)
+
+  defp plan_state_text(%{state: :sent, delivery: d, tz: tz}) do
+    sent =
+      gettext("sent %{date}", date: MehungryWeb.LocalTime.strftime(d.sent_at, tz, "%-d %b"))
+
+    cond do
+      d.client_seen_at ->
+        sent <>
+          " · " <>
+          gettext("seen %{date}",
+            date: MehungryWeb.LocalTime.strftime(d.client_seen_at, tz, "%-d %b")
+          )
+
+      d.seen_known? ->
+        sent <> " · " <> gettext("not opened yet")
+
+      true ->
+        sent
+    end
   end
 
-  defp plan_week_path(client_id, %Date{} = week),
-    do: ~p"/nutritionist/clients/#{client_id}?tab=planning&week=#{Date.to_iso8601(week)}"
+  defp state_class(state) when state in [:draft, :planned], do: "text-status-warn"
+  defp state_class(:failed), do: "text-status-crit"
+  defp state_class(:sent), do: "text-status-ok"
+  defp state_class(_), do: "text-parchment-dim"
 
   # ── Zone 4: history (appointments / ratings / plans) ──────────────────────────────────
 

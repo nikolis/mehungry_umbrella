@@ -87,16 +87,16 @@ defmodule MehungryWeb.NutritionistLive.PlanPrintTest do
              live(conn, ~p"/nutritionist/clients/#{stranger.id}/plan/print")
   end
 
-  test "the client file links to the printable week", %{
+  test "the Plan links to the printable week", %{
     conn: conn,
     client: client,
     monday: monday
   } do
-    {:ok, view, _html} = live(conn, ~p"/nutritionist/clients/#{client.id}?tab=planning")
+    {:ok, view, _html} = live(conn, ~p"/nutritionist/clients/#{client.id}/plan/#{Date.to_iso8601(monday)}")
 
     assert has_element?(
              view,
-             ~s|#print-plan[href="/nutritionist/clients/#{client.id}/plan/print?week=#{monday}"]|
+             ~s|#plan-print-link[href="/nutritionist/clients/#{client.id}/plan/print?week=#{monday}"]|
            )
   end
 end

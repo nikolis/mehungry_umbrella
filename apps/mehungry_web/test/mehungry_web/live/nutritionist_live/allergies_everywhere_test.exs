@@ -135,19 +135,6 @@ defmodule MehungryWeb.NutritionistLive.AllergiesEverywhereTest do
     assert days =~ ~r/Breakfast bowl.*low lactose/s
   end
 
-  test "the client file's week glance marks meals and drafted meals", ctx do
-    insert_draft(ctx)
-
-    {:ok, view, _html} =
-      live(ctx.conn, "/nutritionist/clients/#{ctx.client.id}?tab=planning&week=#{ctx.week}")
-
-    glance = view |> element("#plan-week-days") |> render()
-    # The calendar lunch and the drafted dinner both hold peanuts.
-    assert length(Regex.scan(~r/class="allergen-mark/, glance)) == 2
-    assert glance =~ "Peanuts"
-    assert glance =~ "low lactose"
-  end
-
   test "the printed plan names the allergy and the low-lactose food", ctx do
     {:ok, view, _html} =
       live(ctx.conn, "/nutritionist/clients/#{ctx.client.id}/plan/print?week=#{ctx.week}&lang=en")

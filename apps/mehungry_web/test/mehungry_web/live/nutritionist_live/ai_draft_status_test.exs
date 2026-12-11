@@ -72,7 +72,9 @@ defmodule MehungryWeb.NutritionistLive.AiDraftStatusTest do
 
     view |> element(~s(#ai-draft-status button[phx-click="ai_retry"])) |> render_click()
     refute has_element?(view, "#ai-draft-status")
-    refute view |> element("#nutri-ai-panel") |> render() =~ ~s(class="mt-2 bg-ink-panel border border-ink-panel2 rounded-xl p-4 hidden")
+
+    refute view |> element("#nutri-ai-panel") |> render() =~
+             ~s(class="mt-2 bg-ink-panel border border-ink-panel2 rounded-xl p-4 hidden")
   end
 
   test "a failure reported live turns into the reason once the job row says it", ctx do
@@ -96,16 +98,16 @@ defmodule MehungryWeb.NutritionistLive.AiDraftStatusTest do
     assert banner =~ "Αράπικα φιστίκια"
   end
 
-  test "the Planning tab shows a running and a failed draft", ctx do
+  test "the Plan tab's status line shows a running and a failed draft (8-H)", ctx do
     running_run(ctx)
 
     {:ok, view, _html} = live(ctx.conn, "/nutritionist/clients/#{ctx.client.id}?tab=planning")
-    assert view |> element("#ai-draft-status") |> render() =~ "Drafting the week with AI"
+    assert has_element?(view, "#plan-status-state", "AI drafting")
 
     send(view.pid, {:nutritionist_agent, ctx.client.id, {:error, "English text"}})
-    banner = view |> element("#ai-draft-status") |> render()
-    assert banner =~ "didn&#39;t finish"
-    assert banner =~ "Try again on the Plan"
+    assert has_element?(view, "#plan-status-state", "the AI draft did not finish")
+    # The full banner, with Retry, is on the Plan.
+    assert has_element?(view, "#open-plan")
   end
 
   test "Today lists drafting and failed runs, live", ctx do

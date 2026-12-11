@@ -184,7 +184,7 @@ defmodule MehungryWeb.NutritionistLive.DashboardTest do
     assert attention =~ "Booking requests to answer"
     assert attention =~ "Bea Booker"
     assert attention =~ "Meal-plan drafts to approve"
-    assert attention =~ ~s(href="/nutritionist/clients/#{drafted.id}?tab=planning")
+    assert attention =~ ~s(href="/nutritionist/clients/#{drafted.id}/plan/2099-05-04")
     assert attention =~ "Unread messages"
     assert attention =~ ~s(href="/nutritionist/clients/#{chatty.id}?tab=messages")
     assert attention =~ "No visit in over a month"
