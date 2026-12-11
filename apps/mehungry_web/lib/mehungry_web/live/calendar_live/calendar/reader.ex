@@ -45,7 +45,7 @@ defmodule MehungryWeb.CalendarLive.Calendar.Reader do
     days_in_week = Date.diff(last, first) + 1
 
     day_summaries = build_day_summaries(assigns.user_meals, days, language)
-    week_summary = build_week_summary(assigns.user_meals, first, last, days_in_week)
+    week_summary = build_week_summary(assigns.user_meals, first, last)
 
     {:ok,
      socket
@@ -290,7 +290,11 @@ defmodule MehungryWeb.CalendarLive.Calendar.Reader do
           <div class="flex flex-col">
             <span class="font-display font-medium text-parchment text-sm">{gettext("Weekly average")}</span>
             <span class="text-parchment-dim/70 text-xs">
-              {gettext("Daily average over %{days} days", days: @days_in_week)}
+              {ngettext(
+                "Daily average over the 1 day with meals",
+                "Daily average over the %{count} days with meals",
+                @week_summary.days
+              )}
             </span>
           </div>
           <div class="flex flex-wrap gap-2 ml-auto">
@@ -699,7 +703,7 @@ defmodule MehungryWeb.CalendarLive.Calendar.Reader do
     end
   end
 
-  defp build_week_summary(user_meals, first, last, days_in_week) do
+  defp build_week_summary(user_meals, first, last) do
     meals =
       Enum.filter(user_meals, fn m ->
         d = NaiveDateTime.to_date(m.start_dt)
@@ -711,9 +715,13 @@ defmodule MehungryWeb.CalendarLive.Calendar.Reader do
         nil
 
       _ ->
-        total = meals |> Nu.summarize_meals_nutrients() |> scale_nutrients(days_in_week)
+        # The average is over the days that hold meals (9-E): one 146 kcal
+        # snack in a week is 146 kcal a day planned, not "21 kcal a day".
+        days = meals |> Enum.map(&NaiveDateTime.to_date(&1.start_dt)) |> Enum.uniq() |> length()
+        total = meals |> Nu.summarize_meals_nutrients() |> Nu.scale_tree(max(days, 1))
 
         %{
+          days: days,
           meal_count: length(meals),
           total_items: total_items(meals),
           macro: Nu.macro_summary(total)
@@ -728,18 +736,6 @@ defmodule MehungryWeb.CalendarLive.Calendar.Reader do
           length(Map.get(m, :free_food_user_meals, []))
       end)
     )
-  end
-
-  # Scales every nutrient amount by 1/divisor (week total → daily average),
-  # preserving the map shape the summary expects. (Same as MealCore.scale_nutrients.)
-  defp scale_nutrients(total_nutrients, divisor) when divisor > 0 do
-    Map.new(total_nutrients, fn
-      {label, %{"amount" => amount} = nutrient} when is_number(amount) ->
-        {label, Map.put(nutrient, "amount", amount / divisor)}
-
-      {label, nutrient} ->
-        {label, nutrient}
-    end)
   end
 
   ## ------------------------------------ View helpers --------------------------

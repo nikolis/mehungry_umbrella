@@ -449,7 +449,7 @@ defmodule MehungryWeb.MyNutritionistLive.IndexTest do
     assign_nutritionist(client, professional)
 
     {:ok, view, html} = live(conn, "/en/my-nutritionist")
-    assert html =~ "Disconnect"
+    assert html =~ "Stop working together"
 
     html = render_click(view, "unlink_nutritionist")
 

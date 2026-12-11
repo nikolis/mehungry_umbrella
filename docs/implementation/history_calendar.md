@@ -246,6 +246,10 @@ Ingredient search results (`SelectComponentDeep`, now real buttons) show
 optional `detail_function`, which `IngredientSearchFns.detail_fn` fills with one
 batched `Food.ingredient_macros_per_100g/1` per result set (the calendar's own
 gram-weight + nutrient path).
+The client calendar's **weekly average** (9-E) divides every nutrient, children included
+(sugars, saturated fat, sodium — `NutrientUtils.scale_tree/2`), by the **days that hold
+meals**, and says so ("Daily average over the 2 days with meals"); the badges write numbers in
+the reader's language ("2,8 g" in Greek, `NumFmt.num/1`).
 A picked ingredient's units come from `Food.unit_picker/3`: USDA's "Quantity not
 specified" portion is hidden (kept on a row that already uses it), and the row
 starts on a natural portion — one named after the food ("1 banana"), else

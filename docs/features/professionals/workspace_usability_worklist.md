@@ -1027,19 +1027,19 @@ AI draft status:
 - [x] **Anaphylaxis gets the same soft handling as any allergy.** "Καρύδια (αναφυλαξία 2019)" was confirmed as generic "Ξηροί καρποί" with no severity kept. Adding walnuts by hand was allowed, with a toast only after saving. Keep the severity, ask for confirmation **before** adding the item, and print the severity. ✅ *(the reaction is kept in the note on confirm and printed; the meal dialog asks before saving, naming the reaction)*
 - [x] **The client view shows only the plan card** (`/nutritionist/clients/:id/client-view`). It doesn't show the appointments, messages or questionnaire the client sees. ✅ *(plus the questionnaire card, appointments and the latest messages)*
 
-### 9-E · The client's side of the week — M · extends 8-D, 8-E
-- [ ] **The client's hub shows only the current week.** On a Friday the week already planned and sent is invisible ("Τίποτα προγραμματισμένο τις άλλες 6 ημέρες"). Show next week as soon as it's sent. The client view and the Planning tab do the same.
-- [ ] **The client's weekly average is wrong.** On `/el/calendar`, "Ημερήσιος μέσος όρος σε 7 ημέρες":
+### 9-E · The client's side of the week — M · extends 8-D, 8-E · ✅ (branch `nutritionist-p9-e`)
+- [x] **The client's hub shows only the current week.** On a Friday the week already planned and sent is invisible ("Τίποτα προγραμματισμένο τις άλλες 6 ημέρες"). Show next week as soon as it's sent. The client view and the Planning tab do the same. ✅ *(hub and View as client show next week once sent; the Planning tab is unchanged)*
+- [x] **The client's weekly average is wrong.** On `/el/calendar`, "Ημερήσιος μέσος όρος σε 7 ημέρες": ✅ *(every nutrient divided, over the days with meals)*
   - kcal, protein, fat and carbs are divided by 7, but sugars, saturated fat and sodium aren't (7.1 g sugars vs 1.1 g carbs; 2.5 g saturated vs 0.5 g fat);
   - one 146 kcal snack shows as a 21 kcal average.
   - Fix: divide every nutrient the same way, and average only over days with meals, or hide the average under 3 planned days.
-- [ ] **The client isn't told that a session is online, and gets no video link.** On `/el/my-nutritionist`: "Τετ 16 Δεκ 2026 · 13:00 EET · Επιβεβαιωμένο", with no "Διαδικτυακά" and no link.
-- [ ] **The questionnaire card says "26 από 26 απαντημένες" when 4 of 23 text fields are filled.** Cause (likely): `Professionals.questionnaire_status/2` counts `map_size(get_answers(...))`, which includes saved blank answers (`professionals.ex:~4086`). Count non-blank answers only, and say "Απαντήσατε 6 από 26 — συνεχίστε".
-- [ ] **"Αποσύνδεση" ends the relationship.** It sits beside "Ραντεβού" and "Μήνυμα" on the practitioner card, and in Greek UIs it means "log out".
+- [x] **The client isn't told that a session is online, and gets no video link.** On `/el/my-nutritionist`: "Τετ 16 Δεκ 2026 · 13:00 EET · Επιβεβαιωμένο", with no "Διαδικτυακά" and no link. ✅ *(Online / In person on every appointment; "the video link will be sent" until there is one — the link itself still depends on the nutritionist adding it or Google Meet)*
+- [x] **The questionnaire card says "26 από 26 απαντημένες" when 4 of 23 text fields are filled.** Cause (likely): `Professionals.questionnaire_status/2` counts `map_size(get_answers(...))`, which includes saved blank answers (`professionals.ex:~4086`). Count non-blank answers only, and say "Απαντήσατε 6 από 26 — συνεχίστε". ✅
+- [x] **"Αποσύνδεση" ends the relationship.** It sits beside "Ραντεβού" and "Μήνυμα" on the practitioner card, and in Greek UIs it means "log out". ✅ *("Διακοπή συνεργασίας" in a ⋯ menu with the consequences; Message/Appointments were already anchors; bottom room for the feedback button)*
   - Rename it "Διακοπή συνεργασίας", move it into a "⋯" menu, and confirm with the consequences.
   - Drop the duplicate "Ραντεβού" and "Μήνυμα" (the list and composer are below), or make them anchors.
   - A floating feedback bubble covers the last past-appointment card at 390.
-- [ ] **Numbers on the client calendar use a decimal point** ("2.8g πρωτεΐνη", "0.0g φυτικές ίνες"). The client also still gets a copy icon on the nutritionist's meal; check that's intended alongside 8-D's edit pencil.
+- [x] **Numbers on the client calendar use a decimal point** ("2.8g πρωτεΐνη", "0.0g φυτικές ίνες"). The client also still gets a copy icon on the nutritionist's meal; check that's intended alongside 8-D's edit pencil. ✅ *(decimal comma; the copy icon is the client's own "Log this again today" and stays)*
 
 ### 9-F · Every client has a name and a next step — M · extends 8-H
 - [ ] **A connected client with no name shows as an email everywhere:** client list, inbox, file H1 (twice), Plan H1, the view-as-client banner ("Τι βλέπει ο/η usability.client@example.com…"), appointments, booking requests. Every self-registered client will look like this.

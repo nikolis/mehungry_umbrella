@@ -25,10 +25,18 @@ defmodule MehungryWeb.ClientQuestionnaireCard do
         <.icon name="hero-clipboard-document-list" class="h-6 w-6 flex-none text-basil" />
         <div>
           <p class="text-sm text-parchment">
-            <%= if @questionnaire.answered == 0 do %>
-              {gettext("Your nutritionist has a few questions for you before your session.")}
-            <% else %>
-              {gettext("You answered your nutritionist's questionnaire. You can update it any time.")}
+            <%= cond do %>
+              <% @questionnaire.answered == 0 -> %>
+                {gettext("Your nutritionist has a few questions for you before your session.")}
+              <% @questionnaire.answered < @questionnaire.total -> %>
+                {gettext("You answered %{answered} of %{total} — continue when you can.",
+                  answered: @questionnaire.answered,
+                  total: @questionnaire.total
+                )}
+              <% true -> %>
+                {gettext(
+                  "You answered your nutritionist's questionnaire. You can update it any time."
+                )}
             <% end %>
           </p>
           <p class="text-xs text-parchment-dim mt-0.5">
@@ -56,5 +64,9 @@ defmodule MehungryWeb.ClientQuestionnaireCard do
   end
 
   defp link_text(%{answered: 0}), do: gettext("Fill in the questionnaire")
+
+  defp link_text(%{answered: a, total: t}) when a < t,
+    do: gettext("Continue the questionnaire")
+
   defp link_text(_), do: gettext("Review your answers")
 end

@@ -73,6 +73,21 @@ defmodule Mehungry.Professionals.QuestionnaireRequestTest do
       assert %{total: 1, answered: 1} =
                Professionals.questionnaire_status(ctx.professional.id, ctx.client.id)
     end
+
+    test "a saved blank is not counted as answered (9-E)", ctx do
+      connect(ctx)
+      {:ok, record} = Professionals.ensure_client_record(ctx.professional.id, ctx.client)
+
+      Onboarding.upsert_answers(
+        "professional_client",
+        record.id,
+        %{to_string(ctx.question.id) => %{"value_text" => "  "}},
+        [ctx.question]
+      )
+
+      assert %{total: 1, answered: 0} =
+               Professionals.questionnaire_status(ctx.professional.id, ctx.client.id)
+    end
   end
 
   describe "booking-accepted email" do

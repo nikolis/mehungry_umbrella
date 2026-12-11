@@ -232,10 +232,17 @@ section. Two states, driven by `Professionals.get_assignment_for_client/1` (one 
   `AppointmentBookingComponent`, `variant: :button` — a connected client books right here without
   leaving the hub), **View full profile** (`/nutritionists/:slug`), a **Message** anchor that
   scrolls to the **embedded chat thread** on the same hub (`MessagesComponent` — there is no
-  standalone `/messages` page), an anchor to the appointments section, and **Disconnect**
-  (`unlink_nutritionist` →
-  `Professionals.unassign_nutritionist/1`, confirm-gated — a client can end the link themselves; the
-  hub then falls back to the unconnected empty state).
+  standalone `/messages` page), an anchor to the appointments section, and — in a **"⋯" menu**
+  (9-E: "Αποσύνδεση" beside "Message" read as "log out") — **Stop working together** (Greek
+  "Διακοπή συνεργασίας"; `unlink_nutritionist` → `Professionals.unassign_nutritionist/1`, confirmed
+  with what it means — a client can end the link themselves; the hub then falls back to the
+  unconnected empty state).
+- **9-E (2026-12-11):** the hub shows **next week's plan** too as soon as the nutritionist has sent
+  it (`PlanDrafts.delivery/3` for next Monday; "Your plan next week", `#client-plan-next-week`),
+  and so does "View as client". Each appointment says **Online** (with "your nutritionist will
+  send the video link" until there is one) or **In person**. The questionnaire card counts only
+  questions the client is asked that hold an answer (`Onboarding.answered?/1` — the form saves
+  every field, so blanks read as answered) and, part-way, says "You answered 6 of 26 — continue".
 - **Unconnected** — a plain **empty state**: a people icon + "You're not connected to a nutritionist
   yet." + a link to the full `/nutritionists` directory. This hub deliberately shows **no inline
   nutritionist search or list** — discovery happens in the directory, not here.

@@ -38,18 +38,30 @@ defmodule MehungryWeb.ClientPlanWeek do
   attr :today, Date, required: true
   attr :pdf_href, :string, default: nil
   attr :calendar_href, :string, default: nil
+  attr :id, :string, default: "client-plan-week"
 
   def card(assigns) do
+    assigns =
+      assigns
+      |> assign(
+        :next?,
+        Date.compare(assigns.plan.monday, Date.beginning_of_week(assigns.today)) == :gt
+      )
+      |> assign(
+        :pdf_id,
+        if(assigns.id == "client-plan-week", do: "client-plan-pdf", else: assigns.id <> "-pdf")
+      )
+
     ~H"""
     <section
-      id="client-plan-week"
+      id={@id}
       class="mb-10 rounded-xl border border-basil/40 bg-ink-panel p-5"
-      aria-labelledby="client-plan-week-title"
+      aria-labelledby={@id <> "-title"}
     >
       <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
         <div>
-          <h2 id="client-plan-week-title" class="text-xl font-display font-bold text-parchment">
-            {gettext("Your plan this week")}
+          <h2 id={@id <> "-title"} class="text-xl font-display font-bold text-parchment">
+            {if @next?, do: gettext("Your plan next week"), else: gettext("Your plan this week")}
           </h2>
           <p class="text-sm text-parchment-dim">
             {gettext("%{from} – %{to}",
@@ -59,12 +71,12 @@ defmodule MehungryWeb.ClientPlanWeek do
           </p>
         </div>
         <div class="flex flex-wrap gap-2">
-          <.action :if={@pdf_href} id="client-plan-pdf" size={:sm} navigate={@pdf_href}>
+          <.action :if={@pdf_href} id={@pdf_id} size={:sm} navigate={@pdf_href}>
             <.icon name="hero-arrow-down-tray" class="w-4 h-4" /> {gettext("Download PDF")}
           </.action>
           <.action
             :if={@calendar_href}
-            id="client-plan-calendar"
+            id={@id <> "-calendar"}
             variant={:secondary}
             size={:sm}
             navigate={@calendar_href}

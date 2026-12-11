@@ -16736,3 +16736,33 @@ msgstr "Δεν υπάρχουν μηνύματα ακόμη."
 #, elixir-autogen, elixir-format
 msgid "Open messages"
 msgstr "Άνοιγμα μηνυμάτων"
+
+#, elixir-autogen, elixir-format
+msgid "You answered %{answered} of %{total} — continue when you can."
+msgstr "Απαντήσατε %{answered} από %{total} — συνεχίστε όποτε μπορείτε."
+
+#, elixir-autogen, elixir-format
+msgid "Continue the questionnaire"
+msgstr "Συνέχεια ερωτηματολογίου"
+
+#, elixir-autogen, elixir-format
+msgid "Daily average over the 1 day with meals"
+msgid_plural "Daily average over the %{count} days with meals"
+msgstr[0] "Ημερήσιος μέσος όρος στη 1 ημέρα με γεύματα"
+msgstr[1] "Ημερήσιος μέσος όρος στις %{count} ημέρες με γεύματα"
+
+#, elixir-autogen, elixir-format
+msgid "your nutritionist will send the video link"
+msgstr "ο σύνδεσμος βίντεο θα σας σταλεί από το γραφείο"
+
+#, elixir-autogen, elixir-format
+msgid "Stop working together"
+msgstr "Διακοπή συνεργασίας"
+
+#, elixir-autogen, elixir-format
+msgid "Stop working with this nutritionist? They will no longer plan your meals or see what you log. Your appointments and messages stay, and they keep your file read-only; you can download a copy or ask them to delete it."
+msgstr "Διακοπή της συνεργασίας με αυτό το γραφείο; Δεν θα σχεδιάζει πια τα γεύματά σας ούτε θα βλέπει ό,τι καταγράφετε. Τα ραντεβού και τα μηνύματα μένουν, και ο φάκελός σας κρατιέται μόνο για ανάγνωση· μπορείτε να κατεβάσετε αντίγραφο ή να ζητήσετε διαγραφή."
+
+#, elixir-autogen, elixir-format
+msgid "Your plan next week"
+msgstr "Το πλάνο σας την επόμενη εβδομάδα"

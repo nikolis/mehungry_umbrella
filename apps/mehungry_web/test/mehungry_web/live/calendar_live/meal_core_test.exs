@@ -32,7 +32,17 @@ defmodule MehungryWeb.CalendarLive.Calendar.MealCoreTest do
       assert html =~ "sodium"
       assert html =~ "1500"
       assert html =~ "sat. fat"
-      assert html =~ "12.0"
+      assert html =~ ">12</span>"
+    end
+
+    test "writes a decimal comma in Greek (9-E)" do
+      html =
+        Gettext.with_locale(MehungryWeb.Gettext, "el", fn ->
+          render_component(&MealCore.summary_tags/1, metrics(%{protein_g: 2.8}))
+        end)
+
+      assert html =~ ">2,8</span>"
+      refute html =~ "2.8"
     end
 
     test "hides sodium and saturated-fat badges when zero (not recorded)" do

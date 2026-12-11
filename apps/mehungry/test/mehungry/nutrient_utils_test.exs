@@ -503,4 +503,22 @@ defmodule Mehungry.NutrientUtilsTest do
       assert Nu.per_100g_to_tree(%{"Energy" => %{"amount" => 1}}, nil) == %{}
     end
   end
+
+  describe "scale_tree/2 (9-E)" do
+    test "divides every amount, children included" do
+      tree = %{
+        "Carbohydrates" => %{
+          "amount" => 14.0,
+          "children" => [%{"name" => "Sugars", "amount" => 7.0, "children" => []}]
+        },
+        "Energy" => %{"amount" => 140.0}
+      }
+
+      scaled = Mehungry.NutrientUtils.scale_tree(tree, 7)
+      assert scaled["Energy"]["amount"] == 20.0
+      assert scaled["Carbohydrates"]["amount"] == 2.0
+      assert [%{"amount" => 1.0}] = scaled["Carbohydrates"]["children"]
+    end
+  end
+
 end

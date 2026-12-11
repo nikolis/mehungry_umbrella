@@ -128,7 +128,11 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
   # The week the hub leads with (8-E): the plan, its PDF and the exchanges.
   # Seeing it here counts as having seen the plan (5-J).
   defp assign_plan_week(socket, nil, _profile),
-    do: socket |> assign(:plan_week, nil) |> assign(:today, Date.utc_today())
+    do:
+      socket
+      |> assign(:plan_week, nil)
+      |> assign(:plan_next_week, nil)
+      |> assign(:today, Date.utc_today())
 
   defp assign_plan_week(socket, assignment, profile) do
     client_id = socket.assigns.current_user.id
@@ -146,7 +150,27 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
     if plan && connected?(socket),
       do: Professionals.PlanDrafts.mark_seen(client_id, monday, Date.add(monday, 6))
 
-    socket |> assign(:plan_week, plan) |> assign(:today, today)
+    # Next week shows as soon as the nutritionist has sent it (9-E): on a
+    # Friday the week already planned and sent was invisible.
+    next_monday = Date.add(monday, 7)
+
+    next_plan =
+      if Professionals.PlanDrafts.delivery(assignment.professional_id, client_id, next_monday),
+        do:
+          MehungryWeb.ClientPlanWeek.load(
+            assignment.professional_id,
+            client_id,
+            next_monday,
+            Gettext.get_locale(MehungryWeb.Gettext)
+          )
+
+    if next_plan && connected?(socket),
+      do: Professionals.PlanDrafts.mark_seen(client_id, next_monday, Date.add(next_monday, 6))
+
+    socket
+    |> assign(:plan_week, plan)
+    |> assign(:plan_next_week, next_plan)
+    |> assign(:today, today)
   end
 
   # The connected nutritionist's questionnaire, when they ask one: how many
@@ -331,7 +355,9 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
   @impl true
   def render(assigns) do
     ~H"""
-    <div class="max-w-3xl mx-auto px-4 py-8">
+    <%!-- Room at the bottom for the floating feedback button, which covered the
+         last appointment card on a phone (9-E). --%>
+    <div class="max-w-3xl mx-auto px-4 pt-8 pb-28">
       <h1 class="text-2xl font-display font-bold text-parchment mb-6">
         {if @assignment || @booked_profile,
           do: gettext("Your nutritionist"),
@@ -345,6 +371,14 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
         today={@today}
         pdf_href={~p"/my-nutritionist/plan?#{[week: Date.to_iso8601(@plan_week.monday)]}"}
         calendar_href={~p"/calendar"}
+      />
+      <MehungryWeb.ClientPlanWeek.card
+        :if={@assignment && @plan_next_week}
+        id="client-plan-next-week"
+        plan={@plan_next_week}
+        today={@today}
+        pdf_href={~p"/my-nutritionist/plan?#{[week: Date.to_iso8601(@plan_next_week.monday)]}"}
+        calendar_href={~p"/calendar/ondate/#{Date.to_iso8601(@plan_next_week.monday)}"}
       />
 
       <%!-- Pending invitations — only when unconnected (a connected client has one
@@ -425,18 +459,7 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
                 >
                   {gettext("Appointments")}
                 </a>
-                <button
-                  type="button"
-                  phx-click="unlink_nutritionist"
-                  data-confirm={
-                    gettext(
-                      "Disconnect from this nutritionist? Your appointments and messages stay. They keep your file read-only; you can download a copy or ask them to delete it."
-                    )
-                  }
-                  class="px-3 py-1.5 rounded-lg border border-ink-panel2 text-parchment-dim hover:text-paprika hover:border-paprika/40 text-sm transition"
-                >
-                  {gettext("Disconnect")}
-                </button>
+                <.end_relationship_menu />
               </:actions>
             </.nutritionist_card>
           </section>
@@ -475,18 +498,7 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
                 >
                   {gettext("Appointments")}
                 </a>
-                <button
-                  type="button"
-                  phx-click="unlink_nutritionist"
-                  data-confirm={
-                    gettext(
-                      "Disconnect from this nutritionist? Your appointments and messages stay. They keep your file read-only; you can download a copy or ask them to delete it."
-                    )
-                  }
-                  class="px-3 py-1.5 rounded-lg border border-ink-panel2 text-parchment-dim hover:text-paprika hover:border-paprika/40 text-sm transition"
-                >
-                  {gettext("Disconnect")}
-                </button>
+                <.end_relationship_menu />
               </div>
             </div>
           </section>
@@ -704,6 +716,36 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
     """
   end
 
+  # Ending the relationship sits in a "⋯" menu, worded as what it is (9-E):
+  # "Αποσύνδεση" beside "Message" read as "log out".
+  defp end_relationship_menu(assigns) do
+    ~H"""
+    <details id="relationship-menu" class="relative">
+      <summary
+        class="list-none cursor-pointer px-2.5 py-1.5 rounded-lg border border-ink-panel2 text-parchment-dim hover:text-parchment text-sm transition [&::-webkit-details-marker]:hidden"
+        aria-label={gettext("More")}
+      >
+        <.icon name="hero-ellipsis-horizontal" class="h-4 w-4" />
+      </summary>
+      <div class="absolute right-0 z-10 mt-1 w-64 rounded-lg border border-ink-panel2 bg-ink-panel p-1 shadow-lg">
+        <button
+          type="button"
+          id="end-relationship"
+          phx-click="unlink_nutritionist"
+          data-confirm={
+            gettext(
+              "Stop working with this nutritionist? They will no longer plan your meals or see what you log. Your appointments and messages stay, and they keep your file read-only; you can download a copy or ask them to delete it."
+            )
+          }
+          class="w-full text-left rounded-md px-3 py-2 text-sm text-paprika hover:bg-paprika/10"
+        >
+          {gettext("Stop working together")}
+        </button>
+      </div>
+    </details>
+    """
+  end
+
   attr(:appt, :map, required: true)
   attr(:viewer_tz, :string, default: nil)
 
@@ -722,6 +764,20 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
         </div>
         <p class="text-parchment-dim text-sm mt-1">
           {scheduled_line(@appt, @viewer_tz)}
+        </p>
+        <%!-- Online or in person, and where the call is (9-E): an online
+             session with no link yet says the link will come. --%>
+        <p class="text-parchment-dim text-xs mt-1 flex items-center gap-1.5">
+          <%= if Map.get(@appt, :modality) == "online" do %>
+            <.icon name="hero-video-camera" class="w-3.5 h-3.5 text-basil" />
+            <span class="text-parchment">{gettext("Online")}</span>
+            <span :if={@appt.status == "accepted" and not has_link?(@appt)}>
+              · {gettext("your nutritionist will send the video link")}
+            </span>
+          <% else %>
+            <.icon name="hero-building-office" class="w-3.5 h-3.5" />
+            <span>{gettext("In person")}</span>
+          <% end %>
         </p>
         <p :if={@appt.payment} class="text-parchment-dim text-xs mt-1">
           {payment_line(@appt.payment)}
@@ -769,6 +825,9 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
   end
 
   defp joinable?(_appt), do: false
+
+  defp has_link?(%{meeting_url: url}) when is_binary(url) and url != "", do: true
+  defp has_link?(_appt), do: false
 
   defp cancel_confirm(appt) do
     refund = Professionals.client_cancellation_refund_cents(appt)

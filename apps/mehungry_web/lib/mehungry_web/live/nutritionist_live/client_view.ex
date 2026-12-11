@@ -50,6 +50,19 @@ defmodule MehungryWeb.NutritionistLive.ClientView do
          )
        )
        |> assign(:monday, monday)
+       # A sent next week shows on the client's page too (9-E).
+       |> assign(
+         :next_plan,
+         if(PlanDrafts.delivery(professional_id, client_id, Date.add(monday, 7)),
+           do:
+             MehungryWeb.ClientPlanWeek.load(
+               professional_id,
+               client_id,
+               Date.add(monday, 7),
+               Gettext.get_locale(MehungryWeb.Gettext)
+             )
+         )
+       )
        |> assign(:upcoming, upcoming)
        |> assign(:questionnaire, Professionals.questionnaire_status(professional_id, client_id))
        |> assign(
@@ -107,6 +120,15 @@ defmodule MehungryWeb.NutritionistLive.ClientView do
           today={@today}
           pdf_href={
             ~p"/nutritionist/clients/#{@client_id}/plan/print?#{[week: Date.to_iso8601(@monday)]}"
+          }
+        />
+        <MehungryWeb.ClientPlanWeek.card
+          :if={@next_plan}
+          id="client-plan-next-week"
+          plan={@next_plan}
+          today={@today}
+          pdf_href={
+            ~p"/nutritionist/clients/#{@client_id}/plan/print?#{[week: Date.to_iso8601(Date.add(@monday, 7))]}"
           }
         />
         <p

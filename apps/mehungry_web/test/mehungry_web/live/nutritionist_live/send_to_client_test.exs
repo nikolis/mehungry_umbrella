@@ -176,6 +176,42 @@ defmodule MehungryWeb.NutritionistLive.SendToClientTest do
   end
 
   describe "the client's hub" do
+    test "shows next week once it has been sent (9-E)", %{pro: pro} do
+      client = Mehungry.AccountsFixtures.user_fixture()
+      assign_client(pro, client)
+      next_monday = Date.add(monday(), 7)
+      plan_meal(client, pro, next_monday)
+
+      conn = log_in_user(build_conn(), client)
+      {:ok, view, _html} = live(conn, "/el/my-nutritionist")
+      refute has_element?(view, "#client-plan-next-week")
+
+      {:ok, _} = PlanDrafts.send_week(pro.id, client.id, next_monday)
+      {:ok, view, _html} = live(conn, "/el/my-nutritionist")
+      assert has_element?(view, "#client-plan-next-week", "Lentil soup")
+    end
+
+    test "an online session says so (9-E)", %{pro: pro} do
+      client = Mehungry.AccountsFixtures.user_fixture()
+      assign_client(pro, client)
+
+      {:ok, appt} =
+        Professionals.create_appointment(%{
+          professional_id: pro.id,
+          client_id: client.id,
+          scheduled_at: ~N[2099-03-01 10:00:00],
+          ends_at: ~N[2099-03-01 11:00:00],
+          title: "Follow-up",
+          status: "accepted",
+          modality: "online"
+        })
+
+      conn = log_in_user(build_conn(), client)
+      {:ok, view, _html} = live(conn, "/en/my-nutritionist")
+      assert has_element?(view, "#my-appt-#{appt.id}", "Online")
+      assert has_element?(view, "#my-appt-#{appt.id}", "will send the video link")
+    end
+
     test "leads with the week's plan and its PDF", %{pro: pro} do
       client = Mehungry.AccountsFixtures.user_fixture()
       assign_client(pro, client)

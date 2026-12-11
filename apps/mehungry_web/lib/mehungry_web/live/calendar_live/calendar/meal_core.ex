@@ -129,36 +129,43 @@ defmodule MehungryWeb.CalendarLive.Calendar.MealCore do
     </span>
     <span class="px-2.5 py-0.5 rounded-full bg-ink-panel2 font-bold [font-variant-numeric:tabular-nums] text-xs">
       <%= if @calorie_target do %>
-        <span class={target_kcal_class(@energy_kcal, @calorie_target)}>{@energy_kcal}</span>
+        <span class={target_kcal_class(@energy_kcal, @calorie_target)}>{MehungryWeb.NumFmt.num(
+          @energy_kcal
+        )}</span>
         <span class="text-parchment-dim">/ {@calorie_target} kcal</span>
       <% else %>
         <span class="text-basil">{@energy_kcal} kcal</span>
       <% end %>
     </span>
     <span class="px-2.5 py-0.5 rounded-full bg-ink-panel2 text-parchment-dim text-xs">
-      <span class="text-basil font-bold [font-variant-numeric:tabular-nums]">{@protein_g}</span>g {gettext(
-        "protein"
-      )}
+      <span class="text-basil font-bold [font-variant-numeric:tabular-nums]">{MehungryWeb.NumFmt.num(
+        @protein_g
+      )}</span>
+      g {gettext("protein")}
     </span>
     <span class="px-2.5 py-0.5 rounded-full bg-ink-panel2 text-parchment-dim text-xs">
-      <span class="text-basil font-bold [font-variant-numeric:tabular-nums]">{@fat_g}</span>g {gettext(
-        "fat"
-      )}
+      <span class="text-basil font-bold [font-variant-numeric:tabular-nums]">{MehungryWeb.NumFmt.num(
+        @fat_g
+      )}</span>
+      g {gettext("fat")}
     </span>
     <span class="px-2.5 py-0.5 rounded-full bg-ink-panel2 text-parchment-dim text-xs">
-      <span class="text-basil font-bold [font-variant-numeric:tabular-nums]">{@carbs_g}</span>g {gettext(
-        "carbs"
-      )}
+      <span class="text-basil font-bold [font-variant-numeric:tabular-nums]">{MehungryWeb.NumFmt.num(
+        @carbs_g
+      )}</span>
+      g {gettext("carbs")}
     </span>
     <span class="px-2.5 py-0.5 rounded-full bg-ink-panel2 text-parchment-dim text-xs">
-      <span class="text-basil font-bold [font-variant-numeric:tabular-nums]">{@sugars_g}</span>g {gettext(
-        "sugars"
-      )}
+      <span class="text-basil font-bold [font-variant-numeric:tabular-nums]">{MehungryWeb.NumFmt.num(
+        @sugars_g
+      )}</span>
+      g {gettext("sugars")}
     </span>
     <span class="px-2.5 py-0.5 rounded-full bg-ink-panel2 text-parchment-dim text-xs">
-      <span class="text-basil font-bold [font-variant-numeric:tabular-nums]">{@fiber_g}</span>g {gettext(
-        "fiber"
-      )}
+      <span class="text-basil font-bold [font-variant-numeric:tabular-nums]">{MehungryWeb.NumFmt.num(
+        @fiber_g
+      )}</span>
+      g {gettext("fiber")}
     </span>
     <%!-- Sodium + saturated fat matter for the conditions people track (BP, heart,
           kidney). They're hidden when 0 — many logged recipes simply lack the data,
@@ -167,17 +174,19 @@ defmodule MehungryWeb.CalendarLive.Calendar.MealCore do
       :if={@sodium_mg > 0}
       class="px-2.5 py-0.5 rounded-full bg-ink-panel2 text-parchment-dim text-xs"
     >
-      <span class="text-basil font-bold [font-variant-numeric:tabular-nums]">{@sodium_mg}</span>mg {gettext(
-        "sodium"
-      )}
+      <span class="text-basil font-bold [font-variant-numeric:tabular-nums]">{MehungryWeb.NumFmt.num(
+        @sodium_mg
+      )}</span>
+      mg {gettext("sodium")}
     </span>
     <span
       :if={@saturated_fat_g > 0}
       class="px-2.5 py-0.5 rounded-full bg-ink-panel2 text-parchment-dim text-xs"
     >
-      <span class="text-basil font-bold [font-variant-numeric:tabular-nums]">{@saturated_fat_g}</span>g {gettext(
-        "sat. fat"
-      )}
+      <span class="text-basil font-bold [font-variant-numeric:tabular-nums]">{MehungryWeb.NumFmt.num(
+        @saturated_fat_g
+      )}</span>
+      g {gettext("sat. fat")}
     </span>
     """
   end

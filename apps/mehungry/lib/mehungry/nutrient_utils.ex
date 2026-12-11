@@ -795,4 +795,33 @@ defmodule Mehungry.NutrientUtils do
   end
 
   defp per_100g_node(_name, _entry, _factor), do: nil
+
+  @doc """
+  Every amount in a nutrient tree divided by `divisor`, children included
+  (sugars under carbohydrates, saturated fat under fat, sodium under the
+  minerals). Dividing only the top level made a week's daily average read
+  7.1 g sugars against 1.1 g carbohydrates (9-E).
+  """
+  def scale_tree(tree, divisor) when is_map(tree) and is_number(divisor) and divisor > 0,
+    do: Map.new(tree, fn {label, node} -> {label, scale_node(node, divisor)} end)
+
+  def scale_tree(tree, _divisor), do: tree
+
+  defp scale_node(%{} = node, divisor) do
+    node =
+      case node["amount"] do
+        amount when is_number(amount) -> Map.put(node, "amount", amount / divisor)
+        _ -> node
+      end
+
+    case node["children"] do
+      children when is_list(children) ->
+        Map.put(node, "children", Enum.map(children, &scale_node(&1, divisor)))
+
+      _ ->
+        node
+    end
+  end
+
+  defp scale_node(other, _divisor), do: other
 end

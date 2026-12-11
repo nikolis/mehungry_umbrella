@@ -218,6 +218,16 @@ defmodule Mehungry.Onboarding do
     |> Enum.map_join(", ", &((locale == "el" && &1.label_el) || &1.label_en))
   end
 
+  @doc """
+  Whether an answer holds something: typed text or a chosen option. A saved
+  blank (the form saves every field) is not an answer (9-E).
+  """
+  def answered?(%Answer{value_text: text}) when is_binary(text) and text != "",
+    do: String.trim(text) != ""
+
+  def answered?(%Answer{selected_options: [_ | _]}), do: true
+  def answered?(_answer), do: false
+
   @doc "Display-ready `{question, answer}` pairs for a user, ordered by position."
   def answers_for_user(user_id), do: display_answers("user", user_id)
 

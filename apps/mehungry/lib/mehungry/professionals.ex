@@ -4105,10 +4105,22 @@ defmodule Mehungry.Professionals do
         nil
 
       questions ->
+        # Only the questions the client is asked, and only answers that hold
+        # something: the form saves every field, so "26 of 26" was shown with
+        # 4 of 23 text fields filled (9-E).
+        ids = MapSet.new(questions, & &1.id)
+
         answered =
           case get_client_record_by_user(professional_id, user_id) do
-            nil -> 0
-            record -> map_size(Mehungry.Onboarding.get_answers("professional_client", record.id))
+            nil ->
+              0
+
+            record ->
+              "professional_client"
+              |> Mehungry.Onboarding.get_answers(record.id)
+              |> Enum.count(fn {qid, a} ->
+                MapSet.member?(ids, qid) and Mehungry.Onboarding.answered?(a)
+              end)
           end
 
         %{professional_id: professional_id, total: length(questions), answered: answered}
