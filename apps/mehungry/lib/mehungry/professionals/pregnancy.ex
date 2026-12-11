@@ -182,7 +182,10 @@ defmodule Mehungry.Professionals.Pregnancy do
       h = Map.get(intake, :height_m)
 
       pre_bmi =
-        if is_number(pre) and is_number(h) and h > 0, do: Float.round(pre / (h * h), 1)
+        # Rounded down, not to nearest (9-A): 68 kg at 1.65 m is 24.98, normal
+        # weight; rounding to 25.0 classed it overweight and gave it the
+        # overweight gain range. Down keeps the shown value in its class.
+        if is_number(pre) and is_number(h) and h > 0, do: Float.floor(pre / (h * h), 1)
 
       class = bmi_class(pre_bmi)
       gain = if is_number(pre) and is_number(weight_kg), do: Float.round(weight_kg - pre, 1)

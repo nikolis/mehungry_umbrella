@@ -33,6 +33,19 @@ defmodule MehungryWeb.NutritionistLive.PregnancyTest do
     end
   end
 
+  describe "pre-pregnancy BMI class (9-A)" do
+    test "a BMI just under 25 is normal weight, not overweight" do
+      # Client 83: 68 kg at 1.65 m = 24.98.
+      intake = %{pregnancy_weeks: 26, pre_pregnancy_weight_kg: 68.0, height_m: 1.65}
+      status = Pregnancy.status(intake, 78.5, Date.utc_today())
+
+      assert status.pre_bmi == 24.9
+      assert status.bmi_class == :normal
+      # Normal-weight range: 11.5–16 kg in total.
+      assert status.total == {11.5, 16.0}
+    end
+  end
+
   describe "the IOM gain band on the weight chart (9-A)" do
     test "the week and the range on any date, before or after the assessment" do
       intake = %{
@@ -170,9 +183,10 @@ defmodule MehungryWeb.NutritionistLive.PregnancyTest do
       {:ok, view, _html} = live(conn, ~p"/nutritionist/records/#{record.id}")
       html = render(view)
 
-      # 62 kg at 1.65 m before → 22.8, normal; today's 68 kg is not classified.
+      # 62 kg at 1.65 m before → 22.77, shown 22.7 (rounded down), normal;
+      # today's 68 kg is not classified.
       assert html =~ "BMI before pregnancy"
-      assert html =~ "22.8"
+      assert html =~ "22.7"
       assert html =~ "Healthy weight"
       refute html =~ "Overweight"
       assert html =~ "Need in pregnancy"
