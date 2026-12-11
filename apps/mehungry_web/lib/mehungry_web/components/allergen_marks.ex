@@ -60,13 +60,20 @@ defmodule MehungryWeb.AllergenMarks do
   def card_lines(nil, _locale), do: []
 
   def card_lines(allergies, locale) do
-    Mehungry.Professionals.ClientAllergies.print_lines(allergies, fn
-      :allergen, code ->
-        Allergens.label(code, locale)
+    lines =
+      Mehungry.Professionals.ClientAllergies.print_lines(allergies, fn
+        :allergen, code ->
+          Allergens.label(code, locale)
 
-      :intolerance, code ->
-        gettext("%{name} intolerance", name: Allergens.label(code, locale))
-    end)
+        :intolerance, code ->
+          gettext("%{name} intolerance", name: Allergens.label(code, locale))
+      end)
+
+    # The nutritionist's hard "avoid" foods print with them (8-G).
+    case Mehungry.Professionals.ClientAllergies.avoid_lines(allergies) do
+      [] -> lines
+      foods -> lines ++ [gettext("Avoid: %{foods}", foods: Enum.join(foods, ", "))]
+    end
   end
 
   @doc "The codes' labels in the current locale, comma-joined."

@@ -577,7 +577,21 @@ defmodule MehungryWeb.FoodPreferencesComponents do
           id={"food-note-#{note.id}"}
           class="flex items-baseline gap-2 text-sm"
         >
-          <span class="rounded bg-ink-panel2 px-1.5 text-xs text-paprika">
+          <span
+            :if={note.kind == "avoid"}
+            class={[
+              "rounded px-1.5 text-xs",
+              if(note.strength == "hard",
+                do: "bg-status-crit/15 text-status-crit",
+                else: "bg-ink-panel2 text-status-warn"
+              )
+            ]}
+          >
+            ⛔ {if note.strength == "hard",
+              do: gettext("Avoid always"),
+              else: gettext("Avoid in AI drafts")}
+          </span>
+          <span :if={note.kind != "avoid"} class="rounded bg-ink-panel2 px-1.5 text-xs text-paprika">
             {if note.kind == "limit", do: "⚑ ", else: ""}{(note.preference_food &&
                                                              PreferenceFood.label(
                                                                note.preference_food,
@@ -603,6 +617,9 @@ defmodule MehungryWeb.FoodPreferencesComponents do
             class="min-h-[40px] rounded-lg border border-ink-panel2 bg-ink px-2 text-sm text-parchment"
           >
             <option value="">{gettext("General note")}</option>
+            <%!-- 8-G: foods to keep out — hard like an allergy, or soft. --%>
+            <option value="avoid_hard">{gettext("Avoid always (like an allergy)")}</option>
+            <option value="avoid_soft">{gettext("Avoid in AI drafts, warn on hand edits")}</option>
             <option :for={food <- note_targets(@summary)} value={food.id}>
               {gettext("Limit: %{food}", food: PreferenceFood.label(food, @locale))}
             </option>
@@ -612,7 +629,7 @@ defmodule MehungryWeb.FoodPreferencesComponents do
             id="food-note-text"
             name="food_note[text]"
             maxlength="500"
-            placeholder={gettext("Add a limit or note…")}
+            placeholder={gettext("Add a limit or note, or the foods to avoid: μπανάνα, πορτοκάλι…")}
             class="min-h-[40px] min-w-0 flex-1 rounded-lg border border-ink-panel2 bg-ink px-3 text-sm text-parchment"
           />
           <button

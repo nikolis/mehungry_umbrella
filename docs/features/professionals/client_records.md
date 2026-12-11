@@ -573,6 +573,21 @@ food) and **notes** (`client_food_preference_notes`, `Professionals.ClientFoodNo
 which AI drafts follow. Empty state → **Remind client** (`food_preferences_requested`
 notification). See `docs/features/food_preferences.md`.
 
+**Foods to avoid (8-G, 2026-12-11).** A note can also be **"Avoid always (like an allergy)"**
+(`kind: "avoid"`, `strength: "hard"`) or **"Avoid in AI drafts, warn on hand edits"**
+(`strength: "soft"`), with the foods typed ("μπανάνα, πορτοκάλι") or a curated food.
+`ClientFoodNotes.avoid_foods/2` turns each into match terms: the typed words, their Greek
+stem (`GreekFoodNames.stem/1`: "μπανάνα" also matches "μπανάνες"), the English catalogue words
+they translate to (`GreekFoodNames.english_words/1`) and a curated food's own match stems.
+**Hard** foods join the file's enforced allergies (`ClientAllergies.with_avoid_foods/2`, in
+`Professionals.client_allergies/2` and `ClientMealContext.resolve/2`): the ⚠ mark on every
+view of a meal (labelled with the food, e.g. "⚠ μπανάνα"), the AI's name guard, the draft
+review's "Approve anyway", the printed allergy line ("Avoid: μπανάνα") and the exchange
+printout, which drops them. **Soft** foods join only the AI's name guard; a hand edit on the
+Plan that adds one shows a warning (`ClientFoodNotes.soft_avoid_check/2`), never a block. The
+model is also told "Never use (nutritionist's instruction): …". Matching is by name, as for a
+food named in the allergy note.
+
 **Allergies the nutritionist records (5-B, 2026-12-08).** The card leads with
 **Allergies you recorded**: the EU-14 allergens and intolerances ticked on the file
 plus an "other allergies or details" note (`professional_clients.allergens`,

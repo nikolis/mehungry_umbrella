@@ -1000,10 +1000,14 @@ defmodule Mehungry.Professionals do
     record = get_client_record_by_user(professional_id, client_id)
     intake = record && get_current_intake(record.id)
 
-    Mehungry.Professionals.ClientAllergies.for_file(
-      record,
+    record
+    |> Mehungry.Professionals.ClientAllergies.for_file(
       intake,
       client_reported_allergies(client_id, record)
+    )
+    # Foods the nutritionist marked "avoid — hard" are enforced the same way (8-G).
+    |> Mehungry.Professionals.ClientAllergies.with_avoid_foods(
+      Mehungry.Professionals.ClientFoodNotes.avoid_foods(record && record.id)
     )
   end
 

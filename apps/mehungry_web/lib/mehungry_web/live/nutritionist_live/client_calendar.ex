@@ -1565,12 +1565,14 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
     date = current_calendar_date(socket)
     user_meals = load_and_format_user_meals(socket.assigns.client_id, date)
     before = socket.assigns[:allergen_hits] || []
+    soft_before = socket.assigns[:soft_avoid_hits] || []
 
     socket
     |> assign(:user_meals, user_meals)
     |> assign_allergen_hits(Date.beginning_of_week(date))
     |> assign_delivery(Date.beginning_of_week(date))
     |> warn_new_allergen_hits(before)
+    |> warn_new_soft_avoid_hits(soft_before)
     |> push_event("create_meals", %{meals: user_meals})
   end
 
@@ -1623,9 +1625,32 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
         locale: Gettext.get_locale(MehungryWeb.Gettext)
       )
 
+    # Soft "avoid" foods (8-G): not marked, but a hand edit adding one warns.
+    record =
+      Professionals.get_client_record_by_user(
+        socket.assigns.current_user.id,
+        socket.assigns.client_id
+      )
+
+    soft_hits =
+      case Mehungry.Professionals.ClientFoodNotes.soft_avoid_check(record && record.id) do
+        nil ->
+          []
+
+        check ->
+          Mehungry.Professionals.CalendarAllergens.hits_for(
+            check,
+            socket.assigns.client_id,
+            week_start,
+            Date.add(week_start, 6),
+            locale: Gettext.get_locale(MehungryWeb.Gettext)
+          )
+      end
+
     socket
     |> assign(:client_allergies, allergies)
     |> assign(:allergen_hits, Enum.filter(marks, &(&1.codes != [])))
+    |> assign(:soft_avoid_hits, soft_hits)
     |> assign(:allergen_meals, Mehungry.Professionals.CalendarAllergens.marks_by_meal(marks))
   end
 
@@ -1647,12 +1672,40 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
         socket
 
       [hit | _] ->
+        avoid = Map.get(socket.assigns.client_allergies || %{}, :avoid_foods, [])
+
+        message =
+          if Enum.all?(hit.codes, &(&1 in avoid)),
+            do:
+              gettext("%{item} is a food this client must always avoid (%{foods}).",
+                item: hit.item,
+                foods: Enum.join(hit.codes, ", ")
+              ),
+            else:
+              gettext("%{item} contains %{allergens}, one of the client's allergies.",
+                item: hit.item,
+                allergens: allergen_labels(hit.codes)
+              )
+
+        put_flash(socket, :error, message)
+    end
+  end
+
+  # A hand edit put a soft-avoid food on the week (8-G): warn, never block.
+  defp warn_new_soft_avoid_hits(socket, before) do
+    seen = MapSet.new(before, &{&1.meal_id, &1.item})
+
+    case Enum.reject(socket.assigns.soft_avoid_hits, &MapSet.member?(seen, {&1.meal_id, &1.item})) do
+      [] ->
+        socket
+
+      [hit | _] ->
         put_flash(
           socket,
           :error,
-          gettext("%{item} contains %{allergens}, one of the client's allergies.",
+          gettext("%{item} is on this client's list of foods to avoid (%{foods}).",
             item: hit.item,
-            allergens: allergen_labels(hit.codes)
+            foods: Enum.join(hit.codes, ", ")
           )
         )
     end

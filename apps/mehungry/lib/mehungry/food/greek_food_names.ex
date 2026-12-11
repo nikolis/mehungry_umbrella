@@ -56,7 +56,8 @@ defmodule Mehungry.Food.GreekFoodNames do
   end
 
   # "ακτινίδιο" → "ακτινιδ", "φακές" → "φακ": accents off, the ending dropped.
-  defp stem(word) do
+  @doc "A Greek word without accents and its common ending (\"μπανάνα\" → \"μπαναν\")."
+  def stem(word) do
     bare = word |> String.downcase() |> Allergens.strip_accents()
     stem = Regex.replace(~r/(ια|ιο|ες|ος|ας|ης|α|ο|η|ι|ε|υ|ς)$/u, bare, "")
     if String.length(stem) >= 4, do: stem, else: bare

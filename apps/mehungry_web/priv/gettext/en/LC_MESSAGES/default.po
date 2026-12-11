@@ -12018,3 +12018,30 @@ msgstr ""
 
 msgid "BMI-for-age z %{z} · %{category}"
 msgstr ""
+
+msgid "Avoid: %{foods}"
+msgstr ""
+
+msgid "Avoid always"
+msgstr ""
+
+msgid "Avoid in AI drafts"
+msgstr ""
+
+msgid "Avoid always (like an allergy)"
+msgstr ""
+
+msgid "Avoid in AI drafts, warn on hand edits"
+msgstr ""
+
+msgid "Add a limit or note, or the foods to avoid: μπανάνα, πορτοκάλι…"
+msgstr ""
+
+msgid "%{item} is a food this client must always avoid (%{foods})."
+msgstr ""
+
+msgid "%{item} is on this client's list of foods to avoid (%{foods})."
+msgstr ""
+
+msgid "Write a note, pick a food to limit, or name the foods to avoid."
+msgstr ""

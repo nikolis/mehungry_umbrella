@@ -93,12 +93,18 @@ defmodule Mehungry.Professionals.ClientMealContext do
 
     {limits, notes} = food_notes(record)
 
+    # The file's "avoid" foods (8-G): hard ones are enforced like allergies,
+    # soft ones are kept out of the draft too (only hand edits differ).
+    avoid_foods = Mehungry.Professionals.ClientFoodNotes.avoid_foods(record && record.id)
+    soft = Enum.filter(avoid_foods, &(&1.strength == "soft"))
+
     allergies =
-      ClientAllergies.for_file(
-        record,
+      record
+      |> ClientAllergies.for_file(
         intake,
         Professionals.client_reported_allergies(client_id, record)
       )
+      |> ClientAllergies.with_avoid_foods(avoid_foods)
 
     %{
       has_record: not is_nil(record),
@@ -122,7 +128,9 @@ defmodule Mehungry.Professionals.ClientMealContext do
         |> Enum.uniq(),
       allergies: ClientAllergies.labels(allergies),
       allergies_unchecked: allergies.unchecked,
-      allergen_terms: ClientAllergies.guard_terms(allergies),
+      allergen_terms:
+        Enum.uniq(ClientAllergies.guard_terms(allergies) ++ Enum.flat_map(soft, & &1.terms)),
+      nutritionist_avoid_foods: Enum.map(avoid_foods, &%{food: &1.label, strength: &1.strength}),
       anthropometrics: anthropometrics_summary(intake),
       latest_note: latest_note && %{body: latest_note.body, todo: latest_note.todo},
       dietary_phase: phase,
@@ -146,6 +154,15 @@ defmodule Mehungry.Professionals.ClientMealContext do
     |> Enum.reduce({[], []}, fn
       %{kind: "limit", preference_food: %{} = food} = n, {limits, notes} ->
         {limits ++ [%{food: food.label_en, text: n.text}], notes}
+
+      # 8-G: the planner already keeps these out by name; the model is told too.
+      %{kind: "avoid"} = n, {limits, notes} ->
+        food =
+          [n.preference_food && n.preference_food.label_en, n.text]
+          |> Enum.reject(&(&1 in [nil, ""]))
+          |> Enum.join(", ")
+
+        {limits, notes ++ ["Never use (nutritionist's instruction): #{food}"]}
 
       %{kind: "note", text: text} = n, {limits, notes} when is_binary(text) ->
         about = if n.preference_food, do: "#{n.preference_food.label_en}: ", else: ""

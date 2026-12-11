@@ -16279,3 +16279,30 @@ msgstr "Κάτω των 2 ετών: δεν υποστηρίζεται"
 
 msgid "BMI-for-age z %{z} · %{category}"
 msgstr "ΔΜΣ για την ηλικία z %{z} · %{category}"
+
+msgid "Avoid: %{foods}"
+msgstr "Αποφυγή: %{foods}"
+
+msgid "Avoid always"
+msgstr "Αποφυγή πάντα"
+
+msgid "Avoid in AI drafts"
+msgstr "Αποφυγή στα προσχέδια AI"
+
+msgid "Avoid always (like an allergy)"
+msgstr "Αποφυγή πάντα (σαν αλλεργία)"
+
+msgid "Avoid in AI drafts, warn on hand edits"
+msgstr "Αποφυγή στα προσχέδια AI, προειδοποίηση στις αλλαγές με το χέρι"
+
+msgid "Add a limit or note, or the foods to avoid: μπανάνα, πορτοκάλι…"
+msgstr "Προσθέστε όριο ή σημείωση, ή τα τρόφιμα προς αποφυγή: μπανάνα, πορτοκάλι…"
+
+msgid "%{item} is a food this client must always avoid (%{foods})."
+msgstr "Το %{item} είναι τρόφιμο που ο πελάτης πρέπει πάντα να αποφεύγει (%{foods})."
+
+msgid "%{item} is on this client's list of foods to avoid (%{foods})."
+msgstr "Το %{item} είναι στη λίστα τροφίμων προς αποφυγή του πελάτη (%{foods})."
+
+msgid "Write a note, pick a food to limit, or name the foods to avoid."
+msgstr "Γράψτε σημείωση, επιλέξτε τρόφιμο για όριο ή ονομάστε τα τρόφιμα προς αποφυγή."

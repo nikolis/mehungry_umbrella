@@ -197,6 +197,9 @@ defmodule Mehungry.Professionals.ClientAllergies do
 
   def print_lines(_allergies, _labeler), do: []
 
+  @doc "The hard \"avoid\" foods to print with the allergies (8-G)."
+  def avoid_lines(allergies), do: Map.get(allergies || %{}, :avoid_foods, [])
+
   # What an entry says beyond naming the allergen: the reaction / severity, or
   # the entry itself when it names more than that.
   defp severity_text(entry) do
@@ -218,6 +221,24 @@ defmodule Mehungry.Professionals.ClientAllergies do
       String.length(word) < 3 or bare in @filler or word in @non_answers or
         Regex.match?(@reaction, word)
     end)
+  end
+
+  @doc """
+  The client file's **hard** "avoid" foods (8-G, `ClientFoodNotes.avoid_foods/2`)
+  added to `allergies`: their terms are enforced like a food named in the
+  allergy note (`unchecked_terms` — marks, the AI's guard, the draft review, the
+  exchange printout), a match is reported by the food's label
+  (`unchecked_labels`), and `avoid_foods` lists the labels for the printed card.
+  """
+  def with_avoid_foods(allergies, foods) when is_map(allergies) do
+    hard = Enum.filter(foods, &(&1.strength == "hard"))
+
+    labels = for f <- hard, t <- f.terms, into: %{}, do: {t, f.label}
+
+    allergies
+    |> Map.update(:unchecked_terms, Map.keys(labels), &Enum.uniq(&1 ++ Map.keys(labels)))
+    |> Map.update(:unchecked_labels, labels, &Map.merge(&1, labels))
+    |> Map.put(:avoid_foods, Enum.map(hard, & &1.label))
   end
 
   @doc "True when nothing is recorded or found."
@@ -245,12 +266,14 @@ defmodule Mehungry.Professionals.ClientAllergies do
     codes = names |> Allergens.codes_in_names(a, i) |> Enum.map(&elem(&1, 0))
     bare = Enum.map(names, &(&1 |> to_string() |> String.downcase() |> Allergens.strip_accents()))
 
+    labels = Map.get(allergies, :unchecked_labels, %{})
+
     words =
       for word <- Map.get(allergies, :unchecked_terms, []),
           Enum.any?(bare, &String.contains?(&1, Allergens.strip_accents(word))),
-          do: word
+          do: Map.get(labels, word, word)
 
-    codes ++ words
+    Enum.uniq(codes ++ words)
   end
 
   def codes_in_names(_names, _allergies), do: []

@@ -872,6 +872,8 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
     attrs =
       case params["target"] do
         id when id in [nil, ""] -> %{"kind" => "note", "text" => params["text"]}
+        "avoid_hard" -> %{"kind" => "avoid", "strength" => "hard", "text" => params["text"]}
+        "avoid_soft" -> %{"kind" => "avoid", "strength" => "soft", "text" => params["text"]}
         id -> %{"kind" => "limit", "preference_food_id" => id, "text" => params["text"]}
       end
 
@@ -895,7 +897,12 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
          |> PlanDraftReview.assign_draft()}
 
       {:error, _} ->
-        {:noreply, put_flash(socket, :error, gettext("Write a note, or pick a food to limit."))}
+        {:noreply,
+         put_flash(
+           socket,
+           :error,
+           gettext("Write a note, pick a food to limit, or name the foods to avoid.")
+         )}
     end
   end
 
