@@ -43,8 +43,56 @@ defmodule Mehungry.Health.ClinicalConditions do
     "Iron Deficiency Anaemia"
   ]
 
+  # Greek names and the abbreviations Greek clinicians type, for the common
+  # conditions (8-G): matched whatever the workspace language, and shown in
+  # Greek when the catalogue has no translation yet. Keyed on the English name.
+  @greek %{
+    "Type 2 Diabetes Mellitus" => {"Σακχαρώδης διαβήτης τύπου 2", ["ΣΔ2", "διαβήτης"]},
+    "Polycystic Ovary Syndrome" => {"Σύνδρομο πολυκυστικών ωοθηκών", ["ΣΠΩ"]},
+    "Irritable Bowel Syndrome" => {"Σύνδρομο ευερέθιστου εντέρου", ["ΣΕΕ"]},
+    "Hypertension" => {"Υπέρταση", ["αρτηριακή υπέρταση"]},
+    "Dyslipidemia" => {"Δυσλιπιδαιμία", ["λιπίδια"]},
+    "Obesity" => {"Παχυσαρκία", []},
+    "Prediabetes" => {"Προδιαβήτης", ["διαβήτης"]},
+    "Metabolic Syndrome" => {"Μεταβολικό σύνδρομο", []},
+    "Non-Alcoholic Fatty Liver Disease" =>
+      {"Μη αλκοολική λιπώδης νόσος του ήπατος", ["λιπώδες ήπαρ", "MASLD"]},
+    "Hypercholesterolemia" => {"Υπερχοληστερολαιμία", ["χοληστερίνη", "χοληστερόλη"]},
+    "Hypothyroidism" => {"Υποθυρεοειδισμός", ["θυρεοειδής", "Hashimoto"]},
+    "Gastroesophageal Reflux Disease" => {"Γαστροοισοφαγική παλινδρόμηση", ["ΓΟΠΝ", "reflux"]},
+    "Celiac Disease" => {"Κοιλιοκάκη", []},
+    "Type 1 Diabetes Mellitus" => {"Σακχαρώδης διαβήτης τύπου 1", ["ΣΔ1", "διαβήτης"]},
+    "Gestational Diabetes Mellitus" =>
+      {"Διαβήτης κύησης", ["σακχαρώδης διαβήτης κύησης", "ΣΔΚ", "εγκυμοσύνη", "GDM"]},
+    "Chronic Kidney Disease" =>
+      {"Χρόνια νεφρική νόσος", ["ΧΝΝ", "νεφρική ανεπάρκεια", "νεφροπάθεια", "CKD"]},
+    "Gout" => {"Ουρική αρθρίτιδα", ["ουρικό οξύ", "αρθρίτιδα"]},
+    "Osteoporosis" => {"Οστεοπόρωση", []},
+    "Iron Deficiency Anaemia" => {"Σιδηροπενική αναιμία", ["αναιμία", "σίδηρος"]}
+  }
+
   @doc "The English names of the common conditions, in order."
   def common_names, do: @common
+
+  @doc """
+  The built-in Greek name of a common condition (by its English name), or nil.
+  A translation in the catalogue wins; this is the fallback until one exists.
+  """
+  def greek_name(english_name) do
+    case Enum.find(@greek, fn {en, _} -> normalize(en) == normalize(english_name) end) do
+      {_en, {el, _aliases}} -> el
+      nil -> nil
+    end
+  end
+
+  defp greek_terms(condition) do
+    name = Map.get(condition, :base_name) || condition.name
+
+    case Enum.find(@greek, fn {en, _} -> normalize(en) == normalize(name) end) do
+      {_en, {el, aliases}} -> [el | aliases]
+      nil -> []
+    end
+  end
 
   @doc "Clinical, de-duplicated, common first (see the moduledoc)."
   def for_picker(items, key \\ & &1) do
@@ -64,19 +112,19 @@ defmodule Mehungry.Health.ClinicalConditions do
   def search(conditions, query, limit \\ 8) do
     words = query |> to_string() |> normalize() |> String.split(~r/[\s,]+/u, trim: true)
 
-    matches =
-      case words do
-        [] -> Enum.filter(conditions, &common?/1)
-        _ -> Enum.filter(conditions, &matches?(&1, words))
-      end
-
-    Enum.take(matches, limit)
+    case words do
+      # Every common condition, so kidney disease and gestational diabetes
+      # (15th and 16th) are offered too (8-G).
+      [] -> Enum.filter(conditions, &common?/1)
+      _ -> conditions |> Enum.filter(&matches?(&1, words)) |> Enum.take(limit)
+    end
   end
 
   defp matches?(condition, words) do
     haystack =
       [condition.name, Map.get(condition, :base_name), Map.get(condition, :icd10_code)]
       |> Kernel.++(Map.get(condition, :synonyms) || [])
+      |> Kernel.++(greek_terms(condition))
       |> Enum.reject(&is_nil/1)
       |> Enum.map_join(" ", &normalize/1)
 

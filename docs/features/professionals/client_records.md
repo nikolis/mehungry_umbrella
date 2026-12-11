@@ -263,7 +263,12 @@ is a **search box**, not a select: before anything is typed it offers the common
 (type 2 diabetes, PCOS, IBS, hypertension, dyslipidaemia, obesity, prediabetes…, in that order);
 typing filters the rest — in either language with accents ignored ("διαβητης"), by the English
 name, a synonym or the ICD-10 code ("E11") — up to eight matches, each one click to add, shown
-with the code: "Irritable Bowel Syndrome (K58)". Dietary patterns (diets, not diagnoses) and the
+with the code: "Irritable Bowel Syndrome (K58)". *(8-G)* The blank list now offers **every** common
+condition (19, so chronic kidney disease and gestational diabetes are there), and the common ones
+carry built-in Greek names and the abbreviations Greek clinicians type
+(`ClinicalConditions.greek_name/1`: "νεφρ", "χρόνια νεφρική", "ΧΝΝ", "ΣΠΩ", "ΣΔ2", "διαβήτης"…),
+matched in any workspace language and shown in Greek until the catalogue has a translation.
+Dietary patterns (diets, not diagnoses) and the
 "Foodborne Illness" entries (botulism, lead poisoning…) are left out, and two entries showing the
 same name (e.g. two rows translated to the same Greek) appear once, the coded one kept. The
 nutritionist's research condition list follows the same rules. A food the client loves that their conditions or

@@ -67,4 +67,38 @@ defmodule Mehungry.Health.ClinicalConditionsTest do
     assert [%{id: 3}] = ClinicalConditions.search(list, "zebra")
     assert [] = ClinicalConditions.search(list, "abetes")
   end
+
+  describe "Greek names and abbreviations (8-G)" do
+    setup do
+      %{
+        list: [
+          c(1, "Chronic Kidney Disease", "Renal", code: "N18"),
+          c(2, "Polycystic Ovary Syndrome", "Endocrine", code: "E28.2"),
+          c(3, "Type 2 Diabetes Mellitus", "Endocrine", code: "E11"),
+          c(4, "Gestational Diabetes Mellitus", "Endocrine", code: "O24.4")
+        ]
+      }
+    end
+
+    test "kidney disease is found by Greek words and its abbreviation", %{list: list} do
+      for q <- ["νεφρ", "χρονια νεφρικη", "ΧΝΝ", "νεφρικη ανεπαρκεια"] do
+        assert [%{id: 1}] = ClinicalConditions.search(list, q), "no match for #{q}"
+      end
+    end
+
+    test "the placeholder's own examples find something", %{list: list} do
+      assert [%{id: 2}] = ClinicalConditions.search(list, "ΣΠΩ")
+      ids = list |> ClinicalConditions.search("διαβήτης") |> Enum.map(& &1.id) |> Enum.sort()
+      assert ids == [3, 4]
+    end
+
+    test "a blank search offers every common condition, CKD and GDM included", %{list: list} do
+      assert list |> ClinicalConditions.search("") |> length() == 4
+    end
+
+    test "a common condition has a Greek name to show" do
+      assert ClinicalConditions.greek_name("Chronic Kidney Disease") == "Χρόνια νεφρική νόσος"
+      assert ClinicalConditions.greek_name("Something rare") == nil
+    end
+  end
 end

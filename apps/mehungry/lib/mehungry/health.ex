@@ -975,10 +975,20 @@ defmodule Mehungry.Health do
         |> Repo.all()
         |> best_by_id(codes, & &1.condition_id)
 
+      greek? = "el" in codes
+
       Enum.map(conditions, fn c ->
         case by_id[c.id] do
           nil ->
-            c
+            # A common condition reads in Greek before the catalogue has its
+            # translation (8-G, `ClinicalConditions.greek_name/1`).
+            case greek? && Mehungry.Health.ClinicalConditions.greek_name(c.name) do
+              name when is_binary(name) ->
+                c |> Map.put(:name, name) |> Map.put(:base_name, c.name)
+
+              _ ->
+                c
+            end
 
           t ->
             %{c | name: t.name || c.name, description: t.description || c.description}
