@@ -60,6 +60,8 @@ The designed increment below was built **and extended to two-way sync**:
   statement, guarded by `privacy_policy_live_test.exs`), the verified domain, and a demo video of
   the connect flow and both uses.
 - Disconnect deletes the tokens + busy cache locally but does not revoke the grant at Google.
+- Until verification: `config :mehungry, :google_calendar_sync, :owner_only` limits connecting to
+  the owner account (`Professionals.google_calendar_available?/1`); set it to `true` afterwards.
 
 See `docs/features/professionals/appointments_booking.md` for the runtime flow. The original
 design notes below are retained for context.

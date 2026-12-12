@@ -101,6 +101,11 @@ config :mehungry, :connect_account_country, "GR"
 # owner-only until Meta's App Review approves its permissions for other people;
 # the bot publisher skips an owner-only platform. Platforms can be forced off at
 # runtime via SOCIAL_PLATFORMS_DISABLED (see runtime.exs).
+# Google Calendar sync for nutritionists: `true` = everyone, `:owner_only` = the
+# owner account (:admin_email) alone. Owner-only until Google has verified the
+# app's calendar scopes (docs/implementation/professionals/integrations/google_meet.md).
+config :mehungry, :google_calendar_sync, :owner_only
+
 config :mehungry, :social_platforms,
   facebook: true,
   instagram: :owner_only,
