@@ -102,9 +102,32 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendarTest do
     assert html =~ "22:00" or html =~ "21:00"
   end
 
-  test "shows a Connect Google Calendar prompt when not connected", %{conn: conn} do
-    {:ok, _view, html} = live(conn, "/nutritionist/appointments")
-    assert html =~ "Connect Google Calendar"
+  describe "Google Calendar sync (owner-only until Google verifies the app)" do
+    test "hides the Connect prompt from other nutritionists", %{conn: conn} do
+      {:ok, _view, html} = live(conn, "/nutritionist/appointments")
+      refute html =~ "Connect Google Calendar"
+
+      conn = get(conn, "/nutritionist/google-calendar/connect")
+      assert redirected_to(conn) == "/nutritionist/appointments"
+      refute get_session(conn, "google_calendar_connect")
+    end
+
+    test "shows the Connect prompt to the owner account" do
+      owner =
+        Mehungry.AccountsFixtures.user_fixture(%{
+          email: Application.get_env(:mehungry, :admin_email)
+        })
+
+      {:ok, _} = Subscriptions.upsert_subscription(owner.id, %{tier: "pro", status: "active"})
+      conn = log_in_user(Phoenix.ConnTest.build_conn(), owner)
+
+      {:ok, _view, html} = live(conn, "/nutritionist/appointments")
+      assert html =~ "Connect Google Calendar"
+
+      conn = get(conn, "/nutritionist/google-calendar/connect")
+      assert redirected_to(conn) =~ "/auth/google?"
+      assert get_session(conn, "google_calendar_connect") == owner.id
+    end
   end
 
   test "shows the connected state once a Google Calendar is linked", %{

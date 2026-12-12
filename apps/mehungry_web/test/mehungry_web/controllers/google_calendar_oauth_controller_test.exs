@@ -11,7 +11,15 @@ defmodule MehungryWeb.GoogleCalendarOAuthControllerTest do
   setup %{conn: conn} do
     pro = Mehungry.AccountsFixtures.user_fixture()
     {:ok, _} = Subscriptions.upsert_subscription(pro.id, %{tier: "pro", status: "active"})
-    on_exit(fn -> Application.delete_env(:mehungry, :google_calendar_event_scope) end)
+    # Owner-only until Google verifies the app; open it for these tests.
+    previous = Application.get_env(:mehungry, :google_calendar_sync)
+    Application.put_env(:mehungry, :google_calendar_sync, true)
+
+    on_exit(fn ->
+      Application.delete_env(:mehungry, :google_calendar_event_scope)
+      Application.put_env(:mehungry, :google_calendar_sync, previous)
+    end)
+
     %{conn: log_in_user(conn, pro)}
   end
 

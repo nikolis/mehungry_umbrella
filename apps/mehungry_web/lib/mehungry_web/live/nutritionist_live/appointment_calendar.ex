@@ -87,6 +87,10 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
       |> assign(:cancellations, unseen_cancellations(professional_id, tz))
       |> assign(:availabilities, availabilities)
       |> assign(:google_connected, google_connected)
+      |> assign(
+        :google_calendar_available,
+        Professionals.google_calendar_available?(socket.assigns.current_user)
+      )
       |> assign(:view, "day")
       |> assign(
         :days_off,
@@ -1972,7 +1976,8 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
               {gettext("Disconnect")}
             </.link>
           </div>
-        <% else %>
+        <% end %>
+        <%= if !@google_connected and @google_calendar_available do %>
           <.link
             href={~p"/nutritionist/google-calendar/connect"}
             class="flex-shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-ink-panel2 text-parchment-dim hover:text-parchment hover:border-paprika/50 text-xs font-medium transition"

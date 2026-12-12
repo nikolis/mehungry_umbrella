@@ -318,6 +318,13 @@ month/day names via `Calendar.strftime` name options) all switch together. See
 
 ## Google Calendar two-way sync (optional, per-nutritionist)
 
+> **Owner-only for now (2026-12-12):** `config :mehungry, :google_calendar_sync, :owner_only` —
+> only the owner account (`:admin_email`) sees "Connect Google Calendar"
+> (`Professionals.google_calendar_available?/1`), and `GET /nutritionist/google-calendar/connect`
+> refuses everyone else. Flip it to `true` once Google has verified the app's calendar scopes
+> (see `docs/implementation/professionals/integrations/google_meet.md` → *Google Cloud setup +
+> verification*). An already-connected account keeps syncing and can still disconnect.
+
 A nutritionist can **connect their Google Calendar** from `/nutritionist/appointments` (the
 "Connect Google Calendar" banner). This is a **separate OAuth flow** from Google login
 (`MehungryWeb.GoogleCalendarOAuthController` → `/nutritionist/google-calendar/connect` marks the

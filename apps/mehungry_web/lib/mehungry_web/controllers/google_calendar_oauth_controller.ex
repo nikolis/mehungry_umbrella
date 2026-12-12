@@ -31,6 +31,16 @@ defmodule MehungryWeb.GoogleCalendarOAuthController do
   def connect(conn, _params) do
     user = conn.assigns.current_user
 
+    if Professionals.google_calendar_available?(user) do
+      start_connect(conn, user)
+    else
+      conn
+      |> put_flash(:error, gettext("Google Calendar sync is not available yet."))
+      |> redirect(to: "/nutritionist/appointments")
+    end
+  end
+
+  defp start_connect(conn, user) do
     conn
     |> put_session("google_calendar_connect", user.id)
     |> redirect(

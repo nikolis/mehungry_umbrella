@@ -2416,6 +2416,19 @@ defmodule Mehungry.Professionals do
     Repo.all(GoogleAccount)
   end
 
+  @doc """
+  Whether `user` may connect Google Calendar (`config :mehungry,
+  :google_calendar_sync`: `true` for everyone, `:owner_only` for the owner
+  account alone — the default until Google verifies the calendar scopes).
+  """
+  def google_calendar_available?(user) do
+    case Application.get_env(:mehungry, :google_calendar_sync, :owner_only) do
+      true -> true
+      :owner_only -> Mehungry.Accounts.admin?(user)
+      _ -> false
+    end
+  end
+
   @doc "Whether a nutritionist has connected their Google Calendar."
   def google_calendar_connected?(professional_id) do
     not is_nil(get_google_account(professional_id))

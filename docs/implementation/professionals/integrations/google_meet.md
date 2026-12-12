@@ -49,6 +49,24 @@ The designed increment below was built **and extended to two-way sync**:
   `GoogleCalendarBusyImportWorker` (free/busy → cache, cron every 20 min). The slot engine
   (`available_slots/3`) subtracts the busy cache.
 
+### Google Cloud setup + verification (2026-12-12)
+
+- The OAuth client is the login client (`GOOGLE_CLIENT_ID`), Google Cloud project `m3hungry`
+  (number 247808283378). The **Google Calendar API must be enabled** in that project; until
+  2026-12-12 it was not, so every push and busy import failed with HTTP 403 `SERVICE_DISABLED`
+  (logged only as warnings — nothing in the UI).
+- Consent screen moved from **Testing** to **In production** on 2026-12-12. Unverified, so a
+  connecting nutritionist sees Google's "unverified app" warning and at most 100 users can grant
+  the calendar scopes. A connection made while in Testing keeps its 7-day refresh-token expiry —
+  reconnect once.
+- **Verification** (scopes `calendar.events.owned` + `calendar.freebusy` since 2026-12-12 — before: `calendar.events` + `calendar.readonly`; no security audit)
+  needs the privacy-policy section `/privacy_policy#google-calendar` (scope use + the Limited Use
+  statement, guarded by `privacy_policy_live_test.exs`), the verified domain, and a demo video of
+  the connect flow and both uses.
+- Disconnect deletes the tokens + busy cache locally but does not revoke the grant at Google.
+- Until verification: `config :mehungry, :google_calendar_sync, :owner_only` limits connecting to
+  the owner account (`Professionals.google_calendar_available?/1`); set it to `true` afterwards.
+
 See `docs/features/professionals/appointments_booking.md` for the runtime flow. The original
 design notes below are retained for context.
 
