@@ -14062,4 +14062,13 @@ msgstr ""
 
 #, elixir-autogen, elixir-format
 msgid "Stripe could not refund the client, so the appointment is still booked. Please try again in a moment."
+
+#: lib/mehungry_web/live/nutritionist_live/client_detail.ex
+#, elixir-autogen, elixir-format
+msgid "Condition removed."
+msgstr ""
+
+#: lib/mehungry_web/live/nutritionist_live/client_detail_components.ex
+#, elixir-autogen, elixir-format
+msgid "Remove %{name} from this client's conditions?"
 msgstr ""

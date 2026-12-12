@@ -17321,3 +17321,13 @@ msgstr "Δεν ήταν δυνατή η επιστροφή χρημάτων, ο�
 #, elixir-autogen, elixir-format
 msgid "Stripe could not refund the client, so the appointment is still booked. Please try again in a moment."
 msgstr "Το Stripe δεν μπόρεσε να επιστρέψει τα χρήματα στον πελάτη, οπότε το ραντεβού παραμένει κλεισμένο. Δοκιμάστε ξανά σε λίγο."
+
+#: lib/mehungry_web/live/nutritionist_live/client_detail.ex
+#, elixir-autogen, elixir-format
+msgid "Condition removed."
+msgstr "Η πάθηση αφαιρέθηκε."
+
+#: lib/mehungry_web/live/nutritionist_live/client_detail_components.ex
+#, elixir-autogen, elixir-format
+msgid "Remove %{name} from this client's conditions?"
+msgstr "Αφαίρεση της πάθησης %{name} από τον πελάτη;"
