@@ -4,6 +4,8 @@ This document records the anti-abuse defenses in the platform: what exists, why,
 where the code lives, how to operate it, and what to harden next. Revisit this
 before extending auth, registration, or quota logic.
 
+> **Open security work** (2026-12-12 CASA-style assessment): see [`security_worklist.md`](security_worklist.md).
+
 Last updated: 2026-07-11 — initial version, written after scripted **Gmail-alias
 account farming** was spotted in production (accounts like
 `r.uz.uf.i.w.owog8.21@gmail.com`, `mo.mi.we.yu.pe19.7@gmail.com`).
