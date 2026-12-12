@@ -17301,3 +17301,13 @@ msgstr "Προσθήκη του %{name} στην εστίαση"
 
 msgid "Could not save the focus. Please try again."
 msgstr "Δεν αποθηκεύτηκε η εστίαση. Δοκιμάστε ξανά."
+
+#: lib/mehungry_web/live/nutritionist_live/client_detail.ex
+#, elixir-autogen, elixir-format
+msgid "Condition removed."
+msgstr "Η πάθηση αφαιρέθηκε."
+
+#: lib/mehungry_web/live/nutritionist_live/client_detail_components.ex
+#, elixir-autogen, elixir-format
+msgid "Remove %{name} from this client's conditions?"
+msgstr "Αφαίρεση της πάθησης %{name} από τον πελάτη;"
