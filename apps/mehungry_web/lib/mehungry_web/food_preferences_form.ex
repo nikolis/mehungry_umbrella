@@ -67,7 +67,10 @@ defmodule MehungryWeb.FoodPreferencesForm do
   def handle_event("fp_none", _params, form),
     do: %{form | allergens: [], intolerances: [], intolerance_note: nil, fasting: "none"}
 
-  def handle_event("fp_set", %{"field" => field, "value" => value}, form) do
+  # The choice travels as `phx-value-choice`, never `phx-value-value`: LiveView
+  # overwrites a click's `value` with the button's own `.value` (empty), so
+  # fasting and the kitchen answers never saved in a real browser.
+  def handle_event("fp_set", %{"field" => field, "choice" => value}, form) do
     case {field, value} do
       {"fasting", v} -> if v in OrthodoxFasting.practices(), do: %{form | fasting: v}, else: form
       {"cooking_time", v} -> set_choice(form, :cooking_time, v, UserProfile.cooking_times())

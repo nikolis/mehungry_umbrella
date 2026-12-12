@@ -84,7 +84,7 @@ defmodule MehungryWeb.FoodPreferencesComponents do
           type="button"
           phx-click="fp_set"
           phx-value-field={@field}
-          phx-value-value={value}
+          phx-value-choice={value}
           phx-target={@target}
           aria-pressed={to_string(@value == value)}
           class={[
@@ -191,7 +191,7 @@ defmodule MehungryWeb.FoodPreferencesComponents do
             type="button"
             phx-click="fp_set"
             phx-value-field="fasting"
-            phx-value-value={value}
+            phx-value-choice={value}
             phx-target={@target}
             aria-pressed={to_string(@form.fasting == value)}
             class={[

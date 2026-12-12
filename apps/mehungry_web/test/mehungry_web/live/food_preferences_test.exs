@@ -25,9 +25,13 @@ defmodule MehungryWeb.FoodPreferencesTest do
       # Step 1 → 2: kitchen
       view |> element("button[phx-click=next_step]") |> render_click()
       assert has_element?(view, "#fp-kitchen")
+      # A browser replaces a click's `value` with the button's own (empty)
+      # `.value`, so the choice must never travel as `phx-value-value`
+      # (LiveViewTest's render_click doesn't reproduce that; 2026-12-12).
+      refute render(view) =~ "phx-value-value"
 
       view
-      |> element("#fp-kitchen button[phx-value-field=cooking_time][phx-value-value=quick]")
+      |> element("#fp-kitchen button[phx-value-field=cooking_time][phx-value-choice=quick]")
       |> render_click()
 
       # Step 3: safety
@@ -40,7 +44,7 @@ defmodule MehungryWeb.FoodPreferencesTest do
       |> render_click()
 
       view
-      |> element("#fp-safety button[phx-value-field=fasting][phx-value-value=wed_fri]")
+      |> element("#fp-safety button[phx-value-field=fasting][phx-value-choice=wed_fri]")
       |> render_click()
 
       # Step 4: foods — tap once = love
