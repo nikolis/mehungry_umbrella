@@ -445,7 +445,10 @@ defmodule MehungryWeb.NutritionistLive.ResearchTest do
 
       save = element(view, ~s(button[phx-click="toggle_save"][phx-value-claim_id="fx1"]))
       assert render(save) =~ "Save"
+      # Screen readers hear the state: "false"/"true", not a bare attribute.
+      assert has_element?(view, ~s(button[phx-value-claim_id="fx1"][aria-pressed="false"]))
       render_click(save)
+      assert has_element?(view, ~s(button[phx-value-claim_id="fx1"][aria-pressed="true"]))
 
       keys = ResearchNotes.saved_claim_keys(nutritionist.id, condition.id)
       assert MapSet.member?(keys, {study.id, "fx1"})

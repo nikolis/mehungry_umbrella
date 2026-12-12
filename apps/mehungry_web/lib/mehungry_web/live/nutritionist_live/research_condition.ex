@@ -473,7 +473,7 @@ defmodule MehungryWeb.NutritionistLive.ResearchCondition do
           >
             <.icon name="hero-chevron-right" class="w-3.5 h-3.5" />
           </span>
-          {group.label}
+          {MehungryWeb.ResearchLabels.research_type(group.key)}
           <span class="text-xs px-2 py-0.5 rounded-full bg-ink-panel2 text-parchment-dim normal-case tracking-normal">
             {length(group.publications)}
           </span>
@@ -670,7 +670,7 @@ defmodule MehungryWeb.NutritionistLive.ResearchCondition do
                   phx-click="toggle_save"
                   phx-value-study_id={@pub.study_id}
                   phx-value-claim_id={fact.fact_id}
-                  aria-pressed={saved?(@saved_keys, @pub.study_id, fact.fact_id)}
+                  aria-pressed={to_string(saved?(@saved_keys, @pub.study_id, fact.fact_id))}
                   class={[
                     "inline-flex items-center gap-0.5 transition-colors",
                     if(saved?(@saved_keys, @pub.study_id, fact.fact_id),

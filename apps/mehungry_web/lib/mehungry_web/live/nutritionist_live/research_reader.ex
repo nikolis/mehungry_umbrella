@@ -99,10 +99,10 @@ defmodule MehungryWeb.NutritionistLive.ResearchReader do
         rel="noopener license"
         class="text-basil hover:underline"
       >
-        {License.display_name(@full_text.license)}
+        {MehungryWeb.ResearchLabels.licence(@full_text.license)}
       </a>
       <span :if={is_nil(License.deed_url(@full_text.license, @full_text.license_url))}>
-        {License.display_name(@full_text.license)}
+        {MehungryWeb.ResearchLabels.licence(@full_text.license)}
       </span>. {gettext(
         "Reproduced under licence; retrieved via Europe PMC."
       )}
@@ -291,7 +291,7 @@ defmodule MehungryWeb.NutritionistLive.ResearchReader do
                   type="button"
                   phx-click="toggle_save"
                   phx-value-claim_id={claim["claim_id"]}
-                  aria-pressed={saved}
+                  aria-pressed={to_string(saved)}
                   class={[
                     "inline-flex items-center gap-0.5 mt-0.5",
                     if(saved, do: "text-basil", else: "text-parchment-dim hover:text-parchment")
