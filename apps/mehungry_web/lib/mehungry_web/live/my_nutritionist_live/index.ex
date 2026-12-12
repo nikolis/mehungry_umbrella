@@ -899,6 +899,12 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
       nil ->
         gettext("Cancel this appointment?")
 
+      %{amount_cents: total} when is_integer(total) and refund < total ->
+        gettext("Cancel this appointment? You'll be refunded %{amount} of the %{total} you paid.",
+          amount: euros(refund),
+          total: euros(total)
+        )
+
       _ ->
         gettext("Cancel this appointment? You'll be refunded %{amount}.", amount: euros(refund))
     end

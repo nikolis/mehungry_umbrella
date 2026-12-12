@@ -2826,10 +2826,11 @@ defmodule Mehungry.Professionals do
 
     * an uncaptured hold (before acceptance) is released — no charge;
     * a captured payment (after acceptance) is refunded on a tiered schedule:
-      **≥ `:consultation_free_cancel_hours`** (24h) before the slot → full
-      refund (fee reversed); **≥ `:consultation_partial_refund_hours`** (4h)
-      but inside the free window → 50% refund (we keep our commission on the
-      retained half); **inside 4h** → no refund (full capture retained).
+      **≥ `:consultation_free_cancel_hours`** (24h) before the slot → refund of
+      everything except our platform fee (owner decision 2026-12-12: Stripe
+      keeps its processing fee on a refund, so a full refund was a loss);
+      **≥ `:consultation_partial_refund_hours`** (4h) but inside that window →
+      50% refund (capped at amount − fee); **inside 4h** → no refund.
   """
   def cancel_appointment(%Appointment{} = appointment) do
     case get_payment_for_appointment(appointment.id) do
@@ -2881,7 +2882,8 @@ defmodule Mehungry.Professionals do
   **Nutritionist-initiated** cancellation. Unlike a client cancellation (tiered),
   the client is **always fully refunded** — they are never penalised for the
   nutritionist calling it off. An uncaptured hold is released; a captured payment
-  is fully refunded (fee reversed).
+  is fully refunded, but our platform fee is **not** returned to the nutritionist
+  (they bear it — see `nutritionist_cancellation_fee_cents/1`).
   """
   def cancel_appointment_by_professional(%Appointment{} = appointment) do
     case get_payment_for_appointment(appointment.id) do
@@ -2897,32 +2899,68 @@ defmodule Mehungry.Professionals do
   end
 
   @doc """
+  What a **nutritionist** cancellation of this appointment would cost them (in
+  cents): our platform fee on a captured payment, which is kept when the client
+  is refunded in full. 0 when nothing has been captured (a hold is just released).
+  """
+  def nutritionist_cancellation_fee_cents(%Appointment{} = appointment) do
+    case get_payment_for_appointment(appointment.id) do
+      %AppointmentPayment{status: "paid", platform_fee_cents: fee} -> fee
+      _ -> 0
+    end
+  end
+
+  @doc """
   What a **client** cancellation would refund right now (in cents), per the tiered
   policy — for showing the consequence before they confirm. An uncaptured hold is
-  fully released; a captured payment follows ≥24h→full / 4–24h→half / <4h→none.
+  fully released (nothing was charged); a captured payment follows
+  ≥24h → everything except our platform fee / 4–24h → half / <4h → none.
   """
   def client_cancellation_refund_cents(%Appointment{} = appointment) do
     case get_payment_for_appointment(appointment.id) do
       %AppointmentPayment{status: "authorized", amount_cents: amount} ->
         amount
 
-      %AppointmentPayment{status: "paid", amount_cents: amount} ->
-        cond do
-          hours_until(appointment) >= free_cancel_hours() -> amount
-          hours_until(appointment) >= partial_refund_hours() -> div(amount, 2)
-          true -> 0
-        end
+      %AppointmentPayment{status: "paid"} = payment ->
+        client_refund_cents(appointment, payment)
 
       _ ->
         0
     end
   end
 
+  # The tiered client refund on a captured payment. The platform fee is never
+  # returned: Stripe keeps its processing fee on a refund and bills it to the
+  # platform, so returning our fee would make every cancellation a loss. The 50%
+  # tier is capped at `amount - fee` so the nutritionist never ends up paying
+  # for a client's late cancellation on a tiny booking.
+  defp client_refund_cents(appointment, %AppointmentPayment{} = payment) do
+    keepable = max(payment.amount_cents - payment.platform_fee_cents, 0)
+
+    cond do
+      hours_until(appointment) >= free_cancel_hours() ->
+        keepable
+
+      hours_until(appointment) >= partial_refund_hours() ->
+        min(div(payment.amount_cents, 2), keepable)
+
+      true ->
+        0
+    end
+  end
+
   # ── Consultation Payments ───────────────────────────────────────────────────
 
-  @doc "Our platform commission (in cents) for a booking amount — the flat 5%."
+  @doc """
+  Our platform commission (in cents) for a booking amount: 5% plus a fixed
+  €0.50 (`:platform_fee_bps` + `:platform_fee_fixed_cents`), never more than the
+  amount itself. The fixed part exists because Stripe's own processing fee
+  (€0.25 + 1.5% on EEA cards) is billed to the platform on these destination
+  charges, so a bare 5% loses money on small bookings.
+  """
   def platform_fee_cents(amount_cents) when is_integer(amount_cents) do
-    round(amount_cents * platform_fee_bps() / 10_000)
+    fee = round(amount_cents * platform_fee_bps() / 10_000) + platform_fee_fixed_cents()
+    min(fee, amount_cents)
   end
 
   @doc """
@@ -3074,12 +3112,15 @@ defmodule Mehungry.Professionals do
     })
   end
 
-  # Tiered client-cancellation refund on a captured booking (see cancel_appointment).
+  # Tiered client-cancellation refund on a captured booking (see cancel_appointment):
+  # a partial refund of everything but our fee (≥24h) or of half (4–24h), our
+  # fee kept in both. Stripe reverses the nutritionist's transfer in proportion,
+  # which works out exact because a destination charge transfers the full amount
+  # and takes our fee back as a separate application fee.
   defp apply_cancellation_refund(%Appointment{} = appointment, %AppointmentPayment{} = payment) do
-    cond do
-      hours_until(appointment) >= free_cancel_hours() -> refund_payment_full(payment)
-      hours_until(appointment) >= partial_refund_hours() -> refund_payment_partial(payment)
-      true -> :ok
+    case client_refund_cents(appointment, payment) do
+      0 -> :ok
+      amount -> refund_payment_partial(payment, amount)
     end
   end
 
@@ -3095,9 +3136,13 @@ defmodule Mehungry.Professionals do
     end
   end
 
+  # Nutritionist-initiated: the client gets everything back, but our fee is not
+  # returned to the nutritionist (`refund_application_fee: false`) — Stripe has
+  # already billed us its processing fee and keeps it on a refund, so the
+  # nutritionist who called the session off bears that cost, not the platform.
   defp refund_payment_full(%AppointmentPayment{stripe_payment_intent_id: pi} = payment)
        when is_binary(pi) do
-    case payment_client().refund_payment(pi) do
+    case payment_client().refund_payment(pi, refund_application_fee: false) do
       {:ok, _} -> mark_payment_refunded_full(payment)
       {:error, _reason} -> :ok
     end
@@ -3105,20 +3150,18 @@ defmodule Mehungry.Professionals do
 
   defp refund_payment_full(_), do: :ok
 
-  # Refund half the gross; Stripe reverses the transfer proportionally, and we
-  # keep our 5% commission on the retained half (refund_application_fee stays
-  # false for partials in StripeHandler.refund_payment/2).
-  defp refund_payment_partial(%AppointmentPayment{stripe_payment_intent_id: pi} = payment)
+  # Refund part of the gross; Stripe reverses the transfer proportionally, and we
+  # keep our commission (refund_application_fee stays false for partials in
+  # StripeHandler.refund_payment/2).
+  defp refund_payment_partial(%AppointmentPayment{stripe_payment_intent_id: pi} = payment, amount)
        when is_binary(pi) do
-    amount = div(payment.amount_cents, 2)
-
     case payment_client().refund_payment(pi, amount_cents: amount) do
       {:ok, _} -> mark_payment_partially_refunded(payment, amount)
       {:error, _reason} -> :ok
     end
   end
 
-  defp refund_payment_partial(_), do: :ok
+  defp refund_payment_partial(_payment, _amount), do: :ok
 
   # ── Analytics (Earnings & pipeline) ─────────────────────────────────────────────
   #
@@ -3126,7 +3169,9 @@ defmodule Mehungry.Professionals do
   # into the LiveView. Net earned is always the single shared formula
   # `amount_cents - platform_fee_cents - refunded_amount_cents` over rows the
   # nutritionist actually keeps money on (`paid` + `partially_refunded`), matching
-  # `AppointmentPayment.net_cents/1`. A `date_range` is `:all` or a
+  # `AppointmentPayment.net_cents/1`, plus fully `refunded` rows — since
+  # 2026-12-12 our fee is never returned on a refund, so a booking the
+  # nutritionist cancelled shows as minus the fee they paid. A `date_range` is `:all` or a
   # `{start_ndt, end_ndt}` NaiveDateTime tuple, applied on `captured_at`
   # (coalescing to `inserted_at` for safety). See
   # docs/features/professionals/analytics.md.
@@ -3156,7 +3201,9 @@ defmodule Mehungry.Professionals do
   defp earning_rows(professional_user_id) do
     stripe =
       from(p in AppointmentPayment,
-        where: p.professional_id == ^professional_user_id and p.status in @earning_statuses,
+        where:
+          p.professional_id == ^professional_user_id and
+            (p.status in @earning_statuses or p.status == "refunded"),
         select: %{
           net: p.amount_cents - p.platform_fee_cents - p.refunded_amount_cents,
           ts: coalesce(p.captured_at, p.inserted_at),
@@ -3575,6 +3622,10 @@ defmodule Mehungry.Professionals do
     do: Application.get_env(:mehungry, :consultation_payments_enabled, false)
 
   defp platform_fee_bps, do: Application.get_env(:mehungry, :platform_fee_bps, 500)
+
+  defp platform_fee_fixed_cents,
+    do: Application.get_env(:mehungry, :platform_fee_fixed_cents, 50)
+
   defp platform_fee_vat_bps, do: Application.get_env(:mehungry, :platform_fee_vat_bps, 2400)
 
   @doc "Hours-before-appointment threshold for a full client-cancellation refund (config)."

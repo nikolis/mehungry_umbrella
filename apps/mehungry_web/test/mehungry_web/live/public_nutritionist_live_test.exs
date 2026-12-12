@@ -438,11 +438,12 @@ defmodule MehungryWeb.PublicNutritionistLiveTest do
       html = select_slot(view, slot)
 
       assert html =~ "authorised now"
-      assert html =~ "cancellation"
-      # Thresholds interpolated from config (24h / 4h) so copy can't drift.
-      assert html =~ "full refund 24h+ before"
-      assert html =~ "50% between"
-      refute html =~ "50%%"
+      # Thresholds interpolated from config (24h / 4h) so copy can't drift, and
+      # the fee a 24h+ cancellation keeps is shown in money (5% + €0.50 of €50).
+      assert html =~ "cancel 24h or more before"
+      assert html =~ "except the €3.00 booking fee"
+      assert html =~ "between 4 and 24h before, half"
+      refute html =~ "%{"
       assert html =~ ~r/href="[^"]*\/terms"/
     end
 

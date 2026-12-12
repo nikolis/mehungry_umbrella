@@ -651,6 +651,39 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendarTest do
       refute html =~ "Cancel &amp; refund"
     end
 
+    test "cancelling a paid session warns that the platform fee is not returned", %{
+      conn: conn,
+      attacker: nutritionist
+    } do
+      client = Mehungry.AccountsFixtures.user_fixture()
+
+      {:ok, appt} =
+        Professionals.create_appointment(%{
+          professional_id: nutritionist.id,
+          client_id: client.id,
+          scheduled_at: ~N[2099-07-02 10:00:00],
+          ends_at: ~N[2099-07-02 11:00:00],
+          title: "Paid consult",
+          status: "accepted"
+        })
+
+      {:ok, _} =
+        Professionals.create_appointment_payment(%{
+          appointment_id: appt.id,
+          amount_cents: 5000,
+          currency: "eur",
+          platform_fee_cents: 300,
+          status: "paid",
+          stripe_payment_intent_id: "pi_fee_warning"
+        })
+
+      {:ok, view, _html} = live(conn, "/nutritionist/appointments")
+      html = render_click(view, "edit_appointment", %{"id" => to_string(appt.id)})
+
+      assert html =~ "Cancel &amp; refund"
+      assert html =~ "The €3.00 platform fee is not returned to you."
+    end
+
     test "a request is labelled with the person's name, not their email", %{
       conn: conn,
       attacker: nutritionist

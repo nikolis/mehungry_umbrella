@@ -697,8 +697,9 @@ defmodule MehungryWeb.AppointmentBookingComponent do
                   class="text-xs text-parchment-dim mb-4 leading-relaxed"
                 >
                   {gettext(
-                    "Your card is only authorised now — you're charged once %{name} accepts. Paid bookings follow our cancellation policy: full refund %{full}h+ before, 50% between %{partial} and %{full}h before, none under %{partial}h or for a no-show.",
+                    "Your card is only authorised now — you're charged once %{name} accepts. If you cancel %{full}h or more before, you get everything back except the %{fee} booking fee; between %{partial} and %{full}h before, half; under %{partial}h or for a no-show, nothing.",
                     name: display_name(@profile),
+                    fee: booking_fee_label(@services, @booking_service_id),
                     full: Professionals.free_cancel_hours(),
                     partial: Professionals.partial_refund_hours()
                   )}
@@ -780,6 +781,15 @@ defmodule MehungryWeb.AppointmentBookingComponent do
     Enum.find(services, fn s ->
       s.id == id and is_integer(s.price_cents) and s.price_cents > 0
     end)
+  end
+
+  # Our platform fee on the selected paid service — the part a client who
+  # cancels 24h+ ahead does not get back.
+  defp booking_fee_label(services, id) do
+    case selected_paid_service(services, id) do
+      %{price_cents: cents} -> MehungryWeb.NumFmt.euros(Professionals.platform_fee_cents(cents))
+      _ -> ""
+    end
   end
 
   defp display_name(profile),

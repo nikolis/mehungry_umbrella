@@ -7920,7 +7920,7 @@ msgstr ""
 
 #: lib/mehungry_web/live/components/appointment_booking_component.ex:435
 #, elixir-autogen, elixir-format
-msgid "Your card is only authorised now — you're charged once %{name} accepts. Paid bookings follow our cancellation policy: full refund %{full}h+ before, 50% between %{partial} and %{full}h before, none under %{partial}h or for a no-show."
+msgid "Your card is only authorised now — you're charged once %{name} accepts. If you cancel %{full}h or more before, you get everything back except the %{fee} booking fee; between %{partial} and %{full}h before, half; under %{partial}h or for a no-show, nothing."
 msgstr ""
 
 #: lib/mehungry_web/live/nutritionist_live/profile_edit.ex:348
@@ -12632,7 +12632,7 @@ msgid "Session not found."
 msgstr ""
 
 #: lib/mehungry_web/practice_payment_labels.ex
-msgid "online after the 5% fee, plus payments at the practice ·"
+msgid "online after the platform fee, plus payments at the practice ·"
 msgstr ""
 
 #: lib/mehungry_web/practice_payment_labels.ex
@@ -14043,3 +14043,11 @@ msgid "1 meal planned · not sent"
 msgid_plural "%{count} meals planned · not sent"
 msgstr[0] ""
 msgstr[1] ""
+
+#, elixir-autogen, elixir-format
+msgid "Cancel this appointment? You'll be refunded %{amount} of the %{total} you paid."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Cancel this appointment and fully refund the client? The %{fee} platform fee is not returned to you."
+msgstr ""

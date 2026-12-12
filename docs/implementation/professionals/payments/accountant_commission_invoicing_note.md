@@ -13,7 +13,8 @@ clients. When a client books:
 - The client's card is charged through **Stripe** (Stripe Connect, destination charge).
 - The **nutritionist is the merchant of record** (we use Stripe `on_behalf_of`), so the money
   for the consultation is theirs.
-- M3Hungry automatically keeps a **flat 5% platform commission** on each booking (Stripe deducts
+- M3Hungry automatically keeps a **platform commission of 5% + €0.50** on each booking (flat 5%
+  until 2026-12-12; the commission is never returned on a cancellation) (Stripe deducts
   it as an `application_fee` and settles it to our balance). Stripe does **not** issue any invoice
   for this on our behalf.
 

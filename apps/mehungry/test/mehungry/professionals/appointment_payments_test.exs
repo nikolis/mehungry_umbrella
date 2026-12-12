@@ -97,14 +97,19 @@ defmodule Mehungry.Professionals.AppointmentPaymentsTest do
     Professionals.request_appointment(ctx.professional.id, ctx.client.id, slot, opts)
   end
 
-  test "platform_fee_cents is 5% by default" do
-    assert Professionals.platform_fee_cents(5000) == 250
-    assert Professionals.platform_fee_cents(999) == 50
+  test "platform_fee_cents is 5% plus €0.50 by default" do
+    assert Professionals.platform_fee_cents(5000) == 300
+    assert Professionals.platform_fee_cents(999) == 100
+    assert Professionals.platform_fee_cents(1000) == 100
+  end
+
+  test "platform_fee_cents never exceeds the amount" do
+    assert Professionals.platform_fee_cents(40) == 40
   end
 
   test "fee_vat_cents extracts the 24%-inclusive VAT slice from the fee" do
-    # 250c fee, VAT-inclusive at 24%: net 202c, VAT 48c.
-    assert Professionals.fee_vat_cents(250) == 48
+    # 300c fee, VAT-inclusive at 24%: net 242c, VAT 58c.
+    assert Professionals.fee_vat_cents(300) == 58
   end
 
   test "requesting a payable slot for a paid service creates a pending payment + Checkout redirect",
@@ -117,14 +122,14 @@ defmodule Mehungry.Professionals.AppointmentPaymentsTest do
     assert url == "https://checkout.stripe.test/session"
     assert_received {:stripe, :create_consultation_checkout, opts}
     assert opts[:amount_cents] == 5000
-    assert opts[:application_fee_cents] == 250
+    assert opts[:application_fee_cents] == 300
     assert opts[:destination_account] == "acct_test_123"
 
     payment = Professionals.get_payment_for_appointment(appt.id)
     assert payment.status == "pending"
     assert payment.stripe_checkout_session_id == "cs_test_123"
-    assert payment.platform_fee_cents == 250
-    assert payment.fee_vat_cents == 48
+    assert payment.platform_fee_cents == 300
+    assert payment.fee_vat_cents == 58
     assert payment.professional_service_id == service.id
     assert payment.stripe_account_id == "acct_test_123"
   end
@@ -209,9 +214,9 @@ defmodule Mehungry.Professionals.AppointmentPaymentsTest do
     assert Professionals.get_payment_for_appointment(appt.id).status == "canceled"
   end
 
-  # ── Refund tiers (owner policy 2026-11-02) ──────────────────────────────────
+  # ── Refund tiers (owner policy 2026-11-02; fee kept since 2026-12-12) ───────
 
-  defp paid_appointment(ctx, scheduled_at) do
+  defp paid_appointment(ctx, scheduled_at, money \\ []) do
     {:ok, appt} =
       Professionals.create_appointment(%{
         professional_id: ctx.professional.id,
@@ -225,9 +230,9 @@ defmodule Mehungry.Professionals.AppointmentPaymentsTest do
     {:ok, _} =
       Professionals.create_appointment_payment(%{
         appointment_id: appt.id,
-        amount_cents: 5000,
+        amount_cents: Keyword.get(money, :amount_cents, 5000),
         currency: "eur",
-        platform_fee_cents: 250,
+        platform_fee_cents: Keyword.get(money, :platform_fee_cents, 250),
         status: "paid",
         stripe_payment_intent_id: "pi_paid_#{appt.id}"
       })
@@ -235,16 +240,23 @@ defmodule Mehungry.Professionals.AppointmentPaymentsTest do
     appt
   end
 
-  test "cancelling >= 24h out fully refunds", ctx do
+  test "cancelling >= 24h out refunds everything except the platform fee", ctx do
     appt = paid_appointment(ctx, NaiveDateTime.add(NaiveDateTime.utc_now(), 5 * 24 * 3600))
 
     assert {:ok, cancelled} = Professionals.cancel_appointment(appt)
     assert cancelled.status == "cancelled"
     assert_received {:stripe, :refund_payment, {pi, opts}}
     assert pi == "pi_paid_#{appt.id}"
-    # Full refund → no :amount_cents (whole charge reversed).
-    refute Keyword.has_key?(opts, :amount_cents)
-    assert Professionals.get_payment_for_appointment(appt.id).status == "refunded"
+    # A partial refund of amount − fee: the stub-facing opts carry the amount,
+    # and the partial path never refunds our application fee.
+    assert opts[:amount_cents] == 4750
+    refute opts[:refund_application_fee]
+
+    payment = Professionals.get_payment_for_appointment(appt.id)
+    assert payment.status == "partially_refunded"
+    assert payment.refunded_amount_cents == 4750
+    # The nutritionist ends with nothing: amount − fee − refunded.
+    assert payment.amount_cents - payment.platform_fee_cents - payment.refunded_amount_cents == 0
   end
 
   test "cancelling within 4h–24h refunds 50%", ctx do
@@ -257,6 +269,17 @@ defmodule Mehungry.Professionals.AppointmentPaymentsTest do
     payment = Professionals.get_payment_for_appointment(appt.id)
     assert payment.status == "partially_refunded"
     assert payment.refunded_amount_cents == 2500
+  end
+
+  test "the 50% tier never refunds into the nutritionist's pocket on a tiny booking", ctx do
+    appt =
+      paid_appointment(ctx, NaiveDateTime.add(NaiveDateTime.utc_now(), 10 * 3600),
+        amount_cents: 100,
+        platform_fee_cents: 55
+      )
+
+    # Half would be 50c, but only 45c (amount − fee) can come back from the nutritionist.
+    assert Professionals.client_cancellation_refund_cents(appt) == 45
   end
 
   test "cancelling inside 4h does not refund", ctx do
@@ -281,12 +304,24 @@ defmodule Mehungry.Professionals.AppointmentPaymentsTest do
   test "nutritionist cancel of a paid booking fully refunds even inside the <4h window", ctx do
     # 1h out would be 0% for a *client* cancel, but the nutritionist cancel is full.
     appt = paid_appointment(ctx, NaiveDateTime.add(NaiveDateTime.utc_now(), 3600))
+    assert Professionals.nutritionist_cancellation_fee_cents(appt) == 250
 
     assert {:ok, cancelled} = Professionals.cancel_appointment_by_professional(appt)
     assert cancelled.status == "cancelled"
     assert_received {:stripe, :refund_payment, {_pi, opts}}
     refute Keyword.has_key?(opts, :amount_cents)
+    # The client gets everything back, but our fee is not returned to the nutritionist.
+    assert opts[:refund_application_fee] == false
     assert Professionals.get_payment_for_appointment(appt.id).status == "refunded"
+  end
+
+  test "nutritionist_cancellation_fee_cents is 0 when nothing was captured", ctx do
+    _profile = payable_profile(ctx.professional)
+    service = paid_service(ctx.professional)
+    {:ok, appt, _url} = request_paid(ctx, service)
+    {:ok, _} = Professionals.mark_payment_authorized("cs_test_123", "pi_test_1")
+
+    assert Professionals.nutritionist_cancellation_fee_cents(appt) == 0
   end
 
   test "nutritionist cancel of an authorized (uncaptured) booking releases the hold", ctx do
@@ -302,12 +337,12 @@ defmodule Mehungry.Professionals.AppointmentPaymentsTest do
 
   # ── Client refund preview (tiered) ──────────────────────────────────────────
 
-  test "client_cancellation_refund_cents returns full / half / zero by window", ctx do
+  test "client_cancellation_refund_cents returns amount − fee / half / zero by window", ctx do
     full = paid_appointment(ctx, NaiveDateTime.add(NaiveDateTime.utc_now(), 48 * 3600))
     half = paid_appointment(ctx, NaiveDateTime.add(NaiveDateTime.utc_now(), 10 * 3600))
     none = paid_appointment(ctx, NaiveDateTime.add(NaiveDateTime.utc_now(), 3600))
 
-    assert Professionals.client_cancellation_refund_cents(full) == 5000
+    assert Professionals.client_cancellation_refund_cents(full) == 4750
     assert Professionals.client_cancellation_refund_cents(half) == 2500
     assert Professionals.client_cancellation_refund_cents(none) == 0
   end

@@ -1,9 +1,50 @@
 # Consultation Payments — Go-Live Runbook
 
-**Status:** feature built + verified live in test-mode (2026-11-02); flag-gated **off** in prod
-(`:consultation_payments_enabled`). This doc is the ordered path from "built" to "charging real
+**Status: LIVE in production since 2026-12-12** (`CONSULTATION_PAYMENTS_ENABLED=true`). Built +
+verified in test mode 2026-11-02; this doc was the ordered path from "built" to "charging real
 clients." Companion to `nutritionist_payments_build_plan.md` (the build + obligations) and
 `nutritionist_payments_stripe_connect.md`.
+
+## Go-live record (2026-12-12)
+- **Stripe platform review passed.** The create+delete probe ran the app's own
+  `create_connect_account(nil, "GR")` on a prod machine → `{:ok, acct_…}` with the intended
+  controller properties (Express dashboard, Stripe-liable losses, application pays fees), then the
+  account was deleted. (The Stripe MCP cannot delete accounts — use `DELETE /v1/accounts/:id` with
+  the app's key from `fly ssh console … eval`.)
+- **Connect webhook endpoint** `we_1UiwR2…` was created through the Stripe MCP (it carries the MCP's
+  `application`), but the dashboard shows it as "Events from: Connected accounts", which is what
+  matters — kept.
+- **Support email** `support@m3hungry.com` — a Zoho Mail (EU) mailbox; `m3hungry.com` got Zoho MX,
+  SPF `include:zohomail.eu`, DKIM selector `zmail`, DMARC `p=none` (DNS at papaki.gr). Mailgun
+  still sends app mail from `noreply.m3hungry.com`.
+- **Flag flipped** with `fly secrets set CONSULTATION_PAYMENTS_ENABLED=true`; Terms §6 switched to
+  the payment terms.
+- **€1 live end-to-end test passed:** owner's own nutritionist account onboarded (`acct_1Ulkqh…`) →
+  booked from another account (Greek Visa debit, 3DS frictionless) → hold → accept captured €1, 5c
+  application fee, transfer to the connected account → client cancel ≥24h refunded €1, transfer
+  reversed, fee refunded; ledger `authorized → paid → refunded`, all webhooks delivered.
+- **Finding — Stripe's processing fee is the platform's.** On these destination charges Stripe
+  billed its fee (€0.25 + 1.5%, €0.27 on €1) to the **platform** balance, not the nutritionist,
+  despite `on_behalf_of`, and does not return it on a refund. With a bare 5% fee every
+  cancellation and every booking under ~€15 lost money. → fee & refund policy below.
+
+## Fee & refund policy (2026-12-12)
+- **Fee = 5% + €0.50**, never more than the price (`:platform_fee_bps` 500 +
+  `:platform_fee_fixed_cents` 50, `Professionals.platform_fee_cents/1`). VAT-inclusive as before.
+- **The fee is never returned on a refund.**
+  - Client cancels **≥24h** ahead → refund of `amount − fee` (partial refund, fee kept; Stripe
+    reverses the nutritionist's transfer in proportion, which comes out exact because a
+    destination charge transfers the full amount and takes our fee back separately — the
+    nutritionist ends at €0). Ledger: `partially_refunded`, `refunded_amount_cents = amount − fee`.
+  - Client cancels **4–24h** ahead → 50%, capped at `amount − fee`.
+  - **Nutritionist cancels** → client refunded 100%, `refund_application_fee: false`: the
+    nutritionist pays the fee. Their earnings show the booking as −fee; the "Cancel & refund"
+    confirm names the amount (`nutritionist_cancellation_fee_cents/1`).
+  - An uncaptured hold (not yet accepted / declined) is still released in full and costs nothing.
+- Per €50 booking the platform keeps ≈ €3.00 − €0.58 VAT − €1.00 Stripe ≈ **€1.42**, and ≈ €1.42
+  on a cancelled one too, instead of −€1.00.
+- Shown to the client at the booking step (the fee in money), in the cancel confirm ("€X of the €Y
+  you paid"), and in Terms §6.
 
 **What a nutritionist sees while the flag is off (2026-12-03):** `/nutritionist/payments` replaces
 the "Get paid through M3Hungry" / "Connect payouts with Stripe" section with an "Online payment is
@@ -285,4 +326,4 @@ request-only (no charge), prices become display-only. In-flight authorized holds
 - [x] **§3a** Refund copy wired into Terms + booking step (2026-11-03) — ⏳ owner reviews final wording
 - [x] **§3b** Stripe sub-processor line in the privacy policy covers Connect onboarding + client card payments (verified 2026-12-04)
 - [~] **§3c** Commission-invoicing mechanism — **deferred to first income** (income €0 now); brief drafted (`accountant_commission_invoicing_note.md`); agree with accountant **before the first paid booking**
-- [ ] **§4** `fly secrets set CONSULTATION_PAYMENTS_ENABLED=true` + smoke test
+- [x] **§4** `fly secrets set CONSULTATION_PAYMENTS_ENABLED=true` + €1 live smoke test (2026-12-12, see "Go-live record")

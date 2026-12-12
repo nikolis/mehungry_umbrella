@@ -218,7 +218,7 @@ Booking/ICS flow: [`professionals/appointments_booking.md`](professionals/appoin
   (`NutritionistLive.AppointmentCalendar`): accept/manage bookings; accepted
   requests send an email + `.ics` invite.
 - **Payouts** — Stripe Connect onboarding from the profile editor (authorize /
-  capture lifecycle, 5% platform fee, `professional_payments` ledger). See
+  capture lifecycle, 5% + €0.50 platform fee, `professional_payments` ledger). See
   [`payments/nutritionist_payments_stripe_connect.md`](../implementation/professionals/payments/nutritionist_payments_stripe_connect.md).
 - **Health conditions** — *retired 2026-12-05 (worklist P2-02).* The
   condition→compound advice pages at `/nutritionist/conditions` were unlinked

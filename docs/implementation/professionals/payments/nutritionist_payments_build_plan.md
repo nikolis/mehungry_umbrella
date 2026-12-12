@@ -108,7 +108,9 @@ settlement merchant of record**. Consequences — note both:
 
 - ✅ **VAT on the consultation is cleanly the nutritionist's** (they're the merchant of
   record for the service — see §4.4). Good for us.
-- ✅ Stripe's processing fee is drawn from the nutritionist's 95%, not our 5%.
+- ❌ ~~Stripe's processing fee is drawn from the nutritionist's 95%, not our 5%.~~ **Wrong** —
+  on destination charges Stripe bills its processing fee to the **platform** whatever
+  `on_behalf_of` says (live test 2026-12-12: €0.27 on €1). Hence the fixed €0.50 since 2026-12-12.
 - ⚠️ **Disputes still hit the *platform* balance.** For destination charges, *with or
   without* `on_behalf_of`, Stripe debits dispute amounts + fees from the **platform**
   account. `on_behalf_of` does **not** move dispute liability to the nutritionist — see §4.2.
@@ -321,11 +323,11 @@ M3Hungry**, so we must publish and honor a clear policy. **The owner-approved ti
 
 | When the client cancels | Refund | Capture mechanics (manual-capture flow) |
 |---|---|---|
-| **≥ 24h** before the appointment | **100%** | cancel the auth (if not yet captured) / full refund |
+| **≥ 24h** before the appointment | **100% − platform fee** (was 100% until 2026-12-12) | cancel the auth (if not yet captured, 100%) / partial refund of amount − fee |
 | **4h–24h** before | **50%** | capture 50% (or capture full then refund 50%) |
 | **< 4h** before | **0%** | capture in full |
 | **No-show** | **0%** | capture in full |
-| **Nutritionist declines / cancels** | **100%** | release hold / full refund — client never charged |
+| **Nutritionist declines / cancels** | **100%** | release hold / full refund — client never charged; since 2026-12-12 our fee is **not** returned to the nutritionist |
 
 Config: `:consultation_free_cancel_hours` = 24 (existing) **plus a new `:consultation_partial_refund_hours` = 4** threshold for the 50% band. The branch only has the binary 24h window, so the refund path must be **extended** to the middle tier (partial capture/refund) — this is net-new logic, not a straight port. Surface the policy at the paid-booking step and in Terms. Reduces disputes (§4.2) and is an EU consumer-protection expectation.
 
@@ -398,7 +400,9 @@ All six open decisions have been made by the owner:
    is therefore satisfied; residual risk is per-account and already handled by gating charging on
    `charges_enabled`. **Action:** set the platform/connected-account **MCC** to Counseling Services
    / Health & Wellness Coaching (§5); keep Stripe's written reply on file. (§4.5)
-4. **Fee level — keep 5%** (`:platform_fee_bps` 500).
+4. **Fee level — keep 5%** (`:platform_fee_bps` 500). **Superseded 2026-12-12:** 5% **+ €0.50**
+   (`:platform_fee_fixed_cents` 50), capped at the price — see the go-live runbook "Fee & refund
+   policy (2026-12-12)".
 5. **Cherry-pick, not rebase** (§3 Step 1 alternative): lift the payment-only files onto a fresh
    branch off master and re-wire `Professionals`/`request_appointment` by hand.
 6. **No subscription price change.** The branch's bundled €30/€300 nutritionist-tier change is

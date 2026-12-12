@@ -445,8 +445,11 @@ defmodule Mehungry.Billing.StripeHandler do
   captured in `capture_payment_intent/1` when the nutritionist accepts, or
   released via `cancel_payment_intent/1` on decline/expiry. The charge is a
   **destination charge** (`transfer_data[destination]` + `on_behalf_of` = the
-  connected account, so the nutritionist is the merchant of record and Stripe's
-  processing fee comes out of their 95%) with our 5% as `application_fee_amount`.
+  connected account, so the nutritionist is the merchant of record) with our
+  platform fee (5% + €0.50) as `application_fee_amount`. Stripe's processing fee
+  is billed to the **platform** on destination charges, whatever `on_behalf_of`
+  says (seen live 2026-12-12: €0.27 on a €1 charge) — the fixed part of our fee
+  covers it.
 
   `opts`: `:appointment_id`, `:destination_account`, `:currency`, `:amount_cents`,
   `:application_fee_cents`, `:success_url`, `:cancel_url`, and optional

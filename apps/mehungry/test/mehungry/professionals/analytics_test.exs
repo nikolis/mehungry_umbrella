@@ -3,7 +3,8 @@ defmodule Mehungry.Professionals.AnalyticsTest do
   The Earnings & pipeline aggregates. Payments are created directly (no Stripe
   stub needed) so each test seeds a known revenue picture and asserts the SQL
   roll-ups. Net is always `amount - platform_fee - refunded` over
-  `paid`/`partially_refunded`. See docs/features/professionals/analytics.md.
+  `paid`/`partially_refunded`/`refunded` (a full refund leaves the nutritionist
+  minus our fee, which is not returned since 2026-12-12). See docs/features/professionals/analytics.md.
   """
   use Mehungry.DataCase, async: false
 
@@ -68,7 +69,7 @@ defmodule Mehungry.Professionals.AnalyticsTest do
     {appt, payment}
   end
 
-  test "net_earnings_cents nets fee + refunds over paid/partially, range-filtered",
+  test "net_earnings_cents nets fee + refunds, range-filtered",
        %{professional: p, client: c} do
     make_payment(p.id, c.id, %{
       amount_cents: 5000,
@@ -85,8 +86,11 @@ defmodule Mehungry.Professionals.AnalyticsTest do
       captured_at: ~N[2026-01-20 10:00:00]
     })
 
-    # Excluded: an uncaptured hold and a fully refunded charge.
+    # Excluded: an uncaptured hold.
     make_payment(p.id, c.id, %{amount_cents: 9999, platform_fee_cents: 500, status: "authorized"})
+
+    # A booking the nutritionist cancelled: the client got everything back, our
+    # fee was not returned, so it costs the nutritionist the fee.
 
     make_payment(p.id, c.id, %{
       amount_cents: 2000,
@@ -96,14 +100,14 @@ defmodule Mehungry.Professionals.AnalyticsTest do
       captured_at: ~N[2026-01-15 10:00:00]
     })
 
-    # 4750 (5000-250) + 900 (2000-100-1000)
-    assert Professionals.net_earnings_cents(p.id, :all) == 5650
-    assert Professionals.professional_net_earnings_cents(p.id) == 5650
+    # 4750 (5000-250) + 900 (2000-100-1000) - 100 (fee on the cancelled one)
+    assert Professionals.net_earnings_cents(p.id, :all) == 5550
+    assert Professionals.professional_net_earnings_cents(p.id) == 5550
 
     assert Professionals.net_earnings_cents(
              p.id,
              {~N[2026-01-01 00:00:00], ~N[2026-01-31 23:59:59]}
-           ) == 5650
+           ) == 5550
 
     assert Professionals.net_earnings_cents(
              p.id,

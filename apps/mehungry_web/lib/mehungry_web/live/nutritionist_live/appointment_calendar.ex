@@ -115,6 +115,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
       |> assign(:measurement_context, nil)
       |> assign(:editing_appointment, nil)
       |> assign(:editing_paid?, false)
+      |> assign(:editing_cancel_fee_cents, 0)
       |> assign(:modal_client_id, preselected_client_id)
       |> assign(
         :appointment_changeset,
@@ -372,6 +373,11 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
          |> assign(:editing_appointment, Mehungry.Repo.preload(appt, [:client, :service]))
          # A refund only means something when money was held or taken.
          |> assign(:editing_paid?, paid?(appt))
+         # Our fee is not returned when the nutritionist cancels a paid session.
+         |> assign(
+           :editing_cancel_fee_cents,
+           Professionals.nutritionist_cancellation_fee_cents(appt)
+         )
          |> assign(:appointment_changeset, changeset)
          |> assign(:form_date, form_date)
          |> assign(:form_start_hour, start_h)
@@ -2807,13 +2813,22 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
                 phx-click="cancel_appointment_professional"
                 phx-value-id={@editing_appointment.id}
                 data-confirm={
-                  if @editing_paid?,
-                    do: gettext("Cancel this appointment and fully refund the client?"),
-                    else:
+                  cond do
+                    @editing_cancel_fee_cents > 0 ->
+                      gettext(
+                        "Cancel this appointment and fully refund the client? The %{fee} platform fee is not returned to you.",
+                        fee: MehungryWeb.NumFmt.euros(@editing_cancel_fee_cents)
+                      )
+
+                    @editing_paid? ->
+                      gettext("Cancel this appointment and fully refund the client?")
+
+                    true ->
                       if(MehungryWeb.ClientNames.email(@editing_appointment.client),
                         do: gettext("Cancel this appointment? The client is told by email."),
                         else: gettext("Cancel this appointment?")
                       )
+                  end
                 }
               >
                 {if @editing_paid?,

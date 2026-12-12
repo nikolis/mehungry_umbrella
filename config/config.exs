@@ -47,8 +47,11 @@ config :mehungry, :ai_content_penalty, 3.0
 # prod until the compliance prerequisites are done — see
 # docs/implementation/professionals/payments/nutritionist_payments_build_plan.md §4.
 config :mehungry, :consultation_payments_enabled, false
-# Our flat platform commission (basis points): 500 = 5%.
+# Our platform commission: 5% (basis points) plus a fixed €0.50 per booking.
+# The fixed part covers Stripe's processing fee (€0.25 + 1.5%), which is billed
+# to the platform on destination charges and is not returned on a refund.
 config :mehungry, :platform_fee_bps, 500
+config :mehungry, :platform_fee_fixed_cents, 50
 # VAT contained within the (VAT-inclusive) commission: 2400 = 24% (Greek domestic).
 config :mehungry, :platform_fee_vat_bps, 2400
 # Client refund tiers: full refund if cancelling >= 24h out, 50% if >= 4h, else 0.

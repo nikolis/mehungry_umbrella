@@ -1846,8 +1846,11 @@ the slot is still open (it re-derives `available_slots`).
   Paid bookings are never instant.
 
 #### `DELETE /api/v1/me/appointments/:id` 🔒 — cancel
-`cancel_appointment/1` with the **tiered client refund** (`≥24h → 100%`,
-`4–24h → 50%`, `<4h → 0%`; previewed by `client_cancellation_refund_cents/1`).
+`cancel_appointment/1` with the **tiered client refund** (`≥24h → everything
+except the platform fee` (5% + €0.50, since 2026-12-12), `4–24h → 50%` (capped at
+amount − fee), `<4h → 0%`; previewed by `client_cancellation_refund_cents/1`, so
+`cancellation_refund_cents` on a paid booking is now less than the price even
+24h+ out — show it as "€X of €Y"). An uncaptured hold is still released in full.
 `404` cross-tenant; `422` if the appointment is not cancellable (already
 cancelled/declined/past). Returns the refund actually applied so the client can
 confirm it.

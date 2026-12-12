@@ -29,6 +29,9 @@ defmodule MehungryWeb.TermsPaymentsTest do
 
     assert html =~ "Stripe Connect"
     assert html =~ "Consultation bookings — cancellation"
+    # The fee and that it is not returned on a cancellation (2026-12-12).
+    assert html =~ ~r/platform fee is 5%\s+of the consultation price plus €0\.50/
+    assert html =~ ~r/except the\s+platform fee/
     refute html =~ "coming soon"
   end
 end

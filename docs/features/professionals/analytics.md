@@ -27,8 +27,11 @@ A time-range control (**This week · This month** (default) **· All time**) sco
 everything below it.
 
 - **Hero KPI tiles**
-  - **Net earned** — captured earnings for the range, net of our 5% platform fee
-    and any refunds. The honest take-home, labelled "after 5% platform fee".
+  - **Net earned** — captured earnings for the range, net of our platform fee
+    (5% + €0.50) and any refunds, labelled "after the platform fee". Since
+    2026-12-12 the fee is never returned on a refund, so a fully refunded
+    booking (one the nutritionist cancelled) counts as **minus the fee** — it
+    matches what Stripe actually took from their balance.
   - **In flight** — gross value of authorized-but-uncaptured holds (bookings
     awaiting the nutritionist's accept). Prompts a same-day action.
   - **Pending requests** — count of `requested` appointments, linking to the
