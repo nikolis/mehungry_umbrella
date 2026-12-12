@@ -41,6 +41,13 @@ clients." Companion to `nutritionist_payments_build_plan.md` (the build + obliga
     nutritionist pays the fee. Their earnings show the booking as −fee; the "Cancel & refund"
     confirm names the amount (`nutritionist_cancellation_fee_cents/1`).
   - An uncaptured hold (not yet accepted / declined) is still released in full and costs nothing.
+  - **A refund Stripe refuses no longer cancels the booking.** Before, the refund error was
+    swallowed: the appointment became "cancelled", the client was told a refund was on its way (and
+    on a nutritionist cancel, emailed "fully refunded"), but the money stayed taken. Now
+    `cancel_appointment/1` and `cancel_appointment_by_professional/1` return
+    `{:error, :refund_failed}`, leave the appointment and payment as they were, log the Stripe
+    reason, and the web shows "…the appointment is still booked. Please try again" (API: `502
+    refund_failed`).
 - Per €50 booking the platform keeps ≈ €3.00 − €0.58 VAT − €1.00 Stripe ≈ **€1.42**, and ≈ €1.42
   on a cancelled one too, instead of −€1.00.
 - Shown to the client at the booking step (the fee in money), in the cancel confirm ("€X of the €Y

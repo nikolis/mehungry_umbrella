@@ -285,6 +285,40 @@ defmodule Mehungry.Professionals.AnalyticsTest do
              Professionals.net_earnings_cents(p.id, :all)
   end
 
+  test "a cancelled first booking does not make the client's first real session 'returning'",
+       %{professional: p, client: c} do
+    # Client cancelled 24h+ ahead: everything but the fee refunded → net 0.
+    make_payment(p.id, c.id, %{
+      amount_cents: 5000,
+      platform_fee_cents: 300,
+      refunded_amount_cents: 4700,
+      status: "partially_refunded",
+      appt_status: "cancelled",
+      captured_at: ~N[2026-01-01 10:00:00]
+    })
+
+    # The nutritionist cancelled the next one: client refunded in full, −fee.
+    make_payment(p.id, c.id, %{
+      amount_cents: 5000,
+      platform_fee_cents: 300,
+      refunded_amount_cents: 5000,
+      status: "refunded",
+      appt_status: "cancelled",
+      captured_at: ~N[2026-01-02 10:00:00]
+    })
+
+    make_payment(p.id, c.id, %{
+      amount_cents: 5000,
+      platform_fee_cents: 300,
+      status: "paid",
+      captured_at: ~N[2026-01-03 10:00:00]
+    })
+
+    result = Professionals.revenue_new_vs_returning(p.id, :all)
+    assert result.new_cents == 4700
+    assert result.returning_cents == 0
+  end
+
   test "appointments_per_week counts accepted appointments by week", %{professional: p, client: c} do
     # Anchor mid-week (Monday noon) so all four land in one ISO-week bucket
     # regardless of when the test runs.

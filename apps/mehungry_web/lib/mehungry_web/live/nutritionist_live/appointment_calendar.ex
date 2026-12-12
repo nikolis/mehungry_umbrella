@@ -755,6 +755,16 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
              |> refresh()
              |> put_flash(:info, flash)}
 
+          {:error, :refund_failed} ->
+            {:noreply,
+             put_flash(
+               socket,
+               :error,
+               gettext(
+                 "Stripe could not refund the client, so the appointment is still booked. Please try again in a moment."
+               )
+             )}
+
           {:error, _changeset} ->
             {:noreply, put_flash(socket, :error, gettext("Could not cancel the appointment."))}
         end

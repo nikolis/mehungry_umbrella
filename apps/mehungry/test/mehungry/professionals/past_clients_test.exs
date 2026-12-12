@@ -98,6 +98,7 @@ defmodule Mehungry.Professionals.PastClientsTest do
     assert {:error, :not_found} = Professionals.request_record_deletion(c.id, record.id)
 
     {:ok, _} = Professionals.unassign_nutritionist(c.id)
+
     assert {:ok, %{deletion_requested_at: %DateTime{} = at}} =
              Professionals.request_record_deletion(c.id, record.id)
 

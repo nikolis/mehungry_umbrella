@@ -20,7 +20,9 @@ defmodule Mehungry.Professionals.GoogleCalendarSyncTest do
     professional = user_fixture()
     client = user_fixture()
 
-    rows = for dow <- 0..6, do: %{day_of_week: dow, start_time: ~T[09:00:00], end_time: ~T[11:00:00]}
+    rows =
+      for dow <- 0..6, do: %{day_of_week: dow, start_time: ~T[09:00:00], end_time: ~T[11:00:00]}
+
     {:ok, _} = Professionals.replace_availabilities(professional.id, rows)
 
     %{professional: professional, client: client}
@@ -104,7 +106,9 @@ defmodule Mehungry.Professionals.GoogleCalendarSyncTest do
   test "upsert on an already-synced appointment patches instead of inserting", ctx do
     connect(ctx.professional)
     appt = accepted_appointment(ctx)
-    {:ok, appt} = Professionals.put_appointment_google_event(appt, "evt_existing", "https://meet/existing")
+
+    {:ok, appt} =
+      Professionals.put_appointment_google_event(appt, "evt_existing", "https://meet/existing")
 
     assert :ok =
              AppointmentCalendarSyncWorker.perform(%Oban.Job{

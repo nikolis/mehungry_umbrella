@@ -73,6 +73,20 @@ defmodule MehungryWeb.Api.V1.FallbackController do
     conn |> put_status(:bad_request) |> json(errors(gettext("Bad request")))
   end
 
+  # Cancelling a paid appointment: Stripe refused the refund, so the appointment
+  # was left booked (and nothing was promised). The client can retry.
+  def call(conn, {:error, :refund_failed}) do
+    conn
+    |> put_status(:bad_gateway)
+    |> json(
+      errors(
+        gettext(
+          "We couldn't process the refund, so the appointment is still booked. Please try again in a moment."
+        )
+      )
+    )
+  end
+
   # A failed call to an upstream service (e.g. object storage during an image
   # upload). The specific reason is logged at the call site; the client gets a
   # clean 502 so it can retry rather than a raw crash.

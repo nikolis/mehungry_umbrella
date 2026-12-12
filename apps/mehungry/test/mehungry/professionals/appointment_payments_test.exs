@@ -250,7 +250,7 @@ defmodule Mehungry.Professionals.AppointmentPaymentsTest do
     # A partial refund of amount − fee: the stub-facing opts carry the amount,
     # and the partial path never refunds our application fee.
     assert opts[:amount_cents] == 4750
-    refute opts[:refund_application_fee]
+    assert opts[:refund_application_fee] == false
 
     payment = Professionals.get_payment_for_appointment(appt.id)
     assert payment.status == "partially_refunded"
@@ -265,6 +265,7 @@ defmodule Mehungry.Professionals.AppointmentPaymentsTest do
     assert {:ok, _} = Professionals.cancel_appointment(appt)
     assert_received {:stripe, :refund_payment, {_pi, opts}}
     assert opts[:amount_cents] == 2500
+    assert opts[:refund_application_fee] == false
 
     payment = Professionals.get_payment_for_appointment(appt.id)
     assert payment.status == "partially_refunded"
@@ -280,6 +281,20 @@ defmodule Mehungry.Professionals.AppointmentPaymentsTest do
 
     # Half would be 50c, but only 45c (amount − fee) can come back from the nutritionist.
     assert Professionals.client_cancellation_refund_cents(appt) == 45
+  end
+
+  test "a refund Stripe refuses leaves the booking in place (client and nutritionist)", ctx do
+    Application.put_env(:mehungry, :stripe_stub_refund_payment, fn {_pi, _opts} ->
+      {:error, :stripe_down}
+    end)
+
+    appt = paid_appointment(ctx, NaiveDateTime.add(NaiveDateTime.utc_now(), 5 * 24 * 3600))
+
+    assert {:error, :refund_failed} = Professionals.cancel_appointment(appt)
+    assert {:error, :refund_failed} = Professionals.cancel_appointment_by_professional(appt)
+
+    assert Professionals.get_appointment!(appt.id).status == "accepted"
+    assert Professionals.get_payment_for_appointment(appt.id).status == "paid"
   end
 
   test "cancelling inside 4h does not refund", ctx do

@@ -17313,3 +17313,11 @@ msgstr "Να ακυρωθεί αυτό το ραντεβού και να επι�
 #, elixir-autogen, elixir-format
 msgid "On each booking paid online, M3Hungry keeps a platform fee of 5% of the price plus €0.50 (%{example} on a €50 session) and covers Stripe's processing costs. The fee is not returned on a cancellation: if you cancel a paid session, the client gets everything back and the fee comes out of your payouts."
 msgstr "Σε κάθε κράτηση που πληρώνεται online, το M3Hungry κρατά προμήθεια πλατφόρμας 5% της τιμής συν €0,50 (%{example} σε συνεδρία €50) και καλύπτει τα έξοδα επεξεργασίας του Stripe. Η προμήθεια δεν επιστρέφεται σε ακύρωση: αν ακυρώσετε μια πληρωμένη συνεδρία, ο πελάτης παίρνει πίσω όλο το ποσό και η προμήθεια αφαιρείται από τις πληρωμές σας."
+
+#, elixir-autogen, elixir-format
+msgid "We couldn't process the refund, so the appointment is still booked. Please try again in a moment."
+msgstr "Δεν ήταν δυνατή η επιστροφή χρημάτων, οπότε το ραντεβού παραμένει κλεισμένο. Δοκιμάστε ξανά σε λίγο."
+
+#, elixir-autogen, elixir-format
+msgid "Stripe could not refund the client, so the appointment is still booked. Please try again in a moment."
+msgstr "Το Stripe δεν μπόρεσε να επιστρέψει τα χρήματα στον πελάτη, οπότε το ραντεβού παραμένει κλεισμένο. Δοκιμάστε ξανά σε λίγο."

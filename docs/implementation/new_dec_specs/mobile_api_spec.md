@@ -1791,7 +1791,7 @@ professional). Not paginated — a client's appointment history is small.
     "meeting_url": "https://meet.google.com/…", // null until accepted / for non-online
     "modality": "online",                       // "in_person" | "online" | null (older rows; P2-09)
     "cancellable": true,                        // status in [requested, accepted] AND in the future
-    "cancellation_refund_cents": 2000,          // refund if cancelled NOW (tiered); null if free/none
+    "cancellation_refund_cents": 4000,          // refund if cancelled NOW (tiered); an uncaptured hold → the full amount; null if free/none
     "professional": { "professional_id": 88, "slug": "maria-k", "display_name": "Maria K.", "photo_url": "https://…" },
     "service": { "id": 7, "kind": "session", "name": "Follow-up", "price_eur": "€40.00", "duration_minutes": 60 },
     "payment": { "status": "authorized", "amount_cents": 4000, "currency": "eur", "refunded_amount_cents": 0 }
@@ -1851,6 +1851,8 @@ the slot is still open (it re-derives `available_slots`).
   Paid bookings are never instant.
 
 #### `DELETE /api/v1/me/appointments/:id` 🔒 — cancel
+**`502 refund_failed`** (added 2026-12-12): Stripe refused the refund on a paid booking — the
+appointment is **left booked** (nothing changed); show the message and let the client retry.
 `cancel_appointment/1` with the **tiered client refund** (`≥24h → everything
 except the platform fee` (5% + €0.50, since 2026-12-12), `4–24h → 50%` (capped at
 amount − fee), `<4h → 0%`; previewed by `client_cancellation_refund_cents/1`, so

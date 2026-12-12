@@ -1,5 +1,6 @@
 defmodule Mehungry.Professionals do
   import Ecto.Query
+  require Logger
   alias Mehungry.Repo
   alias Mehungry.Accounts
   alias Mehungry.Accounts.User
@@ -2833,22 +2834,29 @@ defmodule Mehungry.Professionals do
       50% refund (capped at amount − fee); **inside 4h** → no refund.
   """
   def cancel_appointment(%Appointment{} = appointment) do
-    case get_payment_for_appointment(appointment.id) do
-      %AppointmentPayment{status: "authorized"} ->
-        release_hold_if_authorized(appointment)
+    money =
+      case get_payment_for_appointment(appointment.id) do
+        %AppointmentPayment{status: "authorized"} ->
+          release_hold_if_authorized(appointment)
+          :ok
 
-      %AppointmentPayment{status: "paid"} = payment ->
-        apply_cancellation_refund(appointment, payment)
+        %AppointmentPayment{status: "paid"} = payment ->
+          apply_cancellation_refund(appointment, payment)
 
-      _ ->
-        :ok
+        _ ->
+          :ok
+      end
+
+    # A refund Stripe refused leaves the booking in place (`{:error,
+    # :refund_failed}`) so the client can try again — never "cancelled" with the
+    # money still taken and a refund promised on screen.
+    with :ok <- money do
+      appointment
+      |> Appointment.status_changeset(%{status: "cancelled"})
+      |> Repo.update()
+      |> tap_calendar_delete()
+      |> tap_notify_client_cancelled()
     end
-
-    appointment
-    |> Appointment.status_changeset(%{status: "cancelled"})
-    |> Repo.update()
-    |> tap_calendar_delete()
-    |> tap_notify_client_cancelled()
   end
 
   # Tell the nutritionist (inbox + phone push; the web calendar lists unread
@@ -2886,16 +2894,27 @@ defmodule Mehungry.Professionals do
   (they bear it — see `nutritionist_cancellation_fee_cents/1`).
   """
   def cancel_appointment_by_professional(%Appointment{} = appointment) do
-    case get_payment_for_appointment(appointment.id) do
-      %AppointmentPayment{status: "authorized"} -> release_hold_if_authorized(appointment)
-      %AppointmentPayment{status: "paid"} = payment -> refund_payment_full(payment)
-      _ -> :ok
-    end
+    money =
+      case get_payment_for_appointment(appointment.id) do
+        %AppointmentPayment{status: "authorized"} ->
+          release_hold_if_authorized(appointment)
+          :ok
 
-    appointment
-    |> Appointment.status_changeset(%{status: "cancelled"})
-    |> Repo.update()
-    |> tap_calendar_delete()
+        %AppointmentPayment{status: "paid"} = payment ->
+          refund_payment_full(payment)
+
+        _ ->
+          :ok
+      end
+
+    # Same as a client cancel: a failed refund keeps the appointment (and the
+    # "you've been fully refunded" email) from going out.
+    with :ok <- money do
+      appointment
+      |> Appointment.status_changeset(%{status: "cancelled"})
+      |> Repo.update()
+      |> tap_calendar_delete()
+    end
   end
 
   @doc """
@@ -3143,8 +3162,13 @@ defmodule Mehungry.Professionals do
   defp refund_payment_full(%AppointmentPayment{stripe_payment_intent_id: pi} = payment)
        when is_binary(pi) do
     case payment_client().refund_payment(pi, refund_application_fee: false) do
-      {:ok, _} -> mark_payment_refunded_full(payment)
-      {:error, _reason} -> :ok
+      {:ok, _} ->
+        mark_payment_refunded_full(payment)
+        :ok
+
+      {:error, reason} ->
+        Logger.error("Consultation refund failed for #{pi}: #{inspect(reason)}")
+        {:error, :refund_failed}
     end
   end
 
@@ -3155,9 +3179,14 @@ defmodule Mehungry.Professionals do
   # StripeHandler.refund_payment/2).
   defp refund_payment_partial(%AppointmentPayment{stripe_payment_intent_id: pi} = payment, amount)
        when is_binary(pi) do
-    case payment_client().refund_payment(pi, amount_cents: amount) do
-      {:ok, _} -> mark_payment_partially_refunded(payment, amount)
-      {:error, _reason} -> :ok
+    case payment_client().refund_payment(pi, amount_cents: amount, refund_application_fee: false) do
+      {:ok, _} ->
+        mark_payment_partially_refunded(payment, amount)
+        :ok
+
+      {:error, reason} ->
+        Logger.error("Consultation refund failed for #{pi}: #{inspect(reason)}")
+        {:error, :refund_failed}
     end
   end
 
@@ -3402,8 +3431,12 @@ defmodule Mehungry.Professionals do
   `%{new_cents, returning_cents}`.
   """
   def revenue_new_vs_returning(professional_user_id, date_range \\ :all) do
+    # Only rows that brought money in say who is a new client: a booking the
+    # client cancelled (net 0) or the nutritionist cancelled (net −fee) must not
+    # make the client's next real session count as "returning".
     ranked =
       from(r in subquery(earning_rows(professional_user_id)),
+        where: r.net > 0,
         select: %{
           net: r.net,
           ts: r.ts,

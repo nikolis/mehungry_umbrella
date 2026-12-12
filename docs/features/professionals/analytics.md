@@ -31,7 +31,13 @@ everything below it.
     (5% + €0.50) and any refunds, labelled "after the platform fee". Since
     2026-12-12 the fee is never returned on a refund, so a fully refunded
     booking (one the nutritionist cancelled) counts as **minus the fee** — it
-    matches what Stripe actually took from their balance.
+    matches what Stripe actually took from their balance. Known limits: the
+    **new vs returning** split ranks only bookings that brought money in (a
+    cancelled first booking doesn't make the next one "returning"), so it and the
+    **outcome** breakdown leave those −fee rows out and need not add up to the
+    headline; and rows fully refunded **before** 2026-12-12 had the fee returned
+    but count as −fee too (no column records it — in prod only the owner's €1
+    test, −€0.05).
   - **In flight** — gross value of authorized-but-uncaptured holds (bookings
     awaiting the nutritionist's accept). Prompts a same-day action.
   - **Pending requests** — count of `requested` appointments, linking to the

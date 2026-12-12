@@ -363,11 +363,20 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
              |> load_appointments()
              |> put_flash(:info, cancel_message(refund))}
 
+          {:error, :refund_failed} ->
+            {:noreply, put_flash(socket, :error, refund_failed_message())}
+
           _ ->
             {:noreply, put_flash(socket, :error, gettext("Could not cancel the appointment."))}
         end
     end
   end
+
+  defp refund_failed_message,
+    do:
+      gettext(
+        "We couldn't process the refund, so the appointment is still booked. Please try again in a moment."
+      )
 
   defp cancel_message(0),
     do: gettext("Appointment cancelled. No refund applies for this cancellation time.")
@@ -899,7 +908,7 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
       nil ->
         gettext("Cancel this appointment?")
 
-      %{amount_cents: total} when is_integer(total) and refund < total ->
+      %{status: "paid", amount_cents: total} when is_integer(total) and refund < total ->
         gettext("Cancel this appointment? You'll be refunded %{amount} of the %{total} you paid.",
           amount: euros(refund),
           total: euros(total)
