@@ -1747,7 +1747,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
           {gettext("Protein from (g/kg)")}
           <input
             name="limits[protein_g_per_kg_min]"
-            value={@limits["protein_g_per_kg_min"]}
+            value={limit_value(@limits["protein_g_per_kg_min"])}
             inputmode="decimal"
             class="mt-0.5 w-full bg-ink border border-ink-panel2 rounded-lg px-2 py-1 text-parchment text-sm tabular-nums"
           />
@@ -1756,7 +1756,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
           {gettext("Protein to (g/kg)")}
           <input
             name="limits[protein_g_per_kg_max]"
-            value={@limits["protein_g_per_kg_max"]}
+            value={limit_value(@limits["protein_g_per_kg_max"])}
             inputmode="decimal"
             class="mt-0.5 w-full bg-ink border border-ink-panel2 rounded-lg px-2 py-1 text-parchment text-sm tabular-nums"
           />
@@ -1765,7 +1765,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
           {gettext("Sodium max (mg)")}
           <input
             name="limits[sodium_mg]"
-            value={@limits["sodium_mg"]}
+            value={limit_value(@limits["sodium_mg"])}
             inputmode="numeric"
             class="mt-0.5 w-full bg-ink border border-ink-panel2 rounded-lg px-2 py-1 text-parchment text-sm tabular-nums"
           />
@@ -1774,7 +1774,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
           {gettext("Potassium max (mg)")}
           <input
             name="limits[potassium_mg]"
-            value={@limits["potassium_mg"]}
+            value={limit_value(@limits["potassium_mg"])}
             inputmode="numeric"
             class="mt-0.5 w-full bg-ink border border-ink-panel2 rounded-lg px-2 py-1 text-parchment text-sm tabular-nums"
           />
@@ -1783,7 +1783,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
           {gettext("Carbohydrate at least (g)")}
           <input
             name="limits[carbs_g_min]"
-            value={@limits["carbs_g_min"]}
+            value={limit_value(@limits["carbs_g_min"])}
             inputmode="numeric"
             class="mt-0.5 w-full bg-ink border border-ink-panel2 rounded-lg px-2 py-1 text-parchment text-sm tabular-nums"
           />
@@ -1792,7 +1792,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
           {gettext("Phosphorus max (mg)")}
           <input
             name="limits[phosphorus_mg]"
-            value={@limits["phosphorus_mg"]}
+            value={limit_value(@limits["phosphorus_mg"])}
             inputmode="numeric"
             class="mt-0.5 w-full bg-ink border border-ink-panel2 rounded-lg px-2 py-1 text-parchment text-sm tabular-nums"
           />
@@ -3503,4 +3503,9 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
       v -> v.id
     end
   end
+
+  # Limits are stored as floats; a whole 1500.0 rendered raw reads "1.5e3".
+  defp limit_value(v) when is_float(v) and v == trunc(v), do: Integer.to_string(trunc(v))
+  defp limit_value(v) when is_float(v), do: :erlang.float_to_binary(v, [:compact, decimals: 2])
+  defp limit_value(v), do: v
 end

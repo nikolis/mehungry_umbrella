@@ -179,5 +179,11 @@ defmodule MehungryWeb.NutritionistLive.RenalLimitsTest do
              "sodium_mg" => 2000.0,
              "potassium_mg" => 2400.0
            }
+
+    # Saved floats show as typed, not "2.0e3" (found by the tutorials, 2026-12-12).
+    html = view |> element("#nutrient-limits-form") |> render()
+    assert html =~ ~s(value="2000")
+    assert html =~ ~s(value="0.6")
+    refute html =~ "e3"
   end
 end
