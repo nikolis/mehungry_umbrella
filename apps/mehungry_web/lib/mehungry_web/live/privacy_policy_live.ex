@@ -213,14 +213,14 @@ defmodule MehungryWeb.PrivacyPolicyLive do
         <.section id="google-calendar" title="6. Google Calendar (nutritionists who connect it)">
           <p>
             A nutritionist can choose to connect their Google Calendar to their m3hungry schedule.
-            It is optional, it is separate from signing in with Google, and it asks Google for two
-            permissions. This is exactly what we do with them:
+            It is optional, it is separate from signing in with Google, and it asks Google for the
+            two narrowest permissions the sync needs. This is exactly what we do with them:
           </p>
           <.policy_table rows={[
-            {"See and edit events (calendar.events)",
+            {"Manage the events m3hungry creates on your own calendar (calendar.events.owned)",
              "When you accept or create an appointment in m3hungry, we create the matching event in your Google Calendar, with a Google Meet link for online sessions, and update or delete that event when the appointment is moved or cancelled. The event carries the appointment's title, its time, your session notes and your client's email as a guest (so they get Google's invitation). We only touch the events m3hungry created."},
-            {"See your calendars (calendar.readonly)",
-             "We ask Google for the busy times on your calendar (its free/busy information: start and end times only — never event titles, guests or details) so that clients can't book you when you're busy. Busy times are refreshed about every 20 minutes."}
+            {"See your availability (calendar.freebusy)",
+             "We ask Google only for the busy times on your calendar (start and end times — never event titles, guests or details) so that clients can't book you when you're busy. Busy times are refreshed about every 20 minutes."}
           ]} />
           <p class="mt-3">
             We store the access and refresh tokens Google gives us, the id of each event we created,

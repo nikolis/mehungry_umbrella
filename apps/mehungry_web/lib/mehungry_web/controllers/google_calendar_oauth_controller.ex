@@ -11,7 +11,22 @@ defmodule MehungryWeb.GoogleCalendarOAuthController do
 
   alias Mehungry.Professionals
 
-  @calendar_scopes "openid email profile https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/calendar.readonly"
+  # The narrowest scopes the sync needs (Google's verification asks for the
+  # least access): writing the app's appointment events on calendars the
+  # nutritionist owns, and reading availability (free/busy) only. Before
+  # 2026-12-12 this asked for calendar.events + calendar.readonly. The event
+  # scope can be overridden (GOOGLE_CALENDAR_EVENT_SCOPE) without a deploy,
+  # e.g. back to calendar.events should Meet links need it.
+  @default_event_scope "https://www.googleapis.com/auth/calendar.events.owned"
+  @freebusy_scope "https://www.googleapis.com/auth/calendar.freebusy"
+
+  @doc "The scopes requested when a nutritionist connects Google Calendar."
+  def calendar_scopes do
+    event_scope =
+      Application.get_env(:mehungry, :google_calendar_event_scope) || @default_event_scope
+
+    Enum.join(["openid", "email", "profile", event_scope, @freebusy_scope], " ")
+  end
 
   def connect(conn, _params) do
     user = conn.assigns.current_user
@@ -22,7 +37,7 @@ defmodule MehungryWeb.GoogleCalendarOAuthController do
       to:
         "/auth/google?" <>
           URI.encode_query(%{
-            "scope" => @calendar_scopes,
+            "scope" => calendar_scopes(),
             "access_type" => "offline",
             "prompt" => "consent"
           })

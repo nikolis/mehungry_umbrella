@@ -34,8 +34,12 @@ The designed increment below was built **and extended to two-way sync**:
   `professional_appointments.google_event_id`.
 - **Separate OAuth connect flow** (NOT the login flow): `MehungryWeb.GoogleCalendarOAuthController`
   + the `:google` branch in `MehungryWeb.AuthController` (session marker
-  `google_calendar_connect`), scopes `calendar.events` + `calendar.readonly`,
-  `access_type=offline` + `prompt=consent`. Connect/Disconnect surfaced on
+  `google_calendar_connect`), scopes `calendar.events.owned` + `calendar.freebusy`
+  (the narrowest that cover the four calls — events insert/update/delete on the
+  nutritionist's own calendar, and freeBusy; narrowed 2026-12-12 for Google's OAuth
+  verification, before that `calendar.events` + `calendar.readonly`; the event scope can be
+  widened without a deploy via `GOOGLE_CALENDAR_EVENT_SCOPE`, e.g. if Meet links ever need
+  `calendar.events`), `access_type=offline` + `prompt=consent`. Connect/Disconnect surfaced on
   `/nutritionist/appointments`.
 - **Client:** `Mehungry.Professionals.GoogleCalendar.Client` (behind `ClientBehaviour`,
   `:google_calendar_client` seam) + the `Mehungry.Professionals.GoogleCalendar` orchestration module

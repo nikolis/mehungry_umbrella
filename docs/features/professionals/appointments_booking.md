@@ -321,8 +321,9 @@ month/day names via `Calendar.strftime` name options) all switch together. See
 A nutritionist can **connect their Google Calendar** from `/nutritionist/appointments` (the
 "Connect Google Calendar" banner). This is a **separate OAuth flow** from Google login
 (`MehungryWeb.GoogleCalendarOAuthController` → `/nutritionist/google-calendar/connect` marks the
-session and redirects into the Ueberauth Google request phase with the `calendar.events` +
-`calendar.readonly` scopes, `access_type=offline`, `prompt=consent`; `AuthController`'s `:google`
+session and redirects into the Ueberauth Google request phase with the `calendar.events.owned` +
+`calendar.freebusy` scopes (narrowed 2026-12-12 from `calendar.events` + `calendar.readonly`; the
+privacy policy's section 6 says what each is used for), `access_type=offline`, `prompt=consent`; `AuthController`'s `:google`
 callback branches on the marker and persists the tokens via
 `Professionals.connect_google_calendar/2` into `professional_google_accounts`,
 `Mehungry.Professionals.GoogleAccount`). Disconnect (`DELETE /nutritionist/google-calendar/disconnect`)
@@ -349,7 +350,7 @@ drops the tokens + cached busy rows.
 
 > **Token storage:** OAuth tokens are stored in plaintext columns, matching the app's existing
 > provider-token practice (`users.instagram_token` etc.); encrypting them is a tracked follow-up.
-> The `calendar.events` sensitive scope requires Google app **verification** before external
+> The calendar scopes require Google app **verification** before external
 > nutritionists can consent — the manual `meeting_url` is the fallback until then.
 
 ## Notes / future

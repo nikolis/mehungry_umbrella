@@ -2,9 +2,12 @@ defmodule Mehungry.Professionals.GoogleCalendar.Client do
   @moduledoc """
   HTTP client for the Google Calendar API v3 (per-nutritionist OAuth tokens).
 
-  Uses the `calendar.events` scope to create/update/delete events (minting a
-  Google Meet link via `conferenceData.createRequest`) and the
-  `calendar.readonly`/freebusy scope to import busy intervals. OAuth refresh goes
+  Uses the `calendar.events.owned` scope to create/update/delete events on the
+  nutritionist's own (primary) calendar (minting a Google Meet link via
+  `conferenceData.createRequest`) and the `calendar.freebusy` scope to import
+  busy intervals (`free_busy/4` is the only read). Accounts connected before
+  2026-12-12 hold the broader `calendar.events` + `calendar.readonly`, which
+  cover the same calls. OAuth refresh goes
   through the standard Google token endpoint with the app's web client
   credentials (shared with `ueberauth_google`).
 
@@ -50,7 +53,8 @@ defmodule Mehungry.Professionals.GoogleCalendar.Client do
 
   @impl true
   def delete_event(token, calendar_id, event_id) do
-    path = "/calendars/#{URI.encode_www_form(calendar_id)}/events/#{URI.encode_www_form(event_id)}"
+    path =
+      "/calendars/#{URI.encode_www_form(calendar_id)}/events/#{URI.encode_www_form(event_id)}"
 
     (@api_base <> path)
     |> HTTPoison.delete(auth_headers(token), recv_timeout: @timeout_ms)

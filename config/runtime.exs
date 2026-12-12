@@ -48,7 +48,11 @@ config :mehungry,
   # Cloudflare Turnstile CAPTCHA on the registration form. When the secret key
   # is unset (dev/test), verification is skipped so local signups still work.
   turnstile_site_key: System.get_env("TURNSTILE_SITE_KEY"),
-  turnstile_secret_key: System.get_env("TURNSTILE_SECRET_KEY")
+  turnstile_secret_key: System.get_env("TURNSTILE_SECRET_KEY"),
+  # Google Calendar sync's event scope (default calendar.events.owned, see
+  # MehungryWeb.GoogleCalendarOAuthController); set to
+  # https://www.googleapis.com/auth/calendar.events to widen it again.
+  google_calendar_event_scope: System.get_env("GOOGLE_CALENDAR_EVENT_SCOPE")
 
 # Online payment for consultations (Stripe Connect) — the production switch.
 # Only set when CONSULTATION_PAYMENTS_ENABLED is present, so the compiled
