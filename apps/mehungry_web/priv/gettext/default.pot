@@ -14051,3 +14051,7 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "Cancel this appointment and fully refund the client? The %{fee} platform fee is not returned to you."
 msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "On each booking paid online, M3Hungry keeps a platform fee of 5% of the price plus €0.50 (%{example} on a €50 session) and covers Stripe's processing costs. The fee is not returned on a cancellation: if you cancel a paid session, the client gets everything back and the fee comes out of your payouts."
+msgstr ""

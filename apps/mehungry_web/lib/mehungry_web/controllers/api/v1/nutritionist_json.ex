@@ -80,6 +80,9 @@ defmodule MehungryWeb.Api.V1.NutritionistJSON do
       name: s.name,
       description: s.description,
       price_eur: price_eur(s),
+      # Our platform fee on this price — what a client who cancels 24h+ ahead
+      # does not get back (shown at the web booking step too). null when free.
+      booking_fee_eur: booking_fee_eur(s),
       duration_minutes: s.duration_minutes,
       session_count: s.session_count
     }
@@ -389,6 +392,13 @@ defmodule MehungryWeb.Api.V1.NutritionistJSON do
   defp price_eur(%{kind: "intro"}), do: nil
   defp price_eur(%{price_cents: cents}) when is_integer(cents) and cents > 0, do: euros(cents)
   defp price_eur(_), do: nil
+
+  defp booking_fee_eur(s) do
+    case price_eur(s) do
+      nil -> nil
+      _ -> euros(Professionals.platform_fee_cents(s.price_cents))
+    end
+  end
 
   defp euros(cents), do: "€" <> :erlang.float_to_binary(cents / 100, decimals: 2)
 

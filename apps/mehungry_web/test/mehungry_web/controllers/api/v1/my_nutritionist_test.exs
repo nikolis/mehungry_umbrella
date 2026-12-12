@@ -105,6 +105,27 @@ defmodule MehungryWeb.Api.V1.MyNutritionistTest do
 
       assert conn |> get(~p"/api/v1/nutritionists/does-not-exist") |> json_response(404)
     end
+
+    test "a paid service carries the booking fee a 24h+ cancellation keeps", %{conn: conn} do
+      {user, profile} = public_nutritionist()
+
+      {:ok, _} =
+        Professionals.create_service(%{
+          professional_id: user.id,
+          kind: "session",
+          name: "Consult",
+          price_cents: 5000,
+          currency: "eur",
+          duration_minutes: 60
+        })
+
+      body = conn |> get(~p"/api/v1/nutritionists/#{profile.slug}") |> json_response(200)
+      service = Enum.find(body["data"]["services"], &(&1["name"] == "Consult"))
+
+      assert service["price_eur"] == "€50.00"
+      # 5% + €0.50
+      assert service["booking_fee_eur"] == "€3.00"
+    end
   end
 
   describe "hub (GET /me/nutritionist)" do

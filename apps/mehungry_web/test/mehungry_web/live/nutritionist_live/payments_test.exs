@@ -50,6 +50,10 @@ defmodule MehungryWeb.NutritionistLive.PaymentsTest do
 
     assert html =~ "Get paid through M3Hungry"
     refute html =~ "Online payment is coming soon"
+    # The fee, and that it is not returned when they cancel a paid session.
+    assert html =~ "platform fee of 5% of the price plus €0.50"
+    assert html =~ "€3.00 on a €50 session"
+    assert html =~ "the fee comes out of your payouts"
   end
 
   test "before connecting, the nutritionist picks an EU country (no UK)", %{

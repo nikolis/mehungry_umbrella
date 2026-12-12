@@ -1553,6 +1553,11 @@ Serializes the full `ProfessionalProfile` plus the bookable **services**
 `consultation_payments_enabled?/0 && profile.payable?` — the client uses it to
 know whether booking a paid service will require card authorization. When it is
 `false`, show paid services' prices as **"pay at the practice"** (as the web profile does).
+**`booking_fee_eur` (added 2026-12-12, additive):** on each paid service, our platform fee on
+its price (5% + €0.50, e.g. `"€3.00"` on `"€50.00"`; `null` when free) — the part a client who
+cancels 24h+ ahead does not get back. When `payments_enabled`, show it at the booking step as
+the web does: "If you cancel 24h or more before, you get everything back except the €3.00
+booking fee; between 4 and 24h before, half; under 4h or for a no-show, nothing."
 
 **Practice + credentials (added 2026-12-06, P2-07, additive):** `specialties` — codes from
 the waitlist topic vocabulary `weight | blood_sugar | pcos | cholesterol_heart | digestion | kidney |
@@ -1579,8 +1584,8 @@ ISO 639-1 codes (show each in its own language: `el` → "Ελληνικά"); `c
   "slot_minutes": 60,
   "payments_enabled": true,
   "services": [
-    { "id": 5, "kind": "intro",   "name": "Free intro call", "description": "…", "price_eur": null,      "duration_minutes": 15, "session_count": 1 },
-    { "id": 7, "kind": "session", "name": "Follow-up",       "description": "…", "price_eur": "€40.00",  "duration_minutes": 60, "session_count": 1 }
+    { "id": 5, "kind": "intro",   "name": "Free intro call", "description": "…", "price_eur": null,      "booking_fee_eur": null, "duration_minutes": 15, "session_count": 1 },
+    { "id": 7, "kind": "session", "name": "Follow-up",       "description": "…", "price_eur": "€40.00",  "booking_fee_eur": "€2.50", "duration_minutes": 60, "session_count": 1 }
   ],
   "articles": [ { "slug": "iron-rich-foods", "title": "Iron-rich foods", "published_at": "2026-09-01T00:00:00Z" } ]
 } }

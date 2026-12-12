@@ -309,6 +309,12 @@ defmodule MehungryWeb.NutritionistLive.Payments do
         <h2 class="text-lg font-semibold text-parchment">
           {gettext("Get paid through M3Hungry")}
         </h2>
+        <p id="platform-fee-note" class="text-parchment-dim text-xs">
+          {gettext(
+            "On each booking paid online, M3Hungry keeps a platform fee of 5% of the price plus €0.50 (%{example} on a €50 session) and covers Stripe's processing costs. The fee is not returned on a cancellation: if you cancel a paid session, the client gets everything back and the fee comes out of your payouts.",
+            example: MehungryWeb.NumFmt.euros(Mehungry.Professionals.platform_fee_cents(5000))
+          )}
+        </p>
         <%= if is_nil(@profile.id) do %>
           <p class="text-parchment-dim text-sm">
             {gettext("Set up your")}

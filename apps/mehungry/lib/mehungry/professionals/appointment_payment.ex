@@ -9,7 +9,8 @@ defmodule Mehungry.Professionals.AppointmentPayment do
   `currency`, `professional_service_id`) are snapshots taken at booking time so
   later service/profile edits never rewrite history.
 
-  `platform_fee_cents` is our flat 5% commission; it is **VAT-inclusive** (owner
+  `platform_fee_cents` is our commission — 5% + €0.50 since 2026-12-12 (a flat
+  5% before), never returned on a refund since then; it is **VAT-inclusive** (owner
   decision 2026-11-02 — `docs/.../nutritionist_payments_build_plan.md` §4.4), so
   `fee_vat_cents` records the VAT slice *contained within* that fee (not added on
   top). For a domestic Greek nutritionist that is `fee - round(fee / 1.24)`; for
@@ -22,8 +23,11 @@ defmodule Mehungry.Professionals.AppointmentPayment do
       pending           — Checkout session created, awaiting the client's card
       authorized        — hold placed (Stripe PI in `requires_capture`)
       paid              — captured on accept; transfer to the nutritionist made
-      refunded          — full refund issued (fee + transfer reversed)
-      partially_refunded — partial refund issued
+      refunded          — full refund issued; since 2026-12-12 only when the
+                          nutritionist cancels, and our fee is NOT returned (the
+                          nutritionist ends at −fee)
+      partially_refunded — partial refund issued (a client cancellation: amount −
+                          fee at 24h+, half at 4–24h); our fee is kept
       disputed          — client opened a chargeback (platform-liable)
       canceled          — hold released (declined / expired / abandoned)
       failed            — the payment failed
