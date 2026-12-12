@@ -20,7 +20,7 @@ defmodule MehungryWeb.NutritionistLive.SavedPaperLive do
 
   alias Mehungry.Health
   alias Mehungry.Literature
-  alias Mehungry.Literature.{JournalAuthority, License}
+  alias Mehungry.Literature.JournalAuthority
   alias Mehungry.Professionals.{ResearchNotes, SavedPapers}
   alias MehungryWeb.NutritionistLive.ResearchReader, as: Reader
 
@@ -148,7 +148,10 @@ defmodule MehungryWeb.NutritionistLive.SavedPaperLive do
        |> assign_saved(nil)
        |> put_flash(:info, gettext("Removed from your saved papers. Your notes on it stay."))}
     else
-      {:noreply, socket |> save_paper() |> put_flash(:info, gettext("Saved to your papers."))}
+      # No toast: the button turns to "Saved", and a toast in the bottom-right
+      # corner covered the notes panel just when you'd start a note
+      # (found by the workspace tutorials, 2026-12-12).
+      {:noreply, save_paper(socket)}
     end
   end
 
@@ -481,7 +484,7 @@ defmodule MehungryWeb.NutritionistLive.SavedPaperLive do
     >
       <.icon name="hero-lock-open" class="w-3.5 h-3.5" />
       {gettext("Open licence (%{licence}): we keep the full text",
-        licence: License.display_name(@access.license)
+        licence: MehungryWeb.ResearchLabels.licence(@access.license)
       )}
     </span>
     <span
@@ -491,7 +494,7 @@ defmodule MehungryWeb.NutritionistLive.SavedPaperLive do
     >
       <.icon name="hero-link" class="w-3.5 h-3.5" />
       {gettext("%{licence}: we keep the link, the abstract and your notes, not the full text",
-        licence: License.display_name(@access.license)
+        licence: MehungryWeb.ResearchLabels.licence(@access.license)
       )}
     </span>
     <span
