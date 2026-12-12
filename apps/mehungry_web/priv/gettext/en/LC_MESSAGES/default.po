@@ -12305,3 +12305,23 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "Appointment cancelled. Your nutritionist has been told."
 msgstr ""
+
+#: lib/mehungry_web/research_labels.ex
+#, elixir-autogen, elixir-format
+msgid "Unclassified"
+msgstr ""
+
+#: lib/mehungry_web/research_labels.ex
+#, elixir-autogen, elixir-format
+msgid "CC0 (public domain)"
+msgstr ""
+
+#: lib/mehungry_web/research_labels.ex
+#, elixir-autogen, elixir-format
+msgid "Other license"
+msgstr ""
+
+#: lib/mehungry_web/research_labels.ex
+#, elixir-autogen, elixir-format
+msgid "License unknown"
+msgstr ""

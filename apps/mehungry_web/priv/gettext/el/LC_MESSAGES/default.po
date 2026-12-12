@@ -17336,3 +17336,23 @@ msgstr "Αφαίρεση της πάθησης %{name} από τον πελάτ�
 #, elixir-autogen, elixir-format
 msgid "Appointment cancelled. Your nutritionist has been told."
 msgstr "Το ραντεβού ακυρώθηκε. Ενημερώσαμε τον διατροφολόγο σας."
+
+#: lib/mehungry_web/research_labels.ex
+#, elixir-autogen, elixir-format
+msgid "Unclassified"
+msgstr "Χωρίς κατάταξη"
+
+#: lib/mehungry_web/research_labels.ex
+#, elixir-autogen, elixir-format
+msgid "CC0 (public domain)"
+msgstr "CC0 (κοινό κτήμα)"
+
+#: lib/mehungry_web/research_labels.ex
+#, elixir-autogen, elixir-format
+msgid "Other license"
+msgstr "Άλλη άδεια"
+
+#: lib/mehungry_web/research_labels.ex
+#, elixir-autogen, elixir-format
+msgid "License unknown"
+msgstr "Άγνωστη άδεια"

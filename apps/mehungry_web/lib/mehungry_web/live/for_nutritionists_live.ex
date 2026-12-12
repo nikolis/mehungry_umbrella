@@ -842,15 +842,7 @@ defmodule MehungryWeb.ForNutritionistsLive do
   end
 
   # Localized label for an evidence bucket (the core labels are English-only).
-  defp bucket_label(:systematic_review), do: gettext("Systematic reviews & meta-analyses")
-  defp bucket_label(:controlled_trial), do: gettext("Randomized & controlled trials")
-  defp bucket_label(:cohort), do: gettext("Cohort studies")
-  defp bucket_label(:case_control), do: gettext("Case-control studies")
-  defp bucket_label(:cross_sectional), do: gettext("Cross-sectional & observational")
-  defp bucket_label(:case_report), do: gettext("Case reports & series")
-  defp bucket_label(:guideline_review), do: gettext("Guidelines & reviews")
-  defp bucket_label(:preclinical_other), do: gettext("Preclinical & other")
-  defp bucket_label(key), do: Mehungry.Literature.ResearchType.label(key)
+  defp bucket_label(key), do: MehungryWeb.ResearchLabels.research_type(key)
 
   # Group digits into thousands with commas (e.g. 12345 → "12,345").
   defp fmt_count(n) when is_integer(n) do
