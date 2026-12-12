@@ -81,6 +81,31 @@ defmodule MehungryWeb.NutritionistLive.PlanPrintTest do
     assert render(view) =~ "Εκτύπωση / Αποθήκευση ως PDF"
   end
 
+  test "switching the language turns the whole sheet", %{
+    conn: conn,
+    client: client,
+    monday: monday
+  } do
+    {:ok, view, _html} =
+      live(
+        conn,
+        ~p"/nutritionist/clients/#{client.id}/plan/print?week=#{Date.to_iso8601(monday)}&lang=en"
+      )
+
+    assert has_element?(view, "#plan-day-#{monday}", "Breakfast")
+
+    {:ok, view, _html} =
+      view
+      |> element("#plan-language a[lang=el]")
+      |> render_click()
+      |> follow_redirect(conn)
+
+    # Day names, meal labels and the button, not only the breadcrumb (2026-12-12).
+    assert has_element?(view, "#plan-day-#{monday}", "Πρωινό")
+    refute has_element?(view, "#plan-day-#{monday}", "Breakfast")
+    assert render(view) =~ "Εκτύπωση / Αποθήκευση ως PDF"
+  end
+
   test "a Greek printout writes a unit with no Greek name in grams (9-C)", %{
     conn: conn,
     client: client,

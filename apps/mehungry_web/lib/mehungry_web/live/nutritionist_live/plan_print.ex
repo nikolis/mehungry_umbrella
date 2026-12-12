@@ -185,9 +185,12 @@ defmodule MehungryWeb.NutritionistLive.PlanPrint do
             id="plan-language"
             class="flex items-center gap-1 rounded-lg border border-line p-0.5"
           >
+            <%!-- navigate, not patch: a patch re-renders only what changed, so
+                 the day names, meal labels and headings (gettext over
+                 unchanged assigns) kept the old language. --%>
             <.link
               :for={{code, label} <- [{"el", "Ελληνικά"}, {"en", "English"}]}
-              patch={plan_path(assigns, @week, code)}
+              navigate={plan_path(assigns, @week, code)}
               lang={code}
               aria-current={@lang == code && "true"}
               class={[
