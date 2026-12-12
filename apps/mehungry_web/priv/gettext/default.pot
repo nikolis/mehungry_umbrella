@@ -14073,3 +14073,8 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "Remove %{name} from this client's conditions?"
 msgstr ""
+
+#: lib/mehungry_web/live/my_nutritionist_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Appointment cancelled. Your nutritionist has been told."
+msgstr ""

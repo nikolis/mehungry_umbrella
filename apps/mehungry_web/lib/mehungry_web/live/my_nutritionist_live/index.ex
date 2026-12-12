@@ -350,6 +350,7 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
       appt ->
         # Compute the refund *before* cancelling (the payment status changes after).
         refund = Professionals.client_cancellation_refund_cents(appt)
+        paid? = paid_online?(appt)
 
         case Professionals.cancel_appointment(appt) do
           {:ok, _} ->
@@ -361,7 +362,7 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
             {:noreply,
              socket
              |> load_appointments()
-             |> put_flash(:info, cancel_message(refund))}
+             |> put_flash(:info, cancel_message(paid?, refund))}
 
           {:error, :refund_failed} ->
             {:noreply, put_flash(socket, :error, refund_failed_message())}
@@ -372,16 +373,28 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
     end
   end
 
+  defp paid_online?(appt) do
+    case Professionals.get_payment_for_appointment(appt.id) do
+      %{status: status} when status in ~w(authorized paid) -> true
+      _ -> false
+    end
+  end
+
   defp refund_failed_message,
     do:
       gettext(
         "We couldn't process the refund, so the appointment is still booked. Please try again in a moment."
       )
 
-  defp cancel_message(0),
+  # A session that was never paid online has nothing to refund: don't talk about
+  # refunds at all (found by the workspace tutorials, 2026-12-12).
+  defp cancel_message(false, _cents),
+    do: gettext("Appointment cancelled. Your nutritionist has been told.")
+
+  defp cancel_message(true, 0),
     do: gettext("Appointment cancelled. No refund applies for this cancellation time.")
 
-  defp cancel_message(cents),
+  defp cancel_message(true, cents),
     do:
       gettext("Appointment cancelled. A refund of %{amount} is on its way to your card.",
         amount: euros(cents)

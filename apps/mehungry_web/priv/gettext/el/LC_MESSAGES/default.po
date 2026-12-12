@@ -17331,3 +17331,8 @@ msgstr "Η πάθηση αφαιρέθηκε."
 #, elixir-autogen, elixir-format
 msgid "Remove %{name} from this client's conditions?"
 msgstr "Αφαίρεση της πάθησης %{name} από τον πελάτη;"
+
+#: lib/mehungry_web/live/my_nutritionist_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Appointment cancelled. Your nutritionist has been told."
+msgstr "Το ραντεβού ακυρώθηκε. Ενημερώσαμε τον διατροφολόγο σας."

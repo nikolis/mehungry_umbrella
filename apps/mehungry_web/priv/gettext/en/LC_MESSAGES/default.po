@@ -12300,3 +12300,8 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "Stripe could not refund the client, so the appointment is still booked. Please try again in a moment."
 msgstr ""
+
+#: lib/mehungry_web/live/my_nutritionist_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Appointment cancelled. Your nutritionist has been told."
+msgstr ""

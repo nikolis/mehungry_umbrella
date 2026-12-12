@@ -445,6 +445,9 @@ defmodule MehungryWeb.NutritionistLive.PracticeJourneyTest do
     {:ok, view, _html} = live(client_conn, "/en/my-nutritionist")
     html = render_click(view, "cancel", %{"id" => to_string(follow_up.id)})
     assert html =~ "Appointment cancelled"
+    # A free session: no talk of refunds (2026-12-12).
+    assert html =~ "Your nutritionist has been told"
+    refute html =~ "No refund applies"
     assert Repo.reload!(follow_up).status == "cancelled"
 
     # The nutritionist is told, and the slot is bookable again.
