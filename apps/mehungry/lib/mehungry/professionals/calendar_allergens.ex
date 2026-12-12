@@ -41,13 +41,23 @@ defmodule Mehungry.Professionals.CalendarAllergens do
   """
   def marks_for(allergies, client_id, %Date{} = from, %Date{} = to, opts \\ []) do
     if ClientAllergies.checkable?(allergies),
-      do:
-        meal_marks(
-          History.list_calendar_user_meals(client_id, from, to),
-          allergies,
-          opts[:locale]
-        ),
+      do: marks_for_meals(allergies, History.list_calendar_user_meals(client_id, from, to), opts),
       else: []
+  end
+
+  @doc """
+  `marks_for/5` over meals already loaded with `History.list_calendar_user_meals/3`,
+  so a page that has the week in hand checks it without fetching it again.
+  """
+  def marks_for_meals(allergies, meals, opts \\ []) when is_list(meals) do
+    if ClientAllergies.checkable?(allergies),
+      do: meal_marks(meals, allergies, opts[:locale]),
+      else: []
+  end
+
+  @doc "`hits_for/5` over meals already loaded (see `marks_for_meals/3`)."
+  def hits_for_meals(allergies, meals, opts \\ []) when is_list(meals) do
+    allergies |> marks_for_meals(meals, opts) |> Enum.filter(&(&1.codes != []))
   end
 
   @doc """

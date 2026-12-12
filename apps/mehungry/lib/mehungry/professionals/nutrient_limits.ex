@@ -172,11 +172,17 @@ defmodule Mehungry.Professionals.NutrientLimits do
   whose ingredients lack a nutrient counts that nutrient as missing.
   """
   def week_totals(client_id, %Date{} = monday, tracked \\ @nutrients) do
-    meals =
-      client_id
-      |> History.list_calendar_user_meals(monday, Date.add(monday, 6))
-      |> History.format_user_meals(nil)
+    client_id
+    |> History.list_calendar_user_meals(monday, Date.add(monday, 6))
+    |> History.format_user_meals(nil)
+    |> week_totals_for_meals(monday, tracked)
+  end
 
+  @doc """
+  `week_totals/3` over the week's meals already formatted
+  (`History.format_user_meals/3`, any locale: only the nutrients are read).
+  """
+  def week_totals_for_meals(meals, %Date{} = monday, tracked \\ @nutrients) do
     by_day = day_totals(meals, tracked)
 
     for offset <- 0..6, into: %{} do

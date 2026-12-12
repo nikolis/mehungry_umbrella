@@ -31,7 +31,6 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
 
       _assignment ->
         client = Accounts.get_user!(client_id)
-        user_meals = load_and_format_user_meals(client_id, Date.utc_today())
 
         # The calorie target driving the editor's totals-vs-target colouring:
         # the nutritionist's prescribed target, else the intake TDEE, else the
@@ -64,15 +63,19 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
          # How a plan reaches this client: app (+ email), or PDF only (8-E).
          |> assign(:reach, PlanDrafts.client_reach(client))
          |> assign(:send_preview, nil)
-         |> assign(
-           :client_name,
-           MehungryWeb.ClientNames.name(
-             client,
-             Professionals.get_client_record_by_user(socket.assigns.current_user.id, client.id)
-           )
-         )
+         |> assign(:client_name, MehungryWeb.ClientNames.name(client, record))
          |> assign(:client_id, client_id)
-         |> assign(:user_meals, user_meals)
+         # The client file and the weight its protein limit counts on, read
+         # once: every week load checks against them (refreshed by the saves
+         # here that create or change the file).
+         |> assign(:client_record, record)
+         |> assign(:limit_weight, limit_weight(record))
+         # The viewed week is loaded by handle_params (`ensure_week/1`), once
+         # per week: `loaded_week` is the Monday whose meals are in `user_meals`.
+         |> assign(:user_meals, [])
+         |> assign(:loaded_week, nil)
+         |> assign(:allergen_hits, [])
+         |> assign(:soft_avoid_hits, [])
          # The templates "Apply template" offers (5-J).
          |> assign(
            :plan_options,
@@ -84,7 +87,6 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
          # list is open (nil: closed).
          |> assign(:micro_ref, DayMicronutrients.reference_for_client(professional_id, client_id))
          |> assign(:micros_date, nil)
-         |> assign_allergen_hits(Date.beginning_of_week(Date.utc_today()))
          |> assign(:delivery, nil)
          |> assign(:calendar_view, "week_view")
          |> assign(:calorie_target, calorie_target)
@@ -150,15 +152,12 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
   # With an AI draft waiting for review, open on the draft's week so the
   # calendar below the review shows the days it would fill (P1-09).
   defp apply_action(socket, :index, _params) do
-    socket =
-      socket
-      |> assign(:page_title, calendar_title(socket.assigns.client_name))
-      |> assign_week_open()
+    socket = assign(socket, :page_title, calendar_title(socket.assigns.client_name))
 
     case socket.assigns[:plan_draft] do
       %{start_date: %Date{} = start} ->
         if Date.beginning_of_week(start) == Date.beginning_of_week(Date.utc_today()),
-          do: socket,
+          do: ensure_week(socket),
           else:
             push_patch(socket,
               to:
@@ -166,24 +165,17 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
             )
 
       _ ->
-        socket
+        ensure_week(socket)
     end
   end
 
   defp apply_action(socket, :particular, %{"date" => date}) do
-    # Week navigation patches here with no reload of its own, so load the
-    # newly-viewed week's meals (the calendar only ever shows one week).
-    socket = assign(socket, :particular_date, date)
-
-    # The week's meals first: the per-week checks (allergens, limits, vitamins
-    # & minerals) in assign_week_open/1 read them.
+    # Week navigation patches here: load the week if it is not the one shown
+    # (a save reloads it itself before patching back, so that is not redone).
     socket
-    |> assign(
-      :user_meals,
-      load_and_format_user_meals(socket.assigns.client_id, current_calendar_date(socket))
-    )
+    |> assign(:particular_date, date)
     |> assign(:page_title, calendar_title(socket.assigns.client_name))
-    |> assign_week_open()
+    |> ensure_week()
   end
 
   defp apply_action(socket, :new, %{"date" => start_date, "title" => title}) do
@@ -191,6 +183,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
       deny_past_date(socket)
     else
       socket
+      |> ensure_week()
       |> assign(:page_title, gettext("Create Meal"))
       |> assign(:read_only, false)
       |> assign(:user_meal, struct(UserMeal))
@@ -211,16 +204,13 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
       if open == [] do
         deny_past_date(socket)
       else
+        # The week first: the day picker and the per-week checks read it.
         socket =
           socket
           |> assign(:particular_date, Date.to_iso8601(week))
-          |> assign_week_open()
+          |> ensure_week()
 
         socket
-        |> assign(
-          :user_meals,
-          load_and_format_user_meals(socket.assigns.client_id, week)
-        )
         |> assign(:page_title, gettext("Add to several days"))
         |> assign(:read_only, false)
         |> assign(:user_meal, struct(UserMeal))
@@ -231,7 +221,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
           meal_type: meal_type,
           days: days,
           open: open,
-          taken: taken_days(socket.assigns.client_id, meal_type, week)
+          taken: taken_days(socket.assigns.user_meals, meal_type)
         })
       end
     else
@@ -266,10 +256,9 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
         socket =
           socket
           |> assign(:particular_date, Date.to_iso8601(week))
-          |> assign_week_open()
+          |> ensure_week()
 
         socket
-        |> assign(:user_meals, load_and_format_user_meals(client_id, week))
         |> assign(:page_title, gettext("Edit group"))
         |> assign(:read_only, false)
         |> assign(:user_meal, group.template)
@@ -281,8 +270,8 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
           days: days,
           open: open,
           taken:
-            client_id
-            |> taken_days(group.meal_type, week)
+            socket.assigns.user_meals
+            |> taken_days(group.meal_type)
             |> MapSet.difference(MapSet.new(group.dates)),
           group: %{id: group.id, locked: group.locked},
           selected: Enum.reject(group.dates, &MapSet.member?(group.locked, &1))
@@ -312,6 +301,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
         # A past day's meal opens read-only: the nutritionist can see what
         # was planned, but past days are never rewritten.
         socket
+        |> ensure_week()
         |> assign(:page_title, gettext("Edit Meal"))
         |> assign(:read_only, past_date?(user_meal.start_dt))
         |> assign(:user_meal, user_meal)
@@ -331,11 +321,10 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
   defp form_id(_action, %{id: id}, _add_days) when not is_nil(id), do: id
   defp form_id(_action, _meal, _add_days), do: :new
 
-  # Days of `week` that already have a meal in `meal_type` (marked in the day
-  # picker: the new item goes alongside, nothing is replaced).
-  defp taken_days(client_id, meal_type, week) do
-    client_id
-    |> History.list_user_meals_in_range(week, Date.add(week, 6))
+  # Days of the loaded week that already have a meal in `meal_type` (marked in
+  # the day picker: the new item goes alongside, nothing is replaced).
+  defp taken_days(user_meals, meal_type) do
+    user_meals
     |> Enum.filter(&(&1.meal_type == meal_type))
     |> MapSet.new(&NaiveDateTime.to_date(&1.start_dt))
   end
@@ -452,9 +441,15 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
 
     case result do
       {:ok, _} ->
+        # Only a drafted item changes the draft; a calendar meal changes the week.
+        socket =
+          case context do
+            {:draft, _, _, _} -> PlanDraftReview.assign_draft(socket)
+            _ -> socket
+          end
+
         {:noreply,
          socket
-         |> PlanDraftReview.assign_draft()
          |> reload_meals()
          |> put_flash(:info, gettext("“%{title}” is now used for this meal.", title: copy.title))
          |> back_to_meal(context)}
@@ -532,7 +527,8 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
     client_id = socket.assigns.client_id
 
     try do
-      meal = History.get_user_meal!(String.to_integer(id))
+      # A plain row: the guard reads its owner, day and group, nothing else.
+      meal = Mehungry.Repo.get!(UserMeal, String.to_integer(id))
 
       cond do
         meal.user_id != client_id ->
@@ -650,6 +646,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
          {:ok, record} <- Professionals.set_exchange_plan(record, params) do
       {:noreply,
        socket
+       |> assign(:client_record, record)
        |> assign(:exchange_plan, record.exchange_plan)
        |> assign(:exchange_meals, record.exchange_meals)
        |> assign(:exchange_saved?, true)}
@@ -1709,23 +1706,6 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
     |> Enum.join(" + ")
   end
 
-  # Loads only the meals for the week the given date falls in, rather than the
-  # client's entire history (the calendar only ever shows one week).
-  #
-  # Named in the workspace language, foods still waiting for a verified
-  # translation under their AI draft (7-C); a Greek week also queues the
-  # missing names for the translations hub, as the printout does.
-  defp load_and_format_user_meals(user_id, %Date{} = date) do
-    first = Date.beginning_of_week(date)
-    last = Date.add(first, 6)
-    locale = Gettext.get_locale(MehungryWeb.Gettext)
-
-    History.request_week_translations(user_id, first, locale)
-
-    History.list_calendar_user_meals(user_id, first, last)
-    |> History.format_user_meals(locale, workspace: true)
-  end
-
   defp start_ai_draft(socket, request, mode) do
     socket = assign(socket, :ai_plan_pending, nil)
 
@@ -1776,26 +1756,24 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
     end
   end
 
+  # A plain row (owner, day, group, title): the meal dialog loads the items
+  # itself.
   defp find_client_meal(client_id, meal_id) do
-    with {id, ""} <- Integer.parse(to_string(meal_id)) do
-      History.get_user_meal!(client_id, id)
-    else
+    case Integer.parse(to_string(meal_id)) do
+      {id, ""} -> History.get_user_meal(client_id, id)
       _ -> nil
     end
-  rescue
-    Ecto.NoResultsError -> nil
   end
 
+  # After a change to the client's meals: the viewed week again, and a warning
+  # when the change brought in an allergy or a food to avoid. The patch back to
+  # the week that usually follows finds it loaded and does not reload it.
   defp reload_meals(socket) do
-    date = current_calendar_date(socket)
-    user_meals = load_and_format_user_meals(socket.assigns.client_id, date)
     before = socket.assigns[:allergen_hits] || []
     soft_before = socket.assigns[:soft_avoid_hits] || []
 
     socket
-    |> assign(:user_meals, user_meals)
-    |> assign_allergen_hits(Date.beginning_of_week(date))
-    |> assign_delivery(Date.beginning_of_week(date))
+    |> load_week(socket |> current_calendar_date() |> Date.beginning_of_week())
     |> warn_new_allergen_hits(before)
     |> warn_new_soft_avoid_hits(soft_before)
   end
@@ -1810,76 +1788,64 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
     end
   end
 
-  # The AI draft only fills today onward, so a week that is over gets no
-  # "AI draft week" button (the worker would refuse it anyway).
-  # Opening a week in Greek also sends its untranslated foods for translation (5-C).
-  defp assign_week_open(socket) do
-    week_start = socket |> current_calendar_date() |> Date.beginning_of_week()
+  # The viewed week, unless it is the one already loaded.
+  defp ensure_week(socket) do
+    week = socket |> current_calendar_date() |> Date.beginning_of_week()
+    if socket.assigns[:loaded_week] == week, do: socket, else: load_week(socket, week)
+  end
 
-    if connected?(socket) do
-      Mehungry.History.request_week_translations(
-        socket.assigns.client_id,
-        week_start,
-        Gettext.get_locale(MehungryWeb.Gettext)
-      )
-    end
+  # One fetch of the week's meals feeds everything shown about it: the grid
+  # (named in the workspace language, foods still waiting for a verified
+  # translation under their AI draft, 7-C), the allergy and avoid marks, the
+  # nutrient limits and the vitamins & minerals. Opening a week in Greek also
+  # sends its untranslated foods for translation (5-C). The AI draft only
+  # fills today onward, so a week that is over gets no "AI draft week" button.
+  defp load_week(socket, %Date{} = week) do
+    locale = Gettext.get_locale(MehungryWeb.Gettext)
+    meals = History.list_calendar_user_meals(socket.assigns.client_id, week, Date.add(week, 6))
+
+    if connected?(socket), do: History.request_translations_for_meals(meals, locale)
 
     socket
-    |> assign(:week_open?, PlanDrafts.week_open?(week_start))
-    |> assign_allergen_hits(week_start)
-    |> assign_delivery(week_start)
+    |> assign(:user_meals, History.format_user_meals(meals, locale, workspace: true))
+    |> assign(:loaded_week, week)
+    |> assign(:week_open?, PlanDrafts.week_open?(week))
+    |> assign_week_checks(meals, week, locale)
+    |> assign_delivery(week)
   end
 
   # Meals on the viewed week holding one of the client's allergies, however
   # they got there (by hand, a copy, an adapted recipe, a swap after approving).
-  # A save that adds one says so at once.
-  defp assign_allergen_hits(socket, week_start) do
+  # A save that adds one says so at once. `meals` are the week's raw rows,
+  # `user_meals` (already assigned) the same week formatted.
+  defp assign_week_checks(socket, meals, week, locale) do
+    alias Mehungry.Professionals.CalendarAllergens
+
     allergies =
       Mehungry.Professionals.ClientMealContext.enforced_allergies(
         socket.assigns.current_user.id,
         socket.assigns.client_id
       )
 
-    marks =
-      Mehungry.Professionals.CalendarAllergens.marks_for(
-        allergies,
-        socket.assigns.client_id,
-        week_start,
-        Date.add(week_start, 6),
-        locale: Gettext.get_locale(MehungryWeb.Gettext)
-      )
+    marks = CalendarAllergens.marks_for_meals(allergies, meals, locale: locale)
+    record = socket.assigns.client_record
 
     # Soft "avoid" foods (8-G): not marked, but a hand edit adding one warns.
-    record =
-      Professionals.get_client_record_by_user(
-        socket.assigns.current_user.id,
-        socket.assigns.client_id
-      )
-
     soft_hits =
       case Mehungry.Professionals.ClientFoodNotes.soft_avoid_check(record && record.id) do
-        nil ->
-          []
-
-        check ->
-          Mehungry.Professionals.CalendarAllergens.hits_for(
-            check,
-            socket.assigns.client_id,
-            week_start,
-            Date.add(week_start, 6),
-            locale: Gettext.get_locale(MehungryWeb.Gettext)
-          )
+        nil -> []
+        check -> CalendarAllergens.hits_for_meals(check, meals, locale: locale)
       end
 
     # Each day against the file's nutrient limits (8-G, renal); %{} without.
     limit_days =
       if record,
         do:
-          MehungryWeb.NutrientLimitLines.week(
-            socket.assigns.client_id,
-            week_start,
+          MehungryWeb.NutrientLimitLines.week_for_meals(
+            socket.assigns.user_meals,
+            week,
             record.nutrient_limits,
-            MehungryWeb.NutrientLimitLines.weight(Professionals.get_current_intake(record.id))
+            socket.assigns.limit_weight
           ),
         else: %{}
 
@@ -1889,8 +1855,17 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
     |> assign(:allergen_hits, Enum.filter(marks, &(&1.codes != [])))
     |> assign(:soft_avoid_hits, soft_hits)
     |> assign(:limit_days, limit_days)
-    |> assign(:allergen_meals, Mehungry.Professionals.CalendarAllergens.marks_by_meal(marks))
+    |> assign(:allergen_meals, CalendarAllergens.marks_by_meal(marks))
   end
+
+  # The weight protein per kg is counted on (8-G), read only for a file with
+  # nutrient limits.
+  defp limit_weight(%{id: id, nutrient_limits: limits}) do
+    if Mehungry.Professionals.NutrientLimits.active?(limits),
+      do: MehungryWeb.NutrientLimitLines.weight(Professionals.get_current_intake(id))
+  end
+
+  defp limit_weight(_record), do: nil
 
   # Each day's vitamins & minerals for the viewed week, and the pending draft's.
   defp assign_micro_days(socket) do
@@ -1920,6 +1895,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
     with {:ok, record} <- Professionals.ensure_client_record(pro_id, socket.assigns.client),
          {:ok, _} <- Professionals.set_focus_micronutrients(record, keys) do
       socket
+      |> assign(:client_record, record)
       |> assign(:micro_ref, DayMicronutrients.reference_for_client(pro_id, client_id))
       |> assign_micro_days()
     else

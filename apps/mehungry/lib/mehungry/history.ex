@@ -714,6 +714,14 @@ defmodule Mehungry.History do
   end
 
   @doc """
+  `user_id`'s meal `id` without any association loaded, or nil — for a
+  guard (whose is it, which day, which group) that reads no items.
+  """
+  def get_user_meal(user_id, id) do
+    Repo.one(from(m in UserMeal, where: m.id == ^id and m.user_id == ^user_id))
+  end
+
+  @doc """
   Gets a single user_meal owned by `user_id`, with the raw associations used by
   the edit form. Scoped by owner (see `get_user_meal!/2`).
   """
@@ -1119,11 +1127,20 @@ defmodule Mehungry.History do
     do: :ok
 
   def request_week_translations(user_id, %Date{} = monday, locale) do
-    meals =
-      user_id
-      |> meals_in_range(monday, Date.add(monday, 6))
-      |> Repo.preload([:recipe_user_meals, :ingredient_user_meals])
+    user_id
+    |> meals_in_range(monday, Date.add(monday, 6))
+    |> Repo.preload([:recipe_user_meals, :ingredient_user_meals])
+    |> request_translations_for_meals(locale)
+  end
 
+  @doc """
+  `request_week_translations/3` for meals already loaded with their
+  `recipe_user_meals` and `ingredient_user_meals` (e.g. by
+  `list_calendar_user_meals/3`), without fetching the week again.
+  """
+  def request_translations_for_meals(_meals, locale) when locale in [nil, "en"], do: :ok
+
+  def request_translations_for_meals(meals, locale) when is_list(meals) do
     ingredient_ids = for m <- meals, i <- m.ingredient_user_meals, uniq: true, do: i.ingredient_id
     recipe_ids = for m <- meals, r <- m.recipe_user_meals, uniq: true, do: r.recipe_id
 

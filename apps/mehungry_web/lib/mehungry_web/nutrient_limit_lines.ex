@@ -15,22 +15,32 @@ defmodule MehungryWeb.NutrientLimitLines do
   `nutrient_limits`, `weight_kg` the weight protein per kg is counted on.
   """
   def week(client_id, %Date{} = monday, limits, weight_kg) do
-    if NutrientLimits.active?(limits) do
-      daily = NutrientLimits.daily(limits, weight_kg)
+    if NutrientLimits.active?(limits),
+      do: lines(NutrientLimits.week_totals(client_id, monday), limits, weight_kg),
+      else: %{}
+  end
 
-      client_id
-      |> NutrientLimits.week_totals(monday)
-      |> Map.new(fn {date, totals} ->
-        lines =
-          if Enum.all?(totals, fn {_k, t} -> t.amount == 0 and t.missing == 0 end),
-            do: [],
-            else: Enum.map(NutrientLimits.status(totals, daily), &line(&1, weight_kg))
+  @doc """
+  `week/4` over the week's meals already formatted (`History.format_user_meals/3`),
+  for a page that has them in hand.
+  """
+  def week_for_meals(meals, %Date{} = monday, limits, weight_kg) do
+    if NutrientLimits.active?(limits),
+      do: lines(NutrientLimits.week_totals_for_meals(meals, monday), limits, weight_kg),
+      else: %{}
+  end
 
-        {date, lines}
-      end)
-    else
-      %{}
-    end
+  defp lines(week_totals, limits, weight_kg) do
+    daily = NutrientLimits.daily(limits, weight_kg)
+
+    Map.new(week_totals, fn {date, totals} ->
+      lines =
+        if Enum.all?(totals, fn {_k, t} -> t.amount == 0 and t.missing == 0 end),
+          do: [],
+          else: Enum.map(NutrientLimits.status(totals, daily), &line(&1, weight_kg))
+
+      {date, lines}
+    end)
   end
 
   @doc "The weight protein per kg is counted on: adjusted, else current."
