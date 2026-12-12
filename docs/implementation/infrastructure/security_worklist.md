@@ -16,7 +16,7 @@
 > - **OWASP ZAP baseline scan** (passive) against `https://www.m3hungry.com`:
 >   0 failures, 24 warnings (see the end of this file).
 > - **OWASP ZAP full scan** (active) against a local copy, using a throwaway database
->   copied from dev. *Results pending; add them to the last section when the scan finishes.*
+>   copied from dev: 0 failures, 11 warnings, all noise or already listed.
 >
 > **How to use this list**
 > - Tick `[x]` an item only once it is merged, and add the commit hash:
@@ -315,7 +315,22 @@
 - `Server: Fly/…` (set by the platform).
 - COEP and Sec-Fetch headers.
 
-### Full (active) scan on a local copy
+### Full (active) scan on a local copy, 2026-12-13
 
-*Pending.* Run against a dev server on a throwaway copy of the dev database
-(`mehungry_zap`), with Oban off, never against production.
+**Result:** 0 FAIL, 11 WARN, 139 PASS over 282 URLs, unauthenticated.
+
+**Setup:** a dev server on a throwaway copy of the dev database (`mehungry_zap`), with Oban
+off. Never run this against production.
+
+**Warnings**
+- **Path Traversal (×2, low confidence):** false positive. ZAP sent `return_to=el` to
+  `/users/language/:locale`, which accepts only local paths and just redirects.
+- **Missing anti-clickjacking header, debug error messages:** only on
+  `/phoenix/live_reload/frame`, which exists only in dev.
+- **No CSP / Permissions-Policy / SameSite:** already covered by S1-03 and S3-01.
+- **Absence of anti-CSRF tokens, full path disclosure, CORP, `nosniff` on static files:**
+  the same noise as the baseline scan, or S3-10.
+
+**Limitation:** the scan was unauthenticated, so the nutritionist workspace and `/api/v1`
+were covered by the code review only. An authenticated ZAP run (session cookie + bearer
+token) is a possible follow-up.
