@@ -136,7 +136,6 @@ defmodule MehungryWeb.CalendarLive.Index do
       :current_user_follows,
       user |> Users.list_user_follows() |> Enum.map(& &1.follow_id)
     )
-    |> push_event("create_meals", %{meals: user_meals})
   end
 
   # Renders a nutrient/quantity number compactly for the ingredient detail modal:
@@ -165,8 +164,6 @@ defmodule MehungryWeb.CalendarLive.Index do
 
   defp apply_action(socket, :particular, %{"date" => date} = _params) do
     maybe_track_user(%{}, socket)
-
-    socket = push_event(socket, "go_to_date", %{date: date})
 
     # Week navigation reaches here via a `push_patch` with no DB reload of its
     # own, so load the newly-viewed week's meals here.
@@ -334,8 +331,7 @@ defmodule MehungryWeb.CalendarLive.Index do
      |> assign(:ai_plan_job_id, nil)
      |> assign(:ai_plan_result, result_msg)
      |> assign(:user_meals, user_meals)
-     |> assign_blueprint_progress()
-     |> push_event("create_meals", %{meals: user_meals})}
+     |> assign_blueprint_progress()}
   end
 
   def handle_info(
@@ -405,7 +401,6 @@ defmodule MehungryWeb.CalendarLive.Index do
       socket
       |> assign(:user_meals, user_meals)
       |> assign_blueprint_progress()
-      |> push_event("create_meals", %{meals: user_meals})
 
     socket = if flash, do: put_flash(socket, :info, flash), else: socket
 
@@ -661,7 +656,6 @@ defmodule MehungryWeb.CalendarLive.Index do
          socket
          |> assign(:user_meals, user_meals)
          |> assign_blueprint_progress()
-         |> push_event("create_meals", %{meals: user_meals})
          |> put_flash(:info, "User Meal Deleted")
          |> push_patch(to: ~p"/calendar", replace: true)}
 
@@ -707,7 +701,6 @@ defmodule MehungryWeb.CalendarLive.Index do
      socket
      |> assign(:user_meals, user_meals)
      |> assign_blueprint_progress()
-     |> push_event("create_meals", %{meals: user_meals})
      |> put_flash(:info, "Cleared #{count} #{ngettext("meal", "meals", count)} from this week")
      |> push_patch(to: ~p"/calendar", replace: true)}
   end
@@ -732,7 +725,6 @@ defmodule MehungryWeb.CalendarLive.Index do
          socket
          |> assign(:user_meals, user_meals)
          |> assign_blueprint_progress()
-         |> push_event("create_meals", %{meals: user_meals})
          |> put_flash(:info, "Copied to today")}
 
       {:error, _changeset} ->

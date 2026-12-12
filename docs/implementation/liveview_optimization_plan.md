@@ -166,6 +166,18 @@ Severity scale (higher = more urgent): **3 = problem · 2 = watch · 1 = ok · �
 | 8 | meal_plan/show | code | ⬜ | | size only; low urgency |
 | – | foods/index, basket, public_nutritionist/show | perf | ⬜ | | minor; fold into #1 where applicable |
 
+### Nutritionist workspace sweep (audited 2026-12-12)
+
+Read-only audit of the workspace, calendars first. No missing index on the appointment side and
+no runaway N+1; the cost is the same data loaded many times per event. Ranked fix list:
+
+| # | Change | Status | Branch/commit | Notes |
+|---|---|---|---|---|
+| N1 | **Quick wins** | ✅ | perf-nutritionist-quick-wins | Client calendar: dropped the unused `@recipes` assign (every public recipe + ingredients, loaded per mount; `MealFormComponent` drops it and loads its own). Removed the dead `create_meals` / `go_to_date` push_events (client calendar + consumer calendar ×6) that shipped the whole formatted week as JSON on every reload to a listener on no page, plus the orphaned toastui `Hooks.HiddenCalendar` JS (~375 lines). `Recipe.embedding` is `load_in_query: false` (only read in SQL; ~6 KB per recipe row on every week preload). Client file now starts the `:ai_liveness` loop (handler existed, never kicked — a killed draft stayed "drafting…"). Migration `20261212120000`: `ingredient_nutrients(ingredient_id)` + both FKs of `history_consume_recipe_user_meals`, concurrently + if_not_exists |
+| N2 | Client calendar: one week snapshot per change | ⬜ | | A meal save re-fetches the week ~8× (`reload_meals` → allergen marks ×2 + `NutrientLimits.week_totals` + translations, then `push_patch` reloads it all again in `apply_action(:particular)`). Mount also loads today's week before `handle_params` loads the real one; client record looked up ~5×, intake 3–4×. Also fixes a correctness bug: `:add_days`/`:edit_group` run `assign_week_open` before reloading meals (previous week's micros) |
+| N3 | Client file / dashboard / roster: defer + per-tab loads | ⬜ | | `client_detail` mount ≈ 55–70 queries (full message thread, `ensure_client_questions` write transaction on a read, record fetched twice for the title). Load per tab; plain read for questions. Dashboard `first_client_id/2` loads the roster to take one id. Sidebar badge counts query inside function-component render (4 queries per render) → compute in `NutritionistAuthLive.on_mount`. Roster `<% rows = roster_rows(assigns) %>` disables change tracking. Note the 2026-10-28 decision: the double mount only applies to hard loads |
+| N4 | Appointment calendar: stop reloading the range | ⬜ | | Every date click reloads the visible range (~6 queries) even inside the same month; `refresh/1` ≈ 14 queries, `client_full_names` 3× despite `@full_names`; mount loads all invitations with profiles to get pending ids. Template locals (`<% appts = … %>`) disable change tracking so dialog typing re-runs day layout; month grid filters the full list per cell → group by date once |
+
 ## Decisions / constraints log
 
 - 2026-10-28: Public + consumer tiers first; nutritionist + admin tools deferred to a later sweep.

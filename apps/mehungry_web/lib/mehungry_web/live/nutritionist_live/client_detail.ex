@@ -59,6 +59,11 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
           )
 
           Professionals.subscribe_to_messages(professional_id)
+
+          # Start the liveness loop (as the client calendar does): a run killed
+          # without a PubSub event would otherwise read "drafting…" forever.
+          # Each tick is free unless a draft is running.
+          Process.send_after(self(), :ai_liveness, 15_000)
         end
 
         client = Accounts.get_user!(client_id_int)

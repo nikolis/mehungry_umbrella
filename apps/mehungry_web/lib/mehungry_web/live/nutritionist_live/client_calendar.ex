@@ -32,7 +32,6 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
       _assignment ->
         client = Accounts.get_user!(client_id)
         user_meals = load_and_format_user_meals(client_id, Date.utc_today())
-        recipes = Food.list_user_recipes_for_selection(nil)
 
         # The calorie target driving the editor's totals-vs-target colouring:
         # the nutritionist's prescribed target, else the intake TDEE, else the
@@ -74,7 +73,6 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
          )
          |> assign(:client_id, client_id)
          |> assign(:user_meals, user_meals)
-         |> assign(:recipes, recipes)
          # The templates "Apply template" offers (5-J).
          |> assign(
            :plan_options,
@@ -186,7 +184,6 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
     )
     |> assign(:page_title, calendar_title(socket.assigns.client_name))
     |> assign_week_open()
-    |> push_event("go_to_date", %{date: date})
   end
 
   defp apply_action(socket, :new, %{"date" => start_date, "title" => title}) do
@@ -945,7 +942,6 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
             title={@user_meal.title || @title}
             meal_type={@user_meal.meal_type || @pending_meal_type}
             live_action={@live_action}
-            recipes={@recipes}
             dates={@dates}
             current_user={@client}
             actor_id={@current_user.id}
@@ -1802,7 +1798,6 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
     |> assign_delivery(Date.beginning_of_week(date))
     |> warn_new_allergen_hits(before)
     |> warn_new_soft_avoid_hits(soft_before)
-    |> push_event("create_meals", %{meals: user_meals})
   end
 
   # Back to the calendar on the week being viewed.

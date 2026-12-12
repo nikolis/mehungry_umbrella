@@ -47,7 +47,10 @@ defmodule Mehungry.Food.Recipe do
     field :nutrient_coverage, :float
     # pgvector column created by 20260622000001_add_pgvector_and_recipe_embeddings.exs;
     # written by RecipeEmbeddingWorker, read by Search.RecipeVectorSearch.
-    field :embedding, Pgvector.Ecto.Vector
+    # Both use it only inside SQL, so it is never loaded into the struct
+    # (`load_in_query: false`): a ~6 KB vector per recipe row was riding along
+    # on every recipe preload (calendar weeks, plan drafts) just to show titles.
+    field :embedding, Pgvector.Ecto.Vector, load_in_query: false
     # Populated by Recipes.search_recipes_for_admin/2 for the admin recipes tab.
     field :ingredient_count, :integer, virtual: true
     # Set when the meal-role classifier has attempted this recipe (even with no
