@@ -307,25 +307,44 @@ defmodule Mehungry.Professionals.ProfessionalProfile do
     source = get_field(changeset, :display_name) || get_field(changeset, :specialization)
 
     cond do
-      is_binary(existing) and existing != "" -> changeset
+      usable_slug?(existing) -> changeset
       is_nil(source) -> changeset
-      true -> put_change(changeset, :slug, slugify(source))
+      true -> put_change(changeset, :slug, slugify(source, "nutritionist"))
     end
   end
 
   @doc """
-  Slugify a string into a URL-safe slug (lowercase, hyphenated, ascii).
-  Public so the context can build collision-avoiding variants.
+  Whether a stored slug can stay: it must contain a letter. Slugs made before
+  Greek names were transliterated came out empty (`""`, or `"-1"` once
+  disambiguated) — those are regenerated on the next save.
   """
-  def slugify(nil), do: nil
+  def usable_slug?(slug) when is_binary(slug), do: slug =~ ~r/[a-z]/
+  def usable_slug?(_), do: false
 
-  def slugify(string) do
-    string
-    |> String.downcase()
-    |> :unicode.characters_to_nfd_binary()
-    |> String.replace(~r/[^a-z0-9\s-]/u, "")
-    |> String.trim()
-    |> String.replace(~r/[\s-]+/, "-")
+  @doc """
+  Slugify a string into a URL-safe slug (lowercase, hyphenated, ascii).
+  Greek is transliterated first ("Ελένη Παπαδάκη" → "eleni-papadaki"), so a
+  Greek name gets a readable URL instead of an empty one. Returns `fallback`
+  when nothing usable is left. Public so the context can build
+  collision-avoiding variants.
+  """
+  def slugify(string, fallback \\ "")
+  def slugify(nil, _fallback), do: nil
+
+  def slugify(string, fallback) do
+    slug =
+      string
+      |> String.downcase()
+      |> :unicode.characters_to_nfd_binary()
+      # Strip accents (tonos, dialytika) before transliterating.
+      |> String.replace(~r/\p{Mn}/u, "")
+      |> Mehungry.Greeklish.transliterate()
+      |> String.replace(~r/[^a-z0-9\s-]/u, "")
+      |> String.trim()
+      |> String.replace(~r/[\s-]+/, "-")
+      |> String.trim("-")
+
+    if slug == "", do: fallback, else: slug
   end
 
   defp validate_public_completeness(changeset) do

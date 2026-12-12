@@ -62,9 +62,9 @@ defmodule Mehungry.Professionals.Article do
     source = get_field(changeset, :title)
 
     cond do
-      is_binary(existing) and existing != "" -> changeset
+      ProfessionalProfile.usable_slug?(existing) -> changeset
       is_nil(source) -> changeset
-      true -> put_change(changeset, :slug, ProfessionalProfile.slugify(source))
+      true -> put_change(changeset, :slug, ProfessionalProfile.slugify(source, "article"))
     end
   end
 end

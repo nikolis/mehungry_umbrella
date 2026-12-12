@@ -3789,8 +3789,11 @@ defmodule Mehungry.Professionals do
   # the slug is frozen so the public URL stays stable.
   defp maybe_reslug(changeset, %Article{status: "draft"}) do
     case Ecto.Changeset.get_change(changeset, :title) do
-      nil -> changeset
-      title -> Ecto.Changeset.put_change(changeset, :slug, ProfessionalProfile.slugify(title))
+      nil ->
+        changeset
+
+      title ->
+        Ecto.Changeset.put_change(changeset, :slug, ProfessionalProfile.slugify(title, "article"))
     end
   end
 
