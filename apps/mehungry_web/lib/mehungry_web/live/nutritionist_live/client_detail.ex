@@ -789,6 +789,10 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
              socket
              |> DraftKeeper.clear(intake_draft_key(socket.assigns))
              |> assign(:intake_editing?, false)
+             # Ticking gestational diabetes on the intake links the GDM
+             # condition (create_intake/update_intake): show its chip now,
+             # not after a reload.
+             |> assign_conditions(record)
              |> load_intake()
              |> load_weight_history()
              |> assign_summary()

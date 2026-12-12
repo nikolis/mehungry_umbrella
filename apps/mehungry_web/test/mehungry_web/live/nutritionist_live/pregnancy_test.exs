@@ -408,6 +408,28 @@ defmodule MehungryWeb.NutritionistLive.PregnancyTest do
       refute render(view) =~ "· lose"
     end
 
+    test "ticking gestational diabetes on an assessment shows the condition without a reload",
+         %{conn: conn, client: client} do
+      gdm =
+        Mehungry.Repo.insert!(%Mehungry.Health.Condition{
+          name: "Gestational Diabetes Mellitus",
+          icd10_code: "O24.4"
+        })
+
+      chip = "button[phx-click=remove_condition][phx-value-id='#{gdm.id}']"
+      {:ok, view, _html} = live(conn, ~p"/nutritionist/clients/#{client.id}?tab=record")
+      refute has_element?(view, chip)
+
+      view |> element("button", "New assessment") |> render_click()
+
+      view
+      |> form("#intake-form", intake: %{pregnancy_weeks: "26", gestational_diabetes: "true"})
+      |> render_submit()
+
+      # Same LiveView, no remount (found by the workspace tutorials, 2026-12-12).
+      assert has_element?(view, chip)
+    end
+
     test "a typed target below the pregnancy need is warned about in words", %{
       conn: conn,
       client: client,
