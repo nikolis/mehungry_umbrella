@@ -71,15 +71,11 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
         appointments =
           Professionals.list_appointments_for_professional_client(professional_id, client_id_int)
 
-        ratings = Professionals.list_ratings_for_client(client_id_int)
-        meal_plans = PlansCtx.list_meal_plans_for_user(client_id_int)
         record = Professionals.get_client_record_by_user(professional_id, client_id_int)
 
         # Deliberately NOT marked read here: opening the client file to check a
         # weight must not tell the client "seen". The thread is marked read only
         # when the nutritionist actually opens the Messages tab (handle_params).
-        messages = Professionals.list_messages(professional_id, client_id_int)
-
         unread_count =
           Professionals.count_unread_in_thread(professional_id, client_id_int, professional_id)
 
@@ -97,43 +93,28 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
          # The client's own zone, when their profile's country gives it (10-D).
          |> assign(:client_tz, Professionals.client_zones([client_id_int])[client_id_int])
          |> assign(:next_session, next_session(appointments))
-         |> assign(:ratings, ratings)
-         |> assign(:meal_plans, meal_plans)
+         # Data only one tab shows is loaded when that tab first opens
+         # (`ensure_tab_data/2`); nil = not loaded yet.
+         |> assign(:messages, nil)
+         |> assign(:ratings, nil)
+         |> assign(:meal_plans, nil)
+         |> assign(:onboarding_answers, nil)
+         |> assign(:questionnaire_request, nil)
+         |> assign(:clinician_questions, nil)
+         |> assign(:clinician_answers, %{})
+         |> assign(:all_conditions, nil)
          |> assign(:claim_link, nil)
          |> assign(
            :page_title,
-           gettext("Client: %{name}",
-             name:
-               MehungryWeb.ClientNames.name(
-                 client,
-                 Professionals.get_client_record_by_user(
-                   socket.assigns.current_user.id,
-                   client.id
-                 )
-               )
-           )
+           gettext("Client: %{name}", name: MehungryWeb.ClientNames.name(client, record))
          )
          |> assign(:ai_running, ai_running?)
          |> assign(:ai_status, ai_status)
          |> PlanDraftReview.assign_draft()
          |> assign(:record, record)
-         |> assign(:onboarding_answers, onboarding_answers(client_id_int, record))
-         # Whether to offer "Send questionnaire": nil once they've started it.
-         |> assign(
-           :questionnaire_request,
-           Professionals.questionnaire_request(professional_id, client_id_int)
-         )
          |> assign(:questionnaire_sent?, false)
          |> assign(:onboarding_locale, Gettext.get_locale(MehungryWeb.Gettext))
-         |> assign_clinician_questions()
          |> assign_conditions(record)
-         # Clinical, each once, the common ones first (5-F).
-         |> assign(
-           :all_conditions,
-           Health.list_client_conditions_options()
-           |> MehungryWeb.ConditionNames.localize()
-           |> Health.ClinicalConditions.for_picker()
-         )
          |> assign(:condition_query, "")
          |> assign(:show_visit_form, false)
          |> assign(:visit_form, nil)
@@ -142,7 +123,6 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
          |> assign(:client_form, nil)
          |> assign(:intake_editing?, false)
          |> assign(:intake_form, nil)
-         |> assign(:messages, messages)
          |> assign(:message_body, "")
          # Where a research note was just put as a draft (P2-10): "message",
          # "plan" or nil — drives the "put it in your own words" reminder.
@@ -286,7 +266,10 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
   # would mark the thread "seen" with no real presence. The write is also skipped
   # when nothing is unread.
   defp apply_tab(socket, "messages") do
-    socket = assign(socket, tab: "messages", messages_visible?: true)
+    socket =
+      socket
+      |> ensure_tab_data("messages")
+      |> assign(tab: "messages", messages_visible?: true)
 
     if connected?(socket) and socket.assigns.unread_count > 0 do
       professional_id = socket.assigns.current_user.id
@@ -297,7 +280,47 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
     end
   end
 
-  defp apply_tab(socket, tab), do: assign(socket, tab: tab, messages_visible?: false)
+  defp apply_tab(socket, tab),
+    do: socket |> ensure_tab_data(tab) |> assign(tab: tab, messages_visible?: false)
+
+  # What only one tab shows, read the first time that tab opens (the Overview,
+  # the default, needs none of it). Each stays loaded for the life of the page;
+  # the handlers that change it re-read it themselves.
+  defp ensure_tab_data(%{assigns: %{messages: nil}} = socket, "messages") do
+    %{current_user: %{id: professional_id}, client_id: client_id} = socket.assigns
+    assign(socket, :messages, Professionals.list_messages(professional_id, client_id))
+  end
+
+  defp ensure_tab_data(%{assigns: %{meal_plans: nil}} = socket, "planning") do
+    client_id = socket.assigns.client_id
+
+    socket
+    |> assign(:meal_plans, PlansCtx.list_meal_plans_for_user(client_id))
+    |> assign(:ratings, Professionals.list_ratings_for_client(client_id))
+  end
+
+  defp ensure_tab_data(%{assigns: %{clinician_questions: nil}} = socket, "record") do
+    %{current_user: %{id: professional_id}, client_id: client_id, record: record} =
+      socket.assigns
+
+    socket
+    |> assign(:onboarding_answers, onboarding_answers(client_id, record))
+    # Whether to offer "Send questionnaire": nil once they've started it.
+    |> assign(
+      :questionnaire_request,
+      Professionals.questionnaire_request(professional_id, client_id)
+    )
+    |> assign_clinician_questions()
+    # Clinical, each once, the common ones first (5-F).
+    |> assign(
+      :all_conditions,
+      Health.list_client_conditions_options()
+      |> MehungryWeb.ConditionNames.localize()
+      |> Health.ClinicalConditions.for_picker()
+    )
+  end
+
+  defp ensure_tab_data(socket, _tab), do: socket
 
   # ── AI Assist events ──────────────────────────────────────────────────────────
 
@@ -1574,6 +1597,16 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
         # Echo of the nutritionist's own send (already appended optimistically).
         {:noreply, assign(socket, :messages, append_message(socket.assigns.messages, message))}
 
+      # The thread isn't loaded (Messages never opened): re-count rather than
+      # add one, so a message that raced the mount count isn't counted twice.
+      is_nil(socket.assigns.messages) ->
+        {:noreply,
+         assign(
+           socket,
+           :unread_count,
+           Professionals.count_unread_in_thread(professional_id, cid, professional_id)
+         )}
+
       socket.assigns.messages_visible? ->
         Professionals.mark_thread_read(professional_id, cid, professional_id)
         {:noreply, assign(socket, :messages, append_message(socket.assigns.messages, message))}
@@ -1595,6 +1628,8 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
 
   # Append a message unless it's already in the list (the sender appends
   # optimistically and then also receives its own broadcast echo).
+  defp append_message(nil, _message), do: nil
+
   defp append_message(messages, message) do
     if Enum.any?(messages, &(&1.id == message.id)), do: messages, else: messages ++ [message]
   end
@@ -1978,12 +2013,13 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
   # filled in here.
   defp assign_clinician_questions(socket) do
     professional_id = socket.assigns.current_user.id
-    Mehungry.Onboarding.ensure_client_questions(professional_id)
 
+    # The nutritionist's questions (seeded from the template on first use),
+    # active and clinician-only, in their order.
     questions =
-      "client"
-      |> Mehungry.Onboarding.list_active_questions(professional_id)
-      |> Enum.filter(&Mehungry.Onboarding.Question.clinician_only?/1)
+      professional_id
+      |> Mehungry.Onboarding.ensure_client_questions()
+      |> Enum.filter(&(&1.active and Mehungry.Onboarding.Question.clinician_only?(&1)))
 
     answers =
       case socket.assigns.record do

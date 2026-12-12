@@ -1233,12 +1233,8 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
 
   defp non_client_booker?(_appointment, _clients), do: false
 
-  defp invited_ids(professional_id) do
-    professional_id
-    |> Professionals.list_sent_invitations()
-    |> Enum.filter(&(&1.status == "pending"))
-    |> MapSet.new(& &1.client_id)
-  end
+  defp invited_ids(professional_id),
+    do: Professionals.pending_invited_client_ids(professional_id)
 
   defp refresh_editing(socket, appt) do
     socket

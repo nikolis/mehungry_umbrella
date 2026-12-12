@@ -508,6 +508,7 @@ defmodule MehungryWeb.LayoutView do
 
   attr(:current_user, :any, default: nil)
   attr(:nav_path, :string, default: nil)
+  attr(:badges, :map, default: nil, doc: "%{unread, pending} from NutritionistAuthLive")
 
   @doc """
   The phone's bottom tab bar (worklist 5-K): Today, Schedule, Clients,
@@ -518,7 +519,7 @@ defmodule MehungryWeb.LayoutView do
       assigns
       |> assign(:tabs, MehungryWeb.NutritionistNav.tabs())
       |> assign(:active, MehungryWeb.NutritionistNav.active_href(assigns.nav_path))
-      |> assign(:badges, nutritionist_badges(assigns.current_user))
+      |> assign(:badges, assigns.badges || %{})
 
     ~H"""
     <nav
@@ -561,13 +562,14 @@ defmodule MehungryWeb.LayoutView do
   attr(:current_user, :any, default: nil)
   attr(:current_language, :string, default: "en")
   attr(:nav_path, :string, default: nil)
+  attr(:badges, :map, default: nil, doc: "%{unread, pending} from NutritionistAuthLive")
 
   def nutritionist_sidebar(assigns) do
     assigns =
       assigns
       |> assign(:entries, MehungryWeb.NutritionistNav.entries())
       |> assign(:active, MehungryWeb.NutritionistNav.active_href(assigns.nav_path))
-      |> assign(:badges, nutritionist_badges(assigns.current_user))
+      |> assign(:badges, assigns.badges || %{})
 
     ~H"""
     <!-- Backdrop (phone) -->
@@ -714,17 +716,6 @@ defmodule MehungryWeb.LayoutView do
   # Google or Facebook login has none, its email is managed there.
   defp password_account?(%{hashed_password: hp}), do: is_binary(hp)
   defp password_account?(_), do: false
-
-  # Counts shown beside sidebar entries. Queried per layout render, not live
-  # (worklist debt C5).
-  defp nutritionist_badges(nil), do: %{}
-
-  defp nutritionist_badges(user) do
-    %{
-      unread: Mehungry.Professionals.count_unread_messages_for(user.id),
-      pending: Mehungry.Professionals.count_pending_requests(user.id)
-    }
-  end
 
   attr(:href, :string, required: true)
   attr(:icon, :string, default: nil, doc: "nil for a sub-page, indented under its page")

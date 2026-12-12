@@ -11,6 +11,7 @@
     current_user={assigns[:current_user]}
     current_language={assigns[:current_language] || "en"}
     nav_path={assigns[:nav_path]}
+    badges={assigns[:nav_badges]}
   />
 
   <!-- Main content -->
@@ -86,10 +87,18 @@
 
     <.confirm_dialog />
 
-    <main id="main-content" tabindex="-1" class="flex-1 w-full max-w-7xl p-4 pb-[calc(6rem+env(safe-area-inset-bottom))] md:p-8 focus:outline-none">
+    <main
+      id="main-content"
+      tabindex="-1"
+      class="flex-1 w-full max-w-7xl p-4 pb-[calc(6rem+env(safe-area-inset-bottom))] md:p-8 focus:outline-none"
+    >
       {@inner_content}
     </main>
   </div>
   <%!-- Phone: Today · Schedule · Clients · Messages · More (5-K). --%>
-  <.nutritionist_tabbar current_user={assigns[:current_user]} nav_path={assigns[:nav_path]} />
+  <.nutritionist_tabbar
+    current_user={assigns[:current_user]}
+    nav_path={assigns[:nav_path]}
+    badges={assigns[:nav_badges]}
+  />
 </div>

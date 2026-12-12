@@ -144,14 +144,23 @@ defmodule Mehungry.Onboarding do
   never clobber the snapshot. Returns the nutritionist's current question list.
   """
   def ensure_client_questions(professional_id) when not is_nil(professional_id) do
-    Repo.transaction(fn ->
-      case list_questions("client", professional_id) do
-        [] -> seed_client_from_default(professional_id)
-        existing -> existing
-      end
-    end)
-    |> case do
-      {:ok, questions} -> questions
+    # A plain read once seeded (every call after the first): the transaction
+    # (BEGIN/SELECT/COMMIT) is only for the one-time seed, which re-checks
+    # inside it so two first calls don't both copy the template.
+    case list_questions("client", professional_id) do
+      [] ->
+        Repo.transaction(fn ->
+          case list_questions("client", professional_id) do
+            [] -> seed_client_from_default(professional_id)
+            existing -> existing
+          end
+        end)
+        |> case do
+          {:ok, questions} -> questions
+        end
+
+      existing ->
+        existing
     end
   end
 

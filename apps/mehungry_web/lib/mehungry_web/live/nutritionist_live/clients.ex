@@ -78,7 +78,11 @@ defmodule MehungryWeb.NutritionistLive.Clients do
         do: params["sort"],
         else: "next"
 
-    {:noreply, socket |> assign(:query, String.trim(params["q"] || "")) |> assign(:sort, sort)}
+    {:noreply,
+     socket
+     |> assign(:query, String.trim(params["q"] || ""))
+     |> assign(:sort, sort)
+     |> assign_rows()}
   end
 
   def handle_event("confirm_delete_file", %{"record-id" => id}, socket) do
@@ -312,6 +316,7 @@ defmodule MehungryWeb.NutritionistLive.Clients do
       Professionals.roster_overview(professional_id, Gettext.get_locale(MehungryWeb.Gettext))
     )
     |> assign(:past_clients, Professionals.list_past_clients(professional_id))
+    |> assign_rows()
   end
 
   # options for the import client <select>, derived from the loaded roster.
@@ -503,7 +508,6 @@ defmodule MehungryWeb.NutritionistLive.Clients do
             </.action>
           </.panel_card>
         <% else %>
-          <% rows = roster_rows(assigns) %>
           <form
             id="roster-controls"
             phx-change="filter"
@@ -543,13 +547,13 @@ defmodule MehungryWeb.NutritionistLive.Clients do
             </label>
           </form>
 
-          <p :if={rows == []} class="text-parchment-dim text-sm py-8 text-center">
+          <p :if={@rows == []} class="text-parchment-dim text-sm py-8 text-center">
             {gettext("No client matches “%{query}”.", query: @query)}
           </p>
 
           <%!-- From md up: one row per client. --%>
           <div
-            :if={rows != []}
+            :if={@rows != []}
             class="hidden lg:block bg-ink-panel border border-ink-panel2 rounded-xl"
           >
             <table class="w-full text-sm">
@@ -573,7 +577,7 @@ defmodule MehungryWeb.NutritionistLive.Clients do
               </thead>
               <tbody>
                 <tr
-                  :for={row <- rows}
+                  :for={row <- @rows}
                   id={"client-row-#{row.client.id}"}
                   class="border-b border-ink-panel2 last:border-0 hover:bg-ink-panel2/40"
                 >
@@ -603,9 +607,9 @@ defmodule MehungryWeb.NutritionistLive.Clients do
 
           <%!-- Below lg (the sidebar leaves too little room for the table): one card
                per client. --%>
-          <ul :if={rows != []} class="lg:hidden space-y-3">
+          <ul :if={@rows != []} class="lg:hidden space-y-3">
             <li
-              :for={row <- rows}
+              :for={row <- @rows}
               id={"client-card-#{row.client.id}"}
               class="bg-ink-panel border border-ink-panel2 rounded-xl p-4"
             >
@@ -819,6 +823,12 @@ defmodule MehungryWeb.NutritionistLive.Clients do
       {"name", gettext("Name")}
     ]
   end
+
+  # The rows, built when the roster, the search or the order changes — not in
+  # the template, where a local variable would turn off change tracking and
+  # rebuild (and resend) the whole table on any unrelated change, like opening
+  # a dialog.
+  defp assign_rows(socket), do: assign(socket, :rows, roster_rows(socket.assigns))
 
   # One map per client with what the table and the cards show, filtered by the
   # search box and sorted by the picked order.

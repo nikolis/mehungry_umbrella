@@ -22,12 +22,19 @@ defmodule MehungryWeb.NutritionistAuthLive do
             assign_new(socket, :current_language, fn ->
               Accounts.get_user_language(user.id)
             end)
-            # The nutritionist's timezone, assigned once for the whole workspace:
-            # every stored UTC time is shown on this wall clock
-            # (`MehungryWeb.LocalTime`).
-            |> assign_new(:tz, fn ->
-              Mehungry.Time.tz(Mehungry.Professionals.get_professional_profile(user.id))
+            # The professional profile, read once for the workspace (Today's
+            # setup steps read it too), and their timezone: every stored UTC
+            # time is shown on this wall clock (`MehungryWeb.LocalTime`).
+            |> assign_new(:professional_profile, fn ->
+              Mehungry.Professionals.get_professional_profile(user.id)
             end)
+            |> then(fn s ->
+              assign_new(s, :tz, fn -> Mehungry.Time.tz(s.assigns.professional_profile) end)
+            end)
+            # The sidebar / tab-bar counts, read once per page rather than by
+            # each of the two nav components as it renders. Not live: they
+            # refresh on the next page (worklist debt C5).
+            |> assign(:nav_badges, nav_badges(user.id))
             # The current path, for the sidebar's active entry and the phone
             # top bar's title (`MehungryWeb.NutritionistNav`).
             |> assign(:nav_path, nil)
@@ -48,6 +55,17 @@ defmodule MehungryWeb.NutritionistAuthLive do
     end
   end
 
+  def on_mount(_, _params, %{}, socket) do
+    {:halt, redirect(socket, to: "/users/log_in")}
+  end
+
+  defp nav_badges(user_id) do
+    %{
+      unread: Mehungry.Professionals.count_unread_messages_for(user_id),
+      pending: Mehungry.Professionals.count_pending_requests(user_id)
+    }
+  end
+
   defp not_pro_message(user_id) do
     if Mehungry.Professionals.get_professional_profile(user_id) do
       gettext(
@@ -56,9 +74,5 @@ defmodule MehungryWeb.NutritionistAuthLive do
     else
       gettext("The nutritionist workspace is part of Pro. Start Pro to open it.")
     end
-  end
-
-  def on_mount(_, _params, %{}, socket) do
-    {:halt, redirect(socket, to: "/users/log_in")}
   end
 end

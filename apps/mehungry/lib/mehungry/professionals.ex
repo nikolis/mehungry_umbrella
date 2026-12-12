@@ -797,6 +797,20 @@ defmodule Mehungry.Professionals do
     )
   end
 
+  @doc """
+  The user ids `professional_id` has a pending invitation out to, as a `MapSet`
+  — what `list_sent_invitations/1` filtered to pending would give, in one
+  column and without the profiles.
+  """
+  def pending_invited_client_ids(professional_id) do
+    from(i in TutorInvitation,
+      where: i.professional_id == ^professional_id and i.status == "pending",
+      select: i.client_id
+    )
+    |> Repo.all()
+    |> MapSet.new()
+  end
+
   def count_pending_invitations_for_client(client_id) do
     Repo.one(
       from(i in TutorInvitation,
@@ -816,6 +830,17 @@ defmodule Mehungry.Professionals do
         preload: [client: :user_profile]
       )
     )
+  end
+
+  @doc "The user id of `professional_id`'s first client (as `list_clients/1` orders them), or nil."
+  def first_client_id(professional_id) do
+    from(a in TutorClientAssignment,
+      where: a.professional_id == ^professional_id,
+      order_by: [asc: a.inserted_at],
+      limit: 1,
+      select: a.client_id
+    )
+    |> Repo.one()
   end
 
   @doc "The user ids of `professional_id`'s current clients, as a `MapSet`."

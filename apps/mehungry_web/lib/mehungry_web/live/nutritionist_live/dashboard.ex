@@ -7,16 +7,20 @@ defmodule MehungryWeb.NutritionistLive.Dashboard do
   @impl true
   def mount(_params, _session, socket) do
     user = socket.assigns.current_user
-    profile = Professionals.get_professional_profile(user.id)
+    # Loaded once for the workspace by NutritionistAuthLive.
+    profile = socket.assigns.professional_profile
     client_count = Professionals.count_clients(user.id)
 
     # Both kinds: invitations to existing accounts and invitations to join.
     pending_sent = Professionals.count_pending_invitations(user.id)
+    drafted? = Professionals.PlanDrafts.any_for_professional?(user.id)
 
     setup_steps =
       setup_steps(profile, client_count, pending_sent, %{
-        drafted?: Professionals.PlanDrafts.any_for_professional?(user.id),
-        first_client_id: first_client_id(user.id, client_count)
+        drafted?: drafted?,
+        # Only the "draft a plan" step links to a client, and only until done.
+        first_client_id:
+          if(not drafted? and client_count > 0, do: Professionals.first_client_id(user.id))
       })
 
     socket =
@@ -201,15 +205,6 @@ defmodule MehungryWeb.NutritionistLive.Dashboard do
 
   defp draft_step_href(nil), do: "/nutritionist/clients"
   defp draft_step_href(client_id), do: "/nutritionist/clients/#{client_id}/plan"
-
-  defp first_client_id(_professional_id, 0), do: nil
-
-  defp first_client_id(professional_id, _client_count) do
-    case Professionals.list_clients(professional_id) do
-      [%{client: %{id: id}} | _] -> id
-      _ -> nil
-    end
-  end
 
   defp euros(cents), do: MehungryWeb.NumFmt.euros(cents)
 
@@ -603,12 +598,8 @@ defmodule MehungryWeb.NutritionistLive.Dashboard do
     end
   end
 
-  defp invited_ids(professional_id) do
-    professional_id
-    |> Professionals.list_sent_invitations()
-    |> Enum.filter(&(&1.status == "pending"))
-    |> MapSet.new(& &1.client_id)
-  end
+  defp invited_ids(professional_id),
+    do: Professionals.pending_invited_client_ids(professional_id)
 
   # A booker with an account who is not a client: offer the invitation (8-E).
   defp booker?(%{client_id: id}, client_ids) when is_integer(id),
