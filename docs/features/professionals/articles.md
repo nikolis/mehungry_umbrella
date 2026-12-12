@@ -38,6 +38,11 @@ slug **tracks the title while the article is a draft** (`Professionals.maybe_res
 from the title on every draft update via `ProfessionalProfile.slugify/1`) and is **frozen once
 published**, so the public URL never changes under a live article. Collisions are disambiguated
 by `ensure_unique_article_slug/2` (`-1`, `-2`…), mirroring the profile-slug logic.
+Greek is transliterated first (`Mehungry.Greeklish`: "Διατροφή στο ευερέθιστο έντερο" →
+`diatrofi-sto-everethisto-entero`; same for profile names, "Ελένη Παπαδάκη" → `eleni-papadaki`),
+with a fallback (`article` / `nutritionist`) when nothing usable is left. Before 2026-12-12 an
+all-Greek title or name got an empty slug (`""`, then `-1`); such a letterless slug is treated as
+missing and regenerated on the next save (`ProfessionalProfile.usable_slug?/1`).
 
 ### `ArticleParagraph` — table `professional_article_paragraphs`
 - `belongs_to :article`, `position` (integer), `heading` (optional), `body` (plain text)
