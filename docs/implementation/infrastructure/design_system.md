@@ -401,6 +401,24 @@ and `rgb(var(--c-…))` in inline styles. Keep `text-white` only on a solid
 colour fill. The brand logo mark and the social graphic PNG
 (`InsightGraphic`) intentionally keep fixed brand hex values.
 
+## Loading feedback (2026-12-12)
+
+Every wait on the server shows something, app-wide, with no per-page code:
+
+- **Page progress bar** — `#mh-progress`, a 3 px brand-teal bar (the orbit colour of the
+  loading mark) along the top of the window while LiveView navigates or patches (week ‹ ›,
+  opening a meal dialog, tabs, links). `assets/js/page_loading.js` listens to
+  `phx:page-loading-start/stop`, shows the bar only after 120 ms (fast patches don't flash),
+  creeps it towards 90 % and completes it on stop; styles in `assets/css/loader.css`.
+- **Busy buttons** — LiveView puts `phx-click-loading` on the clicked element and
+  `phx-submit-loading` on the button that submitted a form. A `button`, `a` or
+  `[role=button]` carrying either gets a small spinner after its label, in its own text
+  colour, fading in after 150 ms, plus a progress cursor. Other clickable elements (grid
+  cells, rows) get only the cursor and a soft dim. Add `.no-busy` to opt an element out.
+- Reduced motion: the bar doesn't slide and the spinner doesn't turn (a dotted ring instead).
+- Larger areas that wait (a panel, a list) still use the branded mark,
+  `SvgComponents.get_loading/1` (`compact` for small spots), or the `.m3-skeleton` shimmer.
+
 ## Rollout order (suggested) — done
 
 `/profile`, `/basket`, `/calendar`, `/create_recipe`/`/stepper`, `/browse` +

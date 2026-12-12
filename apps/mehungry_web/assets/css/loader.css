@@ -27,3 +27,90 @@
     transform: translateX(100%);
   }
 }
+
+/* ── Page progress bar ──────────────────────────────────────────────────────
+   A thin bar along the top of the window while LiveView navigates or patches
+   (week ‹ ›, opening a meal dialog, tabs, links). Driven by js/page_loading.js,
+   which only shows it when the wait passes ~120 ms. Brand teal, like the orbit
+   in the loading mark (SvgComponents.get_loading/1). */
+#mh-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  z-index: 10000;
+  pointer-events: none;
+  transform: scaleX(0);
+  transform-origin: left center;
+  opacity: 0;
+  background: var(--logo-mark-accent, #45c4ae);
+  box-shadow: 0 0 8px rgba(69, 196, 174, 0.55);
+  transition: transform 0.25s ease-out, opacity 0.3s ease;
+}
+
+#mh-progress.is-active {
+  opacity: 1;
+}
+
+/* ── Busy buttons ───────────────────────────────────────────────────────────
+   LiveView puts phx-click-loading on the clicked element and
+   phx-submit-loading on the form + the button that submitted it, until the
+   server answers. A button or link waiting that long gets a small spinner in
+   its own text colour; it fades in after 150 ms so quick actions don't
+   flicker. Opt out with .no-busy. */
+:is(button, a, [role="button"]):is(.phx-click-loading, .phx-submit-loading):not(.no-busy) {
+  cursor: progress;
+}
+
+:is(button, a, [role="button"]):is(.phx-click-loading, .phx-submit-loading):not(.no-busy)::after {
+  content: "";
+  display: inline-block;
+  flex: none;
+  width: 0.9em;
+  height: 0.9em;
+  margin-left: 0.45em;
+  vertical-align: -0.125em;
+  border-radius: 9999px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  opacity: 0;
+  animation: mh-busy-in 0.01s linear 0.15s forwards, mh-busy-spin 0.7s linear infinite;
+}
+
+/* Rows, cells and other clickable non-buttons: no spinner (it would land
+   somewhere odd), just a wait cursor and a soft dim after the same delay. */
+[phx-click]:not(button, a, [role="button"]).phx-click-loading:not(.no-busy) {
+  cursor: progress;
+  animation: mh-busy-dim 0.01s linear 0.15s forwards;
+}
+
+@keyframes mh-busy-in {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes mh-busy-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes mh-busy-dim {
+  to {
+    opacity: 0.6;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #mh-progress {
+    transition: opacity 0.2s ease;
+  }
+
+  /* Still says "busy", without the rotation. */
+  :is(button, a, [role="button"]):is(.phx-click-loading, .phx-submit-loading):not(.no-busy)::after {
+    animation: mh-busy-in 0.01s linear 0.15s forwards;
+    border-style: dotted;
+  }
+}
