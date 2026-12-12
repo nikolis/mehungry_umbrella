@@ -162,7 +162,7 @@ defmodule MehungryWeb.PrivacyPolicyLive do
               delete the associated data (see <a
                 href="#your-rights"
                 class="text-paprika hover:underline"
-              >section 8</a>).
+              >section 9</a>).
             </li>
             <li>
               Condition-related information on M3Hungry is general nutritional information, not medical
@@ -189,7 +189,7 @@ defmodule MehungryWeb.PrivacyPolicyLive do
             {"Anthropic", "AI generation (recipes, meal plans, assistant features)."},
             {"OpenAI", "AI embeddings and cover-image generation (optional features)."},
             {"Google",
-             "Sign-in (OAuth), Google Analytics 4 and Google Ads conversion measurement (both only after you accept cookies)."},
+             "Sign-in (OAuth), Google Calendar sync for nutritionists who connect it (see section 6), Google Analytics 4 and Google Ads conversion measurement (both only after you accept cookies)."},
             {"Microsoft Clarity",
              "Usage heatmaps and anonymised session replays (only after you accept cookies; form input is masked)."},
             {"Meta (Facebook / Instagram)",
@@ -210,7 +210,41 @@ defmodule MehungryWeb.PrivacyPolicyLive do
           </p>
         </.section>
 
-        <.section id="transfers" title="6. International transfers">
+        <.section id="google-calendar" title="6. Google Calendar (nutritionists who connect it)">
+          <p>
+            A nutritionist can choose to connect their Google Calendar to their m3hungry schedule.
+            It is optional, it is separate from signing in with Google, and it asks Google for two
+            permissions. This is exactly what we do with them:
+          </p>
+          <.policy_table rows={[
+            {"See and edit events (calendar.events)",
+             "When you accept or create an appointment in m3hungry, we create the matching event in your Google Calendar, with a Google Meet link for online sessions, and update or delete that event when the appointment is moved or cancelled. The event carries the appointment's title, its time, your session notes and your client's email as a guest (so they get Google's invitation). We only touch the events m3hungry created."},
+            {"See your calendars (calendar.readonly)",
+             "We ask Google for the busy times on your calendar (its free/busy information: start and end times only — never event titles, guests or details) so that clients can't book you when you're busy. Busy times are refreshed about every 20 minutes."}
+          ]} />
+          <p class="mt-3">
+            We store the access and refresh tokens Google gives us, the id of each event we created,
+            and the start and end of your busy times. Nothing else from your Google account is stored.
+            We do not sell this data, show it to anyone else, use it for advertising, or use it to
+            train AI models; it is used only to keep your m3hungry schedule and your Google Calendar
+            in step.
+          </p>
+          <p class="mt-3">
+            <strong class="text-parchment">Disconnect</strong> on your Schedule page deletes the
+            tokens and the busy times straight away. You can also remove m3hungry's access at any
+            time in your Google Account (Security → Third-party access).
+          </p>
+          <p class="mt-3">
+            m3hungry's use and transfer to any other app of information received from Google APIs
+            will adhere to the <a
+              href="https://developers.google.com/terms/api-services-user-data-policy"
+              class="text-paprika hover:underline"
+              rel="noopener"
+            >Google API Services User Data Policy</a>, including the Limited Use requirements.
+          </p>
+        </.section>
+
+        <.section id="transfers" title="7. International transfers">
           <p>
             Several of the providers above (Stripe, Anthropic, OpenAI, Google, Microsoft, Meta, AWS) are
             established in, or process data in, the United States. Where personal data leaves the
@@ -220,7 +254,7 @@ defmodule MehungryWeb.PrivacyPolicyLive do
           </p>
         </.section>
 
-        <.section id="retention" title="7. How long we keep data">
+        <.section id="retention" title="8. How long we keep data">
           <ul class="list-disc space-y-2 pl-5">
             <li>Account and content data: for as long as your account is active.</li>
             <li>
@@ -240,7 +274,7 @@ defmodule MehungryWeb.PrivacyPolicyLive do
           </ul>
         </.section>
 
-        <.section id="your-rights" title="8. Your rights">
+        <.section id="your-rights" title="9. Your rights">
           <p>Under GDPR you have the right to:</p>
           <ul class="mt-3 list-disc space-y-2 pl-5">
             <li>
@@ -266,12 +300,12 @@ defmodule MehungryWeb.PrivacyPolicyLive do
           </ul>
           <p class="mt-3">
             You can manage your profile and delete your account from your account settings, or contact
-            us (<a href="#contact" class="text-paprika hover:underline">section 13</a>) to exercise any
+            us (<a href="#contact" class="text-paprika hover:underline">section 14</a>) to exercise any
             right. We respond within one month.
           </p>
         </.section>
 
-        <.section id="ai" title="9. Automated processing & AI">
+        <.section id="ai" title="10. Automated processing & AI">
           <p>
             M3Hungry uses AI to generate recipes, meal plans, images and assistant responses, and to
             power nutrition features. Content that is AI-generated is produced by automated systems and
@@ -281,7 +315,7 @@ defmodule MehungryWeb.PrivacyPolicyLive do
           </p>
         </.section>
 
-        <.section id="cookies" title="10. Cookies & analytics">
+        <.section id="cookies" title="11. Cookies & analytics">
           <p>
             We use strictly necessary cookies to keep you logged in and secure, and — only with your
             consent — Google Analytics and Microsoft Clarity to understand how the site is used, and
@@ -293,7 +327,7 @@ defmodule MehungryWeb.PrivacyPolicyLive do
           </p>
         </.section>
 
-        <.section id="children" title="11. Children">
+        <.section id="children" title="12. Children">
           <p>
             M3Hungry is not directed at children. You must be at least 16 (or the minimum digital-consent
             age in your country) to create an account. We do not knowingly collect data from children
@@ -301,14 +335,14 @@ defmodule MehungryWeb.PrivacyPolicyLive do
           </p>
         </.section>
 
-        <.section id="changes" title="12. Changes to this notice">
+        <.section id="changes" title="13. Changes to this notice">
           <p>
             We may update this notice as the service evolves or the law changes. We will update the
             "last updated" date above and, for material changes, notify you through the app or by email.
           </p>
         </.section>
 
-        <.section id="contact" title="13. How to contact us / complain">
+        <.section id="contact" title="14. How to contact us / complain">
           <p>
             For any privacy question or to exercise your rights, contact <a
               href="mailto:nikolisgal@gmail.com"
