@@ -107,7 +107,9 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
       |> assign(:current_month, focus)
       |> assign(:selected_date, focus)
       |> assign(:show_modal, not is_nil(preselected_client_id))
-      |> assign(:day_busy, [])
+      # The day opened on shows its Google busy times too, not only a day
+      # reached with the arrows (found by the workspace tutorials, 2026-12-12).
+      |> assign(:day_busy, day_busy(professional_id, google_connected, tz, focus))
       |> assign(:show_measurement_modal, false)
       |> assign(:measurement_form, nil)
       |> assign(:measurement_record_id, nil)
@@ -137,16 +139,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
     professional_id = socket.assigns.current_user.id
 
     day_busy =
-      if socket.assigns.google_connected do
-        # The selected date is local; query the Google busy cache (stored UTC)
-        # over the matching UTC window.
-        tz = socket.assigns.tz
-        day_start = Mehungry.Time.to_utc(NaiveDateTime.new!(date, ~T[00:00:00]), tz)
-        day_end = Mehungry.Time.to_utc(NaiveDateTime.new!(date, ~T[23:59:59]), tz)
-        Professionals.list_calendar_busy(professional_id, day_start, day_end)
-      else
-        []
-      end
+      day_busy(professional_id, socket.assigns.google_connected, socket.assigns.tz, date)
 
     {:noreply,
      socket
@@ -1541,6 +1534,17 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
 
   # Google busy intervals clipped to the selected date, as {start, end} Time
   # tuples. An interval that spills over the day boundary is clamped to the day.
+  # The selected date is local; query the Google busy cache (stored UTC) over
+  # the matching UTC window.
+  defp day_busy(_professional_id, false, _tz, _date), do: []
+  defp day_busy(_professional_id, nil, _tz, _date), do: []
+
+  defp day_busy(professional_id, _connected, tz, date) do
+    day_start = Mehungry.Time.to_utc(NaiveDateTime.new!(date, ~T[00:00:00]), tz)
+    day_end = Mehungry.Time.to_utc(NaiveDateTime.new!(date, ~T[23:59:59]), tz)
+    Professionals.list_calendar_busy(professional_id, day_start, day_end)
+  end
+
   defp busy_windows_for(day_busy, date, tz) do
     day_start = NaiveDateTime.new!(date, ~T[00:00:00])
     day_end = NaiveDateTime.new!(date, ~T[23:59:59])
