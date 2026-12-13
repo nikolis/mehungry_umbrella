@@ -632,7 +632,8 @@ defmodule MehungryWeb.NutritionistLive.PregnancyTest do
           user_id: client.id,
           title: "Before Bed",
           meal_type: "bedtime_snack",
-          start_dt: NaiveDateTime.new!(Date.add(Date.utc_today(), 1), ~T[22:00:00]),
+          # Today, not tomorrow: on a Sunday tomorrow is next week, off the grid.
+          start_dt: NaiveDateTime.new!(Date.utc_today(), ~T[22:00:00]),
           free_food_user_meals: [%{name: "Yogurt", grams: 150.0, nutrients_per_100g: %{}}]
         })
 

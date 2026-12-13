@@ -35,8 +35,9 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
     # Appointment times are stored as UTC; this view works in the professional's
     # local wall-clock, so everything is localized on load and converted back to
     # UTC on save.
-    profile = Professionals.get_professional_profile(professional_id)
-    tz = Mehungry.Time.tz(profile)
+    # Both read once per page by `NutritionistAuthLive`.
+    profile = socket.assigns.professional_profile
+    tz = socket.assigns.tz
     today = Mehungry.Time.local_today(tz)
 
     # `?date=` opens on that day (6-E: the sessions to move off new time off).
@@ -46,7 +47,9 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
         _ -> today
       end
 
-    appointments = month_appointments(professional_id, focus, focus, tz)
+    # The clients' names as on their files (5-D), read once: every list on
+    # the page names clients with them.
+    full_names = Professionals.client_full_names(professional_id)
 
     clients = Professionals.list_clients(professional_id)
 
@@ -54,7 +57,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
       professional_id
       |> Professionals.list_pending_requests()
       |> localize_appts(tz)
-      |> with_file_names(professional_id)
+      |> with_file_names(full_names)
 
     # Client cancellations arrive as notifications on the user's topic, so the
     # calendar can show them the moment they happen.
@@ -71,9 +74,8 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
 
     socket =
       socket
-      |> assign(:appointments, appointments)
       |> assign(:clients, clients)
-      |> assign(:full_names, Professionals.client_full_names(professional_id))
+      |> assign(:full_names, full_names)
       # The clients' own zones, when their profile's country gives them (10-D).
       |> then(fn socket ->
         assign(
@@ -84,7 +86,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
       end)
       |> assign(:invited_ids, invited_ids(professional_id))
       |> assign(:pending_requests, pending)
-      |> assign(:cancellations, unseen_cancellations(professional_id, tz))
+      |> assign(:cancellations, unseen_cancellations(professional_id, tz, full_names))
       |> assign(:availabilities, availabilities)
       |> assign(:google_connected, google_connected)
       |> assign(
@@ -133,6 +135,8 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
       |> assign(:form_start_minute, 0)
       |> assign(:form_end_hour, 10)
       |> assign(:form_end_minute, 0)
+      |> assign(:loaded_range, nil)
+      |> ensure_range()
 
     {:ok, socket}
   end
@@ -364,10 +368,13 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
         {form_date, start_h, start_m, end_h, end_m} =
           decompose_appointment(appt, socket.assigns.tz)
 
+        # The payment is read once for both the refund line and the fee.
+        appt = Mehungry.Repo.preload(appt, [:client, :service, :payment])
+
         {:noreply,
          socket
          |> assign(:show_modal, true)
-         |> assign(:editing_appointment, Mehungry.Repo.preload(appt, [:client, :service]))
+         |> assign(:editing_appointment, appt)
          # A refund only means something when money was held or taken.
          |> assign(:editing_paid?, paid?(appt))
          # Our fee is not returned when the nutritionist cancels a paid session.
@@ -637,11 +644,10 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
 
       appt ->
         Professionals.delete_appointment(appt)
-        appointments = reload_appointments(socket)
 
         {:noreply,
          socket
-         |> assign(:appointments, appointments)
+         |> reload_appointments()
          |> assign(:show_modal, false)
          |> put_flash(:info, gettext("Appointment deleted."))}
     end
@@ -778,7 +784,11 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
     professional_id = socket.assigns.current_user.id
 
     {:noreply,
-     assign(socket, :cancellations, unseen_cancellations(professional_id, socket.assigns.tz))}
+     assign(
+       socket,
+       :cancellations,
+       unseen_cancellations(professional_id, socket.assigns.tz, socket.assigns.full_names)
+     )}
   end
 
   @impl true
@@ -802,13 +812,13 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
   @impl true
   def handle_event("prev_month", _params, socket) do
     new_month = first_of_prev_month(socket.assigns.current_month)
-    {:noreply, socket |> assign(:current_month, new_month) |> load_month_appointments(new_month)}
+    {:noreply, socket |> assign(:current_month, new_month) |> ensure_range()}
   end
 
   @impl true
   def handle_event("next_month", _params, socket) do
     new_month = first_of_next_month(socket.assigns.current_month)
-    {:noreply, socket |> assign(:current_month, new_month) |> load_month_appointments(new_month)}
+    {:noreply, socket |> assign(:current_month, new_month) |> ensure_range()}
   end
 
   # Only promise a refund when money was actually taken or held.
@@ -830,25 +840,50 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
     %{date | day: 1} |> Date.end_of_month() |> Date.add(1)
   end
 
-  defp load_month_appointments(socket, month_date) do
-    appts =
-      month_appointments(
-        socket.assigns.current_user.id,
-        month_date,
-        socket.assigns.selected_date,
-        socket.assigns.tz
-      )
+  # Loads the appointments for what is on screen, unless the range already
+  # loaded covers it: a click on another day of the same month, or the arrows
+  # within it, cost no query.
+  defp ensure_range(socket) do
+    {from, to} = visible_range(socket.assigns.current_month, socket.assigns.selected_date)
 
-    assign(socket, :appointments, appts)
+    case socket.assigns.loaded_range do
+      {loaded_from, loaded_to} ->
+        if Date.compare(loaded_from, from) != :gt and Date.compare(loaded_to, to) != :lt,
+          do: socket,
+          else: load_range(socket, {from, to})
+
+      nil ->
+        load_range(socket, {from, to})
+    end
   end
 
-  defp reload_appointments(socket) do
-    month_appointments(
-      socket.assigns.current_user.id,
-      socket.assigns.current_month,
-      socket.assigns.selected_date,
-      socket.assigns.tz
-    )
+  # Re-reads what is on screen after a change (a save, a move, a cancellation).
+  defp reload_appointments(socket),
+    do:
+      load_range(
+        socket,
+        visible_range(socket.assigns.current_month, socket.assigns.selected_date)
+      )
+
+  defp load_range(socket, {from, to}) do
+    socket.assigns.current_user.id
+    |> range_appointments_query(from, to, socket.assigns.tz, socket.assigns.full_names)
+    |> then(&put_appointments(socket, &1))
+    |> assign(:loaded_range, {from, to})
+  end
+
+  # The loaded appointments, and the same grouped by local date (soonest
+  # first) — what the month dots, the day, week and agenda views read, built
+  # once per load instead of by each view on every render.
+  defp put_appointments(socket, appts) do
+    by_date =
+      appts
+      |> Enum.sort_by(& &1.scheduled_at, NaiveDateTime)
+      |> Enum.group_by(&NaiveDateTime.to_date(&1.scheduled_at))
+
+    socket
+    |> assign(:appointments, appts)
+    |> assign(:by_date, by_date)
   end
 
   # A picked date outside the month shown (Today, the arrows) moves the month
@@ -861,7 +896,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
         do: socket,
         else: assign(socket, :current_month, month)
 
-    load_month_appointments(socket, socket.assigns.current_month)
+    ensure_range(socket)
   end
 
   # Appointments for everything on screen — the month grid (with its spill-over
@@ -869,22 +904,18 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
   # professional's tz. The query window is padded ±1 day because a local
   # appointment near midnight can be stored on the adjacent UTC date; the views
   # bucket by local date, so the extra edge rows land in the right cells.
-  defp month_appointments(professional_id, month, selected, tz) do
-    {from, to} = visible_range(month, selected)
+  defp range_appointments_query(professional_id, from, to, tz, names) do
     start_dt = NaiveDateTime.new!(Date.add(from, -1), ~T[00:00:00])
     end_dt = NaiveDateTime.new!(Date.add(to, 1), ~T[23:59:59])
 
     professional_id
     |> Professionals.list_appointments_for_professional(start_dt, end_dt)
     |> localize_appts(tz)
-    |> with_file_names(professional_id)
+    |> with_file_names(names)
   end
 
   # A client is named as on the nutritionist's file (5-D), not by their username.
-  defp with_file_names(appts, professional_id) do
-    names = Professionals.client_full_names(professional_id)
-    Enum.map(appts, &file_name(&1, names))
-  end
+  defp with_file_names(appts, names), do: Enum.map(appts, &file_name(&1, names))
 
   defp file_name(%{client: %{id: id} = client} = appt, names) do
     case Map.get(names, id) do
@@ -954,21 +985,21 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
   defp refresh(socket) do
     professional_id = socket.assigns.current_user.id
 
+    names = socket.assigns.full_names
+
     socket
-    |> assign(:appointments, reload_appointments(socket))
+    |> reload_appointments()
     |> assign(
       :pending_requests,
       professional_id
       |> Professionals.list_pending_requests()
       |> localize_appts(socket.assigns.tz)
-      |> with_file_names(professional_id)
+      |> with_file_names(names)
     )
-    |> assign(:cancellations, unseen_cancellations(professional_id, socket.assigns.tz))
+    |> assign(:cancellations, unseen_cancellations(professional_id, socket.assigns.tz, names))
   end
 
-  defp unseen_cancellations(professional_id, tz) do
-    names = Professionals.client_full_names(professional_id)
-
+  defp unseen_cancellations(professional_id, tz, names) do
     professional_id
     |> Professionals.list_unseen_client_cancellations()
     |> Enum.map(fn c ->
@@ -1070,20 +1101,43 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
   end
 
   # `[{occurrence start, clashing appointment}]` across the occurrences.
+  # A series reads its whole span once and checks each session against that,
+  # instead of one query per session.
   defp clashes(socket, occurrences) do
     except = socket.assigns.editing_appointment && socket.assigns.editing_appointment.id
 
-    for %{"scheduled_at" => %NaiveDateTime{} = starts, "ends_at" => %NaiveDateTime{} = ends} <-
-          occurrences,
-        NaiveDateTime.compare(ends, starts) == :gt,
-        other <-
+    spans =
+      for %{"scheduled_at" => %NaiveDateTime{} = starts, "ends_at" => %NaiveDateTime{} = ends} <-
+            occurrences,
+          NaiveDateTime.compare(ends, starts) == :gt,
+          do: {starts, ends}
+
+    case spans do
+      [] ->
+        []
+
+      spans ->
+        first = spans |> Enum.map(&elem(&1, 0)) |> Enum.min(NaiveDateTime)
+        last = spans |> Enum.map(&elem(&1, 1)) |> Enum.max(NaiveDateTime)
+
+        live =
           Professionals.overlapping_appointments(
             socket.assigns.current_user.id,
-            starts,
-            ends,
+            first,
+            last,
             except
-          ),
-        do: other
+          )
+
+        for {starts, ends} <- spans, other <- live, overlaps?(other, starts, ends), do: other
+    end
+  end
+
+  # The same test `Professionals.overlapping_appointments/4` makes in SQL: a
+  # session without an end counts as an hour.
+  defp overlaps?(%Appointment{scheduled_at: at, ends_at: ends_at}, starts, ends) do
+    other_ends = ends_at || NaiveDateTime.add(at, 3600)
+
+    NaiveDateTime.compare(at, ends) == :lt and NaiveDateTime.compare(other_ends, starts) == :gt
   end
 
   # A repeating session: each one is saved and confirmed like a single one.
@@ -1103,7 +1157,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
 
     socket =
       socket
-      |> assign(:appointments, reload_appointments(socket))
+      |> reload_appointments()
       |> assign(:show_modal, false)
       |> assign(:editing_appointment, nil)
       |> assign(:overlap_warning, nil)
@@ -1167,11 +1221,9 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
           })
         end
 
-        appointments = reload_appointments(socket)
-
         {:noreply,
          socket
-         |> assign(:appointments, appointments)
+         |> reload_appointments()
          |> assign(:show_modal, false)
          |> assign(:editing_appointment, nil)
          |> assign(:overlap_warning, nil)
@@ -1239,15 +1291,11 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
   defp refresh_editing(socket, appt) do
     socket
     |> assign(:editing_appointment, Mehungry.Repo.preload(appt, [:client, :service]))
-    |> assign(:appointments, reload_appointments(socket))
+    |> reload_appointments()
   end
 
-  defp paid?(%Appointment{id: id}) do
-    match?(
-      %{status: status} when status in ["authorized", "paid"],
-      Professionals.get_payment_for_appointment(id)
-    )
-  end
+  defp paid?(%Appointment{payment: payment}),
+    do: match?(%{status: status} when status in ["authorized", "paid"], payment)
 
   # The name the nutritionist gave the client on their file wins (6-D: the
   # Move dialog said "maria.k.test").
@@ -1441,14 +1489,10 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
 
   # --- Day agenda helpers -------------------------------------------------
 
-  # Appointments on a given date, soonest first. Derived from the already-loaded
-  # month window (no extra query); cancelled/declined fall to the bottom visually
-  # via their chip class but are still shown so the day reads honestly.
-  defp day_appointments(appointments, date) do
-    appointments
-    |> Enum.filter(fn a -> NaiveDateTime.to_date(a.scheduled_at) == date end)
-    |> Enum.sort_by(& &1.scheduled_at, NaiveDateTime)
-  end
+  # Appointments on a given date, soonest first, from the loaded range grouped
+  # by date (`put_appointments/2`, no extra query); cancelled/declined are still
+  # shown so the day reads honestly.
+  defp day_appointments(by_date, date), do: Map.get(by_date, date, [])
 
   defp agenda_hours, do: @agenda_start_hour..(@agenda_end_hour - 1)
 
@@ -1593,10 +1637,9 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
   end
 
   # Up to three status dots for a day in the compact month navigator.
-  defp day_status_dots(appointments, day) do
-    appointments
-    |> Enum.filter(fn a -> NaiveDateTime.to_date(a.scheduled_at) == day end)
-    |> Enum.sort_by(& &1.scheduled_at, NaiveDateTime)
+  defp day_status_dots(by_date, day) do
+    by_date
+    |> day_appointments(day)
     |> Enum.take(3)
     |> Enum.map(& &1.status)
   end
@@ -1692,8 +1735,8 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
 
   defp stage_title(_day, date), do: MehungryWeb.DateFmt.strftime(date, "%A, %b %-d, %Y")
 
-  defp range_appointments(appointments, dates),
-    do: Enum.flat_map(dates, &day_appointments(appointments, &1))
+  defp range_appointments(by_date, dates),
+    do: Enum.flat_map(dates, &day_appointments(by_date, &1))
 
   # Only surface the public booking link once the profile is actually public
   # (public_url/1 falls back to /home otherwise).
@@ -1784,7 +1827,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
   # Seven hourly columns, Monday first. A click on an empty hour opens a new
   # appointment on that day and hour; a day's heading opens that day.
   attr(:days, :list, required: true)
-  attr(:appointments, :list, required: true)
+  attr(:by_date, :map, required: true)
   attr(:availabilities, :list, required: true)
   attr(:today, :any, required: true)
   attr(:closed, :map, default: %{})
@@ -1860,7 +1903,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
               >
               </div>
               <div class="absolute inset-x-0.5 top-0 bottom-0 pointer-events-none">
-                <%= for {appt, lane, lanes} <- day_appointment_layout(day_appointments(@appointments, day)) do %>
+                <%= for {appt, lane, lanes} <- day_appointment_layout(day_appointments(@by_date, day)) do %>
                   <.appointment_block
                     full_names={@full_names}
                     appt={appt}
@@ -2178,8 +2221,6 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
             <%= for week <- calendar_days(@current_month) do %>
               <div class="grid grid-cols-7">
                 <%= for day <- week do %>
-                  <% in_month = day.month == @current_month.month
-                  dots = day_status_dots(@appointments, day) %>
                   <button
                     type="button"
                     phx-click="select_date"
@@ -2188,7 +2229,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
                     aria-current={(day == @selected_date && "date") || nil}
                     class={[
                       "aspect-square flex flex-col items-center justify-center rounded-lg text-xs transition",
-                      not in_month && "opacity-40",
+                      day.month != @current_month.month && "opacity-40",
                       day == @selected_date && "ring-2 ring-inset ring-parchment font-semibold",
                       day != @selected_date && "hover:bg-ink-panel2"
                     ]}
@@ -2198,7 +2239,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
                       day != @today && "text-parchment"
                     ]}>{day.day}</span>
                     <span class="flex gap-0.5 h-1.5 mt-0.5">
-                      <%= for status <- dots do %>
+                      <%= for status <- day_status_dots(@by_date, day) do %>
                         <span class={dot_class(status)}></span>
                       <% end %>
                     </span>
@@ -2239,9 +2280,6 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
 
         <!-- RIGHT STAGE: the schedule (day / week / agenda), always visible -->
         <div id="schedule" class="order-2 lg:order-none lg:col-span-2">
-          <% appts = day_appointments(@appointments, @selected_date)
-          windows = availability_windows_for(@availabilities, @selected_date)
-          busy_windows = busy_windows_for(@day_busy, @selected_date, @tz) %>
           <div class="bg-ink-panel border border-ink-panel2 rounded-xl p-4">
             <!-- Stage header -->
             <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
@@ -2269,8 +2307,11 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
                     {stage_title(@view, @selected_date)}
                   </h3>
                   <p :if={@view == "day"} class="text-parchment-dim text-xs mt-0.5">
-                    {ngettext("%{count} appointment", "%{count} appointments", length(appts),
-                      count: length(appts)
+                    {ngettext(
+                      "%{count} appointment",
+                      "%{count} appointments",
+                      length(day_appointments(@by_date, @selected_date)),
+                      count: length(day_appointments(@by_date, @selected_date))
                     )}
                   </p>
                 </div>
@@ -2334,7 +2375,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
               <% "week" -> %>
                 <.week_view
                   days={week_days(@selected_date)}
-                  appointments={@appointments}
+                  by_date={@by_date}
                   availabilities={@availabilities}
                   today={@today}
                   closed={Map.new(week_days(@selected_date), &{&1, closed_label(&1, @days_off, @tz)})}
@@ -2342,7 +2383,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
                 />
               <% "agenda" -> %>
                 <.agenda_view
-                  appointments={range_appointments(@appointments, agenda_dates(@selected_date))}
+                  appointments={range_appointments(@by_date, agenda_dates(@selected_date))}
                   today={@today}
                   full_names={@full_names}
                 />
@@ -2374,7 +2415,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
                     <% end %>
 
                     <!-- Availability shading -->
-                    <%= for window <- windows do %>
+                    <%= for window <- availability_windows_for(@availabilities, @selected_date) do %>
                       <div
                         class="absolute left-14 right-2 bg-basil/5 border-l-2 border-basil/40 pointer-events-none rounded-sm"
                         style={availability_block_style(window)}
@@ -2383,7 +2424,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
                     <% end %>
 
                     <!-- Google Calendar busy shading (personal, non-bookable) -->
-                    <%= for window <- busy_windows do %>
+                    <%= for window <- busy_windows_for(@day_busy, @selected_date, @tz) do %>
                       <div
                         class="absolute left-14 right-2 bg-ink-panel2/70 border-l-2 border-parchment-dim/40 pointer-events-none rounded-sm overflow-hidden"
                         style={availability_block_style(window)}
@@ -2395,7 +2436,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
 
                     <!-- Appointment blocks (overlapping ones split into side-by-side lanes) -->
                     <div class="absolute left-14 right-2 top-0 bottom-0 pointer-events-none">
-                      <%= for {appt, lane, lanes} <- day_appointment_layout(appts) do %>
+                      <%= for {appt, lane, lanes} <- day_appointment_layout(day_appointments(@by_date, @selected_date)) do %>
                         <.appointment_block
                           full_names={@full_names}
                           appt={appt}

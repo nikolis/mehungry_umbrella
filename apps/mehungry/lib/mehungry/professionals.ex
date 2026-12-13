@@ -2960,12 +2960,17 @@ defmodule Mehungry.Professionals do
   cents): our platform fee on a captured payment, which is kept when the client
   is refunded in full. 0 when nothing has been captured (a hold is just released).
   """
-  def nutritionist_cancellation_fee_cents(%Appointment{} = appointment) do
-    case get_payment_for_appointment(appointment.id) do
-      %AppointmentPayment{status: "paid", platform_fee_cents: fee} -> fee
-      _ -> 0
-    end
-  end
+  def nutritionist_cancellation_fee_cents(
+        %Appointment{payment: %Ecto.Association.NotLoaded{}} = appointment
+      ),
+      do: cancellation_fee(get_payment_for_appointment(appointment.id))
+
+  # A preloaded payment (nil when there is none) is used as it is.
+  def nutritionist_cancellation_fee_cents(%Appointment{payment: payment}),
+    do: cancellation_fee(payment)
+
+  defp cancellation_fee(%AppointmentPayment{status: "paid", platform_fee_cents: fee}), do: fee
+  defp cancellation_fee(_payment), do: 0
 
   @doc """
   What a **client** cancellation would refund right now (in cents), per the tiered
