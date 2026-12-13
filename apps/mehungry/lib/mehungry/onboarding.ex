@@ -145,11 +145,17 @@ defmodule Mehungry.Onboarding do
   """
   def ensure_client_questions(professional_id) when not is_nil(professional_id) do
     # A plain read once seeded (every call after the first): the transaction
-    # (BEGIN/SELECT/COMMIT) is only for the one-time seed, which re-checks
-    # inside it so two first calls don't both copy the template.
+    # is only for the one-time seed. It takes a per-nutritionist advisory lock
+    # and re-checks under it, so two first calls at once (the client file and
+    # the client's questionnaire) can't both copy the template.
     case list_questions("client", professional_id) do
       [] ->
         Repo.transaction(fn ->
+          Repo.query!(
+            "SELECT pg_advisory_xact_lock(hashtext('onboarding_client_seed:' || $1::text))",
+            [to_string(professional_id)]
+          )
+
           case list_questions("client", professional_id) do
             [] -> seed_client_from_default(professional_id)
             existing -> existing

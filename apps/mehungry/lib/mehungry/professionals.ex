@@ -2599,11 +2599,27 @@ defmodule Mehungry.Professionals do
           appointment
           |> maybe_start_payment(profile, service, client_id, opts)
           |> maybe_confirm_instantly(profile, client_id)
+          |> tap(fn _ -> broadcast_bookings_changed(professional_id) end)
       end
     else
       {:error, :slot_unavailable}
     end
   end
+
+  @doc """
+  PubSub topic a nutritionist's open schedule listens on for bookings made by
+  clients (`{:bookings_changed, professional_id}`), so a new request or an
+  instant booking shows without a reload.
+  """
+  def bookings_topic(professional_id), do: "professional_bookings:#{professional_id}"
+
+  def broadcast_bookings_changed(professional_id),
+    do:
+      Phoenix.PubSub.broadcast(
+        Mehungry.PubSub,
+        bookings_topic(professional_id),
+        {:bookings_changed, professional_id}
+      )
 
   # Instant booking (worklist Phase 4, 7): when the nutritionist allows it, a
   # returning client's booking that needs no payment is accepted at once —

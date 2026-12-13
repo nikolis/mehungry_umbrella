@@ -17,6 +17,10 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
   alias MehungryWeb.NutritionistLive.{AiDraftStatus, PlanDraftReview}
   alias Mehungry.Professionals.PlanDrafts
 
+  # A `:meals_changed` this soon after a week load is the echo of this page's
+  # own save (it reloads, then broadcasts), not news.
+  @echo_window_ms 1_000
+
   @impl true
   def mount(%{"id" => client_id_str} = _params, _session, socket) do
     professional_id = socket.assigns.current_user.id
@@ -48,6 +52,10 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
             NutritionistAgentWorker.topic(professional_id)
           )
 
+          # A meal the client (or anyone) changes elsewhere reloads the week:
+          # the week stays loaded across dialogs and patches (`ensure_week/1`).
+          Phoenix.PubSub.subscribe(Mehungry.PubSub, History.meals_topic(client_id))
+
           Process.send_after(self(), :ai_liveness, 15_000)
         end
 
@@ -65,9 +73,9 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
          |> assign(:send_preview, nil)
          |> assign(:client_name, MehungryWeb.ClientNames.name(client, record))
          |> assign(:client_id, client_id)
-         # The client file and the weight its protein limit counts on, read
-         # once: every week load checks against them (refreshed by the saves
-         # here that create or change the file).
+         # The client file, and the weight its protein limit counts on; both
+         # re-read with each week load, so limits or food notes changed on the
+         # file in another tab apply on the next week (`load_week/2`).
          |> assign(:client_record, record)
          |> assign(:limit_weight, limit_weight(record))
          # The viewed week is loaded by handle_params (`ensure_week/1`), once
@@ -397,6 +405,20 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
     {:noreply, push_patch(socket, to: "/nutritionist/clients/#{client_id}/plan/#{date}")}
   end
 
+  # The client's meals changed somewhere (their app, another tab, a draft
+  # approved). This page's own saves reload the week and then broadcast, so a
+  # message arriving right after a load is that echo and is skipped.
+  @impl true
+  def handle_info({:meals_changed, client_id}, %{assigns: %{client_id: client_id}} = socket) do
+    loaded_at = socket.assigns[:week_loaded_at]
+
+    if loaded_at && System.monotonic_time(:millisecond) - loaded_at < @echo_window_ms,
+      do: {:noreply, socket},
+      else: {:noreply, reload_meals(socket)}
+  end
+
+  def handle_info({:meals_changed, _other_client}, socket), do: {:noreply, socket}
+
   # ── AI draft progress (NutritionistAgentWorker → PubSub) ─────────────────────
   # The topic is per professional, so only this client's run is acted on.
   @impl true
@@ -441,16 +463,16 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
 
     case result do
       {:ok, _} ->
-        # Only a drafted item changes the draft; a calendar meal changes the week.
+        # A drafted item changes only the draft (and its vitamins & minerals);
+        # a calendar meal changes the week.
         socket =
           case context do
-            {:draft, _, _, _} -> PlanDraftReview.assign_draft(socket)
-            _ -> socket
+            {:draft, _, _, _} -> socket |> PlanDraftReview.assign_draft() |> assign_micro_days()
+            _ -> reload_meals(socket)
           end
 
         {:noreply,
          socket
-         |> reload_meals()
          |> put_flash(:info, gettext("“%{title}” is now used for this meal.", title: copy.title))
          |> back_to_meal(context)}
 
@@ -1806,9 +1828,18 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
 
     if connected?(socket), do: History.request_translations_for_meals(meals, locale)
 
+    record =
+      Professionals.get_client_record_by_user(
+        socket.assigns.current_user.id,
+        socket.assigns.client_id
+      )
+
     socket
+    |> assign(:client_record, record)
+    |> assign(:limit_weight, limit_weight(record))
     |> assign(:user_meals, History.format_user_meals(meals, locale, workspace: true))
     |> assign(:loaded_week, week)
+    |> assign(:week_loaded_at, System.monotonic_time(:millisecond))
     |> assign(:week_open?, PlanDrafts.week_open?(week))
     |> assign_week_checks(meals, week, locale)
     |> assign_delivery(week)
@@ -1893,7 +1924,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
     client_id = socket.assigns.client_id
 
     with {:ok, record} <- Professionals.ensure_client_record(pro_id, socket.assigns.client),
-         {:ok, _} <- Professionals.set_focus_micronutrients(record, keys) do
+         {:ok, record} <- Professionals.set_focus_micronutrients(record, keys) do
       socket
       |> assign(:client_record, record)
       |> assign(:micro_ref, DayMicronutrients.reference_for_client(pro_id, client_id))

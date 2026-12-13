@@ -34,6 +34,8 @@ A food ingredient — USDA-backed in the shared catalog, or a private user-creat
 **per-100g** amount of one [Nutrient](nutrient.md) in this ingredient: `amount` (required,
 per-100g), `median`, `data_points`, `type_`. This is the raw material the nutrition
 engine scales by grams — see [`../food/nutrition_calculation.md`](../food/nutrition_calculation.md).
+Indexed on `ingredient_id` (migration `20261212120000`, built concurrently) — every
+ingredient→nutrients preload and the calendar's missing-nutrients check filter on it.
 
 ### Portions
 

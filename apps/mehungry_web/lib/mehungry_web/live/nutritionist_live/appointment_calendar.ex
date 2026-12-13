@@ -61,7 +61,12 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
 
     # Client cancellations arrive as notifications on the user's topic, so the
     # calendar can show them the moment they happen.
-    if connected?(socket), do: MehungryWeb.Endpoint.subscribe("user:#{professional_id}")
+    # New bookings arrive on their own topic: the loaded range is kept between
+    # date clicks (`ensure_range/1`), so this is how they reach the screen.
+    if connected?(socket) do
+      MehungryWeb.Endpoint.subscribe("user:#{professional_id}")
+      Phoenix.PubSub.subscribe(Mehungry.PubSub, Professionals.bookings_topic(professional_id))
+    end
 
     availabilities = Professionals.list_availabilities(professional_id)
     google_connected = Professionals.google_calendar_connected?(professional_id)
@@ -102,7 +107,6 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
       |> assign(:professional_name, professional_name(profile, user))
       |> assign(:public_url, public_url(profile))
       |> assign(:page_title, gettext("Schedule"))
-      |> assign(:tz, tz)
       # A dragged appointment waiting for "Move" / "Keep" (Phase 4).
       |> assign(:pending_move, nil)
       # 6-E: what a new / edited session clashes with (nil until a save finds
@@ -809,6 +813,10 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
   # this page.
   def handle_info(%Phoenix.Socket.Broadcast{}, socket), do: {:noreply, socket}
 
+  # A client booked or requested a session: the schedule and "Needs you".
+  def handle_info({:bookings_changed, _professional_id}, socket),
+    do: {:noreply, refresh(socket)}
+
   @impl true
   def handle_event("prev_month", _params, socket) do
     new_month = first_of_prev_month(socket.assigns.current_month)
@@ -872,18 +880,16 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
     |> assign(:loaded_range, {from, to})
   end
 
-  # The loaded appointments, and the same grouped by local date (soonest
-  # first) — what the month dots, the day, week and agenda views read, built
-  # once per load instead of by each view on every render.
+  # The loaded appointments grouped by local date (soonest first) — what the
+  # month dots, the day, week and agenda views read, built once per load
+  # instead of by each view on every render.
   defp put_appointments(socket, appts) do
     by_date =
       appts
       |> Enum.sort_by(& &1.scheduled_at, NaiveDateTime)
       |> Enum.group_by(&NaiveDateTime.to_date(&1.scheduled_at))
 
-    socket
-    |> assign(:appointments, appts)
-    |> assign(:by_date, by_date)
+    assign(socket, :by_date, by_date)
   end
 
   # A picked date outside the month shown (Today, the arrows) moves the month
@@ -1735,9 +1741,6 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
 
   defp stage_title(_day, date), do: MehungryWeb.DateFmt.strftime(date, "%A, %b %-d, %Y")
 
-  defp range_appointments(by_date, dates),
-    do: Enum.flat_map(dates, &day_appointments(by_date, &1))
-
   # Only surface the public booking link once the profile is actually public
   # (public_url/1 falls back to /home otherwise).
   defp booking_link?(url), do: is_binary(url) and String.contains?(url, "/nutritionists/")
@@ -1922,18 +1925,24 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
   end
 
   # The next two weeks as a list, grouped by day — the view that reads best on a phone.
-  attr(:appointments, :list, required: true)
+  attr(:by_date, :map, required: true)
+  attr(:dates, :list, required: true)
   attr(:today, :any, required: true)
   attr(:full_names, :map, default: %{})
 
+  # The days of `dates` that have sessions, in order, from the grouping made
+  # once per load.
   defp agenda_view(assigns) do
     assigns =
       assign(
         assigns,
         :by_day,
-        assigns.appointments
-        |> Enum.group_by(&NaiveDateTime.to_date(&1.scheduled_at))
-        |> Enum.sort_by(fn {date, _} -> date end, Date)
+        for(
+          date <- assigns.dates,
+          appts = day_appointments(assigns.by_date, date),
+          appts != [],
+          do: {date, appts}
+        )
       )
 
     ~H"""
@@ -2383,7 +2392,8 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
                 />
               <% "agenda" -> %>
                 <.agenda_view
-                  appointments={range_appointments(@by_date, agenda_dates(@selected_date))}
+                  by_date={@by_date}
+                  dates={agenda_dates(@selected_date)}
                   today={@today}
                   full_names={@full_names}
                 />

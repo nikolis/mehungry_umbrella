@@ -30,6 +30,7 @@ and a computed nutrition map.
 | `quality_checked_at` | utc_datetime | **derived**; set once the filter's verdict is final (nil = the admin sweep still has to check it) |
 | `meal_only` | boolean, default false | **derived**; true on a version a nutritionist adapted for one client calendar meal (`Food.MacroAdapter`, `meal_only: true`): left out of every recipe list via `Food.Recipes.listable/1`; visible to the owner and the owner's current nutritionist (`can_view_recipe?/2`) |
 | `adapted_from_recipe_id` | FK → recipes, nullable (`on_delete: :nilify_all`) | Set on a private copy saved from the macro adapter (`Food.MacroAdapter`): the recipe it was adapted from. See [`../../features/recipe_macro_adapter.md`](../../features/recipe_macro_adapter.md) |
+| `embedding` | pgvector, `load_in_query: false` | **derived**; written by `RecipeEmbeddingWorker`, read by `Search.RecipeVectorSearch` inside SQL only. **Never loaded into the struct** (`recipe.embedding` is nil after a normal query; select it explicitly if ever needed): the ~6 KB vector used to ride along on every recipe preload (calendar weeks, plan drafts) |
 | `condition_flags` | array\<map\> | **virtual**; filled at display by `MehungryWeb.RecipeFlags` for opted-in users: `%{condition, compound, recommendation, severity}` |
 
 ## Relationships

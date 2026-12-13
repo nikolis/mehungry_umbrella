@@ -31,15 +31,26 @@ defmodule MehungryWeb.NutritionistAuthLive do
             |> then(fn s ->
               assign_new(s, :tz, fn -> Mehungry.Time.tz(s.assigns.professional_profile) end)
             end)
-            # The sidebar / tab-bar counts, read once per page rather than by
-            # each of the two nav components as it renders. Not live: they
-            # refresh on the next page (worklist debt C5).
+            # The sidebar / tab-bar counts, read once per page (and again on a
+            # patch to another path) rather than by each of the two nav
+            # components as it renders. Not live otherwise (worklist debt C5).
             |> assign(:nav_badges, nav_badges(user.id))
             # The current path, for the sidebar's active entry and the phone
             # top bar's title (`MehungryWeb.NutritionistNav`).
             |> assign(:nav_path, nil)
             |> attach_hook(:nav_path, :handle_params, fn _params, url, socket ->
-              {:cont, assign(socket, :nav_path, URI.parse(url).path)}
+              path = URI.parse(url).path
+
+              # A patch to another path (a dialog, a tab) re-counts the badges,
+              # as the nav components did when they counted on render; the
+              # first path after mount keeps the count just read.
+              socket =
+                case socket.assigns.nav_path do
+                  prev when prev in [nil, path] -> socket
+                  _ -> assign(socket, :nav_badges, nav_badges(user.id))
+                end
+
+              {:cont, assign(socket, :nav_path, path)}
             end)
 
           {:cont, socket}
