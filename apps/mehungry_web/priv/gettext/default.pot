@@ -14098,3 +14098,43 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "License unknown"
 msgstr ""
+
+#: lib/mehungry_web/templates/user_settings/edit.html.heex
+#, elixir-autogen, elixir-format
+msgid "Delete account"
+msgstr ""
+
+#: lib/mehungry_web/templates/user_settings/edit.html.heex
+#, elixir-autogen, elixir-format
+msgid "This permanently erases your account and everything in it. It cannot be undone."
+msgstr ""
+
+#: lib/mehungry_web/templates/user_settings/edit.html.heex
+#, elixir-autogen, elixir-format
+msgid "Type your password to confirm"
+msgstr ""
+
+#: lib/mehungry_web/templates/user_settings/edit.html.heex
+#, elixir-autogen, elixir-format
+msgid "Type your email (%{email}) to confirm"
+msgstr ""
+
+#: lib/mehungry_web/templates/user_settings/edit.html.heex
+#, elixir-autogen, elixir-format
+msgid "Delete my account"
+msgstr ""
+
+#: lib/mehungry_web/controllers/user_settings_controller.ex
+#, elixir-autogen, elixir-format
+msgid "Your account has been deleted."
+msgstr ""
+
+#: lib/mehungry_web/controllers/user_settings_controller.ex
+#, elixir-autogen, elixir-format
+msgid "That password is not correct. Your account was not deleted."
+msgstr ""
+
+#: lib/mehungry_web/controllers/user_settings_controller.ex
+#, elixir-autogen, elixir-format
+msgid "That email does not match. Your account was not deleted."
+msgstr ""

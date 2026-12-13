@@ -117,7 +117,7 @@
     consent given to their own nutritionist was enough. To check prod for past abuse, look for
     files with no matching assignment, ever:
     `select pc.id from professional_clients pc left join tutor_client_assignments a on a.professional_id = pc.professional_id and a.client_id = pc.user_id where a.id is null;`
-    (CSV-imported files can legitimately appear; check those by hand.)
+    (past clients whose link was removed, and some CSV imports, also appear: check those by hand.)
 
 - [ ] **S1-05 Pre-registration takeover and the API skipping email confirmation** [V2.1 / V2.5 / V3.7] · M
   - **API skips confirmation:** `api/v1/session_controller.ex:20-29` mints a bearer token at

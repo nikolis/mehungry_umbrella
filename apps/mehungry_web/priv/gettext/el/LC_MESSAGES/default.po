@@ -17356,3 +17356,43 @@ msgstr "Άλλη άδεια"
 #, elixir-autogen, elixir-format
 msgid "License unknown"
 msgstr "Άγνωστη άδεια"
+
+#: lib/mehungry_web/templates/user_settings/edit.html.heex
+#, elixir-autogen, elixir-format
+msgid "Delete account"
+msgstr "Διαγραφή λογαριασμού"
+
+#: lib/mehungry_web/templates/user_settings/edit.html.heex
+#, elixir-autogen, elixir-format
+msgid "This permanently erases your account and everything in it. It cannot be undone."
+msgstr "Ο λογαριασμός σας και όλα όσα περιέχει διαγράφονται οριστικά. Η ενέργεια δεν αναιρείται."
+
+#: lib/mehungry_web/templates/user_settings/edit.html.heex
+#, elixir-autogen, elixir-format
+msgid "Type your password to confirm"
+msgstr "Πληκτρολογήστε τον κωδικό σας για επιβεβαίωση"
+
+#: lib/mehungry_web/templates/user_settings/edit.html.heex
+#, elixir-autogen, elixir-format
+msgid "Type your email (%{email}) to confirm"
+msgstr "Πληκτρολογήστε το email σας (%{email}) για επιβεβαίωση"
+
+#: lib/mehungry_web/templates/user_settings/edit.html.heex
+#, elixir-autogen, elixir-format
+msgid "Delete my account"
+msgstr "Διαγραφή του λογαριασμού μου"
+
+#: lib/mehungry_web/controllers/user_settings_controller.ex
+#, elixir-autogen, elixir-format
+msgid "Your account has been deleted."
+msgstr "Ο λογαριασμός σας διαγράφηκε."
+
+#: lib/mehungry_web/controllers/user_settings_controller.ex
+#, elixir-autogen, elixir-format
+msgid "That password is not correct. Your account was not deleted."
+msgstr "Ο κωδικός δεν είναι σωστός. Ο λογαριασμός σας δεν διαγράφηκε."
+
+#: lib/mehungry_web/controllers/user_settings_controller.ex
+#, elixir-autogen, elixir-format
+msgid "That email does not match. Your account was not deleted."
+msgstr "Το email δεν ταιριάζει. Ο λογαριασμός σας δεν διαγράφηκε."
