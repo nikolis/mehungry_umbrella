@@ -63,6 +63,51 @@ defmodule MehungryWeb.UserSettingsController do
 
   def update(conn, _params), do: redirect(conn, to: Routes.user_settings_path(conn, :edit))
 
+  @doc """
+  The old `GET /users/delete` link. Deleting on a GET let any other site erase
+  a visitor's account with a link or an image (security worklist S1-03), so it
+  now only leads to the confirmation form on this page.
+  """
+  def delete_account_page(conn, _params) do
+    redirect(conn, to: Routes.user_settings_path(conn, :edit) <> "#delete-account")
+  end
+
+  @doc """
+  `DELETE /users/delete`: erases the account once the person has confirmed it —
+  their password, or their email when they sign in with Google or Facebook
+  (they have no password). The CSRF token is checked by the `:browser` pipeline.
+  """
+  def delete_account(conn, params) do
+    user = conn.assigns.current_user
+
+    if deletion_confirmed?(user, Map.get(params, "confirmation")) do
+      conn
+      |> put_flash(:info, gettext("Your account has been deleted."))
+      |> UserAuth.delete_user()
+    else
+      error =
+        if conn.assigns.has_password,
+          do: gettext("That password is not correct. Your account was not deleted."),
+          else: gettext("That email does not match. Your account was not deleted.")
+
+      conn
+      |> put_status(:unprocessable_entity)
+      |> render("edit.html", delete_error: error)
+    end
+  end
+
+  defp deletion_confirmed?(%{hashed_password: hashed} = user, confirmation)
+       when is_binary(hashed) and is_binary(confirmation) do
+    Accounts.User.valid_password?(user, confirmation)
+  end
+
+  defp deletion_confirmed?(%{hashed_password: nil} = user, confirmation)
+       when is_binary(confirmation) and confirmation != "" do
+    String.downcase(String.trim(confirmation)) == String.downcase(user.email)
+  end
+
+  defp deletion_confirmed?(_user, _confirmation), do: false
+
   def confirm_email(conn, %{"token" => token}) do
     case Accounts.update_user_email(conn.assigns.current_user, token) do
       :ok ->
@@ -103,5 +148,6 @@ defmodule MehungryWeb.UserSettingsController do
     |> assign(:back_label, back_label)
     |> assign(:email_changeset, Accounts.change_user_email(user))
     |> assign(:password_changeset, Accounts.change_user_password(user))
+    |> assign(:delete_error, nil)
   end
 end

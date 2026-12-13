@@ -792,6 +792,12 @@ defmodule MehungryWeb.Router do
     get("/users/settings", UserSettingsController, :edit)
     put("/users/settings", UserSettingsController, :update)
     get("/users/settings/confirm_email/:token", UserSettingsController, :confirm_email)
+
+    # Account deletion needs the CSRF token and a typed confirmation (password,
+    # or email for Google/Facebook accounts). The old GET only shows the form —
+    # security worklist S1-03.
+    get("/users/delete", UserSettingsController, :delete_account_page)
+    delete("/users/delete", UserSettingsController, :delete_account)
   end
 
   scope "/", MehungryWeb do
@@ -800,8 +806,8 @@ defmodule MehungryWeb.Router do
     # Language switch works for anonymous visitors too (swaps the URL locale).
     get("/users/language/:lang", UserLanguageController, :set)
 
-    get("/users/log_out", UserSessionController, :delete)
-    get("/users/delete", UserSessionController, :delete_user)
+    # DELETE + CSRF token, so another site cannot log a visitor out (S1-03).
+    delete("/users/log_out", UserSessionController, :delete)
 
     get("/users/confirm", UserConfirmationController, :new)
     post("/users/confirm", UserConfirmationController, :create)

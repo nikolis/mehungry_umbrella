@@ -67,7 +67,12 @@ Accounts modules directly.**
    is auto-confirmed (`OAuth.maybe_confirm_user/1`) — the provider already verified the
    address; provider tokens land in the DB **and** the `:cache_user_tokens` cache.
 3. **Deletion cascades.** `Admin.delete_user/1` removes a user's full data graph
-   (explicit leaf-first cascade), not just the row.
+   (explicit leaf-first cascade), not just the row. On the web a person deletes
+   their own account from the **Delete account** section of `/users/settings`
+   (`DELETE /users/delete`, CSRF-protected): password accounts type their password,
+   Google/Facebook accounts type their email. `GET /users/delete` only redirects to
+   that form, and logging out is `DELETE /users/log_out` (security worklist S1-03).
+   The session cookie is `SameSite=Lax`, and `Secure` in prod.
 4. **Facade stability.** Public functions never break when internals move — the same
    convention as `Mehungry.Food`. Add a `defdelegate` when adding a sub-module public fn.
 5. **Bot users are normal users.** AI-bot authors are `Accounts` users carrying

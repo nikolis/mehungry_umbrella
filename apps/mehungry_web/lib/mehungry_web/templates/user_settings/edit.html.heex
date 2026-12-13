@@ -150,5 +150,53 @@
         </p>
       </section>
     <% end %>
+
+    <section
+      id="delete-account"
+      class="bg-ink-panel border border-red-500/30 rounded-2xl p-6 space-y-4"
+    >
+      <div>
+        <h2 class="text-lg font-semibold text-parchment">{gettext("Delete account")}</h2>
+        <p class="text-sm text-parchment-dim mt-1">
+          {gettext(
+            "This permanently erases your account and everything in it. It cannot be undone."
+          )}
+        </p>
+      </div>
+
+      <.form for={%{}} action={~p"/users/delete"} method="delete" id="delete_account_form" class="space-y-4">
+        <div
+          :if={@delete_error}
+          class="rounded-lg border border-red-500/30 bg-red-500/10 text-red-400 text-sm px-3 py-2"
+        >
+          {@delete_error}
+        </div>
+
+        <div>
+          <label for="delete_account_confirmation" class={label_class()}>
+            <%= if @has_password do %>
+              {gettext("Type your password to confirm")}
+            <% else %>
+              {gettext("Type your email (%{email}) to confirm", email: @current_user.email)}
+            <% end %>
+          </label>
+          <input
+            type={if @has_password, do: "password", else: "email"}
+            name="confirmation"
+            id="delete_account_confirmation"
+            required
+            autocomplete={if @has_password, do: "current-password", else: "off"}
+            class={input_class()}
+          />
+        </div>
+
+        <button
+          type="submit"
+          class="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-500 text-white text-sm font-semibold"
+        >
+          {gettext("Delete my account")}
+        </button>
+      </.form>
+    </section>
   </div>
 </div>

@@ -45,3 +45,6 @@ config :mehungry_web, :static_etag_cache_control, "public, max-age=86400"
 
 # HSTS: one year, no includeSubDomains/preload (see MehungryWeb.Plugs.Hsts).
 config :mehungry_web, :hsts_max_age, 31_536_000
+
+# Session cookie only over https (MehungryWeb.Endpoint @session_options; S1-03).
+config :mehungry_web, :secure_session_cookie, true

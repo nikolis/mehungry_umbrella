@@ -262,16 +262,14 @@ defmodule MehungryWeb.ProfileLive.Show do
 
         <div class="flex items-center justify-center gap-5 text-xs">
           <.link
-            patch={~p"/users/log_out"}
-            phx-click={JS.push_focus()}
+            href={~p"/users/log_out"}
+            method="delete"
             class="inline-flex items-center gap-1.5 text-parchment-dim hover:text-parchment transition-colors motion-reduce:transition-none"
           >
             <.icon name="hero-arrow-right-on-rectangle" class="w-4 h-4 flex-none" /> Log out
           </.link>
           <.link
-            patch={~p"/users/delete"}
-            phx-click={JS.push_focus()}
-            data-confirm="Are you sure you want to completely erase your account?"
+            href={~p"/users/settings" <> "#delete-account"}
             class="inline-flex items-center gap-1.5 text-red-500/70 hover:text-red-400 transition-colors motion-reduce:transition-none"
           >
             <.icon name="hero-trash" class="w-4 h-4 flex-none" /> Delete account

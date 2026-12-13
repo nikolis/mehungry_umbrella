@@ -127,6 +127,78 @@ defmodule MehungryWeb.UserSettingsControllerTest do
     end
   end
 
+  # Security worklist S1-03: deletion used to be a plain GET, so any other site
+  # could erase a logged-in visitor's account with a link or an <img>.
+  describe "account deletion" do
+    test "GET /users/delete no longer deletes, it leads to the form", %{conn: conn, user: user} do
+      conn = get(conn, ~p"/users/delete")
+
+      assert redirected_to(conn) == Routes.user_settings_path(conn, :edit) <> "#delete-account"
+      assert Accounts.get_user!(user.id)
+    end
+
+    test "the settings page shows the delete form", %{conn: conn} do
+      response = conn |> get(Routes.user_settings_path(conn, :edit)) |> html_response(200)
+      assert response =~ ~s(id="delete_account_form")
+    end
+
+    test "DELETE without a CSRF token is refused", %{conn: conn, user: user} do
+      conn = Plug.Conn.put_private(conn, :plug_skip_csrf_protection, false)
+
+      assert_raise Plug.CSRFProtection.InvalidCSRFTokenError, fn ->
+        delete(conn, ~p"/users/delete", %{"confirmation" => valid_user_password()})
+      end
+
+      assert Accounts.get_user!(user.id)
+    end
+
+    test "DELETE with a wrong password keeps the account", %{conn: conn, user: user} do
+      conn = delete(conn, ~p"/users/delete", %{"confirmation" => "not my password"})
+
+      assert html_response(conn, 422) =~ "Your account was not deleted"
+      assert Accounts.get_user!(user.id)
+    end
+
+    test "DELETE with the password deletes the account and logs out", %{conn: conn, user: user} do
+      conn = delete(conn, ~p"/users/delete", %{"confirmation" => valid_user_password()})
+
+      assert redirected_to(conn) == "/"
+      refute get_session(conn, :user_token)
+      refute Mehungry.Repo.get(Accounts.User, user.id)
+    end
+
+    test "a Google or Facebook account confirms with its email", %{conn: conn} do
+      {:ok, oauth_user} =
+        Accounts.register_3rd_party_user(%{email: unique_user_email(), name: "Oauth User"})
+
+      conn = log_in_user(conn, oauth_user)
+
+      wrong = delete(conn, ~p"/users/delete", %{"confirmation" => "someone@else.com"})
+      assert html_response(wrong, 422) =~ "Your account was not deleted"
+      assert Mehungry.Repo.get(Accounts.User, oauth_user.id)
+
+      right =
+        delete(conn, ~p"/users/delete", %{
+          "confirmation" => " " <> String.upcase(oauth_user.email) <> " "
+        })
+
+      assert redirected_to(right) == "/"
+      refute Mehungry.Repo.get(Accounts.User, oauth_user.id)
+    end
+  end
+
+  describe "logging out" do
+    test "GET /users/log_out is gone; DELETE logs out", %{conn: conn} do
+      get_conn = get(conn, "/users/log_out")
+      assert get_conn.status == 404
+      assert get_session(get_conn, :user_token)
+
+      conn = delete(conn, ~p"/users/log_out")
+      assert redirected_to(conn) == "/"
+      refute get_session(conn, :user_token)
+    end
+  end
+
   describe "a Google or Facebook account (no password)" do
     setup %{conn: conn} do
       {:ok, user} =

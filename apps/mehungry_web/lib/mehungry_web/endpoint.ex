@@ -12,10 +12,16 @@ defmodule MehungryWeb.Endpoint do
   # The session will be stored in the cookie and signed,
   # this means its contents can be read but not tampered with.
   # Set :encryption_salt if you would also like to encrypt it.
+  #
+  # `same_site: "Lax"` keeps the cookie off cross-site POST/DELETE requests, and
+  # `secure` (prod only, set in config/prod.exs) keeps it off plain http —
+  # security worklist S1-03.
   @session_options [
     store: :cookie,
     key: "_mehungry_web_key",
-    signing_salt: "xbmhVuLm"
+    signing_salt: "xbmhVuLm",
+    same_site: "Lax",
+    secure: Application.compile_env(:mehungry_web, :secure_session_cookie, false)
   ]
 
   socket "/socket", MehungryWeb.UserSocket,
