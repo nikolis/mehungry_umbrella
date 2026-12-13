@@ -622,6 +622,18 @@ defmodule MehungryWeb.BrowserLiveTest do
       assert html =~ recipe.title
     end
 
+    # Security worklist S1-02: user text inside a JSON-LD <script> block must not
+    # be able to close the block and start a script of its own.
+    test "/browse/:id JSON-LD cannot be broken out of by a recipe title", %{conn: conn} do
+      payload = "Pie</script><script>alert(1)</script>"
+      recipe = recipe_fixture(user_fixture(), %{title: payload})
+
+      html = conn |> get(~p"/browse/#{recipe.id}") |> html_response(200)
+
+      assert html =~ "application/ld+json"
+      refute html =~ "</script><script>alert(1)"
+    end
+
     test "/home/:id canonicalizes to /browse/:id and emits the same JSON-LD", %{conn: conn} do
       user = user_fixture()
       recipe = recipe_fixture(user)

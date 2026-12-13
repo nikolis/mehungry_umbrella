@@ -230,12 +230,12 @@ ga_enabled =
        interpolation inside <script>/<style> tags (it renders as literal text). --%>
   <%= if recipe_jsonld do %>
     <script type="application/ld+json">
-      <%= raw(Jason.encode!(recipe_jsonld)) %>
+      <%= raw(MehungryWeb.JsonLd.encode(recipe_jsonld)) %>
     </script>
   <% end %>
   <%= if structured_data do %>
     <script type="application/ld+json">
-      <%= raw(Jason.encode!(%{"@context" => "https://schema.org", "@graph" => structured_data})) %>
+      <%= raw(MehungryWeb.JsonLd.encode(%{"@context" => "https://schema.org", "@graph" => structured_data})) %>
     </script>
   <% end %>
   <%!-- Sitewide brand entity: Organization + WebSite anchor the "M3Hungry" name,
@@ -247,7 +247,7 @@ ga_enabled =
        contact point come from MehungryWeb.SeoUrls.organization_identity/0
        (config `:social_profiles` / `:contact_email`). --%>
   <script type="application/ld+json">
-    <%= raw(Jason.encode!(%{
+    <%= raw(MehungryWeb.JsonLd.encode(%{
       "@context" => "https://schema.org",
       "@graph" => [
         %{
