@@ -67,11 +67,25 @@ defmodule Mehungry.Professionals.ProfessionalClient do
     timestamps()
   end
 
+  @doc """
+  New file: the only changeset that sets the owners (`professional_id`,
+  `user_id`). Callers pass server-side values — `ensure_client_record/2` and the
+  CSV importer — never form params.
+  """
+  def create_changeset(client, attrs) do
+    client
+    |> cast(attrs, [:professional_id, :user_id])
+    |> changeset(attrs)
+  end
+
+  @doc """
+  Edits a file. Never casts `professional_id` / `user_id`: the client file form
+  sends raw socket params here, and a forged owner id would move the file (with
+  its visits and weights) onto another account (security worklist S1-04).
+  """
   def changeset(client, attrs) do
     client
     |> cast(attrs, [
-      :professional_id,
-      :user_id,
       :full_name,
       :date_of_birth,
       :email,

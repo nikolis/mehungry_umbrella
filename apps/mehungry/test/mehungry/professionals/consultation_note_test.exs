@@ -5,7 +5,7 @@ defmodule Mehungry.Professionals.ConsultationNoteTest do
 
   defp changeset(visit_date),
     do:
-      ConsultationNote.changeset(%ConsultationNote{}, %{
+      ConsultationNote.create_changeset(%ConsultationNote{}, %{
         professional_client_id: 1,
         visit_date: visit_date
       })

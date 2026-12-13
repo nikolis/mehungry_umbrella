@@ -6,7 +6,7 @@ defmodule Mehungry.Professionals.DecimalCommaTest do
 
   test "a visit takes 77,3 kg as 77.3" do
     cs =
-      ConsultationNote.changeset(%ConsultationNote{}, %{
+      ConsultationNote.create_changeset(%ConsultationNote{}, %{
         "weight_kg" => "77,3",
         "waist_cm" => "81.5"
       })

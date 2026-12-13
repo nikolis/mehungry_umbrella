@@ -59,12 +59,25 @@ defmodule Mehungry.Professionals.ConsultationNote do
     :bmi
   ]
 
+  @doc """
+  New visit: the only changeset that sets the owning file
+  (`professional_client_id`). Callers set it on the server.
+  """
+  def create_changeset(note, attrs) do
+    note
+    |> cast(attrs, [:professional_client_id])
+    |> changeset(attrs)
+  end
+
+  @doc """
+  Edits a visit. Never casts `professional_client_id`, so a forged id in the
+  visit form cannot move the note into another file (security worklist S1-04).
+  """
   def changeset(note, attrs) do
     attrs = Mehungry.Professionals.DecimalComma.normalize(attrs, @decimal_fields)
 
     note
     |> cast(attrs, [
-      :professional_client_id,
       :appointment_id,
       :visit_number,
       :visit_date,

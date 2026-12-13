@@ -73,7 +73,7 @@ defmodule Mehungry.Professionals.DietaryHistory.Importer do
                user_id: client_attrs.user_id
              ) do
           nil ->
-            repo.insert(ProfessionalClient.changeset(%ProfessionalClient{}, client_attrs))
+            repo.insert(ProfessionalClient.create_changeset(%ProfessionalClient{}, client_attrs))
 
           existing ->
             repo.update(
@@ -91,7 +91,7 @@ defmodule Mehungry.Professionals.DietaryHistory.Importer do
         notes =
           Enum.map(note_attrs_list, fn attrs ->
             repo.insert!(
-              ConsultationNote.changeset(
+              ConsultationNote.create_changeset(
                 %ConsultationNote{},
                 Map.put(attrs, :professional_client_id, client.id)
               )

@@ -54,7 +54,7 @@
     - a token from a foreign Facebook app is refused.
   - Apple is already correct. Use it as the model.
 
-- [ ] **S1-02 Stored XSS through JSON-LD** [V5.3.3] · S
+- [x] **S1-02 Stored XSS through JSON-LD** [V5.3.3] · S
   - **Where:** `apps/mehungry_web/lib/mehungry_web/views/layout/templates/head.html.heex:233,238`.
     These lines render `raw(Jason.encode!(…))` inside `<script type="application/ld+json">`.
   - **Why it breaks:** Jason's default escaping leaves `</script>` intact (confirmed). The data
@@ -67,7 +67,7 @@
   - **Test:** render a recipe page whose title contains `</script>` and assert the response
     holds no literal `</script><script>`.
 
-- [ ] **S1-03 Account deletion can be triggered from another site** [V3.5 / V4.2.2] · S
+- [x] **S1-03 Account deletion can be triggered from another site** [V3.5 / V4.2.2] · S
   - **Where:** `router.ex:804`, `get("/users/delete", UserSessionController, :delete_user)`.
     There is no CSRF token and no confirmation.
   - **Cookie:** the session cookie (`endpoint.ex:15-19`) sets neither `same_site` nor `secure`.
@@ -83,7 +83,7 @@
     - `GET /users/delete` no longer deletes;
     - `DELETE` without a CSRF token is refused.
 
-- [ ] **S1-04 Mass assignment lets a nutritionist move files and visits across accounts** [V4.2.1 / V5.1.3] · S
+- [x] **S1-04 Mass assignment lets a nutritionist move files and visits across accounts** [V4.2.1 / V5.1.3] · S
   - **Client file:** `client_detail.ex:503` passes the raw socket params from
     `"save_client_details"` to `update_client_record/2`. `ProfessionalClient.changeset`
     (`professional_client.ex:69-73`) casts `:professional_id` and `:user_id` (confirmed).
@@ -104,6 +104,20 @@
   - **Tests:**
     - a forged `user_id`/`professional_id` in `save_client_details` is ignored;
     - a forged `professional_client_id` in `save_visit` is ignored.
+  - **Done (branch `security-s1-a`):** `create_changeset/2` on `ProfessionalClient`,
+    `ConsultationNote` and `Article` is the only place the owner id is cast; the edit
+    `changeset/2` ignores it. **Also found:** the article editor passed form params to
+    `Article.changeset`, which cast `professional_profile_id`, so a nutritionist could publish
+    an article under another nutritionist's profile. Fixed the same way. Services, intakes,
+    appointments and profiles already overwrite the owner id on the server.
+  - **Answer to the check:** yes, it was a cross-account health-data leak. A file re-pointed
+    at a user showed that user's self-reported allergies and intolerances on
+    `/nutritionist/records/:id` (`client_allergies/2` → `client_reported_allergies/2`) whenever
+    that user had granted clinical consent. The consent is per user, not per nutritionist, so
+    consent given to their own nutritionist was enough. To check prod for past abuse, look for
+    files with no matching assignment, ever:
+    `select pc.id from professional_clients pc left join tutor_client_assignments a on a.professional_id = pc.professional_id and a.client_id = pc.user_id where a.id is null;`
+    (CSV-imported files can legitimately appear; check those by hand.)
 
 - [ ] **S1-05 Pre-registration takeover and the API skipping email confirmation** [V2.1 / V2.5 / V3.7] · M
   - **API skips confirmation:** `api/v1/session_controller.ex:20-29` mints a bearer token at

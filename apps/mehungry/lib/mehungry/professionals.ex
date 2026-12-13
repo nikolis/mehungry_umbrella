@@ -3830,7 +3830,7 @@ defmodule Mehungry.Professionals do
 
   def create_article(attrs) do
     %Article{}
-    |> Article.changeset(attrs)
+    |> Article.create_changeset(attrs)
     |> ensure_unique_article_slug(nil)
     |> Repo.insert()
   end
@@ -4199,7 +4199,7 @@ defmodule Mehungry.Professionals do
 
   def create_client_record(attrs) do
     %ProfessionalClient{}
-    |> ProfessionalClient.changeset(attrs)
+    |> ProfessionalClient.create_changeset(attrs)
     |> Repo.insert()
   end
 
@@ -4782,7 +4782,7 @@ defmodule Mehungry.Professionals do
 
   def create_consultation_note(attrs) do
     %ConsultationNote{}
-    |> ConsultationNote.changeset(fill_measurement_energy(attrs))
+    |> ConsultationNote.create_changeset(fill_measurement_energy(attrs))
     |> validate_note_appointment()
     |> Repo.insert()
   end
@@ -4854,6 +4854,13 @@ defmodule Mehungry.Professionals do
   end
 
   def update_consultation_note(%ConsultationNote{} = note, attrs) do
+    # The note's own file, never one named in the params (S1-04): it picks the
+    # intake BMI/BMR are derived from.
+    attrs =
+      attrs
+      |> Map.new(fn {k, v} -> {to_string(k), v} end)
+      |> Map.put("professional_client_id", note.professional_client_id)
+
     note
     |> ConsultationNote.changeset(fill_measurement_energy(attrs))
     |> validate_note_appointment()

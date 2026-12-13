@@ -1188,6 +1188,97 @@ defmodule Mehungry.ProfessionalsTest do
     end
   end
 
+  # Security worklist S1-04: the edit forms pass raw socket params to these
+  # updates, so an owner id in the params must never be written.
+  describe "edits never change who owns a file, visit or article" do
+    setup do
+      professional = user_fixture()
+      client = user_fixture()
+
+      {:ok, record} =
+        Professionals.create_client_record(%{
+          professional_id: professional.id,
+          user_id: client.id,
+          full_name: "Maria Papadaki"
+        })
+
+      %{professional: professional, client: client, record: record}
+    end
+
+    test "a forged professional_id / user_id on the client file is ignored", ctx do
+      attacker_target = user_fixture()
+      other_professional = user_fixture()
+
+      {:ok, saved} =
+        Professionals.update_client_record(ctx.record, %{
+          "full_name" => "Maria P.",
+          "user_id" => attacker_target.id,
+          "professional_id" => other_professional.id
+        })
+
+      assert saved.full_name == "Maria P."
+      assert saved.user_id == ctx.client.id
+      assert saved.professional_id == ctx.professional.id
+    end
+
+    test "a forged professional_client_id on a visit is ignored", ctx do
+      other_client = user_fixture()
+
+      {:ok, other_record} =
+        Professionals.create_client_record(%{
+          professional_id: user_fixture().id,
+          user_id: other_client.id,
+          full_name: "Someone Else"
+        })
+
+      {:ok, note} =
+        Professionals.create_consultation_note(%{
+          "professional_client_id" => ctx.record.id,
+          "visit_date" => "2026-06-01"
+        })
+
+      {:ok, saved} =
+        Professionals.update_consultation_note(note, %{
+          "professional_client_id" => other_record.id,
+          "weight_kg" => "70"
+        })
+
+      assert saved.professional_client_id == ctx.record.id
+      assert saved.weight_kg == 70.0
+    end
+
+    test "a forged professional_profile_id on an article is ignored", ctx do
+      {:ok, mine} =
+        Professionals.create_professional_profile(%{
+          user_id: ctx.professional.id,
+          specialization: "Dietitian",
+          display_name: "Mine Owner"
+        })
+
+      {:ok, theirs} =
+        Professionals.create_professional_profile(%{
+          user_id: user_fixture().id,
+          specialization: "Dietitian",
+          display_name: "Their Owner"
+        })
+
+      {:ok, article} =
+        Professionals.create_article(%{
+          "professional_profile_id" => mine.id,
+          "title" => "Mine"
+        })
+
+      {:ok, saved} =
+        Professionals.update_article(article, %{
+          "title" => "Still mine",
+          "professional_profile_id" => theirs.id
+        })
+
+      assert saved.title == "Still mine"
+      assert saved.professional_profile_id == mine.id
+    end
+  end
+
   describe "upsert_consultation_note_for_appointment/1 (one note per meeting)" do
     setup do
       professional = user_fixture()

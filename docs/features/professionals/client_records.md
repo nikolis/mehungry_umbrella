@@ -39,6 +39,12 @@ Three schemas, owned by the flat `Professionals` context (migrations `2026090400
   (`"allergen:nuts"`, `"entry:<text>"`).
 - `email` never holds a login-less client's internal `@clients.m3hungry.invalid`
   stand-in: the changeset drops it, and the edit form shows an older one as empty (6-D).
+- **Owners are set only on create** (security worklist S1-04): `ProfessionalClient.create_changeset/2`
+  is the only changeset that casts `professional_id`/`user_id` (used by `create_client_record/1`
+  ← `ensure_client_record/2`, and the CSV importer); the edit `changeset/2` ignores them, so a
+  forged id in the client-file form cannot move the file. The same split applies to
+  `ConsultationNote` (`professional_client_id`, set by `create_visit` / the appointment form; an
+  update derives BMI/BMR from the note's own file) and `Article` (`professional_profile_id`).
 - `has_many :intakes`, `has_many :consultation_notes`.
 - Visits (`ConsultationNote`) also record **blood pressure** (6-H, migration `20261210110000`):
   `bp_systolic` / `bp_diastolic`, integer mmHg, 60–260 / 30–160 with systolic above diastolic;

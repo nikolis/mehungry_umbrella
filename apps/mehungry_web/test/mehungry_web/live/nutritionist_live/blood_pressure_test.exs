@@ -21,7 +21,7 @@ defmodule MehungryWeb.NutritionistLive.BloodPressureTest do
 
   test "plausible values are kept; the two the wrong way round are refused", ctx do
     ok =
-      ConsultationNote.changeset(%ConsultationNote{}, %{
+      ConsultationNote.create_changeset(%ConsultationNote{}, %{
         professional_client_id: ctx.record.id,
         bp_systolic: 128,
         bp_diastolic: 82
@@ -30,7 +30,7 @@ defmodule MehungryWeb.NutritionistLive.BloodPressureTest do
     assert ok.valid?
 
     swapped =
-      ConsultationNote.changeset(%ConsultationNote{}, %{
+      ConsultationNote.create_changeset(%ConsultationNote{}, %{
         professional_client_id: ctx.record.id,
         bp_systolic: 80,
         bp_diastolic: 120
@@ -40,7 +40,7 @@ defmodule MehungryWeb.NutritionistLive.BloodPressureTest do
     assert swapped.errors[:bp_diastolic]
 
     silly =
-      ConsultationNote.changeset(%ConsultationNote{}, %{
+      ConsultationNote.create_changeset(%ConsultationNote{}, %{
         professional_client_id: ctx.record.id,
         bp_systolic: 1280
       })

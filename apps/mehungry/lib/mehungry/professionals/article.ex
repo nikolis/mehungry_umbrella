@@ -36,6 +36,21 @@ defmodule Mehungry.Professionals.Article do
     timestamps()
   end
 
+  @doc """
+  New article: the only changeset that sets the owning profile
+  (`professional_profile_id`), from the server.
+  """
+  def create_changeset(article, attrs) do
+    article
+    |> cast(attrs, [:professional_profile_id])
+    |> changeset(attrs)
+  end
+
+  @doc """
+  Edits an article. Never casts `professional_profile_id`: the editor sends form
+  params here, and a forged id would publish the article under another
+  nutritionist's profile (security worklist S1-04).
+  """
   def changeset(article, attrs) do
     article
     |> cast(attrs, [
@@ -44,8 +59,7 @@ defmodule Mehungry.Professionals.Article do
       :summary,
       :cover_image_url,
       :status,
-      :published_at,
-      :professional_profile_id
+      :published_at
     ])
     |> validate_required([:title, :professional_profile_id])
     |> validate_length(:title, max: 200)

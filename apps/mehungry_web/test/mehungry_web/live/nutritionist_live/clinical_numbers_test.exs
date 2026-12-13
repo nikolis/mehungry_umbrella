@@ -38,7 +38,7 @@ defmodule MehungryWeb.NutritionistLive.ClinicalNumbersTest do
   test "an implausible weight states the range, and its live change is a warning",
        %{conn: conn, client: client, record: record} do
     changeset =
-      ConsultationNote.changeset(%ConsultationNote{}, %{professional_client_id: 1, weight_kg: 900})
+      ConsultationNote.create_changeset(%ConsultationNote{}, %{professional_client_id: 1, weight_kg: 900})
 
     assert {"outside the plausible range (2–400 kg)", _} = changeset.errors[:weight_kg]
 

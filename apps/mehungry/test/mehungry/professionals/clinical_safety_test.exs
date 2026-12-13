@@ -59,7 +59,7 @@ defmodule Mehungry.Professionals.ClinicalSafetyTest do
 
       for attrs <- [%{weight_kg: "7500"}, %{waist_cm: "850"}, %{muscle_mass_kg: "900"}] do
         cs =
-          ConsultationNote.changeset(
+          ConsultationNote.create_changeset(
             %ConsultationNote{},
             Map.merge(attrs, %{professional_client_id: 1, visit_date: ~D[2020-01-01]})
           )
@@ -68,7 +68,7 @@ defmodule Mehungry.Professionals.ClinicalSafetyTest do
       end
 
       cs =
-        ConsultationNote.changeset(%ConsultationNote{}, %{
+        ConsultationNote.create_changeset(%ConsultationNote{}, %{
           professional_client_id: 1,
           visit_date: ~D[2020-01-01],
           weight_kg: "72.5",
