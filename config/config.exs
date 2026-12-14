@@ -105,6 +105,9 @@ config :mehungry, :connect_account_country, "GR"
 # owner account (:admin_email) alone. Owner-only until Google has verified the
 # app's calendar scopes (docs/implementation/professionals/integrations/google_meet.md).
 config :mehungry, :google_calendar_sync, :owner_only
+# Accounts that may connect while owner-only (Google's verification reviewers);
+# set in production with GOOGLE_CALENDAR_TESTERS (comma-separated emails).
+config :mehungry, :google_calendar_testers, []
 
 config :mehungry, :social_platforms,
   facebook: true,

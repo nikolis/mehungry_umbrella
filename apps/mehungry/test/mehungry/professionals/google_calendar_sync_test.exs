@@ -187,4 +187,21 @@ defmodule Mehungry.Professionals.GoogleCalendarSyncTest do
 
     assert length(cached) == 2
   end
+
+  describe "google_calendar_available?/1 while owner-only" do
+    setup do
+      previous = Application.get_env(:mehungry, :google_calendar_testers)
+      Application.put_env(:mehungry, :google_calendar_sync, :owner_only)
+      Application.put_env(:mehungry, :google_calendar_testers, ["reviewer@example.com"])
+
+      on_exit(fn -> Application.put_env(:mehungry, :google_calendar_testers, previous || []) end)
+    end
+
+    test "the owner and the listed testers may connect, nobody else" do
+      assert Professionals.google_calendar_available?(%{email: "nikolisgal@gmail.com"})
+      assert Professionals.google_calendar_available?(%{email: "Reviewer@Example.com"})
+      refute Professionals.google_calendar_available?(user_fixture())
+      refute Professionals.google_calendar_available?(nil)
+    end
+  end
 end

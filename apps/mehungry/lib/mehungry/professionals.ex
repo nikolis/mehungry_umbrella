@@ -2445,14 +2445,24 @@ defmodule Mehungry.Professionals do
   Whether `user` may connect Google Calendar (`config :mehungry,
   :google_calendar_sync`: `true` for everyone, `:owner_only` for the owner
   account alone — the default until Google verifies the calendar scopes).
+
+  While owner-only, the accounts in `config :mehungry, :google_calendar_testers`
+  (emails, `GOOGLE_CALENDAR_TESTERS` in production) may connect too — the test
+  account Google's reviewers sign in with during verification.
   """
   def google_calendar_available?(user) do
     case Application.get_env(:mehungry, :google_calendar_sync, :owner_only) do
       true -> true
-      :owner_only -> Mehungry.Accounts.admin?(user)
+      :owner_only -> Mehungry.Accounts.admin?(user) or google_calendar_tester?(user)
       _ -> false
     end
   end
+
+  defp google_calendar_tester?(%{email: email}) when is_binary(email) do
+    String.downcase(email) in Application.get_env(:mehungry, :google_calendar_testers, [])
+  end
+
+  defp google_calendar_tester?(_user), do: false
 
   @doc "Whether a nutritionist has connected their Google Calendar."
   def google_calendar_connected?(professional_id) do

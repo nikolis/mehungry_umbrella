@@ -66,6 +66,17 @@ The designed increment below was built **and extended to two-way sync**:
 - Disconnect deletes the tokens + busy cache locally but does not revoke the grant at Google.
 - Until verification: `config :mehungry, :google_calendar_sync, :owner_only` limits connecting to
   the owner account (`Professionals.google_calendar_available?/1`); set it to `true` afterwards.
+  While owner-only, the emails in `GOOGLE_CALENDAR_TESTERS` (comma-separated, `config :mehungry,
+  :google_calendar_testers`) may connect too — the test account given to Google's reviewers
+  (give it the nutritionist tier with "Grant nutritionist" on the admin users page, no card).
+- In the Cloud Console (Data Access), `calendar.freebusy` is **non-sensitive**; only
+  `calendar.events.owned` needs approval. The console's scopes must match what
+  `GoogleCalendarOAuthController.calendar_scopes/0` asks for (`openid email profile` + the two).
+- **Demo video:** `mix gcal.demo` (dev-only, branch `nutritionist-tutorial-tests`) drives the
+  production flow for the recording. 2026-12-14 Google rejected the first video (did not show the
+  full extent of the scope, scopes not expanded on the consent screen, no test credentials); the
+  recorder now also shows rescheduling (the Google event moves), says why a narrower scope can't
+  be used, and prompts to expand every permission on the consent screen.
 
 See `docs/features/professionals/appointments_booking.md` for the runtime flow. The original
 design notes below are retained for context.

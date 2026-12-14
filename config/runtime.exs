@@ -52,7 +52,13 @@ config :mehungry,
   # Google Calendar sync's event scope (default calendar.events.owned, see
   # MehungryWeb.GoogleCalendarOAuthController); set to
   # https://www.googleapis.com/auth/calendar.events to widen it again.
-  google_calendar_event_scope: System.get_env("GOOGLE_CALENDAR_EVENT_SCOPE")
+  google_calendar_event_scope: System.get_env("GOOGLE_CALENDAR_EVENT_SCOPE"),
+  # Accounts that may connect Google Calendar while the sync is owner-only —
+  # the test account given to Google's OAuth verification reviewers.
+  google_calendar_testers:
+    System.get_env("GOOGLE_CALENDAR_TESTERS", "")
+    |> String.split(",", trim: true)
+    |> Enum.map(&(&1 |> String.trim() |> String.downcase()))
 
 # Online payment for consultations (Stripe Connect) — the production switch.
 # Only set when CONSULTATION_PAYMENTS_ENABLED is present, so the compiled
