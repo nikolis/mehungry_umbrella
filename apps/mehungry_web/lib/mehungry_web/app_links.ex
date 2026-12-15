@@ -15,4 +15,13 @@ defmodule MehungryWeb.AppLinks do
       locale || Gettext.get_locale(MehungryWeb.Gettext)
     )
   end
+
+  @doc "The App Store listing URL for one `placement`, as `android_url/2`."
+  def ios_url(placement, locale \\ nil) when is_binary(placement) do
+    Mehungry.AppLinks.ios_url(
+      "web",
+      placement,
+      locale || Gettext.get_locale(MehungryWeb.Gettext)
+    )
+  end
 end

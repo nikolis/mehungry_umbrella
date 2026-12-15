@@ -15,7 +15,9 @@ defmodule MehungryWeb.LandingComponents do
   use Gettext, backend: MehungryWeb.Gettext
 
   import MehungryWeb.SvgComponents, only: [get_logo: 1]
-  import MehungryWeb.CoreComponents, only: [google_play_trademark: 1, theme_toggle: 1]
+
+  import MehungryWeb.CoreComponents,
+    only: [google_play_trademark: 1, app_store_trademark: 1, theme_toggle: 1]
 
   @plate_r 176
 
@@ -583,6 +585,14 @@ defmodule MehungryWeb.LandingComponents do
             >
               {gettext("Android app")}
             </a>
+            <a
+              href={MehungryWeb.AppLinks.ios_url("landing_footer")}
+              target="_blank"
+              rel="noopener"
+              class={footer_link_class()}
+            >
+              {gettext("iPhone app")}
+            </a>
             <a href={"/#{@current_language}/feedback"} class={footer_link_class()}>
               {gettext("Feedback")}
             </a>
@@ -606,6 +616,7 @@ defmodule MehungryWeb.LandingComponents do
               year: Date.utc_today().year
             )}
             <.google_play_trademark class="mt-1 block" />
+            <.app_store_trademark class="mt-1 block" />
           </p>
         </div>
       </div>

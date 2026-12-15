@@ -608,7 +608,7 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
           </section>
       <% end %>
 
-      <%!-- The Android app: push is its real advantage for a connected client,
+      <%!-- The mobile app: push is its real advantage for a connected client,
            so the pitch is the reply notification, not "we have an app". --%>
       <section
         :if={@assignment}
@@ -623,14 +623,24 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
             )}
           </p>
         </div>
-        <a
-          href={MehungryWeb.AppLinks.android_url("client_hub")}
-          target="_blank"
-          rel="noopener"
-          class="flex-none text-sm font-semibold text-paprika-soft transition-colors hover:text-parchment"
-        >
-          {gettext("Get the Android app")} →
-        </a>
+        <div class="flex flex-none flex-wrap gap-x-4 gap-y-1">
+          <a
+            href={MehungryWeb.AppLinks.android_url("client_hub")}
+            target="_blank"
+            rel="noopener"
+            class="text-sm font-semibold text-paprika-soft transition-colors hover:text-parchment"
+          >
+            {gettext("Get the Android app")} →
+          </a>
+          <a
+            href={MehungryWeb.AppLinks.ios_url("client_hub")}
+            target="_blank"
+            rel="noopener"
+            class="text-sm font-semibold text-paprika-soft transition-colors hover:text-parchment"
+          >
+            {gettext("Get the iPhone app")} →
+          </a>
+        </div>
       </section>
 
       <%!-- Health-data consent: asked once connected, withdrawable from the same place. --%>

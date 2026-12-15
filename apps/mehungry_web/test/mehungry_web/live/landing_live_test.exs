@@ -112,7 +112,7 @@ defmodule MehungryWeb.LandingLiveTest do
       refute html =~ "lp-enhanced"
     end
 
-    test "shows the Android app on the clients card and in the footer, not as a CTA", %{
+    test "shows both apps on the clients card and in the footer, not as a CTA", %{
       conn: conn
     } do
       {:ok, _lv, html} = live(conn, "/welcome")
@@ -121,6 +121,10 @@ defmodule MehungryWeb.LandingLiveTest do
       assert html =~ "utm_medium%3Dlanding"
       assert html =~ "utm_medium%3Dlanding_footer"
       assert html =~ "trademarks of Google LLC"
+      assert html =~ "/images/app-store-badge-en.svg"
+      assert html =~ "ct=web-landing\""
+      assert html =~ "ct=web-landing_footer"
+      assert html =~ "trademarks of Apple Inc."
     end
 
     test "the nutrient figure is counted, never typed in", %{conn: conn} do

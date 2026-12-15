@@ -527,11 +527,12 @@ defmodule MehungryWeb.SelfGuidedLive do
             </h3>
             <p class="mt-4 text-parchment-dim">
               {gettext(
-                "The Android app keeps your calendar and shopping list in your pocket. On iPhone, use the website: it works in any browser."
+                "The app keeps your calendar and shopping list in your pocket, on Android and iPhone."
               )}
             </p>
-            <div class="mt-auto pt-6">
+            <div class="mt-auto flex flex-wrap items-center gap-2 pt-6">
               <.google_play_badge placement="eat_well" class="h-12" />
+              <.app_store_badge placement="eat_well" class="h-12" />
             </div>
           </div>
         </div>

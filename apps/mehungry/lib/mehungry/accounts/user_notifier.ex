@@ -375,13 +375,19 @@ defmodule Mehungry.Accounts.UserNotifier do
   @doc """
   Welcome email sent when someone registers on the public `/trial` page, with
   the one-click unsubscribe link (`unsubscribe_url`). `platforms` is what they
-  ticked: with `"android"` it hands them the published app's Google Play link;
-  an iOS/Web-only signup is told we'll write when their version is ready (no
-  Android pitch).
+  ticked: `"android"` and/or `"ios"` hand them the published app's Google Play
+  / App Store link; a Web-only signup is told we'll write when there is
+  something new to try (no app pitch).
   """
   def deliver_trial_welcome(recipient, unsubscribe_url, platforms \\ ["android"]) do
-    android? = "android" in List.wrap(platforms)
-    waiting_on_more? = Enum.any?(List.wrap(platforms), &(&1 != "android"))
+    platforms = List.wrap(platforms)
+
+    stores =
+      [
+        {"android", "Android", "Google Play", android_app_url("trial_email")},
+        {"ios", "iPhone", "the App Store", ios_app_url("trial_email")}
+      ]
+      |> Enum.filter(fn {key, _, _, _} -> key in platforms end)
 
     footer_note =
       "You signed up to hear about the Mehungry app. " <>
@@ -390,64 +396,73 @@ defmodule Mehungry.Accounts.UserNotifier do
         "Unsubscribe</a>."
 
     {text, html} =
-      if android? do
-        app_url = android_app_url("trial_email")
+      case stores do
+        [] ->
+          text = """
+          Hi there,
 
-        more =
-          if waiting_on_more?,
-            do: " We'll also write when the other versions you asked about are ready.",
-            else: ""
+          Thanks for signing up! We'll email you when there is something new for
+          you to try.
 
-        text = """
-        Hi there,
+          In the meantime, explore Mehungry on the web: https://www.m3hungry.com
 
-        Thanks for signing up! The Mehungry Android app is live on Google Play:
+          Changed your mind? Remove yourself anytime: #{unsubscribe_url}
+          """
 
-        #{app_url}
-        #{if waiting_on_more?, do: "\n" <> String.trim(more) <> "\n", else: ""}
-        Changed your mind? Remove yourself anytime: #{unsubscribe_url}
-        """
+          html =
+            html_layout(
+              "You're on the list!",
+              "Thanks for signing up for the Mehungry app",
+              "Hi there,",
+              "Thanks for your interest in the <strong style=\"color:#F4EEDD;\">Mehungry</strong> " <>
+                "app! We'll email you when there is something new for you to try. " <>
+                "In the meantime, feel free to explore Mehungry on the web.",
+              "Explore Mehungry",
+              "https://www.m3hungry.com",
+              footer_note
+            )
 
-        html =
-          html_layout(
-            "The app is live!",
-            "Mehungry for Android is on Google Play",
-            "Hi there,",
-            "Thanks for signing up! The <strong style=\"color:#F4EEDD;\">Mehungry</strong> " <>
-              "Android app is live on Google Play — install it and sign in with your " <>
-              "Mehungry account." <> more,
-            "Get the Android app",
-            app_url,
-            footer_note
-          )
+          {text, html}
 
-        {text, html}
-      else
-        text = """
-        Hi there,
+        [{_, first_label, _, first_url} | rest] ->
+          names = Enum.map_join(stores, " and ", fn {_, label, _, _} -> label end)
 
-        Thanks for signing up! We'll email you as soon as the version you asked
-        about is ready.
+          text_links =
+            Enum.map_join(stores, "\n", fn {_, label, store, url} ->
+              "#{label} (#{store}): #{url}"
+            end)
 
-        In the meantime, explore Mehungry on the web: https://www.m3hungry.com
+          more_html =
+            Enum.map_join(rest, "", fn {_, label, store, url} ->
+              " On #{label}, get it from " <>
+                "<a href=\"#{url}\" style=\"color:#E8622C;text-decoration:underline;\">" <>
+                "#{store}</a>."
+            end)
 
-        Changed your mind? Remove yourself anytime: #{unsubscribe_url}
-        """
+          text = """
+          Hi there,
 
-        html =
-          html_layout(
-            "You're on the list!",
-            "Thanks for signing up for the Mehungry app",
-            "Hi there,",
-            "Thanks for your interest in the <strong style=\"color:#F4EEDD;\">Mehungry</strong> " <>
-              "app! We'll email you as soon as the version you asked about is ready. " <>
-              "In the meantime, feel free to explore Mehungry on the web.",
-            "Explore Mehungry",
-            "https://www.m3hungry.com",
-            footer_note
-          )
+          Thanks for signing up! The Mehungry app is live for #{names}:
 
-        {text, html}
+          #{text_links}
+
+          Changed your mind? Remove yourself anytime: #{unsubscribe_url}
+          """
+
+          html =
+            html_layout(
+              "The app is live!",
+              "Mehungry for #{names} is out",
+              "Hi there,",
+              "Thanks for signing up! The <strong style=\"color:#F4EEDD;\">Mehungry</strong> " <>
+                "app is live — install it and sign in with your Mehungry account." <>
+                more_html,
+              "Get the #{first_label} app",
+              first_url,
+              footer_note
+            )
+
+          {text, html}
       end
 
     deliver(recipient, "Thanks for signing up for Mehungry", text, html)
@@ -513,9 +528,12 @@ defmodule Mehungry.Accounts.UserNotifier do
     )
   end
 
-  # The Google Play listing, tagged with the email it was sent in.
+  # The Google Play / App Store listing, tagged with the email it was sent in.
   defp android_app_url(placement, locale \\ "en"),
     do: Mehungry.AppLinks.android_url("email", placement, locale)
+
+  defp ios_app_url(placement, locale \\ "en"),
+    do: Mehungry.AppLinks.ios_url("email", placement, locale)
 
   # ── Nutritionist client onboarding invite ────────────────────────────────────
 
@@ -1121,8 +1139,9 @@ defmodule Mehungry.Accounts.UserNotifier do
 
         A calendar invite is attached to this email.
         #{questionnaire_text(questionnaire, professional_name, locale)}
-        Follow your plan and messages on your phone — get the Android app:
-        #{android_app_url("appointment_accepted_email", locale)}
+        Follow your plan and messages on your phone — get the app:
+        Android: #{android_app_url("appointment_accepted_email", locale)}
+        iPhone: #{ios_app_url("appointment_accepted_email", locale)}
         """,
         """
         Γεια σας #{client.email},
@@ -1134,15 +1153,26 @@ defmodule Mehungry.Accounts.UserNotifier do
 
         Μια πρόσκληση ημερολογίου επισυνάπτεται σε αυτό το email.
         #{questionnaire_text(questionnaire, professional_name, locale)}
-        Ακολουθήστε το πλάνο και τα μηνύματά σας από το κινητό — κατεβάστε την εφαρμογή για Android:
-        #{android_app_url("appointment_accepted_email", locale)}
+        Ακολουθήστε το πλάνο και τα μηνύματά σας από το κινητό — κατεβάστε την εφαρμογή:
+        Android: #{android_app_url("appointment_accepted_email", locale)}
+        iPhone: #{ios_app_url("appointment_accepted_email", locale)}
         """
       )
 
+    link = fn url, label ->
+      "<a href=\"#{url}\" style=\"color:#E8622C;text-decoration:underline;\">#{label}</a>"
+    end
+
     app_link =
-      "<a href=\"#{android_app_url("appointment_accepted_email", locale)}\" " <>
-        "style=\"color:#E8622C;text-decoration:underline;\">" <>
-        tr(locale, "Get the Android app", "Κατεβάστε την εφαρμογή για Android") <> "</a>"
+      link.(
+        android_app_url("appointment_accepted_email", locale),
+        tr(locale, "Get the Android app", "Κατεβάστε την εφαρμογή για Android")
+      ) <>
+        tr(locale, " or ", " ή ") <>
+        link.(
+          ios_app_url("appointment_accepted_email", locale),
+          tr(locale, "the iPhone app", "την εφαρμογή για iPhone")
+        )
 
     html =
       html_layout(

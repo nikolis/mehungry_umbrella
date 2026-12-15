@@ -266,7 +266,10 @@ defmodule MehungryWeb.LandingLive do
               <.client_day_card />
             </:visual>
             <:extra>
-              <.google_play_badge placement="landing" class="mt-5 h-12" />
+              <div class="mt-5 flex flex-wrap items-center gap-2">
+                <.google_play_badge placement="landing" class="h-12" />
+                <.app_store_badge placement="landing" class="h-12" />
+              </div>
             </:extra>
           </.audience_card>
 

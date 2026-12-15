@@ -4,10 +4,12 @@ defmodule Mehungry.AppLinks do
   "get the app" link, on the web (`MehungryWeb.AppLinks`) and in emails
   (`Mehungry.Accounts.UserNotifier`).
 
-  The listing is `config :mehungry, :android_app_url`. Each link carries the
-  Play Store language (`hl`) and an install `referrer` naming where it was
-  shown, so Play Console's acquisition report tells the placements apart. See
-  `docs/growth/android_app_links.md`.
+  The listings are `config :mehungry, :android_app_url` (Google Play) and
+  `config :mehungry, :ios_app_url` (App Store). A Play link carries the Play
+  Store language (`hl`) and an install `referrer` naming where it was shown, so
+  Play Console's acquisition report tells the placements apart; an App Store
+  link carries the placement as its campaign token (`ct`). See
+  `docs/growth/app_links.md`.
   """
 
   @doc """
@@ -31,5 +33,29 @@ defmodule Mehungry.AppLinks do
     referrer = URI.encode_www_form("utm_source=#{source}&utm_medium=#{placement}")
 
     android_base_url() <> "&hl=#{lang}&referrer=#{referrer}"
+  end
+
+  @doc "The bare App Store listing URL."
+  def ios_base_url, do: Application.fetch_env!(:mehungry, :ios_app_url)
+
+  @doc """
+  The App Store listing URL as shown at `placement` on `source`. The placement
+  goes in the campaign token `ct` (`<source>-<placement>`), which App Store
+  Connect → App Analytics → Sources reports once the provider token
+  (`config :mehungry, :ios_app_provider_token`, App Store Connect's provider
+  ID) is set; without it the link still opens the listing. The App Store
+  picks the page language from the visitor's own storefront, so `locale` is
+  accepted only to mirror `android_url/3`.
+  """
+  def ios_url(source, placement, _locale) when is_binary(source) and is_binary(placement) do
+    query =
+      [
+        {"pt", Application.get_env(:mehungry, :ios_app_provider_token)},
+        {"ct", "#{source}-#{placement}"}
+      ]
+      |> Enum.reject(fn {_k, v} -> v in [nil, ""] end)
+      |> URI.encode_query()
+
+    ios_base_url() <> "?" <> query
   end
 end

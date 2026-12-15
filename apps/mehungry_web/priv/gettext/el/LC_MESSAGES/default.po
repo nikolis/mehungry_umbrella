@@ -9464,8 +9464,8 @@ msgstr "Εφαρμογή Android"
 
 #: lib/mehungry_web/live/nutritionist_live/invitations.ex
 #, elixir-autogen, elixir-format
-msgid "Share the Android app"
-msgstr "Μοιραστείτε την εφαρμογή Android"
+msgid "Share the app"
+msgstr "Μοιραστείτε την εφαρμογή"
 
 #: lib/mehungry_web/live/nutritionist_live/invitations.ex
 #, elixir-autogen, elixir-format
@@ -10678,8 +10678,8 @@ msgid "Take the week with you."
 msgstr "Πάρτε την εβδομάδα μαζί σας."
 
 #, elixir-autogen, elixir-format
-msgid "The Android app keeps your calendar and shopping list in your pocket. On iPhone, use the website: it works in any browser."
-msgstr "Η εφαρμογή Android έχει το ημερολόγιο και τη λίστα για τα ψώνια στην τσέπη σας. Σε iPhone χρησιμοποιήστε τον ιστότοπο: λειτουργεί σε κάθε browser."
+msgid "The app keeps your calendar and shopping list in your pocket, on Android and iPhone."
+msgstr "Η εφαρμογή έχει το ημερολόγιο και τη λίστα για τα ψώνια στην τσέπη σας, σε Android και iPhone."
 
 #, elixir-autogen, elixir-format
 msgid "Free to start."
@@ -17396,3 +17396,18 @@ msgstr "Ο κωδικός δεν είναι σωστός. Ο λογαριασμ�
 #, elixir-autogen, elixir-format
 msgid "That email does not match. Your account was not deleted."
 msgstr "Το email δεν ταιριάζει. Ο λογαριασμός σας δεν διαγράφηκε."
+
+msgid "iPhone app"
+msgstr "Εφαρμογή iPhone"
+
+msgid "Get the iPhone app"
+msgstr "Κατεβάστε την εφαρμογή για iPhone"
+
+msgid "iPhone app link"
+msgstr "Σύνδεσμος εφαρμογής iPhone"
+
+msgid "Download on the App Store"
+msgstr "Λήψη από το App Store"
+
+msgid "Apple and the Apple logo are trademarks of Apple Inc., registered in the U.S. and other countries. App Store is a service mark of Apple Inc."
+msgstr "Η Apple και το λογότυπο Apple είναι εμπορικά σήματα της Apple Inc., σήματα κατατεθέντα στις Η.Π.Α. και σε άλλες χώρες. Το App Store είναι σήμα υπηρεσίας της Apple Inc."

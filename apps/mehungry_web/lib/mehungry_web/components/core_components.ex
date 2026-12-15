@@ -2013,6 +2013,49 @@ defmodule MehungryWeb.CoreComponents do
     """
   end
 
+  @doc """
+  Apple's official "Download on the App Store" badge (English or Greek by the
+  current locale, `priv/static/images/app-store-badge-{en,el}.svg`, unmodified
+  from Apple's marketing tools), linking to the iOS app's listing. Same rules
+  as `google_play_badge/1`: marketing surfaces only, a page showing it carries
+  `app_store_trademark/1`.
+
+  Give it the same height `class` as the Google badge beside it: Google's PNG
+  holds its own clear space (the artwork is 67% of the PNG's height in English,
+  77% in Greek), so the Apple artwork fills the same share of the box — the
+  same visible height — and the rest is clear space above and below.
+  """
+  attr(:placement, :string, required: true)
+  attr(:class, :string, default: "h-16")
+  attr(:rest, :global)
+
+  def app_store_badge(assigns) do
+    locale = Gettext.get_locale(MehungryWeb.Gettext)
+    assigns = assign(assigns, :lang, if(locale == "el", do: "el", else: "en"))
+
+    ~H"""
+    <a
+      href={MehungryWeb.AppLinks.ios_url(@placement)}
+      target="_blank"
+      rel="noopener"
+      class={[
+        "inline-flex items-center rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-paprika",
+        @class
+      ]}
+      {@rest}
+    >
+      <img
+        src={"/images/app-store-badge-#{@lang}.svg"}
+        alt={gettext("Download on the App Store")}
+        width="120"
+        height="40"
+        loading="lazy"
+        class={["w-auto", if(@lang == "el", do: "h-[77%]", else: "h-2/3")]}
+      />
+    </a>
+    """
+  end
+
   @doc "The attribution line Google requires wherever its badge is shown."
   attr(:class, :string, default: nil)
 
@@ -2020,6 +2063,19 @@ defmodule MehungryWeb.CoreComponents do
     ~H"""
     <span class={@class}>
       {gettext("Google Play and the Google Play logo are trademarks of Google LLC.")}
+    </span>
+    """
+  end
+
+  @doc "The trademark line for Apple's App Store badge."
+  attr(:class, :string, default: nil)
+
+  def app_store_trademark(assigns) do
+    ~H"""
+    <span class={@class}>
+      {gettext(
+        "Apple and the Apple logo are trademarks of Apple Inc., registered in the U.S. and other countries. App Store is a service mark of Apple Inc."
+      )}
     </span>
     """
   end

@@ -140,7 +140,7 @@ defmodule MehungryWeb.NutritionistLive.Invitations do
       <!-- The client app link, for the nutritionist to pass on -->
       <div class="bg-ink-panel border border-ink-panel2 rounded-xl p-6 mb-8">
         <h2 class="text-parchment font-semibold mb-1">
-          {gettext("Share the Android app")}
+          {gettext("Share the app")}
         </h2>
         <p class="text-parchment-dim text-sm mb-3">
           {gettext(
@@ -148,6 +148,7 @@ defmodule MehungryWeb.NutritionistLive.Invitations do
           )}
         </p>
         <div class="flex gap-2">
+          <span class="flex-none self-center w-16 text-sm text-parchment-dim">Android</span>
           <input
             type="text"
             id="android-app-link"
@@ -161,6 +162,27 @@ defmodule MehungryWeb.NutritionistLive.Invitations do
             id="copy-android-app-link"
             phx-hook="Copy"
             data-to="#android-app-link"
+            data-copied-label={gettext("Copied!")}
+            class="px-3 py-2 rounded-lg border border-ink-panel2 text-parchment hover:bg-ink-panel2 text-sm transition"
+          >
+            <span>{gettext("Copy")}</span>
+          </button>
+        </div>
+        <div class="mt-2 flex gap-2">
+          <span class="flex-none self-center w-16 text-sm text-parchment-dim">iPhone</span>
+          <input
+            type="text"
+            id="ios-app-link"
+            aria-label={gettext("iPhone app link")}
+            readonly
+            value={MehungryWeb.AppLinks.ios_url("nutritionist_share")}
+            class="flex-1 min-w-0 bg-ink-panel2 border border-ink-panel2 rounded-lg px-3 py-2 text-parchment text-sm"
+          />
+          <button
+            type="button"
+            id="copy-ios-app-link"
+            phx-hook="Copy"
+            data-to="#ios-app-link"
             data-copied-label={gettext("Copied!")}
             class="px-3 py-2 rounded-lg border border-ink-panel2 text-parchment hover:bg-ink-panel2 text-sm transition"
           >

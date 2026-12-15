@@ -628,12 +628,14 @@ items fixed in code (verified against a running server):
 - **Sitewide `Organization` + `WebSite` + `SearchAction` JSON-LD** added to `head.html.heex`
   (renders on every page, stable `@id`s) — the brand-entity anchor for Google's Knowledge Graph
   that was previously absent everywhere. `sameAs` is a TODO (fill with real social URLs).
-- **Sitewide `MobileApplication` JSON-LD** (same `@graph`, `@id` `…/#android-app`): the
-  published Android app — `operatingSystem: ANDROID`, `applicationCategory:
-  HealthApplication`, `installUrl` = the Google Play listing
-  (`Mehungry.AppLinks.android_base_url/0`), a free `Offer`, publisher → the Organization.
-  The listing is deliberately **not** in `sameAs` (a store page is not an identity
-  profile). Visible links to the app are catalogued in `android_app_links.md`.
+- **Sitewide `MobileApplication` JSON-LD** (same `@graph`), one node per store: `@id`
+  `…/#android-app` (`operatingSystem: ANDROID`, `installUrl` = the Google Play listing,
+  `Mehungry.AppLinks.android_base_url/0`) and, since the iOS release (2026-12-15),
+  `…/#ios-app` (`operatingSystem: IOS`, `installUrl` = the App Store listing,
+  `Mehungry.AppLinks.ios_base_url/0`) — both `applicationCategory: HealthApplication`, a
+  free `Offer`, publisher → the Organization. The listings are deliberately **not** in
+  `sameAs` (a store page is not an identity profile). Visible links to the apps are
+  catalogued in `app_links.md`.
 - **Recipe meta/JSON-LD descriptions** no longer emit raw hashtag dumps: `RecipeSeo.description/1`
   detects a hashtag-line description (`hashtag_dump?/1`) and falls back to a constructed prose
   sentence; the JSON-LD `description` reuses it. Hashtags still feed `keywords`.

@@ -314,7 +314,7 @@ defmodule MehungryWeb.MyNutritionistLive.IndexTest do
     assert reply.sender_user_id == client.id
   end
 
-  test "connected: offers the Android app beside the thread; unconnected does not",
+  test "connected: offers the mobile apps beside the thread; unconnected does not",
        %{conn: conn, user: client} do
     {:ok, _view, html} = live(conn, "/en/my-nutritionist")
     refute html =~ "android-app-card"
@@ -325,9 +325,11 @@ defmodule MehungryWeb.MyNutritionistLive.IndexTest do
     assert html =~ "android-app-card"
     assert html =~ "play.google.com/store/apps/details?id=com.mehungry.app"
     assert html =~ "utm_medium%3Dclient_hub"
-    # The Android-only strip ships hidden in the logged-in layout (the hook shows it).
+    assert html =~ "apps.apple.com/app/m3hungry/id6829215390?ct=web-client_hub"
+    # The phone-only strip ships hidden in the logged-in layout (the hook shows it).
     assert html =~ ~s(id="android-app-banner")
     assert html =~ "utm_medium%3Dmobile_strip"
+    assert html =~ "ct=web-mobile_strip"
   end
 
   test "connected: health-data consent is asked, recorded, and can be withdrawn here",

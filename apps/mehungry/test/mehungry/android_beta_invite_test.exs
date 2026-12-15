@@ -5,7 +5,8 @@ defmodule Mehungry.AndroidBetaInviteTest do
 
   describe "android_beta_email_html/1" do
     test "renders the branded invite with the opt-in URL" do
-      html = Accounts.android_beta_email_html(opt_in_url: "https://play.google.com/apps/testing/x")
+      html =
+        Accounts.android_beta_email_html(opt_in_url: "https://play.google.com/apps/testing/x")
 
       assert html =~ "Test the Mehungry Android app"
       assert html =~ "Become a tester"
@@ -58,23 +59,39 @@ defmodule Mehungry.AndroidBetaInviteTest do
     end
 
     @play "play.google.com/store/apps/details?id=com.mehungry.app"
+    @app_store "apps.apple.com/app/m3hungry/id6829215390"
 
-    test "an Android signup is handed the published app's Google Play link" do
+    test "an Android + iOS signup is handed both store links" do
       assert {:ok, email} =
-               Accounts.deliver_trial_welcome("tester@example.com", "https://u", ["android", "ios"])
+               Accounts.deliver_trial_welcome("tester@example.com", "https://u", [
+                 "android",
+                 "ios"
+               ])
 
       assert email.html_body =~ @play
       assert email.text_body =~ @play
+      assert email.html_body =~ @app_store
+      assert email.text_body =~ @app_store
       assert email.text_body =~ "utm_source%3Demail"
-      assert email.text_body =~ "other versions"
+      assert email.text_body =~ "ct=email-trial_email"
     end
 
-    test "an iOS/Web-only signup gets no Android pitch" do
+    test "an iOS/Web signup gets the App Store link and no Android pitch" do
       assert {:ok, email} =
                Accounts.deliver_trial_welcome("tester@example.com", "https://u", ["ios", "web"])
 
       refute email.html_body =~ @play
       refute email.text_body =~ @play
+      assert email.html_body =~ @app_store
+      assert email.text_body =~ "https://u"
+    end
+
+    test "a Web-only signup gets no store link" do
+      assert {:ok, email} =
+               Accounts.deliver_trial_welcome("tester@example.com", "https://u", ["web"])
+
+      refute email.html_body =~ @play
+      refute email.html_body =~ @app_store
       assert email.text_body =~ "https://u"
     end
   end
@@ -90,6 +107,7 @@ defmodule Mehungry.AndroidBetaInviteTest do
 
       refute email.html_body =~ "play.google.com"
       refute email.text_body =~ "play.google.com"
+      refute email.text_body =~ "apps.apple.com"
     end
   end
 end

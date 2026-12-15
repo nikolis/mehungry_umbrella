@@ -34,6 +34,11 @@ defmodule Mehungry.Accounts.UserNotifierAppointmentTest do
       assert email.html_body =~ "Monday 5 January 2026"
       assert email.html_body =~ "play.google.com/store/apps/details?id=com.mehungry.app&hl=en"
       assert email.text_body =~ "utm_medium%3Dappointment_accepted_email"
+
+      assert email.html_body =~
+               "apps.apple.com/app/m3hungry/id6829215390?ct=email-appointment_accepted_email"
+
+      assert email.text_body =~ "apps.apple.com/app/m3hungry/id6829215390"
     end
 
     test "Greek when locale is el (subject, body, date, and .ics summary)" do

@@ -379,7 +379,14 @@ Hooks.AndroidAppBanner = {
     const KEY = "mh:android_app_banner_dismissed_at";
     const TTL_MS = 90 * 24 * 60 * 60 * 1000;
 
-    if (!/Android/i.test(navigator.userAgent)) return;
+    // iPadOS reports itself as a Mac; a touch screen gives it away.
+    const ua = navigator.userAgent;
+    const platform = /Android/i.test(ua)
+      ? "android"
+      : /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1)
+        ? "ios"
+        : null;
+    if (!platform) return;
 
     const params = new URLSearchParams(window.location.search);
     if (params.has("booking") || params.get("src") === "app") return;
@@ -400,6 +407,8 @@ Hooks.AndroidAppBanner = {
     this.el.querySelectorAll("[data-dismiss]").forEach((el) => {
       el.addEventListener("click", dismiss);
     });
+    const link = this.el.querySelector(`[data-platform="${platform}"]`);
+    if (link) link.classList.remove("hidden");
     this.el.classList.remove("hidden");
   },
 }

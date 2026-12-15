@@ -283,6 +283,16 @@ ga_enabled =
           "installUrl" => Mehungry.AppLinks.android_base_url(),
           "publisher" => %{"@id" => base_url <> "/#organization"},
           "offers" => %{"@type" => "Offer", "price" => "0", "priceCurrency" => "EUR"}
+        },
+        %{
+          "@type" => "MobileApplication",
+          "@id" => base_url <> "/#ios-app",
+          "name" => "M3Hungry",
+          "operatingSystem" => "IOS",
+          "applicationCategory" => "HealthApplication",
+          "installUrl" => Mehungry.AppLinks.ios_base_url(),
+          "publisher" => %{"@id" => base_url <> "/#organization"},
+          "offers" => %{"@type" => "Offer", "price" => "0", "priceCurrency" => "EUR"}
         }
       ]
     })) %>

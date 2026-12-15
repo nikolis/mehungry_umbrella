@@ -192,6 +192,14 @@ defmodule MehungryWeb.ProfileLive.Show do
               "Android app"
             )}
           </a>
+          <a
+            href={MehungryWeb.AppLinks.ios_url("profile")}
+            target="_blank"
+            rel="noopener"
+            class="inline-flex items-center gap-1.5 text-sm text-parchment-dim hover:text-parchment transition-colors motion-reduce:transition-none"
+          >
+            <.icon name="hero-device-phone-mobile" class="w-4 h-4 flex-none" /> {gettext("iPhone app")}
+          </a>
           <%= if @current_user && @current_user.email == "nikolisgal@gmail.com" do %>
             <.link
               patch={~p"/professional/activeusers"}

@@ -111,25 +111,26 @@ defmodule MehungryWeb.TrialLive.Index do
         <div class="mb-8 text-center">
           <img src="/images/logo2.svg" alt="Mehungry" class="w-14 h-14 mx-auto mb-5" />
           <h1 class="text-3xl font-display font-medium text-parchment">
-            The M3Hungry Android app is live
+            The M3Hungry app is live
           </h1>
           <p class="text-parchment-dim text-base mt-3 leading-relaxed">
             <span class="text-paprika font-medium">M3Hungry</span>
             analyzes the nutrition in what you eat, builds your meal plans, and keeps you
             connected with your nutritionist — now on your phone.
           </p>
-          <div class="mt-5">
+          <div class="mt-5 flex flex-wrap items-center justify-center gap-3">
             <.google_play_badge placement="trial" class="h-20" />
+            <.app_store_badge placement="trial" class="h-20" />
           </div>
         </div>
 
         <div class="mb-4 text-center">
           <h2 class="text-lg font-display font-medium text-parchment">
-            On iPhone, or happy to test new builds?
+            Happy to test new builds?
           </h2>
           <p class="text-parchment-dim text-sm mt-2">
-            Leave your email and I'll write when the iOS app is ready or a new build needs
-            testers — or email me directly at <a
+            Leave your email and I'll write when a new build needs testers — or email me
+            directly at <a
               href={"mailto:#{@owner_email}"}
               class="text-paprika hover:text-paprika-soft underline"
             >{@owner_email}</a>.
@@ -244,6 +245,7 @@ defmodule MehungryWeb.TrialLive.Index do
 
       <p class="mt-10 text-center text-xs text-parchment-dim/60">
         <.google_play_trademark />
+        <.app_store_trademark class="mt-1 block" />
       </p>
     </div>
     """

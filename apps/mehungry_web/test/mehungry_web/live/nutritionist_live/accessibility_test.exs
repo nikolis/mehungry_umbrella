@@ -39,6 +39,7 @@ defmodule MehungryWeb.NutritionistLive.AccessibilityTest do
     assert has_element?(view, ~s(label[for="invite-email"]))
     assert has_element?(view, ~s(label[for="invite-message"]))
     assert has_element?(view, ~s(#android-app-link[aria-label]))
+    assert has_element?(view, ~s(#ios-app-link[aria-label]))
 
     {:ok, view, _html} = live(conn, "/nutritionist/research")
     assert has_element?(view, ~s(input[name="q"][aria-label]))

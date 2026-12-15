@@ -29,11 +29,14 @@ config :mehungry, :android_beta,
   group_email: "mehungry-android-testers@googlegroups.com",
   current_version: "1.0.0"
 
-# The published Android app's Google Play listing. Every "get the app" link —
-# web (MehungryWeb.AppLinks) and email (Accounts.UserNotifier) — reads this key.
+# The published apps' store listings (Google Play + App Store). Every "get the
+# app" link — web (MehungryWeb.AppLinks) and email (Accounts.UserNotifier) —
+# reads these keys through Mehungry.AppLinks.
 config :mehungry,
        :android_app_url,
        "https://play.google.com/store/apps/details?id=com.mehungry.app"
+
+config :mehungry, :ios_app_url, "https://apps.apple.com/app/m3hungry/id6829215390"
 
 # Feed ranking: AI recipes are authored by these bot accounts. Their posts are
 # penalized in Mehungry.Posts.list_posts/1 so human-created content out-ranks

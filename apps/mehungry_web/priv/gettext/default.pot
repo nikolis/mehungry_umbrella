@@ -9910,7 +9910,7 @@ msgid "Take the week with you."
 msgstr ""
 
 #, elixir-autogen, elixir-format
-msgid "The Android app keeps your calendar and shopping list in your pocket. On iPhone, use the website: it works in any browser."
+msgid "The app keeps your calendar and shopping list in your pocket, on Android and iPhone."
 msgstr ""
 
 #, elixir-autogen, elixir-format
