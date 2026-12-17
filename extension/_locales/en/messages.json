@@ -1,0 +1,122 @@
+{
+  "extName": {
+    "message": "m3hungry Research Notes"
+  },
+  "extDescription": {
+    "message": "Keep notes while you read a paper on PubMed, PubMed Central or a journal's site. For nutritionists on m3hungry."
+  },
+  "actionTitle": {
+    "message": "m3hungry research notes"
+  },
+  "addNote": {
+    "message": "Add note"
+  },
+  "panelTitle": {
+    "message": "Research notes"
+  },
+  "connectIntro": {
+    "message": "Mark a passage in a paper and write your note. It is kept in your m3hungry research library, with the paper."
+  },
+  "connect": {
+    "message": "Connect to m3hungry"
+  },
+  "connectHint": {
+    "message": "A m3hungry window opens. Log in there if asked, then press Connect. Your password is never typed here."
+  },
+  "siteHint": {
+    "message": "This is not PubMed, so Chrome needs your permission before your notes can work here. Papers on journal sites are recognised by their DOI or PMID."
+  },
+  "siteAllow": {
+    "message": "Only this site"
+  },
+  "openInApp": {
+    "message": "Open in m3hungry"
+  },
+  "yourNote": {
+    "message": "Your note"
+  },
+  "notePlaceholder": {
+    "message": "Your note about this passage…"
+  },
+  "saveNote": {
+    "message": "Save note"
+  },
+  "cancel": {
+    "message": "Cancel"
+  },
+  "writeNote": {
+    "message": "Write a note"
+  },
+  "notesEmpty": {
+    "message": "No notes on this paper yet. Select a passage on the page and press “Add note”."
+  },
+  "disconnect": {
+    "message": "Disconnect"
+  },
+  "errorGeneric": {
+    "message": "That did not work. Try again."
+  },
+  "errorOffline": {
+    "message": "m3hungry could not be reached. Check your connection and try again."
+  },
+  "errorNotNutritionist": {
+    "message": "This account is not on the nutritionist plan."
+  },
+  "errorPaperNotFound": {
+    "message": "PubMed has no record of this paper, so it cannot be kept in your library."
+  },
+  "errorTooMany": {
+    "message": "Too many requests. Wait a minute and try again."
+  },
+  "errorPubmedDown": {
+    "message": "PubMed could not be reached. Try again in a moment."
+  },
+  "errorSignedOut": {
+    "message": "The connection has ended. Connect again."
+  },
+  "hintNoPage": {
+    "message": "Open a paper on PubMed, PubMed Central, Europe PMC or the journal's own site."
+  },
+  "hintNotPaper": {
+    "message": "This page does not look like a paper: no PMID or DOI was found on it."
+  },
+  "untitledPaper": {
+    "message": "Untitled paper"
+  },
+  "paperSaved": {
+    "message": "Saved"
+  },
+  "savePaper": {
+    "message": "Save paper"
+  },
+  "notesHeading": {
+    "message": "Your notes ($1)"
+  },
+  "showOnPage": {
+    "message": "Show on the page"
+  },
+  "passageNotOnPage": {
+    "message": "This passage is not on this page."
+  },
+  "edit": {
+    "message": "Edit"
+  },
+  "delete": {
+    "message": "Delete"
+  },
+  "confirmDelete": {
+    "message": "Delete this note?"
+  },
+  "menuAddNote": {
+    "message": "Add note in m3hungry"
+  },
+  "howto": {
+    "message": "To note a passage: select the text on the page, then press “Add note” next to it (or right-click → “Add note in m3hungry”)."
+  },
+  "composerNoPassage": {
+    "message": "No passage selected: this note will be about the paper as a whole. To quote a passage, select it on the page first."
+  },
+  "siteAllowAll": {
+    "message": "Allow on all journal sites"
+  }
+}

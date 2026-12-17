@@ -340,6 +340,40 @@ defmodule Mehungry.Accounts.Auth do
     :ok
   end
 
+  ## Research browser extension tokens
+
+  @doc "Generates a token for the research browser extension."
+  def generate_extension_token(user) do
+    {token, user_token} = UserToken.build_extension_token(user)
+    Repo.insert!(user_token)
+    token
+  end
+
+  @doc "The user a browser-extension token belongs to, or nil (unknown / expired)."
+  def get_user_by_extension_token(token) do
+    {:ok, query} = UserToken.verify_extension_token_query(token)
+    Repo.one(query)
+  end
+
+  @doc "Revokes one browser-extension token."
+  def delete_extension_token(token) do
+    Repo.delete_all(UserToken.token_and_context_query(token, "browser_extension"))
+    :ok
+  end
+
+  @doc "Revokes every browser-extension token of a user; returns how many."
+  def delete_extension_tokens(user) do
+    {count, _} =
+      Repo.delete_all(UserToken.user_and_contexts_query(user, ["browser_extension"]))
+
+    count
+  end
+
+  @doc "How many browser-extension tokens a user has (expired ones included)."
+  def count_extension_tokens(user) do
+    Repo.aggregate(UserToken.user_and_contexts_query(user, ["browser_extension"]), :count)
+  end
+
   ## Confirmation
 
   @doc """

@@ -2,9 +2,11 @@ defmodule MehungryWeb.NutritionistLive.MyResearchNotes do
   @moduledoc """
   The nutritionist's own **research notes** (`/nutritionist/research/notes`) —
   the saved suggestions + custom notes captured from the research search
-  (`ResearchCondition`). Grouped by condition, each note links back to its source
-  passage in the in-app reader (or PubMed when there's no full-text anchor) and
-  can be deleted. Private to the owning nutritionist.
+  (`ResearchCondition`), the paper pages and the browser extension. Grouped by
+  condition and, inside it, by paper: the paper's title is a heading shown once,
+  with its notes under it. Each note links back to its passage (in the paper's
+  page, and on the outside page it was marked on) and can be deleted. Private to
+  the owning nutritionist.
   """
   use MehungryWeb, :live_view
 
@@ -83,6 +85,22 @@ defmodule MehungryWeb.NutritionistLive.MyResearchNotes do
     notes
     |> Enum.group_by(&(&1.condition && Map.get(named, &1.condition.id, &1.condition)))
     |> Enum.sort_by(fn {condition, _} -> condition_name(condition) end)
+    |> Enum.map(fn {condition, notes} -> {condition, group_by_paper(notes)} end)
+  end
+
+  # [{study_or_nil, [note]}]: the papers in the order of their newest note, each
+  # with its notes newest first; notes with no paper come last.
+  defp group_by_paper(notes) do
+    notes
+    |> Enum.chunk_by(& &1.study_id)
+    |> Enum.reduce([], fn [first | _] = chunk, acc ->
+      case List.keyfind(acc, first.study_id, 0) do
+        nil -> acc ++ [{first.study_id, first.study, chunk}]
+        {id, study, earlier} -> List.keyreplace(acc, id, 0, {id, study, earlier ++ chunk})
+      end
+    end)
+    |> Enum.sort_by(fn {study_id, _study, _notes} -> is_nil(study_id) end)
+    |> Enum.map(fn {_id, study, paper_notes} -> {study, paper_notes} end)
   end
 
   @impl true
@@ -133,70 +151,113 @@ defmodule MehungryWeb.NutritionistLive.MyResearchNotes do
         <% end %>
       </div>
 
-      <section :for={{condition, notes} <- @grouped} class="mb-8">
+      <section :for={{condition, papers} <- @grouped} class="mb-10">
         <h2 class="text-xs font-semibold uppercase tracking-wide text-parchment-dim mb-3">
           {condition_name(condition)}
         </h2>
 
-        <article
-          :for={note <- notes}
-          class="mb-3 p-4 rounded-xl bg-ink-panel2 border border-ink-panel2"
+        <%!-- One block per paper: its title once, as the heading of its notes. --%>
+        <section
+          :for={{study, notes} <- papers}
+          id={paper_dom_id(condition, study)}
+          class="mb-5 rounded-xl border border-line bg-ink-panel2 overflow-hidden"
         >
-          <div class="flex items-start justify-between gap-3">
-            <%!-- What kind of note, by icon and word (not brand orange). --%>
-            <span class="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-ink-panel text-parchment-dim">
-              <.icon
-                name={if note.kind == "custom", do: "hero-pencil-square", else: "hero-bookmark"}
-                class="w-3.5 h-3.5"
-              />
-              {if note.kind == "custom",
-                do: gettext("My note"),
-                else: pgettext("research note", "Suggested")}
-            </span>
-            <button
-              type="button"
-              phx-click="delete_note"
-              phx-value-id={note.id}
-              data-confirm={gettext("Remove this note?")}
-              class="tap-target text-parchment-dim hover:text-paprika"
-              aria-label={gettext("Remove note")}
+          <header class="px-4 py-3 border-b border-line bg-ink-panel border-l-4 border-l-basil">
+            <h3 class="text-base font-semibold text-parchment leading-snug">
+              <.link
+                :if={study}
+                navigate={~p"/nutritionist/research/papers/#{study.id}"}
+                class="hover:text-basil hover:underline"
+              >
+                {study.title || gettext("PMID %{pmid}", pmid: study.pmid)}
+              </.link>
+              <span :if={is_nil(study)}>{gettext("Notes without a paper")}</span>
+            </h3>
+            <p
+              :if={study}
+              class="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1 text-xs text-parchment-dim"
             >
-              <.icon name="hero-trash" class="w-4 h-4" />
-            </button>
-          </div>
+              <span :if={study.journal}>{study.journal}</span>
+              <span :if={study.publication_date}>{study.publication_date}</span>
+              <a
+                :if={pubmed_link(study)}
+                href={pubmed_link(study)}
+                target="_blank"
+                rel="noopener"
+                class="text-basil hover:underline"
+              >
+                PMID {study.pmid} ↗
+              </a>
+              <span>· {ngettext("%{count} note", "%{count} notes", length(notes))}</span>
+            </p>
+          </header>
 
-          <p class="text-sm text-parchment mt-2">{note.body}</p>
+          <ul class="divide-y divide-line">
+            <li :for={note <- notes} id={"note-#{note.id}"} class="px-4 py-3">
+              <div class="flex items-start justify-between gap-3">
+                <%!-- What kind of note, by icon and word (not brand orange). --%>
+                <span class="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-ink-panel text-parchment-dim">
+                  <.icon
+                    name={if note.kind == "custom", do: "hero-pencil-square", else: "hero-bookmark"}
+                    class="w-3.5 h-3.5"
+                  />
+                  {if note.kind == "custom",
+                    do: gettext("My note"),
+                    else: pgettext("research note", "Suggested")}
+                </span>
+                <button
+                  type="button"
+                  phx-click="delete_note"
+                  phx-value-id={note.id}
+                  data-confirm={gettext("Remove this note?")}
+                  class="tap-target text-parchment-dim hover:text-paprika"
+                  aria-label={gettext("Remove note")}
+                >
+                  <.icon name="hero-trash" class="w-4 h-4" />
+                </button>
+              </div>
 
-          <p :if={note.quoted_text} class="text-xs text-parchment-dim/80 italic mt-1">
-            “{note.quoted_text}”
-          </p>
+              <p class="text-sm text-parchment mt-2 whitespace-pre-line">{note.body}</p>
 
-          <div class="flex flex-wrap items-center gap-3 mt-2 text-xs">
-            <span :if={note.study} class="text-parchment-dim">
-              {note.study.title}
-            </span>
-            <.link
-              :if={reader_link(note)}
-              navigate={reader_link(note)}
-              class="inline-flex items-center gap-0.5 text-basil hover:underline"
-            >
-              <.icon name="hero-arrow-top-right-on-square" class="w-3 h-3" /> {gettext("Open paper")}
-            </.link>
-            <a
-              :if={is_nil(reader_link(note)) and pubmed_link(note)}
-              href={pubmed_link(note)}
-              target="_blank"
-              rel="noopener"
-              class="tap-target text-basil hover:underline"
-            >
-              {gettext("source")}
-            </a>
-          </div>
-        </article>
+              <p
+                :if={note.quoted_text}
+                class="text-xs text-parchment-dim/80 italic mt-1 border-l-2 border-line pl-2"
+              >
+                “{note.quoted_text}”
+              </p>
+
+              <div class="flex flex-wrap items-center gap-3 mt-2 text-xs">
+                <.link
+                  :if={reader_link(note)}
+                  navigate={reader_link(note)}
+                  class="inline-flex items-center gap-0.5 text-basil hover:underline"
+                >
+                  <.icon name="hero-arrow-top-right-on-square" class="w-3 h-3" /> {gettext(
+                    "Open paper"
+                  )}
+                </.link>
+                <%!-- Marked with the browser extension: back to the page it was read on. --%>
+                <a
+                  :if={ResearchNotes.page_url(note)}
+                  href={ResearchNotes.page_url(note)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="inline-flex items-center gap-0.5 text-basil hover:underline"
+                >
+                  <.icon name="hero-arrow-top-right-on-square" class="w-3 h-3" />
+                  {gettext("Open on the page")}
+                </a>
+              </div>
+            </li>
+          </ul>
+        </section>
       </section>
     </div>
     """
   end
+
+  defp paper_dom_id(condition, study),
+    do: "notes-paper-#{(condition && condition.id) || "none"}-#{(study && study.id) || "none"}"
 
   defp condition_name(nil), do: gettext("Unlinked")
   defp condition_name(condition), do: condition.name
@@ -211,7 +272,7 @@ defmodule MehungryWeb.NutritionistLive.MyResearchNotes do
 
   defp reader_link(_), do: nil
 
-  defp pubmed_link(%{study: %{pmid: pmid}}) when is_integer(pmid),
+  defp pubmed_link(%{pmid: pmid}) when is_integer(pmid),
     do: "https://pubmed.ncbi.nlm.nih.gov/#{pmid}/"
 
   defp pubmed_link(_), do: nil

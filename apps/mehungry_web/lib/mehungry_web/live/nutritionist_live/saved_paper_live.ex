@@ -24,8 +24,7 @@ defmodule MehungryWeb.NutritionistLive.SavedPaperLive do
   alias Mehungry.Professionals.{ResearchNotes, SavedPapers}
   alias MehungryWeb.NutritionistLive.ResearchReader, as: Reader
 
-  @max_passage_length 2000
-  @max_note_length 4000
+  @max_passage_length ResearchNotes.max_passage_length()
 
   @impl true
   def mount(%{"study_id" => study_id}, _session, socket) do
@@ -49,6 +48,10 @@ defmodule MehungryWeb.NutritionistLive.SavedPaperLive do
       socket
       |> assign(:page_title, Reader.title(study))
       |> assign(:study, study)
+      |> assign(
+        :extension_hint,
+        MehungryWeb.NutritionistLive.ResearchFormatting.extension_hint?(user)
+      )
       |> assign_saved(SavedPapers.get(user.id, study.id))
       # nil while the licence is being checked.
       |> assign(:access, nil)
@@ -188,14 +191,17 @@ defmodule MehungryWeb.NutritionistLive.SavedPaperLive do
   def handle_event("cancel_note", _params, socket),
     do: {:noreply, socket |> assign(:note_mode, false) |> assign(:selection, nil)}
 
-  # A passage was highlighted in the full text while in note mode.
+  # A passage was highlighted in the full text (or the abstract) while in note mode.
   def handle_event("select_passage", %{"text" => text} = params, socket) do
-    if socket.assigns.note_mode and socket.assigns.sections != [] and is_binary(text) and
-         String.trim(text) != "" do
+    if socket.assigns.note_mode and is_binary(text) and String.trim(text) != "" do
+      # In the abstract (no full text held) only the passage is kept: it is found
+      # again by its words, in the abstract now and in the full text if we get it.
+      in_full_text = socket.assigns.sections != []
+
       selection = %{
         text: text |> String.trim() |> String.slice(0, @max_passage_length),
-        paragraph_id: params["paragraph_id"],
-        section_id: params["section_id"]
+        paragraph_id: if(in_full_text, do: params["paragraph_id"]),
+        section_id: if(in_full_text, do: params["section_id"])
       }
 
       {:noreply, assign(socket, :selection, selection)}
@@ -206,30 +212,28 @@ defmodule MehungryWeb.NutritionistLive.SavedPaperLive do
 
   def handle_event("save_custom", %{"title" => body}, socket) do
     %{study: study, current_user: user, selection: selection} = socket.assigns
-    body = body |> String.trim() |> String.slice(0, @max_note_length)
 
-    if body == "" do
-      {:noreply, put_flash(socket, :error, gettext("Write something in your note first."))}
-    else
-      {:ok, _} =
-        ResearchNotes.create_custom(user.id, %{
-          study_id: study.id,
-          condition_id: single_condition_id(socket.assigns.saved),
-          body: body,
-          quoted_text: selection && selection.text,
-          section_id: selection && selection.section_id,
-          paragraph_id: selection && selection.paragraph_id
-        })
+    # The shared write path (also the browser extension's): caps the text, files
+    # the note under the paper's single condition and saves the paper.
+    case ResearchNotes.create_paper_note(user.id, study.id, %{
+           body: body,
+           quoted_text: selection && selection.text,
+           section_id: selection && selection.section_id,
+           paragraph_id: selection && selection.paragraph_id
+         }) do
+      {:ok, _note} ->
+        # Writing a note keeps the paper: show it saved (and get its full text).
+        socket = if socket.assigns.saved, do: socket, else: save_paper(socket)
 
-      # Writing a note keeps the paper: it is saved too.
-      socket = if socket.assigns.saved, do: socket, else: save_paper(socket)
+        {:noreply,
+         socket
+         |> assign(:note_mode, false)
+         |> assign(:selection, nil)
+         |> refresh_notes()
+         |> put_flash(:info, gettext("Note saved."))}
 
-      {:noreply,
-       socket
-       |> assign(:note_mode, false)
-       |> assign(:selection, nil)
-       |> refresh_notes()
-       |> put_flash(:info, gettext("Note saved."))}
+      {:error, :blank} ->
+        {:noreply, put_flash(socket, :error, gettext("Write something in your note first."))}
     end
   end
 
@@ -279,14 +283,15 @@ defmodule MehungryWeb.NutritionistLive.SavedPaperLive do
   defp tagged_ids(nil), do: []
   defp tagged_ids(saved), do: Enum.map(saved.conditions, & &1.id)
 
-  # A note written while the paper is tagged with exactly one condition is filed
-  # under it (so it also shows in "My notes" for that condition).
-  defp single_condition_id(%{conditions: [%{id: id}]}), do: id
-  defp single_condition_id(_), do: nil
-
   defp refresh_notes(socket) do
     %{current_user: user, study: study, sections: sections} = socket.assigns
-    notes = ResearchNotes.list_for_user_and_study(user.id, study.id)
+    # A passage marked on an outside page (browser extension) is found again in
+    # our full text, when we hold it, so it is highlighted and linked here too.
+    notes =
+      user.id
+      |> ResearchNotes.list_for_user_and_study(study.id)
+      |> Reader.place_notes(sections)
+      |> then(&if(sections == [], do: Reader.place_in_abstract(&1, study.abstract), else: &1))
 
     socket
     |> assign(:my_notes, notes)
@@ -372,6 +377,11 @@ defmodule MehungryWeb.NutritionistLive.SavedPaperLive do
           </a>
         </div>
 
+        <MehungryWeb.NutritionistLive.ResearchFormatting.extension_hint
+          show={@extension_hint}
+          class="mt-3"
+        />
+
         <div class="flex flex-wrap items-center gap-3 mt-4">
           <button
             id="toggle-saved"
@@ -440,12 +450,12 @@ defmodule MehungryWeb.NutritionistLive.SavedPaperLive do
         </p>
 
         <h2 class="text-base font-semibold text-parchment mb-2">{gettext("Abstract")}</h2>
-        <p
+        <Reader.abstract
           :if={@study.abstract}
-          class="text-sm text-parchment-dim leading-relaxed whitespace-pre-line"
-        >
-          {@study.abstract}
-        </p>
+          text={@study.abstract}
+          notes={@my_notes}
+          note_mode={@note_mode}
+        />
         <p :if={is_nil(@study.abstract)} class="text-sm text-parchment-dim italic">
           {gettext("PubMed has no abstract for this paper.")}
         </p>
@@ -459,7 +469,7 @@ defmodule MehungryWeb.NutritionistLive.SavedPaperLive do
         note_mode={@note_mode}
         selection={@selection}
         my_notes={@my_notes}
-        can_select={@sections != []}
+        can_select={@sections != [] or is_binary(@study.abstract)}
       />
     </div>
     """

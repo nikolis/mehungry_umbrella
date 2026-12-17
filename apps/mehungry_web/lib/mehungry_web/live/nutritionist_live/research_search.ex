@@ -32,6 +32,7 @@ defmodule MehungryWeb.NutritionistLive.ResearchSearch do
     {:ok,
      socket
      |> assign(:page_title, gettext("Research"))
+     |> assign(:extension_hint, extension_hint?(socket.assigns.current_user))
      |> assign(:mode, :conditions)
      |> assign(:query, "")
      |> assign(:catalog, localize_entries(FactMining.conditions_for_search()))
@@ -455,6 +456,8 @@ defmodule MehungryWeb.NutritionistLive.ResearchSearch do
           </span>
         </div>
       </form>
+
+      <.extension_hint show={@extension_hint} class="mt-3 mb-4" />
 
       <p :if={@mode == :papers} class="text-xs text-parchment-dim/80 mb-5">
         {gettext(

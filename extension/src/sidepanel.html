@@ -1,0 +1,81 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>m3hungry</title>
+    <link rel="stylesheet" href="sidepanel.css" />
+  </head>
+  <body>
+    <header class="top">
+      <img src="../icons/icon-32.png" alt="" width="20" height="20" />
+      <strong data-i18n="panelTitle"></strong>
+    </header>
+
+    <p id="error" class="error" role="alert" hidden></p>
+
+    <!-- Not connected -->
+    <section id="view-connect" hidden>
+      <p data-i18n="connectIntro"></p>
+      <button id="connect" class="primary" type="button" data-i18n="connect"></button>
+      <p class="hint" data-i18n="connectHint"></p>
+    </section>
+
+    <!-- Connected -->
+    <section id="view-main" hidden>
+      <p id="page-hint" class="hint" hidden></p>
+
+      <div id="site" class="card" hidden>
+        <p class="hint" data-i18n="siteHint"></p>
+        <div class="row">
+          <button id="site-allow-all" class="primary" type="button" data-i18n="siteAllowAll"></button>
+          <button id="site-allow" type="button" data-i18n="siteAllow"></button>
+        </div>
+      </div>
+
+      <div id="paper" class="card" hidden>
+        <h1 id="paper-title"></h1>
+        <p id="paper-meta" class="hint"></p>
+        <div class="row">
+          <button id="paper-save" type="button"></button>
+          <a id="paper-open" target="_blank" rel="noopener" data-i18n="openInApp" hidden></a>
+        </div>
+      </div>
+
+      <p id="howto" class="howto" data-i18n="howto" hidden></p>
+
+      <form id="composer" class="card" hidden>
+        <blockquote id="composer-quote" hidden></blockquote>
+        <p id="composer-nopassage" class="hint" data-i18n="composerNoPassage" hidden></p>
+        <label class="sr-only" for="composer-body" data-i18n="yourNote"></label>
+        <textarea id="composer-body" rows="4" maxlength="4000" data-i18n-placeholder="notePlaceholder"></textarea>
+        <div class="row">
+          <button class="primary" type="submit" data-i18n="saveNote"></button>
+          <button id="composer-cancel" type="button" data-i18n="cancel"></button>
+        </div>
+      </form>
+
+      <div id="notes-block" hidden>
+        <div class="row between">
+          <h2 id="notes-heading"></h2>
+          <button id="note-new" type="button" class="link" data-i18n="writeNote"></button>
+        </div>
+        <p id="notes-empty" class="hint" data-i18n="notesEmpty" hidden></p>
+        <ul id="notes"></ul>
+      </div>
+    </section>
+
+    <footer>
+      <span id="account"></span>
+      <button id="disconnect" type="button" class="link" data-i18n="disconnect" hidden></button>
+      <div id="dev" hidden>
+        <label for="dev-base">Server</label>
+        <input id="dev-base" type="url" placeholder="https://www.m3hungry.com" />
+        <button id="dev-save" type="button">Set</button>
+      </div>
+    </footer>
+
+    <script src="identify.js"></script>
+    <script src="api.js"></script>
+    <script src="sidepanel.js"></script>
+  </body>
+</html>

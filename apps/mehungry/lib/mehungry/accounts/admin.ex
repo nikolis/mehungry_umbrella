@@ -30,6 +30,9 @@ defmodule Mehungry.Accounts.Admin do
   """
   def get_user!(id), do: Repo.get!(User, id)
 
+  @doc "The user with this id, or nil."
+  def get_user(id), do: Repo.get(User, id)
+
   @doc """
   Whether `user` is the site admin (`config :mehungry, :admin_email`).
   """

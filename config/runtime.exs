@@ -155,6 +155,21 @@ if token = System.get_env("INSIGHT_VIDEO_AUTH_TOKEN") do
   config :mehungry, :insight_video_auth_token, token
 end
 
+# The research browser extension: extra extension ids allowed to connect (the
+# Chrome Web Store id, comma-separated) on top of the built-in one, and the
+# store page shown on /nutritionist/research/extension.
+if ids = System.get_env("BROWSER_EXTENSION_IDS") do
+  extra = ids |> String.split(",", trim: true) |> Enum.map(&String.trim/1)
+
+  config :mehungry_web,
+         :browser_extension_ids,
+         Enum.uniq(Application.get_env(:mehungry_web, :browser_extension_ids, []) ++ extra)
+end
+
+if url = System.get_env("BROWSER_EXTENSION_STORE_URL") do
+  config :mehungry_web, :browser_extension_store_url, url
+end
+
 # Optional shared secret that unlocks the /test-accounts routes outside of
 # dev/test. When unset, those routes 404 in staging/prod.
 if token = System.get_env("TEST_ACCOUNTS_TOKEN") do

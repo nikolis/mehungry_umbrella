@@ -17411,3 +17411,89 @@ msgstr "Λήψη από το App Store"
 
 msgid "Apple and the Apple logo are trademarks of Apple Inc., registered in the U.S. and other countries. App Store is a service mark of Apple Inc."
 msgstr "Η Apple και το λογότυπο Apple είναι εμπορικά σήματα της Apple Inc., σήματα κατατεθέντα στις Η.Π.Α. και σε άλλες χώρες. Το App Store είναι σήμα υπηρεσίας της Apple Inc."
+
+msgid "Open on the page"
+msgstr "Άνοιγμα στη σελίδα"
+
+msgid "Browser extension"
+msgstr "Επέκταση προγράμματος περιήγησης"
+
+msgid "Connect the research extension"
+msgstr "Σύνδεση της επέκτασης έρευνας"
+
+msgid "The m3hungry browser extension is asking to keep research notes for %{account}."
+msgstr "Η επέκταση m3hungry ζητά να κρατά σημειώσεις έρευνας για τον λογαριασμό %{account}."
+
+msgid "It can save papers and notes to your research library, and read them back."
+msgstr "Μπορεί να αποθηκεύει δημοσιεύσεις και σημειώσεις στη βιβλιοθήκη έρευνάς σας και να τις διαβάζει."
+
+msgid "It cannot see your clients, messages, appointments or anything else."
+msgstr "Δεν μπορεί να δει τους πελάτες, τα μηνύματα, τα ραντεβού σας ή οτιδήποτε άλλο."
+
+msgid "You can disconnect it at any time from Research → Browser extension."
+msgstr "Μπορείτε να την αποσυνδέσετε όποτε θέλετε από Έρευνα → Επέκταση προγράμματος περιήγησης."
+
+msgid "Not you? Close this window, log out of m3hungry and try again."
+msgstr "Δεν είστε εσείς; Κλείστε αυτό το παράθυρο, αποσυνδεθείτε από το m3hungry και δοκιμάστε ξανά."
+
+msgid "The research extension is part of the nutritionist workspace. This account is not on the nutritionist plan."
+msgstr "Η επέκταση έρευνας είναι μέρος του χώρου εργασίας διατροφολόγου. Αυτός ο λογαριασμός δεν είναι στο πρόγραμμα διατροφολόγου."
+
+msgid "See the nutritionist plan"
+msgstr "Δείτε το πρόγραμμα διατροφολόγου"
+
+msgid "This connect link is not valid"
+msgstr "Αυτός ο σύνδεσμος σύνδεσης δεν είναι έγκυρος"
+
+msgid "Start again from the extension: open its side panel and press Connect. Nothing was connected."
+msgstr "Ξεκινήστε ξανά από την επέκταση: ανοίξτε το πλαϊνό της πλαίσιο και πατήστε «Σύνδεση». Δεν συνδέθηκε τίποτα."
+
+msgid "The extension is disconnected in every browser."
+msgstr "Η επέκταση αποσυνδέθηκε από όλα τα προγράμματα περιήγησης."
+
+msgid "Keep notes while you read a paper on PubMed, PubMed Central or the journal's own site. Mark a passage, write your note, and it is in your research library."
+msgstr "Κρατήστε σημειώσεις ενώ διαβάζετε μια δημοσίευση στο PubMed, στο PubMed Central ή στη σελίδα του περιοδικού. Επιλέξτε ένα απόσπασμα, γράψτε τη σημείωσή σας και βρίσκεται στη βιβλιοθήκη έρευνάς σας."
+
+msgid "Add the extension to Chrome and press Connect in its side panel."
+msgstr "Προσθέστε την επέκταση στο Chrome και πατήστε «Σύνδεση» στο πλαϊνό της πλαίσιο."
+
+msgid "Open a paper. Select a passage and press “Add note”."
+msgstr "Ανοίξτε μια δημοσίευση. Επιλέξτε ένα απόσπασμα και πατήστε «Προσθήκη σημείωσης»."
+
+msgid "The paper is saved to your papers and the note to your notes. When you open the page again, your passages are marked."
+msgstr "Η δημοσίευση αποθηκεύεται στις δημοσιεύσεις σας και η σημείωση στις σημειώσεις σας. Όταν ανοίξετε ξανά τη σελίδα, τα αποσπάσματά σας είναι επισημασμένα."
+
+msgid "Add to Chrome"
+msgstr "Προσθήκη στο Chrome"
+
+msgid "The extension is not in the Chrome Web Store yet."
+msgstr "Η επέκταση δεν είναι ακόμη στο Chrome Web Store."
+
+msgid "Connected browsers"
+msgstr "Συνδεδεμένα προγράμματα περιήγησης"
+
+msgid "No browser is connected to your account."
+msgstr "Κανένα πρόγραμμα περιήγησης δεν είναι συνδεδεμένο με τον λογαριασμό σας."
+
+msgid "Disconnect the extension in every browser? Your notes and papers stay."
+msgstr "Να αποσυνδεθεί η επέκταση από όλα τα προγράμματα περιήγησης; Οι σημειώσεις και οι δημοσιεύσεις σας παραμένουν."
+
+msgid "Disconnect all"
+msgstr "Αποσύνδεση όλων"
+
+msgid "The extension can only reach your research library: saved papers and notes. A connection ends by itself after 90 days, or when you change your password."
+msgstr "Η επέκταση έχει πρόσβαση μόνο στη βιβλιοθήκη έρευνάς σας: αποθηκευμένες δημοσιεύσεις και σημειώσεις. Μια σύνδεση λήγει μόνη της μετά από 90 ημέρες ή όταν αλλάξετε τον κωδικό σας."
+
+msgid "%{count} browser is connected to your account."
+msgid_plural "%{count} browsers are connected to your account."
+msgstr[0] "%{count} πρόγραμμα περιήγησης είναι συνδεδεμένο με τον λογαριασμό σας."
+msgstr[1] "%{count} προγράμματα περιήγησης είναι συνδεδεμένα με τον λογαριασμό σας."
+
+msgid "Paper titles open on PubMed. Keep your notes there as you read."
+msgstr "Οι τίτλοι των δημοσιεύσεων ανοίγουν στο PubMed. Κρατήστε τις σημειώσεις σας εκεί, ενώ διαβάζετε."
+
+msgid "Get the browser extension"
+msgstr "Αποκτήστε την επέκταση"
+
+msgid "Notes without a paper"
+msgstr "Σημειώσεις χωρίς δημοσίευση"

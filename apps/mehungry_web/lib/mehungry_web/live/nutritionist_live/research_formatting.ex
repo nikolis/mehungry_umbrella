@@ -22,6 +22,50 @@ defmodule MehungryWeb.NutritionistLive.ResearchFormatting do
   def label_icon("contradicted"), do: "hero-x-circle"
   def label_icon(_unverified), do: "hero-question-mark-circle"
 
+  @doc """
+  True while the nutritionist has no browser connected to the research
+  extension — the pages whose paper titles open PubMed then point it out.
+  """
+  def extension_hint?(user) do
+    # Not before the extension can be installed in one click: until the store
+    # link is set there is nothing useful to send a nutritionist to.
+    is_binary(Application.get_env(:mehungry_web, :browser_extension_store_url)) and
+      Mehungry.Accounts.count_extension_tokens(user) == 0
+  end
+
+  attr(:show, :boolean, required: true)
+  attr(:class, :any, default: "mb-4")
+
+  @doc """
+  One line that points out the browser extension, for pages whose paper titles
+  open PubMed. Never in the way of the link itself; gone once a browser is
+  connected.
+  """
+  def extension_hint(assigns) do
+    ~H"""
+    <div
+      :if={@show}
+      id="research-extension-hint"
+      class={[
+        "flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 rounded-xl",
+        "border border-basil/40 bg-basil/10 text-sm text-parchment",
+        @class
+      ]}
+    >
+      <.icon name="hero-puzzle-piece" class="w-5 h-5 shrink-0 text-basil" />
+      <span class="flex-1 min-w-[14rem]">
+        {gettext("Paper titles open on PubMed. Keep your notes there as you read.")}
+      </span>
+      <.link
+        navigate={~p"/nutritionist/research/extension"}
+        class="font-medium text-basil hover:underline whitespace-nowrap"
+      >
+        {gettext("Get the browser extension")} →
+      </.link>
+    </div>
+    """
+  end
+
   attr(:label, :string, required: true)
   attr(:class, :any, default: nil)
 

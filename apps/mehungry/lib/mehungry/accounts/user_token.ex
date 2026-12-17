@@ -17,6 +17,10 @@ defmodule Mehungry.Accounts.UserToken do
   # Claim links for professional-created accounts are handed to clients out of
   # band and may sit unused for a long time, so they get a generous window.
   @claim_validity_in_days 365
+  # The research browser extension's own token (context "browser_extension").
+  # Longer than a session: reconnecting is one click, but a reader should not
+  # be asked every two months.
+  @extension_validity_in_days 90
 
   schema "users_tokens" do
     field :token, :binary
@@ -64,6 +68,27 @@ defmodule Mehungry.Accounts.UserToken do
       from token in token_and_context_query(token, "session"),
         join: user in assoc(token, :user),
         where: token.inserted_at > ago(@session_validity_in_days, "day"),
+        select: user
+
+    {:ok, query}
+  end
+
+  @doc """
+  Builds a token for the research browser extension. Its own context, so it is
+  told apart from a web/mobile session: it opens only `/api/v1/extension/*`
+  and can be listed and revoked on its own.
+  """
+  def build_extension_token(user) do
+    token = :crypto.strong_rand_bytes(@rand_size)
+    {token, %UserToken{token: token, context: "browser_extension", user_id: user.id}}
+  end
+
+  @doc "Lookup query for a browser-extension token (valid #{@extension_validity_in_days} days)."
+  def verify_extension_token_query(token) do
+    query =
+      from token in token_and_context_query(token, "browser_extension"),
+        join: user in assoc(token, :user),
+        where: token.inserted_at > ago(@extension_validity_in_days, "day"),
         select: user
 
     {:ok, query}

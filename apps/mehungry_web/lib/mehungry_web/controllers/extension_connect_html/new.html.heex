@@ -1,0 +1,54 @@
+<div class="min-h-screen bg-ink text-parchment flex items-center justify-center px-6 py-12">
+  <div class="w-full max-w-md rounded-2xl border border-ink-panel2 bg-ink-panel p-6">
+    <p class="text-sm font-semibold uppercase tracking-wider text-paprika">m3hungry</p>
+    <h1 class="mt-2 font-display text-2xl leading-tight text-parchment">
+      {gettext("Connect the research extension")}
+    </h1>
+
+    <%= if @nutritionist? do %>
+      <p class="mt-3 text-sm leading-relaxed text-parchment-dim">
+        {gettext(
+          "The m3hungry browser extension is asking to keep research notes for %{account}.",
+          account: @current_user.name || @current_user.email
+        )}
+      </p>
+      <ul class="mt-4 space-y-1.5 text-sm text-parchment-dim list-disc pl-5">
+        <li>
+          {gettext("It can save papers and notes to your research library, and read them back.")}
+        </li>
+        <li>{gettext("It cannot see your clients, messages, appointments or anything else.")}</li>
+        <li>{gettext("You can disconnect it at any time from Research → Browser extension.")}</li>
+      </ul>
+
+      <form id="extension-connect-form" action={~p"/extension/connect"} method="post" class="mt-6">
+        <input type="hidden" name="_csrf_token" value={Plug.CSRFProtection.get_csrf_token()} />
+        <input type="hidden" name="redirect_uri" value={@request.redirect_uri} />
+        <input type="hidden" name="code_challenge" value={@request.code_challenge} />
+        <input type="hidden" name="state" value={@request.state} />
+        <button
+          type="submit"
+          class="w-full rounded-lg bg-basil px-4 py-2.5 text-sm font-medium text-ink hover:bg-basil/90"
+        >
+          {gettext("Connect")}
+        </button>
+      </form>
+      <p class="mt-3 text-xs text-parchment-dim">
+        {gettext("Not you? Close this window, log out of m3hungry and try again.")}
+      </p>
+    <% else %>
+      <p id="extension-connect-upgrade" class="mt-3 text-sm leading-relaxed text-parchment-dim">
+        {gettext(
+          "The research extension is part of the nutritionist workspace. This account is not on the nutritionist plan."
+        )}
+      </p>
+      <a
+        href="/upgrade?plan=pro"
+        target="_blank"
+        rel="noopener"
+        class="mt-5 inline-block rounded-lg bg-basil px-4 py-2.5 text-sm font-medium text-ink hover:bg-basil/90"
+      >
+        {gettext("See the nutritionist plan")}
+      </a>
+    <% end %>
+  </div>
+</div>

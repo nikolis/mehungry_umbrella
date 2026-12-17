@@ -251,6 +251,17 @@ defmodule MehungryWeb.NutritionistLive.ResearchReader do
                   <p :if={note.quoted_text} class="text-parchment-dim/80 italic mt-0.5">
                     “{note.quoted_text}”
                   </p>
+                  <%!-- Marked with the browser extension: back to that page. --%>
+                  <a
+                    :if={Mehungry.Professionals.ResearchNotes.page_url(note)}
+                    href={Mehungry.Professionals.ResearchNotes.page_url(note)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="inline-flex items-center gap-0.5 mt-0.5 text-basil hover:underline"
+                  >
+                    <.icon name="hero-arrow-top-right-on-square" class="w-3 h-3" />
+                    {gettext("Open on the page")}
+                  </a>
                 </div>
                 <button
                   type="button"
@@ -421,6 +432,94 @@ defmodule MehungryWeb.NutritionistLive.ResearchReader do
       else
         _ -> acc
       end
+    end)
+  end
+
+  @doc """
+  Give each note whose passage was marked somewhere else (the browser extension,
+  on PubMed or the journal's page — a quote, but no paragraph of ours) the
+  paragraph of this full text that holds the quote, when one does. Only the
+  structs in memory change, so the reader highlights the passage and the note
+  links to it like a note marked here. Nothing is stored.
+  """
+  @abstract_paragraph "abstract"
+
+  attr(:text, :string, required: true)
+  attr(:notes, :list, default: [])
+  attr(:note_mode, :boolean, default: false)
+
+  @doc """
+  A paper's abstract, markable like the full text: in note mode a selected
+  passage becomes the note's quote (the `NoteSelection` hook), and the passages
+  of the nutritionist's notes are highlighted — wherever they were marked (here,
+  or on PubMed with the browser extension).
+  """
+  def abstract(assigns) do
+    spans =
+      for %{kind: "custom", quoted_text: quote} when is_binary(quote) <- assigns.notes,
+          span = locate(assigns.text, quote),
+          do: span
+
+    paragraph = %{"paragraph_id" => @abstract_paragraph, "text" => assigns.text}
+
+    assigns =
+      assign(assigns, :segments, segments(paragraph, %{}, %{@abstract_paragraph => spans}))
+
+    ~H"""
+    <div
+      id="reader-abstract"
+      phx-hook="NoteSelection"
+      data-note-mode={to_string(@note_mode)}
+      class={[
+        "transition-all",
+        @note_mode &&
+          "cursor-text [&_*]:cursor-text ring-2 ring-basil/30 rounded-lg -mx-2 px-2 py-1"
+      ]}
+    >
+      <%!-- One line, no formatting: the paragraph keeps its own line breaks
+      (whitespace-pre-line), so template whitespace would show as blank lines. --%>
+      <p
+        id="par-abstract"
+        class="text-sm text-parchment-dim leading-relaxed whitespace-pre-line scroll-mt-20"
+        phx-no-format
+      ><%= for segment <- @segments do %><mark :if={elem(segment, 0) == :mark} class={["rounded px-0.5 text-parchment", elem(segment, 2)]}>{elem(segment, 1)}</mark><span :if={elem(segment, 0) == :text}>{elem(segment, 1)}</span><% end %></p>
+    </div>
+    """
+  end
+
+  @doc """
+  For a paper shown as its abstract only: the notes whose passage is in the
+  abstract get the abstract's anchor (in memory), so each links to it.
+  """
+  def place_in_abstract(notes, abstract) when is_binary(abstract) do
+    Enum.map(notes, fn
+      %{kind: "custom", quoted_text: quote} = note when is_binary(quote) ->
+        if locate(abstract, quote), do: %{note | paragraph_id: @abstract_paragraph}, else: note
+
+      note ->
+        note
+    end)
+  end
+
+  def place_in_abstract(notes, _abstract), do: notes
+
+  def place_notes(notes, []), do: notes
+
+  def place_notes(notes, sections) do
+    paragraphs =
+      for section <- sections,
+          p <- section["paragraphs"] || [],
+          do: {p["paragraph_id"], p["text"]}
+
+    Enum.map(notes, fn
+      %{kind: "custom", paragraph_id: nil, quoted_text: quote} = note when is_binary(quote) ->
+        case Enum.find(paragraphs, fn {_id, text} -> is_binary(text) and locate(text, quote) end) do
+          {paragraph_id, _text} -> %{note | paragraph_id: paragraph_id}
+          nil -> note
+        end
+
+      note ->
+        note
     end)
   end
 

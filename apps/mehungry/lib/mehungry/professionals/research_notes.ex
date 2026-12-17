@@ -14,7 +14,17 @@ defmodule Mehungry.Professionals.ResearchNotes do
   import Ecto.Query, warn: false
 
   alias Mehungry.Repo
-  alias Mehungry.Professionals.ResearchNote
+  alias Mehungry.Professionals.{ResearchNote, SavedPapers}
+
+  # Caps shared by every surface that writes a note on a paper (the in-app paper
+  # page and the research browser extension).
+  @max_note_length 4000
+  @max_passage_length 2000
+  @max_context_length 200
+  @max_url_length 2000
+
+  def max_note_length, do: @max_note_length
+  def max_passage_length, do: @max_passage_length
 
   @doc """
   Build the `save_suggested/2` attrs snapshot from a `StudyAnalysis` claim map
@@ -88,6 +98,103 @@ defmodule Mehungry.Professionals.ResearchNotes do
     attrs = attrs |> stringify() |> Map.merge(%{"user_id" => user_id, "kind" => "custom"})
     %ResearchNote{} |> ResearchNote.changeset(attrs) |> Repo.insert()
   end
+
+  @doc """
+  Write the nutritionist's own note on a paper — the one path behind the in-app
+  paper page and the research browser extension.
+
+  `attrs` (atom keys): `:body` (required), and optionally the marked passage
+  `:quoted_text` with its in-app anchors `:section_id` / `:paragraph_id`, or
+  `:details` (see `page_anchor_details/1`) for a passage marked on an outside
+  page. The note is trimmed and capped, filed under the paper's condition when
+  the paper is tagged with exactly one, and **writing a note keeps the paper**:
+  it is saved to the library when it was not.
+
+  `{:ok, note} | {:error, :blank} | {:error, changeset}`.
+  """
+  def create_paper_note(user_id, study_id, attrs) do
+    body = attrs |> Map.get(:body) |> clean_text(@max_note_length)
+
+    if is_nil(body) do
+      {:error, :blank}
+    else
+      saved = SavedPapers.get(user_id, study_id)
+
+      with {:ok, note} <-
+             create_custom(user_id, %{
+               study_id: study_id,
+               condition_id: single_condition_id(saved),
+               body: body,
+               quoted_text: attrs |> Map.get(:quoted_text) |> clean_text(@max_passage_length),
+               section_id: Map.get(attrs, :section_id),
+               paragraph_id: Map.get(attrs, :paragraph_id),
+               details: Map.get(attrs, :details) || %{}
+             }) do
+        if is_nil(saved), do: SavedPapers.save(user_id, study_id)
+        {:ok, note}
+      end
+    end
+  end
+
+  # A note written while the paper is tagged with exactly one condition is filed
+  # under it (so it also shows in "My notes" for that condition).
+  defp single_condition_id(%{conditions: [%{id: id}]}), do: id
+  defp single_condition_id(_), do: nil
+
+  @doc """
+  The `details` of a note whose passage was marked on an outside page (the
+  research browser extension): where it was (`"page_url"`, http/https only) and
+  the text just before and after the passage (`"prefix"` / `"suffix"`), which
+  lets the extension find the same passage again when a quote occurs twice.
+  """
+  def page_anchor_details(attrs) when is_map(attrs) do
+    %{"source" => "extension"}
+    |> put_present("page_url", clean_url(attrs[:page_url]))
+    |> put_present("prefix", clean_text(attrs[:prefix], @max_context_length))
+    |> put_present("suffix", clean_text(attrs[:suffix], @max_context_length))
+  end
+
+  @doc "The outside page a note's passage was marked on, or nil."
+  def page_url(%ResearchNote{details: %{"page_url" => url}}) when is_binary(url),
+    do: clean_url(url)
+
+  def page_url(_note), do: nil
+
+  @doc """
+  Change the text of one of the user's notes.
+  `{:ok, note} | {:error, :not_found | :blank}`.
+  """
+  def update_note_body(user_id, id, body) do
+    case {get_note(user_id, id), clean_text(body, @max_note_length)} do
+      {nil, _} -> {:error, :not_found}
+      {_note, nil} -> {:error, :blank}
+      {note, body} -> note |> ResearchNote.changeset(%{body: body}) |> Repo.update()
+    end
+  end
+
+  defp put_present(map, _key, nil), do: map
+  defp put_present(map, key, value), do: Map.put(map, key, value)
+
+  defp clean_text(text, max) when is_binary(text) do
+    case text |> String.trim() |> String.slice(0, max) do
+      "" -> nil
+      trimmed -> trimmed
+    end
+  end
+
+  defp clean_text(_text, _max), do: nil
+
+  defp clean_url(url) when is_binary(url) and byte_size(url) <= @max_url_length do
+    case URI.parse(url) do
+      %URI{scheme: scheme, host: host} when scheme in ["http", "https"] and is_binary(host) ->
+        url
+
+      _ ->
+        nil
+    end
+  end
+
+  defp clean_url(_url), do: nil
 
   @doc "Remove a saved suggestion by its source claim (the card's Save toggle)."
   def delete_suggested(user_id, study_id, claim_id) do

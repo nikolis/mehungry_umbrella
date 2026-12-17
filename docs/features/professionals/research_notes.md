@@ -186,6 +186,12 @@ Notes are no longer limited to the mined research. The nutritionist can find **a
   the note's quote (the same `NoteSelection` flow as §3b, shared through
   `NutritionistLive.ResearchReader`). Every other paper keeps only its PubMed record (title,
   authors, journal, **abstract**) and links; the nutritionist's notes are kept either way.
+- **The abstract is markable too (2026-12-17).** A paper shown as its abstract only uses the same
+  "Add note → select a passage" flow (`ResearchReader.abstract/1`, the `NoteSelection` hook on
+  `#reader-abstract`). Only the passage is stored (`quoted_text`, no `paragraph_id`), so it is found
+  again by its words: highlighted in the abstract (`place_in_abstract/2`), and in the full text if we
+  later hold it (`place_notes/2`). Passages marked on PubMed with the browser extension show in the
+  abstract the same way.
 - **Data.** `research_saved_papers` (`Professionals.SavedPaper`, unique per user × study) and
   `research_saved_paper_conditions` (`SavedPaperCondition`, existing conditions only); context
   `Professionals.SavedPapers` (`save/2` idempotent, `unsave/2`, `set_conditions/3`, `list_for_user/1`
@@ -193,11 +199,31 @@ Notes are no longer limited to the mined research. The nutritionist can find **a
   Notes stay in `research_notes` (`kind: "custom"`, `study_id` set; `condition_id` set when the paper
   is tagged with exactly one condition). Unsaving a paper keeps its notes.
 - **Writing a note on an unsaved paper saves it**; tagging a condition saves it too.
+- **"My notes" is grouped by paper (2026-12-17).** Under each condition, one block per paper: the
+  title once as a heading (linked to the paper's page, with journal, date, PMID and the note count),
+  its notes listed under it; papers ordered by their newest note, notes without a paper last.
 - **"My notes"** links every note with a study to that paper's page ("Open paper", with the `#par-`
   anchor when the note marked a passage) — for mined papers as well.
 - **Client file.** The "Research for this client" card lists, under each of the client's
   conditions, the saved papers tagged with it (newest 3, then "All N saved papers"), next to the
   saved findings.
+
+## 6b. Notes from the browser extension (2026-12-16)
+
+The **research notes browser extension** ([`research_extension.md`](research_extension.md)) writes the
+same notes from PubMed, PubMed Central, Europe PMC or a journal's page. They are ordinary
+`research_notes` rows (`kind: "custom"`, `study_id`, `quoted_text`), made by the same
+`ResearchNotes.create_paper_note/3` the paper page uses (a note saves the paper; it is filed under the
+paper's single tagged condition). What is different:
+
+- **`details`** holds where the passage is on the web page:
+  `%{"source" => "extension", "page_url" => "https://…", "prefix" => "…", "suffix" => "…"}`
+  (`ResearchNotes.page_anchor_details/1`; http/https URLs only, prefix/suffix ≤ 200 characters).
+  `paragraph_id` is nil — the passage was not picked in our reader.
+- **"Open on the page"** (`ResearchNotes.page_url/1`) is shown on *My notes* and in the paper page's
+  notes list, next to "Open paper".
+- When we hold the paper's full text, `ResearchReader.place_notes/2` finds the paragraph that
+  contains the quote, so the passage is marked in the in-app reader as well.
 
 > **YMYL / scope caution** (from `CLAUDE.md` Health context): condition-specific content stays inside
 > the nutritionist-gated panel; do not surface notes to consumers / anonymous users.

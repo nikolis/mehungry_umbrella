@@ -51,6 +51,7 @@ defmodule MehungryWeb.NutritionistLive.ResearchCondition do
      |> assign(:saved_keys, ResearchNotes.saved_claim_keys(user.id, condition.id))
      |> assign(:saved_papers, SavedPapers.saved_study_ids(user.id, study_ids(research)))
      |> assign(:composing_study_id, nil)
+     |> assign(:extension_hint, extension_hint?(user))
      # Search: `query` is the raw box text; `search` is nil in browse mode and a
      # `%{results, result_count}` in search mode (a flat, rank-ordered list).
      |> assign(:query, "")
@@ -402,6 +403,8 @@ defmodule MehungryWeb.NutritionistLive.ResearchCondition do
       <p :if={not has_data} class="text-sm text-parchment-dim py-8 text-center">
         {gettext("No digested research for this condition yet.")}
       </p>
+
+      <.extension_hint show={@extension_hint and has_data} />
 
       <%!-- ── Search mode: a flat, rank-ordered result list ──────────────── --%>
       <div :if={has_data and @search != nil}>

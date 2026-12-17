@@ -30,6 +30,9 @@ cover
 **/cover
 doc
 docs
+
+# The research browser extension is shipped through the Chrome Web Store, not the image.
+extension
 .fly
 
 # Test code + fixtures. The image builds MIX_ENV=prod (`mix release`), which

@@ -83,6 +83,14 @@ defmodule MehungryWeb.Router do
     plug(MehungryWeb.Api.V1.SetLocale)
   end
 
+  # The research browser extension (spec §22): its own token, nutritionists only.
+  pipeline :api_v1_extension do
+    plug(:accepts, ["json"])
+    plug(MehungryWeb.Api.ExtensionAuthPlug)
+    plug(MehungryWeb.Api.RequireNutritionistPlug)
+    plug(MehungryWeb.Api.V1.SetLocale)
+  end
+
   # Nutritionist-only (`"pro"` tier) mobile API surface (spec §14).
   pipeline :api_v1_nutritionist do
     plug(:accepts, ["json"])
@@ -291,6 +299,26 @@ defmodule MehungryWeb.Router do
     delete("/me/devices/:token", DeviceController, :delete)
   end
 
+  # Research browser extension — spec §22. The code exchange is public (the
+  # code + PKCE verifier are the credential); the rest needs the extension token.
+  scope "/api/v1/extension", MehungryWeb.Api.V1 do
+    pipe_through(:api_v1)
+    post("/token", ExtensionController, :token)
+  end
+
+  scope "/api/v1/extension", MehungryWeb.Api.V1 do
+    pipe_through(:api_v1_extension)
+
+    delete("/token", ExtensionController, :revoke)
+    get("/me", ExtensionController, :me)
+    get("/papers/lookup", ExtensionController, :lookup)
+    put("/papers/saved", ExtensionController, :save_paper)
+    delete("/papers/:study_id/saved", ExtensionController, :unsave_paper)
+    post("/notes", ExtensionController, :create_note)
+    patch("/notes/:id", ExtensionController, :update_note)
+    delete("/notes/:id", ExtensionController, :delete_note)
+  end
+
   # Nutritionist portal (🔒 pro tier) — spec §14.
   scope "/api/v1/nutritionist", MehungryWeb.Api.V1 do
     pipe_through(:api_v1_nutritionist)
@@ -454,6 +482,14 @@ defmodule MehungryWeb.Router do
     get("/target/:bot_user_id/:provider", SocialOAuthController, :set_target)
   end
 
+  # Connecting the research browser extension: the consent page the extension
+  # opens in the nutritionist's own browser (see ExtensionConnectController).
+  scope "/extension", MehungryWeb do
+    pipe_through([:browser, :require_authenticated_user])
+    get("/connect", ExtensionConnectController, :new)
+    post("/connect", ExtensionConnectController, :create)
+  end
+
   scope "/nutritionist", MehungryWeb do
     pipe_through([:browser, :require_authenticated_user])
 
@@ -513,6 +549,7 @@ defmodule MehungryWeb.Router do
       live("/research/notes", NutritionistLive.MyResearchNotes, :index)
       # The research library: any PubMed paper, saved + annotated. Also before
       # `/research/:condition_id`.
+      live("/research/extension", NutritionistLive.ResearchExtensionLive, :index)
       live("/research/papers", NutritionistLive.SavedPapersLive, :index)
       live("/research/papers/:study_id", NutritionistLive.SavedPaperLive, :show)
       live("/exchange-lists", ExchangeListsLive, :show)

@@ -1,0 +1,65 @@
+{
+  "manifest_version": 3,
+  "name": "__MSG_extName__",
+  "short_name": "m3hungry",
+  "description": "__MSG_extDescription__",
+  "version": "0.2.0",
+  "default_locale": "en",
+  "minimum_chrome_version": "116",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA2aF0cqNycA5kVomtKtVHpDMCpB6YPZmjGeb0lsUMFMYotPJEV4fxpbaIGm12/Lia1NYqH9e5NTapL2BVeqJWFyHGQNewYQG8+7kcqmLozyhx+uQgY0v0MKqcPQfS3JMRuQyu43ekZFbrbL4az9UHnGXLlpHGVlpCO30dYTQNIHEPnt8GxL8sbAE6kH2Hu/JWAllGPvTajvbTTWpEOGzKKt7pj31wRPdVjVqqa/LWWoboBdfderc6EiOnWneRl6hcP0tQ3p4gJ4CGnlcR/6bgH3K/bTzkjXRCy8e2NkuKvjCzOwvw4qbeuiDluGNG+TrzhFVnMSmCLZpAhZ3sbFPtpQIDAQAB",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "action": {
+    "default_title": "__MSG_actionTitle__",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png"
+    }
+  },
+  "background": {
+    "service_worker": "src/background.js"
+  },
+  "side_panel": {
+    "default_path": "src/sidepanel.html"
+  },
+  "permissions": [
+    "storage",
+    "sidePanel",
+    "identity",
+    "activeTab",
+    "scripting",
+    "contextMenus"
+  ],
+  "host_permissions": [
+    "https://www.m3hungry.com/*",
+    "https://pubmed.ncbi.nlm.nih.gov/*",
+    "https://pmc.ncbi.nlm.nih.gov/*",
+    "https://www.ncbi.nlm.nih.gov/pmc/*",
+    "https://europepmc.org/*"
+  ],
+  "optional_host_permissions": [
+    "https://*/*",
+    "http://localhost/*",
+    "http://127.0.0.1/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://pubmed.ncbi.nlm.nih.gov/*",
+        "https://pmc.ncbi.nlm.nih.gov/*",
+        "https://www.ncbi.nlm.nih.gov/pmc/*",
+        "https://europepmc.org/*"
+      ],
+      "js": [
+        "src/identify.js",
+        "src/anchor.js",
+        "src/content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}

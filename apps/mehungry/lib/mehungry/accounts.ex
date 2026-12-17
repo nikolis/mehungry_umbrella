@@ -52,6 +52,7 @@ defmodule Mehungry.Accounts do
   defdelegate get_user_by_email(email), to: Admin
   defdelegate get_user_by_canonical_email(email), to: Admin
   defdelegate get_user!(id), to: Admin
+  defdelegate get_user(id), to: Admin
   defdelegate list_users(filters \\ %{}), to: Admin
   defdelegate count_users(), to: Admin
   defdelegate dedupe_alias_accounts(opts \\ []), to: Admin
@@ -87,6 +88,11 @@ defmodule Mehungry.Accounts do
   defdelegate generate_user_session_token(user), to: Auth
   defdelegate get_user_by_session_token(token), to: Auth
   defdelegate delete_session_token(token), to: Auth
+  defdelegate generate_extension_token(user), to: Auth
+  defdelegate get_user_by_extension_token(token), to: Auth
+  defdelegate delete_extension_token(token), to: Auth
+  defdelegate delete_extension_tokens(user), to: Auth
+  defdelegate count_extension_tokens(user), to: Auth
   defdelegate deliver_user_confirmation_instructions(user, confirmation_url_fun), to: Auth
 
   defdelegate deliver_user_confirmation_instructions(user, confirmation_url_fun, locale), to: Auth

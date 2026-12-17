@@ -283,6 +283,66 @@ defmodule Mehungry.Literature do
   """
   defdelegate search_pubmed(query), to: Mehungry.Literature.PubmedLookup, as: :search
 
+  @doc """
+  The stored study for a paper's identifiers (`%{pmid, pmcid, doi}`, atom or
+  string keys), or nil. **Database only** — never calls PubMed, so it is safe on
+  every page load of the research browser extension. A PMID is matched exactly;
+  without one, a DOI is matched (case-insensitively) only when exactly one stored
+  study carries it.
+  """
+  def find_stored_paper(ids) do
+    case Mehungry.Literature.PubmedLookup.normalize_ids(ids) do
+      %{pmid: pmid} when is_integer(pmid) -> get_study_by_pmid(pmid)
+      %{doi: doi} when is_binary(doi) -> get_study_by_doi(doi)
+      _ -> nil
+    end
+  end
+
+  defp get_study_by_doi(doi) do
+    ScientificStudy
+    |> where([s], fragment("lower(?)", s.doi) == ^String.downcase(doi))
+    |> limit(2)
+    |> Repo.all()
+    |> case do
+      [study] -> study
+      _ -> nil
+    end
+  end
+
+  @doc """
+  The study for a paper's identifiers, putting it in the registry when it is not
+  there yet (the write half of `find_stored_paper/1`). A PMID goes through
+  `fetch_and_upsert_study/1`; a PMCID or DOI is first matched against stored
+  studies, then asked of PubMed, and accepted only on an exact single match.
+  `{:ok, study} | {:error, :not_found | :unavailable}`.
+  """
+  def resolve_paper(ids) do
+    ids = Mehungry.Literature.PubmedLookup.normalize_ids(ids)
+
+    cond do
+      is_integer(ids.pmid) ->
+        fetch_paper(ids.pmid)
+
+      study = find_stored_paper(ids) ->
+        {:ok, study}
+
+      ids.pmcid || ids.doi ->
+        with {:ok, pmid} <- Mehungry.Literature.PubmedLookup.resolve_pmid(ids),
+             do: fetch_paper(pmid)
+
+      true ->
+        {:error, :not_found}
+    end
+  end
+
+  defp fetch_paper(pmid) do
+    case fetch_and_upsert_study(pmid) do
+      {:ok, study} -> {:ok, study}
+      {:error, :not_found} -> {:error, :not_found}
+      {:error, _reason} -> {:error, :unavailable}
+    end
+  end
+
   @doc "Classify a PubMed search-box query. See `PubmedLookup.parse_query/1`."
   defdelegate parse_pubmed_query(query), to: Mehungry.Literature.PubmedLookup, as: :parse_query
 

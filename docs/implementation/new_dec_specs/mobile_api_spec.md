@@ -81,6 +81,7 @@ drives the client. A later cursor upgrade (`?before=<id>`) is noted per-endpoint
 | Self-tracking progress journal (§19) | `Api.V1.ProgressController` | `Mehungry.Progress` |
 | Moderation — report content, block users (§20) | `Api.V1.ModerationController` | `Mehungry.Moderation` |
 | Post a recipe to a social network (§21) | `Api.V1.SocialShareController` | `Mehungry.Social.ShareDialog` (the web share dialog's module) |
+| Research browser extension (§22 — **not** a mobile surface) | `Api.V1.ExtensionController` | `Professionals.ResearchNotes`, `Professionals.SavedPapers`, `Literature` |
 | Nutritionist portal — pro persona (§14) | `Api.V1.NutritionistController` | `Professionals`, `History` |
 
 Add a new pipeline + scope in `router.ex`:
@@ -2593,6 +2594,120 @@ get  "/me/social/posts",                     SocialShareController, :posts
 
 ---
 
+## 22. Research browser extension
+
+**Not for the mobile app.** These endpoints serve the nutritionist's Chrome extension
+(`extension/`, feature doc `docs/features/professionals/research_extension.md`). They are listed
+here because they live under `/api/v1` and this file is its contract.
+
+**Auth.** `Authorization: Bearer <extension token>` — a token of its own kind
+(`users_tokens` context `"browser_extension"`, 90 days). It is accepted **only** under
+`/api/v1/extension`; every other `/api/v1` endpoint answers 401 to it, and a mobile session token
+gets 401 here. Every endpoint except `POST /token` also requires the nutritionist plan (403
+otherwise). Pipeline `:api_v1_extension` = `ExtensionAuthPlug` → `RequireNutritionistPlug` →
+`SetLocale`.
+
+**Getting a token (authorization code + PKCE, no password in the extension).** The extension opens
+`GET /extension/connect?redirect_uri=…&code_challenge=…&state=…` (a web page, not `/api/v1`) with
+`chrome.identity.launchWebAuthFlow`. `redirect_uri` must be `https://<extension id>.chromiumapp.org/…`
+for an id in `:browser_extension_ids`; `code_challenge` is `base64url(SHA-256(code_verifier))`, 43
+characters. The logged-in nutritionist presses Connect and is redirected to
+`redirect_uri?code=…&state=…`. The code is valid for 120 seconds.
+
+### `POST /api/v1/extension/token` 🔓
+
+```json
+{ "code": "…", "code_verifier": "…" }
+```
+→ `200 { "data": { "token": "…", "user": { "name": "Maria P." } } }`.
+Wrong/expired code or verifier → 401. More than 10 tries per IP in 10 minutes → 429.
+
+### `DELETE /api/v1/extension/token`
+Ends this connection. → `204`.
+
+### `GET /api/v1/extension/me`
+→ `200 { "data": { "user": { "name": "…" } } }`.
+
+### `GET /api/v1/extension/papers/lookup?pmid=&pmcid=&doi=`
+
+The paper open in the tab and the caller's notes on it. **Database only** (it runs on every page
+load): a paper we do not hold yet answers `paper: null` — also when only a PMCID is given, which we
+do not store. Invalid identifiers are ignored.
+
+```json
+{ "data": {
+    "paper": {
+      "study_id": 812, "pmid": "29897866", "doi": "10.1056/NEJMoa1800389",
+      "title": "…", "journal": "The New England journal of medicine",
+      "publication_date": "2018 Jun 21", "authors": ["Estruch R", "…"],
+      "saved": true,
+      "app_url": "https://www.m3hungry.com/nutritionist/research/papers/812"
+    },
+    "notes": [
+      { "id": 55, "kind": "custom", "body": "Check the effect size.",
+        "quote": "we assigned 7447 participants", "prefix": "trial in Spain, ",
+        "suffix": " (55 to 80 years of age", "page_url": "https://pubmed.ncbi.nlm.nih.gov/29897866/",
+        "inserted_at": "2026-12-16T21:04:11Z" }
+    ]
+} }
+```
+
+`notes` are every note of the caller on that paper (newest first), whether written in the app or the
+extension; `quote`, `prefix`, `suffix`, `page_url` are null when the note has none. `quote`,
+`prefix` and `suffix` have whitespace runs collapsed to one space.
+
+### `POST /api/v1/extension/notes`
+
+```json
+{ "paper": { "pmid": "29897866", "pmcid": null, "doi": null },
+  "body": "Check the effect size.",
+  "quote": "we assigned 7447 participants",
+  "prefix": "trial in Spain, ", "suffix": " (55 to 80 years of age",
+  "page_url": "https://pubmed.ncbi.nlm.nih.gov/29897866/" }
+```
+→ `201 { "data": { "paper": {…, "saved": true}, "note": {…} } }`.
+
+Finds the paper (asks PubMed only when we do not hold it; a PMCID or DOI must match exactly one
+PubMed record), writes the note and saves the paper to the library — the same
+`ResearchNotes.create_paper_note/3` as the in-app paper page. `quote`, `prefix`, `suffix`,
+`page_url` are optional. Caps: `body` 4000 characters, `quote` 2000, `prefix`/`suffix` 200 (longer
+values are cut); `page_url` is kept only when it is http/https.
+Errors: empty `body` → 422 `note_is_empty`; paper not in PubMed or no usable identifier → 404;
+PubMed unreachable → 502; more than 60 writes a minute → 429.
+
+### `PATCH /api/v1/extension/notes/:id`
+`{ "body": "…" }` → `200 { "data": { "note": {…} } }`. Changes the text only. Not the caller's note
+→ 404; empty → 422 `note_is_empty`.
+
+### `DELETE /api/v1/extension/notes/:id`
+→ `204`. Not the caller's note → 404.
+
+### `PUT /api/v1/extension/papers/saved`
+`{ "paper": { "pmid": …, "pmcid": …, "doi": … } }` → `200 { "data": { "paper": {…, "saved": true} } }`.
+Same paper resolution and errors as `POST /notes`. Saving twice is fine.
+
+### `DELETE /api/v1/extension/papers/:study_id/saved`
+→ `204`, also when the paper was not saved. The notes on the paper stay. A `study_id` that is not a number → 404.
+
+### Router additions (§22)
+
+```elixir
+# public (:api_v1)
+post "/extension/token", ExtensionController, :token
+
+# scope "/api/v1/extension", pipe_through :api_v1_extension
+delete "/token",                  ExtensionController, :revoke
+get    "/me",                     ExtensionController, :me
+get    "/papers/lookup",          ExtensionController, :lookup
+put    "/papers/saved",           ExtensionController, :save_paper
+delete "/papers/:study_id/saved", ExtensionController, :unsave_paper
+post   "/notes",                  ExtensionController, :create_note
+patch  "/notes/:id",              ExtensionController, :update_note
+delete "/notes/:id",              ExtensionController, :delete_note
+```
+
+---
+
 ## 13. Phoenix Channels (real-time)
 
 Reuse the existing `MehungryWeb.UserSocket` (currently a no-op scaffold). Add
@@ -2867,6 +2982,14 @@ POST   /api/v1/recipes/:id/share/:platform
 POST   /api/v1/me/social/pinterest/boards
 PUT    /api/v1/me/social/instagram/account
 GET    /api/v1/me/social/posts
+
+# Research browser extension (§22 — its own token, not for the mobile app)
+POST   /api/v1/extension/token                      DELETE /api/v1/extension/token
+GET    /api/v1/extension/me
+GET    /api/v1/extension/papers/lookup
+PUT    /api/v1/extension/papers/saved               DELETE /api/v1/extension/papers/:study_id/saved
+POST   /api/v1/extension/notes
+PATCH  /api/v1/extension/notes/:id                  DELETE /api/v1/extension/notes/:id
 
 # Moderation (§20)
 POST   /api/v1/reports

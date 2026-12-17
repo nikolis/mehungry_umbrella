@@ -82,6 +82,83 @@ defmodule Mehungry.Literature.PubmedLookup do
     end
   end
 
+  @doc """
+  Clean the identifiers a client read off a paper's page into
+  `%{pmid: integer | nil, pmcid: "PMC…" | nil, doi: String.t() | nil}`. Accepts
+  atom or string keys; anything that does not look like the identifier it claims
+  to be becomes `nil` (a page's meta tags are not trusted).
+  """
+  @spec normalize_ids(map()) :: %{
+          pmid: integer() | nil,
+          pmcid: String.t() | nil,
+          doi: String.t() | nil
+        }
+  def normalize_ids(ids) when is_map(ids) do
+    %{
+      pmid: clean_pmid(ids[:pmid] || ids["pmid"]),
+      pmcid: clean_pmcid(ids[:pmcid] || ids["pmcid"]),
+      doi: clean_doi(ids[:doi] || ids["doi"])
+    }
+  end
+
+  def normalize_ids(_), do: %{pmid: nil, pmcid: nil, doi: nil}
+
+  defp clean_pmid(pmid) when is_integer(pmid) and pmid > 0 and pmid < 1_000_000_000, do: pmid
+
+  defp clean_pmid(pmid) when is_binary(pmid) do
+    case Regex.run(~r/^\s*(\d{1,9})\s*$/, pmid) do
+      [_, digits] -> clean_pmid(String.to_integer(digits))
+      _ -> nil
+    end
+  end
+
+  defp clean_pmid(_), do: nil
+
+  defp clean_pmcid(pmcid) when is_binary(pmcid) do
+    case Regex.run(~r/^\s*(PMC\d{3,10})\s*$/i, pmcid) do
+      [_, id] -> String.upcase(id)
+      _ -> nil
+    end
+  end
+
+  defp clean_pmcid(_), do: nil
+
+  defp clean_doi(doi) when is_binary(doi) do
+    doi = doi |> String.trim() |> String.replace(~r"^(https?://(dx\.)?doi\.org/|doi:\s*)"i, "")
+
+    if byte_size(doi) <= 300 and Regex.match?(~r"^10\.\d{4,9}/[^\s\"<>]+$", doi),
+      do: String.trim_trailing(doi, "."),
+      else: nil
+  end
+
+  defp clean_doi(_), do: nil
+
+  @doc """
+  The one PMID PubMed has for a PMCID or DOI (already cleaned by
+  `normalize_ids/1`). The match must be exact: when PubMed answers with more than
+  one paper we do not guess. `{:ok, pmid} | {:error, :not_found | :unavailable}`.
+  """
+  @spec resolve_pmid(%{pmcid: String.t() | nil, doi: String.t() | nil}) ::
+          {:ok, integer()} | {:error, :not_found | :unavailable}
+  def resolve_pmid(%{} = ids) do
+    terms =
+      [ids[:pmcid], ids[:doi] && ~s("#{ids[:doi]}"[aid])]
+      |> Enum.reject(&is_nil/1)
+
+    resolve_first(terms)
+  end
+
+  defp resolve_first([]), do: {:error, :not_found}
+
+  defp resolve_first([term | rest]) do
+    case Client.esearch(term, retmax: 2) do
+      {:ok, [pmid], _count, _raw} -> {:ok, pmid}
+      {:ok, [], _count, _raw} -> resolve_first(rest)
+      {:ok, _several, _count, _raw} -> {:error, :not_found}
+      {:error, _reason} -> {:error, :unavailable}
+    end
+  end
+
   # Try each term in order and fetch the first one that finds PMIDs.
   defp search_then_fetch([]), do: {:ok, []}
 

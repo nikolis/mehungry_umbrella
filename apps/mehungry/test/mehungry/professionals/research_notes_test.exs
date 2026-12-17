@@ -103,4 +103,79 @@ defmodule Mehungry.Professionals.ResearchNotesTest do
     assert {:ok, 1} = ResearchNotes.delete_note(user.id, note.id)
     assert ResearchNotes.list_for_user(user.id) == []
   end
+
+  describe "create_paper_note/3 (the in-app paper page + the browser extension)" do
+    alias Mehungry.Professionals.SavedPapers
+
+    test "writes the note, keeps the paper, and caps the text", %{user: user, study: study} do
+      refute SavedPapers.saved?(user.id, study.id)
+
+      assert {:ok, note} =
+               ResearchNotes.create_paper_note(user.id, study.id, %{
+                 body: "  " <> String.duplicate("a", 5000),
+                 quoted_text: String.duplicate("q", 3000),
+                 details:
+                   ResearchNotes.page_anchor_details(%{
+                     page_url: "https://pubmed.ncbi.nlm.nih.gov/77001/",
+                     prefix: String.duplicate("p", 500),
+                     suffix: "after"
+                   })
+               })
+
+      assert note.kind == "custom"
+      assert String.length(note.body) == ResearchNotes.max_note_length()
+      assert String.length(note.quoted_text) == ResearchNotes.max_passage_length()
+      assert is_nil(note.condition_id)
+
+      assert %{"source" => "extension", "suffix" => "after", "prefix" => prefix} = note.details
+      assert String.length(prefix) == 200
+      assert ResearchNotes.page_url(note) == "https://pubmed.ncbi.nlm.nih.gov/77001/"
+      assert SavedPapers.saved?(user.id, study.id)
+    end
+
+    test "is filed under the paper's condition when it has exactly one", %{
+      user: user,
+      study: study,
+      condition: condition
+    } do
+      {:ok, _} = SavedPapers.set_conditions(user.id, study.id, [condition.id])
+      assert {:ok, note} = ResearchNotes.create_paper_note(user.id, study.id, %{body: "one"})
+      assert note.condition_id == condition.id
+
+      {:ok, other} = Mehungry.Health.create_condition(%{name: "Hyperuricaemia"})
+      {:ok, _} = SavedPapers.set_conditions(user.id, study.id, [condition.id, other.id])
+      assert {:ok, note} = ResearchNotes.create_paper_note(user.id, study.id, %{body: "two"})
+      assert is_nil(note.condition_id)
+    end
+
+    test "an empty note is refused and saves nothing", %{user: user, study: study} do
+      assert {:error, :blank} = ResearchNotes.create_paper_note(user.id, study.id, %{body: "  "})
+      assert {:error, :blank} = ResearchNotes.create_paper_note(user.id, study.id, %{})
+      refute SavedPapers.saved?(user.id, study.id)
+    end
+
+    test "only an http(s) page address is kept" do
+      assert ResearchNotes.page_anchor_details(%{page_url: "javascript:alert(1)"}) ==
+               %{"source" => "extension"}
+
+      assert ResearchNotes.page_anchor_details(%{page_url: "/relative"}) ==
+               %{"source" => "extension"}
+
+      refute ResearchNotes.page_url(%Mehungry.Professionals.ResearchNote{
+               details: %{"page_url" => "javascript:alert(1)"}
+             })
+    end
+  end
+
+  describe "update_note_body/3" do
+    test "changes the owner's note only", %{user: user, study: study} do
+      other = Mehungry.AccountsFixtures.user_fixture()
+      {:ok, note} = ResearchNotes.create_custom(user.id, %{study_id: study.id, body: "first"})
+
+      assert {:error, :not_found} = ResearchNotes.update_note_body(other.id, note.id, "theirs")
+      assert {:error, :blank} = ResearchNotes.update_note_body(user.id, note.id, " ")
+      assert {:ok, updated} = ResearchNotes.update_note_body(user.id, note.id, " second ")
+      assert updated.body == "second"
+    end
+  end
 end

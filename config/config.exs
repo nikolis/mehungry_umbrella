@@ -368,6 +368,13 @@ config :mehungry_web,
 # `social_profiles` is a list of `%{name: "Facebook", url: "https://…"}` — real
 # public profile pages only. It feeds `sameAs` and the landing footer links;
 # while empty, neither is rendered.
+# The research browser extension (extension/): the Chrome extension ids whose
+# connect requests the website accepts (the first is the id of the key in
+# extension/manifest.json; BROWSER_EXTENSION_IDS adds the Web Store id), and its
+# store page once published (BROWSER_EXTENSION_STORE_URL).
+config :mehungry_web, :browser_extension_ids, ["mceddkmdpdkgejhflbbmnjpffpjlmama"]
+config :mehungry_web, :browser_extension_store_url, nil
+
 config :mehungry_web, :contact_email, "nikolisgal@gmail.com"
 
 config :mehungry_web, :social_profiles, [

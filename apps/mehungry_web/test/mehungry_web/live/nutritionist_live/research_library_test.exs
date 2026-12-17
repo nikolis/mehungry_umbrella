@@ -221,6 +221,136 @@ defmodule MehungryWeb.NutritionistLive.ResearchLibraryTest do
     end
   end
 
+  describe "marking a passage in the abstract (no full text held)" do
+    test "the selected passage becomes the note's quote and is highlighted", %{
+      conn: conn,
+      nutritionist: n,
+      closed: closed
+    } do
+      {:ok, view, _html} = live(conn, ~p"/nutritionist/research/papers/#{closed.id}")
+      render_async(view)
+
+      assert has_element?(view, ~s(#reader-abstract[phx-hook="NoteSelection"]))
+
+      render_click(view, "start_note", %{})
+      # What the NoteSelection hook sends for a selection inside the abstract.
+      render_hook(view, "select_passage", %{
+        "text" => "non-commercial abstract",
+        "paragraph_id" => "abstract",
+        "section_id" => nil
+      })
+
+      view |> form("#reader-note-form", %{title: "Check the licence"}) |> render_submit()
+
+      assert [note] = ResearchNotes.list_for_user_and_study(n.id, closed.id)
+      assert note.quoted_text == "non-commercial abstract"
+      assert is_nil(note.paragraph_id)
+
+      assert render(view) =~ ~r/<mark[^>]*bg-accent-400[^>]*>non-commercial abstract<\/mark>/
+      assert has_element?(view, ~s(#reader-note-#{note.id} a[href="#par-abstract"]))
+    end
+  end
+
+  describe "My notes groups the notes by paper" do
+    test "a paper's title is a heading shown once, with its notes under it", %{
+      conn: conn,
+      nutritionist: n,
+      open: open,
+      closed: closed
+    } do
+      {:ok, a} = ResearchNotes.create_paper_note(n.id, open.id, %{body: "First on olive oil"})
+      {:ok, b} = ResearchNotes.create_paper_note(n.id, closed.id, %{body: "On fasting"})
+      {:ok, c} = ResearchNotes.create_paper_note(n.id, open.id, %{body: "Second on olive oil"})
+
+      {:ok, view, html} = live(conn, ~p"/nutritionist/research/notes")
+
+      assert length(String.split(html, "Olive oil polyphenols and glucose")) == 2
+      assert length(String.split(html, "Fasting in type 2 diabetes")) == 2
+
+      olive = "#notes-paper-none-#{open.id}"
+      assert has_element?(view, "#{olive} h3 a", "Olive oil polyphenols and glucose")
+      assert has_element?(view, "#{olive} #note-#{a.id}", "First on olive oil")
+      assert has_element?(view, "#{olive} #note-#{c.id}", "Second on olive oil")
+      refute has_element?(view, "#{olive} #note-#{b.id}")
+      assert has_element?(view, "#notes-paper-none-#{closed.id} #note-#{b.id}", "On fasting")
+    end
+  end
+
+  describe "pointing out the browser extension" do
+    test "the paper page shows it until a browser is connected", %{
+      conn: conn,
+      nutritionist: n,
+      closed: closed
+    } do
+      # Hidden until the extension is in the store.
+      {:ok, view, _html} = live(conn, ~p"/nutritionist/research/papers/#{closed.id}")
+      refute has_element?(view, "#research-extension-hint")
+
+      Application.put_env(
+        :mehungry_web,
+        :browser_extension_store_url,
+        "https://store.example/ext"
+      )
+
+      on_exit(fn -> Application.put_env(:mehungry_web, :browser_extension_store_url, nil) end)
+
+      {:ok, view, _html} = live(conn, ~p"/nutritionist/research/papers/#{closed.id}")
+
+      assert has_element?(
+               view,
+               ~s(#research-extension-hint a[href="/nutritionist/research/extension"])
+             )
+
+      Mehungry.Accounts.generate_extension_token(n)
+
+      {:ok, view, _html} = live(conn, ~p"/nutritionist/research/papers/#{closed.id}")
+      refute has_element?(view, "#research-extension-hint")
+    end
+  end
+
+  describe "a note made with the browser extension" do
+    test "is highlighted in our full text and links back to the page it was read on", %{
+      conn: conn,
+      nutritionist: n,
+      open: open
+    } do
+      # Marked on PubMed Central: a quote and the page, but no paragraph of ours.
+      {:ok, note} =
+        ResearchNotes.create_paper_note(n.id, open.id, %{
+          body: "Sample size",
+          quoted_text: "We enrolled 120 adults.",
+          details:
+            ResearchNotes.page_anchor_details(%{
+              page_url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC70001/"
+            })
+        })
+
+      assert is_nil(note.paragraph_id)
+
+      {:ok, view, _html} = live(conn, ~p"/nutritionist/research/papers/#{open.id}")
+      render_async(view)
+      render_async(view)
+      html = render(view)
+
+      assert html =~ ~r/<mark[^>]*bg-accent-400[^>]*>\s*We enrolled 120 adults.\s*<\/mark>/
+      assert has_element?(view, ~s(#reader-note-#{note.id} a[href^="#par-"]), "Sample size")
+
+      assert has_element?(
+               view,
+               ~s(#reader-note-#{note.id} a[href="https://pmc.ncbi.nlm.nih.gov/articles/PMC70001/"]),
+               "Open on the page"
+             )
+
+      {:ok, notes_view, _html} = live(conn, ~p"/nutritionist/research/notes")
+
+      assert has_element?(
+               notes_view,
+               ~s(a[href="https://pmc.ncbi.nlm.nih.gov/articles/PMC70001/"]),
+               "Open on the page"
+             )
+    end
+  end
+
   describe "paper page — licence does not allow reuse" do
     test "shows the abstract and links, keeps notes, stores no full text", %{
       conn: conn,
