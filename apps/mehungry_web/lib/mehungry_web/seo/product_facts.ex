@@ -81,6 +81,8 @@ defmodule MehungryWeb.ProductFacts do
 
     - [What M3Hungry does](#{base}/en/features): this list as a web page
     - [For nutritionists](#{base}/en/for-nutritionists): the practice software and its pricing
+    - [Pricing for nutritionists](#{base}/en/for-nutritionists#pricing): the Pro plan price, and the free plan for clients
+    - [Pricing for people planning their own meals](#{base}/en/eat-well#pricing): the free plan and M3Hungry Plus
     - [Find a nutritionist](#{base}/en/nutritionists): the public directory
     - [Foods](#{base}/en/foods): nutrition data per food, from USDA FoodData Central
     - [About](#{base}/en/about): who runs M3Hungry

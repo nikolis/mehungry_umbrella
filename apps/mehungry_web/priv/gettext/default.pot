@@ -14166,3 +14166,11 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "M3Hungry for Android on Google Play"
 msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Pricing for nutritionists"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "The same answers as plain text (llms.txt)"
+msgstr ""

@@ -24,8 +24,9 @@ defmodule MehungryWeb.ForNutritionistsLiveTest do
 
   describe "GET /:locale/for-nutritionists" do
     test "renders the hero, the practice, pricing, questions and closing", %{conn: conn} do
-      {:ok, _lv, html} = live(conn, "/en/for-nutritionists")
+      {:ok, lv, html} = live(conn, "/en/for-nutritionists")
 
+      assert has_element?(lv, ~s(footer a[href="/en/for-nutritionists#pricing"]), "Pricing")
       assert html =~ "Grow your practice."
       assert html =~ "Keep it yours."
       assert html =~ ~s(id="practice")

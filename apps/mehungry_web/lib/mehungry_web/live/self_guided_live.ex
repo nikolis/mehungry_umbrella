@@ -104,7 +104,11 @@ defmodule MehungryWeb.SelfGuidedLive do
       />
       <.faq_section current_language={@current_language} items={faq_items(@free_meal_plans)} />
       <.closing />
-      <.site_footer current_language={@current_language} return_path="/eat-well" />
+      <.site_footer
+        current_language={@current_language}
+        return_path="/eat-well"
+        pricing_path="/eat-well"
+      />
     </div>
     """
   end

@@ -50,7 +50,10 @@ the site that only the owner can do.
   in the trust-page tabs and in the landing and directory footers.
 - **`/llms.txt`** (`LlmsController`) serves the same list as Markdown. No large
   assistant has confirmed it reads this file; it costs nothing and cannot
-  disagree with the page.
+  disagree with the page. It is English only. It is linked from "Where to go
+  next" on `/features` (the Greek link says the text is in English) and named
+  in a comment at the end of `/robots.txt`. Its "Pages" list has two pricing
+  entries: `/en/for-nutritionists#pricing` and `/en/eat-well#pricing`.
 
 **Keeping it true:** when a feature ships, changes or is withdrawn, edit its
 fact in `ProductFacts` and bump `@updated` in the same change. A wrong claim

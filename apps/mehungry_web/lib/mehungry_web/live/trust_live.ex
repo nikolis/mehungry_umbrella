@@ -259,6 +259,11 @@ defmodule MehungryWeb.TrustLive do
           </.link>
         </li>
         <li>
+          <a href={"/#{@locale}/for-nutritionists#pricing"}>
+            {gettext("Pricing for nutritionists")}
+          </a>
+        </li>
+        <li>
           <.link navigate={"/#{@locale}/nutritionists"}>{gettext("Find a nutritionist")}</.link>
         </li>
         <li>
@@ -270,6 +275,9 @@ defmodule MehungryWeb.TrustLive do
           <a href={Mehungry.AppLinks.android_url("web", "features", @locale)}>
             {gettext("M3Hungry for Android on Google Play")}
           </a>
+        </li>
+        <li>
+          <a href="/llms.txt">{gettext("The same answers as plain text (llms.txt)")}</a>
         </li>
       </ul>
     </.section>

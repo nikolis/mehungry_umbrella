@@ -65,6 +65,8 @@ defmodule MehungryWeb.TrustLiveTest do
       assert html =~ ~s("@type":"SoftwareApplication")
       assert html =~ ~s("featureList")
       assert html =~ ~s(<link rel="canonical" href="https://www.m3hungry.com/en/features">)
+      assert html =~ ~s(href="/llms.txt")
+      assert html =~ ~s(href="/en/for-nutritionists#pricing")
       assert html =~ ~s(<meta name="robots" content="index, follow")
     end
 
@@ -74,6 +76,9 @@ defmodule MehungryWeb.TrustLiveTest do
       assert html =~ "Τι κάνει το M3Hungry"
       assert html =~ "Έχει το M3Hungry εφαρμογή για iOS και Android;"
       assert html =~ "Πώς παρακολουθεί ο διατροφολόγος την πρόοδο του πελάτη;"
+      assert html =~ "Τιμές για διατροφολόγους"
+      assert html =~ ~s(href="/el/for-nutritionists#pricing")
+      assert html =~ "Οι ίδιες απαντήσεις σε απλό κείμενο, στα αγγλικά (llms.txt)"
     end
 
     test "a feature that is switched off is not claimed", %{conn: conn} do
@@ -121,5 +126,7 @@ defmodule MehungryWeb.TrustLiveTest do
     assert body =~ "### Does M3Hungry have an iOS app and an Android app?"
     assert body =~ "### How does a nutritionist follow client progress?"
     assert body =~ "https://www.m3hungry.com/en/features"
+    assert body =~ "https://www.m3hungry.com/en/for-nutritionists#pricing"
+    assert body =~ "https://www.m3hungry.com/en/eat-well#pricing"
   end
 end

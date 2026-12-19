@@ -17525,3 +17525,11 @@ msgstr "Το M3Hungry για iPhone στο App Store"
 #, elixir-autogen, elixir-format
 msgid "M3Hungry for Android on Google Play"
 msgstr "Το M3Hungry για Android στο Google Play"
+
+#, elixir-autogen, elixir-format
+msgid "Pricing for nutritionists"
+msgstr "Τιμές για διατροφολόγους"
+
+#, elixir-autogen, elixir-format
+msgid "The same answers as plain text (llms.txt)"
+msgstr "Οι ίδιες απαντήσεις σε απλό κείμενο, στα αγγλικά (llms.txt)"

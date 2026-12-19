@@ -70,7 +70,12 @@ Disallow: /calendar
 Disallow: /*/calendar      # locale-prefixed private pages (/en/calendar, /el/calendar)
 ...
 Sitemap: https://www.m3hungry.com/sitemap.xml
+
+# What M3Hungry is and does, as plain text for AI assistants:
+# https://www.m3hungry.com/llms.txt
 ```
+
+The last two lines are a comment: no robots.txt directive exists for `llms.txt`.
 
 > **2026-11-30 — served from code, not `priv/static`.** It used to be the static file
 > `apps/mehungry_web/priv/static/robots.txt`, but `priv/static/` is gitignored (it's the
@@ -164,6 +169,8 @@ The title is the **most important on-page SEO element**. It appears as the blue 
 **In this codebase**, title comes from the LiveView `page_title` assign. If it's a map (recipe page), we use `title.title`. If it's a string, we append `" | M3Hungry"` — unless the string already names the brand (the landing page's "M3Hungry — Grow Your Nutrition Practice"), in which case it is used as-is so the brand never appears twice. If nothing is set, we use the default.
 
 **Self-guided landing (`/eat-well`)**: `MehungryWeb.SelfGuidedLive`, title `Know what's on your plate — M3Hungry`, in the sitemap (both locales, priority 0.8). Written for people managing their own diet; also the destination of the self-guided ads ([`marketing/meta_ads_self_guided.md`](marketing/meta_ads_self_guided.md)). Same content rule as `/welcome`: every figure read from the code that enforces it.
+
+**Public pricing**: the `#pricing` section of `/for-nutritionists` (Pro, and Free for clients) and of `/eat-well` (Free and M3Hungry Plus) are the public pricing addresses. The landing footer (`LandingComponents.site_footer/1`) links "Pricing" to `/:locale/for-nutritionists#pricing`; on `/eat-well` it links to that page's own section (`pricing_path`). `/features` and `/llms.txt` link them too. `/upgrade` needs a login and is disallowed in robots.txt. No sitemap entry: a sitemap cannot carry a fragment, and both pages are already listed.
 
 **Front door (`/welcome`)**: `LandingLive`, title `M3Hungry — Nutritionists, their clients, and you`; story + three audience cards, each linking to its own page; no pricing. **Nutritionist page (`/for-nutritionists`)**: `ForNutritionistsLive`, title `M3Hungry — Practice Software for Dietitians & Nutritionists` (since 2026-12-04, so the title and the hero eyebrow carry the words the ads bid on — "practice software", "dietitians"; the H1 stays "Grow your practice. Keep it yours."; page moved here from `/welcome` on 2026-12-01), in the sitemap (both locales, 0.9). It has a **"Your clients' data"** section (`#client-data`, between pricing and questions: whose the files are, GDPR basis, exactly which client details go to the AI for a draft, named providers, and a short "who runs M3Hungry" note) — each line restates the privacy policy or the code and must be updated with them. It also shows **two real screens of the workspace** (`#screens`, after the practice slider: the client file and the appointments calendar; `priv/static/images/landing/pro-*.webp`, force-added to git because `priv/static/` is ignored), captioned "The clients shown are fictional". To re-capture: seed the fictional practice into the local dev DB with `mix run scripts/landing/seed_demo_practice.exs` (login `demo.practice@example.com`), open `/nutritionist/clients/<id>` (Overview) and `/nutritionist/appointments` (**Week** view — the day view shows 06:00–22:00 and looks empty) at ~1490 CSS px wide in the workspace's default **light** theme, crop to the main column and export 1400 px-wide WebP (`cwebp -q 82`); update the `<img>` `width`/`height` and the alt text if the picture changed. Keep test accounts out of frame (the dev DB has a `usability.client` appointment on the demo practice next week). Last recaptured 2026-12-06 after the Phase 3 "clinical paper" re-skin. The research and AI-draft screens are not shown yet: with local data they look thin (13 recipes; unfiltered findings), so they need a capture from the production catalogue. Content rules for all three landing pages — every claim read from the code that enforces it — are in the modules' moduledocs; shared blocks in `MehungryWeb.LandingComponents`.
 
@@ -721,7 +728,8 @@ pipeline; the broader jQuery/select2 bundle split (needs interactive-widget QA).
   with `FAQPage` + `SoftwareApplication` (`featureList`) JSON-LD; `/llms.txt` serves the same
   list. Both read
   `MehungryWeb.ProductFacts`, which leaves out any feature whose switch is off. In the sitemap
-  and the footers. See [`ai_assistants.md`](ai_assistants.md).
+  and the footers. `/llms.txt` is linked from "Where to go next" on `/features` and named in a
+  comment in `/robots.txt`. See [`ai_assistants.md`](ai_assistants.md).
 
 ---
 

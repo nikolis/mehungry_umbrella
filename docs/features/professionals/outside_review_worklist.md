@@ -99,8 +99,11 @@ Notes from writing A-1a to A-1f (2026-12-20; the commit hash is added at merge):
 
 ### A-2 · Make `/llms.txt` findable — S
 
-- [ ] **A-2a** Link `/llms.txt` from the footer or from `/features`, and reference it in
+- [x] **A-2a** Link `/llms.txt` from the footer or from `/features`, and reference it in
       `robots.txt`. Today nothing links to it.
+      *Done 2026-12-20:* linked from "Where to go next" on `/features` (the Greek link says
+      the text is in English) and named in a comment at the end of `/robots.txt` (no
+      robots.txt directive exists for it). Not in the footer: `/features` already is.
 - [ ] **A-2b** Confirm `/features` and `/llms.txt` are live in production (branch
       `llm-facts-page` at the time of writing).
 
@@ -117,9 +120,13 @@ File: `apps/mehungry_web/lib/mehungry_web/live/for_nutritionists_live.ex`.
 
 ### A-4 · Public pricing — S
 
-- [ ] **A-4a** `/upgrade` needs a login, so pricing is public only as a section of
+- [x] **A-4a** `/upgrade` needs a login, so pricing is public only as a section of
       `/for-nutritionists`. Either give that section its own anchor in the sitemap and
       footer ("Pricing"), or add a small public pricing page.
+      *Done 2026-12-20:* anchor approach, no new page. The `#pricing` section already
+      existed; the landing footer now links "Pricing" to `/for-nutritionists#pricing` (on
+      `/eat-well` to that page's own `#pricing`), and `/features` and `/llms.txt` link it.
+      No sitemap entry: a sitemap cannot carry a fragment and both pages are already listed.
 
 ---
 

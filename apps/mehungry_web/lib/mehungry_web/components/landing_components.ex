@@ -533,6 +533,10 @@ defmodule MehungryWeb.LandingComponents do
   attr :current_language, :string, required: true
   attr :return_path, :string, required: true
 
+  # The page whose `#pricing` section the footer's "Pricing" link opens. The
+  # nutritionist page by default; `/eat-well` points it at its own section.
+  attr :pricing_path, :string, default: "/for-nutritionists"
+
   def site_footer(assigns) do
     ~H"""
     <footer class="border-t border-ink-panel2 bg-ink py-10" aria-label={gettext("Site footer")}>
@@ -554,6 +558,9 @@ defmodule MehungryWeb.LandingComponents do
           >
             <a href={"/#{@current_language}/for-nutritionists"} class={footer_link_class()}>
               {gettext("For nutritionists")}
+            </a>
+            <a href={"/#{@current_language}#{@pricing_path}#pricing"} class={footer_link_class()}>
+              {gettext("Pricing")}
             </a>
             <a href={"/#{@current_language}/eat-well"} class={footer_link_class()}>
               {gettext("Eat well")}

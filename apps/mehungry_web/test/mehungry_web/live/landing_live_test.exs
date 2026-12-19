@@ -74,10 +74,12 @@ defmodule MehungryWeb.LandingLiveTest do
     end
 
     test "is a front door: no practice slider, no pricing, no Pro sign-up", %{conn: conn} do
-      {:ok, _lv, html} = live(conn, "/welcome")
+      {:ok, lv, html} = live(conn, "/welcome")
 
       refute html =~ ~s(id="practice")
       refute html =~ ~s(id="pricing")
+      # Pricing is one link away: the footer opens the nutritionist page's section.
+      assert has_element?(lv, ~s(footer a[href="/en/for-nutritionists#pricing"]), "Pricing")
       refute html =~ "register?plan=pro"
       refute html =~ "€29.90"
     end

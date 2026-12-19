@@ -12,6 +12,9 @@ defmodule MehungryWeb.RobotsController do
   locale-prefixed (`/en/…`, `/el/…`) forms. Public, indexable surfaces
   (`/foods`, `/browse`, `/search`, `/meal-plans`, `/nutritionists`, `/welcome`)
   stay crawlable; the sitemap lists the canonical ones.
+
+  The file ends with a comment that names `/llms.txt` (the product facts as
+  plain text). It is a comment because robots.txt has no directive for it.
   """
   use MehungryWeb, :controller
 
@@ -37,7 +40,14 @@ defmodule MehungryWeb.RobotsController do
   @body (["User-agent: *"] ++
            Enum.map(@private_paths, &"Disallow: #{&1}") ++
            Enum.map(@locale_prefixed, &"Disallow: /*#{&1}") ++
-           ["", "Sitemap: https://www.m3hungry.com/sitemap.xml", ""])
+           [
+             "",
+             "Sitemap: https://www.m3hungry.com/sitemap.xml",
+             "",
+             "# What M3Hungry is and does, as plain text for AI assistants:",
+             "# https://www.m3hungry.com/llms.txt",
+             ""
+           ])
         |> Enum.join("\n")
 
   def index(conn, _params) do

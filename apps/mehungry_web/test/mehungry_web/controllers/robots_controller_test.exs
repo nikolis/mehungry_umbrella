@@ -16,5 +16,8 @@ defmodule MehungryWeb.RobotsControllerTest do
     refute body =~ ~r{Disallow: /(\*/)?foods}
     refute body =~ ~r{Disallow: /(\*/)?nutritionists}
     refute body =~ ~r{Disallow: /(\*/)?welcome}
+    # The product facts for AI assistants are named and not blocked.
+    assert body =~ "https://www.m3hungry.com/llms.txt"
+    refute body =~ ~r{Disallow: /(\*/)?llms}
   end
 end

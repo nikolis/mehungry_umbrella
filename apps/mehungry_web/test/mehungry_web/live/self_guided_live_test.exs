@@ -12,8 +12,11 @@ defmodule MehungryWeb.SelfGuidedLiveTest do
   end
 
   test "renders the self-guided story, features, pricing and questions", %{conn: conn} do
-    {:ok, _lv, html} = live(conn, "/en/eat-well")
+    {:ok, lv, html} = live(conn, "/en/eat-well")
 
+    # The footer's "Pricing" opens this page's own prices, not the nutritionist ones.
+    assert has_element?(lv, ~s(footer a[href="/en/eat-well#pricing"]), "Pricing")
+    refute has_element?(lv, ~s(footer a[href="/en/for-nutritionists#pricing"]))
     assert html =~ "Know what&#39;s on your plate."
     assert html =~ "Then plan around it."
     assert html =~ ~s(id="how")
