@@ -55,17 +55,19 @@ The designed increment below was built **and extended to two-way sync**:
   (number 247808283378). The **Google Calendar API must be enabled** in that project; until
   2026-12-12 it was not, so every push and busy import failed with HTTP 403 `SERVICE_DISABLED`
   (logged only as warnings — nothing in the UI).
-- Consent screen moved from **Testing** to **In production** on 2026-12-12. Unverified, so a
-  connecting nutritionist sees Google's "unverified app" warning and at most 100 users can grant
-  the calendar scopes. A connection made while in Testing keeps its 7-day refresh-token expiry —
+- Consent screen moved from **Testing** to **In production** on 2026-12-12. Until Google verified
+  it (2026-12-19) a connecting nutritionist saw Google's "unverified app" warning and at most 100
+  users could grant the calendar scopes; neither applies now. A connection made while in Testing keeps its 7-day refresh-token expiry —
   reconnect once.
 - **Verification** (scopes `calendar.events.owned` + `calendar.freebusy` since 2026-12-12 — before: `calendar.events` + `calendar.readonly`; no security audit)
   needs the privacy-policy section `/privacy_policy#google-calendar` (scope use + the Limited Use
   statement, guarded by `privacy_policy_live_test.exs`), the verified domain, and a demo video of
   the connect flow and both uses.
 - Disconnect deletes the tokens + busy cache locally but does not revoke the grant at Google.
-- Until verification: `config :mehungry, :google_calendar_sync, :owner_only` limits connecting to
-  the owner account (`Professionals.google_calendar_available?/1`); set it to `true` afterwards.
+- **Verified 2026-12-19** — Google approved the scopes, and `config :mehungry,
+  :google_calendar_sync` is now `true` (every nutritionist may connect). Before that it was
+  `:owner_only`, which limits connecting to the owner account
+  (`Professionals.google_calendar_available?/1`) and remains the way to pull the feature back.
   While owner-only, the emails in `GOOGLE_CALENDAR_TESTERS` (comma-separated, `config :mehungry,
   :google_calendar_testers`) may connect too — the test account given to Google's reviewers
   (give it the nutritionist tier with "Grant nutritionist" on the admin users page, no card).

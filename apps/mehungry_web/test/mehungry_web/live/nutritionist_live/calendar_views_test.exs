@@ -143,7 +143,7 @@ defmodule MehungryWeb.NutritionistLive.CalendarViewsTest do
   test "on a phone the schedule comes before the month; Google is a secondary button", %{
     conn: conn
   } do
-    # Connecting is owner-only by default; open it to everyone to see the button.
+    # Connecting must be open to everyone to see the button (the default).
     previous = Application.get_env(:mehungry, :google_calendar_sync)
     Application.put_env(:mehungry, :google_calendar_sync, true)
     on_exit(fn -> Application.put_env(:mehungry, :google_calendar_sync, previous) end)

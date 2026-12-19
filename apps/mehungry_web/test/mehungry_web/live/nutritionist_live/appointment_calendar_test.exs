@@ -102,7 +102,22 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendarTest do
     assert html =~ "22:00" or html =~ "21:00"
   end
 
-  describe "Google Calendar sync (owner-only until Google verifies the app)" do
+  test "any nutritionist can connect Google Calendar", %{conn: conn} do
+    {:ok, _view, html} = live(conn, "/nutritionist/appointments")
+    assert html =~ "Connect Google Calendar"
+
+    conn = get(conn, "/nutritionist/google-calendar/connect")
+    assert redirected_to(conn) =~ "/auth/google?"
+    assert get_session(conn, "google_calendar_connect")
+  end
+
+  describe "Google Calendar sync pulled back to owner-only" do
+    setup do
+      previous = Application.get_env(:mehungry, :google_calendar_sync)
+      Application.put_env(:mehungry, :google_calendar_sync, :owner_only)
+      on_exit(fn -> Application.put_env(:mehungry, :google_calendar_sync, previous) end)
+    end
+
     test "hides the Connect prompt from other nutritionists", %{conn: conn} do
       {:ok, _view, html} = live(conn, "/nutritionist/appointments")
       refute html =~ "Connect Google Calendar"

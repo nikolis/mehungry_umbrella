@@ -191,10 +191,14 @@ defmodule Mehungry.Professionals.GoogleCalendarSyncTest do
   describe "google_calendar_available?/1 while owner-only" do
     setup do
       previous = Application.get_env(:mehungry, :google_calendar_testers)
+      previous_sync = Application.get_env(:mehungry, :google_calendar_sync)
       Application.put_env(:mehungry, :google_calendar_sync, :owner_only)
       Application.put_env(:mehungry, :google_calendar_testers, ["reviewer@example.com"])
 
-      on_exit(fn -> Application.put_env(:mehungry, :google_calendar_testers, previous || []) end)
+      on_exit(fn ->
+        Application.put_env(:mehungry, :google_calendar_testers, previous || [])
+        Application.put_env(:mehungry, :google_calendar_sync, previous_sync)
+      end)
     end
 
     test "the owner and the listed testers may connect, nobody else" do

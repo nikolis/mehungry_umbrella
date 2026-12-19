@@ -2443,8 +2443,9 @@ defmodule Mehungry.Professionals do
 
   @doc """
   Whether `user` may connect Google Calendar (`config :mehungry,
-  :google_calendar_sync`: `true` for everyone, `:owner_only` for the owner
-  account alone — the default until Google verifies the calendar scopes).
+  :google_calendar_sync`: `true` for everyone — the setting since Google
+  verified the calendar scopes, 2026-12-19 — or `:owner_only` for the owner
+  account alone).
 
   While owner-only, the accounts in `config :mehungry, :google_calendar_testers`
   (emails, `GOOGLE_CALENDAR_TESTERS` in production) may connect too — the test
