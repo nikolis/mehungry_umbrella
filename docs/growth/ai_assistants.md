@@ -31,6 +31,18 @@ the site that only the owner can do.
   switch reads it — online payments appear only while
   `:consultation_payments_enabled` is true, Google Calendar two-way sync only
   while `:google_calendar_sync` is `true` — so nothing switched off is claimed.
+- **Extended 2026-12-20** (outside-review worklist A-1a to A-1f): a new
+  **progress** fact (measurement history and charts, goals, the client's logged
+  meals against the calorie target); **plans** now names templates, the five
+  dietary phases, vitamins and minerals, the text letterhead on the handout and
+  Greek dishes; **records** names diagnoses, intolerances and the editable
+  questionnaire; **payments** (still behind its switch) names the price list
+  with packages, payments taken at the practice and the unpaid-sessions list;
+  **privacy** names the recorded consent and its withdrawal, and the download
+  of a past nutritionist's file; **clients** names messages with push and
+  email notices. It states one limit on purpose — the sessions of a package
+  are not counted — and says nothing about where data is hosted until the
+  region is settled (a test in `trust_live_test.exs` holds that).
 - **`/:locale/features`** ("What M3Hungry does", `TrustLive` `:features`)
   renders the list as headings that are the questions themselves, with
   `FAQPage` and `SoftwareApplication` (`featureList`, `operatingSystem`

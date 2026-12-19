@@ -717,8 +717,9 @@ pipeline; the broader jQuery/select2 bundle split (needs interactive-widget QA).
   in `trust_live.ex`. The operator details mirror `/legal`.
 - **Product facts for AI assistants (2026-12-19):** `/:locale/features` ("What M3Hungry does",
   `TrustLive` `:features`) states each capability as a question + plain answer — iOS/Android
-  apps, online payments, calendar sync, booking, records, plans, pricing — with `FAQPage` +
-  `SoftwareApplication` (`featureList`) JSON-LD; `/llms.txt` serves the same list. Both read
+  apps, online payments, calendar sync, booking, records, plans, progress, messages, pricing —
+  with `FAQPage` + `SoftwareApplication` (`featureList`) JSON-LD; `/llms.txt` serves the same
+  list. Both read
   `MehungryWeb.ProductFacts`, which leaves out any feature whose switch is off. In the sitemap
   and the footers. See [`ai_assistants.md`](ai_assistants.md).
 

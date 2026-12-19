@@ -25,7 +25,7 @@ defmodule MehungryWeb.ProductFacts do
   alias Mehungry.Subscriptions
   alias Mehungry.Subscriptions.Pricing
 
-  @updated "2026-12-19"
+  @updated "2026-12-20"
 
   @doc "ISO date the facts were last checked against the product."
   def updated, do: @updated
@@ -47,6 +47,7 @@ defmodule MehungryWeb.ProductFacts do
       :video,
       :records,
       :plans,
+      :progress,
       :research,
       :clients,
       :pricing,
@@ -207,8 +208,8 @@ defmodule MehungryWeb.ProductFacts do
     f(
       "records",
       "What client records does a nutritionist keep in M3Hungry?",
-      "Each client has a file with their dietary history, intake questionnaire, health conditions, allergies, visit notes and body measurements per visit (weight, body fat, waist, muscle mass and circumferences). BMI, BMR and daily energy need are calculated automatically, and progress is shown as charts over time. Existing records can be imported from a CSV file, and clients can fill in the nutritionist's questionnaire themselves.",
-      "Client records: dietary history, visit notes, measurements and progress charts"
+      "Each client has a file with their dietary history, intake questionnaire, diagnoses (chosen from a list of health conditions), allergies and intolerances, visit notes and body measurements per visit (weight, body fat, waist, muscle mass and circumferences). BMI, BMR and daily energy need are calculated automatically; for a child aged 2 to 17 the file uses WHO BMI-for-age and the IOM energy requirement, and in pregnancy it adds the IOM extra energy for the trimester. The nutritionist edits their own questionnaire (text, number and choice questions, in English and Greek) and clients fill it in themselves. Existing records can be imported from a CSV file, and a file can be printed.",
+      "Client records: dietary history, diagnoses, allergies, visit notes, measurements and an editable questionnaire"
     )
   end
 
@@ -216,8 +217,8 @@ defmodule MehungryWeb.ProductFacts do
     f(
       "records",
       "Τι φάκελο πελάτη κρατά ο διατροφολόγος στο M3Hungry;",
-      "Κάθε πελάτης έχει φάκελο με διατροφικό ιστορικό, ερωτηματολόγιο λήψης ιστορικού, παθήσεις, αλλεργίες, σημειώσεις επισκέψεων και σωματικές μετρήσεις ανά επίσκεψη (βάρος, λίπος, μέση, μυϊκή μάζα και περιφέρειες). Ο ΔΜΣ, ο βασικός μεταβολισμός και οι ημερήσιες ενεργειακές ανάγκες υπολογίζονται αυτόματα, και η πρόοδος φαίνεται σε διαγράμματα. Υπάρχοντες φάκελοι εισάγονται από αρχείο CSV, και ο πελάτης μπορεί να συμπληρώσει μόνος του το ερωτηματολόγιο του διατροφολόγου.",
-      "Φάκελος πελάτη: διατροφικό ιστορικό, σημειώσεις, μετρήσεις και διαγράμματα προόδου"
+      "Κάθε πελάτης έχει φάκελο με διατροφικό ιστορικό, ερωτηματολόγιο λήψης ιστορικού, διαγνώσεις (από λίστα παθήσεων), αλλεργίες και δυσανεξίες, σημειώσεις επισκέψεων και σωματικές μετρήσεις ανά επίσκεψη (βάρος, λίπος, μέση, μυϊκή μάζα και περιφέρειες). Ο ΔΜΣ, ο βασικός μεταβολισμός και οι ημερήσιες ενεργειακές ανάγκες υπολογίζονται αυτόματα· για παιδί από 2 έως 17 ετών ο φάκελος χρησιμοποιεί τον ΔΜΣ ανά ηλικία κατά ΠΟΥ και τις ενεργειακές ανάγκες κατά IOM, και στην εγκυμοσύνη προσθέτει την επιπλέον ενέργεια του τριμήνου κατά IOM. Ο διατροφολόγος διαμορφώνει το δικό του ερωτηματολόγιο (ερωτήσεις κειμένου, αριθμού και επιλογών, στα Ελληνικά και στα Αγγλικά) και ο πελάτης το συμπληρώνει μόνος του. Υπάρχοντες φάκελοι εισάγονται από αρχείο CSV, και ο φάκελος τυπώνεται.",
+      "Φάκελος πελάτη: διατροφικό ιστορικό, διαγνώσεις, αλλεργίες, σημειώσεις, μετρήσεις και ερωτηματολόγιο που διαμορφώνεται"
     )
   end
 
@@ -225,8 +226,8 @@ defmodule MehungryWeb.ProductFacts do
     f(
       "plans",
       "How does meal planning work in M3Hungry?",
-      "A nutritionist builds a client's week by hand or asks the AI assistant for a draft. The draft uses recipes whose nutrition is calculated from USDA FoodData Central, follows the client's diet and leaves out the allergies recorded on their file. Nothing reaches the client until the nutritionist approves it. The approved plan appears on the client's calendar in the app, and can be printed as a handout with food exchange lists.",
-      "Meal plans with AI drafts the nutritionist approves, nutrition from USDA data"
+      "A nutritionist builds a client's week by hand, applies one of their saved templates, or asks the AI assistant for a draft. A week with meals can be saved as a template and applied to another client. The draft uses recipes whose nutrition is calculated from USDA FoodData Central, follows the client's diet and leaves out the allergies recorded on their file, as well as a recorded lactose intolerance or coeliac disease. The nutritionist can set a dietary phase on the file (low-residue, low-FODMAP, chronic kidney disease stages 3–4, gestational diabetes or low salt) and new drafts follow it. On the plan page the nutritionist sees each day's vitamins and minerals; for an adult client they are compared with European daily reference values (EFSA, or the EU food-label reference values when the client's sex is not on file), and the nutritionist chooses which ones to watch. The recipe catalogue includes everyday Greek dishes. An AI draft reaches the client only after the nutritionist approves it. The plan appears on the client's calendar in the app and can be printed as a handout, with the client's food exchanges when the nutritionist has set them, under the practice's letterhead (name, registration number and contact details, as text).",
+      "Meal plans: templates, AI drafts the nutritionist approves, dietary phases, printable handout"
     )
   end
 
@@ -234,8 +235,26 @@ defmodule MehungryWeb.ProductFacts do
     f(
       "plans",
       "Πώς φτιάχνονται τα διατροφικά πλάνα στο M3Hungry;",
-      "Ο διατροφολόγος φτιάχνει την εβδομάδα του πελάτη με το χέρι ή ζητά ένα προσχέδιο από τον βοηθό τεχνητής νοημοσύνης. Το προσχέδιο χρησιμοποιεί συνταγές με διατροφική ανάλυση υπολογισμένη από το USDA FoodData Central, ακολουθεί τη διατροφή του πελάτη και αφήνει έξω τις αλλεργίες που είναι γραμμένες στον φάκελό του. Τίποτα δεν φτάνει στον πελάτη πριν το εγκρίνει ο διατροφολόγος. Το εγκεκριμένο πλάνο εμφανίζεται στο ημερολόγιο του πελάτη στην εφαρμογή και τυπώνεται ως έντυπο με λίστες ισοδυνάμων.",
-      "Διατροφικά πλάνα με προσχέδια AI που εγκρίνει ο διατροφολόγος, ανάλυση από το USDA"
+      "Ο διατροφολόγος φτιάχνει την εβδομάδα του πελάτη με το χέρι, εφαρμόζει ένα από τα αποθηκευμένα πρότυπά του ή ζητά ένα προσχέδιο από τον βοηθό τεχνητής νοημοσύνης. Μια εβδομάδα με γεύματα αποθηκεύεται ως πρότυπο και εφαρμόζεται σε άλλον πελάτη. Το προσχέδιο χρησιμοποιεί συνταγές με διατροφική ανάλυση υπολογισμένη από το USDA FoodData Central, ακολουθεί τη διατροφή του πελάτη και αφήνει έξω τις αλλεργίες που είναι γραμμένες στον φάκελό του, όπως και τη δυσανεξία στη λακτόζη ή την κοιλιοκάκη όταν είναι σημειωμένες. Ο διατροφολόγος μπορεί να ορίσει στον φάκελο διατροφική φάση (χαμηλών υπολειμμάτων, χαμηλή σε FODMAP, χρόνια νεφρική νόσος σταδίων 3–4, διαβήτης κύησης ή χαμηλό αλάτι) και τα νέα προσχέδια την ακολουθούν. Στη σελίδα του πλάνου ο διατροφολόγος βλέπει τις βιταμίνες και τα μέταλλα κάθε ημέρας· για ενήλικο πελάτη συγκρίνονται με ευρωπαϊκές ημερήσιες τιμές αναφοράς (της EFSA, ή τις τιμές αναφοράς της ευρωπαϊκής επισήμανσης τροφίμων όταν το φύλο του πελάτη δεν είναι καταχωρισμένο), και ο διατροφολόγος διαλέγει ποια από αυτά θα παρακολουθεί. Ο κατάλογος συνταγών περιλαμβάνει καθημερινά ελληνικά φαγητά. Ένα προσχέδιο του βοηθού φτάνει στον πελάτη μόνο αφού το εγκρίνει ο διατροφολόγος. Το πλάνο εμφανίζεται στο ημερολόγιο του πελάτη στην εφαρμογή και τυπώνεται ως έντυπο, με τα ισοδύναμα του πελάτη όταν ο διατροφολόγος τα έχει ορίσει, και με τα στοιχεία του γραφείου στην κεφαλίδα (όνομα, αριθμός μητρώου και στοιχεία επικοινωνίας, ως κείμενο).",
+      "Διατροφικά πλάνα: πρότυπα, προσχέδια AI που εγκρίνει ο διατροφολόγος, διατροφικές φάσεις, εκτυπώσιμο έντυπο"
+    )
+  end
+
+  defp fact(:progress, :en) do
+    f(
+      "progress",
+      "How does a nutritionist follow client progress?",
+      "The measurements entered on the client's file, at the intake and at each visit, build a history: a card for each measurement with the change since the first reading, and a chart over time. While a new visit is being entered, each measurement shows the change since the last visit. The nutritionist records the client's goal on the file: a goal in words, whether the aim is to lose, maintain or gain weight, and an ideal weight. The weight chart draws the ideal weight as a goal line and reads the change against that aim. On the client's calendar the nutritionist sees the meals the client logged themselves, marked apart from the planned ones, and each day's energy against the client's calorie target, with its protein, carbohydrate and fat. A client who has given consent sees the measurements their nutritionist recorded in their own account, and a client who tracks measurements on their own can choose to share that record with the nutritionist.",
+      "Progress: measurement history and charts, goals, and the client's logged meals against the calorie target"
+    )
+  end
+
+  defp fact(:progress, :el) do
+    f(
+      "progress",
+      "Πώς παρακολουθεί ο διατροφολόγος την πρόοδο του πελάτη;",
+      "Οι μετρήσεις που καταχωρίζονται στον φάκελο του πελάτη, στη λήψη ιστορικού και σε κάθε επίσκεψη, φτιάχνουν ιστορικό: μια κάρτα για κάθε μέτρηση με τη μεταβολή από την πρώτη καταγραφή, και διάγραμμα της πορείας στον χρόνο. Την ώρα που καταχωρίζεται μια νέα επίσκεψη, κάθε μέτρηση δείχνει τη μεταβολή από την προηγούμενη επίσκεψη. Ο διατροφολόγος γράφει στον φάκελο τον στόχο του πελάτη: τον στόχο με λόγια, αν ζητούμενο είναι η απώλεια, η διατήρηση ή η αύξηση βάρους, και το ιδανικό βάρος. Το διάγραμμα βάρους δείχνει το ιδανικό βάρος ως γραμμή στόχου και διαβάζει τη μεταβολή με βάση αυτή την κατεύθυνση. Στο ημερολόγιο του πελάτη ο διατροφολόγος βλέπει τα γεύματα που κατέγραψε ο ίδιος ο πελάτης, σημειωμένα ξεχωριστά από τα προγραμματισμένα, και για κάθε ημέρα την ενέργεια σε σχέση με τον θερμιδικό στόχο του πελάτη, μαζί με τις πρωτεΐνες, τους υδατάνθρακες και τα λιπαρά. Ο πελάτης που έχει δώσει τη συγκατάθεσή του βλέπει στον λογαριασμό του τις μετρήσεις που κατέγραψε ο διατροφολόγος, και όποιος πελάτης κρατά δικές του μετρήσεις μπορεί να τις μοιραστεί με τον διατροφολόγο.",
+      "Πρόοδος: ιστορικό μετρήσεων και διαγράμματα, στόχοι, και τα γεύματα που κατέγραψε ο πελάτης σε σχέση με τον θερμιδικό στόχο"
     )
   end
 
@@ -261,8 +280,8 @@ defmodule MehungryWeb.ProductFacts do
     f(
       "clients",
       "What does the client get?",
-      "A free account on the web, iPhone and Android. The client sees the week their nutritionist planned, logs meals with a full nutrient breakdown, tracks weight and other measurements, exchanges messages with the nutritionist, books sessions, and keeps a shopping list that can be shared with their household.",
-      "Free client app: plan, meal log, measurements, messages and shared shopping list"
+      "A free account on the web, iPhone and Android. The client sees the week their nutritionist planned, logs meals with a full nutrient breakdown, tracks weight and other measurements, books sessions, and keeps a shopping list that can be shared with their household. Client and nutritionist exchange messages inside M3Hungry. On a phone with the app installed, a new message, a ready meal plan, an appointment the nutritionist moved and the reminder before a session arrive as push notifications. If a message is still unread two minutes later, an email notice is sent as well.",
+      "Free client app: plan, meal log, measurements, messages with push and email notices, shared shopping list"
     )
   end
 
@@ -270,8 +289,8 @@ defmodule MehungryWeb.ProductFacts do
     f(
       "clients",
       "Τι έχει ο πελάτης;",
-      "Δωρεάν λογαριασμό στο web, στο iPhone και στο Android. Ο πελάτης βλέπει την εβδομάδα που σχεδίασε ο διατροφολόγος του, καταγράφει γεύματα με πλήρη διατροφική ανάλυση, παρακολουθεί το βάρος και άλλες μετρήσεις, ανταλλάσσει μηνύματα με τον διατροφολόγο, κλείνει συνεδρίες και κρατά λίστα για ψώνια που μοιράζεται με το σπίτι του.",
-      "Δωρεάν εφαρμογή πελάτη: πλάνο, καταγραφή γευμάτων, μετρήσεις, μηνύματα και κοινή λίστα για ψώνια"
+      "Δωρεάν λογαριασμό στο web, στο iPhone και στο Android. Ο πελάτης βλέπει την εβδομάδα που σχεδίασε ο διατροφολόγος του, καταγράφει γεύματα με πλήρη διατροφική ανάλυση, παρακολουθεί το βάρος και άλλες μετρήσεις, κλείνει συνεδρίες και κρατά λίστα για ψώνια που μοιράζεται με το σπίτι του. Πελάτης και διατροφολόγος ανταλλάσσουν μηνύματα μέσα στο M3Hungry. Σε κινητό με εγκατεστημένη την εφαρμογή, ένα νέο μήνυμα, ένα έτοιμο πλάνο, μια αλλαγή ώρας ραντεβού από τον διατροφολόγο και η υπενθύμιση πριν από τη συνεδρία φτάνουν ως ειδοποιήσεις. Αν ένα μήνυμα μείνει αδιάβαστο για δύο λεπτά, στέλνεται και ειδοποίηση με email.",
+      "Δωρεάν εφαρμογή πελάτη: πλάνο, καταγραφή γευμάτων, μετρήσεις, μηνύματα με ειδοποιήσεις στο κινητό και με email, κοινή λίστα για ψώνια"
     )
   end
 
@@ -323,8 +342,8 @@ defmodule MehungryWeb.ProductFacts do
     f(
       "privacy",
       "How does M3Hungry handle client health data?",
-      "Client records are health data and are processed under the EU General Data Protection Regulation (GDPR), on the client's explicit consent. A client's file is visible to their nutritionist and to the client's own account only. M3Hungry does not sell client data, and an account can be deleted at any time.",
-      "Client health data handled under the GDPR"
+      "Client records are health data and are handled under the EU General Data Protection Regulation (GDPR). In the app the client is asked for explicit consent before they fill in their nutritionist's questionnaire and before the measurements their nutritionist records are shown in their account. The consent is recorded with its date and the version of the text the client agreed to. The client can withdraw it at any time from their nutritionist page; the withdrawal is recorded with its date, and it stops the sharing in the app without deleting what the nutritionist already keeps in their own records. A client's file is kept by their nutritionist; no other nutritionist and no other client can open it. A client who has stopped working with a nutritionist can download a copy of the file that nutritionist keeps and ask them to delete it. M3Hungry does not sell client data, and an account can be deleted at any time.",
+      "Client health data handled under the GDPR, with recorded consent the client can withdraw"
     )
   end
 
@@ -332,8 +351,8 @@ defmodule MehungryWeb.ProductFacts do
     f(
       "privacy",
       "Πώς χειρίζεται το M3Hungry τα δεδομένα υγείας των πελατών;",
-      "Οι φάκελοι πελατών είναι δεδομένα υγείας και η επεξεργασία τους γίνεται σύμφωνα με τον Γενικό Κανονισμό Προστασίας Δεδομένων (GDPR) της ΕΕ, με τη ρητή συγκατάθεση του πελάτη. Τον φάκελο ενός πελάτη τον βλέπουν μόνο ο διατροφολόγος του και ο ίδιος ο πελάτης. Το M3Hungry δεν πουλά δεδομένα πελατών, και ένας λογαριασμός διαγράφεται οποιαδήποτε στιγμή.",
-      "Δεδομένα υγείας πελατών σύμφωνα με τον GDPR"
+      "Οι φάκελοι πελατών είναι δεδομένα υγείας και η επεξεργασία τους γίνεται σύμφωνα με τον Γενικό Κανονισμό Προστασίας Δεδομένων (GDPR) της ΕΕ. Μέσα στην εφαρμογή ζητείται η ρητή συγκατάθεση του πελάτη πριν συμπληρώσει το ερωτηματολόγιο του διατροφολόγου του και πριν εμφανιστούν στον λογαριασμό του οι μετρήσεις που καταγράφει ο διατροφολόγος. Η συγκατάθεση καταγράφεται με την ημερομηνία της και την έκδοση του κειμένου που αποδέχτηκε ο πελάτης. Ο πελάτης την ανακαλεί οποιαδήποτε στιγμή από τη σελίδα του διατροφολόγου του· η ανάκληση καταγράφεται κι αυτή με ημερομηνία, και σταματά την κοινή χρήση μέσα στην εφαρμογή χωρίς να σβήνει όσα κρατά ήδη ο διατροφολόγος στο δικό του αρχείο. Τον φάκελο ενός πελάτη τον κρατά ο διατροφολόγος του· κανένας άλλος διατροφολόγος και κανένας άλλος πελάτης δεν μπορεί να τον ανοίξει. Όταν ο πελάτης σταματήσει τη συνεργασία με έναν διατροφολόγο, μπορεί να κατεβάσει αντίγραφο του φακέλου που κρατά εκείνος και να του ζητήσει να τον διαγράψει. Το M3Hungry δεν πουλά δεδομένα πελατών, και ένας λογαριασμός διαγράφεται οποιαδήποτε στιγμή.",
+      "Δεδομένα υγείας πελατών σύμφωνα με τον GDPR, με καταγεγραμμένη συγκατάθεση που ανακαλείται"
     )
   end
 
@@ -341,7 +360,7 @@ defmodule MehungryWeb.ProductFacts do
     f(
       "payments",
       "Does M3Hungry handle online payments?",
-      "Yes. A client can pay for a consultation online by card when they book it. Payments run on Stripe: the card is held when the client requests the session and charged only when the nutritionist accepts, and the money is paid out to the nutritionist's own bank account through Stripe Connect. M3Hungry keeps a platform fee of 5% of the price plus €0.50. A client who cancels 24 hours or more before the session is refunded, less that fee; between 4 and 24 hours before, 50% is refunded. A nutritionist can also record payments taken at the practice, and sees earnings in an analytics page.",
+      "Yes. A client can pay for a consultation online by card when they book it. Payments run on Stripe: the card is held when the client requests the session and charged only when the nutritionist accepts, and the money is paid out to the nutritionist's own bank account through Stripe Connect. M3Hungry keeps a platform fee of 5% of the price plus €0.50. A client who cancels 24 hours or more before the session is refunded, less that fee; between 4 and 24 hours before, 50% is refunded. A nutritionist sets their own price list of single sessions and packages of several sessions at one price. A package is booked and paid as one item; M3Hungry does not count the sessions used. A nutritionist can also record payments taken at the practice (cash, card or bank transfer), sees a list of past sessions with no payment recorded, and sees earnings in an analytics page.",
       "Online card payments for consultations through Stripe, paid out to the nutritionist"
     )
   end
@@ -350,7 +369,7 @@ defmodule MehungryWeb.ProductFacts do
     f(
       "payments",
       "Γίνονται ηλεκτρονικές πληρωμές μέσα από το M3Hungry;",
-      "Ναι. Ο πελάτης μπορεί να πληρώσει μια συνεδρία ηλεκτρονικά με κάρτα τη στιγμή που την κλείνει. Οι πληρωμές γίνονται μέσω Stripe: το ποσό δεσμεύεται στην κάρτα όταν ο πελάτης ζητά τη συνεδρία και χρεώνεται μόνο όταν ο διατροφολόγος την αποδεχτεί, και τα χρήματα καταλήγουν στον τραπεζικό λογαριασμό του διατροφολόγου μέσω Stripe Connect. Το M3Hungry κρατά προμήθεια 5% της τιμής συν 0,50 €. Αν ο πελάτης ακυρώσει 24 ώρες ή περισσότερο πριν από τη συνεδρία, παίρνει τα χρήματά του πίσω εκτός από την προμήθεια· από 4 έως 24 ώρες πριν, επιστρέφεται το 50%. Ο διατροφολόγος μπορεί επίσης να καταγράφει πληρωμές που έγιναν στο γραφείο, και βλέπει τα έσοδά του σε σελίδα στατιστικών.",
+      "Ναι. Ο πελάτης μπορεί να πληρώσει μια συνεδρία ηλεκτρονικά με κάρτα τη στιγμή που την κλείνει. Οι πληρωμές γίνονται μέσω Stripe: το ποσό δεσμεύεται στην κάρτα όταν ο πελάτης ζητά τη συνεδρία και χρεώνεται μόνο όταν ο διατροφολόγος την αποδεχτεί, και τα χρήματα καταλήγουν στον τραπεζικό λογαριασμό του διατροφολόγου μέσω Stripe Connect. Το M3Hungry κρατά προμήθεια 5% της τιμής συν 0,50 €. Αν ο πελάτης ακυρώσει 24 ώρες ή περισσότερο πριν από τη συνεδρία, παίρνει τα χρήματά του πίσω εκτός από την προμήθεια· από 4 έως 24 ώρες πριν, επιστρέφεται το 50%. Ο διατροφολόγος ορίζει τον δικό του τιμοκατάλογο, με μεμονωμένες συνεδρίες και πακέτα περισσότερων συνεδριών σε μία τιμή. Το πακέτο κλείνεται και πληρώνεται μία φορά, ως σύνολο· το M3Hungry δεν μετρά τις συνεδρίες που έχουν γίνει. Ο διατροφολόγος μπορεί επίσης να καταγράφει πληρωμές που έγιναν στο γραφείο (μετρητά, κάρτα ή έμβασμα), βλέπει λίστα με τις συνεδρίες που έγιναν και δεν έχουν καταγραμμένη πληρωμή, και βλέπει τα έσοδά του σε σελίδα στατιστικών.",
       "Ηλεκτρονικές πληρωμές συνεδριών με κάρτα μέσω Stripe, με απόδοση στον διατροφολόγο"
     )
   end

@@ -52,21 +52,50 @@ No new features. Do this first: it answers most of areas 1–4.
 
 File: `apps/mehungry_web/lib/mehungry_web/seo/product_facts.ex` (EN and EL for each; bump `@updated`).
 
-- [ ] **A-1a** Extend `:plans`: reusable templates, the dietary phases by name, watched
+- [x] **A-1a** Extend `:plans`: reusable templates, the dietary phases by name, watched
       vitamins and minerals, print with the practice letterhead, Greek dishes.
-- [ ] **A-1b** Extend `:records`: intolerances, diagnoses, the editable questionnaire.
-- [ ] **A-1c** New fact `:progress`: measurement history and charts, goals, change since
+- [x] **A-1b** Extend `:records`: intolerances, diagnoses, the editable questionnaire.
+- [x] **A-1c** New fact `:progress`: measurement history and charts, goals, change since
       the last visit, the nutritionist seeing the client's logged meals against the target.
-- [ ] **A-1d** Extend `:payments` (switch-gated as now): session packages as a priced
+- [x] **A-1d** Extend `:payments` (switch-gated as now): session packages as a priced
       item, the unpaid-sessions list. Say plainly that packages are not counted down yet,
       or leave packages out until C-4 ships.
-- [ ] **A-1e** Extend `:privacy`: consent is recorded with date and can be withdrawn; the
+- [x] **A-1e** Extend `:privacy`: consent is recorded with date and can be withdrawn; the
       client can download a copy of their file; where the data is hosted (only after B-1
       confirms the region).
-- [ ] **A-1f** New fact `:messaging` or extend `:clients`: messages, unread-message
+- [x] **A-1f** New fact `:messaging` or extend `:clients`: messages, unread-message
       emails, push notifications on the phone.
 - [ ] **A-1g** New fact `:limits` *(optional, owner decision)*: an honest "not yet" list
       (invoicing, myDATA, SMS). An assistant that finds a clear "no" stops guessing.
+
+Notes from writing A-1a to A-1f (2026-12-20; the commit hash is added at merge):
+
+- **A-1e hosting sentence is held.** `fly.toml` says `lhr` (London), the owner says
+  Ireland. Nothing is stated until B-1 settles it; a test keeps it out of the facts.
+- **Download** is stated only for files kept by a *past* nutritionist (the "past files"
+  section of the client's nutritionist page); there is no download of a current file.
+- **Five dietary phases, not six:** low-residue, low-FODMAP, CKD stages 3–4, gestational
+  diabetes, low salt. Pregnancy and children are intake calculations and are stated in
+  `:records`.
+- **Intolerances:** only lactose and coeliac are enforced in AI drafts
+  (`Food.Allergens.enforced_intolerance?/1`); fructose, histamine and "other" are
+  recorded but not enforced, so the fact names the two.
+- **ICD-10 is left out** of `:records` until production conditions are confirmed to
+  carry codes (they are data, not seeded by a deploy).
+- **A-1f** extends `:clients`; there is no separate `:messaging` fact.
+- **A-1f push:** the client's phone gets a push for a new message, a ready plan, an
+  appointment the nutritionist moved and the 24-hour reminder. A cancellation is pushed
+  only to the nutritionist (when the client cancels); a client whose nutritionist cancels
+  gets an email, so the fact does not name a cancellation push.
+- **A-1c goal:** there is no "target weight" field. The chart's goal line is the intake's
+  *ideal weight*, so the fact says "ideal weight".
+- **A-1a Greek dishes:** stated without a number. Checked on the live site (public
+  recipes such as Fasolada and Arakas are in the sitemap); the production database was
+  not read.
+- **A-1a letterhead:** stated as text (name, registration number, contact details); the
+  specialization line is also printed and is not listed.
+- **A-1d** states packages with "does not count the sessions used" (the first of the two
+  options); change the sentence when C-4 ships.
 
 ### A-2 · Make `/llms.txt` findable — S
 

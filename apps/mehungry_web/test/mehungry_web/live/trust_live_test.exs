@@ -56,6 +56,11 @@ defmodule MehungryWeb.TrustLiveTest do
       assert html =~ "apps.apple.com"
       assert html =~ "play.google.com"
       assert html =~ ".ics calendar invite"
+      assert html =~ "How does a nutritionist follow client progress?"
+      assert html =~ ~s(id="progress")
+      assert html =~ "low-FODMAP"
+      assert html =~ "recorded with its date"
+      assert html =~ "push notifications"
       assert html =~ ~s("@type":"FAQPage")
       assert html =~ ~s("@type":"SoftwareApplication")
       assert html =~ ~s("featureList")
@@ -68,6 +73,7 @@ defmodule MehungryWeb.TrustLiveTest do
 
       assert html =~ "Τι κάνει το M3Hungry"
       assert html =~ "Έχει το M3Hungry εφαρμογή για iOS και Android;"
+      assert html =~ "Πώς παρακολουθεί ο διατροφολόγος την πρόοδο του πελάτη;"
     end
 
     test "a feature that is switched off is not claimed", %{conn: conn} do
@@ -85,6 +91,7 @@ defmodule MehungryWeb.TrustLiveTest do
 
       refute off =~ "Does M3Hungry handle online payments?"
       refute off =~ "two-way sync"
+      refute off =~ "does not count the sessions used"
 
       Application.put_env(:mehungry, :consultation_payments_enabled, true)
       Application.put_env(:mehungry, :google_calendar_sync, true)
@@ -92,7 +99,16 @@ defmodule MehungryWeb.TrustLiveTest do
 
       assert on =~ "Does M3Hungry handle online payments?"
       assert on =~ "Stripe Connect"
+      assert on =~ "does not count the sessions used"
+      assert on =~ "no payment recorded"
       assert on =~ "Does M3Hungry sync with Google Calendar and other calendars?"
+    end
+
+    # The region is not settled (worklist A-1e / B-1): nothing is said until it is.
+    test "no fact says where data is hosted" do
+      for locale <- ["en", "el"], fact <- MehungryWeb.ProductFacts.facts(locale) do
+        refute fact.answer =~ ~r/London|Ireland|hosted|Λονδίν|Ιρλανδ|φιλοξεν/u
+      end
     end
   end
 
@@ -103,6 +119,7 @@ defmodule MehungryWeb.TrustLiveTest do
     assert ["text/plain" <> _] = get_resp_header(conn, "content-type")
     assert body =~ "# M3Hungry"
     assert body =~ "### Does M3Hungry have an iOS app and an Android app?"
+    assert body =~ "### How does a nutritionist follow client progress?"
     assert body =~ "https://www.m3hungry.com/en/features"
   end
 end
