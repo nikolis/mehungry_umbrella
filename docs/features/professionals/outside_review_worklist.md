@@ -111,12 +111,52 @@ Notes from writing A-1a to A-1f (2026-12-20; the commit hash is added at merge):
 
 File: `apps/mehungry_web/lib/mehungry_web/live/for_nutritionists_live.ex`.
 
-- [ ] **A-3a** Add a feature-by-feature section grouped as the outside review grouped it:
+- [x] **A-3a** Add a feature-by-feature section grouped as the outside review grouped it:
       client records, appointments, meal planning, progress, payments, privacy. Read the
       lines from `ProductFacts` where possible so the two never drift.
-- [ ] **A-3b** State payments, packages, video sessions and reminders on this page (today
+- [x] **A-3b** State payments, packages, video sessions and reminders on this page (today
       they are absent from it).
-- [ ] **A-3c** Link from that section to `/features`.
+- [x] **A-3c** Link from that section to `/features`.
+
+*Done 2026-12-20* (the commit hash is added at merge). The section is `#features`, between
+the screens and the statement, and is in the page menu. Its rows are
+`ProductFacts.practice_features/1`: six groups of short lines in English and Greek,
+restating the facts (appointments also draws on `calendar`, `video` and `clients`,
+"Progress and messages" on `clients`); a fact and the groups that restate it are changed
+together. A few lines add a detail the fact leaves out, each checked in the code: the
+measurement sites (hip, arm, thigh, calf), one client per CSV file, "Print / Save as PDF",
+measurements logged from an appointment.
+
+- **A-3c:** each group heading links to its fact (`/features#records`, `#booking`,
+  `#plans`, `#progress`, `#payments`, `#privacy`), and a closing link goes to `/features`.
+- **A-3b, payments and packages:** the payments group is shown only while
+  `Professionals.consultation_payments_enabled?/0` is true (a group whose fact is not
+  stated is left out). With the switch off the page says nothing about payments, packages,
+  payments taken at the practice or the unpaid list. Showing the last two always needs a
+  fact of their own that is not behind the switch (owner decision).
+- **A-3b, video and reminders:** in the appointments group. The Google Meet row and the
+  two-way sync row are shown only while `:google_calendar_sync` is `true`.
+- **The .ics invite goes to the client only.** The confirmation and the "moved" email with
+  the invite are sent to the client (`UserNotifier.deliver_appointment_accepted/5`,
+  `deliver_appointment_rescheduled/4`); the nutritionist gets a plain email for a request
+  or an instant booking. The `:calendar` and `:booking` facts said "both sides" and are
+  corrected in the same change.
+- **Reviewed 2026-12-20:** the new lines were re-checked against the code (emails and
+  `.ics` in `AppointmentMailerWorker`/`UserNotifier`, reminders in
+  `AppointmentReminderWorker`, `VisitMeasurements`, the consent gate in
+  `ClientOnboardingLive`, the draft allergy gate in `PlanDraftReview`). The allergy line
+  now says why the nutritionist still reads every meal (the filter works on names).
+  Whether payments are on in production (`CONSULTATION_PAYMENTS_ENABLED`) was not read:
+  if it is off, the page shows five groups and says nothing about payments or packages.
+- **Greek dishes are not stated in the section.** The production count of approved
+  reference dishes was not read. The `:plans` fact still says "The recipe catalogue
+  includes everyday Greek dishes"; confirm it against production, or remove it.
+- **Not stated:** where data is hosted (held, as in A-1e; a test covers the new rows),
+  day notes, "eaten" ticks, progress photos, blood pressure (recorded at visits but not
+  in the `:records` fact), and anything from Phases C, D and E.
+- **Left as it is:** the public-page slide says "Optional two-way Google Calendar sync"
+  whatever the switch is. True while `:google_calendar_sync` is `true` (the compiled
+  default); gate it if the switch is turned back.
 
 ### A-4 · Public pricing — S
 

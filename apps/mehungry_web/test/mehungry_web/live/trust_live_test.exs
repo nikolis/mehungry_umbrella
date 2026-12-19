@@ -117,6 +117,47 @@ defmodule MehungryWeb.TrustLiveTest do
     end
   end
 
+  describe "ProductFacts.practice_features/1 (the list on /for-nutritionists)" do
+    setup do
+      payments = Application.get_env(:mehungry, :consultation_payments_enabled)
+      on_exit(fn -> Application.put_env(:mehungry, :consultation_payments_enabled, payments) end)
+      :ok
+    end
+
+    test "every group points at a stated fact; payments follow the switch" do
+      for payments? <- [false, true], locale <- ["en", "el"] do
+        Application.put_env(:mehungry, :consultation_payments_enabled, payments?)
+        fact_ids = Enum.map(MehungryWeb.ProductFacts.facts(locale), & &1.id)
+        groups = MehungryWeb.ProductFacts.practice_features(locale)
+
+        for group <- groups do
+          assert group.fact in fact_ids
+          assert group.points != []
+        end
+
+        assert Enum.any?(groups, &(&1.id == "payments")) == payments?
+      end
+    end
+
+    test "no point says where data is hosted" do
+      for payments? <- [false, true], locale <- ["en", "el"] do
+        Application.put_env(:mehungry, :consultation_payments_enabled, payments?)
+
+        for group <- MehungryWeb.ProductFacts.practice_features(locale), point <- group.points do
+          refute point =~ ~r/London|Ireland|hosted|Λονδίν|Ιρλανδ|φιλοξεν/u
+        end
+      end
+    end
+  end
+
+  test "the .ics invite is stated for the client, not for both sides", %{conn: conn} do
+    html = conn |> get("/en/features") |> html_response(200)
+
+    assert html =~ "sends the client an email with a standard .ics calendar invite"
+    refute html =~ "sends both sides an email"
+    refute html =~ "Both sides get a confirmation email"
+  end
+
   test "GET /llms.txt serves the same facts as Markdown", %{conn: conn} do
     conn = get(conn, "/llms.txt")
     body = response(conn, 200)

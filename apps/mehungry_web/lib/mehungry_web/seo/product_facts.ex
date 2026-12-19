@@ -6,12 +6,17 @@ defmodule MehungryWeb.ProductFacts do
   have X?" from whatever text they can find. Where the site only hints at a
   feature — a store badge image, half a sentence on a landing page — they
   answer "no". This module states each capability once, as a question and a
-  self-contained answer, and three surfaces read it:
+  self-contained answer, and four surfaces read it:
 
     * the public page `/:locale/features` (`MehungryWeb.TrustLive`, `:features`),
       with `FAQPage` + `SoftwareApplication` structured data;
     * `/llms.txt` (`MehungryWeb.LlmsController`), the same facts as Markdown;
-    * the `featureList` of the page's `SoftwareApplication` node.
+    * the `featureList` of the page's `SoftwareApplication` node;
+    * the feature list on `/:locale/for-nutritionists` (`practice_features/1`),
+      the same capabilities as short lines under six headings.
+
+  A group's points restate the facts in short lines; when a fact changes,
+  change the groups that restate it in the same edit.
 
   **Every statement must be true in production.** A fact that depends on a
   switch reads that switch (`consultation_payments_enabled?/0`,
@@ -60,6 +65,21 @@ defmodule MehungryWeb.ProductFacts do
 
   @doc "Short feature lines for `locale` (schema.org `featureList`)."
   def feature_list(locale), do: locale |> facts() |> Enum.map(& &1.feature)
+
+  @doc """
+  The practice features for `locale`, grouped for the nutritionist page: maps of
+  `:id`, `:title`, `:fact` (the id of the fact on `/features` that explains the
+  group in full) and `:points` (short lines). A group whose fact is not stated
+  (payments while the switch is off) is left out.
+  """
+  def practice_features(locale) do
+    lang = if locale == "el", do: :el, else: :en
+    stated = locale |> facts() |> MapSet.new(& &1.id)
+
+    [:records, :appointments, :plans, :progress, :payments, :privacy]
+    |> Enum.map(&group(&1, lang))
+    |> Enum.filter(&MapSet.member?(stated, &1.fact))
+  end
 
   @doc "The facts as an llms.txt-style Markdown document (English)."
   def llms_txt do
@@ -139,14 +159,14 @@ defmodule MehungryWeb.ProductFacts do
       f(
         "calendar",
         "Does M3Hungry sync with Google Calendar and other calendars?",
-        "Yes. A nutritionist can connect Google Calendar for two-way sync: accepted appointments are added to their Google Calendar as events, with a Google Meet link for online sessions, and the times they are busy in Google Calendar are blocked so clients cannot book them. Every confirmed or rescheduled appointment also sends both sides an email with a standard .ics calendar invite, which opens in Apple Calendar, Outlook and any other calendar app.",
+        "Yes. A nutritionist can connect Google Calendar for two-way sync: accepted appointments are added to their Google Calendar as events, with a Google Meet link for online sessions, and the times they are busy in Google Calendar are blocked so clients cannot book them. Every confirmed or rescheduled appointment also sends the client an email with a standard .ics calendar invite, which opens in Apple Calendar, Outlook and any other calendar app.",
         "Two-way Google Calendar sync, plus .ics invites for Apple Calendar and Outlook"
       )
     else
       f(
         "calendar",
         "Does M3Hungry work with my calendar app?",
-        "Yes. Every confirmed or rescheduled appointment sends both sides an email with a standard .ics calendar invite, which opens in Google Calendar, Apple Calendar, Outlook and any other calendar app.",
+        "Yes. Every confirmed or rescheduled appointment sends the client an email with a standard .ics calendar invite, which opens in Google Calendar, Apple Calendar, Outlook and any other calendar app.",
         ".ics calendar invites for Google Calendar, Apple Calendar and Outlook"
       )
     end
@@ -157,14 +177,14 @@ defmodule MehungryWeb.ProductFacts do
       f(
         "calendar",
         "Συγχρονίζεται το M3Hungry με το Google Calendar και άλλα ημερολόγια;",
-        "Ναι. Ο διατροφολόγος μπορεί να συνδέσει το Google Calendar για αμφίδρομο συγχρονισμό: τα ραντεβού που αποδέχεται προστίθενται στο Google Calendar του ως συμβάντα, με σύνδεσμο Google Meet για τις διαδικτυακές συνεδρίες, και οι ώρες που είναι απασχολημένος στο Google Calendar κλειδώνουν ώστε να μην μπορούν να κλειστούν από πελάτες. Κάθε ραντεβού που επιβεβαιώνεται ή αλλάζει ώρα στέλνει επίσης και στις δύο πλευρές email με τυπική πρόσκληση .ics, που ανοίγει στο Apple Calendar, στο Outlook και σε κάθε άλλη εφαρμογή ημερολογίου.",
+        "Ναι. Ο διατροφολόγος μπορεί να συνδέσει το Google Calendar για αμφίδρομο συγχρονισμό: τα ραντεβού που αποδέχεται προστίθενται στο Google Calendar του ως συμβάντα, με σύνδεσμο Google Meet για τις διαδικτυακές συνεδρίες, και οι ώρες που είναι απασχολημένος στο Google Calendar κλειδώνουν ώστε να μην μπορούν να κλειστούν από πελάτες. Κάθε ραντεβού που επιβεβαιώνεται ή αλλάζει ώρα στέλνει επίσης στον πελάτη email με τυπική πρόσκληση .ics, που ανοίγει στο Apple Calendar, στο Outlook και σε κάθε άλλη εφαρμογή ημερολογίου.",
         "Αμφίδρομος συγχρονισμός με Google Calendar και προσκλήσεις .ics για Apple Calendar και Outlook"
       )
     else
       f(
         "calendar",
         "Συνεργάζεται το M3Hungry με την εφαρμογή ημερολογίου μου;",
-        "Ναι. Κάθε ραντεβού που επιβεβαιώνεται ή αλλάζει ώρα στέλνει και στις δύο πλευρές email με τυπική πρόσκληση .ics, που ανοίγει στο Google Calendar, στο Apple Calendar, στο Outlook και σε κάθε άλλη εφαρμογή ημερολογίου.",
+        "Ναι. Κάθε ραντεβού που επιβεβαιώνεται ή αλλάζει ώρα στέλνει στον πελάτη email με τυπική πρόσκληση .ics, που ανοίγει στο Google Calendar, στο Apple Calendar, στο Outlook και σε κάθε άλλη εφαρμογή ημερολογίου.",
         "Προσκλήσεις .ics για Google Calendar, Apple Calendar και Outlook"
       )
     end
@@ -174,7 +194,7 @@ defmodule MehungryWeb.ProductFacts do
     f(
       "booking",
       "Can clients book appointments online?",
-      "Yes. Each nutritionist has a public profile page that search engines can index, with their weekly availability. A client picks a free slot and sends a request; the nutritionist accepts or declines, and can let returning clients book instantly. Both sides get a confirmation email and a reminder 24 hours before the session. Appointments can be rescheduled by dragging them in the nutritionist's calendar.",
+      "Yes. Each nutritionist has a public profile page that search engines can index, with their weekly availability. A client picks a free slot and sends a request; the nutritionist accepts or declines, and can let returning clients book instantly. The nutritionist gets an email for each request, the client gets a confirmation email, and both get a reminder 24 hours before the session. Appointments can be rescheduled by dragging them in the nutritionist's calendar.",
       "Public profile page with online appointment booking and 24-hour reminders"
     )
   end
@@ -183,7 +203,7 @@ defmodule MehungryWeb.ProductFacts do
     f(
       "booking",
       "Μπορούν οι πελάτες να κλείσουν ραντεβού ηλεκτρονικά;",
-      "Ναι. Κάθε διατροφολόγος έχει δημόσια σελίδα προφίλ, που εμφανίζεται στις μηχανές αναζήτησης, με την εβδομαδιαία διαθεσιμότητά του. Ο πελάτης διαλέγει ελεύθερη ώρα και στέλνει αίτημα· ο διατροφολόγος το αποδέχεται ή το απορρίπτει, και μπορεί να αφήνει τους παλιούς πελάτες να κλείνουν απευθείας. Και οι δύο λαμβάνουν email επιβεβαίωσης και υπενθύμιση 24 ώρες πριν. Ο διατροφολόγος αλλάζει ώρα σε ένα ραντεβού σύροντάς το στο ημερολόγιό του.",
+      "Ναι. Κάθε διατροφολόγος έχει δημόσια σελίδα προφίλ, που εμφανίζεται στις μηχανές αναζήτησης, με την εβδομαδιαία διαθεσιμότητά του. Ο πελάτης διαλέγει ελεύθερη ώρα και στέλνει αίτημα· ο διατροφολόγος το αποδέχεται ή το απορρίπτει, και μπορεί να αφήνει τους παλιούς πελάτες να κλείνουν απευθείας. Ο διατροφολόγος λαμβάνει email για κάθε αίτημα, ο πελάτης λαμβάνει email επιβεβαίωσης, και οι δύο λαμβάνουν υπενθύμιση 24 ώρες πριν από τη συνεδρία. Ο διατροφολόγος αλλάζει ώρα σε ένα ραντεβού σύροντάς το στο ημερολόγιό του.",
       "Δημόσια σελίδα προφίλ με ηλεκτρονικές κρατήσεις και υπενθύμιση 24 ωρών"
     )
   end
@@ -376,8 +396,178 @@ defmodule MehungryWeb.ProductFacts do
     )
   end
 
+  # ── The feature groups (`practice_features/1`) ──────────────────────────────
+  #
+  # Each group restates the facts above in short lines and links to its main
+  # fact by id. Appointments also draws on `calendar`, `video` and `clients`,
+  # and "Progress and messages" on `clients`. A few lines add a detail the fact
+  # leaves out (the measurement sites, one client per CSV file, measurements
+  # logged from an appointment); each was checked in the code. Nothing here may
+  # contradict a fact or state what the code does not do; change them together.
+
+  defp group(:records, :en) do
+    g("records", "Client records", "records", [
+      "A file for each client: dietary history, diagnoses chosen from a list of health conditions, allergies and intolerances, and visit notes.",
+      "Body measurements at each visit: weight, body fat, waist, hip, muscle mass, and arm, thigh and calf circumferences. BMI, BMR and daily energy need are calculated.",
+      "For a child aged 2 to 17 the file uses WHO BMI-for-age and the IOM energy requirement. In pregnancy it adds the IOM extra energy for the trimester.",
+      "A questionnaire the nutritionist edits (text, number and choice questions, in English and Greek). Clients fill it in themselves, after giving consent.",
+      "A client's earlier record can be imported from a CSV file, one client per file. A client's file can be printed or saved as PDF."
+    ])
+  end
+
+  defp group(:records, :el) do
+    g("records", "Φάκελος πελάτη", "records", [
+      "Φάκελος για κάθε πελάτη: διατροφικό ιστορικό, διαγνώσεις από λίστα παθήσεων, αλλεργίες και δυσανεξίες, και σημειώσεις επισκέψεων.",
+      "Σωματικές μετρήσεις σε κάθε επίσκεψη: βάρος, λίπος, μέση, ισχία, μυϊκή μάζα και περιφέρειες βραχίονα, μηρού και γάμπας. Ο ΔΜΣ, ο βασικός μεταβολισμός και οι ημερήσιες ενεργειακές ανάγκες υπολογίζονται αυτόματα.",
+      "Για παιδί από 2 έως 17 ετών ο φάκελος χρησιμοποιεί τον ΔΜΣ ανά ηλικία κατά ΠΟΥ και τις ενεργειακές ανάγκες κατά IOM. Στην εγκυμοσύνη προσθέτει την επιπλέον ενέργεια του τριμήνου κατά IOM.",
+      "Ερωτηματολόγιο που διαμορφώνει ο διατροφολόγος (ερωτήσεις κειμένου, αριθμού και επιλογών, στα Ελληνικά και στα Αγγλικά). Ο πελάτης το συμπληρώνει μόνος του, αφού δώσει τη συγκατάθεσή του.",
+      "Ο παλαιότερος φάκελος ενός πελάτη εισάγεται από αρχείο CSV, ένας πελάτης ανά αρχείο. Ο φάκελος ενός πελάτη τυπώνεται ή αποθηκεύεται ως PDF."
+    ])
+  end
+
+  defp group(:appointments, :en) do
+    calendar? = google_calendar?()
+
+    g(
+      "appointments",
+      "Appointments",
+      "booking",
+      [
+        "A public profile page with the weekly availability. A client picks a free slot and sends a request; the nutritionist accepts or declines.",
+        "Returning clients can be allowed to book without waiting for approval.",
+        "The client gets a confirmation email with a calendar invite (.ics). Both sides get a reminder 24 hours before the session, by email and as a notification on the phone when the mobile app is installed.",
+        "The nutritionist moves an appointment by dragging it in the calendar; the client is told the new time by email, with a new calendar invite.",
+        if(calendar?,
+          do:
+            "Sessions in person or online. For an online session the nutritionist adds a video link, or a Google Meet link is created when Google Calendar is connected.",
+          else:
+            "Sessions in person or online. For an online session the nutritionist adds a video link."
+        ),
+        if(calendar?,
+          do:
+            "Optional two-way Google Calendar sync: accepted appointments appear in Google Calendar, and the times the nutritionist is busy there cannot be booked."
+        ),
+        "The visit's measurements can be recorded straight from the appointment."
+      ]
+    )
+  end
+
+  defp group(:appointments, :el) do
+    calendar? = google_calendar?()
+
+    g(
+      "appointments",
+      "Ραντεβού",
+      "booking",
+      [
+        "Δημόσια σελίδα προφίλ με την εβδομαδιαία διαθεσιμότητα. Ο πελάτης διαλέγει ελεύθερη ώρα και στέλνει αίτημα· ο διατροφολόγος το αποδέχεται ή το απορρίπτει.",
+        "Οι παλιοί πελάτες μπορούν να κλείνουν απευθείας, αν το επιτρέψει ο διατροφολόγος.",
+        "Ο πελάτης λαμβάνει email επιβεβαίωσης με πρόσκληση ημερολογίου (.ics). Και οι δύο πλευρές λαμβάνουν υπενθύμιση 24 ώρες πριν από τη συνεδρία, με email και με ειδοποίηση στο κινητό όταν έχουν εγκατεστημένη την εφαρμογή.",
+        "Ο διατροφολόγος αλλάζει ώρα σε ένα ραντεβού σύροντάς το στο ημερολόγιο· ο πελάτης ενημερώνεται για τη νέα ώρα με email, με νέα πρόσκληση ημερολογίου.",
+        if(calendar?,
+          do:
+            "Συνεδρίες στο γραφείο ή διαδικτυακά. Για διαδικτυακή συνεδρία ο διατροφολόγος βάζει σύνδεσμο βιντεοκλήσης, ή δημιουργείται σύνδεσμος Google Meet όταν έχει συνδέσει το Google Calendar.",
+          else:
+            "Συνεδρίες στο γραφείο ή διαδικτυακά. Για διαδικτυακή συνεδρία ο διατροφολόγος βάζει σύνδεσμο βιντεοκλήσης."
+        ),
+        if(calendar?,
+          do:
+            "Προαιρετικός αμφίδρομος συγχρονισμός με το Google Calendar: τα ραντεβού που γίνονται αποδεκτά εμφανίζονται στο Google Calendar, και οι ώρες που ο διατροφολόγος είναι απασχολημένος εκεί δεν είναι διαθέσιμες για κράτηση."
+        ),
+        "Οι μετρήσεις της επίσκεψης καταχωρίζονται απευθείας από το ραντεβού."
+      ]
+    )
+  end
+
+  defp group(:plans, :en) do
+    g("plans", "Meal planning", "plans", [
+      "A client's week is built by hand, from a saved template, or from an AI draft. A week with meals can be saved as a template and applied to another client.",
+      "An AI draft reaches the client only after the nutritionist approves it.",
+      "Drafts are filtered by ingredient name for the allergies recorded on the client's file, and for a recorded lactose intolerance or coeliac disease. A draft that still holds one is flagged before approval. The filter works on names, so the nutritionist still reads every meal before approving.",
+      "Dietary phases set on the file and followed by new drafts: low-residue, low-FODMAP, chronic kidney disease stages 3–4, gestational diabetes, low salt.",
+      "Each day's vitamins and minerals on the plan page; for an adult client they are compared with European reference values.",
+      "Recipe nutrition is calculated from USDA FoodData Central values.",
+      "The plan appears on the client's calendar in the app and prints as a handout, with the client's food exchanges when they are set, under the practice's letterhead (name, registration number and contact details, as text)."
+    ])
+  end
+
+  defp group(:plans, :el) do
+    g("plans", "Διατροφικά πλάνα", "plans", [
+      "Η εβδομάδα του πελάτη φτιάχνεται με το χέρι, από αποθηκευμένο πρότυπο ή από προσχέδιο του βοηθού τεχνητής νοημοσύνης. Μια εβδομάδα με γεύματα αποθηκεύεται ως πρότυπο και εφαρμόζεται σε άλλον πελάτη.",
+      "Ένα προσχέδιο του βοηθού φτάνει στον πελάτη μόνο αφού το εγκρίνει ο διατροφολόγος.",
+      "Τα προσχέδια φιλτράρονται, με βάση τα ονόματα των υλικών, για τις αλλεργίες που είναι γραμμένες στον φάκελο του πελάτη, όπως και για τη δυσανεξία στη λακτόζη ή την κοιλιοκάκη όταν είναι σημειωμένες. Ένα προσχέδιο που περιέχει κάποια από αυτές επισημαίνεται πριν από την έγκριση. Το φίλτρο δουλεύει με ονόματα, γι' αυτό ο διατροφολόγος διαβάζει κάθε γεύμα πριν εγκρίνει.",
+      "Διατροφικές φάσεις που ορίζονται στον φάκελο και τις ακολουθούν τα νέα προσχέδια: χαμηλών υπολειμμάτων, χαμηλή σε FODMAP, χρόνια νεφρική νόσος σταδίων 3–4, διαβήτης κύησης, χαμηλό αλάτι.",
+      "Οι βιταμίνες και τα μέταλλα κάθε ημέρας στη σελίδα του πλάνου· για ενήλικο πελάτη συγκρίνονται με ευρωπαϊκές τιμές αναφοράς.",
+      "Η διατροφική ανάλυση των συνταγών υπολογίζεται από τις τιμές του USDA FoodData Central.",
+      "Το πλάνο εμφανίζεται στο ημερολόγιο του πελάτη στην εφαρμογή και τυπώνεται ως έντυπο, με τα ισοδύναμα του πελάτη όταν έχουν οριστεί, και με τα στοιχεία του γραφείου στην κεφαλίδα (όνομα, αριθμός μητρώου και στοιχεία επικοινωνίας, ως κείμενο)."
+    ])
+  end
+
+  defp group(:progress, :en) do
+    g("progress", "Progress and messages", "progress", [
+      "Measurement history for each client: a card for each measurement and a chart over time.",
+      "While a visit is being entered, each measurement shows the change since the last visit.",
+      "The client's goal on the file: a goal in words, whether the aim is to lose, maintain or gain weight, and an ideal weight, drawn as a goal line on the weight chart.",
+      "On the client's calendar the nutritionist sees the meals the client logged, marked apart from the planned ones, and each day's energy against the calorie target.",
+      "Client and nutritionist exchange messages inside M3Hungry; a message left unread is followed by an email notice."
+    ])
+  end
+
+  defp group(:progress, :el) do
+    g("progress", "Πρόοδος και μηνύματα", "progress", [
+      "Ιστορικό μετρήσεων για κάθε πελάτη: μια κάρτα για κάθε μέτρηση και διάγραμμα της πορείας στον χρόνο.",
+      "Την ώρα που καταχωρίζεται μια επίσκεψη, κάθε μέτρηση δείχνει τη μεταβολή από την προηγούμενη επίσκεψη.",
+      "Ο στόχος του πελάτη στον φάκελο: ο στόχος με λόγια, αν ζητούμενο είναι η απώλεια, η διατήρηση ή η αύξηση βάρους, και το ιδανικό βάρος, που φαίνεται ως γραμμή στόχου στο διάγραμμα βάρους.",
+      "Στο ημερολόγιο του πελάτη ο διατροφολόγος βλέπει τα γεύματα που κατέγραψε ο πελάτης, σημειωμένα ξεχωριστά από τα προγραμματισμένα, και την ενέργεια κάθε ημέρας σε σχέση με τον θερμιδικό στόχο.",
+      "Πελάτης και διατροφολόγος ανταλλάσσουν μηνύματα μέσα στο M3Hungry· ένα μήνυμα που μένει αδιάβαστο ακολουθείται από ειδοποίηση με email."
+    ])
+  end
+
+  defp group(:payments, :en) do
+    g("payments", "Payments", "payments", [
+      "A client can pay for a session online by card when booking it. The card is held at the request and charged only when the nutritionist accepts.",
+      "Payments run on Stripe and the money goes to the nutritionist's own bank account. M3Hungry keeps 5% of the price plus €0.50.",
+      "A price list of single sessions and packages of several sessions at one price. A package is booked and paid as one item; M3Hungry does not count the sessions used.",
+      "Payments taken at the practice (cash, card or bank transfer) can be recorded on the session, and past sessions with no payment recorded are listed.",
+      "Earnings are shown on an analytics page."
+    ])
+  end
+
+  defp group(:payments, :el) do
+    g("payments", "Πληρωμές", "payments", [
+      "Ο πελάτης μπορεί να πληρώσει μια συνεδρία ηλεκτρονικά με κάρτα τη στιγμή που την κλείνει. Το ποσό δεσμεύεται στην κάρτα με το αίτημα και χρεώνεται μόνο όταν ο διατροφολόγος το αποδεχτεί.",
+      "Οι πληρωμές γίνονται μέσω Stripe και τα χρήματα καταλήγουν στον τραπεζικό λογαριασμό του διατροφολόγου. Το M3Hungry κρατά 5% της τιμής συν 0,50 €.",
+      "Τιμοκατάλογος με μεμονωμένες συνεδρίες και πακέτα περισσότερων συνεδριών σε μία τιμή. Το πακέτο κλείνεται και πληρώνεται μία φορά, ως σύνολο· το M3Hungry δεν μετρά τις συνεδρίες που έχουν γίνει.",
+      "Οι πληρωμές που έγιναν στο γραφείο (μετρητά, κάρτα ή έμβασμα) καταγράφονται στη συνεδρία, και οι συνεδρίες που έγιναν χωρίς καταγραμμένη πληρωμή εμφανίζονται σε λίστα.",
+      "Τα έσοδα φαίνονται σε σελίδα στατιστικών."
+    ])
+  end
+
+  defp group(:privacy, :en) do
+    g("privacy", "Privacy", "privacy", [
+      "Client records are health data, handled under the EU General Data Protection Regulation (GDPR).",
+      "The client's consent is recorded with its date and the version of the text they agreed to. They can withdraw it at any time, and the withdrawal is recorded as well.",
+      "A client's file is kept by their nutritionist; no other nutritionist and no other client can open it.",
+      "A client who has stopped working with a nutritionist can download a copy of the file that nutritionist keeps and ask them to delete it.",
+      "M3Hungry does not sell client data, and an account can be deleted at any time."
+    ])
+  end
+
+  defp group(:privacy, :el) do
+    g("privacy", "Προστασία δεδομένων", "privacy", [
+      "Οι φάκελοι πελατών είναι δεδομένα υγείας και η επεξεργασία τους γίνεται σύμφωνα με τον Γενικό Κανονισμό Προστασίας Δεδομένων (GDPR) της ΕΕ.",
+      "Η συγκατάθεση του πελάτη καταγράφεται με την ημερομηνία της και την έκδοση του κειμένου που αποδέχτηκε. Την ανακαλεί οποιαδήποτε στιγμή, και η ανάκληση καταγράφεται κι αυτή.",
+      "Τον φάκελο ενός πελάτη τον κρατά ο διατροφολόγος του· κανένας άλλος διατροφολόγος και κανένας άλλος πελάτης δεν μπορεί να τον ανοίξει.",
+      "Όταν ο πελάτης σταματήσει τη συνεργασία με έναν διατροφολόγο, μπορεί να κατεβάσει αντίγραφο του φακέλου που κρατά εκείνος και να του ζητήσει να τον διαγράψει.",
+      "Το M3Hungry δεν πουλά δεδομένα πελατών, και ένας λογαριασμός διαγράφεται οποιαδήποτε στιγμή."
+    ])
+  end
+
   defp google_calendar?, do: Application.get_env(:mehungry, :google_calendar_sync) == true
 
   defp f(id, question, answer, feature),
     do: %{id: id, question: question, answer: answer, feature: feature}
+
+  defp g(id, title, fact, points),
+    do: %{id: id, title: title, fact: fact, points: Enum.reject(points, &is_nil/1)}
 end

@@ -55,9 +55,20 @@ the site that only the owner can do.
   in a comment at the end of `/robots.txt`. Its "Pages" list has two pricing
   entries: `/en/for-nutritionists#pricing` and `/en/eat-well#pricing`.
 
+- **`/:locale/for-nutritionists#features`** (`ForNutritionistsLive`,
+  added 2026-12-20, worklist A-3) lists the practice features in six groups:
+  client records, appointments, meal planning, progress and messages,
+  payments, privacy. The rows are `ProductFacts.practice_features/1`: short
+  lines that restate the facts, in English and Greek. Each heading links
+  to its fact on `/features`. A group whose fact is not stated is left out, so
+  the payments group appears only while payments are switched on; the Google
+  Meet and two-way sync rows follow `:google_calendar_sync`.
+
 **Keeping it true:** when a feature ships, changes or is withdrawn, edit its
-fact in `ProductFacts` and bump `@updated` in the same change. A wrong claim
-here is worse than a missing one.
+fact in `ProductFacts` and bump `@updated` in the same change. A fact and the
+groups in `practice_features/1` that restate it change together: a group line
+may add a detail checked in the code (the measurement sites, one client per
+CSV file) but never contradict a fact or claim what the code does not do. A wrong claim here is worse than a missing one.
 
 ## What has to happen outside the site (owner)
 

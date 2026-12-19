@@ -9,7 +9,8 @@ defmodule MehungryWeb.ForNutritionistsLive do
 
   Sections: hero → the practice (a slider of four benefits, pinned on desktop:
   literature, client records, AI drafts, the public page) → two real screens
-  of the workspace (fictional clients) → statement → pricing
+  of the workspace (fictional clients) → the feature list (six groups of short
+  lines, each heading linking to its fact on `/features`) → statement → pricing
   (Pro, and Free for clients) → your clients' data (how health data is handled,
   and who runs the product) → questions → closing. Shared building blocks are
   in `MehungryWeb.LandingComponents`.
@@ -22,7 +23,9 @@ defmodule MehungryWeb.ForNutritionistsLive do
     * the Pro free trial length comes from
       `Subscriptions.nutritionist_trial_length_days/0` (the same figure checkout
       grants a first-time subscriber) and is not advertised at 0;
-    * research proof numbers come from the mined facts and are hidden at 0.
+    * research proof numbers come from the mined facts and are hidden at 0;
+    * feature rows come from `MehungryWeb.ProductFacts.practice_features/1`
+      (payments and Google Calendar rows follow their switches there).
 
   The page sells the **public profile page** (the nutritionist's own, indexable,
   shareable, with booking), not client discovery: while the directory is empty
@@ -73,6 +76,10 @@ defmodule MehungryWeb.ForNutritionistsLive do
          Enum.reject(Mehungry.Literature.ResearchType.buckets(), fn {key, _, _} ->
            key == :unknown
          end),
+       # Not in the cached bundle: the groups follow the payments and calendar
+       # switches (`MehungryWeb.ProductFacts`).
+       practice_features:
+         MehungryWeb.ProductFacts.practice_features(Gettext.get_locale(MehungryWeb.Gettext)),
        pro_trial_days: Subscriptions.nutritionist_trial_length_days(),
        pro_limits: %{
          recipes: Subscriptions.monthly_limit("pro", "recipe_generation"),
@@ -124,6 +131,7 @@ defmodule MehungryWeb.ForNutritionistsLive do
         pro_limits={@pro_limits}
       />
       <.screens />
+      <.feature_list groups={@practice_features} current_language={@current_language} />
       <.statement sentence={
         gettext(
           "Nutrition is a relationship between two people. Good software makes it easier, then gets out of the way."
@@ -151,6 +159,7 @@ defmodule MehungryWeb.ForNutritionistsLive do
   defp nav_links(_lang) do
     [
       {"#practice", gettext("What you get"), :bar},
+      {"#features", gettext("Features"), :menu},
       {"#pricing", gettext("Pricing"), :bar},
       {"#faq", gettext("Questions"), :menu}
     ]
@@ -426,6 +435,74 @@ defmodule MehungryWeb.ForNutritionistsLive do
         <p class="mt-6 text-xs text-parchment-dim/70" data-reveal>
           {gettext("Screens from the product. The clients shown are fictional.")}
         </p>
+      </div>
+    </section>
+    """
+  end
+
+  # ── Feature list ────────────────────────────────────────────────────────────
+  #
+  # The product, feature by feature (outside-review worklist A-3). The rows are
+  # `MehungryWeb.ProductFacts.practice_features/1`: each group restates one fact
+  # of `/features` and its heading links to that fact. `data-reveal` sits on the
+  # header and on each group, never on the grid: on a phone the one-column grid
+  # is taller than the screen and would not reach the observer's threshold.
+
+  attr(:groups, :list, required: true)
+  attr(:current_language, :string, required: true)
+
+  defp feature_list(assigns) do
+    ~H"""
+    <section
+      id="features"
+      class="scroll-mt-20 border-t border-ink-panel2 py-24 sm:py-32"
+      aria-labelledby="features-heading"
+    >
+      <div class="mx-auto max-w-6xl px-4 sm:px-6">
+        <div class="max-w-3xl" data-reveal>
+          <p class="lp-eyebrow text-basil">
+            <span class="lp-rule" aria-hidden="true"></span>{gettext("Features")}
+          </p>
+          <h2
+            id="features-heading"
+            class="mt-4 font-display text-4xl font-medium tracking-tight text-parchment sm:text-5xl"
+          >
+            {gettext("What is in M3Hungry today.")}
+          </h2>
+          <p class="mt-5 text-parchment-dim">
+            {gettext(
+              "Each line describes the product as it works today. The headings open the full description."
+            )}
+          </p>
+        </div>
+
+        <div class="mt-12 grid gap-x-12 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+          <div
+            :for={{g, i} <- Enum.with_index(@groups)}
+            id={"features-" <> g.id}
+            data-reveal
+            style={"--d: #{rem(i, 3) * 80}ms"}
+          >
+            <h3 class="font-display text-xl font-medium text-parchment">
+              <a
+                href={"/#{@current_language}/features##{g.fact}"}
+                class="underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-paprika"
+              >{g.title}</a>
+            </h3>
+            <ul class="mt-4 space-y-3 text-sm leading-relaxed text-parchment-dim">
+              <li :for={p <- g.points} class="flex items-start gap-2.5">
+                <.check_icon class="mt-0.5 h-4 w-4 shrink-0 text-basil-soft" /><span>{p}</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <a
+          href={"/#{@current_language}/features"}
+          class="lp-arrow-link mt-12 inline-flex min-h-[44px] items-center gap-2 text-sm font-semibold text-paprika-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-paprika"
+        >
+          {gettext("Every feature explained in full")}<span aria-hidden="true" class="lp-arrow">→</span>
+        </a>
       </div>
     </section>
     """

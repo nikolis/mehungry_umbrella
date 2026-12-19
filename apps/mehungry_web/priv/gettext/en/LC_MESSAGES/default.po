@@ -12401,3 +12401,19 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "The same answers as plain text (llms.txt)"
 msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Features"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "What is in M3Hungry today."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Each line describes the product as it works today. The headings open the full description."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Every feature explained in full"
+msgstr ""

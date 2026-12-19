@@ -201,6 +201,88 @@ defmodule MehungryWeb.ForNutritionistsLiveTest do
       refute html =~ "See a live profile"
     end
 
+    test "lists the features in groups, each linked to its fact on /features", %{conn: conn} do
+      {:ok, lv, _html} = live(conn, "/en/for-nutritionists")
+
+      for text <- [
+            "Client records",
+            "Appointments",
+            "Meal planning",
+            "Progress and messages",
+            "Privacy",
+            "reminder 24 hours before"
+          ] do
+        assert has_element?(lv, "#features", text)
+      end
+
+      for id <- ~w(records appointments plans progress privacy) do
+        assert has_element?(lv, "#features-#{id}")
+      end
+
+      assert has_element?(lv, ~s(#features a[href="/en/features"]))
+      assert has_element?(lv, ~s(#features a[href="/en/features#records"]))
+      assert has_element?(lv, ~s(#features-appointments a[href="/en/features#booking"]))
+      # The .ics confirmation goes to the client only (UserNotifier).
+      assert has_element?(lv, "#features", "The client gets a confirmation email")
+      refute has_element?(lv, "#features", "Both sides get a confirmation")
+    end
+
+    test "the Greek feature list is written in Greek", %{conn: conn} do
+      {:ok, lv, _html} = live(conn, "/el/for-nutritionists")
+
+      for text <- [
+            "Φάκελος πελάτη",
+            "Ραντεβού",
+            "Διατροφικά πλάνα",
+            "Πρόοδος και μηνύματα",
+            "Προστασία δεδομένων",
+            "Τι περιλαμβάνει το M3Hungry σήμερα."
+          ] do
+        assert has_element?(lv, "#features", text)
+      end
+
+      assert has_element?(lv, ~s(#features a[href="/el/features#plans"]))
+
+      assert has_element?(
+               lv,
+               ~s(#features a[href="/el/features"]),
+               "Όλες οι λειτουργίες αναλυτικά"
+             )
+
+      html = lv |> element("#features") |> render()
+      refute html =~ "Client records"
+      refute html =~ "What is in M3Hungry today."
+    end
+
+    test "the feature list follows the payments and calendar switches", %{conn: conn} do
+      payments = Application.get_env(:mehungry, :consultation_payments_enabled)
+      calendar = Application.get_env(:mehungry, :google_calendar_sync)
+
+      on_exit(fn ->
+        Application.put_env(:mehungry, :consultation_payments_enabled, payments)
+        Application.put_env(:mehungry, :google_calendar_sync, calendar)
+      end)
+
+      Application.put_env(:mehungry, :consultation_payments_enabled, false)
+      Application.put_env(:mehungry, :google_calendar_sync, :owner_only)
+      {:ok, off, _html} = live(conn, "/en/for-nutritionists")
+
+      refute has_element?(off, "#features-payments")
+      # Scoped to the list: the slide above mentions the sync on its own.
+      refute has_element?(off, "#features", "two-way")
+      refute has_element?(off, "#features", "Google Meet")
+      assert has_element?(off, "#features-appointments", "adds a video link")
+
+      Application.put_env(:mehungry, :consultation_payments_enabled, true)
+      Application.put_env(:mehungry, :google_calendar_sync, true)
+      {:ok, on, _html} = live(conn, "/en/for-nutritionists")
+
+      assert has_element?(on, ~s(#features-payments a[href="/en/features#payments"]))
+      assert has_element?(on, "#features-payments", "does not count the sessions used")
+      assert has_element?(on, "#features", "two-way")
+      assert has_element?(on, "#features", "Google Meet")
+    end
+
     test "sells the public page, not client discovery, while the directory is empty", %{
       conn: conn
     } do
