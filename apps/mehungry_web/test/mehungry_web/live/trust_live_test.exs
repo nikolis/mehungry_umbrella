@@ -109,11 +109,16 @@ defmodule MehungryWeb.TrustLiveTest do
       assert on =~ "Does M3Hungry sync with Google Calendar and other calendars?"
     end
 
-    # The region is not settled (worklist A-1e / B-1): nothing is said until it is.
-    test "no fact says where data is hosted" do
-      for locale <- ["en", "el"], fact <- MehungryWeb.ProductFacts.facts(locale) do
-        refute fact.answer =~ ~r/London|Ireland|hosted|Λονδίν|Ιρλανδ|φιλοξεν/u
-      end
+    # Regions confirmed by the owner 2026-12-20: database eu-west-1, machines lhr (fly.toml).
+    test "the privacy fact says where data is kept" do
+      en = Enum.find(MehungryWeb.ProductFacts.facts("en"), &(&1.id == "privacy"))
+      el = Enum.find(MehungryWeb.ProductFacts.facts("el"), &(&1.id == "privacy"))
+
+      assert en.answer =~
+               "The database is in Ireland (EU) and the application servers are in London (UK)."
+
+      assert el.answer =~ "Ιρλανδία (ΕΕ)"
+      assert el.answer =~ "Λονδίνο (Ηνωμένο Βασίλειο)"
     end
   end
 

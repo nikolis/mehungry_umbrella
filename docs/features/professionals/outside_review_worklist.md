@@ -70,8 +70,9 @@ File: `apps/mehungry_web/lib/mehungry_web/seo/product_facts.ex` (EN and EL for e
 
 Notes from writing A-1a to A-1f (2026-12-20; the commit hash is added at merge):
 
-- **A-1e hosting sentence is held.** `fly.toml` says `lhr` (London), the owner says
-  Ireland. Nothing is stated until B-1 settles it; a test keeps it out of the facts.
+- **A-1e hosting sentence:** stated in `:privacy` — database in Ireland (EU), application
+  servers in London (UK), confirmed by the owner 2026-12-20 (`fly.toml` `lhr`, Supabase
+  `eu-west-1`).
 - **Download** is stated only for files kept by a *past* nutritionist (the "past files"
   section of the client's nutritionist page); there is no download of a current file.
 - **Five dietary phases, not six:** low-residue, low-FODMAP, CKD stages 3–4, gestational
@@ -181,7 +182,10 @@ File: `apps/mehungry_web/lib/mehungry_web/live/privacy_policy_live.ex`, `/legal`
 
 - [ ] **B-1a** Sub-processors: the reading found **Fly.io missing** and Supabase listed
       only as media storage, not as the database. Check and correct both lists.
-- [ ] **B-1b** State the hosting region for the app and for the database.
+- [ ] **B-1b** State the hosting region for the app and for the database: database in
+      Ireland (EU), application servers in London (UK) — confirmed by the owner 2026-12-20.
+      London is outside the EU: the policy must name it as a transfer to the UK (covered by
+      the EU adequacy decision), not imply all data stays in the EU.
 - [ ] **B-1c** Retention of client records: today "as long as your account is active".
       Give a period, and say what happens to a nutritionist's notes when the client leaves
       (decision already taken: read-only "Past clients" archive).
