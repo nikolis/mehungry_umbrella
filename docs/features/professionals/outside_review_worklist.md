@@ -1,0 +1,215 @@
+# Outside review — worklist
+
+> **What this is.** The to-do list that came out of checking an outside review against the
+> product (2026-12-20). An AI assistant read only the **public pages** of m3hungry.com and
+> listed seven areas a nutritionist platform needs. We checked each point twice: against
+> what the public pages say, and against what the code does.
+>
+> **Verdict.** About half of the list is already built and simply not stated publicly
+> (areas 1–4: client records, appointments, meal planning, progress). The other half points
+> at real gaps, concentrated in areas 5–7 (payments and invoicing, automation, trust and
+> compliance). Compliance is the weakest area.
+>
+> **How the check was done.** Three code-reading passes: public copy, clinical features,
+> and payments / automation / compliance. The `file:line` references they produced were
+> **not re-opened by hand**. Items marked *(verify)* rest on a single reading; confirm them
+> before building or before changing a legal text.
+>
+> **How to use this list**
+> - Tick `[x]` an item only when it is merged, and add the commit hash after it.
+> - Make each item, or a tightly related group, on its own branch from `origin/master`.
+> - Follow the doc-sync rule in `CLAUDE.md`. A new or changed user-visible feature also
+>   updates its fact in `MehungryWeb.ProductFacts` (`docs/growth/ai_assistants.md`).
+> - Every fact added to `ProductFacts` must be **true in production**. Do not state a
+>   feature from Phase C or D before it ships.
+> - Effort: **S** ≈ under a day · **M** ≈ 1–3 days · **L** ≈ a week or more.
+> - This list sits beside [`workspace_usability_worklist.md`](workspace_usability_worklist.md).
+>   Where an item is already open there, the cross-reference is given; do it once.
+
+---
+
+## Where the outside review was wrong (built, but not stated)
+
+These exist today. The fix is copy, in Phase A.
+
+| Area | Built today | Public copy today |
+|---|---|---|
+| Client records | Questionnaire builder with client self-fill; per-visit measurements; diagnoses with ICD-10 codes; allergies and intolerances enforced in plans; visit notes; CSV import | "Intake" and "measurements" only; no questionnaire builder, no intolerances |
+| Appointments | 24-hour email and push reminders; drag-to-reschedule; instant booking for returning clients; visit note linked to the appointment | Reminders, rescheduling and push appear only on `/features` |
+| Meal planning | Reusable templates (blueprints); exchange lists on the handout; dietary phases (low-FODMAP, CKD, gestational diabetes, low-salt, pregnancy, paediatric); watched vitamins and minerals; print with letterhead; 77 Greek dishes | Templates, phases, micronutrients, print and Greek dishes are not stated anywhere |
+| Progress | Goals; change since last visit; the nutritionist sees client-logged meals against the target | Not stated that the nutritionist sees the diary |
+| Payments | Session packages as a priced item; unpaid-sessions list; payments taken at the practice | Packages and the unpaid list are not stated |
+| Messaging | Client ↔ nutritionist messages with unread-message emails | Only on `/features` |
+| Trust | Append-only consent record with withdrawal; client can download their file; progress photos in a private bucket | Consent record and download are barely mentioned |
+
+---
+
+## Phase A — Say what is already built (copy only)
+
+No new features. Do this first: it answers most of areas 1–4.
+
+### A-1 · Complete `ProductFacts` — S
+
+File: `apps/mehungry_web/lib/mehungry_web/seo/product_facts.ex` (EN and EL for each; bump `@updated`).
+
+- [ ] **A-1a** Extend `:plans`: reusable templates, the dietary phases by name, watched
+      vitamins and minerals, print with the practice letterhead, Greek dishes.
+- [ ] **A-1b** Extend `:records`: intolerances, diagnoses, the editable questionnaire.
+- [ ] **A-1c** New fact `:progress`: measurement history and charts, goals, change since
+      the last visit, the nutritionist seeing the client's logged meals against the target.
+- [ ] **A-1d** Extend `:payments` (switch-gated as now): session packages as a priced
+      item, the unpaid-sessions list. Say plainly that packages are not counted down yet,
+      or leave packages out until C-4 ships.
+- [ ] **A-1e** Extend `:privacy`: consent is recorded with date and can be withdrawn; the
+      client can download a copy of their file; where the data is hosted (only after B-1
+      confirms the region).
+- [ ] **A-1f** New fact `:messaging` or extend `:clients`: messages, unread-message
+      emails, push notifications on the phone.
+- [ ] **A-1g** New fact `:limits` *(optional, owner decision)*: an honest "not yet" list
+      (invoicing, myDATA, SMS). An assistant that finds a clear "no" stops guessing.
+
+### A-2 · Make `/llms.txt` findable — S
+
+- [ ] **A-2a** Link `/llms.txt` from the footer or from `/features`, and reference it in
+      `robots.txt`. Today nothing links to it.
+- [ ] **A-2b** Confirm `/features` and `/llms.txt` are live in production (branch
+      `llm-facts-page` at the time of writing).
+
+### A-3 · A real feature list on `/for-nutritionists` — M
+
+File: `apps/mehungry_web/lib/mehungry_web/live/for_nutritionists_live.ex`.
+
+- [ ] **A-3a** Add a feature-by-feature section grouped as the outside review grouped it:
+      client records, appointments, meal planning, progress, payments, privacy. Read the
+      lines from `ProductFacts` where possible so the two never drift.
+- [ ] **A-3b** State payments, packages, video sessions and reminders on this page (today
+      they are absent from it).
+- [ ] **A-3c** Link from that section to `/features`.
+
+### A-4 · Public pricing — S
+
+- [ ] **A-4a** `/upgrade` needs a login, so pricing is public only as a section of
+      `/for-nutritionists`. Either give that section its own anchor in the sitemap and
+      footer ("Pricing"), or add a small public pricing page.
+
+---
+
+## Phase B — Trust and compliance paperwork (mostly writing)
+
+The outside review called this "Essential". For health data that is fair. Several items
+need the owner's or a lawyer's decision, not code.
+
+### B-1 · Correct the privacy policy — S · *(verify)* · do first
+
+File: `apps/mehungry_web/lib/mehungry_web/live/privacy_policy_live.ex`, `/legal` table.
+
+- [ ] **B-1a** Sub-processors: the reading found **Fly.io missing** and Supabase listed
+      only as media storage, not as the database. Check and correct both lists.
+- [ ] **B-1b** State the hosting region for the app and for the database.
+- [ ] **B-1c** Retention of client records: today "as long as your account is active".
+      Give a period, and say what happens to a nutritionist's notes when the client leaves
+      (decision already taken: read-only "Past clients" archive).
+
+### B-2 · Data Processing Agreement for nutritionists — M · needs legal input
+
+- [ ] **B-2a** Decide the roles: the policy says M3Hungry acts "jointly with, or on behalf
+      of" the nutritionist. Settle controller vs processor for the client file.
+- [ ] **B-2b** Write the DPA and publish it at a public URL.
+- [ ] **B-2c** Record each nutritionist's acceptance (version + timestamp), as
+      `clinical_consents` does for clients.
+- Related: `docs/implementation/legal/legal_review_2026-10.md` lists the "DPA chain" as open.
+
+### B-3 · Public security page — S–M
+
+- [ ] **B-3a** One public page (`/security` or a section of `/legal`): hosting, encryption
+      in transit and at rest, who can see a client file, backups, how a breach is handled
+      and within what time, how to report a vulnerability. State only what is true.
+- [ ] **B-3b** Write the backup and recovery runbook first (Supabase backups, how to
+      restore, when it was last tested). Nothing is documented today.
+- [ ] **B-3c** Add `/.well-known/security.txt`.
+- [ ] **B-3d** Write a short incident-response procedure (internal doc, summarised on the
+      public page).
+
+### B-4 · Finish account erasure — S–M · *(verify)*
+
+- [ ] **B-4a** Deleting an account cascades the client file, but payments, progress
+      periods, published plans, meal plans and ratings are only set to null or left.
+      Decide per table: delete, anonymise, or keep for a legal reason, and document it.
+      Close §4 of the legal review.
+
+---
+
+## Phase C — Small builds
+
+Each is a day or a few. Ordered by value to a paying nutritionist.
+
+- [ ] **C-1** **No-show button.** `mark_no_show/1` exists; nothing in the web app calls
+      it. Add it to the appointment in the nutritionist calendar. — S
+- [ ] **C-2** **Per-payment list.** Earnings are totals and charts only. Add a dated list
+      of payments (client, service, amount, fee, status) for the nutritionist, and a
+      payment history for the client. — S–M
+- [ ] **C-3** **Earnings export.** CSV download of the per-payment list for a date range,
+      for the accountant. — S (after C-2)
+- [ ] **C-4** **Count package sessions.** A package is one appointment at the package
+      price; nothing records sessions used or left. Track them and show the balance to
+      both sides. — M
+- [ ] **C-5** **Client reschedule.** The client can only cancel. Let them propose a new
+      slot, under the same rules as a new request. — M · `/api/v1` + mobile spec
+- [ ] **C-6** **Unpaid-session reminder.** One email to the client for a session marked
+      unpaid, sent by the nutritionist's click, not automatically. — S
+- [ ] **C-7** **CSV export of client files for the nutritionist.** Today export is JSON
+      and only the client can download it. — S–M
+- [ ] **C-8** **Per-client macro targets.** Calorie target and CKD limits exist; protein /
+      carbohydrate / fat grams or % do not. Show them against the planned day. — M
+- [ ] **C-9** **Progress report.** A printable page with the charts, the goal and the
+      change between visits (the printed record has the numbers but no chart). — M
+- [ ] **C-10** **Logo on the letterhead.** Text only today. — S
+
+---
+
+## Phase D — Larger builds
+
+- [ ] **D-1** **Attachments on the client file** (lab results, referrals), in the private
+      bucket with signed URLs; later in messages. Already open in the usability worklist,
+      Phase 4. — L
+- [ ] **D-2** **Structured lab values with trends.** Labs and medications are free text.
+      Usability worklist 9-H. — L
+- [ ] **D-3** **Adherence.** A planned-vs-eaten figure per week on the client file. Needs
+      the client's "eaten" ticks and day notes to reach the nutritionist first (day notes
+      need the client's consent). — M–L
+- [ ] **D-4** **Progress photos shared with the nutritionist**, by explicit client choice
+      per photo or per period. — M
+- [ ] **D-5** **Plan version history.** Old drafts are kept in `plan_drafts` but nothing
+      lists them, and "Replace week" overwrites the calendar. List past sent weeks per
+      client and let one be reopened. — M
+- [ ] **D-6** **Chained onboarding.** Invitation → consent → questionnaire are each
+      triggered by hand. Offer one "invite and send questionnaire" action. — M
+- [ ] **D-7** **Follow-up and reminders**, each one a setting the nutritionist turns on:
+      a note after a session, a nudge when the client has logged nothing for N days, a
+      monthly progress summary, a message to clients not seen for 30+ days (the "quiet
+      clients" list exists on Today). — L · push types need the mobile spec
+- [ ] **D-8** **Audit log** of who opened or changed a client file. — M
+- [ ] **D-9** **Two-step login (2FA)**, at least for nutritionist accounts. — M
+- [ ] **D-10** **One merged client timeline** (visits, plans, messages, appointments). — M
+- [ ] **D-11** **Client meal swap with equivalents** from the exchange lists. Usability
+      worklist P1-09 covers swapping in the AI draft. — L
+- [ ] **D-12** **Cancellation rules per nutritionist.** The 24h / 4h tiers are
+      platform-wide. — M
+- [ ] **D-13** **Staff accounts** (an assistant with limited access to a practice). — L
+
+---
+
+## Phase E — Owner decisions before any work
+
+Large, and not justified by this review alone.
+
+- [ ] **E-1** **Invoices, receipts and Greek myDATA.** No code today; the open question
+      is in `docs/implementation/professionals/payments/accountant_commission_invoicing_note.md`.
+      Options: build nothing and say so; issue plain receipts; integrate a myDATA provider.
+- [ ] **E-2** **Subscriptions a nutritionist sells to their own clients** (monthly
+      follow-up plans). Only the platform's own subscriptions exist.
+- [ ] **E-3** **Greek food-composition data.** Greek names today are translations of USDA
+      foods, plus 77 dishes. A Greek composition table is a data-licensing question.
+- [ ] **E-4** **Video beyond Google Meet** (Zoom, in-app). A pasted link works today.
+- [ ] **E-5** **SMS or Viber reminders.** Email and push only today.
+- [ ] **E-6** **Field-level encryption of health data** and an external security test.
