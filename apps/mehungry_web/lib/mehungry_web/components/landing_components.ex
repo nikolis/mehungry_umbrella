@@ -567,6 +567,9 @@ defmodule MehungryWeb.LandingComponents do
             <a href={"/#{@current_language}/foods"} class={footer_link_class()}>
               {gettext("Foods")}
             </a>
+            <a href={"/#{@current_language}/features"} class={footer_link_class()}>
+              {gettext("What M3Hungry does")}
+            </a>
             <a href={"/#{@current_language}/about"} class={footer_link_class()}>
               {gettext("About")}
             </a>

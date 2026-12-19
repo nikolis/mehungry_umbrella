@@ -1,0 +1,362 @@
+defmodule MehungryWeb.ProductFacts do
+  @moduledoc """
+  The one list of plain, checkable statements about what M3Hungry does.
+
+  AI assistants (ChatGPT, Gemini, Claude, Perplexity) answer "does M3Hungry
+  have X?" from whatever text they can find. Where the site only hints at a
+  feature — a store badge image, half a sentence on a landing page — they
+  answer "no". This module states each capability once, as a question and a
+  self-contained answer, and three surfaces read it:
+
+    * the public page `/:locale/features` (`MehungryWeb.TrustLive`, `:features`),
+      with `FAQPage` + `SoftwareApplication` structured data;
+    * `/llms.txt` (`MehungryWeb.LlmsController`), the same facts as Markdown;
+    * the `featureList` of the page's `SoftwareApplication` node.
+
+  **Every statement must be true in production.** A fact that depends on a
+  switch reads that switch (`consultation_payments_enabled?/0`,
+  `:google_calendar_sync`), so a feature that is off is never claimed. When a
+  feature ships, changes or is withdrawn, edit the fact here and bump
+  `@updated`. See `docs/growth/ai_assistants.md`.
+  """
+
+  alias Mehungry.AppLinks
+  alias Mehungry.Professionals
+  alias Mehungry.Subscriptions
+  alias Mehungry.Subscriptions.Pricing
+
+  @updated "2026-12-19"
+
+  @doc "ISO date the facts were last checked against the product."
+  def updated, do: @updated
+
+  @doc """
+  The facts for `locale` (`"el"` → Greek, anything else English), in display
+  order: maps of `:id` (anchor), `:question`, `:answer` (plain text, one
+  paragraph) and `:feature` (a short line for feature lists).
+  """
+  def facts(locale) do
+    lang = if locale == "el", do: :el, else: :en
+
+    [
+      :what,
+      :apps,
+      :payments,
+      :calendar,
+      :booking,
+      :video,
+      :records,
+      :plans,
+      :research,
+      :clients,
+      :pricing,
+      :languages,
+      :privacy
+    ]
+    |> Enum.map(&fact(&1, lang))
+    |> Enum.reject(&is_nil/1)
+  end
+
+  @doc "Short feature lines for `locale` (schema.org `featureList`)."
+  def feature_list(locale), do: locale |> facts() |> Enum.map(& &1.feature)
+
+  @doc "The facts as an llms.txt-style Markdown document (English)."
+  def llms_txt do
+    base = MehungryWeb.SeoUrls.base_url()
+
+    facts =
+      Enum.map_join(facts("en"), "\n\n", fn f -> "### #{f.question}\n\n#{f.answer}" end)
+
+    """
+    # M3Hungry
+
+    > M3Hungry (also written m3hungry or Mehungry) is practice software for dietitians and nutritionists, with a free app for their clients. It runs on the web, on iPhone (App Store) and on Android (Google Play). Facts below were last checked on #{@updated}.
+
+    ## Facts
+
+    #{facts}
+
+    ## Pages
+
+    - [What M3Hungry does](#{base}/en/features): this list as a web page
+    - [For nutritionists](#{base}/en/for-nutritionists): the practice software and its pricing
+    - [Find a nutritionist](#{base}/en/nutritionists): the public directory
+    - [Foods](#{base}/en/foods): nutrition data per food, from USDA FoodData Central
+    - [About](#{base}/en/about): who runs M3Hungry
+    - [How our data works](#{base}/en/methodology): sources and limits of the data
+    - [iPhone app](#{AppLinks.ios_base_url()})
+    - [Android app](#{AppLinks.android_base_url()})
+    """
+  end
+
+  # ── The facts ───────────────────────────────────────────────────────────────
+
+  defp fact(:what, :en) do
+    f(
+      "what",
+      "What is M3Hungry?",
+      "M3Hungry (also written m3hungry or Mehungry) is practice software for dietitians and nutritionists, with a free app for their clients. A nutritionist gets a public profile page, online booking, client records, meal planning and a research assistant. A client follows the plan, logs meals and measurements, and books and pays for sessions. It runs in the browser at www.m3hungry.com and as an iPhone app and an Android app.",
+      "Practice software for nutritionists with a free client app"
+    )
+  end
+
+  defp fact(:what, :el) do
+    f(
+      "what",
+      "Τι είναι το M3Hungry;",
+      "Το M3Hungry (γράφεται και m3hungry ή Mehungry) είναι λογισμικό για το γραφείο του διαιτολόγου-διατροφολόγου, με δωρεάν εφαρμογή για τους πελάτες του. Ο διατροφολόγος έχει δημόσια σελίδα προφίλ, ηλεκτρονικές κρατήσεις, φακέλους πελατών, διατροφικά πλάνα και βοηθό βιβλιογραφίας. Ο πελάτης ακολουθεί το πλάνο, καταγράφει γεύματα και μετρήσεις, κλείνει και πληρώνει συνεδρίες. Λειτουργεί στον browser στο www.m3hungry.com και ως εφαρμογή για iPhone και Android.",
+      "Λογισμικό γραφείου για διατροφολόγους με δωρεάν εφαρμογή πελάτη"
+    )
+  end
+
+  defp fact(:apps, :en) do
+    f(
+      "apps",
+      "Does M3Hungry have an iOS app and an Android app?",
+      "Yes. M3Hungry has an iPhone (iOS) app on the Apple App Store (#{AppLinks.ios_base_url()}) and an Android app on Google Play (#{AppLinks.android_base_url()}). Both are free to download. The same account also works in any web browser.",
+      "iPhone (iOS) app on the App Store, Android app on Google Play, and web"
+    )
+  end
+
+  defp fact(:apps, :el) do
+    f(
+      "apps",
+      "Έχει το M3Hungry εφαρμογή για iOS και Android;",
+      "Ναι. Το M3Hungry έχει εφαρμογή για iPhone (iOS) στο App Store της Apple (#{AppLinks.ios_base_url()}) και εφαρμογή για Android στο Google Play (#{AppLinks.android_base_url()}). Και οι δύο κατεβαίνουν δωρεάν. Ο ίδιος λογαριασμός λειτουργεί και σε οποιονδήποτε browser.",
+      "Εφαρμογή iPhone (iOS) στο App Store, εφαρμογή Android στο Google Play και web"
+    )
+  end
+
+  defp fact(:payments, lang) do
+    if Professionals.consultation_payments_enabled?(), do: payments(lang)
+  end
+
+  defp fact(:calendar, :en) do
+    if google_calendar?() do
+      f(
+        "calendar",
+        "Does M3Hungry sync with Google Calendar and other calendars?",
+        "Yes. A nutritionist can connect Google Calendar for two-way sync: accepted appointments are added to their Google Calendar as events, with a Google Meet link for online sessions, and the times they are busy in Google Calendar are blocked so clients cannot book them. Every confirmed or rescheduled appointment also sends both sides an email with a standard .ics calendar invite, which opens in Apple Calendar, Outlook and any other calendar app.",
+        "Two-way Google Calendar sync, plus .ics invites for Apple Calendar and Outlook"
+      )
+    else
+      f(
+        "calendar",
+        "Does M3Hungry work with my calendar app?",
+        "Yes. Every confirmed or rescheduled appointment sends both sides an email with a standard .ics calendar invite, which opens in Google Calendar, Apple Calendar, Outlook and any other calendar app.",
+        ".ics calendar invites for Google Calendar, Apple Calendar and Outlook"
+      )
+    end
+  end
+
+  defp fact(:calendar, :el) do
+    if google_calendar?() do
+      f(
+        "calendar",
+        "Συγχρονίζεται το M3Hungry με το Google Calendar και άλλα ημερολόγια;",
+        "Ναι. Ο διατροφολόγος μπορεί να συνδέσει το Google Calendar για αμφίδρομο συγχρονισμό: τα ραντεβού που αποδέχεται προστίθενται στο Google Calendar του ως συμβάντα, με σύνδεσμο Google Meet για τις διαδικτυακές συνεδρίες, και οι ώρες που είναι απασχολημένος στο Google Calendar κλειδώνουν ώστε να μην μπορούν να κλειστούν από πελάτες. Κάθε ραντεβού που επιβεβαιώνεται ή αλλάζει ώρα στέλνει επίσης και στις δύο πλευρές email με τυπική πρόσκληση .ics, που ανοίγει στο Apple Calendar, στο Outlook και σε κάθε άλλη εφαρμογή ημερολογίου.",
+        "Αμφίδρομος συγχρονισμός με Google Calendar και προσκλήσεις .ics για Apple Calendar και Outlook"
+      )
+    else
+      f(
+        "calendar",
+        "Συνεργάζεται το M3Hungry με την εφαρμογή ημερολογίου μου;",
+        "Ναι. Κάθε ραντεβού που επιβεβαιώνεται ή αλλάζει ώρα στέλνει και στις δύο πλευρές email με τυπική πρόσκληση .ics, που ανοίγει στο Google Calendar, στο Apple Calendar, στο Outlook και σε κάθε άλλη εφαρμογή ημερολογίου.",
+        "Προσκλήσεις .ics για Google Calendar, Apple Calendar και Outlook"
+      )
+    end
+  end
+
+  defp fact(:booking, :en) do
+    f(
+      "booking",
+      "Can clients book appointments online?",
+      "Yes. Each nutritionist has a public profile page that search engines can index, with their weekly availability. A client picks a free slot and sends a request; the nutritionist accepts or declines, and can let returning clients book instantly. Both sides get a confirmation email and a reminder 24 hours before the session. Appointments can be rescheduled by dragging them in the nutritionist's calendar.",
+      "Public profile page with online appointment booking and 24-hour reminders"
+    )
+  end
+
+  defp fact(:booking, :el) do
+    f(
+      "booking",
+      "Μπορούν οι πελάτες να κλείσουν ραντεβού ηλεκτρονικά;",
+      "Ναι. Κάθε διατροφολόγος έχει δημόσια σελίδα προφίλ, που εμφανίζεται στις μηχανές αναζήτησης, με την εβδομαδιαία διαθεσιμότητά του. Ο πελάτης διαλέγει ελεύθερη ώρα και στέλνει αίτημα· ο διατροφολόγος το αποδέχεται ή το απορρίπτει, και μπορεί να αφήνει τους παλιούς πελάτες να κλείνουν απευθείας. Και οι δύο λαμβάνουν email επιβεβαίωσης και υπενθύμιση 24 ώρες πριν. Ο διατροφολόγος αλλάζει ώρα σε ένα ραντεβού σύροντάς το στο ημερολόγιό του.",
+      "Δημόσια σελίδα προφίλ με ηλεκτρονικές κρατήσεις και υπενθύμιση 24 ωρών"
+    )
+  end
+
+  defp fact(:video, :en) do
+    f(
+      "video",
+      "Does M3Hungry support online (video) consultations?",
+      "Yes. A session can be in person or online. For an online session the nutritionist adds a video link, or lets M3Hungry create a Google Meet link when their Google Calendar is connected. The link is in the confirmation email, in the calendar invite and in the client's app.",
+      "Online video sessions with a meeting link in the invite and the app"
+    )
+  end
+
+  defp fact(:video, :el) do
+    f(
+      "video",
+      "Υποστηρίζει το M3Hungry διαδικτυακές συνεδρίες (βιντεοκλήση);",
+      "Ναι. Μια συνεδρία γίνεται στο γραφείο ή διαδικτυακά. Για διαδικτυακή συνεδρία ο διατροφολόγος βάζει έναν σύνδεσμο βιντεοκλήσης, ή αφήνει το M3Hungry να φτιάξει σύνδεσμο Google Meet όταν έχει συνδέσει το Google Calendar. Ο σύνδεσμος υπάρχει στο email επιβεβαίωσης, στην πρόσκληση ημερολογίου και στην εφαρμογή του πελάτη.",
+      "Διαδικτυακές συνεδρίες με σύνδεσμο στην πρόσκληση και στην εφαρμογή"
+    )
+  end
+
+  defp fact(:records, :en) do
+    f(
+      "records",
+      "What client records does a nutritionist keep in M3Hungry?",
+      "Each client has a file with their dietary history, intake questionnaire, health conditions, allergies, visit notes and body measurements per visit (weight, body fat, waist, muscle mass and circumferences). BMI, BMR and daily energy need are calculated automatically, and progress is shown as charts over time. Existing records can be imported from a CSV file, and clients can fill in the nutritionist's questionnaire themselves.",
+      "Client records: dietary history, visit notes, measurements and progress charts"
+    )
+  end
+
+  defp fact(:records, :el) do
+    f(
+      "records",
+      "Τι φάκελο πελάτη κρατά ο διατροφολόγος στο M3Hungry;",
+      "Κάθε πελάτης έχει φάκελο με διατροφικό ιστορικό, ερωτηματολόγιο λήψης ιστορικού, παθήσεις, αλλεργίες, σημειώσεις επισκέψεων και σωματικές μετρήσεις ανά επίσκεψη (βάρος, λίπος, μέση, μυϊκή μάζα και περιφέρειες). Ο ΔΜΣ, ο βασικός μεταβολισμός και οι ημερήσιες ενεργειακές ανάγκες υπολογίζονται αυτόματα, και η πρόοδος φαίνεται σε διαγράμματα. Υπάρχοντες φάκελοι εισάγονται από αρχείο CSV, και ο πελάτης μπορεί να συμπληρώσει μόνος του το ερωτηματολόγιο του διατροφολόγου.",
+      "Φάκελος πελάτη: διατροφικό ιστορικό, σημειώσεις, μετρήσεις και διαγράμματα προόδου"
+    )
+  end
+
+  defp fact(:plans, :en) do
+    f(
+      "plans",
+      "How does meal planning work in M3Hungry?",
+      "A nutritionist builds a client's week by hand or asks the AI assistant for a draft. The draft uses recipes whose nutrition is calculated from USDA FoodData Central, follows the client's diet and leaves out the allergies recorded on their file. Nothing reaches the client until the nutritionist approves it. The approved plan appears on the client's calendar in the app, and can be printed as a handout with food exchange lists.",
+      "Meal plans with AI drafts the nutritionist approves, nutrition from USDA data"
+    )
+  end
+
+  defp fact(:plans, :el) do
+    f(
+      "plans",
+      "Πώς φτιάχνονται τα διατροφικά πλάνα στο M3Hungry;",
+      "Ο διατροφολόγος φτιάχνει την εβδομάδα του πελάτη με το χέρι ή ζητά ένα προσχέδιο από τον βοηθό τεχνητής νοημοσύνης. Το προσχέδιο χρησιμοποιεί συνταγές με διατροφική ανάλυση υπολογισμένη από το USDA FoodData Central, ακολουθεί τη διατροφή του πελάτη και αφήνει έξω τις αλλεργίες που είναι γραμμένες στον φάκελό του. Τίποτα δεν φτάνει στον πελάτη πριν το εγκρίνει ο διατροφολόγος. Το εγκεκριμένο πλάνο εμφανίζεται στο ημερολόγιο του πελάτη στην εφαρμογή και τυπώνεται ως έντυπο με λίστες ισοδυνάμων.",
+      "Διατροφικά πλάνα με προσχέδια AI που εγκρίνει ο διατροφολόγος, ανάλυση από το USDA"
+    )
+  end
+
+  defp fact(:research, :en) do
+    f(
+      "research",
+      "Does M3Hungry help with scientific evidence?",
+      "Yes. The research assistant shows findings from PubMed papers for a health condition, grouped by paper and ordered by study type, each linked to its source. A nutritionist can search any PubMed paper, save it, tag it with conditions and keep notes, and a Chrome extension saves notes while reading on PubMed, PMC or a journal site.",
+      "Research assistant: PubMed findings by condition, saved papers and notes"
+    )
+  end
+
+  defp fact(:research, :el) do
+    f(
+      "research",
+      "Βοηθά το M3Hungry με την επιστημονική τεκμηρίωση;",
+      "Ναι. Ο βοηθός βιβλιογραφίας δείχνει ευρήματα από δημοσιεύσεις του PubMed για μια πάθηση, ομαδοποιημένα ανά δημοσίευση και ταξινομημένα κατά είδος μελέτης, το καθένα με σύνδεσμο στην πηγή του. Ο διατροφολόγος αναζητά οποιαδήποτε δημοσίευση του PubMed, την αποθηκεύει, της βάζει παθήσεις και κρατά σημειώσεις, ενώ μια επέκταση Chrome αποθηκεύει σημειώσεις την ώρα που διαβάζει στο PubMed, στο PMC ή στη σελίδα ενός περιοδικού.",
+      "Βοηθός βιβλιογραφίας: ευρήματα PubMed ανά πάθηση, αποθηκευμένες δημοσιεύσεις και σημειώσεις"
+    )
+  end
+
+  defp fact(:clients, :en) do
+    f(
+      "clients",
+      "What does the client get?",
+      "A free account on the web, iPhone and Android. The client sees the week their nutritionist planned, logs meals with a full nutrient breakdown, tracks weight and other measurements, exchanges messages with the nutritionist, books sessions, and keeps a shopping list that can be shared with their household.",
+      "Free client app: plan, meal log, measurements, messages and shared shopping list"
+    )
+  end
+
+  defp fact(:clients, :el) do
+    f(
+      "clients",
+      "Τι έχει ο πελάτης;",
+      "Δωρεάν λογαριασμό στο web, στο iPhone και στο Android. Ο πελάτης βλέπει την εβδομάδα που σχεδίασε ο διατροφολόγος του, καταγράφει γεύματα με πλήρη διατροφική ανάλυση, παρακολουθεί το βάρος και άλλες μετρήσεις, ανταλλάσσει μηνύματα με τον διατροφολόγο, κλείνει συνεδρίες και κρατά λίστα για ψώνια που μοιράζεται με το σπίτι του.",
+      "Δωρεάν εφαρμογή πελάτη: πλάνο, καταγραφή γευμάτων, μετρήσεις, μηνύματα και κοινή λίστα για ψώνια"
+    )
+  end
+
+  defp fact(:pricing, lang) do
+    locale = Atom.to_string(lang)
+    pro_m = Pricing.display("pro", "monthly", "eur", locale)
+    pro_y = Pricing.display("pro", "yearly", "eur", locale)
+    plus_m = Pricing.display("m3hungry_plus", "monthly", "eur", locale)
+    days = Subscriptions.nutritionist_trial_length_days()
+
+    case lang do
+      :en ->
+        f(
+          "pricing",
+          "How much does M3Hungry cost?",
+          "Nutritionists use the Pro plan: #{pro_m} a month or #{pro_y} a year, with the first #{days} days free and no contract term. Clients use M3Hungry for free. People planning their own meals can stay on the free plan or take M3Hungry Plus at #{plus_m} a month for AI recipes and meal plans. Subscriptions are paid by card through Stripe.",
+          "Pro for nutritionists at #{pro_m} a month with a #{days}-day free trial; free for clients"
+        )
+
+      :el ->
+        f(
+          "pricing",
+          "Πόσο κοστίζει το M3Hungry;",
+          "Οι διατροφολόγοι δουλεύουν με το πρόγραμμα Pro: #{pro_m} τον μήνα ή #{pro_y} τον χρόνο, με τις πρώτες #{days} ημέρες δωρεάν και χωρίς δέσμευση. Οι πελάτες χρησιμοποιούν το M3Hungry δωρεάν. Όποιος σχεδιάζει μόνος του τα γεύματά του μένει στο δωρεάν πρόγραμμα ή παίρνει το M3Hungry Plus με #{plus_m} τον μήνα για συνταγές και πλάνα με AI. Οι συνδρομές πληρώνονται με κάρτα μέσω Stripe.",
+          "Pro για διατροφολόγους με #{pro_m} τον μήνα και #{days} ημέρες δωρεάν· δωρεάν για τους πελάτες"
+        )
+    end
+  end
+
+  defp fact(:languages, :en) do
+    f(
+      "languages",
+      "Which languages does M3Hungry support?",
+      "English and Greek, on the website and in both mobile apps. Emails, calendar invites and food names follow the language each person has chosen.",
+      "Available in English and Greek"
+    )
+  end
+
+  defp fact(:languages, :el) do
+    f(
+      "languages",
+      "Σε ποιες γλώσσες διατίθεται το M3Hungry;",
+      "Ελληνικά και Αγγλικά, στον ιστότοπο και στις δύο εφαρμογές για κινητά. Τα email, οι προσκλήσεις ημερολογίου και τα ονόματα των τροφίμων ακολουθούν τη γλώσσα που έχει διαλέξει ο καθένας.",
+      "Διαθέσιμο στα Ελληνικά και στα Αγγλικά"
+    )
+  end
+
+  defp fact(:privacy, :en) do
+    f(
+      "privacy",
+      "How does M3Hungry handle client health data?",
+      "Client records are health data and are processed under the EU General Data Protection Regulation (GDPR), on the client's explicit consent. A client's file is visible to their nutritionist and to the client's own account only. M3Hungry does not sell client data, and an account can be deleted at any time.",
+      "Client health data handled under the GDPR"
+    )
+  end
+
+  defp fact(:privacy, :el) do
+    f(
+      "privacy",
+      "Πώς χειρίζεται το M3Hungry τα δεδομένα υγείας των πελατών;",
+      "Οι φάκελοι πελατών είναι δεδομένα υγείας και η επεξεργασία τους γίνεται σύμφωνα με τον Γενικό Κανονισμό Προστασίας Δεδομένων (GDPR) της ΕΕ, με τη ρητή συγκατάθεση του πελάτη. Τον φάκελο ενός πελάτη τον βλέπουν μόνο ο διατροφολόγος του και ο ίδιος ο πελάτης. Το M3Hungry δεν πουλά δεδομένα πελατών, και ένας λογαριασμός διαγράφεται οποιαδήποτε στιγμή.",
+      "Δεδομένα υγείας πελατών σύμφωνα με τον GDPR"
+    )
+  end
+
+  defp payments(:en) do
+    f(
+      "payments",
+      "Does M3Hungry handle online payments?",
+      "Yes. A client can pay for a consultation online by card when they book it. Payments run on Stripe: the card is held when the client requests the session and charged only when the nutritionist accepts, and the money is paid out to the nutritionist's own bank account through Stripe Connect. M3Hungry keeps a platform fee of 5% of the price plus €0.50. A client who cancels 24 hours or more before the session is refunded, less that fee; between 4 and 24 hours before, 50% is refunded. A nutritionist can also record payments taken at the practice, and sees earnings in an analytics page.",
+      "Online card payments for consultations through Stripe, paid out to the nutritionist"
+    )
+  end
+
+  defp payments(:el) do
+    f(
+      "payments",
+      "Γίνονται ηλεκτρονικές πληρωμές μέσα από το M3Hungry;",
+      "Ναι. Ο πελάτης μπορεί να πληρώσει μια συνεδρία ηλεκτρονικά με κάρτα τη στιγμή που την κλείνει. Οι πληρωμές γίνονται μέσω Stripe: το ποσό δεσμεύεται στην κάρτα όταν ο πελάτης ζητά τη συνεδρία και χρεώνεται μόνο όταν ο διατροφολόγος την αποδεχτεί, και τα χρήματα καταλήγουν στον τραπεζικό λογαριασμό του διατροφολόγου μέσω Stripe Connect. Το M3Hungry κρατά προμήθεια 5% της τιμής συν 0,50 €. Αν ο πελάτης ακυρώσει 24 ώρες ή περισσότερο πριν από τη συνεδρία, παίρνει τα χρήματά του πίσω εκτός από την προμήθεια· από 4 έως 24 ώρες πριν, επιστρέφεται το 50%. Ο διατροφολόγος μπορεί επίσης να καταγράφει πληρωμές που έγιναν στο γραφείο, και βλέπει τα έσοδά του σε σελίδα στατιστικών.",
+      "Ηλεκτρονικές πληρωμές συνεδριών με κάρτα μέσω Stripe, με απόδοση στον διατροφολόγο"
+    )
+  end
+
+  defp google_calendar?, do: Application.get_env(:mehungry, :google_calendar_sync) == true
+
+  defp f(id, question, answer, feature),
+    do: %{id: id, question: question, answer: answer, feature: feature}
+end

@@ -134,7 +134,8 @@ defmodule MehungryWeb.SitemapController do
       localized_entries("/nutritionists", changefreq: "daily", priority: "0.7"),
       localized_entries("/meal-plans", changefreq: "daily", priority: "0.7"),
       localized_entries("/about", changefreq: "monthly", priority: "0.4"),
-      localized_entries("/methodology", changefreq: "monthly", priority: "0.4")
+      localized_entries("/methodology", changefreq: "monthly", priority: "0.4"),
+      localized_entries("/features", changefreq: "monthly", priority: "0.8")
     ]
 
     nutritionist_urls =

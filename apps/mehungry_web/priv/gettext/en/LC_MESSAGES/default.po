@@ -12365,3 +12365,31 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "That email does not match. Your account was not deleted."
 msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "What M3Hungry does"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "M3Hungry in plain facts: iPhone and Android apps, online payments, Google Calendar sync, booking, client records, meal plans and pricing."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "The plain facts about M3Hungry, one question at a time. Each answer describes the product as it works today."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Where to go next"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "M3Hungry for nutritionists"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "M3Hungry for iPhone on the App Store"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "M3Hungry for Android on Google Play"
+msgstr ""

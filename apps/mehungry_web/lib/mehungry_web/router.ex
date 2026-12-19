@@ -694,6 +694,8 @@ defmodule MehungryWeb.Router do
     get("/health", HealthController, :check)
     get("/sitemap.xml", SitemapController, :index)
     get("/robots.txt", RobotsController, :index)
+    # Plain product facts for AI assistants (see MehungryWeb.ProductFacts).
+    get("/llms.txt", LlmsController, :index)
     post("/cookie-consent/accept", ConsentController, :accept)
     post("/cookie-consent/decline", ConsentController, :decline)
     # /cookies route goes to CookiesPolicyController, created in Task 4
@@ -795,6 +797,7 @@ defmodule MehungryWeb.Router do
       # Trust pages: who runs the site + how the data is made (see TrustLive).
       localized_live("/about", TrustLive, :about)
       localized_live("/methodology", TrustLive, :methodology)
+      localized_live("/features", TrustLive, :features)
     end
 
     get("/login", UserSessionController, :new)

@@ -17497,3 +17497,31 @@ msgstr "Αποκτήστε την επέκταση"
 
 msgid "Notes without a paper"
 msgstr "Σημειώσεις χωρίς δημοσίευση"
+
+#, elixir-autogen, elixir-format
+msgid "What M3Hungry does"
+msgstr "Τι κάνει το M3Hungry"
+
+#, elixir-autogen, elixir-format
+msgid "M3Hungry in plain facts: iPhone and Android apps, online payments, Google Calendar sync, booking, client records, meal plans and pricing."
+msgstr "Το M3Hungry με απλά λόγια: εφαρμογές για iPhone και Android, ηλεκτρονικές πληρωμές, συγχρονισμός με Google Calendar, κρατήσεις, φάκελοι πελατών, διατροφικά πλάνα και τιμές."
+
+#, elixir-autogen, elixir-format
+msgid "The plain facts about M3Hungry, one question at a time. Each answer describes the product as it works today."
+msgstr "Τι κάνει το M3Hungry, μία ερώτηση τη φορά. Κάθε απάντηση περιγράφει το προϊόν όπως λειτουργεί σήμερα."
+
+#, elixir-autogen, elixir-format
+msgid "Where to go next"
+msgstr "Συνέχεια"
+
+#, elixir-autogen, elixir-format
+msgid "M3Hungry for nutritionists"
+msgstr "Το M3Hungry για διατροφολόγους"
+
+#, elixir-autogen, elixir-format
+msgid "M3Hungry for iPhone on the App Store"
+msgstr "Το M3Hungry για iPhone στο App Store"
+
+#, elixir-autogen, elixir-format
+msgid "M3Hungry for Android on Google Play"
+msgstr "Το M3Hungry για Android στο Google Play"

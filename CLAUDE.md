@@ -270,6 +270,8 @@ All authenticated UI is built with **Phoenix LiveView**. Live sessions in `route
 
 Client hooks: `apps/mehungry_web/assets/js/hooks.js`. Navigation active-state handled by a JS `Proxy` intercepting URL changes (`navigation.js`).
 
+**Product facts for AI assistants**: `MehungryWeb.ProductFacts` is the one list of plain statements about what the product does (apps, online payments, calendar sync, booking, pricing…), read by the public `/:locale/features` page (`TrustLive` `:features`, `FAQPage` + `SoftwareApplication` JSON-LD) and by `/llms.txt` (`LlmsController`). Switch-dependent facts read their switch. **When a user-visible feature ships, changes or is withdrawn, update its fact there in the same change** — see **`docs/growth/ai_assistants.md`**.
+
 **Google Analytics (GA4)**: Consent Mode v2-gated `gtag.js` in `head.html.heex`, manual `page_view` tracking for LiveView SPA navigation, and a `MehungryWeb.GoogleAnalytics.track/3` seam for custom events — see **`docs/implementation/infrastructure/google_analytics.md`**.
 
 **Design system**: warm-charcoal/paprika/basil token set (`ink`, `paprika`, `basil`, `parchment` in `tailwind.config.js`) rolled out to `/profile` only so far — palette rationale, component rules, and the CSS-variable pattern for retheming shared components (e.g. `SelectComponent`) without breaking their other call sites are in **`docs/implementation/infrastructure/design_system.md`**.

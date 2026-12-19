@@ -1,5 +1,5 @@
 defmodule MehungryWeb.TrustLiveTest do
-  use MehungryWeb.ConnCase, async: true
+  use MehungryWeb.ConnCase, async: false
 
   describe "/about" do
     test "dead render names the operator, the disclaimer and the correction path", %{conn: conn} do
@@ -45,5 +45,64 @@ defmodule MehungryWeb.TrustLiveTest do
     xml = conn |> get("/sitemap.xml") |> response(200)
     assert xml =~ "https://www.m3hungry.com/en/about"
     assert xml =~ "https://www.m3hungry.com/el/methodology"
+  end
+
+  describe "/features" do
+    test "dead render states the apps, payments and calendar facts as text", %{conn: conn} do
+      html = conn |> get("/en/features") |> html_response(200)
+
+      assert html =~ "What M3Hungry does"
+      assert html =~ "Does M3Hungry have an iOS app and an Android app?"
+      assert html =~ "apps.apple.com"
+      assert html =~ "play.google.com"
+      assert html =~ ".ics calendar invite"
+      assert html =~ ~s("@type":"FAQPage")
+      assert html =~ ~s("@type":"SoftwareApplication")
+      assert html =~ ~s("featureList")
+      assert html =~ ~s(<link rel="canonical" href="https://www.m3hungry.com/en/features">)
+      assert html =~ ~s(<meta name="robots" content="index, follow")
+    end
+
+    test "Greek version is written in Greek", %{conn: conn} do
+      html = conn |> get("/el/features") |> html_response(200)
+
+      assert html =~ "Τι κάνει το M3Hungry"
+      assert html =~ "Έχει το M3Hungry εφαρμογή για iOS και Android;"
+    end
+
+    test "a feature that is switched off is not claimed", %{conn: conn} do
+      payments = Application.get_env(:mehungry, :consultation_payments_enabled)
+      calendar = Application.get_env(:mehungry, :google_calendar_sync)
+
+      on_exit(fn ->
+        Application.put_env(:mehungry, :consultation_payments_enabled, payments)
+        Application.put_env(:mehungry, :google_calendar_sync, calendar)
+      end)
+
+      Application.put_env(:mehungry, :consultation_payments_enabled, false)
+      Application.put_env(:mehungry, :google_calendar_sync, :owner_only)
+      off = conn |> get("/en/features") |> html_response(200)
+
+      refute off =~ "Does M3Hungry handle online payments?"
+      refute off =~ "two-way sync"
+
+      Application.put_env(:mehungry, :consultation_payments_enabled, true)
+      Application.put_env(:mehungry, :google_calendar_sync, true)
+      on = conn |> get("/en/features") |> html_response(200)
+
+      assert on =~ "Does M3Hungry handle online payments?"
+      assert on =~ "Stripe Connect"
+      assert on =~ "Does M3Hungry sync with Google Calendar and other calendars?"
+    end
+  end
+
+  test "GET /llms.txt serves the same facts as Markdown", %{conn: conn} do
+    conn = get(conn, "/llms.txt")
+    body = response(conn, 200)
+
+    assert ["text/plain" <> _] = get_resp_header(conn, "content-type")
+    assert body =~ "# M3Hungry"
+    assert body =~ "### Does M3Hungry have an iOS app and an Android app?"
+    assert body =~ "https://www.m3hungry.com/en/features"
   end
 end

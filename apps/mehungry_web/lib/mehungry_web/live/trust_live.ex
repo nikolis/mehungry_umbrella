@@ -7,6 +7,11 @@ defmodule MehungryWeb.TrustLive do
       (`#corrections`).
     * `/:locale/methodology` (`:methodology`) — where every nutrient number,
       badge, research finding, recipe and image comes from.
+    * `/:locale/features` (`:features`) — what the product does, as plain
+      question-and-answer statements read from `MehungryWeb.ProductFacts` (the
+      same list `/llms.txt` serves). It exists so search engines and AI
+      assistants have one checkable source for "does M3Hungry have X?"; see
+      `docs/growth/ai_assistants.md`.
 
   Health and nutrition pages are judged by search engines (and readers) on who
   stands behind them. M3Hungry is run by one developer with no in-house
@@ -22,6 +27,7 @@ defmodule MehungryWeb.TrustLive do
   """
   use MehungryWeb, :live_view
 
+  alias MehungryWeb.ProductFacts
   alias MehungryWeb.SeoUrls
 
   @operator "Nikolaos Galerakis"
@@ -98,6 +104,63 @@ defmodule MehungryWeb.TrustLive do
     ])
   end
 
+  defp assign_seo(socket, :features) do
+    locale = socket.assigns[:locale]
+    url = SeoUrls.url(locale, "/features")
+    facts = ProductFacts.facts(locale)
+    app_id = SeoUrls.base_url() <> "/#software"
+
+    socket
+    |> assign(:facts, facts)
+    |> assign(:updated, ProductFacts.updated())
+    |> assign(:page_title, gettext("What M3Hungry does"))
+    |> assign(
+      :page_description,
+      gettext(
+        "M3Hungry in plain facts: iPhone and Android apps, online payments, Google Calendar sync, booking, client records, meal plans and pricing."
+      )
+    )
+    |> assign(:canonical_path, "/features")
+    |> assign(:structured_data, [
+      %{
+        "@type" => "FAQPage",
+        "@id" => url,
+        "url" => url,
+        "name" => gettext("What M3Hungry does"),
+        "inLanguage" => locale,
+        "dateModified" => ProductFacts.updated(),
+        "isPartOf" => %{"@id" => SeoUrls.base_url() <> "/#website"},
+        "about" => %{"@id" => app_id},
+        "publisher" => SeoUrls.organization_ref(),
+        "mainEntity" =>
+          Enum.map(facts, fn fact ->
+            %{
+              "@type" => "Question",
+              "name" => fact.question,
+              "acceptedAnswer" => %{"@type" => "Answer", "text" => fact.answer}
+            }
+          end)
+      },
+      %{
+        "@type" => "SoftwareApplication",
+        "@id" => app_id,
+        "name" => "M3Hungry",
+        "alternateName" => ["m3hungry", "Mehungry"],
+        "url" => SeoUrls.base_url() <> "/",
+        "applicationCategory" => "HealthApplication",
+        "operatingSystem" => "Web, iOS, Android",
+        "installUrl" => [
+          Mehungry.AppLinks.ios_base_url(),
+          Mehungry.AppLinks.android_base_url()
+        ],
+        "inLanguage" => ["en", "el"],
+        "featureList" => Enum.map(facts, & &1.feature),
+        "offers" => %{"@type" => "Offer", "price" => "0", "priceCurrency" => "EUR"},
+        "publisher" => SeoUrls.organization_ref()
+      }
+    ])
+  end
+
   defp person do
     %{"@type" => "Person", "name" => @operator, "jobTitle" => "Software developer"}
   end
@@ -121,9 +184,17 @@ defmodule MehungryWeb.TrustLive do
         >
           {gettext("How our data works")}
         </.link>
+        <.link
+          navigate={"/#{@locale}/features"}
+          class={tab_class(@live_action == :features)}
+        >
+          {gettext("What M3Hungry does")}
+        </.link>
       </nav>
 
       <%= case {@live_action, @locale} do %>
+        <% {:features, _} -> %>
+          <.features facts={@facts} locale={@locale} />
         <% {:about, "el"} -> %>
           <.about_el operator={@operator} email={@email} locale={@locale} />
         <% {:about, _} -> %>
@@ -159,6 +230,49 @@ defmodule MehungryWeb.TrustLive do
         {render_slot(@inner_block)}
       </div>
     </section>
+    """
+  end
+
+  # ── What M3Hungry does ───────────────────────────────────────────────────────
+
+  # Every answer is plain text in the dead render, under a heading that is the
+  # question itself — the form search engines and AI assistants quote from.
+  attr :facts, :list, required: true
+  attr :locale, :string, required: true
+
+  defp features(assigns) do
+    ~H"""
+    <h1 class="text-3xl font-display font-medium">{gettext("What M3Hungry does")}</h1>
+    <p class="mt-4 text-[15px] leading-relaxed text-parchment/90">
+      {gettext(
+        "The plain facts about M3Hungry, one question at a time. Each answer describes the product as it works today."
+      )}
+    </p>
+    <.section :for={fact <- @facts} id={fact.id} title={fact.question}>
+      <p>{fact.answer}</p>
+    </.section>
+    <.section id="more" title={gettext("Where to go next")}>
+      <ul>
+        <li>
+          <.link navigate={"/#{@locale}/for-nutritionists"}>
+            {gettext("M3Hungry for nutritionists")}
+          </.link>
+        </li>
+        <li>
+          <.link navigate={"/#{@locale}/nutritionists"}>{gettext("Find a nutritionist")}</.link>
+        </li>
+        <li>
+          <a href={Mehungry.AppLinks.ios_url("web", "features", @locale)}>
+            {gettext("M3Hungry for iPhone on the App Store")}
+          </a>
+        </li>
+        <li>
+          <a href={Mehungry.AppLinks.android_url("web", "features", @locale)}>
+            {gettext("M3Hungry for Android on Google Play")}
+          </a>
+        </li>
+      </ul>
+    </.section>
     """
   end
 
