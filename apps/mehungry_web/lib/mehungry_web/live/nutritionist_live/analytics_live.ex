@@ -116,6 +116,38 @@ defmodule MehungryWeb.NutritionistLive.AnalyticsLive do
     handle_event("record_payment", %{"id" => id, "method" => "free"}, socket)
   end
 
+  # An email to the client about an unpaid session (C-6). The context decides
+  # again whether one may be sent — the button being on the page proves nothing.
+  def handle_event("send_reminder", %{"id" => id}, socket) do
+    case PracticePayments.send_reminder(socket.assigns.current_user.id, id) do
+      {:ok, _appt} ->
+        {:noreply, socket |> load_unpaid() |> put_flash(:info, gettext("Reminder sent."))}
+
+      {:error, {:too_soon, %DateTime{} = sent_at}} ->
+        next = DateTime.add(sent_at, PracticePayments.reminder_interval_days() * 86_400, :second)
+
+        {:noreply,
+         socket
+         |> load_unpaid()
+         |> put_flash(
+           :error,
+           gettext("A reminder was sent on %{sent}. You can send another from %{next}.",
+             sent: reminder_date(sent_at, socket.assigns.tz),
+             next: reminder_date(next, socket.assigns.tz)
+           )
+         )}
+
+      {:error, :no_email} ->
+        {:noreply, put_flash(socket, :error, gettext("This client has no email address."))}
+
+      {:error, _} ->
+        {:noreply,
+         socket
+         |> load_unpaid()
+         |> put_flash(:error, gettext("No reminder can be sent for this session."))}
+    end
+  end
+
   # VegaLite hook fires this on window resize; specs size to :container so there
   # is nothing to recompute — swallow it.
   def handle_event("resize_chart", _params, socket), do: {:noreply, socket}
@@ -187,8 +219,18 @@ defmodule MehungryWeb.NutritionistLive.AnalyticsLive do
     |> assign(:to, period.to)
   end
 
-  defp load_unpaid(socket),
-    do: assign(socket, :unpaid, PracticePayments.unpaid_sessions(socket.assigns.current_user.id))
+  defp load_unpaid(socket) do
+    unpaid = PracticePayments.unpaid_sessions(socket.assigns.current_user.id)
+
+    socket
+    |> assign(:unpaid, unpaid)
+    # Sessions whose card payment was refunded or is disputed: listed, but no
+    # reminder is offered (C-6).
+    |> assign(
+      :no_reminder_ids,
+      PracticePayments.refunded_or_disputed_ids(Enum.map(unpaid, & &1.id))
+    )
+  end
 
   # Dead-render skeleton (zeros / empty specs) — the connected mount replaces it.
   defp assign_placeholders(socket) do
@@ -398,9 +440,13 @@ defmodule MehungryWeb.NutritionistLive.AnalyticsLive do
   attr :appt, :map, required: true
   attr :full_names, :map, required: true
   attr :tz, :any, required: true
+  attr :reminder_blocked, :boolean, default: false
 
-  # One unpaid session with its payment form (6-F).
+  # One unpaid session with its payment form (6-F) and, below it, the reminder
+  # to the client (C-6).
   def unpaid_row(assigns) do
+    assigns = assign(assigns, :reminder, PracticePayments.reminder_state(assigns.appt))
+
     ~H"""
     <li id={"unpaid-#{@appt.id}"} class="py-3">
       <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
@@ -456,8 +502,44 @@ defmodule MehungryWeb.NutritionistLive.AnalyticsLive do
           {gettext("No charge")}
         </button>
       </form>
+      <div
+        :if={not @reminder_blocked}
+        id={"unpaid-reminder-#{@appt.id}"}
+        class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-parchment-dim"
+      >
+        <button
+          :if={@reminder == :ready}
+          type="button"
+          phx-click="send_reminder"
+          phx-value-id={@appt.id}
+          data-confirm={
+            gettext("Send %{name} an email reminder about this session?",
+              name: client_name(@appt, @full_names)
+            )
+          }
+          class="px-3 py-1.5 rounded-lg border border-ink-panel2 text-parchment-dim text-sm hover:text-parchment"
+        >
+          {gettext("Send reminder")}
+        </button>
+        <span :if={@reminder != :no_email and @appt.payment_reminder_sent_at}>
+          {gettext("Reminder sent %{date}",
+            date: reminder_date(@appt.payment_reminder_sent_at, @tz)
+          )}
+        </span>
+        <span :if={@reminder == :no_email}>
+          {gettext("No email address — no reminder can be sent.")}
+        </span>
+      </div>
     </li>
     """
+  end
+
+  # A reminder's timestamp as a date in the practice timezone.
+  defp reminder_date(%DateTime{} = at, tz) do
+    at
+    |> DateTime.to_naive()
+    |> Mehungry.Time.to_local(tz)
+    |> MehungryWeb.DateFmt.strftime("%-d %b %Y")
   end
 
   def client_name(%{client: client} = appt, full_names) when not is_nil(client),

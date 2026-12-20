@@ -23,6 +23,28 @@ already taken place with no payment recorded and none online
   can also mark a session unpaid again.
 - A session paid online can't be recorded twice.
 
+**Reminder to the client (outside review C-6).** Under each unpaid row, **Send
+reminder** emails the client that the session has no payment on record
+(`PracticePayments.send_reminder/2` → `AppointmentMailerWorker` kind
+`"payment_reminder"`).
+- Sent only on the nutritionist's click, after a confirm box. Nothing is sent
+  automatically.
+- At most one every 7 days per session (`professional_appointments.payment_reminder_sent_at`).
+  The row then reads "Reminder sent <date>" and the button comes back after 7 days.
+- No button, and the row says so, when there is nobody to write to: an outside
+  client (name only), a client with no login yet, or an account without a real
+  address.
+- No reminder line at all for a session whose card payment was refunded or is
+  disputed. The session stays in the list.
+- The email, in the client's language, says the nutritionist's name and the
+  session's date and time, asks them to ignore it or tell the nutritionist if
+  they have paid, and links to their nutritionist page. It has no amount, no
+  service name and no payment link — payment is arranged between the two.
+- It records nothing about money, and there is no in-app or push notification.
+- The job checks again before sending: a session paid, refunded or disputed
+  since the click gets no email.
+- The reminder is on Earnings only, not in the calendar's session dialog.
+
 A time-range control (**This week · This month** (default) **· All time ·
 Custom**) scopes the whole page: tiles, charts and the payments list. **Custom**
 shows two date boxes (From / To); it opens on this month so far. A period is made

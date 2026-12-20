@@ -23,6 +23,9 @@ defmodule Mehungry.Professionals.Appointment do
     field(:google_event_id, :string)
     # Set by AppointmentReminderWorker; cleared when the time changes.
     field(:reminder_sent_at, :utc_datetime)
+    # Last "no payment on record" email the nutritionist sent the client for
+    # this session (C-6). Set only by `PracticePayments.send_reminder/2`.
+    field(:payment_reminder_sent_at, :utc_datetime)
 
     # A payment taken at the practice (6-F), set only through
     # `practice_payment_changeset/2`. Method: cash | card | transfer | free.

@@ -14322,3 +14322,39 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "What you have paid, online and at the practice."
 msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Send reminder"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Reminder sent %{date}"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Reminder sent."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Send %{name} an email reminder about this session?"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "A reminder was sent on %{sent}. You can send another from %{next}."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "This client has no email address."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "No email address — no reminder can be sent."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "No reminder can be sent for this session."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "You can email the client a reminder; nothing is sent automatically."
+msgstr ""

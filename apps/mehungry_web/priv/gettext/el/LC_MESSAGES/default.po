@@ -17681,3 +17681,35 @@ msgstr "Για τον λογιστή σας: οι πληρωμές της περ
 #, elixir-autogen, elixir-format
 msgid "What you have paid, online and at the practice."
 msgstr "Όσα έχετε πληρώσει, ηλεκτρονικά και στο γραφείο."
+
+#, elixir-autogen, elixir-format
+msgid "Send reminder"
+msgstr "Αποστολή υπενθύμισης"
+
+#, elixir-autogen, elixir-format
+msgid "Reminder sent %{date}"
+msgstr "Η υπενθύμιση στάλθηκε %{date}"
+
+#, elixir-autogen, elixir-format
+msgid "Send %{name} an email reminder about this session?"
+msgstr "Να σταλεί στον/στην %{name} υπενθύμιση με email για αυτή τη συνεδρία;"
+
+#, elixir-autogen, elixir-format
+msgid "A reminder was sent on %{sent}. You can send another from %{next}."
+msgstr "Στάλθηκε υπενθύμιση στις %{sent}. Μπορείτε να στείλετε άλλη από τις %{next}."
+
+#, elixir-autogen, elixir-format
+msgid "This client has no email address."
+msgstr "Αυτός ο πελάτης δεν έχει διεύθυνση email."
+
+#, elixir-autogen, elixir-format
+msgid "No email address — no reminder can be sent."
+msgstr "Χωρίς διεύθυνση email — δεν μπορεί να σταλεί υπενθύμιση."
+
+#, elixir-autogen, elixir-format
+msgid "No reminder can be sent for this session."
+msgstr "Δεν μπορεί να σταλεί υπενθύμιση για αυτή τη συνεδρία."
+
+#, elixir-autogen, elixir-format
+msgid "You can email the client a reminder; nothing is sent automatically."
+msgstr "Μπορείτε να στείλετε στον πελάτη υπενθύμιση με email· τίποτα δεν στέλνεται αυτόματα."

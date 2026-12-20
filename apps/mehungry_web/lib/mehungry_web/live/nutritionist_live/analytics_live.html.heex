@@ -111,6 +111,7 @@
       {gettext(
         "Confirmed sessions that have taken place with no payment recorded. Record what the client paid at the practice and it counts in your earnings."
       )}
+      {gettext("You can email the client a reminder; nothing is sent automatically.")}
     </p>
     <p :if={@unpaid == []} class="mt-3 text-sm text-parchment-dim">
       {gettext("Nothing unpaid.")}
@@ -121,6 +122,7 @@
         appt={appt}
         full_names={@full_names}
         tz={@tz}
+        reminder_blocked={MapSet.member?(@no_reminder_ids, appt.id)}
       />
     </ul>
     <details :if={length(@unpaid) > 5} id="unpaid-more" class="mt-1">
@@ -133,6 +135,7 @@
           appt={appt}
           full_names={@full_names}
           tz={@tz}
+          reminder_blocked={MapSet.member?(@no_reminder_ids, appt.id)}
         />
       </ul>
     </details>

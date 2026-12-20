@@ -8,13 +8,26 @@ defmodule Mehungry.Professionals.PracticePayments do
 
   A session already paid online (a Stripe payment that is authorized or kept)
   can't also be recorded here — that money is already counted.
+
+  The nutritionist can also email the client a reminder about an unpaid session
+  (`send_reminder/2`, outside review C-6): sent only on their click, at most
+  once every 7 days per session, never for a session whose card payment was
+  refunded or is disputed. It records nothing about money.
   """
   import Ecto.Query
 
+  alias Mehungry.Accounts
+  alias Mehungry.ObanWorkers.{AppointmentMailerWorker, ClientConnectionMailerWorker}
   alias Mehungry.Repo
   alias Mehungry.Professionals.{Appointment, AppointmentPayment}
 
   @online_statuses ~w(authorized paid partially_refunded)
+
+  # A card payment that was given back or is being contested: the session still
+  # shows as unpaid, but the client is not sent a reminder about it.
+  @no_reminder_statuses ~w(refunded disputed)
+
+  @reminder_interval_days 7
 
   @doc """
   Records the session's payment. `attrs`: `"amount"` (euros, "50" / "50,00" /
@@ -52,6 +65,15 @@ defmodule Mehungry.Professionals.PracticePayments do
   at the practice and none online. Newest first, with client and service.
   """
   def unpaid_sessions(professional_id, limit \\ 50) do
+    professional_id
+    |> unpaid_query()
+    |> order_by([a], desc: a.scheduled_at)
+    |> limit(^limit)
+    |> preload([:client, :service])
+    |> Repo.all()
+  end
+
+  defp unpaid_query(professional_id) do
     now = NaiveDateTime.utc_now()
 
     from(a in Appointment,
@@ -64,13 +86,154 @@ defmodule Mehungry.Professionals.PracticePayments do
           from(p in AppointmentPayment,
             where: p.appointment_id == parent_as(:appt).id and p.status in @online_statuses
           )
-        ),
-      order_by: [desc: a.scheduled_at],
-      limit: ^limit,
-      preload: [:client, :service]
+        )
+    )
+  end
+
+  # ── Reminder to the client (C-6) ────────────────────────────────────────────
+
+  @doc "Days that must pass before another reminder can be sent for a session."
+  def reminder_interval_days, do: @reminder_interval_days
+
+  @doc """
+  Of the given appointment ids, those with a card payment that was refunded or
+  is disputed — no reminder is offered for them. One query, for the unpaid list.
+  """
+  def refunded_or_disputed_ids([]), do: MapSet.new()
+
+  def refunded_or_disputed_ids(appointment_ids) do
+    from(p in AppointmentPayment,
+      where: p.appointment_id in ^appointment_ids and p.status in @no_reminder_statuses,
+      distinct: true,
+      select: p.appointment_id
     )
     |> Repo.all()
+    |> MapSet.new()
   end
+
+  @doc """
+  Whether a reminder can be sent for the session now, from the appointment
+  alone (no query; `:client` must be preloaded): `:no_email` — nobody to write
+  to (an outside client, a client with no login yet, no real address);
+  `{:wait, sent_at}` — one was sent less than #{@reminder_interval_days} days ago; `:ready`.
+  """
+  def reminder_state(%Appointment{} = appt, now \\ DateTime.utc_now()) do
+    cond do
+      not match?(%Accounts.User{}, appt.client) ->
+        :no_email
+
+      Accounts.placeholder_email?(appt.client.email) or
+          not ClientConnectionMailerWorker.emailable?(appt.client) ->
+        :no_email
+
+      match?(%DateTime{}, appt.payment_reminder_sent_at) and
+          DateTime.diff(now, appt.payment_reminder_sent_at, :second) <
+            @reminder_interval_days * 86_400 ->
+        {:wait, appt.payment_reminder_sent_at}
+
+      true ->
+        :ready
+    end
+  end
+
+  @doc """
+  Whether the session is still one a reminder may be sent for: unpaid (as in
+  `unpaid_sessions/2`) and with no refunded or disputed card payment.
+  """
+  def remindable?(%Appointment{id: id, professional_id: professional_id}) do
+    professional_id |> remindable_query() |> where([a], a.id == ^id) |> Repo.exists?()
+  end
+
+  @doc """
+  Emails the client a reminder that the session has no payment on record, and
+  stamps `payment_reminder_sent_at`. The session must be the professional's own
+  and still unpaid. `{:ok, appointment}`, `{:error, :not_found}` (also a paid,
+  future, refunded or disputed session, or someone else's),
+  `{:error, :no_email}` or `{:error, {:too_soon, sent_at}}`.
+  """
+  def send_reminder(professional_id, appointment_id) do
+    with {:ok, id} <- integer_id(appointment_id),
+         %Appointment{} = appt <- remindable_appointment(professional_id, id),
+         :ready <- reminder_state(appt) do
+      claim_and_enqueue(appt)
+    else
+      :no_email -> {:error, :no_email}
+      {:wait, sent_at} -> {:error, {:too_soon, sent_at}}
+      _ -> {:error, :not_found}
+    end
+  end
+
+  defp remindable_query(professional_id) do
+    from(a in unpaid_query(professional_id),
+      where:
+        not exists(
+          from(p in AppointmentPayment,
+            where: p.appointment_id == parent_as(:appt).id and p.status in @no_reminder_statuses
+          )
+        )
+    )
+  end
+
+  defp remindable_appointment(professional_id, id) do
+    professional_id
+    |> remindable_query()
+    |> where([a], a.id == ^id)
+    |> preload(:client)
+    |> Repo.one()
+  end
+
+  # The stamp is the lock: two clicks (two tabs, two nodes) race on this
+  # conditional update and only one queues the email.
+  defp claim_and_enqueue(%Appointment{id: id} = appt) do
+    now = DateTime.utc_now() |> DateTime.truncate(:second)
+    cutoff = DateTime.add(now, -@reminder_interval_days * 86_400, :second)
+
+    result =
+      Repo.transaction(fn ->
+        {count, _} =
+          Repo.update_all(
+            from(a in Appointment,
+              where:
+                a.id == ^id and
+                  (is_nil(a.payment_reminder_sent_at) or a.payment_reminder_sent_at <= ^cutoff)
+            ),
+            set: [payment_reminder_sent_at: now]
+          )
+
+        with 1 <- count,
+             {:ok, _job} <- AppointmentMailerWorker.enqueue("payment_reminder", id) do
+          %{appt | payment_reminder_sent_at: now}
+        else
+          0 -> Repo.rollback(:too_soon)
+          {:error, reason} -> Repo.rollback(reason)
+        end
+      end)
+
+    case result do
+      {:ok, appt} ->
+        {:ok, appt}
+
+      {:error, :too_soon} ->
+        stamp =
+          Repo.one(from(a in Appointment, where: a.id == ^id, select: a.payment_reminder_sent_at))
+
+        {:error, {:too_soon, stamp}}
+
+      {:error, reason} ->
+        {:error, reason}
+    end
+  end
+
+  defp integer_id(id) when is_integer(id), do: {:ok, id}
+
+  defp integer_id(id) when is_binary(id) do
+    case Integer.parse(id) do
+      {int, ""} -> {:ok, int}
+      _ -> :error
+    end
+  end
+
+  defp integer_id(_), do: :error
 
   @doc """
   What the session should cost: the amount recorded, else its service's price,

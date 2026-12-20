@@ -1,11 +1,14 @@
 defmodule Mehungry.Professionals.PracticePaymentsTest do
   @moduledoc "Worklist 6-F: payments taken at the practice, and Earnings counting them."
   use Mehungry.DataCase, async: false
+  use Oban.Testing, repo: Mehungry.Repo
 
   import Mehungry.AccountsFixtures
 
   alias Mehungry.Professionals
-  alias Mehungry.Professionals.{Appointment, PracticePayments}
+  alias Mehungry.ObanWorkers.AppointmentMailerWorker
+  alias Mehungry.Professionals.{Appointment, AppointmentPayment, PracticePayments}
+  alias Mehungry.Repo
 
   setup do
     pro = user_fixture()
@@ -175,6 +178,190 @@ defmodule Mehungry.Professionals.PracticePaymentsTest do
       # Outside the range: nothing.
       long_ago = {~N[2000-01-01 00:00:00], ~N[2000-12-31 00:00:00]}
       assert Professionals.net_earnings_cents(ctx.pro.id, long_ago) == 0
+    end
+  end
+
+  describe "payment reminder (C-6)" do
+    defp online_payment(ctx, appt, status) do
+      {:ok, payment} =
+        Professionals.create_appointment_payment(%{
+          appointment_id: appt.id,
+          professional_id: ctx.pro.id,
+          client_id: ctx.client.id,
+          amount_cents: 5000,
+          platform_fee_cents: 250,
+          currency: "eur",
+          status: status
+        })
+
+      payment
+    end
+
+    defp stamp(appt), do: Repo.get!(Appointment, appt.id).payment_reminder_sent_at
+
+    defp reminder_jobs,
+      do:
+        all_enqueued(worker: AppointmentMailerWorker)
+        |> Enum.filter(&(&1.args["kind"] == "payment_reminder"))
+
+    test "stamps the session and queues one email to the client", ctx do
+      appt = session(ctx, %{})
+
+      assert {:ok, %Appointment{payment_reminder_sent_at: %DateTime{}}} =
+               PracticePayments.send_reminder(ctx.pro.id, appt.id)
+
+      assert %DateTime{} = stamp(appt)
+
+      assert_enqueued(
+        worker: AppointmentMailerWorker,
+        args: %{"kind" => "payment_reminder", "appointment_id" => appt.id}
+      )
+
+      assert [%{max_attempts: 5}] = reminder_jobs()
+
+      # It is a message, not a payment: nothing about money changes.
+      row = Repo.get!(Appointment, appt.id)
+
+      assert {row.practice_paid_at, row.practice_amount_cents, row.practice_payment_method} ==
+               {nil, nil, nil}
+
+      assert Repo.aggregate(AppointmentPayment, :count) == 0
+      assert appt.id in Enum.map(PracticePayments.unpaid_sessions(ctx.pro.id), & &1.id)
+    end
+
+    test "a second one waits 7 days", ctx do
+      appt = session(ctx, %{})
+      assert {:ok, _} = PracticePayments.send_reminder(ctx.pro.id, appt.id)
+
+      assert {:error, {:too_soon, %DateTime{}}} =
+               PracticePayments.send_reminder(ctx.pro.id, to_string(appt.id))
+
+      assert length(reminder_jobs()) == 1
+
+      old = DateTime.utc_now() |> DateTime.add(-8 * 86_400, :second) |> DateTime.truncate(:second)
+
+      Repo.update_all(from(a in Appointment, where: a.id == ^appt.id),
+        set: [payment_reminder_sent_at: old]
+      )
+
+      assert {:ok, _} = PracticePayments.send_reminder(ctx.pro.id, appt.id)
+      assert length(reminder_jobs()) == 2
+      assert DateTime.compare(stamp(appt), old) == :gt
+    end
+
+    test "reminder_state/2 tells the row what to show", ctx do
+      appt = session(ctx, %{}) |> Repo.preload(:client)
+      now = DateTime.utc_now()
+      assert PracticePayments.reminder_state(appt, now) == :ready
+
+      sent = DateTime.add(now, -6 * 86_400, :second)
+
+      assert PracticePayments.reminder_state(%{appt | payment_reminder_sent_at: sent}, now) ==
+               {:wait, sent}
+
+      older = DateTime.add(now, -7 * 86_400, :second)
+
+      assert PracticePayments.reminder_state(%{appt | payment_reminder_sent_at: older}, now) ==
+               :ready
+    end
+
+    test "another nutritionist's session is not found, and is left alone", ctx do
+      appt = session(ctx, %{})
+      other = user_fixture()
+
+      assert {:error, :not_found} = PracticePayments.send_reminder(other.id, appt.id)
+      assert {:error, :not_found} = PracticePayments.send_reminder(ctx.pro.id, "nonsense")
+      assert reminder_jobs() == []
+      refute stamp(appt)
+    end
+
+    test "nothing for a paid, future, requested or no-show session", ctx do
+      at_practice = session(ctx, %{days_ago: 2})
+
+      {:ok, _} =
+        PracticePayments.record(ctx.pro.id, at_practice.id, %{
+          "amount" => "50",
+          "method" => "cash"
+        })
+
+      online =
+        for {status, days} <- [{"paid", 3}, {"authorized", 4}, {"partially_refunded", 5}] do
+          appt = session(ctx, %{days_ago: days})
+          online_payment(ctx, appt, status)
+          appt
+        end
+
+      future = session(ctx, %{at: NaiveDateTime.add(NaiveDateTime.utc_now(:second), 86_400)})
+      requested = session(ctx, %{days_ago: 6, status: "requested"})
+      no_show = session(ctx, %{days_ago: 7, status: "no_show"})
+
+      for appt <- [at_practice, future, requested, no_show | online] do
+        assert {:error, :not_found} = PracticePayments.send_reminder(ctx.pro.id, appt.id)
+        refute stamp(appt)
+      end
+
+      assert reminder_jobs() == []
+    end
+
+    test "a refunded or disputed card payment: still listed unpaid, no reminder", ctx do
+      refunded = session(ctx, %{days_ago: 2})
+      disputed = session(ctx, %{days_ago: 3})
+      plain = session(ctx, %{days_ago: 4})
+      online_payment(ctx, refunded, "refunded")
+      online_payment(ctx, disputed, "disputed")
+
+      ids = Enum.map(PracticePayments.unpaid_sessions(ctx.pro.id), & &1.id)
+      assert ids == [refunded.id, disputed.id, plain.id]
+
+      assert PracticePayments.refunded_or_disputed_ids(ids) ==
+               MapSet.new([refunded.id, disputed.id])
+
+      assert PracticePayments.refunded_or_disputed_ids([]) == MapSet.new()
+
+      for appt <- [refunded, disputed] do
+        assert {:error, :not_found} = PracticePayments.send_reminder(ctx.pro.id, appt.id)
+        refute PracticePayments.remindable?(appt)
+        refute stamp(appt)
+      end
+
+      assert PracticePayments.remindable?(plain)
+      assert reminder_jobs() == []
+    end
+
+    test "a client who can't be emailed gets none, and no stamp", ctx do
+      outside = session(ctx, %{client_id: nil, external_client_name: "Anna Walk-in"})
+
+      {:ok, managed} =
+        Mehungry.Accounts.create_managed_client(%{
+          name: "Paper Client",
+          managed_by_professional_id: ctx.pro.id
+        })
+
+      no_login = session(ctx, %{days_ago: 2, client_id: managed.id})
+
+      {:ok, invited} =
+        Mehungry.Accounts.create_managed_client(%{
+          name: "Invited Client",
+          email: "invited-#{System.unique_integer([:positive])}@example.com",
+          managed_by_professional_id: ctx.pro.id
+        })
+
+      unclaimed = session(ctx, %{days_ago: 3, client_id: invited.id})
+
+      fb = user_fixture()
+
+      Repo.update_all(from(u in Mehungry.Accounts.User, where: u.id == ^fb.id),
+        set: [email: "#{fb.id}@facebook.user"]
+      )
+
+      facebook = session(ctx, %{days_ago: 4, client_id: fb.id})
+
+      for appt <- [outside, no_login, unclaimed, facebook] do
+        assert {:error, :no_email} = PracticePayments.send_reminder(ctx.pro.id, appt.id)
+        refute stamp(appt)
+      end
+
+      assert reminder_jobs() == []
     end
   end
 end

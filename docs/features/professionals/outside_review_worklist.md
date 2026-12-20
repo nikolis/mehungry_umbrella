@@ -248,8 +248,15 @@ Each is a day or a few. Ordered by value to a paying nutritionist.
       both sides. — M
 - [ ] **C-5** **Client reschedule.** The client can only cancel. Let them propose a new
       slot, under the same rules as a new request. — M · `/api/v1` + mobile spec
-- [ ] **C-6** **Unpaid-session reminder.** One email to the client for a session marked
+- [x] **C-6** **Unpaid-session reminder.** One email to the client for a session marked
       unpaid, sent by the nutritionist's click, not automatically. — S
+      *Done 2026-12-20: "Send reminder" under each row of "Unpaid sessions" on
+      `/nutritionist/analytics`. At most one every 7 days per session; none for an
+      outside client, a client with no login, or a session whose card payment was
+      refunded or is disputed. The email has the nutritionist's name and the session
+      date, no amount and no payment link. Migration `20261220100000`
+      (`payment_reminder_sent_at`). No `/api/v1` change. See `analytics.md` →
+      "Reminder to the client".*
 - [ ] **C-7** **CSV export of client files for the nutritionist.** Today export is JSON
       and only the client can download it. — S–M
 - [ ] **C-8** **Per-client macro targets.** Calorie target and CKD limits exist; protein /

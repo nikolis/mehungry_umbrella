@@ -294,7 +294,9 @@ the first worker to use that provisioned queue). The **web caller** supplies dis
 so the core app never needs web routing. Emails reuse `UserNotifier`'s branded `html_layout/7`.
 Kinds: `requested`/`accepted`/`declined`, plus **`cancelled_by_client`** (notifies the
 nutritionist the slot is free) and **`cancelled_by_professional`** (notifies the client, with a
-full-refund note). Both cancel handlers enqueue the matching email. The nutritionist's own
+full-refund note), and **`payment_reminder`** (the nutritionist's click on an unpaid session in
+Earnings — see `analytics.md` → "Reminder to the client"; queued by
+`PracticePayments.send_reminder/2`, no `.ics`, 5 attempts). Both cancel handlers enqueue the matching email. The nutritionist's own
 confirmation after cancelling promises a refund only when a payment was held or taken; otherwise
 it says the client has been notified.
 

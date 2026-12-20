@@ -852,6 +852,58 @@ defmodule Mehungry.Accounts.UserNotifier do
   end
 
   @doc """
+  The nutritionist's reminder to a client that a past session has no payment
+  on record (outside review C-6). Says only who and when: no amount (the price
+  on file is wrong for packages and discounts), no service, no payment link —
+  payment is arranged between the two of them.
+  """
+  def deliver_payment_reminder(appointment, professional_name, cta_url, locale \\ "en") do
+    when_str = format_dt(appointment.scheduled_at, appt_tz(appointment), locale)
+
+    sentence = fn name ->
+      tr(
+        locale,
+        "#{name} has no payment on record for your session on #{when_str}. If you have already paid, please ignore this message or let them know.",
+        "Ο/Η #{name} δεν έχει καταχωρίσει πληρωμή για τη συνεδρία σας (#{when_str}). Αν έχετε ήδη πληρώσει, αγνοήστε αυτό το μήνυμα ή ενημερώστε τον/την."
+      )
+    end
+
+    footer =
+      tr(
+        locale,
+        "This reminder was sent by your nutritionist. Payment is arranged directly with them.",
+        "Η υπενθύμιση στάλθηκε από τον διατροφολόγο σας. Η πληρωμή κανονίζεται απευθείας μαζί του."
+      )
+
+    text =
+      tr(locale, "Hi,", "Γεια σας,") <>
+        "\n\n" <> sentence.(professional_name) <> "\n\n" <> footer <> "\n\n" <> cta_url <> "\n"
+
+    html =
+      html_layout(
+        tr(locale, "Payment reminder", "Υπενθύμιση πληρωμής"),
+        tr(locale, "A reminder about your session", "Υπενθύμιση για τη συνεδρία σας"),
+        tr(locale, "Hi,", "Γεια σας,"),
+        sentence.(html_escape(professional_name)),
+        tr(locale, "Open Mehungry", "Άνοιγμα Mehungry"),
+        cta_url,
+        footer,
+        locale
+      )
+
+    deliver(
+      appointment.client.email,
+      tr(
+        locale,
+        "A note from #{professional_name} about your session",
+        "Ένα μήνυμα από τον/την #{professional_name} για τη συνεδρία σας"
+      ),
+      text,
+      html
+    )
+  end
+
+  @doc """
   Ask a client for their health-data consent (GDPR Art. 9) on behalf of their
   nutritionist (5-B). `url` opens the client's nutritionist page, where the
   consent card is.

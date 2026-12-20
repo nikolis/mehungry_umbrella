@@ -12,6 +12,7 @@ defmodule Mehungry.ObanWorkers.AppointmentMailerWorker do
 
   alias Mehungry.Accounts
   alias Mehungry.Professionals
+  alias Mehungry.Professionals.PracticePayments
   alias Mehungry.Accounts.UserNotifier
   alias Mehungry.Repo
 
@@ -21,7 +22,10 @@ defmodule Mehungry.ObanWorkers.AppointmentMailerWorker do
   `"declined"` | `"cancelled_by_client"` (→ notifies the nutritionist) |
   `"cancelled_by_professional"` (→ notifies the client, full-refund note) |
   `"rescheduled"` (→ notifies the client of the new time, with a fresh `.ics`) |
-  `"expired"` (→ tells the client their request lapsed unanswered).
+  `"expired"` (→ tells the client their request lapsed unanswered) |
+  `"payment_reminder"` (→ tells the client the session has no payment on
+  record; queued only by `PracticePayments.send_reminder/2`, on the
+  nutritionist's click).
   """
   def enqueue(kind, appointment_id, opts \\ %{}) do
     %{
@@ -31,12 +35,17 @@ defmodule Mehungry.ObanWorkers.AppointmentMailerWorker do
       "client_name" => opts[:client_name],
       "cta_url" => opts[:cta_url]
     }
-    |> new()
+    |> new(job_opts(kind))
     |> Oban.insert()
   end
 
+  # A node still on the previous release during a rolling deploy does not know
+  # this kind and fails the job; the extra attempts outlast the deploy.
+  defp job_opts("payment_reminder"), do: [max_attempts: 5]
+  defp job_opts(_kind), do: []
+
   # Emails that go to the client.
-  @to_client ~w(accepted declined expired rescheduled cancelled_by_professional)
+  @to_client ~w(accepted declined expired rescheduled cancelled_by_professional payment_reminder)
 
   @impl Oban.Worker
   def perform(%Oban.Job{args: %{"appointment_id" => id, "kind" => kind} = args}) do
@@ -54,6 +63,29 @@ defmodule Mehungry.ObanWorkers.AppointmentMailerWorker do
 
   defp no_real_email?(%{email: email}), do: Mehungry.Accounts.placeholder_email?(email)
   defp no_real_email?(_client), do: false
+
+  # The nutritionist's reminder that a session has no payment on record (C-6).
+  # Checked again here with the rules of the click: a payment recorded, refunded
+  # or disputed in the meantime, or an address that can't be written to, means
+  # nothing is sent. (The interval is not re-checked — the click just set it.)
+  defp deliver(appointment, "payment_reminder", _args) do
+    if PracticePayments.remindable?(appointment) and
+         PracticePayments.reminder_state(appointment) != :no_email do
+      locale = user_locale(appointment.client)
+
+      case UserNotifier.deliver_payment_reminder(
+             appointment,
+             Professionals.professional_display_name(appointment.professional_id),
+             Mehungry.AppLinks.site_url("/#{locale}/my-nutritionist"),
+             locale
+           ) do
+        {:ok, _email} -> :ok
+        {:error, reason} -> {:error, reason}
+      end
+    else
+      :ok
+    end
+  end
 
   defp deliver(appointment, kind, args) do
     # Callers in the web layer pass the names; jobs queued from the core
