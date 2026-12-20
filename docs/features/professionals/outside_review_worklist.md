@@ -258,8 +258,14 @@ Each is a day or a few. Ordered by value to a paying nutritionist.
       date, no amount and no payment link. Migration `20261220100000`
       (`payment_reminder_sent_at`). No `/api/v1` change. See `analytics.md` →
       "Reminder to the client".*
-- [ ] **C-7** **CSV export of client files for the nutritionist.** Today export is JSON
+- [x] **C-7** **CSV export of client files for the nutritionist.** Today export is JSON
       and only the client can download it. — S–M
+      *(Done 2026-12-20: "Download clients (CSV)" on `/nutritionist/clients` — one line
+      per current or past client: contact details, goal, conditions, recorded allergies,
+      the latest measurements, visit count — and "Download visits (CSV)" on a client's
+      record — one line per visit with measurements and notes. Own files only, Pro-gated,
+      same file format as the payments CSV (`MehungryWeb.Csv`). No migration. Not
+      re-importable. See `client_records.md` → "CSV export for the nutritionist".)*
 - [ ] **C-8** **Per-client macro targets.** Calorie target and CKD limits exist; protein /
       carbohydrate / fat grams or % do not. Show them against the planned day. — M
 - [ ] **C-9** **Progress report.** A printable page with the charts, the goal and the

@@ -4288,6 +4288,22 @@ defmodule Mehungry.Professionals do
     to: Mehungry.Professionals.ClientMealContext
 
   @doc """
+  The nutritionist's own client list for the CSV download (outside review C-7):
+  one row per current or past client. See `Mehungry.Professionals.ClientExport.roster/2`.
+  """
+  defdelegate client_roster_export(professional_id, language \\ nil),
+    to: Mehungry.Professionals.ClientExport,
+    as: :roster
+
+  @doc """
+  One client file's visits for the CSV download (C-7), for the file's owner
+  only: `{:ok, map} | :error`. See `Mehungry.Professionals.ClientExport.visits/3`.
+  """
+  defdelegate client_visits_export(professional_id, record_id, today \\ Date.utc_today()),
+    to: Mehungry.Professionals.ClientExport,
+    as: :visits
+
+  @doc """
   Maps every platform user the professional has a client record for to that
   record — `%{user_id => %ProfessionalClient{}}` (one file per client since
   6-N; the newest wins if old data ever had two, matching `get_client_record_by_user/2`).

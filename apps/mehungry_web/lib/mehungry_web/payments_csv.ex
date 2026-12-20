@@ -3,23 +3,13 @@ defmodule MehungryWeb.PaymentsCsv do
   The nutritionist's payments as a CSV file for their accountant (outside
   review C-3): one line per row of `Mehungry.Professionals.list_payments/3`.
 
-  The file follows the page's language, because that is how the spreadsheet on
-  the same computer reads it: Greek gets `;` between fields and a decimal comma,
-  English gets `,` and a dot. It opens with a UTF-8 byte-order mark (Excel then
-  reads Greek names correctly), ends lines with CRLF, and quotes every field.
-  Amounts are plain numbers — no currency sign, no thousands mark — with the
-  currency in its own column.
-
-  A text cell that starts with `=`, `+`, `-`, `@`, a tab or a carriage return
-  gets a leading `'`, so a client named `=HYPERLINK(...)` is never run as a
-  formula. Amount cells are ours and are left alone (a refunded row's net is
-  a real negative number).
+  The file format (language-dependent separator and decimal mark, byte-order
+  mark, quoting, formula guard) is `MehungryWeb.Csv`. Amounts are plain numbers
+  — no currency sign, no thousands mark — with the currency in its own column.
   """
   use Gettext, backend: MehungryWeb.Gettext
 
   alias MehungryWeb.{ClientNames, PracticePaymentLabels, SessionTitle}
-
-  @bom <<0xEF, 0xBB, 0xBF>>
 
   @doc """
   Encode `rows` as the file's bytes. `full_names` is
@@ -27,9 +17,6 @@ defmodule MehungryWeb.PaymentsCsv do
   Uses the Gettext process locale for headers, separator and decimal mark.
   """
   def encode(rows, full_names, tz) do
-    greek? = Gettext.get_locale(MehungryWeb.Gettext) == "el"
-    sep = if greek?, do: ";", else: ","
-
     header =
       Enum.map(
         [
@@ -65,12 +52,7 @@ defmodule MehungryWeb.PaymentsCsv do
         ]
       end)
 
-    body =
-      Enum.map([header | lines], fn cells ->
-        [cells |> Enum.map(&cell(&1, greek?)) |> Enum.intersperse(sep), "\r\n"]
-      end)
-
-    IO.iodata_to_binary([@bom, body])
+    MehungryWeb.Csv.encode([header | lines])
   end
 
   @doc "The client's name on a payment row — the same rule as the page."
@@ -97,18 +79,4 @@ defmodule MehungryWeb.PaymentsCsv do
 
   defp date(%NaiveDateTime{} = utc, tz),
     do: utc |> Mehungry.Time.to_local(tz) |> NaiveDateTime.to_date() |> Date.to_iso8601()
-
-  defp cell({:amount, cents}, greek?) do
-    text = :erlang.float_to_binary((cents || 0) / 100, decimals: 2)
-    quote_cell(if(greek?, do: String.replace(text, ".", ","), else: text))
-  end
-
-  defp cell({:text, text}, _greek?), do: text |> to_string() |> guard() |> quote_cell()
-
-  defp guard(<<first, _::binary>> = text) when first in [?=, ?+, ?-, ?@, ?\t, ?\r],
-    do: "'" <> text
-
-  defp guard(text), do: text
-
-  defp quote_cell(text), do: [?", String.replace(text, "\"", "\"\""), ?"]
 end

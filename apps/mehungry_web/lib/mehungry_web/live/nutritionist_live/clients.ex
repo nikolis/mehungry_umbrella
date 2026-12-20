@@ -394,6 +394,15 @@ defmodule MehungryWeb.NutritionistLive.Clients do
     <div class="max-w-6xl">
       <.page_header title={gettext("Clients")}>
         <:actions>
+          <a
+            :if={@clients != [] or @past_clients != []}
+            id="export-clients-csv"
+            href="/nutritionist/exports/clients.csv"
+            download
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-parchment-dim/70 text-parchment text-xs font-medium hover:border-paprika-soft"
+          >
+            <.icon name="hero-arrow-down-tray" class="w-4 h-4" /> {gettext("Download clients (CSV)")}
+          </a>
           <.add_client_menu />
         </:actions>
       </.page_header>

@@ -31,6 +31,9 @@ defmodule MehungryWeb.VisitMeasurements do
 
   @legacy [{:hands_cm, "cm"}, {:feet_cm, "cm"}]
 
+  @doc "Every `{field, unit}` a visit can hold, old hands/feet included (C-7: the CSV columns)."
+  def columns, do: @inputs ++ @legacy
+
   @doc "The names of what the visit form records, in its order (5-H: the chart caption)."
   def form_labels, do: Enum.map(@inputs, fn {field, _unit} -> label(field) end)
 

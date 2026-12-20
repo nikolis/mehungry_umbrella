@@ -203,6 +203,9 @@ previously a client's conditions lived only as free text inside `ClientIntake.de
   `add_client_condition/2` (idempotent — a duplicate pair is a no-op via `on_conflict: :nothing`),
   `remove_client_condition/2` (no-op if unlinked, returns `{:ok, count}`).
 - **Import:** `import_dietary_history/2` → `DietaryHistory.Importer`.
+- **Export (C-7):** `client_roster_export/2` (one map per current or past client) and
+  `client_visits_export/3` (`{:ok, %{record, notes, child?, pregnant?}} | :error`, looked up by file id
+  **and** owner) → `Professionals.ClientExport`. See "CSV export for the nutritionist" below.
 
 ## CSV import — migrating an existing history
 
@@ -931,12 +934,60 @@ assignment row goes but the `ProfessionalClient` file stays, stamped with `archi
   health records may have to be kept for a legal period.
 - Not on mobile yet: the download and the deletion request are web-only.
 
+## CSV export for the nutritionist (outside review C-7)
+
+A nutritionist can take their own client files out as two CSV files. Both are plain downloads
+(`NutritionistClientExportController`, outside the live session, like the payments CSV), need the
+nutritionist subscription, and only ever hold the signed-in nutritionist's files.
+
+- **Client list** — "Download clients (CSV)" on `/nutritionist/clients`
+  (`GET /nutritionist/exports/clients.csv`, shown when there is a current or past client). One line
+  per client — current clients with or without a file, and past clients whose file is kept. Columns:
+  full name, status (current / past client), date of birth, email, phone, address, postal code, sex,
+  height (m), goal, goal notes, daily calorie target (kcal), health conditions, recorded allergies,
+  recorded intolerances, allergy notes, then from the latest assessment the reason for visit and the
+  four safety answers (allergies, food intolerances, food aversions, medications), then weight (kg),
+  body fat (%), waist (cm), hip (cm), muscle mass (kg) with "measured on", the number of visits and
+  the last visit.
+  - **Latest measurements are the values of one date**: the newest dated visit or assessment, not in
+    the future, that measured anything. A value not taken that day is empty — the file never puts an
+    older body fat beside a newer weight.
+  - **No BMI in the client list.** Weight and height are there; BMI depends on the child and
+    pregnancy rules, which the visits file applies per client.
+  - **Allergies are the nutritionist's own record**: the codes and notes on the file plus the latest
+    assessment's free text. This is narrower than the printed record (`client_allergies/2`): the
+    client's own answers (shown only with their consent) and unconfirmed suggestions are not written
+    to the file.
+  - **Email**: the file's address, else the account's. The internal stand-in address of a client
+    with no login is never exported.
+  - Two files for one person (old data): the newest file is shown, counts and conditions are per
+    person — the same as the roster on screen. A past client who asked for deletion is exported
+    while the file exists.
+- **One client's visits** — "Download visits (CSV)" on the record page `/nutritionist/records/:id`
+  (`GET /nutritionist/exports/clients/:record_id/visits.csv`, shown when the file has a visit; works
+  for a past client's file too). One line per visit, oldest first: visit number, date, visit type,
+  every measurement the visit form records (and the old hands / feet), waist-to-hip ratio, BMI, BMR
+  (kcal), notes, next steps. **BMI is empty for a child and in pregnancy, BMR for a child** — the
+  adult figures do not apply. The assessment's baseline weight is not a line; undated visits come
+  last with an empty date. The file is looked up by id **and** owner: another nutritionist's id gets
+  the same "Record not found." redirect as a missing one. The file name holds the file id and the
+  date, never the client's name.
+- **Format** (`MehungryWeb.Csv`, shared with the payments CSV): UTF-8 with a byte-order mark, CRLF
+  line ends, every field quoted; in Greek `;` between fields and a decimal comma, in English `,` and
+  a dot; headers in the page's language. A text cell that starts with `=`, `+`, `-` or `@` gets a
+  leading `'` so a spreadsheet never runs it as a formula — so a phone written `+30…` shows as
+  `'+30…`. Responses are `cache-control: private, no-store`.
+- **Not re-importable.** The CSV import above reads a one-client vertical Greek sheet; these files
+  are for reading, backup and moving to other software by hand.
+- No payment columns, so nothing here breaks revenue down by age, sex or condition.
+
 ## Files
 
 **Core (`apps/mehungry`)**
 - `lib/mehungry/professionals/{professional_client,client_intake,consultation_note,client_condition}.ex`
 - `lib/mehungry/professionals/dietary_history/{csv_parser,importer}.ex`,
   `dietary_history/fields.ex` (shared label lists)
+- `lib/mehungry/professionals/client_export.ex` — rows for the nutritionist's CSV downloads (C-7)
 - `lib/mehungry/professionals.ex` — record/intake/note/condition/message context functions
   (`list_intakes/1`, `count_unread_in_thread/3`, …)
 - `lib/mehungry/oban_workers/nutritionist_agent_worker.ex` — `running?/2` (AI-draft resume on re-mount)
@@ -949,11 +1000,16 @@ assignment row goes but the `ProfessionalClient` file stays, stamped with `archi
   visits modal, messages (tab-activation read receipt), plan assign + preview, AI draft
 - `lib/mehungry_web/live/nutritionist_live/client_detail_components.ex` — its presentational components
 - `lib/mehungry_web/live/nutritionist_live/client_record.ex` — printable `/nutritionist/records/:id`
+- `lib/mehungry_web/csv.ex` (file format), `client_files_csv.ex` (columns),
+  `controllers/nutritionist_client_export_controller.ex` — the CSV downloads (C-7)
 - `assets/js/hooks.js` — `Copy` (onboarding-answer copy), `EnterToSend`
 - `lib/mehungry_web/router.ex`
 
 **Tests**
 - `apps/mehungry_web/test/mehungry_web/live/nutritionist_live/client_detail_test.exs`
+- `apps/mehungry/test/mehungry/professionals/client_export_test.exs`,
+  `apps/mehungry_web/test/mehungry_web/controllers/nutritionist_client_export_controller_test.exs`,
+  `apps/mehungry_web/test/mehungry_web/live/nutritionist_live/client_export_links_test.exs` (C-7)
 
 **Visit form (7-I).** A weight or muscle mass outside 2–400 kg is refused with "outside the plausible
 range (2–400 kg)"; field errors in the workspace sit below the field, left, in the critical colour; the

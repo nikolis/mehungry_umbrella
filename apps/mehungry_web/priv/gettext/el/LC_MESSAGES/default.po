@@ -17745,3 +17745,43 @@ msgstr "Το λογότυπο θα αφαιρεθεί όταν αποθηκεύ�
 #, elixir-autogen, elixir-format
 msgid "That image is too large (max 2 MB)."
 msgstr "Η εικόνα είναι πολύ μεγάλη (έως 2 MB)."
+
+#, elixir-autogen, elixir-format
+msgid "Download clients (CSV)"
+msgstr "Λήψη πελατών (CSV)"
+
+#, elixir-autogen, elixir-format
+msgid "Download visits (CSV)"
+msgstr "Λήψη επισκέψεων (CSV)"
+
+#, elixir-autogen, elixir-format
+msgid "Current client"
+msgstr "Ενεργός πελάτης"
+
+#, elixir-autogen, elixir-format
+msgid "Past client"
+msgstr "Πρώην πελάτης"
+
+#, elixir-autogen, elixir-format
+msgid "Goal notes"
+msgstr "Σημειώσεις στόχου"
+
+#, elixir-autogen, elixir-format
+msgid "Recorded allergies"
+msgstr "Καταγεγραμμένες αλλεργίες"
+
+#, elixir-autogen, elixir-format
+msgid "Recorded intolerances"
+msgstr "Καταγεγραμμένες δυσανεξίες"
+
+#, elixir-autogen, elixir-format
+msgid "Allergy notes"
+msgstr "Σημειώσεις αλλεργιών"
+
+#, elixir-autogen, elixir-format
+msgid "Measured on"
+msgstr "Ημερομηνία μέτρησης"
+
+#, elixir-autogen, elixir-format
+msgid "Visit type"
+msgstr "Τρόπος επίσκεψης"

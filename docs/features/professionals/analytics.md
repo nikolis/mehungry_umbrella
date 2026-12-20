@@ -82,7 +82,7 @@ accountant the list for the period on screen:
 - Columns: Date, Session date, Client, Service, Paid by, Amount, Refunded,
   Platform fee, Net, Currency, Status. Dates are `YYYY-MM-DD` on the practice's
   clock; "Session date" is blank when the session no longer exists.
-- **Format follows the page language** (`MehungryWeb.PaymentsCsv`): Greek gets `;`
+- **Format follows the page language** (`MehungryWeb.PaymentsCsv`, file format in `MehungryWeb.Csv`): Greek gets `;`
   between fields and a decimal comma, English `,` and a dot — what the
   spreadsheet on that computer expects. UTF-8 with a byte-order mark, CRLF line
   ends, every field quoted. Amounts are plain numbers (no € sign, no thousands

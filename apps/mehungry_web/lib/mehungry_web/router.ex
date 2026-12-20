@@ -570,6 +570,12 @@ defmodule MehungryWeb.Router do
     # review C-3) — the signed-in nutritionist's own rows only.
     get("/analytics/payments.csv", NutritionistPaymentsExportController, :show)
 
+    # The nutritionist's own client files as CSV (outside review C-7): the
+    # client list, and one client's visits. The visits file is looked up by
+    # file id AND owner in the controller.
+    get("/exports/clients.csv", NutritionistClientExportController, :roster)
+    get("/exports/clients/:record_id/visits.csv", NutritionistClientExportController, :visits)
+
     # The old condition pages, unlinked since 2026-10, were folded into Research
     # (worklist P2-02): old bookmarks land on the same condition's research.
     get("/conditions", NutritionistRedirectController, :conditions)

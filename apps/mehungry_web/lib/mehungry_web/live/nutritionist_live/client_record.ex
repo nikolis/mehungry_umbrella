@@ -123,10 +123,19 @@ defmodule MehungryWeb.NutritionistLive.ClientRecord do
             {@record.full_name, nil}
           ]}
         />
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
           <.action variant={:secondary} size={:sm} onclick="window.print()">
             <.icon name="hero-printer" class="w-4 h-4" /> {gettext("Print / Save as PDF")}
           </.action>
+          <a
+            :if={@notes != []}
+            id="export-visits-csv"
+            href={"/nutritionist/exports/clients/#{@record.id}/visits.csv"}
+            download
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-parchment-dim/70 text-parchment text-xs font-medium hover:border-paprika-soft"
+          >
+            <.icon name="hero-arrow-down-tray" class="w-4 h-4" /> {gettext("Download visits (CSV)")}
+          </a>
           <.action
             :if={!@past}
             variant={:primary}

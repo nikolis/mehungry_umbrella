@@ -411,7 +411,7 @@ defmodule MehungryWeb.ProductFacts do
       "Body measurements at each visit: weight, body fat, waist, hip, muscle mass, and arm, thigh and calf circumferences. BMI, BMR and daily energy need are calculated.",
       "For a child aged 2 to 17 the file uses WHO BMI-for-age and the IOM energy requirement. In pregnancy it adds the IOM extra energy for the trimester.",
       "A questionnaire the nutritionist edits (text, number and choice questions, in English and Greek). Clients fill it in themselves, after giving consent.",
-      "A client's earlier record can be imported from a CSV file, one client per file. A client's file can be printed or saved as PDF."
+      "A client's earlier record can be imported from a CSV file, one client per file. A client's file can be printed or saved as PDF. The nutritionist can download their client list, and one client's visits with measurements, as CSV files."
     ])
   end
 
@@ -421,7 +421,7 @@ defmodule MehungryWeb.ProductFacts do
       "Σωματικές μετρήσεις σε κάθε επίσκεψη: βάρος, λίπος, μέση, ισχία, μυϊκή μάζα και περιφέρειες βραχίονα, μηρού και γάμπας. Ο ΔΜΣ, ο βασικός μεταβολισμός και οι ημερήσιες ενεργειακές ανάγκες υπολογίζονται αυτόματα.",
       "Για παιδί από 2 έως 17 ετών ο φάκελος χρησιμοποιεί τον ΔΜΣ ανά ηλικία κατά ΠΟΥ και τις ενεργειακές ανάγκες κατά IOM. Στην εγκυμοσύνη προσθέτει την επιπλέον ενέργεια του τριμήνου κατά IOM.",
       "Ερωτηματολόγιο που διαμορφώνει ο διατροφολόγος (ερωτήσεις κειμένου, αριθμού και επιλογών, στα Ελληνικά και στα Αγγλικά). Ο πελάτης το συμπληρώνει μόνος του, αφού δώσει τη συγκατάθεσή του.",
-      "Ο παλαιότερος φάκελος ενός πελάτη εισάγεται από αρχείο CSV, ένας πελάτης ανά αρχείο. Ο φάκελος ενός πελάτη τυπώνεται ή αποθηκεύεται ως PDF."
+      "Ο παλαιότερος φάκελος ενός πελάτη εισάγεται από αρχείο CSV, ένας πελάτης ανά αρχείο. Ο φάκελος ενός πελάτη τυπώνεται ή αποθηκεύεται ως PDF. Ο διατροφολόγος κατεβάζει τη λίστα των πελατών του, και τις επισκέψεις ενός πελάτη με τις μετρήσεις, ως αρχεία CSV."
     ])
   end
 

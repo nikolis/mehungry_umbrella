@@ -14390,3 +14390,43 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "That image is too large (max 2 MB)."
 msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Download clients (CSV)"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Download visits (CSV)"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Current client"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Past client"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Goal notes"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Recorded allergies"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Recorded intolerances"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Allergy notes"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Measured on"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Visit type"
+msgstr ""
