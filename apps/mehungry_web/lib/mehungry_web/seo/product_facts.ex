@@ -29,6 +29,7 @@ defmodule MehungryWeb.ProductFacts do
   alias Mehungry.Professionals
   alias Mehungry.Subscriptions
   alias Mehungry.Subscriptions.Pricing
+  alias MehungryWeb.Tutorials
 
   @updated "2026-12-20"
 
@@ -57,6 +58,7 @@ defmodule MehungryWeb.ProductFacts do
       :clients,
       :pricing,
       :languages,
+      :tutorials,
       :privacy
     ]
     |> Enum.map(&fact(&1, lang))
@@ -340,6 +342,24 @@ defmodule MehungryWeb.ProductFacts do
           "Pro για διατροφολόγους με #{pro_m} τον μήνα και #{days} ημέρες δωρεάν· δωρεάν για τους πελάτες"
         )
     end
+  end
+
+  defp fact(:tutorials, :en) do
+    f(
+      "tutorials",
+      "Are there video tutorials for M3Hungry?",
+      "Yes. A series of #{Tutorials.count()} short video tutorials on YouTube shows the nutritionist's workspace step by step: the public profile, bookings and the appointment calendar, client files, meal planning, the research pages and payments. The videos are in English. The playlist is at #{Tutorials.playlist_url()}. Inside the workspace, a page that has a tutorial links to it.",
+      "Video tutorials for the nutritionist's workspace (in English)"
+    )
+  end
+
+  defp fact(:tutorials, :el) do
+    f(
+      "tutorials",
+      "Υπάρχουν βίντεο με οδηγίες για το M3Hungry;",
+      "Ναι. Μια σειρά από #{Tutorials.count()} σύντομα βίντεο στο YouTube δείχνει βήμα προς βήμα τον χώρο εργασίας του διατροφολόγου: το δημόσιο προφίλ, τις κρατήσεις και το ημερολόγιο ραντεβού, τους φακέλους πελατών, τα διατροφικά πλάνα, τις σελίδες βιβλιογραφίας και τις πληρωμές. Τα βίντεο είναι στα Αγγλικά. Η λίστα βρίσκεται στο #{Tutorials.playlist_url()}. Μέσα στον χώρο εργασίας, κάθε σελίδα που έχει βίντεο οδηγιών έχει σύνδεσμο προς αυτό.",
+      "Βίντεο με οδηγίες για τον χώρο εργασίας του διατροφολόγου (στα Αγγλικά)"
+    )
   end
 
   defp fact(:languages, :en) do

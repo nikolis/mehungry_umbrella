@@ -92,6 +92,11 @@
       tabindex="-1"
       class="flex-1 w-full max-w-7xl p-4 pb-[calc(6rem+env(safe-area-inset-bottom))] md:p-8 focus:outline-none"
     >
+      <%!-- This page's video tutorial(s), when it has any (`MehungryWeb.Tutorials`). --%>
+      <MehungryWeb.Tutorials.watch_how
+        path={assigns[:nav_path]}
+        locale={assigns[:current_language] || "en"}
+      />
       {@inner_content}
     </main>
   </div>

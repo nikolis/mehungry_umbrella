@@ -699,6 +699,16 @@ defmodule MehungryWeb.LayoutView do
             {gettext("Account")}
           </a>
           <a
+            href={MehungryWeb.Tutorials.playlist_url()}
+            id="nav-tutorials"
+            target="_blank"
+            rel="noopener"
+            class="inline-flex items-center gap-2 text-parchment-dim hover:text-parchment transition"
+          >
+            <.icon name="hero-play-circle" class="w-4 h-4" />
+            {gettext("Tutorials")}
+          </a>
+          <a
             href="/home"
             id="nav-consumer-site"
             class="inline-flex items-center gap-2 text-parchment-dim hover:text-parchment transition"

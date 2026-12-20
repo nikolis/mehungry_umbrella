@@ -12976,3 +12976,28 @@ msgid "You can move this appointment %{n} more time."
 msgid_plural "You can move this appointment %{n} more times."
 msgstr[0] ""
 msgstr[1] ""
+
+#: lib/mehungry_web/tutorials.ex
+msgid "Watch how"
+msgstr ""
+
+#: lib/mehungry_web/tutorials.ex
+msgid "(video in English)"
+msgstr ""
+
+#: lib/mehungry_web/tutorials.ex
+msgid "The videos are in English."
+msgstr ""
+
+#: lib/mehungry_web/views/layout/layout_view.ex
+msgid "Tutorials"
+msgstr ""
+
+#: lib/mehungry_web/live/for_nutritionists_live.ex
+#, elixir-autogen, elixir-format
+msgid "See it in action: %{title}"
+msgstr ""
+
+#: lib/mehungry_web/live/for_nutritionists_live.ex
+msgid "Watch the video tutorials on YouTube"
+msgstr ""

@@ -64,6 +64,13 @@ the site that only the owner can do.
   the payments group appears only while payments are switched on; the Google
   Meet and two-way sync rows follow `:google_calendar_sync`.
 
+- **Tutorials fact** (added 2026-12-20): `tutorials` states that a series of
+  video tutorials for the nutritionist's workspace is on YouTube, in English,
+  with the playlist link. The count and the link come from
+  `MehungryWeb.Tutorials`, which also places the links in the workspace and on
+  `/for-nutritionists#features`; see
+  `docs/features/professionals/tutorial_videos.md`.
+
 **Keeping it true:** when a feature ships, changes or is withdrawn, edit its
 fact in `ProductFacts` and bump `@updated` in the same change. A fact and the
 groups in `practice_features/1` that restate it change together: a group line

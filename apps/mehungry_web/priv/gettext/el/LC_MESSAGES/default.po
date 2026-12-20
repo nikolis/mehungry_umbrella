@@ -18120,3 +18120,28 @@ msgstr "Το ραντεβού έχει πληρωμή με κάρτα — ζητ
 
 msgid "slot unavailable"
 msgstr "Η ώρα αυτή δεν είναι διαθέσιμη"
+
+#: lib/mehungry_web/tutorials.ex
+msgid "Watch how"
+msgstr "Δείτε πώς"
+
+#: lib/mehungry_web/tutorials.ex
+msgid "(video in English)"
+msgstr "(βίντεο στα Αγγλικά)"
+
+#: lib/mehungry_web/tutorials.ex
+msgid "The videos are in English."
+msgstr "Τα βίντεο είναι στα Αγγλικά."
+
+#: lib/mehungry_web/views/layout/layout_view.ex
+msgid "Tutorials"
+msgstr "Βίντεο οδηγιών"
+
+#: lib/mehungry_web/live/for_nutritionists_live.ex
+#, elixir-autogen, elixir-format
+msgid "See it in action: %{title}"
+msgstr "Δείτε το στην πράξη: %{title}"
+
+#: lib/mehungry_web/live/for_nutritionists_live.ex
+msgid "Watch the video tutorials on YouTube"
+msgstr "Δείτε τα βίντεο οδηγιών στο YouTube"

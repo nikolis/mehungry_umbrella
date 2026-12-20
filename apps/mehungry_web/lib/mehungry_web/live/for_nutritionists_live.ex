@@ -494,6 +494,20 @@ defmodule MehungryWeb.ForNutritionistsLive do
                 <.check_icon class="mt-0.5 h-4 w-4 shrink-0 text-basil-soft" /><span>{p}</span>
               </li>
             </ul>
+            <%!-- The group's video tutorial (`MehungryWeb.Tutorials`); a link, never an embed. --%>
+            <a
+              :if={video = MehungryWeb.Tutorials.for_feature_group(g.id, @current_language)}
+              href={video.url}
+              target="_blank"
+              rel="noopener"
+              class="mt-4 inline-flex min-h-[44px] items-center gap-2 text-sm font-semibold text-paprika-soft underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-paprika"
+            >
+              <span aria-hidden="true">▶</span>
+              <span>{gettext("See it in action: %{title}", title: video.title)}</span>
+              <span :if={@current_language == "el"} class="font-normal text-parchment-dim">
+                {gettext("(video in English)")}
+              </span>
+            </a>
           </div>
         </div>
 
@@ -502,6 +516,15 @@ defmodule MehungryWeb.ForNutritionistsLive do
           class="lp-arrow-link mt-12 inline-flex min-h-[44px] items-center gap-2 text-sm font-semibold text-paprika-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-paprika"
         >
           {gettext("Every feature explained in full")}<span aria-hidden="true" class="lp-arrow">→</span>
+        </a>
+        <a
+          href={MehungryWeb.Tutorials.playlist_url()}
+          target="_blank"
+          rel="noopener"
+          id="features-tutorials"
+          class="lp-arrow-link mt-2 flex min-h-[44px] w-fit items-center gap-2 text-sm font-semibold text-paprika-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-paprika"
+        >
+          {gettext("Watch the video tutorials on YouTube")}<span aria-hidden="true" class="lp-arrow">→</span>
         </a>
       </div>
     </section>

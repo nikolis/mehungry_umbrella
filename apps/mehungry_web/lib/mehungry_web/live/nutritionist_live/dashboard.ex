@@ -162,7 +162,8 @@ defmodule MehungryWeb.NutritionistLive.Dashboard do
         label: gettext("Create your professional profile"),
         done: not is_nil(profile),
         href: "/nutritionist/profile",
-        cta: gettext("Set up")
+        cta: gettext("Set up"),
+        tutorial: :profile
       },
       %{
         label: gettext("Publish your profile so you can share it with clients"),
@@ -183,13 +184,15 @@ defmodule MehungryWeb.NutritionistLive.Dashboard do
         label: gettext("Set your timezone"),
         done: not is_nil(profile && profile.timezone),
         href: "/nutritionist/availability",
-        cta: gettext("Set timezone")
+        cta: gettext("Set timezone"),
+        tutorial: :availability
       },
       %{
         label: gettext("Add or invite your first client"),
         done: client_count > 0 or pending_invitations_sent > 0,
         href: "/nutritionist/clients",
-        cta: gettext("Add client")
+        cta: gettext("Add client"),
+        tutorial: :invite
       },
       # The advertised feature: an AI draft of a client's week, which waits for
       # approval. It lives on the client's Planning tab, so the step opens the
@@ -198,7 +201,8 @@ defmodule MehungryWeb.NutritionistLive.Dashboard do
         label: gettext("Draft a client's week with AI"),
         done: draft.drafted?,
         href: draft_step_href(draft.first_client_id),
-        cta: gettext("Draft")
+        cta: gettext("Draft"),
+        tutorial: :ai_draft
       }
     ]
   end
@@ -281,12 +285,30 @@ defmodule MehungryWeb.NutritionistLive.Dashboard do
               <%= if step.done do %>
                 <span class="text-xs text-parchment-dim whitespace-nowrap">{gettext("Done")}</span>
               <% else %>
-                <a
-                  href={step.href}
-                  class="text-sm font-medium text-paprika hover:text-paprika-soft whitespace-nowrap"
-                >
-                  {step.cta} →
-                </a>
+                <div class="flex items-center gap-3 whitespace-nowrap">
+                  <%!-- The step's video tutorial (`MehungryWeb.Tutorials`). --%>
+                  <a
+                    :if={
+                      video =
+                        step[:tutorial] &&
+                          MehungryWeb.Tutorials.get(step.tutorial, assigns[:current_language] || "en")
+                    }
+                    href={video.url}
+                    target="_blank"
+                    rel="noopener"
+                    title={video.title}
+                    class="inline-flex items-center gap-1 text-xs text-parchment-dim hover:text-parchment"
+                  >
+                    <.icon name="hero-play-circle" class="h-4 w-4" />
+                    {gettext("Watch how")}
+                  </a>
+                  <a
+                    href={step.href}
+                    class="text-sm font-medium text-paprika hover:text-paprika-soft"
+                  >
+                    {step.cta} →
+                  </a>
+                </div>
               <% end %>
             </li>
           </ul>
