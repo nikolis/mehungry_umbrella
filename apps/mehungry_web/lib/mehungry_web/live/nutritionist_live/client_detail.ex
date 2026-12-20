@@ -90,6 +90,13 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
          |> assign(:client, client)
          |> assign(:client_id, client_id_int)
          |> assign(:appointments, appointments)
+         |> assign_packages()
+         |> assign(
+           :package_services,
+           professional_id
+           |> Professionals.list_services()
+           |> Enum.filter(&(&1.kind == "package"))
+         )
          # The client's own zone, when their profile's country gives it (10-D).
          |> assign(:client_tz, Professionals.client_zones([client_id_int])[client_id_int])
          |> assign(:next_session, next_session(appointments))
@@ -991,6 +998,36 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
     {:noreply, assign_food_safety(socket)}
   end
 
+  # Packages (C-4). The context checks the service and the client are the
+  # signed-in nutritionist's own; ids from the browser choose nothing else.
+  def handle_event("add_package", params, socket) do
+    case Professionals.add_client_package(
+           socket.assigns.current_user.id,
+           socket.assigns.client_id,
+           Map.take(params, ["professional_service_id", "sessions_total"])
+         ) do
+      {:ok, _package} ->
+        {:noreply, socket |> reload_packages() |> put_flash(:info, gettext("Package added."))}
+
+      {:error, %Ecto.Changeset{}} ->
+        {:noreply,
+         put_flash(socket, :error, gettext("Enter the number of sessions, from 1 to 200."))}
+
+      {:error, _} ->
+        {:noreply, put_flash(socket, :error, gettext("Package not found."))}
+    end
+  end
+
+  def handle_event("remove_package", %{"id" => id}, socket) do
+    case Professionals.remove_client_package(socket.assigns.current_user.id, id) do
+      {:ok, _package} ->
+        {:noreply, socket |> reload_packages() |> put_flash(:info, gettext("Package removed."))}
+
+      {:error, _} ->
+        {:noreply, put_flash(socket, :error, gettext("Package not found."))}
+    end
+  end
+
   def handle_event("save_goal", %{"goal" => goal}, socket) do
     with {:ok, socket, record} <- ensure_record(socket),
          {:ok, _intake} <- upsert_goal(socket.assigns.latest_intake, record, goal) do
@@ -1544,6 +1581,31 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
   # that is still ahead and within the next ~48h — "you have Maria shortly".
   # Derived from the already-loaded appointment list, no extra query.
   @session_window_hours 48
+  # The client's live packages with this nutritionist (C-4).
+  defp assign_packages(socket) do
+    assign(
+      socket,
+      :packages,
+      Professionals.client_package_balances(
+        socket.assigns.current_user.id,
+        socket.assigns.client_id
+      )
+    )
+  end
+
+  # A package added or removed changes which sessions read "From package".
+  defp reload_packages(socket) do
+    socket
+    |> assign(
+      :appointments,
+      Professionals.list_appointments_for_professional_client(
+        socket.assigns.current_user.id,
+        socket.assigns.client_id
+      )
+    )
+    |> assign_packages()
+  end
+
   defp next_session(appointments) do
     now = NaiveDateTime.utc_now()
     horizon = NaiveDateTime.add(now, @session_window_hours * 3600, :second)
@@ -1812,10 +1874,13 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
         <%!-- The visits live on the Record tab (6-H); here, the latest one. --%>
         <.latest_visit visits={@visits} client_id={@client_id} />
 
+        <.packages_panel packages={@packages} package_services={@package_services} />
+
         <.appointment_history
           appointments={@appointments}
           noted_appointment_ids={@noted_appointment_ids}
           tz={@tz}
+          package_ids={Enum.map(@packages, & &1.id)}
         />
       </div>
 

@@ -169,6 +169,47 @@ Clicking a block still opens the edit form, which remains the keyboard-accessibl
   `Professionals.PracticePayments`.
 - Earnings counts it and lists unpaid sessions; see `analytics.md`.
 
+### Package balance (outside review C-4, 2026-12-20)
+A package on the price list is several sessions at one price. The app keeps how many are
+used, booked and left.
+- **A package opens** when the money for a session booked on a package service is taken:
+  captured online (`Professionals.mark_payment_paid/2`) or recorded in the **Payment**
+  section. That session is the package's first. A package sold outside the app, or paid
+  before this shipped, is added by hand on the client file (**Packages** → **Add package**).
+- **Later sessions are counted by the nutritionist.** A confirmed session with no payment,
+  for a client with a session left, shows **Count against the package (N left)** in its
+  dialog. Once counted it shows "Counted against the package: name · N of M left" with
+  **Remove from package**, and the Payment section is hidden — a counted session takes no
+  payment. To count a session already marked paid, mark it unpaid first.
+- **The balance.** *Used* = counted sessions that are confirmed and whose time has come,
+  plus no-shows. *Booked* = confirmed and still ahead. Requested, cancelled and declined
+  sessions do not count. *Left* = total − used − booked.
+- **A package lives while its purchase is paid.** If the paying session is marked unpaid,
+  or its card payment is refunded (in full or in part) or disputed, the package no longer
+  shows, and the sessions counted against it read as unpaid again. Paying it again brings
+  the package back. A package added by hand always lives until it is removed.
+- **A client booking online is still charged.** When online payments are on and a client
+  books a priced session themselves, the card is charged as before; a session with a card
+  payment can't be counted against a package.
+- **Deleting.** The session that paid for a package can't be deleted while other sessions
+  are counted against it; remove the package on the client file first. Removing a package
+  releases its sessions.
+- **The client** sees **Your packages** on `/my-nutritionist` (name, sessions left of the
+  total, used and booked) and "From your package" on each counted session. Not in the
+  mobile app yet (no `/api/v1` change).
+- A counted session carries no money: earnings, the payments list and the CSV are unchanged.
+- No email is sent when a package opens or a session is counted.
+
+Data: one `professional_client_packages` row per package (`Professionals.ClientPackage`:
+nutritionist, client, service, the purchase `appointment_id` — nil when added by hand —
+and snapshots of the service's `name` and `session_count`, so a later price-list edit does
+not change a package already sold). A counted session carries
+`professional_appointments.client_package_id`. All logic is in
+`Mehungry.Professionals.ClientPackages`; whether a package is live and whether a session
+counts are both read at query time (`live_query/0`), so no refund or cancel path knows
+about packages. Every function takes the signed-in nutritionist's id and only touches
+their own sessions, services, clients and packages.
+
 ## Flow
 
 1. **Request** — logged-in visitor picks a **service** (the booking modal lists the active

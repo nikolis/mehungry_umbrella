@@ -176,6 +176,39 @@ defmodule Mehungry.Professionals.AppointmentPaymentsTest do
     assert payment.stripe_charge_id == "ch_test_pi_test_1"
   end
 
+  test "capturing a package booking opens the client's package; a single session opens none",
+       ctx do
+    _profile = payable_profile(ctx.professional)
+
+    {:ok, package} =
+      Professionals.create_service(%{
+        professional_id: ctx.professional.id,
+        kind: "package",
+        name: "Five sessions",
+        price_cents: 20_000,
+        currency: "eur",
+        duration_minutes: 60,
+        session_count: 5
+      })
+
+    {:ok, appt, _url} = request_paid(ctx, package)
+    {:ok, _} = Professionals.mark_payment_authorized("cs_test_123", "pi_test_1")
+    assert Professionals.client_package_balances(ctx.professional.id, ctx.client.id) == []
+
+    assert {:ok, accepted} = Professionals.accept_appointment(appt)
+    assert accepted.status == "accepted"
+
+    assert [%{name: "Five sessions", total: 5, booked: 1, left: 4, purchase_appointment_id: id}] =
+             Professionals.client_package_balances(ctx.professional.id, ctx.client.id)
+
+    assert id == appt.id
+
+    # The package ends with a refund of the purchase.
+    payment = Professionals.get_payment_for_appointment(appt.id)
+    {:ok, _} = Professionals.mark_payment_refunded_full(payment)
+    assert Professionals.client_package_balances(ctx.professional.id, ctx.client.id) == []
+  end
+
   test "cannot accept a booking that is not yet authorized", ctx do
     _profile = payable_profile(ctx.professional)
     service = paid_service(ctx.professional)

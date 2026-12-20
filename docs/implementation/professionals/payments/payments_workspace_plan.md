@@ -259,6 +259,35 @@ before the charging branch is resurrected.
 
 ---
 
+## 9a. Package balance (outside review C-4, shipped 2026-12-20)
+
+§2.1 left a package as "a bundle of several sessions sold at one price" with nothing
+counting them. Now:
+
+- **Table `professional_client_packages`** (migration `20261220130000`):
+  `professional_id`, `client_id` (both `delete_all`), `professional_service_id`
+  (`nilify_all`), `appointment_id` (the purchase, `delete_all`, unique when set; nil = added
+  by hand), `name` and `sessions_total` (snapshots; check `sessions_total > 0`).
+  `professional_appointments.client_package_id` (`nilify_all`) marks a counted session.
+  New table + nullable column, so old code runs against the new schema. **No backfill** —
+  one package per already-paid package appointment could show clients wrong balances.
+- **Liveness is derived, not stored** (`ClientPackages.live_query/0`): a by-hand package is
+  live; a bought one is live while its purchase appointment still has the same client and
+  nutritionist and is paid — a practice payment above zero, or a `professional_payments`
+  row with status exactly `paid`. So refunds, partial refunds, disputes, released holds,
+  "Mark unpaid" and "No charge" need no hook.
+- **The one call on the money path:** `Professionals.mark_payment_paid/2` calls
+  `ClientPackages.open_for_appointment_safely/1` after a successful capture. It never
+  raises and the capture's return value is unchanged. No Stripe call changed.
+  `PracticePayments.record/3` does the same through `after_practice_payment/1`, and skips
+  it when the client already has a live package of the same service with sessions left (a
+  second payment on a package is not a second package).
+- **Why self-booking does not draw.** Counting a session at booking would mean skipping
+  `maybe_start_payment` for some bookings — a change to the charge path. A session is
+  counted by the nutritionist (`ClientPackages.draw/2`), and only when it has no payment.
+- `PracticePayments.unpaid_query/1` excludes sessions covered by a live package, so the
+  unpaid list, `send_reminder/2` and the mailer's `remindable?/1` all skip them.
+
 ## 10. Cross-references
 
 - Charging layer + obligations: `nutritionist_payments_build_plan.md`

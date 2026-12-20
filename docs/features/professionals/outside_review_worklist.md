@@ -96,8 +96,9 @@ Notes from writing A-1a to A-1f (2026-12-20; the commit hash is added at merge):
 - **A-1a letterhead:** stated as name, registration number and contact details; the
   specialization line is also printed and is not listed. *(Since C-10 the fact also names
   the practice's logo, printed when one is uploaded.)*
-- **A-1d** states packages with "does not count the sessions used" (the first of the two
-  options); change the sentence when C-4 ships.
+- **A-1d** stated packages with "does not count the sessions used" (the first of the two
+  options). *(Since C-4 the fact says M3Hungry keeps the package's balance: the
+  nutritionist counts each later session, and both sides see sessions used and left.)*
 
 ### A-2 · Make `/llms.txt` findable — S
 
@@ -244,9 +245,21 @@ Each is a day or a few. Ordered by value to a paying nutritionist.
       *Done 2026-12-20: "Download CSV" on the Payments list
       (`GET /nutritionist/analytics/payments.csv`), the period on screen, the signed-in
       nutritionist's own rows only. See `analytics.md` → "CSV export".*
-- [ ] **C-4** **Count package sessions.** A package is one appointment at the package
+- [x] **C-4** **Count package sessions.** A package is one appointment at the package
       price; nothing records sessions used or left. Track them and show the balance to
       both sides. — M
+      *Done 2026-12-20: a package opens when the money for a session booked on a package
+      service is captured online or recorded at the practice, or is added by hand on the
+      client file ("Packages"). The paying session is session 1; the nutritionist counts
+      each later session from the session dialog ("Count against the package"). A counted
+      session leaves "Unpaid sessions", gets no reminder and takes no payment. The client
+      sees "Your packages" on `/my-nutritionist`. Migration `20261220130000`
+      (`professional_client_packages`, `professional_appointments.client_package_id`), no
+      backfill. No `/api/v1` change. Owner decisions pending: a client who self-books with
+      online payments on is still charged (the nutritionist counts sessions, the client
+      does not choose "use my package" at booking); packages paid before this are added by
+      hand; any refund of the purchase ends the package. See `appointments_booking.md` →
+      "Package balance".*
 - [ ] **C-5** **Client reschedule.** The client can only cancel. Let them propose a new
       slot, under the same rules as a new request. — M · `/api/v1` + mobile spec
 - [x] **C-6** **Unpaid-session reminder.** One email to the client for a session marked

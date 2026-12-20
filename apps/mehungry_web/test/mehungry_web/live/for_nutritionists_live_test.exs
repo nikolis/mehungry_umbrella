@@ -278,7 +278,7 @@ defmodule MehungryWeb.ForNutritionistsLiveTest do
       {:ok, on, _html} = live(conn, "/en/for-nutritionists")
 
       assert has_element?(on, ~s(#features-payments a[href="/en/features#payments"]))
-      assert has_element?(on, "#features-payments", "does not count the sessions used")
+      assert has_element?(on, "#features-payments", "keeps its balance")
       assert has_element?(on, "#features", "two-way")
       assert has_element?(on, "#features", "Google Meet")
     end

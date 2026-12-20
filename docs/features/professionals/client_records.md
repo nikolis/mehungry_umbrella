@@ -995,6 +995,22 @@ assignment row goes but the `ProfessionalClient` file stays, stamped with `archi
   health records may have to be kept for a legal period.
 - Not on mobile yet: the download and the deletion request are web-only.
 
+## Packages on the client file (outside review C-4)
+
+The Overview tab has a **Packages** card above the appointments.
+- Each package the client has with this nutritionist: "name · N sessions" and
+  "X used · Y booked · Z left".
+- **Add package** — pick one of the nutritionist's own package services and, optionally, the
+  number of sessions (1–200; empty = the service's count). For a package sold outside the
+  app or paid before balances existed. It records no money.
+- **Remove** — after a confirm box; the sessions counted against it read as unpaid again.
+- With no package on the price list, the card links to `/nutritionist/payments`.
+- Sessions counted against a package carry a "From package" chip in the appointments list.
+- The read-only record page of a past client does not show the card.
+
+Sessions are counted against a package in the session dialog on the calendar; the rules
+are in `appointments_booking.md` → "Package balance".
+
 ## CSV export for the nutritionist (outside review C-7)
 
 A nutritionist can take their own client files out as two CSV files. Both are plain downloads

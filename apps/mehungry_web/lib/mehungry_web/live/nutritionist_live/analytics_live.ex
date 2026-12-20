@@ -107,6 +107,13 @@ defmodule MehungryWeb.NutritionistLive.AnalyticsLive do
         {:noreply,
          socket |> load_unpaid() |> put_flash(:error, gettext("This session was paid online."))}
 
+      # Counted against a package since the list was loaded (C-4).
+      {:error, :from_package} ->
+        {:noreply,
+         socket
+         |> load_unpaid()
+         |> put_flash(:error, gettext("This session is counted against a package."))}
+
       {:error, _} ->
         {:noreply, put_flash(socket, :error, gettext("Session not found."))}
     end

@@ -127,6 +127,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
       |> assign(:measurement_appointment_id, nil)
       |> assign(:measurement_context, nil)
       |> assign(:editing_appointment, nil)
+      |> assign(:editing_package, nil)
       |> assign(:editing_paid?, false)
       |> assign(:editing_cancel_fee_cents, 0)
       |> assign(:modal_client_id, preselected_client_id)
@@ -209,6 +210,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
      |> assign(:form_end_minute, 0)
      |> assign(:show_modal, true)
      |> assign(:editing_appointment, nil)
+     |> assign(:editing_package, nil)
      |> assign(form_service_id: nil, form_repeat_every: nil, form_repeat_times: nil)
      |> assign(:overlap_warning, nil)
      |> assign(:appointment_changeset, changeset)}
@@ -336,6 +338,10 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
       {:error, :paid_online} ->
         {:noreply, put_flash(socket, :error, gettext("This session was paid online."))}
 
+      {:error, :from_package} ->
+        {:noreply,
+         put_flash(socket, :error, gettext("This session is counted against a package."))}
+
       {:error, _} ->
         {:noreply, appointment_not_found(socket)}
     end
@@ -345,6 +351,41 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
     case Mehungry.Professionals.PracticePayments.clear(socket.assigns.current_user.id, id) do
       {:ok, appt} -> {:noreply, refresh_editing(socket, appt)}
       {:error, _} -> {:noreply, appointment_not_found(socket)}
+    end
+  end
+
+  # Package balance (C-4): the nutritionist counts a session against the
+  # package the client bought, or takes it off again. The context scopes both
+  # to the signed-in nutritionist's own sessions.
+  def handle_event("draw_from_package", %{"id" => id}, socket) do
+    case Professionals.draw_from_package(socket.assigns.current_user.id, id) do
+      {:ok, appt} ->
+        {:noreply,
+         socket
+         |> refresh_editing(appt)
+         |> put_flash(:info, gettext("Counted against the package."))}
+
+      {:error, :not_found} ->
+        {:noreply, appointment_not_found(socket)}
+
+      {:error, reason} ->
+        {:noreply, package_error(socket, id, reason)}
+    end
+  end
+
+  def handle_event("remove_from_package", %{"id" => id}, socket) do
+    case Professionals.remove_from_package(socket.assigns.current_user.id, id) do
+      {:ok, appt} ->
+        {:noreply,
+         socket
+         |> refresh_editing(appt)
+         |> put_flash(:info, gettext("Removed from the package."))}
+
+      {:error, :not_found} ->
+        {:noreply, appointment_not_found(socket)}
+
+      {:error, reason} ->
+        {:noreply, package_error(socket, id, reason)}
     end
   end
 
@@ -380,6 +421,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
          socket
          |> assign(:show_modal, true)
          |> assign(:editing_appointment, appt)
+         |> assign(:editing_package, Professionals.appointment_package(appt))
          # A refund only means something when money was held or taken.
          |> assign(:editing_paid?, paid?(appt))
          # Our fee is not returned when the nutritionist cancels a paid session.
@@ -650,23 +692,37 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
       appt ->
         # The payment row is deleted with the appointment: a no-show whose card
         # payment was kept stays, so the record of that money stays (C-1).
-        if appt.status == "no_show" and PracticePayments.paid_online?(appt) do
-          {:noreply,
-           put_flash(
-             socket,
-             :error,
-             gettext(
-               "A no-show with a card payment can't be deleted, because the payment record would be deleted with it."
-             )
-           )}
-        else
-          Professionals.delete_appointment(appt)
+        cond do
+          appt.status == "no_show" and PracticePayments.paid_online?(appt) ->
+            {:noreply,
+             put_flash(
+               socket,
+               :error,
+               gettext(
+                 "A no-show with a card payment can't be deleted, because the payment record would be deleted with it."
+               )
+             )}
 
-          {:noreply,
-           socket
-           |> reload_appointments()
-           |> assign(:show_modal, false)
-           |> put_flash(:info, gettext("Appointment deleted."))}
+          # The package is deleted with the session that paid for it (C-4):
+          # not while other sessions are counted against it.
+          Professionals.package_purchase_with_draws?(appt) ->
+            {:noreply,
+             put_flash(
+               socket,
+               :error,
+               gettext(
+                 "This session paid for a package with sessions counted against it. Remove the package on the client file first."
+               )
+             )}
+
+          true ->
+            Professionals.delete_appointment(appt)
+
+            {:noreply,
+             socket
+             |> reload_appointments()
+             |> assign(:show_modal, false)
+             |> put_flash(:info, gettext("Appointment deleted."))}
         end
     end
   end
@@ -690,6 +746,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
              socket
              |> assign(:show_modal, false)
              |> assign(:editing_appointment, nil)
+             |> assign(:editing_package, nil)
              |> reload_appointments()
              |> put_flash(:info, flash)}
 
@@ -719,6 +776,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
              socket
              |> assign(:show_modal, false)
              |> assign(:editing_appointment, nil)
+             |> assign(:editing_package, nil)
              |> reload_appointments()
              |> put_flash(:info, gettext("The session is confirmed again."))}
 
@@ -767,6 +825,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
              |> assign(:invited_ids, invited_ids(socket.assigns.current_user.id))
              |> assign(:show_modal, false)
              |> assign(:editing_appointment, nil)
+             |> assign(:editing_package, nil)
              |> put_flash(:info, accepted_message(invited?, updated.client))}
 
           {:error, reason} ->
@@ -810,6 +869,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
              |> refresh()
              |> assign(:show_modal, false)
              |> assign(:editing_appointment, nil)
+             |> assign(:editing_package, nil)
              |> put_flash(:info, gettext("Request declined — the client has been notified."))}
 
           {:error, _changeset} ->
@@ -839,6 +899,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
              socket
              |> assign(:show_modal, false)
              |> assign(:editing_appointment, nil)
+             |> assign(:editing_package, nil)
              |> refresh()
              |> put_flash(:info, flash)}
 
@@ -1162,10 +1223,34 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
     end
   end
 
+  # A refused draw: say why, and show the dialog as the session now stands.
+  defp package_error(socket, id, reason) do
+    message =
+      case reason do
+        :no_sessions_left ->
+          gettext("No sessions left in the package.")
+
+        reason when reason in [:already_paid, :paid_online] ->
+          gettext("This session already has a payment.")
+
+        _ ->
+          gettext("This session is counted against a package.")
+      end
+
+    socket =
+      case fetch_owned(socket, id) do
+        nil -> socket
+        appt -> refresh_editing(socket, appt)
+      end
+
+    put_flash(socket, :error, message)
+  end
+
   defp appointment_not_found(socket) do
     socket
     |> assign(:show_modal, false)
     |> assign(:editing_appointment, nil)
+    |> assign(:editing_package, nil)
     |> put_flash(:error, gettext("Appointment not found."))
   end
 
@@ -1253,6 +1338,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
       |> reload_appointments()
       |> assign(:show_modal, false)
       |> assign(:editing_appointment, nil)
+      |> assign(:editing_package, nil)
       |> assign(:overlap_warning, nil)
 
     if length(saved) == length(occurrences) do
@@ -1319,6 +1405,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
          |> reload_appointments()
          |> assign(:show_modal, false)
          |> assign(:editing_appointment, nil)
+         |> assign(:editing_package, nil)
          |> assign(:overlap_warning, nil)
          |> put_flash(:info, gettext("Appointment saved."))}
 
@@ -1384,7 +1471,77 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
   defp refresh_editing(socket, appt) do
     socket
     |> assign(:editing_appointment, Mehungry.Repo.preload(appt, [:client, :service]))
+    |> assign(:editing_package, Professionals.appointment_package(appt))
     |> reload_appointments()
+  end
+
+  # Counted against a package it did not pay for: no payment of its own.
+  defp from_package?(%{covering: covering, purchase?: false}) when not is_nil(covering), do: true
+  defp from_package?(_package), do: false
+
+  attr :appointment, :map, required: true
+  attr :package, :map, required: true
+  attr :paid?, :boolean, default: false
+
+  defp session_package(assigns) do
+    assigns =
+      assign(
+        assigns,
+        :can_draw?,
+        is_nil(assigns.package.covering) and not is_nil(assigns.package.available) and
+          assigns.appointment.status == "accepted" and not assigns.paid? and
+          is_nil(assigns.appointment.practice_paid_at)
+      )
+
+    ~H"""
+    <div
+      :if={@package.covering || @can_draw?}
+      id="session-package"
+      class="mt-4 pt-4 border-t border-ink-panel2"
+    >
+      <%= cond do %>
+        <% @package.covering && @package.purchase? -> %>
+          <p class="text-sm text-parchment">
+            {gettext("Package: %{name} · %{left} of %{total} sessions left",
+              name: @package.covering.name,
+              left: @package.covering.left,
+              total: @package.covering.total
+            )}
+          </p>
+        <% @package.covering -> %>
+          <div class="flex flex-wrap items-center gap-3">
+            <span class="text-sm text-basil">
+              {gettext("Counted against the package: %{name} · %{left} of %{total} left",
+                name: @package.covering.name,
+                left: @package.covering.left,
+                total: @package.covering.total
+              )}
+            </span>
+            <button
+              :if={@appointment.status == "accepted"}
+              type="button"
+              id="session-package-remove"
+              phx-click="remove_from_package"
+              phx-value-id={@appointment.id}
+              class="text-xs text-parchment-dim hover:text-parchment underline underline-offset-2"
+            >
+              {gettext("Remove from package")}
+            </button>
+          </div>
+        <% true -> %>
+          <p class="text-sm font-medium text-parchment">{@package.available.name}</p>
+          <button
+            type="button"
+            id="session-package-draw"
+            phx-click="draw_from_package"
+            phx-value-id={@appointment.id}
+            class="mt-2 px-3 py-1.5 rounded-lg border border-basil text-basil text-sm font-semibold hover:bg-basil/10"
+          >
+            {gettext("Count against the package (%{left} left)", left: @package.available.left)}
+          </button>
+      <% end %>
+    </div>
+    """
   end
 
   defp paid?(%Appointment{payment: payment}),
@@ -3065,10 +3222,24 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
           </div>
         </.form>
 
-        <%!-- Payment taken at the practice (6-F); not for a session paid online. --%>
+        <%!-- Package balance (C-4). Outside the payment block below: the session
+             that bought a package by card shows its balance too. --%>
+        <.session_package
+          :if={
+            @editing_appointment && @editing_package &&
+              @editing_appointment.status in ~w(accepted no_show)
+          }
+          appointment={@editing_appointment}
+          package={@editing_package}
+          paid?={@editing_paid?}
+        />
+
+        <%!-- Payment taken at the practice (6-F); not for a session paid online
+             or one counted against a package. --%>
         <div
           :if={
-            @editing_appointment && @editing_appointment.status == "accepted" && not @editing_paid?
+            @editing_appointment && @editing_appointment.status == "accepted" && not @editing_paid? &&
+              not from_package?(@editing_package)
           }
           id="practice-payment"
           class="mt-4 pt-4 border-t border-ink-panel2"
@@ -3089,6 +3260,13 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
                 {gettext("Mark unpaid")}
               </button>
             </div>
+            <p
+              :if={@editing_package && !@editing_package.covering && @editing_package.available}
+              id="practice-payment-package-hint"
+              class="mt-1 text-xs text-parchment-dim"
+            >
+              {gettext("To count this session against the package, mark it unpaid first.")}
+            </p>
           <% else %>
             <form
               id="practice-payment-form"

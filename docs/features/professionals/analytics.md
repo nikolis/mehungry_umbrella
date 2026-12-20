@@ -22,6 +22,9 @@ already taken place with no payment recorded and none online
 - The same control is in the session dialog on the calendar (**Payment**), which
   can also mark a session unpaid again.
 - A session paid online can't be recorded twice.
+- A session counted against a package the client bought (C-4) is not unpaid: it is not
+  listed, gets no reminder, and no payment can be recorded on it. It carries no money, so
+  no earnings figure changes. See `appointments_booking.md` → "Package balance".
 
 **Reminder to the client (outside review C-6).** Under each unpaid row, **Send
 reminder** emails the client that the session has no payment on record

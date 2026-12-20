@@ -14562,3 +14562,111 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "The carbohydrate target (%{g} g) is below this file's minimum (%{min} g)."
 msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Packages"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "%{name} · %{count} sessions"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "%{used} used · %{booked} booked · %{left} left"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Add package"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Remove this package? Sessions counted against it will show as unpaid again."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "No package on your price list yet. Add one on the Payments page."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Package added."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Package removed."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Package not found."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Enter the number of sessions, from 1 to 200."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Count against the package (%{left} left)"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Package: %{name} · %{left} of %{total} sessions left"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Counted against the package: %{name} · %{left} of %{total} left"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Remove from package"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "From package"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Counted against the package."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Removed from the package."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "This session is counted against a package."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "No sessions left in the package."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "This session already has a payment."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "To count this session against the package, mark it unpaid first."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "This session paid for a package with sessions counted against it. Remove the package on the client file first."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Your packages"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "%{name}: %{left} of %{total} sessions left"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "%{used} used · %{booked} booked"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Your nutritionist counts each session against the package."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "From your package"
+msgstr ""

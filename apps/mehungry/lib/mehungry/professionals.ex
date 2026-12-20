@@ -27,7 +27,8 @@ defmodule Mehungry.Professionals do
     GoogleAccount,
     CalendarBusy,
     Anthropometrics,
-    ClinicalConsent
+    ClinicalConsent,
+    ClientPackages
   }
 
   alias Mehungry.Professionals.DietaryHistory
@@ -3201,11 +3202,19 @@ defmodule Mehungry.Professionals do
   end
 
   def mark_payment_paid(%AppointmentPayment{} = payment, charge_id) do
-    update_appointment_payment(payment, %{
-      status: "paid",
-      stripe_charge_id: charge_id,
-      captured_at: now()
-    })
+    result =
+      update_appointment_payment(payment, %{
+        status: "paid",
+        stripe_charge_id: charge_id,
+        captured_at: now()
+      })
+
+    # A captured package booking opens the client's package (C-4). Best effort:
+    # it never changes what the capture returns.
+    with {:ok, _paid} <- result,
+         do: ClientPackages.open_for_appointment_safely(payment.appointment_id)
+
+    result
   end
 
   def mark_payment_canceled(%AppointmentPayment{} = payment) do
@@ -4310,6 +4319,47 @@ defmodule Mehungry.Professionals do
   defdelegate client_visits_export(professional_id, record_id, today \\ Date.utc_today()),
     to: Mehungry.Professionals.ClientExport,
     as: :visits
+
+  # ── Package balances (outside review C-4) ──────────────────────────────────
+  # See `Mehungry.Professionals.ClientPackages`.
+
+  @doc "The client's live packages with this nutritionist: sessions used, booked, left."
+  defdelegate client_package_balances(professional_id, client_id),
+    to: ClientPackages,
+    as: :balances
+
+  @doc "All of a client's live packages, across nutritionists (the client's own page)."
+  defdelegate list_client_packages_for_client(client_id),
+    to: ClientPackages,
+    as: :list_for_client
+
+  @doc "What the session dialog shows about packages for an appointment."
+  defdelegate appointment_package(appointment), to: ClientPackages, as: :for_appointment
+
+  @doc "Adds a package to a client by hand; the nutritionist's own service and client only."
+  defdelegate add_client_package(professional_id, client_id, attrs),
+    to: ClientPackages,
+    as: :add
+
+  @doc "Removes one of the nutritionist's packages; sessions counted against it are released."
+  defdelegate remove_client_package(professional_id, package_id),
+    to: ClientPackages,
+    as: :remove
+
+  @doc "Counts a confirmed, unpaid session against the client's package."
+  defdelegate draw_from_package(professional_id, appointment_id),
+    to: ClientPackages,
+    as: :draw
+
+  @doc "Takes a session off its package."
+  defdelegate remove_from_package(professional_id, appointment_id),
+    to: ClientPackages,
+    as: :undraw
+
+  @doc "Whether the session paid for a package that other sessions are counted against."
+  defdelegate package_purchase_with_draws?(appointment),
+    to: ClientPackages,
+    as: :purchase_with_draws?
 
   @doc """
   Maps every platform user the professional has a client record for to that

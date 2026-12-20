@@ -17917,3 +17917,111 @@ msgstr "Ο στόχος πρωτεΐνης (%{g} g) είναι πάνω από �
 #, elixir-autogen, elixir-format
 msgid "The carbohydrate target (%{g} g) is below this file's minimum (%{min} g)."
 msgstr "Ο στόχος υδατανθράκων (%{g} g) είναι κάτω από το ελάχιστο του φακέλου (%{min} g)."
+
+#, elixir-autogen, elixir-format
+msgid "Packages"
+msgstr "Πακέτα"
+
+#, elixir-autogen, elixir-format
+msgid "%{name} · %{count} sessions"
+msgstr "%{name} · %{count} συνεδρίες"
+
+#, elixir-autogen, elixir-format
+msgid "%{used} used · %{booked} booked · %{left} left"
+msgstr "Έγιναν %{used} · Κλεισμένες %{booked} · Απομένουν %{left}"
+
+#, elixir-autogen, elixir-format
+msgid "Add package"
+msgstr "Προσθήκη πακέτου"
+
+#, elixir-autogen, elixir-format
+msgid "Remove this package? Sessions counted against it will show as unpaid again."
+msgstr "Να αφαιρεθεί το πακέτο; Οι συνεδρίες που μετρήθηκαν σε αυτό θα εμφανιστούν ξανά ως απλήρωτες."
+
+#, elixir-autogen, elixir-format
+msgid "No package on your price list yet. Add one on the Payments page."
+msgstr "Δεν έχετε πακέτο στον τιμοκατάλογό σας. Προσθέστε ένα στη σελίδα Πληρωμές."
+
+#, elixir-autogen, elixir-format
+msgid "Package added."
+msgstr "Το πακέτο προστέθηκε."
+
+#, elixir-autogen, elixir-format
+msgid "Package removed."
+msgstr "Το πακέτο αφαιρέθηκε."
+
+#, elixir-autogen, elixir-format
+msgid "Package not found."
+msgstr "Το πακέτο δεν βρέθηκε."
+
+#, elixir-autogen, elixir-format
+msgid "Enter the number of sessions, from 1 to 200."
+msgstr "Γράψτε τον αριθμό των συνεδριών, από 1 έως 200."
+
+#, elixir-autogen, elixir-format
+msgid "Count against the package (%{left} left)"
+msgstr "Μέτρηση στο πακέτο (απομένουν %{left})"
+
+#, elixir-autogen, elixir-format
+msgid "Package: %{name} · %{left} of %{total} sessions left"
+msgstr "Πακέτο: %{name} · απομένουν %{left} από %{total} συνεδρίες"
+
+#, elixir-autogen, elixir-format
+msgid "Counted against the package: %{name} · %{left} of %{total} left"
+msgstr "Μετρήθηκε στο πακέτο: %{name} · απομένουν %{left} από %{total}"
+
+#, elixir-autogen, elixir-format
+msgid "Remove from package"
+msgstr "Αφαίρεση από το πακέτο"
+
+#, elixir-autogen, elixir-format
+msgid "From package"
+msgstr "Από πακέτο"
+
+#, elixir-autogen, elixir-format
+msgid "Counted against the package."
+msgstr "Μετρήθηκε στο πακέτο."
+
+#, elixir-autogen, elixir-format
+msgid "Removed from the package."
+msgstr "Αφαιρέθηκε από το πακέτο."
+
+#, elixir-autogen, elixir-format
+msgid "This session is counted against a package."
+msgstr "Η συνεδρία αυτή έχει μετρηθεί σε πακέτο."
+
+#, elixir-autogen, elixir-format
+msgid "No sessions left in the package."
+msgstr "Δεν απομένουν συνεδρίες στο πακέτο."
+
+#, elixir-autogen, elixir-format
+msgid "This session already has a payment."
+msgstr "Η συνεδρία αυτή έχει ήδη πληρωμή."
+
+#, elixir-autogen, elixir-format
+msgid "To count this session against the package, mark it unpaid first."
+msgstr "Για να μετρηθεί η συνεδρία στο πακέτο, σημειώστε την πρώτα ως απλήρωτη."
+
+#, elixir-autogen, elixir-format
+msgid "This session paid for a package with sessions counted against it. Remove the package on the client file first."
+msgstr "Με αυτή τη συνεδρία πληρώθηκε πακέτο στο οποίο έχουν μετρηθεί συνεδρίες. Αφαιρέστε πρώτα το πακέτο από τον φάκελο του πελάτη."
+
+#, elixir-autogen, elixir-format
+msgid "Your packages"
+msgstr "Τα πακέτα σας"
+
+#, elixir-autogen, elixir-format
+msgid "%{name}: %{left} of %{total} sessions left"
+msgstr "%{name}: απομένουν %{left} από %{total} συνεδρίες"
+
+#, elixir-autogen, elixir-format
+msgid "%{used} used · %{booked} booked"
+msgstr "Έγιναν %{used} · Κλεισμένες %{booked}"
+
+#, elixir-autogen, elixir-format
+msgid "Your nutritionist counts each session against the package."
+msgstr "Ο διατροφολόγος σας μετρά κάθε συνεδρία στο πακέτο."
+
+#, elixir-autogen, elixir-format
+msgid "From your package"
+msgstr "Από το πακέτο σας"

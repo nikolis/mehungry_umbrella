@@ -3178,9 +3178,92 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
 
   # ── Zone 4: history (appointments / ratings / plans) ──────────────────────────────────
 
+  # ── Packages the client bought (C-4) ─────────────────────────────────────────────────
+
+  attr(:packages, :list, required: true)
+  attr(:package_services, :list, required: true)
+
+  # Each live package with its sessions used, booked and left; the nutritionist
+  # can add one sold outside the app and remove one. Sessions are counted
+  # against a package from the session dialog on the calendar.
+  def packages_panel(assigns) do
+    ~H"""
+    <.panel_card id="client-packages" class="mb-6">
+      <h2 class="text-base font-semibold text-parchment mb-4">{gettext("Packages")}</h2>
+      <ul :if={@packages != []} class="space-y-3 mb-4">
+        <li
+          :for={package <- @packages}
+          data-package-id={package.id}
+          class="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 border-b border-ink-panel2 pb-3 last:border-0"
+        >
+          <div class="min-w-0">
+            <p class="text-parchment text-sm font-medium">
+              {gettext("%{name} · %{count} sessions", name: package.name, count: package.total)}
+            </p>
+            <p class="text-parchment-dim text-xs mt-0.5">
+              {gettext("%{used} used · %{booked} booked · %{left} left",
+                used: package.used,
+                booked: package.booked,
+                left: package.left
+              )}
+            </p>
+          </div>
+          <button
+            type="button"
+            phx-click="remove_package"
+            phx-value-id={package.id}
+            data-confirm={
+              gettext("Remove this package? Sessions counted against it will show as unpaid again.")
+            }
+            class="text-xs text-parchment-dim hover:text-parchment underline underline-offset-2"
+          >
+            {gettext("Remove")}
+          </button>
+        </li>
+      </ul>
+      <%= if @package_services == [] do %>
+        <p class="text-parchment-dim text-sm">
+          <.link navigate="/nutritionist/payments" class="underline underline-offset-2">
+            {gettext("No package on your price list yet. Add one on the Payments page.")}
+          </.link>
+        </p>
+      <% else %>
+        <form id="add-package-form" phx-submit="add_package" class="flex flex-wrap items-end gap-2">
+          <select
+            name="professional_service_id"
+            aria-label={gettext("Packages")}
+            class="min-w-0 max-w-full rounded-lg border border-ink-panel2 bg-ink pl-3 pr-8 py-1.5 text-sm text-parchment"
+          >
+            <option :for={service <- @package_services} value={service.id}>
+              {gettext("%{name} · %{count} sessions",
+                name: service.name,
+                count: service.session_count
+              )}
+            </option>
+          </select>
+          <input
+            type="number"
+            name="sessions_total"
+            min="1"
+            max="200"
+            inputmode="numeric"
+            placeholder={gettext("Sessions")}
+            aria-label={gettext("Sessions")}
+            class="w-32 rounded-lg border border-ink-panel2 bg-ink px-3 py-1.5 text-sm text-parchment"
+          />
+          <.action type="submit" variant={:secondary} size={:sm}>
+            {gettext("Add package")}
+          </.action>
+        </form>
+      <% end %>
+    </.panel_card>
+    """
+  end
+
   attr(:appointments, :list, required: true)
   attr(:noted_appointment_ids, :any, required: true)
   attr(:tz, :string, default: nil)
+  attr(:package_ids, :list, default: [])
 
   # Upcoming and past appointments listed apart: an appointment that hasn't
   # happened yet is not "history". Upcoming runs soonest-first; past runs
@@ -3213,7 +3296,13 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
             {gettext("Upcoming")}
           </h3>
           <div class="space-y-3">
-            <.appointment_line :for={appt <- @upcoming} appt={appt} tz={@tz} noted?={false} />
+            <.appointment_line
+              :for={appt <- @upcoming}
+              appt={appt}
+              tz={@tz}
+              noted?={false}
+              from_package?={appt.client_package_id in @package_ids}
+            />
           </div>
         </div>
         <div :if={@past != []}>
@@ -3232,6 +3321,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
               appt={appt}
               tz={@tz}
               noted?={MapSet.member?(@noted_appointment_ids, appt.id)}
+              from_package?={appt.client_package_id in @package_ids}
             />
           </.show_more>
         </div>
@@ -3243,6 +3333,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
   attr(:appt, :any, required: true)
   attr(:tz, :string, default: nil)
   attr(:noted?, :boolean, default: false)
+  attr(:from_package?, :boolean, default: false)
 
   defp appointment_line(assigns) do
     ~H"""
@@ -3272,6 +3363,13 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
         </span>
       </div>
       <p :if={@appt.notes} class="text-parchment-dim text-xs mt-1">{@appt.notes}</p>
+      <span
+        :if={@from_package?}
+        data-from-package
+        class="inline-flex items-center mt-1.5 px-2 py-0.5 rounded-full border border-ink-panel2 text-parchment-dim text-xs"
+      >
+        {gettext("From package")}
+      </span>
       <span
         :if={@noted?}
         class="inline-flex items-center gap-1 mt-1.5 px-2 py-0.5 rounded-full bg-basil/15 text-basil text-xs"

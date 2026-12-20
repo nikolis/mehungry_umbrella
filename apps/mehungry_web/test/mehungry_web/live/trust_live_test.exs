@@ -96,7 +96,7 @@ defmodule MehungryWeb.TrustLiveTest do
 
       refute off =~ "Does M3Hungry handle online payments?"
       refute off =~ "two-way sync"
-      refute off =~ "does not count the sessions used"
+      refute off =~ "keeps its balance"
 
       Application.put_env(:mehungry, :consultation_payments_enabled, true)
       Application.put_env(:mehungry, :google_calendar_sync, true)
@@ -104,7 +104,7 @@ defmodule MehungryWeb.TrustLiveTest do
 
       assert on =~ "Does M3Hungry handle online payments?"
       assert on =~ "Stripe Connect"
-      assert on =~ "does not count the sessions used"
+      assert on =~ "keeps its balance"
       assert on =~ "no payment recorded"
       assert on =~ "Does M3Hungry sync with Google Calendar and other calendars?"
     end

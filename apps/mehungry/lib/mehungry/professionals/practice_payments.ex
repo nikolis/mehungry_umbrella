@@ -13,13 +13,18 @@ defmodule Mehungry.Professionals.PracticePayments do
   (`send_reminder/2`, outside review C-6): sent only on their click, at most
   once every 7 days per session, never for a session whose card payment was
   refunded or is disputed. It records nothing about money.
+
+  A session counted against a package the client bought
+  (`Mehungry.Professionals.ClientPackages`, C-4) is not unpaid, gets no
+  reminder, and can't have a payment recorded on it. A payment recorded on a
+  session booked on a package service opens that package.
   """
   import Ecto.Query
 
   alias Mehungry.Accounts
   alias Mehungry.ObanWorkers.{AppointmentMailerWorker, ClientConnectionMailerWorker}
   alias Mehungry.Repo
-  alias Mehungry.Professionals.{Appointment, AppointmentPayment}
+  alias Mehungry.Professionals.{Appointment, AppointmentPayment, ClientPackages}
 
   @online_statuses ~w(authorized paid partially_refunded)
 
@@ -32,18 +37,26 @@ defmodule Mehungry.Professionals.PracticePayments do
   @doc """
   Records the session's payment. `attrs`: `"amount"` (euros, "50" / "50,00" /
   "50.5") and `"method"` (cash | card | transfer | free). `{:ok, appointment}`,
-  `{:error, :not_found}`, `{:error, :paid_online}` or `{:error, changeset}`.
+  `{:error, :not_found}`, `{:error, :paid_online}`, `{:error, :from_package}`
+  (the session is counted against a package) or `{:error, changeset}`.
+
+  A payment above zero on a session booked on a package service opens the
+  client's package (`ClientPackages.after_practice_payment/1`); that step never
+  fails the record.
   """
   def record(professional_id, appointment_id, attrs) do
     with {:ok, appt} <- fetch(professional_id, appointment_id),
-         :ok <- not_paid_online(appt) do
-      appt
-      |> Appointment.practice_payment_changeset(%{
-        practice_amount_cents: amount_cents(attrs["amount"]),
-        practice_payment_method: attrs["method"],
-        practice_paid_at: NaiveDateTime.utc_now(:second)
-      })
-      |> Repo.update()
+         :ok <- not_paid_online(appt),
+         :ok <- not_from_package(appt),
+         {:ok, paid} <-
+           appt
+           |> Appointment.practice_payment_changeset(%{
+             practice_amount_cents: amount_cents(attrs["amount"]),
+             practice_payment_method: attrs["method"],
+             practice_paid_at: NaiveDateTime.utc_now(:second)
+           })
+           |> Repo.update() do
+      {:ok, ClientPackages.after_practice_payment(paid)}
     end
   end
 
@@ -85,6 +98,16 @@ defmodule Mehungry.Professionals.PracticePayments do
         not exists(
           from(p in AppointmentPayment,
             where: p.appointment_id == parent_as(:appt).id and p.status in @online_statuses
+          )
+        ),
+      # Counted against a package the client bought (C-4): not unpaid.
+      where:
+        not exists(
+          from(p in ClientPackages.live_query(),
+            where:
+              p.id == parent_as(:appt).client_package_id and
+                p.client_id == parent_as(:appt).client_id and
+                p.professional_id == parent_as(:appt).professional_id
           )
         )
     )
@@ -295,4 +318,7 @@ defmodule Mehungry.Professionals.PracticePayments do
 
   defp not_paid_online(appt),
     do: if(paid_online?(appt), do: {:error, :paid_online}, else: :ok)
+
+  defp not_from_package(appt),
+    do: if(ClientPackages.covered_by_other?(appt), do: {:error, :from_package}, else: :ok)
 end

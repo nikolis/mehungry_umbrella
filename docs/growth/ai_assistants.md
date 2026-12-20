@@ -40,8 +40,8 @@ the site that only the owner can do.
   with packages, payments taken at the practice and the unpaid-sessions list;
   **privacy** names the recorded consent and its withdrawal, and the download
   of a past nutritionist's file; **clients** names messages with push and
-  email notices. It states one limit on purpose — the sessions of a package
-  are not counted — and says nothing about where data is hosted until the
+  email notices. Since C-4 it says the app keeps a package's balance (the
+  nutritionist counts each session; both sides see used and left). It says nothing about where data is hosted until the
   region is settled (a test in `trust_live_test.exs` holds that).
 - **`/:locale/features`** ("What M3Hungry does", `TrustLive` `:features`)
   renders the list as headings that are the questions themselves, with

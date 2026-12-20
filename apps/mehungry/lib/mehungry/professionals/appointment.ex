@@ -42,6 +42,10 @@ defmodule Mehungry.Professionals.Appointment do
 
     has_one(:payment, Mehungry.Professionals.AppointmentPayment)
 
+    # The package this session is counted against (C-4). Not in `changeset/2`:
+    # set only by `Mehungry.Professionals.ClientPackages`.
+    belongs_to(:client_package, Mehungry.Professionals.ClientPackage)
+
     timestamps()
   end
 

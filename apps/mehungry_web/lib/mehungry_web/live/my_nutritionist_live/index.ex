@@ -217,6 +217,12 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
     |> assign(:professionals, Map.new(appointments, &{&1.professional_id, &1.professional}))
     |> assign(:upcoming_appointments, Enum.reverse(upcoming))
     |> assign(:past_appointments, past)
+    # Packages bought and the sessions left in each (C-4): always the
+    # signed-in user's own.
+    |> assign(
+      :packages,
+      Professionals.list_client_packages_for_client(socket.assigns.current_user.id)
+    )
     |> assign_booked_profile()
   end
 
@@ -744,8 +750,41 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
             :for={appt <- @upcoming_appointments}
             appt={appt}
             viewer_tz={@viewer_tz}
+            from_package?={from_package?(appt, @packages)}
           />
         </div>
+      </section>
+
+      <%!-- Packages bought and the sessions left in each (C-4). --%>
+      <section :if={@packages != []} id="my-packages" class="mb-10">
+        <h2 class="text-xl font-display font-bold text-parchment mb-4">
+          {gettext("Your packages")}
+        </h2>
+        <ul class="bg-ink-panel border border-ink-panel2 rounded-xl divide-y divide-ink-panel2">
+          <li :for={package <- @packages} id={"my-package-#{package.id}"} class="p-4">
+            <p class="text-parchment-dim text-xs break-words">
+              {MehungryWeb.ProfessionalName.of(
+                Map.get(@professionals, package.professional_id) || package.professional
+              )}
+            </p>
+            <p class="text-parchment font-medium mt-0.5 break-words">
+              {gettext("%{name}: %{left} of %{total} sessions left",
+                name: package.name,
+                left: package.left,
+                total: package.total
+              )}
+            </p>
+            <p class="text-parchment-dim text-sm mt-0.5">
+              {gettext("%{used} used · %{booked} booked",
+                used: package.used,
+                booked: package.booked
+              )}
+            </p>
+          </li>
+        </ul>
+        <p class="text-parchment-dim text-xs mt-2">
+          {gettext("Your nutritionist counts each session against the package.")}
+        </p>
       </section>
 
       <%!-- Messages — the client↔nutritionist thread, embedded here (no standalone
@@ -837,7 +876,12 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
               else: gettext("Past appointments")}
           </h3>
           <div class="space-y-3 max-h-96 overflow-y-auto pr-1">
-            <.appointment_row :for={appt <- @past_appointments} appt={appt} viewer_tz={@viewer_tz} />
+            <.appointment_row
+              :for={appt <- @past_appointments}
+              appt={appt}
+              viewer_tz={@viewer_tz}
+              from_package?={from_package?(appt, @packages)}
+            />
           </div>
         </div>
       </section>
@@ -916,6 +960,7 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
 
   attr(:appt, :map, required: true)
   attr(:viewer_tz, :string, default: nil)
+  attr(:from_package?, :boolean, default: false)
 
   defp appointment_row(assigns) do
     ~H"""
@@ -953,6 +998,9 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
         <%!-- Paid at the practice, as the nutritionist recorded it (C-2). --%>
         <p :if={practice_line(@appt)} class="text-parchment-dim text-xs mt-1">
           {practice_line(@appt)}
+        </p>
+        <p :if={@from_package?} data-from-package class="text-parchment-dim text-xs mt-1">
+          {gettext("From your package")}
         </p>
         <a
           :if={joinable?(@appt)}
@@ -1037,6 +1085,18 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
     do: Mehungry.Time.tz(profile)
 
   defp professional_tz(_), do: Mehungry.Time.tz(nil)
+
+  # A session counted against one of the client's live packages (C-4), with
+  # no payment line of its own (the session that paid for the package has one).
+  defp from_package?(appt, packages) do
+    not is_nil(appt.client_package_id) and
+      Enum.any?(packages, &(&1.id == appt.client_package_id)) and
+      is_nil(practice_line(appt)) and
+      not match?(
+        %{status: status} when status in ~w(authorized paid partially_refunded refunded),
+        appt.payment
+      )
+  end
 
   defp payment_line(%{status: "paid", amount_cents: amount}),
     do: gettext("Paid %{amount}", amount: euros(amount))
