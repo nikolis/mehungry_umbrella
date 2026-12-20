@@ -19,7 +19,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
   alias Mehungry.Progress
   alias Mehungry.AI.Agents.MealPlanCore
   alias Mehungry.ObanWorkers.NutritionistAgentWorker
-  alias MehungryWeb.NutritionistLive.{AiDraftStatus, PlanDraftReview, PlanHistory}
+  alias MehungryWeb.NutritionistLive.{AiDraftStatus, ClientTimeline, PlanDraftReview, PlanHistory}
   alias MehungryWeb.MeasurementChart
   alias Mehungry.Professionals.ResearchNotes
 
@@ -107,6 +107,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
          |> assign(:meal_plans, nil)
          # The weeks sent to this client (D-5), read with the Plan tab.
          |> assign(plan_history: [], plan_history_open: nil, plan_history_limit: 20)
+         |> assign(:timeline, nil)
          |> assign(:onboarding_answers, nil)
          |> assign(:questionnaire_request, nil)
          |> assign(:clinician_questions, nil)
@@ -154,10 +155,11 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
     end
   end
 
-  @valid_tabs ~w(overview record messages planning)
+  @valid_tabs ~w(overview record messages planning timeline)
 
   # The client file is organised into tabs (`?tab=`), each a distinct job:
-  # overview (today's work), record (the clinical file), messages, planning.
+  # overview (today's work), record (the clinical file), messages, planning,
+  # timeline (everything in one list, read-only — D-10).
   # Opening the Messages tab is the read receipt — the one honest signal that
   # the nutritionist actually looked at the thread (never fired just by loading
   # the file on another tab).
@@ -289,6 +291,14 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
     end
   end
 
+  # The Timeline is read again each time its tab opens, so a visit saved a
+  # moment ago on another tab is there. It lists the day's messages without
+  # opening the thread, so it is not a read receipt (D-10).
+  defp apply_tab(socket, "timeline") do
+    socket = assign(socket, tab: "timeline", messages_visible?: false)
+    if connected?(socket), do: ClientTimeline.assign_timeline(socket), else: socket
+  end
+
   defp apply_tab(socket, tab),
     do: socket |> ensure_tab_data(tab) |> assign(tab: tab, messages_visible?: false)
 
@@ -356,6 +366,9 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
   # The weeks sent to this client: read one, reopen one as a draft (D-5).
   def handle_event("plan_history_" <> _ = event, params, socket),
     do: {:noreply, PlanHistory.handle_event(event, params, socket)}
+
+  def handle_event("timeline_" <> _ = event, params, socket),
+    do: {:noreply, ClientTimeline.handle_event(event, params, socket)}
 
   # ── Messages ────────────────────────────────────────────────────────────────────
 
@@ -1980,6 +1993,15 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
         <.meal_plan_history :if={@meal_plans != []} meal_plans={@meal_plans} />
         <.ratings_panel :if={@ratings != []} ratings={@ratings} />
       </div>
+
+      <!-- ── Timeline: everything in one list, read-only (D-10) ────────────── -->
+      <ClientTimeline.timeline
+        :if={@tab == "timeline"}
+        timeline={@timeline}
+        client_id={@client_id}
+        current_user_id={@current_user.id}
+        tz={@tz}
+      />
 
       <.visit_form_modal
         :if={@show_visit_form}

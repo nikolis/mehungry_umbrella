@@ -506,7 +506,7 @@ details are secondary. The orange "Get their link" text link is gone.
 ## The client file — tabbed by job
 
 The per-client file (`NutritionistLive.ClientDetail`, `/nutritionist/clients/:id`, keyed on the
-platform **`User` id**, reached from the client's name, or **Open file** on a phone, in the clients roster) is organised into four
+platform **`User` id**, reached from the client's name, or **Open file** on a phone, in the clients roster) is organised into five
 tabs (`?tab=`, driven by `handle_params`, each one a distinct nutritionist job — `patch` links so
 back/forward/deep-links work):
 
@@ -515,6 +515,9 @@ back/forward/deep-links work):
 - **Record** (the clinical file) — the Dietary History intake + conditions, and the client's
   onboarding answers.
 - **Messages** — the full-height thread (its tab label carries the unread badge).
+- **Timeline** (`?tab=timeline`, the fifth tab, after Plan — outside review D-10) — visits,
+  past appointments, weeks sent, messages, payments, packages, and questionnaire and consent
+  events in one read-only list, newest first; see § "Timeline" below.
 - **Plan** (`?tab=planning`) — (worklist P2-05, reshaped in 5-J and 8-H) one status line for the
   week (`?week=` Monday; default: the pending AI draft's week, else this week): where it stands,
   the calorie range and **Open the plan** — then the plan history and ratings. Until 8-H it held
@@ -1043,6 +1046,49 @@ table `nutritionist_sent_plans`). The Plan page's "Week" menu links to it ("Sent
   scoped by both ids (`SentPlans.get/3`). A past client's history is kept but not shown; the
   rows go when either account is deleted. Nothing is shown to the client, and there is no
   `/api/v1` surface.
+
+## Timeline — everything in one list (outside review D-10)
+
+The client file's fifth tab, **Timeline** (`?tab=timeline`), is one read-only list of what
+happened with the client, newest first, under month headings
+(`MehungryWeb.NutritionistLive.ClientTimeline`, data in
+`Mehungry.Professionals.ClientTimeline`, facade `Professionals.client_timeline/3`). No new
+table: it reads what the other tabs already store.
+
+| Row | Shows | Opens |
+|---|---|---|
+| Visit | "Visit N · modality" and the first three readings (weight first), "+N more" | Record tab, visits |
+| Appointment (past only) | the session's name; a chip for any status but accepted; "Moved by the client" / "Moved by you"; "From package"; "Visit note recorded" | that day on the calendar |
+| Week sent | "Week of 14 Dec sent · N meals" | Plan tab, plan history |
+| Messages | one row per day: "N messages", how many from the client, the start of the newest ("You:" when the nutritionist wrote it) | Messages tab |
+| Payment | "Online payment · €60.00" / "Payment recorded · €40.00", the service, the method, "refunded €X" | the session's day on the calendar (Earnings when there is no session) |
+| Package | "Package opened: name · N sessions" | Overview, packages card |
+| Questionnaire | "Questionnaire sent"; "Questionnaire: N answers last saved" | Record tab |
+| Health-data consent | requested / given / withdrawn | — (plain text) |
+
+- **Dates.** A visit is dated, not timed: it shows its date as written and sits at the end of
+  that day, above the day's appointment. Everything else shows the practice's local time.
+- **Paging.** 30 rows, then **Load older**. Each source is asked for the rows after the last
+  one of its own already shown (a place kept on the server — the browser sends nothing), the
+  results are merged and cut, so nothing is shown twice or skipped and a client with few
+  entries far apart needs no empty pages. The tab is read again each time it opens.
+- **Read receipts.** Opening the Timeline does **not** mark the thread read, although a row
+  shows the start of the day's newest message (the Messages inbox already does the same). A
+  message that arrives while the tab is open stays unread. Following the messages row to the
+  Messages tab marks it read, as that tab always has.
+- **What is not shown.** No visit note text, no questionnaire answers (a count only), no
+  platform fee, net or client email on a payment. Upcoming appointments (they are on the
+  Overview), intake assessments and the day the client joined are not listed. Health-data
+  consent given or withdrawn is listed only from the day the client joined this practice —
+  consent is the client's own and earlier history belongs to a time before it.
+- **Limits.** "Moved by you" is read from the notification the client got, so it goes if that
+  notification is removed, and the earlier time is not shown. The questionnaire row is the
+  last save of a day: saving again moves it. A payment at the practice that is later cleared,
+  or a package that is removed, leaves the list. Message days are UTC days.
+- **Who sees it.** Only the nutritionist, for a current client: the tab is inside the client
+  file (which requires the connection) and `ClientTimeline.list/3` checks it again and scopes
+  every source by both ids. It is not on the printable record (`/nutritionist/records/:id`),
+  not shown for a past client, never shown to the client, and has no `/api/v1` surface.
 
 ## Packages on the client file (outside review C-4)
 

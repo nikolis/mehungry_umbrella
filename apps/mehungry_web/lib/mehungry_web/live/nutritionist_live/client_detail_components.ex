@@ -292,7 +292,8 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
     {"overview", "hero-squares-2x2"},
     {"record", "hero-clipboard-document-list"},
     {"messages", "hero-chat-bubble-left-right"},
-    {"planning", "hero-clipboard-document-check"}
+    {"planning", "hero-clipboard-document-check"},
+    {"timeline", "hero-clock"}
   ]
 
   # Each tab is one of the nutritionist's jobs. `patch` keeps it a URL so back /
@@ -304,10 +305,13 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
     <div class="border-b border-ink-panel2 mb-6">
       <%!-- overflow-y-hidden: overflow-x alone makes the y axis scroll too, which
            showed a stray scrollbar beside the tabs (worklist 3-C 2). --%>
-      <%!-- On a phone, four equal columns (icon over label), so every tab —
-           Planning included — is in view without scrolling sideways (5-H). --%>
+      <%!-- On a phone, all five tabs in one row (icon over label), so every tab —
+           Timeline included — is in view without scrolling sideways (5-H; five
+           since D-10). Each takes the width its label needs plus a share of
+           what is left ("Επισκόπηση" was cut in five equal columns at 360 px);
+           a label is cut only if the row would otherwise be too wide. --%>
       <nav
-        class="grid grid-cols-4 sm:flex sm:gap-1 overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        class="flex sm:gap-1 overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         aria-label={gettext("Client sections")}
       >
         <.link
@@ -315,7 +319,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
           patch={~p"/nutritionist/clients/#{@client_id}?#{[tab: key]}"}
           aria-current={@tab == key && "page"}
           class={[
-            "relative flex-shrink-0 inline-flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-2 rounded-t-lg px-1 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm font-medium border-b-2 -mb-px transition-colors motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-paprika",
+            "relative flex-auto min-w-0 sm:flex-none inline-flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-2 rounded-t-lg px-0.5 sm:px-4 py-2 sm:py-2.5 text-[11px] sm:text-sm font-medium border-b-2 -mb-px transition-colors motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-paprika",
             if(@tab == key,
               do: "border-basil text-parchment",
               else: "border-transparent text-parchment-dim hover:text-parchment"
@@ -323,7 +327,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
           ]}
         >
           <.icon name={icon} class="w-4 h-4 flex-shrink-0" />
-          <span>{tab_label(key)}</span>
+          <span class="min-w-0 max-w-full truncate">{tab_label(key)}</span>
           <span
             :if={key == "messages" and @unread_count > 0}
             class="absolute top-0.5 right-1 sm:static inline-flex items-center justify-center min-w-[1.25rem] h-5 px-1.5 rounded-full bg-paprika text-ink text-xs font-bold tabular-nums"
@@ -340,6 +344,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
   defp tab_label("record"), do: gettext("Record")
   defp tab_label("messages"), do: gettext("Messages")
   defp tab_label("planning"), do: gettext("Plan")
+  defp tab_label("timeline"), do: gettext("Timeline")
 
   # ── Session ribbon — the "you have X shortly" prep strip ────────────────────────────
 

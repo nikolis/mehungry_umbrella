@@ -3668,13 +3668,23 @@ defmodule Mehungry.Professionals do
   `date_range` is `:all` or `{start_ndt, end_ndt}` (UTC) on the payment time —
   capture for an online payment, the moment it was recorded for a practice one
   (`session_at` carries the session itself). Options: `:limit` (25), `:offset`
-  (0). Rows are plain maps; `client` / `service` are nil when deleted.
+  (0); `:client_id` keeps one client's payments, and `:before` — a
+  `{ts, row_id, source}` of a row already listed — keeps the rows after it in
+  this order (both for the client timeline, D-10). Rows are plain maps;
+  `client` / `service` are nil when deleted.
   """
   def list_payments(professional_user_id, date_range \\ :all, opts \\ []) do
     limit = Keyword.get(opts, :limit, 25)
     offset = Keyword.get(opts, :offset, 0)
 
-    from(r in subquery(earning_rows({:professional, professional_user_id})),
+    rows =
+      {:professional, professional_user_id}
+      |> earning_rows()
+      |> subquery()
+      |> payments_of_client(Keyword.get(opts, :client_id))
+      |> payments_before(Keyword.get(opts, :before))
+
+    from(r in rows,
       left_join: s in ProfessionalService,
       on: s.id == r.service_id,
       left_join: u in User,
@@ -3730,6 +3740,22 @@ defmodule Mehungry.Professionals do
       }
     end)
   end
+
+  defp payments_of_client(rows, nil), do: from(r in rows)
+  defp payments_of_client(rows, client_id), do: from(r in rows, where: r.client_id == ^client_id)
+
+  # Exclusive, in the list's own order (`ts desc, row_id desc, source asc`).
+  defp payments_before(query, {ts, row_id, source}) do
+    where(
+      query,
+      [r],
+      r.ts < ^ts or
+        (r.ts == ^ts and
+           (r.row_id < ^row_id or (r.row_id == ^row_id and r.source > ^source)))
+    )
+  end
+
+  defp payments_before(query, _none), do: query
 
   @doc """
   What a client has paid, to any nutritionist, newest first (C-2): online
@@ -4612,6 +4638,14 @@ defmodule Mehungry.Professionals do
   defdelegate package_purchase_with_draws?(appointment),
     to: ClientPackages,
     as: :purchase_with_draws?
+
+  @doc """
+  One merged, read-only page of what happened with a client, newest first
+  (D-10): `%{entries:, more?:, next_cursor:}`. See `Professionals.ClientTimeline`.
+  """
+  defdelegate client_timeline(professional_id, client_id, opts \\ []),
+    to: Mehungry.Professionals.ClientTimeline,
+    as: :list
 
   @doc """
   Maps every platform user the professional has a client record for to that

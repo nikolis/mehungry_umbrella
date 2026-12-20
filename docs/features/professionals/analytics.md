@@ -183,7 +183,7 @@ nutritionist keeps money on (`paid` + `partially_refunded`), identical to
 | In flight | `in_flight_cents/1` |
 | Pending requests | `count_pending_requests/1` |
 | Revenue over time | `revenue_per_period/4` (`:day`/`:week`/`:month`, then the practice timezone; UTC by default) |
-| Payments list, CSV export | `list_payments/3` (`:limit`, `:offset`), `payment_export_cap/0` |
+| Payments list, CSV export | `list_payments/3` (`:limit`, `:offset`; `:client_id` keeps one client's rows and `:before` — a `{ts, row_id, source}` already listed — continues after it, both used by the client file's Timeline, D-10), `payment_export_cap/0` |
 | A client's payment history | `list_client_payments/2` — no fee, no net |
 | Appointments/week | `appointments_per_week/2` |
 | By service | `revenue_by_service/2` |

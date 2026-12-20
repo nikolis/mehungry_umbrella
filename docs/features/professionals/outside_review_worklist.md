@@ -384,7 +384,25 @@ Each is a day or a few. Ordered by value to a paying nutritionist.
       clients" list exists on Today). — L · push types need the mobile spec
 - [ ] **D-8** **Audit log** of who opened or changed a client file. — M
 - [ ] **D-9** **Two-step login (2FA)**, at least for nutritionist accounts. — M
-- [ ] **D-10** **One merged client timeline** (visits, plans, messages, appointments). — M
+- [x] **D-10** **One merged client timeline** (visits, plans, messages, appointments). — M
+      *Shipped:* the client file has a fifth tab, **Timeline** (`?tab=timeline`): visits
+      (with the first measurements), past appointments (status, who moved them, "From
+      package", "Visit note recorded"), weeks sent, messages (one row per day: how many,
+      how many from the client, the start of the newest), payments (amount, method,
+      refund — never the fee or net), packages opened, and questionnaire and
+      health-data consent events — one list, newest first, under month headings, with
+      **Load older**. Read-only: each row links to where the thing lives. Data in
+      `Professionals.client_timeline/3` (`Professionals.ClientTimeline`), scoped by
+      nutritionist and client. Decisions taken (owner to confirm): a fifth tab, so the
+      phone tab bar holds five tabs in one row; not on the printable record and not for past
+      clients; upcoming appointments stay on the Overview; messages are one row per day
+      and opening the tab is **not** a read receipt (following the row to Messages is);
+      consent given / withdrawn is listed only from the day the client joined this
+      practice; intake assessments and "became your client" are not listed; "Moved by
+      you" depends on the client's notification still existing and the old time is not
+      shown; the questionnaire row is the last save of a day (a count, never the
+      answers). Nothing on the client's side or in `/api/v1`. See `client_records.md`
+      § "Timeline".
 - [ ] **D-11** **Client meal swap with equivalents** from the exchange lists. Usability
       worklist P1-09 covers swapping in the AI draft. — L
 - [ ] **D-12** **Cancellation rules per nutritionist.** The 24h / 4h tiers are

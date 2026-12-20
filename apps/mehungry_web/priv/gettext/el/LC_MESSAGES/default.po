@@ -18305,3 +18305,93 @@ msgstr "Προσχέδιο — δεν έχει εγκριθεί ακόμη"
 #: lib/mehungry_web/live/nutritionist_live/client_calendar.ex
 msgid "Sent weeks"
 msgstr "Εβδομάδες που στάλθηκαν"
+
+#: lib/mehungry_web/live/nutritionist_live/client_timeline.ex
+#: lib/mehungry_web/live/nutritionist_live/client_detail_components.ex
+msgid "Timeline"
+msgstr "Χρονικό"
+
+#: lib/mehungry_web/live/nutritionist_live/client_timeline.ex
+msgid "Everything recorded for this client, newest first."
+msgstr "Όλα όσα έχουν καταγραφεί για αυτόν τον πελάτη, τα πιο πρόσφατα πρώτα."
+
+#: lib/mehungry_web/live/nutritionist_live/client_timeline.ex
+msgid "Nothing recorded yet."
+msgstr "Δεν έχει καταγραφεί τίποτα ακόμα."
+
+#: lib/mehungry_web/live/nutritionist_live/client_timeline.ex
+msgid "Load older"
+msgstr "Παλαιότερα"
+
+#: lib/mehungry_web/live/nutritionist_live/client_timeline.ex
+#, elixir-format
+msgid "+%{count} more"
+msgstr "+%{count} ακόμη"
+
+#: lib/mehungry_web/live/nutritionist_live/client_timeline.ex
+msgid "Moved by you"
+msgstr "Αλλαγή ώρας από εσάς"
+
+#: lib/mehungry_web/live/nutritionist_live/client_timeline.ex
+#, elixir-format
+msgid "Week of %{date} sent · 1 meal"
+msgid_plural "Week of %{date} sent · %{count} meals"
+msgstr[0] "Στάλθηκε η εβδομάδα της %{date} · 1 γεύμα"
+msgstr[1] "Στάλθηκε η εβδομάδα της %{date} · %{count} γεύματα"
+
+#: lib/mehungry_web/live/nutritionist_live/client_timeline.ex
+#, elixir-format
+msgid "1 message"
+msgid_plural "%{count} messages"
+msgstr[0] "1 μήνυμα"
+msgstr[1] "%{count} μηνύματα"
+
+#: lib/mehungry_web/live/nutritionist_live/client_timeline.ex
+#, elixir-format
+msgid "%{count} from the client"
+msgstr "%{count} από τον πελάτη"
+
+#: lib/mehungry_web/live/nutritionist_live/client_timeline.ex
+#, elixir-format
+msgid "Payment recorded · %{amount}"
+msgstr "Καταγράφηκε πληρωμή · %{amount}"
+
+#: lib/mehungry_web/live/nutritionist_live/client_timeline.ex
+#, elixir-format
+msgid "Online payment · %{amount}"
+msgstr "Πληρωμή online · %{amount}"
+
+#: lib/mehungry_web/live/nutritionist_live/client_timeline.ex
+#, elixir-format
+msgid "refunded %{amount}"
+msgstr "επιστροφή %{amount}"
+
+#: lib/mehungry_web/live/nutritionist_live/client_timeline.ex
+#, elixir-format
+msgid "Package opened: %{name} · 1 session"
+msgid_plural "Package opened: %{name} · %{count} sessions"
+msgstr[0] "Άνοιξε πακέτο: %{name} · 1 συνεδρία"
+msgstr[1] "Άνοιξε πακέτο: %{name} · %{count} συνεδρίες"
+
+#: lib/mehungry_web/live/nutritionist_live/client_timeline.ex
+msgid "Questionnaire sent"
+msgstr "Στάλθηκε το ερωτηματολόγιο"
+
+#: lib/mehungry_web/live/nutritionist_live/client_timeline.ex
+#, elixir-format
+msgid "Questionnaire: 1 answer last saved"
+msgid_plural "Questionnaire: %{count} answers last saved"
+msgstr[0] "Ερωτηματολόγιο: τελευταία αποθήκευση 1 απάντησης"
+msgstr[1] "Ερωτηματολόγιο: τελευταία αποθήκευση %{count} απαντήσεων"
+
+#: lib/mehungry_web/live/nutritionist_live/client_timeline.ex
+msgid "Health-data consent requested"
+msgstr "Ζητήθηκε συγκατάθεση για δεδομένα υγείας"
+
+#: lib/mehungry_web/live/nutritionist_live/client_timeline.ex
+msgid "Health-data consent given"
+msgstr "Δόθηκε συγκατάθεση για δεδομένα υγείας"
+
+#: lib/mehungry_web/live/nutritionist_live/client_timeline.ex
+msgid "Health-data consent withdrawn"
+msgstr "Ανακλήθηκε η συγκατάθεση για δεδομένα υγείας"
