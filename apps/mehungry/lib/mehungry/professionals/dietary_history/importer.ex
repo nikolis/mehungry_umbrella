@@ -103,6 +103,8 @@ defmodule Mehungry.Professionals.DietaryHistory.Importer do
 
     case Repo.transaction(multi) do
       {:ok, %{client: client, notes: notes}} ->
+        # One line in the file's access log (D-8) for the whole import.
+        Mehungry.Professionals.AccessLog.log_record(client, "csv_imported")
         {:ok, %{client: client, notes_count: length(notes)}}
 
       {:error, step, reason, changes} ->

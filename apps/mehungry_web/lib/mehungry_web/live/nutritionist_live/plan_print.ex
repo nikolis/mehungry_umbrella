@@ -45,6 +45,10 @@ defmodule MehungryWeb.NutritionistLive.PlanPrint do
     client_id = parse_id(id)
 
     if client_id && Professionals.get_assignment(professional_id, client_id) do
+      # The file's access log (D-8); once per clock hour. The client's own
+      # page (the clause above) is not an access to the nutritionist's file.
+      Professionals.log_client_access(professional_id, client_id, "opened_plan_print")
+
       {:ok,
        socket
        |> assign_people(professional_id, Accounts.get_user!(client_id))

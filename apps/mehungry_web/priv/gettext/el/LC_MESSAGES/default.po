@@ -18395,3 +18395,129 @@ msgstr "Δόθηκε συγκατάθεση για δεδομένα υγείας
 #: lib/mehungry_web/live/nutritionist_live/client_timeline.ex
 msgid "Health-data consent withdrawn"
 msgstr "Ανακλήθηκε η συγκατάθεση για δεδομένα υγείας"
+
+#: lib/mehungry_web/live/nutritionist_live/client_access_log.ex
+msgid "Access log"
+msgstr "Ιστορικό πρόσβασης"
+
+#: lib/mehungry_web/live/nutritionist_live/client_access_log.ex
+msgid "Who opened or changed this file, newest first. Kept for 24 months."
+msgstr "Ποιος άνοιξε ή άλλαξε αυτόν τον φάκελο, από το πιο πρόσφατο. Κρατιέται για 24 μήνες."
+
+#: lib/mehungry_web/live/nutritionist_live/client_access_log.ex
+msgid "Show access log"
+msgstr "Εμφάνιση ιστορικού πρόσβασης"
+
+#: lib/mehungry_web/live/nutritionist_live/client_access_log.ex
+msgid "Nothing logged yet."
+msgstr "Δεν έχει καταγραφεί τίποτα ακόμη."
+
+#: lib/mehungry_web/live/nutritionist_live/client_access_log.ex
+msgid "Someone else"
+msgstr "Κάποιος άλλος"
+
+#: lib/mehungry_web/live/nutritionist_live/client_access_log.ex
+msgid "Deleted account"
+msgstr "Διαγραμμένος λογαριασμός"
+
+#: lib/mehungry_web/live/nutritionist_live/client_access_log.ex
+msgid "Opened the file"
+msgstr "Άνοιγμα φακέλου"
+
+#: lib/mehungry_web/live/nutritionist_live/client_access_log.ex
+msgid "Opened the printable record"
+msgstr "Άνοιγμα εκτυπώσιμου φακέλου"
+
+#: lib/mehungry_web/live/nutritionist_live/client_access_log.ex
+msgid "Opened the progress report"
+msgstr "Άνοιγμα αναφοράς προόδου"
+
+#: lib/mehungry_web/live/nutritionist_live/client_access_log.ex
+msgid "Opened the printable plan"
+msgstr "Άνοιγμα εκτυπώσιμου πλάνου"
+
+#: lib/mehungry_web/live/nutritionist_live/client_access_log.ex
+msgid "File created"
+msgstr "Δημιουργία φακέλου"
+
+#: lib/mehungry_web/live/nutritionist_live/client_access_log.ex
+msgid "Edited the client's details"
+msgstr "Αλλαγή στοιχείων πελάτη"
+
+#: lib/mehungry_web/live/nutritionist_live/client_access_log.ex
+msgid "Added an assessment"
+msgstr "Νέα αξιολόγηση"
+
+#: lib/mehungry_web/live/nutritionist_live/client_access_log.ex
+msgid "Edited the assessment"
+msgstr "Αλλαγή αξιολόγησης"
+
+#: lib/mehungry_web/live/nutritionist_live/client_access_log.ex
+msgid "Added a visit"
+msgstr "Νέα επίσκεψη"
+
+#: lib/mehungry_web/live/nutritionist_live/client_access_log.ex
+msgid "Edited a visit"
+msgstr "Αλλαγή επίσκεψης"
+
+#: lib/mehungry_web/live/nutritionist_live/client_access_log.ex
+msgid "Deleted a visit"
+msgstr "Διαγραφή επίσκεψης"
+
+#: lib/mehungry_web/live/nutritionist_live/client_access_log.ex
+msgid "Changed the conditions"
+msgstr "Αλλαγή παθήσεων"
+
+#: lib/mehungry_web/live/nutritionist_live/client_access_log.ex
+msgid "Changed the allergies"
+msgstr "Αλλαγή αλλεργιών"
+
+#: lib/mehungry_web/live/nutritionist_live/client_access_log.ex
+msgid "Changed the diet settings"
+msgstr "Αλλαγή ρυθμίσεων διατροφής"
+
+#: lib/mehungry_web/live/nutritionist_live/client_access_log.ex
+msgid "Changed the food notes"
+msgstr "Αλλαγή σημειώσεων τροφίμων"
+
+#: lib/mehungry_web/live/nutritionist_live/client_access_log.ex
+msgid "Changed the questionnaire answers"
+msgstr "Αλλαγή απαντήσεων ερωτηματολογίου"
+
+#: lib/mehungry_web/live/nutritionist_live/client_access_log.ex
+msgid "Imported from a CSV file"
+msgstr "Εισαγωγή από αρχείο CSV"
+
+#: lib/mehungry_web/live/nutritionist_live/client_access_log.ex
+msgid "File deleted"
+msgstr "Διαγραφή φακέλου"
+
+#: lib/mehungry_web/live/nutritionist_live/client_access_log.ex
+msgid "Approved a plan"
+msgstr "Έγκριση πλάνου"
+
+#: lib/mehungry_web/live/nutritionist_live/client_access_log.ex
+#, elixir-format
+msgid "Approved a plan for the week of %{date}"
+msgstr "Έγκριση πλάνου για την εβδομάδα %{date}"
+
+#: lib/mehungry_web/live/nutritionist_live/client_access_log.ex
+msgid "Sent a week"
+msgstr "Αποστολή εβδομάδας"
+
+#: lib/mehungry_web/live/nutritionist_live/client_access_log.ex
+#, elixir-format
+msgid "Sent the week of %{date}"
+msgstr "Αποστολή της εβδομάδας %{date}"
+
+#: lib/mehungry_web/live/nutritionist_live/client_access_log.ex
+msgid "Exported the visits (CSV)"
+msgstr "Εξαγωγή επισκέψεων (CSV)"
+
+#: lib/mehungry_web/live/nutritionist_live/client_access_log.ex
+msgid "Included in the client list export (CSV)"
+msgstr "Στην εξαγωγή λίστας πελατών (CSV)"
+
+#: lib/mehungry_web/live/nutritionist_live/client_access_log.ex
+msgid "Downloaded a copy of the file"
+msgstr "Λήψη αντιγράφου του φακέλου"

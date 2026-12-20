@@ -18,6 +18,9 @@ defmodule MehungryWeb.NutritionistLive.ClientView do
 
     with {client_id, ""} <- Integer.parse(id),
          %{} <- Professionals.get_assignment(professional_id, client_id) do
+      # The file's access log (D-8); once per clock hour.
+      Professionals.log_client_access(professional_id, client_id, "opened")
+
       client = Accounts.get_user!(client_id)
       record = Professionals.get_client_record_by_user(professional_id, client_id)
       today = MehungryWeb.LocalTime.today(socket.assigns[:tz])

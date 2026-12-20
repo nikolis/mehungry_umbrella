@@ -184,16 +184,24 @@ defmodule MehungryWeb.ClientOnboardingLive do
     {:ok, record} =
       case socket.assigns.professional_client do
         nil ->
+          # The client's own save: the file's access log names them (D-8).
           Professionals.ensure_client_record(
             socket.assigns.professional_id,
-            socket.assigns.current_user
+            socket.assigns.current_user,
+            actor_id: socket.assigns.current_user.id
           )
 
         record ->
           {:ok, record}
       end
 
-    Onboarding.upsert_answers("professional_client", record.id, answers, socket.assigns.questions)
+    Onboarding.upsert_answers(
+      "professional_client",
+      record.id,
+      answers,
+      socket.assigns.questions,
+      actor_id: socket.assigns.current_user.id
+    )
 
     {:noreply,
      socket

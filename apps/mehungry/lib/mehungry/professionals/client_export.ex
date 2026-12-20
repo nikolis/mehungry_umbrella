@@ -12,7 +12,7 @@ defmodule Mehungry.Professionals.ClientExport do
 
   alias Mehungry.Accounts.User
   alias Mehungry.Professionals
-  alias Mehungry.Professionals.{ClientIntake, ConsultationNote, ProfessionalClient}
+  alias Mehungry.Professionals.{AccessLog, ClientIntake, ConsultationNote, ProfessionalClient}
   alias Mehungry.Professionals.{Paediatrics, Pregnancy}
   alias Mehungry.Repo
 
@@ -54,21 +54,31 @@ defmodule Mehungry.Professionals.ClientExport do
       |> Enum.sort_by(&{&1.inserted_at, &1.id})
       |> Enum.map(& &1.user_id)
 
-    for user_id <- Enum.map(assignments, & &1.client_id) ++ past_order do
-      record = Map.get(records, user_id)
-      seen = Map.get(overview, user_id, %{})
+    rows =
+      for user_id <- Enum.map(assignments, & &1.client_id) ++ past_order do
+        record = Map.get(records, user_id)
+        seen = Map.get(overview, user_id, %{})
 
-      %{
-        user: Map.get(assigned_users, user_id) || Map.get(past_users, user_id),
-        record: record,
-        status: if(MapSet.member?(current, user_id), do: :current, else: :past),
-        intake: record && Map.get(intakes, record.id),
-        conditions: Map.get(seen, :conditions, []),
-        last_visit: Map.get(seen, :last_visit),
-        visit_count: Map.get(counts, user_id, 0),
-        latest: Map.get(latest, user_id)
-      }
-    end
+        %{
+          user: Map.get(assigned_users, user_id) || Map.get(past_users, user_id),
+          record: record,
+          status: if(MapSet.member?(current, user_id), do: :current, else: :past),
+          intake: record && Map.get(intakes, record.id),
+          conditions: Map.get(seen, :conditions, []),
+          last_visit: Map.get(seen, :last_visit),
+          visit_count: Map.get(counts, user_id, 0),
+          latest: Map.get(latest, user_id)
+        }
+      end
+
+    # The access log (D-8): each client in the download, with or without a file.
+    AccessLog.log_many(
+      professional_id,
+      for(%{user: %{id: id}, record: record} <- rows, do: {id, record && record.id}),
+      "exported_client_list"
+    )
+
+    rows
   end
 
   @doc """
@@ -87,6 +97,8 @@ defmodule Mehungry.Professionals.ClientExport do
           record.id
           |> Professionals.get_latest_intake()
           |> Professionals.with_pregnancy_signal(record.id)
+
+        AccessLog.log_record(record, "exported_visits")
 
         {:ok,
          %{

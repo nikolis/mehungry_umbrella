@@ -32,7 +32,11 @@ defmodule MehungryWeb.Api.V1.ClientOnboardingController do
       questions = active_questions(pro_id)
       answers = Map.get(params, "answers", %{})
       {:ok, record} = ensure_record(conn, pro_id, record)
-      Onboarding.upsert_answers("professional_client", record.id, answers, questions)
+      # The client's own save: the file's access log names them (D-8).
+      Onboarding.upsert_answers("professional_client", record.id, answers, questions,
+        actor_id: uid(conn)
+      )
+
       json(conn, data(%{questions: questions_payload(pro_id, record, conn)}))
     end
   end
@@ -59,7 +63,10 @@ defmodule MehungryWeb.Api.V1.ClientOnboardingController do
 
   # A connected client with no file yet: the first answers create it.
   defp ensure_record(conn, pro_id, nil),
-    do: Professionals.ensure_client_record(pro_id, Mehungry.Accounts.get_user!(uid(conn)))
+    do:
+      Professionals.ensure_client_record(pro_id, Mehungry.Accounts.get_user!(uid(conn)),
+        actor_id: uid(conn)
+      )
 
   defp ensure_record(_conn, _pro_id, record), do: {:ok, record}
 

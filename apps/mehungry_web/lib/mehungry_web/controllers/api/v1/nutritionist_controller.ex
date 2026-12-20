@@ -29,6 +29,9 @@ defmodule MehungryWeb.Api.V1.NutritionistController do
     with {:ok, _assignment} <- fetch_client(conn, client_id),
          {:ok, start_date} <- parse_date(params["start"]),
          {:ok, end_date} <- parse_date(params["end"]) do
+      # The file's access log (D-8); once per clock hour.
+      Professionals.log_client_access(uid(conn), to_int(client_id), "opened")
+
       meals = History.list_user_meals_in_range(to_int(client_id), start_date, end_date)
       json(conn, MealJSON.range(meals, start_date, end_date))
     end

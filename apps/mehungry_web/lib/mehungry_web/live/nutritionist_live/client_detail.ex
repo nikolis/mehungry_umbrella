@@ -20,6 +20,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
   alias Mehungry.AI.Agents.MealPlanCore
   alias Mehungry.ObanWorkers.NutritionistAgentWorker
   alias MehungryWeb.NutritionistLive.{AiDraftStatus, ClientTimeline, PlanDraftReview, PlanHistory}
+  alias MehungryWeb.NutritionistLive.ClientAccessLog
   alias MehungryWeb.MeasurementChart
   alias Mehungry.Professionals.ResearchNotes
 
@@ -52,6 +53,9 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
         end
 
       _assignment ->
+        # The file's access log (D-8); once per clock hour.
+        Professionals.log_client_access(professional_id, client_id_int, "opened")
+
         if connected?(socket) do
           Phoenix.PubSub.subscribe(
             Mehungry.PubSub,
@@ -108,6 +112,8 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
          # The weeks sent to this client (D-5), read with the Plan tab.
          |> assign(plan_history: [], plan_history_open: nil, plan_history_limit: 20)
          |> assign(:timeline, nil)
+         # The access log (D-8) is read only when asked for.
+         |> assign(:access_log, nil)
          |> assign(:onboarding_answers, nil)
          |> assign(:questionnaire_request, nil)
          |> assign(:clinician_questions, nil)
@@ -369,6 +375,9 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
 
   def handle_event("timeline_" <> _ = event, params, socket),
     do: {:noreply, ClientTimeline.handle_event(event, params, socket)}
+
+  def handle_event("access_log_" <> _ = event, params, socket),
+    do: {:noreply, ClientAccessLog.handle_event(event, params, socket)}
 
   # ── Messages ────────────────────────────────────────────────────────────────────
 
@@ -2001,6 +2010,14 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
         client_id={@client_id}
         current_user_id={@current_user.id}
         tz={@tz}
+      />
+      <!-- Who opened or changed the file (D-8), read on demand. -->
+      <ClientAccessLog.access_log
+        :if={@tab == "timeline"}
+        access_log={@access_log}
+        current_user_id={@current_user.id}
+        tz={@tz}
+        class="mt-4"
       />
 
       <.visit_form_modal

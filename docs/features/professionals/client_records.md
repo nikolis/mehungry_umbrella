@@ -202,6 +202,22 @@ previously a client's conditions lived only as free text inside `ClientIntake.de
 - **Nutritionist-only** — the only write path is the nutritionist-gated client Overview (below).
   Consumers/clients never see or edit it (stays inside the YMYL boundary).
 
+### `ClientAccessEvent` — table `client_file_access_events`
+One line of a file's **access log** (outside review D-8; see § "Access log" below). Written only
+by `Professionals.AccessLog`, never updated.
+- `professional_id`, `client_id` (both → users, `delete_all`, required) — the log is keyed on the
+  nutritionist ↔ client **pair**, because a file is created lazily (an "opened" can come first).
+- `professional_client_id` (→ professional_clients, `nilify_all`) — the file, when there was one;
+  the lines outlive a deleted file.
+- `actor_id` (→ users, `nilify_all`) and `actor_role` (`professional` / `client` / `other`, worked
+  out when the line is written and kept after the actor's account is deleted).
+- `action` (the list is `ClientAccessEvent.actions/0`), `details` (at most `"on"`, a visit's
+  date, or `"week"`, a plan week's Monday — **no health value, condition, field name or answer**),
+  `bucket` (the clock hour, set only for the "opened" actions), `inserted_at` (UTC).
+- Indexes: `[professional_id, client_id, id]` (the read), `[inserted_at]` (the purge), and a
+  unique `[actor_id, professional_id, client_id, action, bucket] WHERE bucket IS NOT NULL`
+  (one "opened" per hour).
+
 ## Context API (`professionals.ex`)
 
 - **Records:** `list_client_records/1`, `get_client_record!/2` (scoped to owner),
@@ -1090,6 +1106,66 @@ table: it reads what the other tabs already store.
   every source by both ids. It is not on the printable record (`/nutritionist/records/:id`),
   not shown for a past client, never shown to the client, and has no `/api/v1` surface.
 
+## Access log — who opened or changed the file (outside review D-8)
+
+Under the Timeline (`?tab=timeline`), and at the foot of a **past** client's record page
+(`/nutritionist/records/:id`, off the paper), a card **Access log** lists who opened, changed or
+exported the file, newest first. It starts collapsed ("Show access log" reads it), shows 30
+lines per page with **Load older**, and has no links. Each line says what happened, who did it
+("You", "The client", "Someone else", or "Deleted account") and when, in the practice's
+timezone. A visit's line carries the visit's date and a plan's line its week; nothing else.
+UI in `MehungryWeb.NutritionistLive.ClientAccessLog`, data in `Professionals.client_access_log/3`
+(`Professionals.AccessLog`).
+
+**What writes a line**
+
+| Line | Written when |
+|---|---|
+| Opened the file | the client file, the client's plan (calendar) or "what the client sees" is opened; the app reads the client's meals (`GET /api/v1/nutritionist/clients/:id/meals`) |
+| Opened the printable record / progress report / printable plan | that page is opened by the nutritionist |
+| File created | the file is first created (by the nutritionist, or by the client's first questionnaire save — then the line names the client) |
+| Edited the client's details | `update_client_record/2` (also dismissing the client's pregnancy answer) |
+| Added / edited an assessment | `create_intake/1`, `update_intake/2` |
+| Added / edited / deleted a visit | `create_consultation_note/1`, `update_consultation_note/2`, `delete_consultation_note/1` |
+| Changed the conditions | a condition is linked or unlinked (also the link made by ticking gestational diabetes on the intake) |
+| Changed the allergies | the allergy card is saved; a suggestion is confirmed, dismissed or restored |
+| Changed the diet settings | dietary phase, nutrient limits, watched vitamins/minerals, exchanges |
+| Changed the food notes | a food note is added or deleted |
+| Changed the questionnaire answers | `Onboarding.upsert_answers/5` for the file — by the nutritionist ("Your assessment") or by the client (web or app) |
+| Imported from a CSV file | one line per import, whatever it held |
+| File deleted | the file is deleted (the lines stay, without the file's id) |
+| Approved a plan for the week of … / Sent the week of … | `PlanDrafts.approve/1`, `PlanDrafts.send_week/3` |
+| Exported the visits (CSV) / Included in the client list export (CSV) | the C-7 downloads (the list writes one line per client in it, with or without a file) |
+| Downloaded a copy of the file | the client's own download of a past file |
+
+**Rules**
+
+- **Only what was written.** A save that changes nothing, a failed save, linking a condition
+  that is already linked or unlinking one that is not, write no line.
+- **"Opened" is once per account, kind of page and clock hour** (a unique index on the hour and
+  `ON CONFLICT DO NOTHING`), so reloads and the page's second mount add nothing.
+- **Printing cannot be seen** (it is the browser's `window.print()`): the log says the printable
+  page was *opened*, never that it was printed.
+- **The log never fails the action.** `AccessLog.log/4` always returns `:ok`; a line that cannot
+  be written is dropped with a warning that names the action only. Inside a caller's transaction
+  it is written under a savepoint; if the caller's transaction rolls back, the line goes with it.
+- **The actor.** Every nutritionist-side write is made by the file's owner today, so the actor
+  defaults to the owner; client-side callers pass `actor_id:`. Staff accounts (D-13) must pass
+  the real actor.
+- **Kept for 24 months**, then deleted by `ClientAccessLogPurgeWorker` (daily, 03:45 UTC).
+  Deleting the client's or the nutritionist's account deletes their lines; deleting only the
+  file keeps them (action names and dates, nothing clinical) until they age out.
+- **Who reads it.** Only the file's nutritionist: `AccessLog.list/3` filters by both ids taken
+  from the logged-in user and the page's already-authorised client; events take no id from the
+  browser. The client does not see it; there is no `/api/v1` surface.
+
+**Not logged:** meal-by-meal edits of a plan (only approve and send), AI draft runs, messages,
+appointments, payments and packages (the Timeline has them), the file becoming "past" when the
+connection ends, the client's deletion request, reads by background jobs, reading the log
+itself, a file left without a client account — and access to the database or the server console
+by the platform's operator, which no log inside the app can record. No admin or support page
+opens a client file.
+
 ## Packages on the client file (outside review C-4)
 
 The Overview tab has a **Packages** card above the appointments.
@@ -1165,6 +1241,11 @@ nutritionist subscription, and only ever hold the signed-in nutritionist's files
 - `lib/mehungry/professionals/client_export.ex` — rows for the nutritionist's CSV downloads (C-7)
 - `lib/mehungry/professionals/{sent_plan,sent_plans}.ex` — plan history (D-5);
   web: `live/nutritionist_live/plan_history.ex`
+- `lib/mehungry/professionals/{client_access_event,access_log}.ex`,
+  `oban_workers/client_access_log_purge_worker.ex` — access log (D-8);
+  web: `live/nutritionist_live/client_access_log.ex`; tests
+  `apps/mehungry/test/mehungry/professionals/access_log_test.exs`,
+  `apps/mehungry_web/test/mehungry_web/live/nutritionist_live/client_access_log_test.exs`
 - `lib/mehungry/professionals.ex` — record/intake/note/condition/message context functions
   (`list_intakes/1`, `count_unread_in_thread/3`, …)
 - `lib/mehungry/oban_workers/nutritionist_agent_worker.ex` — `running?/2` (AI-draft resume on re-mount)

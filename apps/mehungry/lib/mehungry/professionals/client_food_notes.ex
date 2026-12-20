@@ -12,7 +12,7 @@ defmodule Mehungry.Professionals.ClientFoodNotes do
 
   alias Mehungry.Repo
   alias Mehungry.Professionals
-  alias Mehungry.Professionals.ClientFoodPreferenceNote
+  alias Mehungry.Professionals.{AccessLog, ClientFoodPreferenceNote}
 
   @doc "The notes on a client file, oldest first, with their food preloaded."
   def list_notes(nil), do: []
@@ -49,6 +49,7 @@ defmodule Mehungry.Professionals.ClientFoodNotes do
       %ClientFoodPreferenceNote{}
       |> ClientFoodPreferenceNote.changeset(attrs)
       |> Repo.insert()
+      |> log_change()
     end
   end
 
@@ -56,9 +57,17 @@ defmodule Mehungry.Professionals.ClientFoodNotes do
   def delete_note(professional_id, note_id) do
     case Repo.get_by(ClientFoodPreferenceNote, id: note_id, professional_id: professional_id) do
       nil -> {:error, :not_found}
-      note -> Repo.delete(note)
+      note -> note |> Repo.delete() |> log_change()
     end
   end
+
+  # The access log (D-8) says the notes changed, never what they say.
+  defp log_change({:ok, note} = result) do
+    AccessLog.log_record(note.professional_client_id, "food_notes_changed")
+    result
+  end
+
+  defp log_change(result), do: result
 
   @doc """
   The foods the client file says to avoid (8-G): `[%{label, strength, terms}]`,

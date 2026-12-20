@@ -16,7 +16,7 @@ defmodule MehungryWeb.NutritionistLive.ClientRecord do
   alias MehungryWeb.AnthropometricLabels
   alias Mehungry.Professionals.DietaryHistory.Fields
   alias MehungryWeb.DietaryHistory.Labels
-  alias MehungryWeb.NutritionistLive.ClientDetailComponents
+  alias MehungryWeb.NutritionistLive.{ClientAccessLog, ClientDetailComponents}
 
   @impl true
   def mount(%{"id" => id}, _session, socket) do
@@ -32,9 +32,15 @@ defmodule MehungryWeb.NutritionistLive.ClientRecord do
       record ->
         client_id = record.id
 
+        # The file's access log (D-8); once per clock hour.
+        Professionals.log_client_record_access(record, "opened_record")
+
         {:ok,
          socket
          |> assign(:record, record)
+         # The client's user id, for the access log panel of a past file.
+         |> assign(:client_id, record.user_id)
+         |> assign(:access_log, nil)
          |> assign(:past, Professionals.past_client?(record))
          # The allergy card, printed in words with severity (7-B) — the same
          # lines as the plan printout, so the two never disagree.
@@ -94,6 +100,10 @@ defmodule MehungryWeb.NutritionistLive.ClientRecord do
     Ecto.NoResultsError -> nil
     Ecto.Query.CastError -> nil
   end
+
+  @impl true
+  def handle_event("access_log_" <> _ = event, params, socket),
+    do: {:noreply, ClientAccessLog.handle_event(event, params, socket)}
 
   # ── Render ──────────────────────────────────────────────────────────────────────
 
@@ -411,6 +421,16 @@ defmodule MehungryWeb.NutritionistLive.ClientRecord do
           </ol>
         <% end %>
       </section>
+
+      <%!-- A past file has no Timeline tab: its access log (D-8) sits here,
+           never on the paper. --%>
+      <div :if={@past && @client_id} class="no-print mt-6">
+        <ClientAccessLog.access_log
+          access_log={@access_log}
+          current_user_id={@current_user.id}
+          tz={@tz}
+        />
+      </div>
     </div>
     """
   end

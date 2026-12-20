@@ -303,7 +303,9 @@ config :mehungry, Oban,
        # 3:15am UTC daily — delete moderation reports resolved over 12 months ago
        {"15 3 * * *", Mehungry.ObanWorkers.ModerationPurgeWorker},
        # 3:30am UTC daily — delete nutritionist-waitlist entries past 12-month retention
-       {"30 3 * * *", Mehungry.ObanWorkers.NutritionistWaitlistPurgeWorker}
+       {"30 3 * * *", Mehungry.ObanWorkers.NutritionistWaitlistPurgeWorker},
+       # 3:45am UTC daily — delete client-file access-log rows past 24-month retention
+       {"45 3 * * *", Mehungry.ObanWorkers.ClientAccessLogPurgeWorker}
      ]}
   ],
   queues: [

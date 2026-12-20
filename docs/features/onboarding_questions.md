@@ -90,6 +90,9 @@ question. One generic engine (`Mehungry.Onboarding`) serves two surfaces.
   `"client"` (per-nutritionist, `professional_id` set).
 - Answers are rows keyed on `(question_id, subject_type, subject_id)` (upsert
   target); `prompt_snapshot` keeps an answer readable if its question is deleted.
+- Saving a client file's answers (`Onboarding.upsert_answers/5`, `"professional_client"`)
+  writes one "questionnaire answers changed" line in that file's access log (D-8) — by the
+  nutritionist, or by the client when the caller passes `actor_id:`; never the answers.
 - Admin + nutritionist editors share `MehungryWeb.OnboardingQuestionLive.{Shared,
   FormComponent}`; choices are edited with the repo's `sort_param`/`drop_param`
   add/remove convention.

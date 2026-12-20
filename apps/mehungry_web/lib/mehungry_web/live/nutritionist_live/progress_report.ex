@@ -34,6 +34,9 @@ defmodule MehungryWeb.NutritionistLive.ProgressReport do
          |> push_navigate(to: ~p"/nutritionist/clients")}
 
       record ->
+        # The file's access log (D-8); once per clock hour.
+        Professionals.log_client_record_access(record, "opened_progress_report")
+
         {:ok,
          socket
          |> assign(:record, record)

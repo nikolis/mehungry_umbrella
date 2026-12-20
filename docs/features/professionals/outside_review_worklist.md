@@ -382,7 +382,24 @@ Each is a day or a few. Ordered by value to a paying nutritionist.
       a note after a session, a nudge when the client has logged nothing for N days, a
       monthly progress summary, a message to clients not seen for 30+ days (the "quiet
       clients" list exists on Today). — L · push types need the mobile spec
-- [ ] **D-8** **Audit log** of who opened or changed a client file. — M
+- [x] **D-8** **Audit log** of who opened or changed a client file. — M
+      *Shipped:* an **Access log** card under the client file's Timeline (and at the foot
+      of a past client's record page), read on demand, 30 lines a page: when the file or
+      one of its printable pages was opened, when it was changed (details, assessment,
+      visits, conditions, allergies, diet settings, food notes, questionnaire answers,
+      CSV import, deletion), when a plan was approved or sent, when it was exported, and
+      by which account — "You", "The client", "Someone else". Table
+      `client_file_access_events`, written by `Professionals.AccessLog`; it never fails
+      the action it records and stores no health value, condition or answer (a visit's
+      date or a plan's week at most). Kept 24 months (`ClientAccessLogPurgeWorker`).
+      Decisions taken (owner to confirm): the client does not see the log; "opened" is
+      once per account, kind of page and clock hour; printing cannot be seen, so the line
+      is "opened the printable page"; the actor defaults to the file's owner (D-13 must
+      pass the real one); not logged — meal-by-meal plan edits, AI draft runs, messages /
+      appointments / payments (the Timeline has them), the file becoming "past", the
+      client's deletion request, background jobs, and the operator's database or console
+      access; a deleted file's lines stay until they age out. See `client_records.md`
+      § "Access log".
 - [ ] **D-9** **Two-step login (2FA)**, at least for nutritionist accounts. — M
 - [x] **D-10** **One merged client timeline** (visits, plans, messages, appointments). — M
       *Shipped:* the client file has a fifth tab, **Timeline** (`?tab=timeline`): visits

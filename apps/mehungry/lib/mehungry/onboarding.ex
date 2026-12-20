@@ -286,8 +286,26 @@ defmodule Mehungry.Onboarding do
   Upsert every answer in `params` (keyed by question id → `%{"value_text" =>,
   "selected_options" =>}`) for the given subject, validated against `questions`
   (the live question set). One row per question; re-submitting replaces it.
+
+  Saving a client file's answers (`"professional_client"`) writes one line in
+  that file's access log (D-8) — that they changed, never what they say.
+  `opts[:actor_id]` is the account that saved them (default: the nutritionist).
   """
-  def upsert_answers(subject_type, subject_id, params, questions) do
+  def upsert_answers(subject_type, subject_id, params, questions, opts \\ []) do
+    result = do_upsert_answers(subject_type, subject_id, params, questions)
+
+    with {:ok, _answers} <- result, "professional_client" <- subject_type do
+      Mehungry.Professionals.AccessLog.log_record(
+        subject_id,
+        "questionnaire_changed",
+        Keyword.take(opts, [:actor_id])
+      )
+    end
+
+    result
+  end
+
+  defp do_upsert_answers(subject_type, subject_id, params, questions) do
     Repo.transaction(fn ->
       for question <- questions do
         answer_params = Map.get(params, to_string(question.id)) || %{}

@@ -34,6 +34,9 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
          |> redirect(to: "/nutritionist/clients")}
 
       _assignment ->
+        # The file's access log (D-8); once per clock hour.
+        Professionals.log_client_access(professional_id, client_id, "opened")
+
         client = Accounts.get_user!(client_id)
 
         # The calorie target driving the editor's totals-vs-target colouring:

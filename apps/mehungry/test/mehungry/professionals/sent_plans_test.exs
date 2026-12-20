@@ -116,6 +116,12 @@ defmodule Mehungry.Professionals.SentPlansTest do
       assert sent.meals_count == 2
       assert Enum.sort(names(sent)) == ["Baked cod", "Lentil soup"]
       refute "Client pizza" in names(sent)
+
+      # The file's access log (D-8) says a plan was approved, for which week.
+      week = Date.to_iso8601(ctx.week)
+
+      assert [%{action: "plan_approved", details: %{"week" => ^week}}] =
+               Professionals.client_access_log(ctx.pro.id, ctx.client.id).entries
     end
 
     test "a failed approval writes nothing", ctx do
@@ -124,6 +130,7 @@ defmodule Mehungry.Professionals.SentPlansTest do
 
       assert {:error, :not_assigned} = PlanDrafts.approve(draft)
       assert sent_plans(ctx) == []
+      assert Repo.aggregate(Mehungry.Professionals.ClientAccessEvent, :count) == 0
     end
   end
 
@@ -147,6 +154,12 @@ defmodule Mehungry.Professionals.SentPlansTest do
 
       assert {:ok, _delivery} = PlanDrafts.send_week(ctx.pro.id, ctx.client.id, ctx.week)
       assert length(sent_plans(ctx)) == 2
+
+      # Each send is a line in the file's access log (D-8).
+      week = Date.to_iso8601(ctx.week)
+
+      assert [%{action: "plan_sent", details: %{"week" => ^week}}, %{action: "plan_sent"}] =
+               Professionals.client_access_log(ctx.pro.id, ctx.client.id).entries
     end
 
     test "an empty week, or one holding only the client's own meals, writes nothing", ctx do

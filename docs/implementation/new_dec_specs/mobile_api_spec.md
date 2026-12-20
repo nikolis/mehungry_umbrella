@@ -1985,6 +1985,8 @@ otherwise (see "Clinical-data consent").
 Keys are question ids; `value_text` for value questions, `selected_options` for
 choice questions. Requires an active clinical-data consent —
 `403 { "errors": { "detail": "consent_required" } }` otherwise.
+A save writes a "questionnaire answers changed" line, by the client, in the access log
+the nutritionist reads on the client file (web only); the response is unchanged.
 ```json
 // request
 { "answers": {
@@ -2936,7 +2938,9 @@ surface is partly built already (`Api.V1.NutritionistController`, pipeline
 - `GET /api/v1/nutritionist/clients`, `GET /api/v1/nutritionist/clients/:id`
 - `GET /api/v1/nutritionist/clients/:id/meals` (same meal shapes as §9, scoped to
   the client — reuse `NutritionistLive.ClientCalendar` logic in `Professionals` +
-  `History`)
+  `History`). A successful read writes an "opened the file" line (once per clock hour)
+  in the client file's access log, which the nutritionist reads on the web; the
+  response is unchanged.
 - `GET /api/v1/nutritionist/appointments`
 - `GET/POST /api/v1/nutritionist/invitations`
 

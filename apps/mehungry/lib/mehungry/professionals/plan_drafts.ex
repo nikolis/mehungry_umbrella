@@ -563,6 +563,11 @@ defmodule Mehungry.Professionals.PlanDrafts do
       {:ok, draft} ->
         Mehungry.History.broadcast_meals_changed(draft.client_id)
         notify_published(draft)
+
+        Professionals.log_client_access(draft.professional_id, draft.client_id, "plan_approved",
+          details: %{"week" => draft.start_date}
+        )
+
         # Copies made for meals that were skipped (days already over, or taken
         # in fill-gaps mode) are not on the calendar: drop them.
         delete_unused_adapted_copies(draft)
@@ -631,6 +636,11 @@ defmodule Mehungry.Professionals.PlanDrafts do
         {delivery, meals} ->
           record_sent(professional_id, client_id, monday, "calendar")
           notify_week(professional_id, client_id, monday, meals)
+
+          Professionals.log_client_access(professional_id, client_id, "plan_sent",
+            details: %{"week" => monday}
+          )
+
           {:ok, delivery}
       end
     else

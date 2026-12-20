@@ -32,6 +32,7 @@ defmodule Mehungry.Professionals do
   }
 
   alias Mehungry.Professionals.DietaryHistory
+  alias Mehungry.Professionals.AccessLog
   alias Mehungry.Health.Condition
   alias Mehungry.Billing.StripeHandler
   alias Mehungry.ObanWorkers.AppointmentCalendarSyncWorker
@@ -1020,7 +1021,7 @@ defmodule Mehungry.Professionals do
       record
       |> Ecto.Changeset.change(dietary_phase: phase)
       |> prefill_nutrient_limits(phase)
-      |> Repo.update()
+      |> update_file_logged("diet_settings_changed")
     else
       {:error, :unknown_phase}
     end
@@ -1064,7 +1065,7 @@ defmodule Mehungry.Professionals do
     |> Ecto.Changeset.change(
       nutrient_limits: Mehungry.Professionals.NutrientLimits.normalize(params)
     )
-    |> Repo.update()
+    |> update_file_logged("diet_settings_changed")
   end
 
   @doc """
@@ -1077,7 +1078,7 @@ defmodule Mehungry.Professionals do
     |> Ecto.Changeset.change(
       focus_micronutrients: Mehungry.Food.MicronutrientReference.normalize_focus(keys)
     )
-    |> Repo.update()
+    |> update_file_logged("diet_settings_changed")
   end
 
   @doc """
@@ -1090,7 +1091,7 @@ defmodule Mehungry.Professionals do
 
     record
     |> Ecto.Changeset.change(exchange_plan: plan, exchange_meals: meals)
-    |> Repo.update()
+    |> update_file_logged("diet_settings_changed")
   end
 
   @doc """
@@ -1107,7 +1108,7 @@ defmodule Mehungry.Professionals do
 
     record
     |> ProfessionalClient.allergies_changeset(params)
-    |> Repo.update()
+    |> update_file_logged("allergies_changed")
   end
 
   defp codes_param(list) when is_list(list), do: Enum.reject(list, &(&1 in [nil, ""]))
@@ -1213,7 +1214,7 @@ defmodule Mehungry.Professionals do
     record
     |> ProfessionalClient.allergies_changeset(changes)
     |> Ecto.Changeset.put_change(:allergy_dismissed, dismissed)
-    |> Repo.update()
+    |> update_file_logged("allergies_changed")
   end
 
   defp with_reaction_note(changes, record, text) do
@@ -1233,7 +1234,7 @@ defmodule Mehungry.Professionals do
     |> Ecto.Changeset.change(
       allergy_dismissed: Enum.uniq((record.allergy_dismissed || []) ++ [key])
     )
-    |> Repo.update()
+    |> update_file_logged("allergies_changed")
   end
 
   @doc "Undoes a dismissed allergy suggestion (`stored` as `ClientAllergies.dismiss_key/1` made it)."
@@ -1242,7 +1243,7 @@ defmodule Mehungry.Professionals do
     |> Ecto.Changeset.change(
       allergy_dismissed: List.delete(record.allergy_dismissed || [], stored)
     )
-    |> Repo.update()
+    |> update_file_logged("allergies_changed")
   end
 
   @doc "Whether a file belongs to someone who is no longer the nutritionist's client."
@@ -1259,7 +1260,9 @@ defmodule Mehungry.Professionals do
         {:error, :not_found}
 
       record ->
-        if past_client?(record), do: Repo.delete(record), else: {:error, :current_client}
+        if past_client?(record),
+          do: delete_client_record(record),
+          else: {:error, :current_client}
     end
   end
 
@@ -1324,6 +1327,8 @@ defmodule Mehungry.Professionals do
         nil
 
       record ->
+        AccessLog.log_record(record, "client_downloaded_copy", actor_id: user_id)
+
         %{
           file: export_fields(record, [:deletion_requested_at, :last_visit, :nutritionist_name]),
           nutritionist: get_professional_profile(record.professional_id) |> nutritionist_export(),
@@ -4647,6 +4652,61 @@ defmodule Mehungry.Professionals do
     to: Mehungry.Professionals.ClientTimeline,
     as: :list
 
+  # ── Access log (outside review D-8) ────────────────────────────────────────
+  # See `Mehungry.Professionals.AccessLog`.
+
+  @doc """
+  Records that an account opened, changed or exported the file `professional_id`
+  keeps about `client_id`. Call it only after the caller's own ownership check.
+  Always `:ok`.
+  """
+  defdelegate log_client_access(professional_id, client_id, action, opts \\ []),
+    to: AccessLog,
+    as: :log
+
+  @doc "`log_client_access/4` for a file (a `%ProfessionalClient{}` or its id)."
+  defdelegate log_client_record_access(record_or_id, action, opts \\ []),
+    to: AccessLog,
+    as: :log_record
+
+  @doc "A page of a client file's access log, newest first: `%{entries:, more?:, next_cursor:}`."
+  defdelegate client_access_log(professional_id, client_id, opts \\ []),
+    to: AccessLog,
+    as: :list
+
+  # Writes a change to a client file and logs it — only when something was
+  # actually written (a save that changes nothing leaves no line).
+  defp update_file_logged(%Ecto.Changeset{} = changeset, action) do
+    changed? = changeset.changes != %{}
+
+    changeset
+    |> Repo.update()
+    |> log_file_change(action, changed?)
+  end
+
+  defp log_file_change(result, action, log? \\ true, opts \\ [])
+
+  defp log_file_change({:ok, %ProfessionalClient{} = record} = result, action, true, opts) do
+    AccessLog.log_record(record, action, opts)
+    result
+  end
+
+  defp log_file_change({:ok, %{professional_client_id: id}} = result, action, true, opts) do
+    AccessLog.log_record(id, action, opts)
+    result
+  end
+
+  defp log_file_change(result, _action, _log?, _opts), do: result
+
+  # A visit's line carries the visit's date, nothing else.
+  defp log_visit({:ok, %ConsultationNote{} = note} = result, action, true) do
+    AccessLog.log_record(note.professional_client_id, action, details: %{"on" => note.visit_date})
+
+    result
+  end
+
+  defp log_visit(result, _action, _log?), do: result
+
   @doc """
   Maps every platform user the professional has a client record for to that
   record — `%{user_id => %ProfessionalClient{}}` (one file per client since
@@ -4792,19 +4852,25 @@ defmodule Mehungry.Professionals do
     end)
   end
 
-  def create_client_record(attrs) do
+  @doc """
+  Creates a client file. `opts[:actor_id]` is the account that caused it, for
+  the access log (default: the nutritionist).
+  """
+  def create_client_record(attrs, opts \\ []) do
     %ProfessionalClient{}
     |> ProfessionalClient.create_changeset(attrs)
     |> Repo.insert()
+    |> log_file_change("file_created", true, Keyword.take(opts, [:actor_id]))
   end
 
   @doc """
   Returns the professional's client record for `user` (a `%Accounts.User{}`),
   lazily creating a minimal one (name/email seeded from the user) if none exists.
   The single lazy-create used wherever a clinical file must exist before writing
-  to it (client detail, appointment measurement logging).
+  to it (client detail, appointment measurement logging). When the client's own
+  action creates it (their questionnaire), pass `actor_id:` for the access log.
   """
-  def ensure_client_record(professional_id, %Mehungry.Accounts.User{} = user) do
+  def ensure_client_record(professional_id, %Mehungry.Accounts.User{} = user, opts \\ []) do
     case get_client_record_by_user(professional_id, user.id) do
       nil ->
         # A login-less managed account carries an internal stand-in address;
@@ -4817,7 +4883,7 @@ defmodule Mehungry.Professionals do
           full_name: user.name || email || "Client",
           email: email
         }
-        |> create_client_record()
+        |> create_client_record(opts)
         |> case do
           # Two requests created it at once: the other one won (6-N).
           {:error,
@@ -5003,10 +5069,16 @@ defmodule Mehungry.Professionals do
   def update_client_record(%ProfessionalClient{} = client, attrs) do
     client
     |> ProfessionalClient.changeset(attrs)
-    |> Repo.update()
+    |> update_file_logged("details_edited")
   end
 
-  def delete_client_record(%ProfessionalClient{} = client), do: Repo.delete(client)
+  def delete_client_record(%ProfessionalClient{} = client) do
+    with {:ok, _deleted} = result <- Repo.delete(client) do
+      # The file is gone: the line keeps the pair, not the file's id.
+      AccessLog.log_record(client, "file_deleted", record_id: nil)
+      result
+    end
+  end
 
   def change_client_record(%ProfessionalClient{} = client, attrs \\ %{}) do
     ProfessionalClient.changeset(client, attrs)
@@ -5043,6 +5115,14 @@ defmodule Mehungry.Professionals do
       on_conflict: :nothing,
       conflict_target: [:professional_client_id, :condition_id]
     )
+    |> case do
+      # Linking a condition that is already linked writes nothing (no id).
+      {:ok, %ClientCondition{id: id}} = result when not is_nil(id) ->
+        log_file_change(result, "conditions_changed")
+
+      result ->
+        result
+    end
   end
 
   @doc "Unlinks a condition from a client record. No-op if it wasn't linked."
@@ -5055,6 +5135,8 @@ defmodule Mehungry.Professionals do
               cc.condition_id == ^condition_id
         )
       )
+
+    if count > 0, do: AccessLog.log_record(professional_client_id, "conditions_changed")
 
     {:ok, count}
   end
@@ -5152,7 +5234,7 @@ defmodule Mehungry.Professionals do
     |> Ecto.Changeset.change(
       allergy_dismissed: Enum.uniq((record.allergy_dismissed || []) ++ [key])
     )
-    |> Repo.update()
+    |> update_file_logged("details_edited")
   end
 
   @doc """
@@ -5212,13 +5294,14 @@ defmodule Mehungry.Professionals do
     %ClientIntake{}
     |> ClientIntake.changeset(attrs)
     |> Repo.insert()
+    |> log_file_change("intake_added")
     |> tap(&link_gdm_from_intake/1)
   end
 
   def update_intake(%ClientIntake{} = intake, attrs) do
     intake
     |> ClientIntake.changeset(attrs)
-    |> Repo.update()
+    |> update_file_logged("intake_edited")
     |> tap(&link_gdm_from_intake/1)
   end
 
@@ -5460,6 +5543,7 @@ defmodule Mehungry.Professionals do
     |> ConsultationNote.create_changeset(fill_measurement_energy(attrs))
     |> validate_note_appointment()
     |> Repo.insert()
+    |> log_visit("visit_added", true)
   end
 
   # A note may only link an appointment that is actually this record's meeting:
@@ -5536,10 +5620,14 @@ defmodule Mehungry.Professionals do
       |> Map.new(fn {k, v} -> {to_string(k), v} end)
       |> Map.put("professional_client_id", note.professional_client_id)
 
-    note
-    |> ConsultationNote.changeset(fill_measurement_energy(attrs))
-    |> validate_note_appointment()
+    changeset =
+      note
+      |> ConsultationNote.changeset(fill_measurement_energy(attrs))
+      |> validate_note_appointment()
+
+    changeset
     |> Repo.update()
+    |> log_visit("visit_edited", changeset.changes != %{})
   end
 
   # Fills `bmi` / `bmr_kcal` that the caller left blank, derived from the client's
@@ -5577,7 +5665,11 @@ defmodule Mehungry.Professionals do
     end
   end
 
-  def delete_consultation_note(%ConsultationNote{} = note), do: Repo.delete(note)
+  def delete_consultation_note(%ConsultationNote{} = note) do
+    note
+    |> Repo.delete()
+    |> log_visit("visit_deleted", true)
+  end
 
   def change_consultation_note(%ConsultationNote{} = note, attrs \\ %{}) do
     ConsultationNote.changeset(note, attrs)
