@@ -268,8 +268,15 @@ Each is a day or a few. Ordered by value to a paying nutritionist.
       re-importable. See `client_records.md` → "CSV export for the nutritionist".)*
 - [ ] **C-8** **Per-client macro targets.** Calorie target and CKD limits exist; protein /
       carbohydrate / fat grams or % do not. Show them against the planned day. — M
-- [ ] **C-9** **Progress report.** A printable page with the charts, the goal and the
+- [x] **C-9** **Progress report.** A printable page with the charts, the goal and the
       change between visits (the printed record has the numbers but no chart). — M
+      *(Done 2026-12-20: `/nutritionist/records/:id/progress` (`ProgressReport`) — the
+      goal, a chart for each measurement with two or more readings and a table of the
+      change from visit to visit, under the letterhead, in Greek or English. Made to be
+      handed to the client: no visit notes, conditions, allergies, date of birth or
+      contact details. Linked from the Progress trend card and the printable record
+      (also for a past client). Print CSS repaints the charts for white paper. No
+      migration. See `client_records.md` → "Printable progress report".)*
 - [x] **C-10** **Logo on the letterhead.** Text only today. — S
       *(Done 2026-12-20: a "Practice logo" picker in Contact & location on
       `/nutritionist/profile` (JPG/PNG/WebP, 2 MB, stored under `practice_logos/`,

@@ -136,6 +136,13 @@ defmodule MehungryWeb.NutritionistLive.ClientRecord do
           >
             <.icon name="hero-arrow-down-tray" class="w-4 h-4" /> {gettext("Download visits (CSV)")}
           </a>
+          <.link
+            id="record-progress-report-link"
+            navigate={~p"/nutritionist/records/#{@record.id}/progress"}
+            class="text-paprika text-sm hover:underline"
+          >
+            {gettext("Progress report →")}
+          </.link>
           <.action
             :if={!@past}
             variant={:primary}

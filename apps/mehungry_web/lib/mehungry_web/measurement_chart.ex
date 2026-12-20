@@ -773,6 +773,103 @@ defmodule MehungryWeb.MeasurementChart do
     end)
   end
 
+  @doc """
+  The readings as one table of change between visits (the printable progress
+  report, outside review C-9): a column per measurement with at least one
+  reading, a row per date, and the total change per measurement.
+
+      %{columns: [%{key:, label:}],
+        rows: [%{date:, cells: [%{value: "82,4" | nil, delta: "▼ 1,2" | "–" | nil}]}],
+        total: ["▼ 3,1" | "–" | nil]}
+
+  An intake and a visit on one date make one row (the later entry's value
+  wins). Changes and totals are worked out from these rows, so the table
+  agrees with itself. Blood pressure is one column, read "128/84". No
+  good/bad judgement is made.
+  """
+  def change_table(history, context \\ %{}) do
+    keys =
+      metric_keys()
+      |> Enum.reject(&(&1 in @not_cards))
+      |> Enum.reject(&(&1 == "bmi" and match?(%{pregnant: true}, context)))
+      |> Enum.filter(fn key -> Enum.any?(history, &is_number(&1[metric_atom(key)])) end)
+
+    days =
+      history
+      |> Enum.filter(& &1.date)
+      |> Enum.group_by(& &1.date)
+      |> Enum.sort_by(&elem(&1, 0), Date)
+      |> Enum.map(fn {date, points} -> {date, merge_day(points)} end)
+
+    {rows, _previous} =
+      Enum.map_reduce(days, %{}, fn {date, day}, previous ->
+        cells =
+          Enum.map(keys, fn key ->
+            case reading(day, key) do
+              nil -> %{value: nil, delta: nil}
+              now -> %{value: reading_text(key, now), delta: change_text(key, previous[key], now)}
+            end
+          end)
+
+        seen = for key <- keys, now = reading(day, key), into: %{}, do: {key, now}
+        {%{date: date, cells: cells}, Map.merge(previous, seen)}
+      end)
+
+    total =
+      Enum.map(keys, fn key ->
+        case for({_date, day} <- days, now = reading(day, key), do: now) do
+          [first, _ | _] = all -> change_text(key, first, List.last(all))
+          _ -> nil
+        end
+      end)
+
+    %{columns: Enum.map(keys, &%{key: &1, label: column_label(&1)}), rows: rows, total: total}
+  end
+
+  # One date's readings: per measurement, the last one entered that day.
+  defp merge_day(points) do
+    Enum.reduce(points, %{}, fn point, acc ->
+      Enum.reduce(metric_keys(), acc, fn key, acc ->
+        case point[metric_atom(key)] do
+          v when is_number(v) -> Map.put(acc, key, v)
+          _ -> acc
+        end
+      end)
+    end)
+  end
+
+  # Blood pressure is read as a pair; the diastolic may be missing.
+  defp reading(day, "bp_systolic"),
+    do: day["bp_systolic"] && {day["bp_systolic"], day["bp_diastolic"]}
+
+  defp reading(day, key), do: day[key]
+
+  defp reading_text(_key, {sys, dia}) when is_number(dia), do: bp_text(sys, dia)
+  defp reading_text(key, {sys, _dia}), do: fmt_metric(key, sys)
+  defp reading_text(key, value), do: fmt_metric(key, value)
+
+  defp change_text(_key, nil, _now), do: nil
+
+  defp change_text(_key, {sys0, dia0}, {sys, dia}) when is_number(dia0) and is_number(dia),
+    do: signed(sys - sys0) <> "/" <> signed(dia - dia0)
+
+  defp change_text(key, {sys0, _}, {sys, _}), do: change_text(key, sys0, sys)
+
+  defp change_text(key, before, now) do
+    # Rounded first: 82.4 − 82.4 can leave a float crumb that is no change.
+    delta = Float.round((now - before) * 1.0, 2)
+    if delta == 0, do: "–", else: arrow(delta) <> " " <> fmt_metric(key, abs(delta))
+  end
+
+  defp column_label("bp_systolic"), do: gettext("Blood pressure") <> " (mmHg)"
+
+  defp column_label(key) do
+    case metric_unit(key) do
+      nil -> metric_label(key)
+      unit -> "#{metric_label(key)} (#{unit})"
+    end
+  end
+
   defp present_points(history, key) do
     atom = metric_atom(key)
 

@@ -514,6 +514,7 @@ defmodule MehungryWeb.Router do
       # Legacy roster path — the Records page folded into Clients; redirect bookmarks.
       live("/records", NutritionistLive.Clients, :legacy_redirect)
       live("/records/:id", NutritionistLive.ClientRecord, :show)
+      live("/records/:id/progress", NutritionistLive.ProgressReport, :show)
       live("/clients/:id", NutritionistLive.ClientDetail, :show)
       live("/clients/:id/plan/print", NutritionistLive.PlanPrint, :show)
       live("/clients/:id/client-view", NutritionistLive.ClientView, :show)

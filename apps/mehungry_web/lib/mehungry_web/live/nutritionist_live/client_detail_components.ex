@@ -837,17 +837,28 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
   attr(:progress_chart_svg, :any, default: nil)
   attr(:progress_table, :list, default: [])
   attr(:progress_legend, :list, default: [])
+  attr(:record, :any, default: nil, doc: "the client file, for the progress report link (C-9)")
 
   def progress_panel(assigns) do
     ~H"""
     <.panel_card class="mb-6">
-      <div class="flex items-center justify-between mb-4 gap-4">
+      <div class="flex flex-wrap items-center justify-between mb-4 gap-x-4 gap-y-1">
         <h2 class="text-base font-semibold text-parchment inline-flex items-center gap-2">
           <.icon name="hero-chart-bar" class="w-4 h-4 text-basil" /> {gettext("Progress trend")}
         </h2>
-        <span :if={@progress_cards != []} class="text-parchment-dim text-xs">
-          {gettext("tap a metric to chart it")}
-        </span>
+        <div :if={@progress_cards != []} class="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <span class="text-parchment-dim text-xs">
+            {gettext("tap a metric to chart it")}
+          </span>
+          <.link
+            :if={@record}
+            id="progress-report-link"
+            navigate={~p"/nutritionist/records/#{@record.id}/progress"}
+            class="text-paprika text-sm hover:underline"
+          >
+            {gettext("Progress report →")}
+          </.link>
+        </div>
       </div>
       <%= if @progress_cards != [] do %>
         <MeasurementChart.progress_dashboard

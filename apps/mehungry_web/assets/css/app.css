@@ -446,7 +446,26 @@ input:-webkit-autofill:active{
      the screen zoom. */
   #printable .letterhead-logo { height: 1.4cm; margin-bottom: 0.2cm; }
   #printable .letterhead-logo img { max-width: 5cm; padding: 0; }
+  /* Charts on paper (progress report, C-9): the SVG draws with dark-theme hex
+     values in presentation attributes, which the colour rules above do not
+     reach. Repainted for white paper; basil/paprika take the light theme's
+     values (theme.css). The id outranks the [data-theme="light"] repaint. */
+  #printable .mh-chart [fill="#A9A08C" i] { fill: #444; }
+  #printable .mh-chart [stroke="#332e20" i] { stroke: #ccc; }
+  #printable .mh-chart [fill="#211D16" i] { fill: #fff; }
+  #printable .mh-chart [stroke="#211D16" i] { stroke: #fff; }
+  #printable .mh-chart [fill="#45C4AE" i] { fill: #146E61; }
+  #printable .mh-chart [stroke="#45C4AE" i] { stroke: #146E61; }
+  #printable .mh-chart [fill="#E8622C" i] { fill: #B04318; }
+  #printable .mh-chart [stroke="#E8622C" i] { stroke: #B04318; }
 }
+/* The progress report's half-width charts (C-9): larger axis text, as on a
+   phone (theme.css) — the margins and date spacing fit 18 units. */
+#report-charts section:not(:first-child) .mh-axis-chart text { font-size: 18px; }
+/* No rotated axis title on the report: the heading above each chart already
+   names the measurement and its unit, and at the larger text size the title
+   runs into the tick labels. */
+#report-charts .mh-axis-chart text[transform] { display: none; }
 @page record {
   margin: 1.5cm 1.5cm 2cm;
   @bottom-right { content: counter(page) " / " counter(pages); font-size: 9pt; color: #555; }

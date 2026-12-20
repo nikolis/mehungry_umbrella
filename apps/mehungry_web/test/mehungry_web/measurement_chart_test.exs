@@ -101,4 +101,108 @@ defmodule MehungryWeb.MeasurementChartTest do
       assert first.value =~ "29"
     end
   end
+
+  describe "change_table/2 (progress report, C-9)" do
+    test "an intake and a visit on one day are one row; changes come from the rows" do
+      history = [
+        %{date: ~D[2026-01-10], source: :intake, weight_kg: 84.0},
+        %{date: ~D[2026-01-10], source: :visit, weight_kg: 83.6, waist_cm: 92.0},
+        %{date: ~D[2026-02-05], source: :visit, weight_kg: 82.4},
+        %{date: ~D[2026-03-05], source: :visit, weight_kg: 82.4, waist_cm: 90.5}
+      ]
+
+      table = MeasurementChart.change_table(history)
+
+      assert Enum.map(table.columns, & &1.key) == ["weight_kg", "waist_cm"]
+      assert Enum.map(table.columns, & &1.label) == ["Weight (kg)", "Waist (cm)"]
+
+      assert [
+               %{date: ~D[2026-01-10], cells: [first_weight, first_waist]},
+               %{date: ~D[2026-02-05], cells: [second_weight, no_waist]},
+               %{date: ~D[2026-03-05], cells: [third_weight, third_waist]}
+             ] = table.rows
+
+      # The visit's value wins the day; a first reading has no change.
+      assert first_weight == %{value: "83.6", delta: nil}
+      assert first_waist == %{value: "92", delta: nil}
+      assert second_weight == %{value: "82.4", delta: "▼ 1.2"}
+      assert no_waist == %{value: nil, delta: nil}
+      assert third_weight == %{value: "82.4", delta: "–"}
+      # Against the previous reading of that measurement, two rows back.
+      assert third_waist == %{value: "90.5", delta: "▼ 1.5"}
+
+      assert table.total == ["▼ 1.2", "▼ 1.5"]
+    end
+
+    test "a measurement taken once shows its value and no change" do
+      history = [
+        %{date: ~D[2026-01-10], source: :visit, weight_kg: 84.0, arm_cm: 31.0},
+        %{date: ~D[2026-02-05], source: :visit, weight_kg: 85.0}
+      ]
+
+      table = MeasurementChart.change_table(history)
+
+      assert Enum.map(table.columns, & &1.key) == ["weight_kg", "arm_cm"]
+
+      assert [%{cells: [_, %{value: "31", delta: nil}]}, %{cells: [_, %{value: nil}]}] =
+               table.rows
+
+      assert table.total == ["▲ 1", nil]
+    end
+
+    test "blood pressure is one column, read as a pair" do
+      history = [
+        %{date: ~D[2026-01-10], source: :visit, bp_systolic: 132, bp_diastolic: 86},
+        %{date: ~D[2026-02-05], source: :visit, bp_systolic: 128, bp_diastolic: 84},
+        %{date: ~D[2026-03-05], source: :visit, bp_systolic: 130}
+      ]
+
+      table = MeasurementChart.change_table(history)
+
+      assert [%{key: "bp_systolic", label: "Blood pressure (mmHg)"}] = table.columns
+
+      assert Enum.map(table.rows, &hd(&1.cells)) == [
+               %{value: "132/86", delta: nil},
+               %{value: "128/84", delta: "−4/−2"},
+               %{value: "130", delta: "▲ 2"}
+             ]
+
+      assert table.total == ["▼ 2"]
+    end
+
+    test "the waist-to-hip ratio keeps two decimals; BMR is no column" do
+      history = [
+        %{date: ~D[2026-01-10], source: :visit, waist_hip_ratio: 0.91, bmr_kcal: 1500},
+        %{date: ~D[2026-02-05], source: :visit, waist_hip_ratio: 0.88, bmr_kcal: 1480}
+      ]
+
+      table = MeasurementChart.change_table(history)
+
+      assert [%{key: "waist_hip_ratio", label: "Waist-to-hip ratio"}] = table.columns
+      assert List.last(table.rows).cells == [%{value: "0.88", delta: "▼ 0.03"}]
+    end
+
+    test "BMI is left out in pregnancy" do
+      history = [
+        %{date: ~D[2026-01-10], source: :visit, weight_kg: 66.0, bmi: 24.2},
+        %{date: ~D[2026-02-05], source: :visit, weight_kg: 68.0, bmi: 25.0}
+      ]
+
+      assert ["weight_kg", "bmi"] ==
+               history
+               |> MeasurementChart.change_table()
+               |> Map.fetch!(:columns)
+               |> Enum.map(& &1.key)
+
+      assert ["weight_kg"] ==
+               history
+               |> MeasurementChart.change_table(%{pregnant: true})
+               |> Map.fetch!(:columns)
+               |> Enum.map(& &1.key)
+    end
+
+    test "no readings: an empty table" do
+      assert MeasurementChart.change_table([]) == %{columns: [], rows: [], total: []}
+    end
+  end
 end

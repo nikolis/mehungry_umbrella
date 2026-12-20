@@ -1776,6 +1776,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
           progress_chart_svg={@progress_chart_svg}
           progress_table={@progress_table}
           progress_legend={@progress_legend}
+          record={@record}
         />
 
         <.shared_journal_panel

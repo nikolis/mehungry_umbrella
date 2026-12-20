@@ -12657,3 +12657,59 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "Visit type"
 msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Progress report"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Progress report: %{name}"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Progress report →"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Measurements from %{from} to %{to}"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Goal weight: %{kg} kg"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Change between visits"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Under each value: the change since the previous measurement."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Since the first measurement"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Healthy range: %{range} (shaded on the chart when in view)"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Dashed orange line: goal"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Solid line: systolic. Dashed line: diastolic."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Shaded band: IOM 2009 gain range for the week"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "There are not enough measurements for a report yet. It needs at least two readings of one measurement."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Only measurements and the goal are printed — no visit notes, conditions or allergies."
+msgstr ""

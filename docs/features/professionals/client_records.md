@@ -773,6 +773,45 @@ journal periods, the client file shows a **"Client's own journal (shared with yo
 same `MeasurementChart`, `source: self`. Strictly read-only; the client can revoke at any time;
 `Progress.shared_history_for_professional/2` verifies the viewer is the assigned nutritionist.
 
+**Printable progress report (outside review C-9).** `/nutritionist/records/:id/progress`
+(`NutritionistLive.ProgressReport`, keyed by the file id like the printable record) is a page
+the nutritionist prints or saves as PDF and hands to the client. Under the practice letterhead
+(`PracticeLetterhead`) it shows:
+
+- the **goal** — the intake's goal in words, the goal type (not for a child or in pregnancy) and
+  the goal weight (the same number the weight chart draws as its goal line; none in pregnancy);
+- a **chart for each measurement** with at least two readings (`MeasurementChart.cards/2` decides
+  which, so BMR, the separate diastolic chart and BMI in pregnancy are left out), the first at
+  full width and the rest two to a row, each under a heading that names the measurement and its
+  unit (the chart's own rotated axis title is hidden on this page — it runs into the tick labels
+  at the larger text size), and with its legend written out in words (healthy
+  range, goal line, systolic/diastolic, IOM 2009 gain range) because colour swatches do not
+  survive on paper;
+- a **"Change between visits" table** (`MeasurementChart.change_table/2`): a row per date, a
+  column per measurement with at least one reading, under each value the change since the
+  previous reading of that measurement, and a last row "Since the first measurement". An intake
+  and a visit on the same date make one row (the visit's value wins) and the changes are worked
+  out from the rows, so the table agrees with itself. Blood pressure is one column ("128/84").
+  No good/bad colouring.
+
+*What is left out, and why:* the paper goes to the client, so the page is client-safe by
+construction — the LiveView never loads visit notes (`body`/`todo`), conditions or allergies,
+reads only `goal` from the intake, and prints no date of birth, email, phone or address, nor
+BMR/TDEE. Only nutritionist-recorded readings are in it (`measurement_history/1`), not the
+client's own shared journal. A visit dated in the future is left out, as on the Overview.
+
+*Language:* chosen on the page (`?lang=el|en`, an EL/EN switch as on the plan handout). The
+default is the client's saved language when they have a login of their own, and the workspace's
+language for a login-less managed client. *Empty rule:* with fewer than two readings of every
+measurement the page says so and the print button is off — nothing else is shown. *Access:* the
+owning nutritionist only (`get_client_record!/2`; any other id redirects to the client list);
+it stays readable for a **past client**. *Links:* "Progress report →" on the Overview's Progress
+trend card (once there is a chart) and in the toolbar of the printable record (current and past
+clients). *Print:* the charts draw with dark-theme colours in SVG attributes, which the
+`#printable` colour rules do not reach, so `app.css` repaints them for white paper inside
+`@media print` (`#printable .mh-chart […]`), whichever theme the screen is in. No migration, no
+`/api/v1` surface.
+
 ## Messages — honest read receipts
 
 The **Messages** tab carries the client↔nutritionist thread (shared `<.message_thread>`). The thread
@@ -999,6 +1038,9 @@ nutritionist subscription, and only ever hold the signed-in nutritionist's files
   (Overview/Record/Messages/Planning via `?tab=`), session ribbon, inline goal, intake re-assessment,
   visits modal, messages (tab-activation read receipt), plan assign + preview, AI draft
 - `lib/mehungry_web/live/nutritionist_live/client_detail_components.ex` — its presentational components
+- `lib/mehungry_web/live/nutritionist_live/progress_report.ex` — printable
+  `/nutritionist/records/:id/progress` (C-9); test
+  `apps/mehungry_web/test/mehungry_web/live/nutritionist_live/progress_report_test.exs`
 - `lib/mehungry_web/live/nutritionist_live/client_record.ex` — printable `/nutritionist/records/:id`
 - `lib/mehungry_web/csv.ex` (file format), `client_files_csv.ex` (columns),
   `controllers/nutritionist_client_export_controller.ex` — the CSV downloads (C-7)
