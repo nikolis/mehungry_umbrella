@@ -504,9 +504,6 @@ defmodule MehungryWeb.ForNutritionistsLive do
             >
               <span aria-hidden="true">▶</span>
               <span>{gettext("See it in action: %{title}", title: video.title)}</span>
-              <span :if={@current_language == "el"} class="font-normal text-parchment-dim">
-                {gettext("(video in English)")}
-              </span>
             </a>
           </div>
         </div>
@@ -518,7 +515,7 @@ defmodule MehungryWeb.ForNutritionistsLive do
           {gettext("Every feature explained in full")}<span aria-hidden="true" class="lp-arrow">→</span>
         </a>
         <a
-          href={MehungryWeb.Tutorials.playlist_url()}
+          href={MehungryWeb.Tutorials.playlist_url(@current_language)}
           target="_blank"
           rel="noopener"
           id="features-tutorials"

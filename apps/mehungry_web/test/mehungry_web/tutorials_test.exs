@@ -34,10 +34,24 @@ defmodule MehungryWeb.TutorialsTest do
       assert [%{title: el}] = Tutorials.for_path("/nutritionist", "el")
       assert el =~ "Σήμερα"
 
-      for t <- Tutorials.all() do
+      for locale <- ["en", "el"], t <- Tutorials.all(locale) do
         assert t.url =~ "https://www.youtube.com/watch?v="
-        assert t.url =~ "&list="
+
+        assert t.url =~
+                 "&list=" <>
+                   (locale |> Tutorials.playlist_url() |> String.split("list=") |> List.last())
       end
+    end
+
+    test "a tutorial recorded only in Greek is listed only in Greek" do
+      assert Tutorials.for_path("/nutritionist/onboarding-questions", "en") == []
+
+      assert [%{key: :questionnaire}] =
+               Tutorials.for_path("/nutritionist/onboarding-questions", "el")
+
+      assert Tutorials.get(:theme, "en") == nil
+      assert %{url: _} = Tutorials.get(:theme, "el")
+      assert Tutorials.count("el") == Tutorials.count("en") + 3
     end
 
     test "the Google Calendar tutorial follows its switch" do
@@ -100,16 +114,22 @@ defmodule MehungryWeb.TutorialsTest do
       assert Tutorials.for_feature_group("privacy") == nil
     end
 
-    test "the Greek page says the video is in English", %{conn: conn} do
+    test "the Greek page links the Greek recording and the Greek series", %{conn: conn} do
       {:ok, view, _html} = live(conn, "/el/for-nutritionists")
-      assert has_element?(view, "#features-records a", "(βίντεο στα Αγγλικά)")
+
+      %{url: url} = Tutorials.for_feature_group("records", "el")
+      refute url == Tutorials.for_feature_group("records", "en").url
+      assert url =~ "list=PLMdHXMj8A_5I"
+      assert has_element?(view, ~s(#features-records a[href="#{url}"]))
+      assert has_element?(view, ~s(#features-tutorials[href="#{Tutorials.playlist_url("el")}"]))
     end
 
-    test "the product facts state the tutorials, in English, with the playlist" do
+    test "the product facts state the tutorials, in both languages, with both playlists" do
       fact = Enum.find(ProductFacts.facts("en"), &(&1.id == "tutorials"))
 
-      assert fact.answer =~ Tutorials.playlist_url()
-      assert fact.answer =~ "in English"
+      assert fact.answer =~ Tutorials.playlist_url("en")
+      assert fact.answer =~ Tutorials.playlist_url("el")
+      assert fact.answer =~ "in English and in Greek"
       assert ProductFacts.llms_txt() =~ "Are there video tutorials for M3Hungry?"
     end
   end

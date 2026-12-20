@@ -699,7 +699,7 @@ defmodule MehungryWeb.LayoutView do
             {gettext("Account")}
           </a>
           <a
-            href={MehungryWeb.Tutorials.playlist_url()}
+            href={MehungryWeb.Tutorials.playlist_url(Gettext.get_locale(MehungryWeb.Gettext))}
             id="nav-tutorials"
             target="_blank"
             rel="noopener"

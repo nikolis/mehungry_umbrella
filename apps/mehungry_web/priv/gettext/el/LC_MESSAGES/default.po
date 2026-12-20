@@ -18125,14 +18125,6 @@ msgstr "Η ώρα αυτή δεν είναι διαθέσιμη"
 msgid "Watch how"
 msgstr "Δείτε πώς"
 
-#: lib/mehungry_web/tutorials.ex
-msgid "(video in English)"
-msgstr "(βίντεο στα Αγγλικά)"
-
-#: lib/mehungry_web/tutorials.ex
-msgid "The videos are in English."
-msgstr "Τα βίντεο είναι στα Αγγλικά."
-
 #: lib/mehungry_web/views/layout/layout_view.ex
 msgid "Tutorials"
 msgstr "Βίντεο οδηγιών"

@@ -348,8 +348,8 @@ defmodule MehungryWeb.ProductFacts do
     f(
       "tutorials",
       "Are there video tutorials for M3Hungry?",
-      "Yes. A series of #{Tutorials.count()} short video tutorials on YouTube shows the nutritionist's workspace step by step: the public profile, bookings and the appointment calendar, client files, meal planning, the research pages and payments. The videos are in English. The playlist is at #{Tutorials.playlist_url()}. Inside the workspace, a page that has a tutorial links to it.",
-      "Video tutorials for the nutritionist's workspace (in English)"
+      "Yes. A series of #{Tutorials.count()} short video tutorials on YouTube shows the nutritionist's workspace step by step: the public profile, bookings and the appointment calendar, client files, meal planning, the research pages and payments. The videos are recorded in English and in Greek. The English playlist is at #{Tutorials.playlist_url("en")} and the Greek one at #{Tutorials.playlist_url("el")}. Inside the workspace, a page that has a tutorial links to it.",
+      "Video tutorials for the nutritionist's workspace, in English and Greek"
     )
   end
 
@@ -357,8 +357,8 @@ defmodule MehungryWeb.ProductFacts do
     f(
       "tutorials",
       "Υπάρχουν βίντεο με οδηγίες για το M3Hungry;",
-      "Ναι. Μια σειρά από #{Tutorials.count()} σύντομα βίντεο στο YouTube δείχνει βήμα προς βήμα τον χώρο εργασίας του διατροφολόγου: το δημόσιο προφίλ, τις κρατήσεις και το ημερολόγιο ραντεβού, τους φακέλους πελατών, τα διατροφικά πλάνα, τις σελίδες βιβλιογραφίας και τις πληρωμές. Τα βίντεο είναι στα Αγγλικά. Η λίστα βρίσκεται στο #{Tutorials.playlist_url()}. Μέσα στον χώρο εργασίας, κάθε σελίδα που έχει βίντεο οδηγιών έχει σύνδεσμο προς αυτό.",
-      "Βίντεο με οδηγίες για τον χώρο εργασίας του διατροφολόγου (στα Αγγλικά)"
+      "Ναι. Μια σειρά από #{Tutorials.count("el")} σύντομα βίντεο στο YouTube δείχνει βήμα προς βήμα τον χώρο εργασίας του διατροφολόγου: το δημόσιο προφίλ, τις κρατήσεις και το ημερολόγιο ραντεβού, τους φακέλους πελατών, τα διατροφικά πλάνα, τις σελίδες βιβλιογραφίας και τις πληρωμές. Τα βίντεο υπάρχουν στα Ελληνικά και στα Αγγλικά. Η ελληνική λίστα βρίσκεται στο #{Tutorials.playlist_url("el")} και η αγγλική στο #{Tutorials.playlist_url("en")}. Μέσα στον χώρο εργασίας, κάθε σελίδα που έχει βίντεο οδηγιών έχει σύνδεσμο προς αυτό.",
+      "Βίντεο με οδηγίες για τον χώρο εργασίας του διατροφολόγου στα Ελληνικά και στα Αγγλικά"
     )
   end
 

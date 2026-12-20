@@ -65,8 +65,8 @@ the site that only the owner can do.
   Meet and two-way sync rows follow `:google_calendar_sync`.
 
 - **Tutorials fact** (added 2026-12-20): `tutorials` states that a series of
-  video tutorials for the nutritionist's workspace is on YouTube, in English,
-  with the playlist link. The count and the link come from
+  video tutorials for the nutritionist's workspace is on YouTube, in English
+  and in Greek, with both playlist links. The count and the link come from
   `MehungryWeb.Tutorials`, which also places the links in the workspace and on
   `/for-nutritionists#features`; see
   `docs/features/professionals/tutorial_videos.md`.

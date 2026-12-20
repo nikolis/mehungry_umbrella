@@ -14754,14 +14754,6 @@ msgstr[1] ""
 msgid "Watch how"
 msgstr ""
 
-#: lib/mehungry_web/tutorials.ex
-msgid "(video in English)"
-msgstr ""
-
-#: lib/mehungry_web/tutorials.ex
-msgid "The videos are in English."
-msgstr ""
-
 #: lib/mehungry_web/views/layout/layout_view.ex
 msgid "Tutorials"
 msgstr ""
