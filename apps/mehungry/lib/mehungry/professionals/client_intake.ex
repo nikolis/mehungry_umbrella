@@ -37,6 +37,11 @@ defmodule Mehungry.Professionals.ClientIntake do
     # Prescribed daily energy target — set only when the nutritionist chooses to
     # differ from the estimated TDEE; nil means "plan to TDEE". Never auto-filled.
     field :target_kcal, :integer
+    # The macro split the nutritionist aims a day at, as % of energy (C-8): all
+    # three or none, summing to 100. Grams are derived — see `MacroTargets`.
+    field :target_protein_pct, :integer
+    field :target_carbs_pct, :integer
+    field :target_fat_pct, :integer
     field :sex, :string
     field :age, :integer
     field :activity_level, :string
@@ -92,6 +97,9 @@ defmodule Mehungry.Professionals.ClientIntake do
       :bmr_kcal,
       :tdee_kcal,
       :target_kcal,
+      :target_protein_pct,
+      :target_carbs_pct,
+      :target_fat_pct,
       :sex,
       :age,
       :activity_level,
@@ -111,6 +119,7 @@ defmodule Mehungry.Professionals.ClientIntake do
     |> validate_inclusion(:goal_type, Mehungry.Professionals.CalorieBand.goal_type_values())
     |> validate_number(:age, greater_than: 0, less_than: 130)
     |> validate_number(:target_kcal, greater_than: 0, less_than: 20_000)
+    |> validate_macro_targets()
     |> validate_number(:pregnancy_weeks, greater_than: 0, less_than_or_equal_to: 42)
     |> validate_inclusion(:pregnancy_trimester, [1, 2, 3])
     |> normalize_height()
@@ -124,6 +133,34 @@ defmodule Mehungry.Professionals.ClientIntake do
     |> validate_number(:tdee_kcal, greater_than: 0, less_than: 8_000)
     |> maybe_fill_energy()
     |> foreign_key_constraint(:professional_client_id)
+  end
+
+  @macro_fields [:target_protein_pct, :target_carbs_pct, :target_fat_pct]
+
+  # The macro split is all three or none; each 1–98 and the three add up to 100.
+  defp validate_macro_targets(changeset) do
+    values = Enum.map(@macro_fields, &{&1, get_field(changeset, &1)})
+
+    cond do
+      Enum.all?(values, fn {_f, v} -> is_nil(v) end) ->
+        changeset
+
+      Enum.any?(values, fn {_f, v} -> is_nil(v) end) ->
+        Enum.reduce(values, changeset, fn
+          {field, nil}, acc -> add_error(acc, field, "is required with the other two")
+          _set, acc -> acc
+        end)
+
+      true ->
+        changeset =
+          Enum.reduce(@macro_fields, changeset, fn field, acc ->
+            validate_number(acc, field, greater_than_or_equal_to: 1, less_than_or_equal_to: 98)
+          end)
+
+        if Enum.sum(Enum.map(values, &elem(&1, 1))) == 100,
+          do: changeset,
+          else: add_error(changeset, :target_fat_pct, "the three percentages must add up to 100")
+    end
   end
 
   # Greek forms record height in cm, and the field takes either: 165 → 1.65 m.

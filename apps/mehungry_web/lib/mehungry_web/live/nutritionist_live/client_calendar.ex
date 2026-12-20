@@ -101,6 +101,8 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
          # What the grid shows (8-H): the range, as on the client file and the
          # draft review — never the single aim.
          |> assign(:calorie_band, Professionals.client_calorie_band(professional_id, client_id))
+         # The nutritionist's macro targets for this client (C-8), or nil.
+         |> assign(:macro_targets, Professionals.client_macro_targets(professional_id, client_id))
          # The client's daily exchanges, edited here (8-H: their one home).
          |> assign(:exchange_plan, (record && record.exchange_plan) || %{})
          |> assign(:exchange_meals, (record && record.exchange_meals) || %{})
@@ -1648,6 +1650,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
           calendar_view={@calendar_view}
           user={@client}
           calorie_band={@calorie_band}
+          macro_targets={@macro_targets}
           bedtime_slot={@dietary_phase == "gestational_diabetes"}
           target_href={~p"/nutritionist/clients/#{@client_id}?tab=overview"}
           device_width={@device_width}

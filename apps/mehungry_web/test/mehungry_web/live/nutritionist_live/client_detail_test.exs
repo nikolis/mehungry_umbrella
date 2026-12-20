@@ -1603,6 +1603,190 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailTest do
     refute has_element?(view, "#messages-no-login")
   end
 
+  # ── Macro targets (outside review C-8) ───────────────────────────────────────
+
+  describe "macro targets" do
+    setup %{nutritionist: nutritionist, client_user: client_user} do
+      {:ok, record} =
+        Professionals.create_client_record(%{
+          professional_id: nutritionist.id,
+          user_id: client_user.id,
+          full_name: "Platform Client"
+        })
+
+      {:ok, intake} =
+        Professionals.create_intake(%{
+          "professional_client_id" => record.id,
+          "tdee_kcal" => 2100,
+          "weight_kg" => 70.0
+        })
+
+      %{record: record, intake: intake}
+    end
+
+    defp save_energy(view, params) do
+      render_click(view, "edit_target", %{})
+      view |> form("#energy-target-form", params) |> render_submit()
+    end
+
+    test "the Energy card saves the split with the kcal target and shows it in grams", %{
+      conn: conn,
+      client_user: client_user,
+      record: record
+    } do
+      {:ok, view, _html} = live(conn, ~p"/nutritionist/clients/#{client_user.id}")
+      refute has_element?(view, "#macro-targets")
+
+      save_energy(view, %{
+        target_kcal: "1800",
+        target_protein_pct: "25",
+        target_carbs_pct: "45",
+        target_fat_pct: "30"
+      })
+
+      shown = view |> element("#macro-targets") |> render()
+      assert shown =~ "P 25% · C 45% · F 30%"
+      assert shown =~ "113 · 203 · 60 g at 1800 kcal"
+
+      saved = Professionals.get_latest_intake(record.id)
+      assert {saved.target_kcal, saved.target_protein_pct} == {1800, 25}
+      assert {saved.target_carbs_pct, saved.target_fat_pct} == {45, 30}
+
+      # A page opened before the deploy sends only the kcal: the split stays.
+      render_click(view, "save_target", %{"target_kcal" => "1700"})
+      saved = Professionals.get_latest_intake(record.id)
+      assert {saved.target_kcal, saved.target_protein_pct} == {1700, 25}
+
+      # Emptying all three clears the split; the kcal target stays.
+      save_energy(view, %{
+        target_kcal: "1700",
+        target_protein_pct: "",
+        target_carbs_pct: "",
+        target_fat_pct: ""
+      })
+
+      refute has_element?(view, "#macro-targets")
+      saved = Professionals.get_latest_intake(record.id)
+      assert {saved.target_kcal, saved.target_protein_pct} == {1700, nil}
+    end
+
+    test "percentages that do not add up to 100 are refused, with their own message", %{
+      conn: conn,
+      client_user: client_user,
+      record: record
+    } do
+      {:ok, view, _html} = live(conn, ~p"/nutritionist/clients/#{client_user.id}")
+
+      html =
+        save_energy(view, %{
+          target_kcal: "1800",
+          target_protein_pct: "30",
+          target_carbs_pct: "45",
+          target_fat_pct: "30"
+        })
+
+      assert html =~ "The three percentages must be between 1 and 98 and add up to 100."
+      saved = Professionals.get_latest_intake(record.id)
+      assert {saved.target_kcal, saved.target_protein_pct} == {nil, nil}
+
+      # One missing is refused the same way.
+      html =
+        view
+        |> form("#energy-target-form", %{target_kcal: "1800", target_protein_pct: "30"})
+        |> render_submit()
+
+      assert html =~ "The three percentages must be between 1 and 98"
+
+      # A bad kcal keeps its own message.
+      html = render_click(view, "save_target", %{"target_kcal" => "-5"})
+      assert html =~ "Enter a calorie target between 1 and 20,000 kcal."
+    end
+
+    test "without a calorie range only the percentages are shown", %{
+      conn: conn,
+      client_user: client_user,
+      intake: intake
+    } do
+      {:ok, _} =
+        Professionals.update_intake(intake, %{
+          "tdee_kcal" => nil,
+          "bmr_kcal" => nil,
+          "weight_kg" => nil,
+          "target_protein_pct" => 20,
+          "target_carbs_pct" => 50,
+          "target_fat_pct" => 30
+        })
+
+      {:ok, view, _html} = live(conn, ~p"/nutritionist/clients/#{client_user.id}")
+
+      assert Professionals.get_latest_intake(intake.professional_client_id).tdee_kcal == nil
+      assert view |> element("#macro-targets") |> render() =~ "P 20% · C 50% · F 30%"
+      refute render(view) =~ "g at"
+    end
+
+    test "the intake form saves and validates the split; a new assessment carries it", %{
+      conn: conn,
+      client_user: client_user,
+      record: record
+    } do
+      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client_user.id}?tab=record")
+      view |> element("button", "New assessment") |> render_click()
+
+      html =
+        view
+        |> form("#intake-form",
+          intake: %{target_protein_pct: "30", target_carbs_pct: "50", target_fat_pct: "30"}
+        )
+        |> render_submit()
+
+      assert html =~ "the three percentages must add up to 100"
+      assert length(Professionals.list_intakes(record.id)) == 1
+
+      view
+      |> form("#intake-form",
+        intake: %{target_protein_pct: "20", target_carbs_pct: "50", target_fat_pct: "30"}
+      )
+      |> render_submit()
+
+      assert %{target_protein_pct: 20, target_carbs_pct: 50, target_fat_pct: 30} =
+               Professionals.get_latest_intake(record.id)
+
+      html = view |> element("button", "New assessment") |> render_click()
+      assert html =~ ~s(name="intake[target_carbs_pct]")
+      assert html =~ ~r/name="intake\[target_carbs_pct\]"[^>]*value="50"/
+    end
+
+    test "a protein target above the file's protein limit is said", %{
+      conn: conn,
+      client_user: client_user,
+      record: record,
+      intake: intake
+    } do
+      {:ok, _} =
+        Professionals.update_intake(intake, %{
+          "target_kcal" => 1800,
+          "target_protein_pct" => 25,
+          "target_carbs_pct" => 45,
+          "target_fat_pct" => 30
+        })
+
+      {:ok, view, _html} = live(conn, ~p"/nutritionist/clients/#{client_user.id}")
+      refute has_element?(view, "#macro-limit-warning")
+
+      # CKD: 0.55–0.6 g/kg at 70 kg is 39–42 g; the target comes to 113 g.
+      {:ok, _} =
+        Professionals.set_nutrient_limits(record, %{
+          "protein_g_per_kg_min" => "0.55",
+          "protein_g_per_kg_max" => "0.6"
+        })
+
+      {:ok, view, _html} = live(conn, ~p"/nutritionist/clients/#{client_user.id}")
+
+      assert view |> element("#macro-limit-warning") |> render() =~
+               "The protein target (113 g) is above this file&#39;s protein limit (39–42 g)."
+    end
+  end
+
   # The condition picker is a search box (5-F): type the name, click the match.
   defp add_condition(view, condition) do
     view |> form("#condition-picker form", %{q: condition.name}) |> render_change()

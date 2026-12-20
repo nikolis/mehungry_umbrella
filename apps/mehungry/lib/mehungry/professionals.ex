@@ -4275,6 +4275,14 @@ defmodule Mehungry.Professionals do
     to: Mehungry.Professionals.ClientMealContext,
     as: :calorie_band
 
+  @doc """
+  The macro targets the nutritionist set for this client — % of energy and grams
+  at the aim of the calorie range (`MacroTargets.daily/2`) — or nil.
+  """
+  defdelegate client_macro_targets(professional_id, client_id),
+    to: Mehungry.Professionals.ClientMealContext,
+    as: :macro_targets
+
   @doc "The target the client's current nutritionist prescribed, or nil."
   defdelegate prescribed_calorie_target(client_id),
     to: Mehungry.Professionals.ClientMealContext

@@ -45,6 +45,9 @@ defmodule Mehungry.AI.Agents.NutritionistMealPlanAgentTest do
           "professional_client_id" => record.id,
           "tdee_kcal" => 1800,
           "goal" => "weight_loss",
+          "target_protein_pct" => 25,
+          "target_carbs_pct" => 45,
+          "target_fat_pct" => 30,
           "details" => %{"allergies" => "shellfish, peanuts"}
         })
 
@@ -66,6 +69,10 @@ defmodule Mehungry.AI.Agents.NutritionistMealPlanAgentTest do
       assert result.diet == "vegetarian"
       # nutritionist (intake TDEE) wins over the client's profile target (2500)
       assert result.calorie_target == 1800
+      # The nutritionist's macro split reaches the model (C-8), in grams at the aim.
+      assert %{protein_pct: 25, carbs_pct: 45, fat_pct: 30, protein_g_per_day: 113} =
+               result.macro_targets
+
       assert result.goal == "weight_loss"
       assert "Gout" in result.conditions
 

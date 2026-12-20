@@ -25,7 +25,7 @@ defmodule Mehungry.Professionals.ClientMealContext do
   """
 
   alias Mehungry.{Accounts, Health, Professionals}
-  alias Mehungry.Professionals.{CalorieBand, ClientAllergies, DietaryPhase}
+  alias Mehungry.Professionals.{CalorieBand, ClientAllergies, DietaryPhase, MacroTargets}
 
   @doc """
   Resolve the merged, precedence-applied client brief for `client_id` as seen by
@@ -38,6 +38,7 @@ defmodule Mehungry.Professionals.ClientMealContext do
         country: "GR" | ...,                     # client profile — whose seasons apply
         calorie_target: integer | nil,           # the aim of `calorie_band` (nil when no band)
         calorie_band: %{min:, max:, aim:, basis:} | nil,  # the range a planned day must land in — see CalorieBand
+        macro_targets: %{protein_pct:, carbs_pct:, fat_pct:, protein_g_per_day:, ...} | nil,  # the nutritionist's split (C-8), a soft aim
         goal_type: "lose" | "maintain" | "gain" | nil,  # intake
         goal: String.t() | nil,                  # intake
         conditions: [String.t()],                # ClientCondition names
@@ -116,6 +117,8 @@ defmodule Mehungry.Professionals.ClientMealContext do
         (profile && profile.country) || Mehungry.Food.SeasonalAvailability.default_country(),
       calorie_target: calorie_target_from(intake, profile),
       calorie_band: calorie_band_from(intake, profile),
+      # The nutritionist's macro split (C-8): an aim, never enforced.
+      macro_targets: model_macro_targets(intake, profile),
       goal_type: intake && intake.goal_type,
       goal: intake && intake.goal,
       conditions: Enum.map(conditions, & &1.name),
@@ -144,6 +147,28 @@ defmodule Mehungry.Professionals.ClientMealContext do
       # Daily nutrient limits (8-G, renal), in absolute terms; nil without any.
       nutrient_limits: model_nutrient_limits(record, intake)
     }
+  end
+
+  defp model_macro_targets(intake, profile) do
+    case macro_targets_from(intake, profile) do
+      nil ->
+        nil
+
+      daily ->
+        %{
+          protein_pct: daily.protein.pct,
+          carbs_pct: daily.carbs.pct,
+          fat_pct: daily.fat.pct,
+          protein_g_per_day: daily.protein.g,
+          carbs_g_per_day: daily.carbs.g,
+          fat_g_per_day: daily.fat.g,
+          note:
+            "The nutritionist's aim for the day's split. Prefer dishes that bring a day " <>
+              "close to it. The calorie range, nutrient_limits, allergies and the meal " <>
+              "rules always come first."
+        }
+        |> Map.reject(fn {_k, v} -> is_nil(v) end)
+    end
   end
 
   defp model_nutrient_limits(%{nutrient_limits: limits}, intake) do
@@ -284,6 +309,23 @@ defmodule Mehungry.Professionals.ClientMealContext do
     intake = record && Professionals.get_current_intake(record.id)
     calorie_band_from(intake, Accounts.get_user_profile_by_user_id(client_id))
   end
+
+  @doc """
+  The macro targets the nutritionist set for `client_id`, as seen by
+  `professional_id`, in grams at the aim of the same range `calorie_band/2`
+  returns (see `MacroTargets.daily/2`), or nil when none are set — or when
+  `professional_id` holds no file for this client.
+  """
+  def macro_targets(professional_id, client_id) do
+    record = Professionals.get_client_record_by_user(professional_id, client_id)
+    intake = record && Professionals.get_current_intake(record.id)
+    macro_targets_from(intake, Accounts.get_user_profile_by_user_id(client_id))
+  end
+
+  defp macro_targets_from(nil, _profile), do: nil
+
+  defp macro_targets_from(intake, profile),
+    do: intake |> MacroTargets.split() |> MacroTargets.daily(calorie_band_from(intake, profile))
 
   @doc """
   Whether `client_id` is a child (under 18 on their current intake, 8-F) for

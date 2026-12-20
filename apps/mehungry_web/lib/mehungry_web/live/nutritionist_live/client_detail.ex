@@ -1025,10 +1025,13 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
   end
 
   @impl true
-  def handle_event("save_target", %{"target_kcal" => target}, socket) do
+  def handle_event("save_target", %{"target_kcal" => _} = params, socket) do
+    # The macro split (C-8) saves with the kcal target. A page opened before the
+    # deploy sends only `target_kcal`; the split is then left as it is.
+    attrs = Map.take(params, ~w(target_kcal target_protein_pct target_carbs_pct target_fat_pct))
+
     with {:ok, socket, record} <- ensure_record(socket),
-         {:ok, _intake} <-
-           upsert_intake(socket.assigns.latest_intake, record, %{"target_kcal" => target}) do
+         {:ok, _intake} <- upsert_intake(socket.assigns.latest_intake, record, attrs) do
       {:noreply,
        socket
        |> assign(:target_editing?, false)
@@ -1036,9 +1039,16 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
        |> assign_summary()
        |> put_flash(:info, gettext("Calorie target saved."))}
     else
-      {:error, %Ecto.Changeset{}} ->
-        {:noreply,
-         put_flash(socket, :error, gettext("Enter a calorie target between 1 and 20,000 kcal."))}
+      {:error, %Ecto.Changeset{errors: errors}} ->
+        message =
+          if Enum.any?(
+               [:target_protein_pct, :target_carbs_pct, :target_fat_pct],
+               &Keyword.has_key?(errors, &1)
+             ),
+             do: gettext("The three percentages must be between 1 and 98 and add up to 100."),
+             else: gettext("Enter a calorie target between 1 and 20,000 kcal.")
+
+        {:noreply, put_flash(socket, :error, message)}
 
       {:error, reason} ->
         Logger.error("Could not save calorie target: #{inspect(reason)}")
@@ -1674,6 +1684,9 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
       bmr_kcal: latest.bmr_kcal,
       tdee_kcal: latest.tdee_kcal,
       target_kcal: latest.target_kcal,
+      target_protein_pct: latest.target_protein_pct,
+      target_carbs_pct: latest.target_carbs_pct,
+      target_fat_pct: latest.target_fat_pct,
       sex: latest.sex,
       age: latest.age,
       activity_level: latest.activity_level,
@@ -1754,6 +1767,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
           summary={@summary}
           goal_editing?={@goal_editing?}
           target_editing?={@target_editing?}
+          nutrient_limits={(@record && @record.nutrient_limits) || %{}}
         />
 
         <MehungryWeb.FoodPreferencesComponents.summary_card

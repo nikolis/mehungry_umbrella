@@ -179,6 +179,10 @@ defmodule Mehungry.AI.Agents.NutritionistMealPlanAgent do
       `servings` — lunch may take 2 servings while dinner stays at 1 — rather than
       leaving a day short. In fill-gaps mode get_assigned_plan's
       existing_kcal_by_day already counts toward that day's total.
+    - MACROS: when get_client_record has macro_targets, prefer dishes that bring
+      each day close to that split (grams are approximate — not every food shows
+      them). Never leave the calorie range, a nutrient limit or a meal rule to get
+      closer.
     - SNACKS: plan BOTH snack slots (Morning Snack, Afternoon Snack) on every day —
       submit_plan rejects a day without them. They are whole-food ingredients,
       never a recipe — e.g. 1 peach, 20 g of almonds. A person should be able to

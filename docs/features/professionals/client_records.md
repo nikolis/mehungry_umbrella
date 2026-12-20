@@ -86,6 +86,28 @@ client keyed by `assessed_on`, so a client can be re-assessed over time.
   explains why their own number isn't the one applied. Only an explicit `target_kcal` overrules
   (an estimated TDEE does not); clearing it, or ending the assignment, restores the client's own
   target untouched.
+- **Macro targets (`target_protein_pct` / `target_carbs_pct` / `target_fat_pct`, outside review
+  C-8).** Beside the calorie target the nutritionist can set the day's split of protein,
+  carbohydrate and fat as **% of energy** — three nullable integers on `client_intakes`. All
+  three or none; each 1–98 and the three add up to exactly 100 (`ClientIntake` changeset).
+  Edited in the same two places as the calorie target: the Energy card's inline form (one form,
+  one save — a wrong sum gets its own message and nothing is saved) and the intake form; a new
+  assessment carries them forward. **Grams are never stored**: `Professionals.MacroTargets`
+  works them out at the aim of the plan range (4 / 4 / 9 kcal per gram, whole grams), so they
+  follow the range when the goal type, the trimester or the TDEE moves. The Energy card shows
+  "P 25% · C 45% · F 30%" and "113 · 203 · 60 g at 1800 kcal"; with no range to aim at (no
+  target and no TDEE) only the percentages. On the client calendar (Plan) the Totals row shows
+  the target grams under the calorie range, and each planned day reads "P 82 / 113", "C 190 /
+  203", "F 71 / 60▲": green within ±10% of the target grams, ▲ above, dim below (also on the
+  phone's Day total; a day with no targets keeps the plain "P · C · F" line). A pending draft's
+  days show kcal only until approved. The printable record prints the split; the client-list
+  CSV has the three columns. These are **targets, not limits**: the protein range (CKD) and the
+  carbohydrate floor (GDM) in `nutrient_limits` stay separate and keep their own "Daily limits"
+  row — when a target comes to more protein than the file's protein limit, or fewer
+  carbohydrates than its minimum, the Energy card says so (a warning; nothing is blocked). An
+  AI draft is told the split as a soft aim (see `meal_plan.md`); it is not enforced. The client
+  does not see macro targets (own calendar, mobile app, printed plan) — nutritionist-only, no
+  `/api/v1` field.
 - **Goal type and the plan range (`goal_type`).** Next to the free-text goal the nutritionist
   picks **Lose / Maintain / Gain** (`client_intakes.goal_type`, nullable — unset is treated as
   Maintain; carried forward by a new assessment). It sets the daily calorie **range** an AI
@@ -983,7 +1005,8 @@ nutritionist subscription, and only ever hold the signed-in nutritionist's files
   (`GET /nutritionist/exports/clients.csv`, shown when there is a current or past client). One line
   per client — current clients with or without a file, and past clients whose file is kept. Columns:
   full name, status (current / past client), date of birth, email, phone, address, postal code, sex,
-  height (m), goal, goal notes, daily calorie target (kcal), health conditions, recorded allergies,
+  height (m), goal, goal notes, daily calorie target (kcal), the macro targets (protein,
+  carbohydrate, fat as % of energy), health conditions, recorded allergies,
   recorded intolerances, allergy notes, then from the latest assessment the reason for visit and the
   four safety answers (allergies, food intolerances, food aversions, medications), then weight (kg),
   body fat (%), waist (cm), hip (cm), muscle mass (kg) with "measured on", the number of visits and

@@ -95,3 +95,11 @@ msgstr ""
 
 msgid "must be equal to %{number}"
 msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "is required with the other two"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "the three percentages must add up to 100"
+msgstr ""

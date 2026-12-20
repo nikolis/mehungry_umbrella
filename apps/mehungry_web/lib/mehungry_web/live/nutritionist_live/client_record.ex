@@ -311,6 +311,17 @@ defmodule MehungryWeb.NutritionistLive.ClientRecord do
             />
           </div>
 
+          <%!-- The macro split the nutritionist set (C-8). --%>
+          <% macro_split = Mehungry.Professionals.MacroTargets.split(@intake) %>
+          <p :if={macro_split} id="record-macro-targets" class="text-sm text-parchment mb-4">
+            <span class="text-parchment-dim">{gettext("Macro targets")}:</span>
+            {gettext("P %{p}% · C %{c}% · F %{f}%",
+              p: macro_split.protein_pct,
+              c: macro_split.carbs_pct,
+              f: macro_split.fat_pct
+            )}
+          </p>
+
           <%!-- The pregnancy (8-G): week, gain against IOM 2009, GDM. --%>
           <p :if={@pregnancy} id="record-pregnancy" class="text-sm text-parchment mb-4">
             <span class="text-parchment-dim">{gettext("Pregnancy:")}</span>

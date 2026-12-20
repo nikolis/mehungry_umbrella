@@ -82,6 +82,9 @@ defmodule MehungryWeb.NutritionistClientExportControllerTest do
         weight_kg: 74.0,
         sex: "female",
         target_kcal: 1800,
+        target_protein_pct: 25,
+        target_carbs_pct: 45,
+        target_fat_pct: 30,
         goal: "Lose 5 kg",
         details: %{"reason_for_visit" => "Tired", "medications" => "None"}
       })
@@ -102,7 +105,8 @@ defmodule MehungryWeb.NutritionistClientExportControllerTest do
 
       assert header ==
                ~s|"Full name","Status","Date of birth","Email","Phone","Address","Postal code","Sex",| <>
-                 ~s|"Height (m)","Goal","Goal notes","Daily calorie target (kcal)","Health conditions",| <>
+                 ~s|"Height (m)","Goal","Goal notes","Daily calorie target (kcal)","Protein (% of energy)",| <>
+                 ~s|"Carbohydrate (% of energy)","Fat (% of energy)","Health conditions",| <>
                  ~s|"Recorded allergies","Recorded intolerances","Allergy notes","Reason for visit",| <>
                  ~s|"Allergies","Food intolerances","Food aversions","Medications","Weight (kg)",| <>
                  ~s|"Body fat (%)","Waist (cm)","Hip (cm)","Muscle mass (kg)","Measured on","Visits","Last visit"|
@@ -111,7 +115,7 @@ defmodule MehungryWeb.NutritionistClientExportControllerTest do
       # A phone written with a leading + is kept as text, not run as a formula.
       assert row =~ ~s|"'+30 210 1234567"|
       assert row =~ ~s|"1.65",|
-      assert row =~ ~s|"Lose 5 kg","1800","Export Controller Condition",|
+      assert row =~ ~s|"Lose 5 kg","1800","25","45","30","Export Controller Condition",|
       assert row =~ ~s|"Carries adrenaline","Tired",|
 
       assert row =~

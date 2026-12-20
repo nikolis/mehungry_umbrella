@@ -266,8 +266,18 @@ Each is a day or a few. Ordered by value to a paying nutritionist.
       record — one line per visit with measurements and notes. Own files only, Pro-gated,
       same file format as the payments CSV (`MehungryWeb.Csv`). No migration. Not
       re-importable. See `client_records.md` → "CSV export for the nutritionist".)*
-- [ ] **C-8** **Per-client macro targets.** Calorie target and CKD limits exist; protein /
+- [x] **C-8** **Per-client macro targets.** Calorie target and CKD limits exist; protein /
       carbohydrate / fat grams or % do not. Show them against the planned day. — M
+      *(Done 2026-12-20: protein / carbohydrate / fat as % of energy on the intake
+      (`target_protein_pct` / `target_carbs_pct` / `target_fat_pct`, all three or none,
+      summing to 100; migration `20261220120000`), set on the Energy card with the calorie
+      target or in the intake form. Grams are worked out at the aim of the plan range
+      (`Professionals.MacroTargets`). On the Plan each day reads "P 82 / 113" per macro —
+      green within ±10%, ▲ above — and the Totals label shows the target grams. Kept apart
+      from the CKD / GDM limits, with a warning on the card when a target sits outside
+      them. AI drafts get the split as a soft aim, not enforced. Not shown to the client;
+      no `/api/v1` change. Also on the printable record and in the client-list CSV. See
+      `client_records.md` → "Macro targets".)*
 - [x] **C-9** **Progress report.** A printable page with the charts, the goal and the
       change between visits (the printed record has the numbers but no chart). — M
       *(Done 2026-12-20: `/nutritionist/records/:id/progress` (`ProgressReport`) — the

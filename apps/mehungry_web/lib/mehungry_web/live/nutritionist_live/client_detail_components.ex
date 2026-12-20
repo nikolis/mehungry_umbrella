@@ -424,12 +424,16 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
   attr(:summary, :map, required: true)
   attr(:goal_editing?, :boolean, default: false)
   attr(:target_editing?, :boolean, default: false)
+  # The file's daily nutrient limits — the Energy card warns when a macro
+  # target sits outside them (C-8).
+  attr(:nutrient_limits, :map, default: %{})
 
   def client_summary(assigns) do
     assigns =
       assigns
       |> assign(:reference_items, reference_items(assigns.summary.intake))
       |> assign_energy(assigns.summary.intake)
+      |> assign_macro_targets(assigns.summary.intake)
 
     ~H"""
     <div class="mb-6">
@@ -536,40 +540,79 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
           </span>
           <%= cond do %>
             <% @target_editing? -> %>
-              <form phx-submit="save_target" class="flex items-center gap-1 mt-0.5">
-                <input
-                  type="number"
-                  name="target_kcal"
-                  value={@target_kcal}
-                  placeholder={@tdee_kcal}
-                  min="1"
-                  max="19999"
-                  step="1"
-                  autofocus
-                  aria-label={gettext("Daily calorie target (kcal)")}
-                  class="w-full min-w-0 bg-ink border border-ink-panel2 rounded-lg px-2 py-1 text-parchment text-xs tabular-nums focus:outline-none focus:border-paprika"
-                />
-                <button
-                  type="submit"
-                  aria-label={gettext("Save calorie target")}
-                  class="text-basil hover:text-parchment shrink-0"
-                >
-                  <.icon name="hero-check" class="w-4 h-4" />
-                </button>
-                <button
-                  type="button"
-                  phx-click="cancel_target"
-                  aria-label={gettext("Cancel")}
-                  class="text-parchment-dim hover:text-parchment shrink-0"
-                >
-                  <.icon name="hero-x-mark" class="w-4 h-4" />
-                </button>
+              <%!-- One form: the kcal target and the macro split (C-8) save together. --%>
+              <form
+                id="energy-target-form"
+                phx-submit="save_target"
+                class="flex flex-col gap-1 mt-0.5"
+              >
+                <div class="flex items-center gap-1">
+                  <input
+                    type="number"
+                    name="target_kcal"
+                    value={@target_kcal}
+                    placeholder={@tdee_kcal}
+                    min="1"
+                    max="19999"
+                    step="1"
+                    autofocus
+                    aria-label={gettext("Daily calorie target (kcal)")}
+                    class="w-full min-w-0 bg-ink border border-ink-panel2 rounded-lg px-2 py-1 text-parchment text-xs tabular-nums focus:outline-none focus:border-paprika"
+                  />
+                  <button
+                    type="submit"
+                    aria-label={gettext("Save calorie target")}
+                    class="text-basil hover:text-parchment shrink-0"
+                  >
+                    <.icon name="hero-check" class="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    phx-click="cancel_target"
+                    aria-label={gettext("Cancel")}
+                    class="text-parchment-dim hover:text-parchment shrink-0"
+                  >
+                    <.icon name="hero-x-mark" class="w-4 h-4" />
+                  </button>
+                </div>
+                <span class="text-parchment-dim text-xs">
+                  {if @child?,
+                    do: gettext("A child's plan needs a target you set"),
+                    else: gettext("Leave empty to plan to TDEE")}
+                </span>
+                <div class="grid grid-cols-3 gap-1">
+                  <label
+                    :for={
+                      {name, letter, label, value} <- [
+                        {"target_protein_pct", gettext("P %"), gettext("Protein (% of energy)"),
+                         @macro_split && @macro_split.protein_pct},
+                        {"target_carbs_pct", gettext("C %"), gettext("Carbohydrate (% of energy)"),
+                         @macro_split && @macro_split.carbs_pct},
+                        {"target_fat_pct", gettext("F %"), gettext("Fat (% of energy)"),
+                         @macro_split && @macro_split.fat_pct}
+                      ]
+                    }
+                    class="flex flex-col gap-0.5 min-w-0 text-xs text-parchment-dim"
+                  >
+                    <span>{letter}</span>
+                    <input
+                      type="number"
+                      name={name}
+                      value={value}
+                      min="1"
+                      max="98"
+                      step="1"
+                      aria-label={label}
+                      class="w-full min-w-0 bg-ink border border-ink-panel2 rounded-lg px-2 py-1 text-parchment text-xs tabular-nums focus:outline-none focus:border-paprika"
+                    />
+                  </label>
+                </div>
+                <span class="text-parchment-dim text-xs leading-snug">
+                  {gettext(
+                    "Protein, carbohydrate, fat as % of energy. Leave all three empty for no macro target."
+                  )}
+                </span>
               </form>
-              <span class="text-parchment-dim text-xs">
-                {if @child?,
-                  do: gettext("A child's plan needs a target you set"),
-                  else: gettext("Leave empty to plan to TDEE")}
-              </span>
             <% @target_kcal -> %>
               <button
                 type="button"
@@ -617,6 +660,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
                 )}
               </span>
               <.plan_range band={@calorie_band} />
+              <.macro_split daily={@macro_daily} warnings={@macro_warnings} />
             <% true -> %>
               <span
                 :if={@tdee_kcal}
@@ -656,6 +700,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
                 )}
               </span>
               <.plan_range band={@calorie_band} />
+              <.macro_split daily={@macro_daily} warnings={@macro_warnings} />
               <.action
                 variant={:ghost}
                 size={:sm}
@@ -754,6 +799,99 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
     |> assign(:bmr_kcal, intake && intake.bmr_kcal)
     |> assign(:target_delta, target_delta(target, need))
     |> assign(:calorie_band, Mehungry.Professionals.CalorieBand.band(intake))
+  end
+
+  # The macro split on the intake (C-8) and its grams at the aim of the card's
+  # own range, so the grams match the range printed on the same card.
+  defp assign_macro_targets(assigns, intake) do
+    split = Mehungry.Professionals.MacroTargets.split(intake)
+    daily = Mehungry.Professionals.MacroTargets.daily(split, assigns.calorie_band)
+
+    assigns
+    |> assign(:macro_split, split)
+    |> assign(:macro_daily, daily)
+    |> assign(:macro_warnings, macro_limit_warnings(daily, assigns.nutrient_limits, intake))
+  end
+
+  # A target outside the file's own daily limits (CKD protein range, GDM
+  # carbohydrate floor) is said; nothing is blocked.
+  defp macro_limit_warnings(%{protein: %{g: pg}, carbs: %{g: cg}}, limits, intake)
+       when is_integer(pg) and is_integer(cg) do
+    if Mehungry.Professionals.NutrientLimits.active?(limits) do
+      daily =
+        Mehungry.Professionals.NutrientLimits.daily(
+          limits,
+          MehungryWeb.NutrientLimitLines.weight(intake)
+        )
+
+      protein =
+        case daily.protein do
+          {lo, hi} when pg > hi ->
+            [
+              gettext(
+                "The protein target (%{g} g) is above this file's protein limit (%{lo}–%{hi} g).",
+                g: pg,
+                lo: lo,
+                hi: hi
+              )
+            ]
+
+          _ ->
+            []
+        end
+
+      carbs =
+        case daily.carbs do
+          {:min, min} when cg < min ->
+            [
+              gettext("The carbohydrate target (%{g} g) is below this file's minimum (%{min} g).",
+                g: cg,
+                min: MehungryWeb.NumFmt.num(min)
+              )
+            ]
+
+          _ ->
+            []
+        end
+
+      protein ++ carbs
+    else
+      []
+    end
+  end
+
+  defp macro_limit_warnings(_daily, _limits, _intake), do: []
+
+  attr(:daily, :any, default: nil)
+  attr(:warnings, :list, default: [])
+
+  # The macro targets under the plan range: the split and, with a range to aim
+  # at, the grams it comes to.
+  defp macro_split(assigns) do
+    ~H"""
+    <span :if={@daily} id="macro-targets" class="text-parchment-dim text-xs tabular-nums">
+      {gettext("P %{p}% · C %{c}% · F %{f}%",
+        p: @daily.protein.pct,
+        c: @daily.carbs.pct,
+        f: @daily.fat.pct
+      )}
+      <span :if={@daily.kcal} class="block">
+        {gettext("%{p} · %{c} · %{f} g at %{kcal} kcal",
+          p: @daily.protein.g,
+          c: @daily.carbs.g,
+          f: @daily.fat.g,
+          kcal: @daily.kcal
+        )}
+      </span>
+    </span>
+    <span
+      :if={@warnings != []}
+      id="macro-limit-warning"
+      class="text-status-warn text-xs leading-snug"
+    >
+      <span :for={w <- @warnings} class="block">{w}</span>
+    </span>
+    """
   end
 
   defp pregnancy_extra(intake),
@@ -1439,6 +1577,16 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
         </.field>
         <.field label={gettext("Target (kcal)")}>
           <.input field={f[:target_kcal]} type="number" />
+        </.field>
+        <%!-- The macro split (C-8): all three or none, adding up to 100. --%>
+        <.field label={gettext("Protein (% of energy)")}>
+          <.input field={f[:target_protein_pct]} type="number" min="1" max="98" />
+        </.field>
+        <.field label={gettext("Carbohydrate (% of energy)")}>
+          <.input field={f[:target_carbs_pct]} type="number" min="1" max="98" />
+        </.field>
+        <.field label={gettext("Fat (% of energy)")}>
+          <.input field={f[:target_fat_pct]} type="number" min="1" max="98" />
         </.field>
       </div>
       <p

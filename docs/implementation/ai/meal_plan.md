@@ -454,6 +454,14 @@ a growing child (`estimated_energy_requirement_kcal`, no BMR, "no weight-loss de
   one (`Professionals.get_current_intake/1`: the latest intake brought up to date from
   the newest measured visit), the same figure the client file's Energy card shows. `goal_type` is a Lose / Maintain /
   Gain select on the client intake.
+- **Macro targets (C-8)**: when the nutritionist set a protein / carbohydrate / fat split on
+  the intake, `ClientMealContext.resolve/2` carries it as `macro_targets`
+  (`%{protein_pct, carbs_pct, fat_pct, protein_g_per_day, carbs_g_per_day, fat_g_per_day,
+  note}`; the gram keys only when there is a band, at its aim — `Professionals.MacroTargets`),
+  so `get_client_record` returns it, and the prompt's MACROS line asks the model to prefer
+  dishes that bring each day close to it. It is a **soft aim, not enforced**: `submit_plan`
+  does not check it, search results do not show fat, and the calorie range, nutrient limits
+  and meal rules always come first. `UserMealPlanAgent` has no such key.
 - **A person's own calendar plan** gets ±10% around
   `Professionals.effective_calorie_target/2` (their nutritionist's prescription
   while they work together, else their own target) — `UserMealPlanAgent.calorie_band/3`.

@@ -152,6 +152,74 @@ defmodule Mehungry.Professionals.ClientMealContextTest do
     end
   end
 
+  describe "macro targets (C-8)" do
+    test "resolve/2 and macro_targets/2 carry the split, in grams at the range's aim" do
+      %{professional: professional, client: client, record: record} = setup_pair()
+
+      {:ok, _intake} =
+        Professionals.create_intake(%{
+          "professional_client_id" => record.id,
+          "target_kcal" => 1800,
+          "target_protein_pct" => 25,
+          "target_carbs_pct" => 45,
+          "target_fat_pct" => 30
+        })
+
+      targets = ClientMealContext.resolve(professional.id, client.id).macro_targets
+
+      assert %{protein_pct: 25, carbs_pct: 45, fat_pct: 30} = targets
+      assert %{protein_g_per_day: 113, carbs_g_per_day: 203, fat_g_per_day: 60} = targets
+      assert targets.note =~ "calorie range"
+
+      assert %{protein: %{pct: 25, g: 113}, fat: %{g: 60}, kcal: 1800} =
+               Professionals.client_macro_targets(professional.id, client.id)
+    end
+
+    test "without a range to aim at only the percentages are given" do
+      %{professional: professional, client: client, record: record} = setup_pair()
+
+      {:ok, _intake} =
+        Professionals.create_intake(%{
+          "professional_client_id" => record.id,
+          "target_protein_pct" => 20,
+          "target_carbs_pct" => 50,
+          "target_fat_pct" => 30
+        })
+
+      targets = ClientMealContext.resolve(professional.id, client.id).macro_targets
+
+      assert %{protein_pct: 20, carbs_pct: 50, fat_pct: 30} = targets
+      refute Map.has_key?(targets, :protein_g_per_day)
+
+      assert %{protein: %{pct: 20, g: nil}, kcal: nil} =
+               ClientMealContext.macro_targets(professional.id, client.id)
+    end
+
+    test "nil when unset, and for a professional who does not hold the file" do
+      %{professional: professional, client: client, record: record} = setup_pair()
+
+      {:ok, intake} =
+        Professionals.create_intake(%{
+          "professional_client_id" => record.id,
+          "target_kcal" => 1800
+        })
+
+      assert ClientMealContext.resolve(professional.id, client.id).macro_targets == nil
+      assert ClientMealContext.macro_targets(professional.id, client.id) == nil
+
+      {:ok, _} =
+        Professionals.update_intake(intake, %{
+          "target_protein_pct" => 25,
+          "target_carbs_pct" => 45,
+          "target_fat_pct" => 30
+        })
+
+      stranger = user_fixture()
+      assert ClientMealContext.macro_targets(stranger.id, client.id) == nil
+      assert ClientMealContext.resolve(stranger.id, client.id).macro_targets == nil
+    end
+  end
+
   defp setup_pair do
     professional = user_fixture()
     client = user_fixture()

@@ -76,6 +76,9 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
        # its single target. The helpers below take either.
        calorie_target: Map.get(assigns, :calorie_band) || Map.get(assigns, :calorie_target),
        target_href: Map.get(assigns, :target_href),
+       # The macro targets the nutritionist set (C-8, `MacroTargets.daily/2`), or
+       # nil. Nutritionist Plan only.
+       macro_targets: Map.get(assigns, :macro_targets),
        week_past?: Date.compare(last, Date.utc_today()) == :lt,
        device_width: Map.get(assigns, :device_width),
        # A pending AI draft's meals, shown in their cells as "draft" (5-J):
@@ -260,12 +263,25 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
               {gettext("Totals")}
             </span>
             <.target_note target={@calorie_target} href={@target_href} />
+            <span
+              :if={@macro_targets && @macro_targets.kcal}
+              id="plan-macro-targets"
+              class="text-xs text-parchment-dim [font-variant-numeric:tabular-nums]"
+            >
+              {gettext("P %{p} g · C %{c} g · F %{f} g",
+                p: @macro_targets.protein.g,
+                c: @macro_targets.carbs.g,
+                f: @macro_targets.fat.g
+              )}
+            </span>
           </div>
           <.totals
             :for={day <- @days}
+            day={day}
             macro={@day_macros[day]}
             draft={@draft_macros[day]}
             target={@calorie_target}
+            macro_targets={@macro_targets}
           />
 
           <%!-- Each day against the client's nutrient limits (8-G, renal). --%>
@@ -487,24 +503,39 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
         </div>
 
         <!-- Focus day totals -->
-        <div class="mt-3 rounded-xl border border-ink-panel2 bg-ink-panel px-4 py-3 flex items-center justify-between">
-          <span class="text-xs uppercase tracking-wide text-basil-soft">{gettext("Day total")}</span>
-          <%= if @focus_macro do %>
-            <span class="[font-variant-numeric:tabular-nums]">
-              <span class={["font-bold", kcal_class(@focus_macro.energy_kcal, @calorie_target)]}>
-                {@focus_macro.energy_kcal}
-              </span>
-              <span :if={@calorie_target} class="text-parchment-dim text-sm">
-                / {target_text(@calorie_target)} kcal · {meter_text(
-                  @focus_macro.energy_kcal,
-                  @calorie_target
-                )}
-              </span>
-              <span class="text-parchment-dim text-xs ml-2">{macro_line(@focus_macro)}</span>
+        <% focus_status = macro_status(@focus_macro, @macro_targets) %>
+        <div class="mt-3 rounded-xl border border-ink-panel2 bg-ink-panel px-4 py-3 flex flex-col gap-1">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs uppercase tracking-wide text-basil-soft">
+              {gettext("Day total")}
             </span>
-          <% else %>
-            <span class="text-parchment-dim/50 text-sm">{gettext("No meals")}</span>
-          <% end %>
+            <%= if @focus_macro do %>
+              <span class="[font-variant-numeric:tabular-nums] text-right">
+                <span class={["font-bold", kcal_class(@focus_macro.energy_kcal, @calorie_target)]}>
+                  {@focus_macro.energy_kcal}
+                </span>
+                <span :if={@calorie_target} class="text-parchment-dim text-sm">
+                  / {target_text(@calorie_target)} kcal · {meter_text(
+                    @focus_macro.energy_kcal,
+                    @calorie_target
+                  )}
+                </span>
+                <span :if={focus_status == []} class="text-parchment-dim text-xs ml-2">
+                  {macro_line(@focus_macro)}
+                </span>
+              </span>
+            <% else %>
+              <span class="text-parchment-dim/50 text-sm">{gettext("No meals")}</span>
+            <% end %>
+          </div>
+          <%!-- The day's macros against the nutritionist's targets (C-8). --%>
+          <div
+            :if={focus_status != []}
+            id="focus-macros"
+            class="flex flex-wrap justify-end gap-x-3 text-xs [font-variant-numeric:tabular-nums]"
+          >
+            <.macro_status_line :for={line <- focus_status} line={line} />
+          </div>
         </div>
         <div
           :if={@micro_days && (@micro_days[@current_date] || @draft_micro_days[@current_date])}
@@ -745,8 +776,12 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
   attr :macro, :any, required: true
   attr :draft, :any, default: nil, doc: "the pending draft's totals for the day (6-C)"
   attr :target, :any, default: nil
+  attr :day, :any, default: nil
+  attr :macro_targets, :any, default: nil, doc: "the nutritionist's macro targets (C-8)"
 
   defp totals(assigns) do
+    assigns = assign(assigns, :macro_status, macro_status(assigns.macro, assigns.macro_targets))
+
     ~H"""
     <div class="bg-ink px-1 py-2 text-center [font-variant-numeric:tabular-nums]">
       <div
@@ -762,7 +797,13 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
           {@macro.energy_kcal}<span :if={over?(@macro.energy_kcal, @target)}>▲</span>
         </div>
         <.target_meter :if={@target} kcal={@macro.energy_kcal} target={@target} />
-        <div class="text-parchment-dim text-xs leading-tight">{macro_line(@macro)}</div>
+        <%= if @macro_status == [] do %>
+          <div class="text-parchment-dim text-xs leading-tight">{macro_line(@macro)}</div>
+        <% else %>
+          <div id={"macros-#{@day}"} class="flex flex-col text-xs leading-tight">
+            <.macro_status_line :for={line <- @macro_status} line={line} />
+          </div>
+        <% end %>
       <% else %>
         <div :if={is_nil(@draft)} class="text-parchment-dim/40 text-sm">—</div>
       <% end %>
@@ -835,7 +876,69 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
 
   # "P 11 · C 28 · F 7" — grams, rounded; the same on the grid and on phones.
   defp macro_line(m),
-    do: "P #{round(m.protein_g)} · C #{round(m.carbs_g)} · F #{round(m.fat_g)}"
+    do:
+      gettext("P %{p} · C %{c} · F %{f}",
+        p: round(m.protein_g),
+        c: round(m.carbs_g),
+        f: round(m.fat_g)
+      )
+
+  # A day's macros against the nutritionist's targets (C-8); `[]` without a day
+  # or without targets in grams — the plain line is shown then.
+  defp macro_status(nil, _targets), do: []
+
+  defp macro_status(macro, targets),
+    do: Mehungry.Professionals.MacroTargets.status(macro, targets)
+
+  # "P 82 / 113": on target reads green, above is marked ▲, below stays dim.
+  # Never the critical colour — that belongs to the Daily limits row.
+  attr :line, :map, required: true
+
+  defp macro_status_line(assigns) do
+    assigns = assign(assigns, :sentence, macro_sentence(assigns.line))
+
+    ~H"""
+    <span class={macro_state_class(@line.state)} title={@sentence}>
+      <span aria-hidden="true">
+        {macro_figure(@line)}<span :if={@line.state == :over}>▲</span>
+      </span>
+      <span class="sr-only">{@sentence}</span>
+    </span>
+    """
+  end
+
+  defp macro_state_class(:ok), do: "text-basil"
+  defp macro_state_class(:over), do: "text-paprika-soft"
+  defp macro_state_class(_under), do: "text-parchment-dim"
+
+  defp macro_figure(%{key: :protein, amount_g: g, target_g: t}),
+    do: gettext("P %{g} / %{target}", g: g, target: t)
+
+  defp macro_figure(%{key: :carbs, amount_g: g, target_g: t}),
+    do: gettext("C %{g} / %{target}", g: g, target: t)
+
+  defp macro_figure(%{key: :fat, amount_g: g, target_g: t}),
+    do: gettext("F %{g} / %{target}", g: g, target: t)
+
+  defp macro_sentence(%{key: key, amount_g: g, target_g: t, state: state}) do
+    name =
+      case key do
+        :protein -> gettext("Protein")
+        :carbs -> gettext("Carbs")
+        :fat -> gettext("Fat")
+      end
+
+    case state do
+      :over ->
+        gettext("%{name} %{g} g of %{target} g target, above target", name: name, g: g, target: t)
+
+      :under ->
+        gettext("%{name} %{g} g of %{target} g target, below target", name: name, g: g, target: t)
+
+      _ok ->
+        gettext("%{name} %{g} g of %{target} g target", name: name, g: g, target: t)
+    end
+  end
 
   ## ------------------------------------ Event handlers ------------------------
 

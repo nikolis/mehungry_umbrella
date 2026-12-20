@@ -120,3 +120,11 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "outside the plausible range (2–400 kg)"
 msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "is required with the other two"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "the three percentages must add up to 100"
+msgstr ""

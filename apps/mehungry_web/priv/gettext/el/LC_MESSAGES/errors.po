@@ -128,3 +128,11 @@ msgstr "πρέπει να είναι μικρότερη από τη συστολ
 #, elixir-autogen, elixir-format
 msgid "outside the plausible range (2–400 kg)"
 msgstr "εκτός εύλογου εύρους (2–400 kg)"
+
+#, elixir-autogen, elixir-format
+msgid "is required with the other two"
+msgstr "χρειάζεται μαζί με τα άλλα δύο"
+
+#, elixir-autogen, elixir-format
+msgid "the three percentages must add up to 100"
+msgstr "τα τρία ποσοστά πρέπει να δίνουν άθροισμα 100"

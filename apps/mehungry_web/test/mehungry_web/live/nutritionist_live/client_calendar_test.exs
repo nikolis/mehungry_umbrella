@@ -145,6 +145,109 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
     end
   end
 
+  describe "macro targets (C-8)" do
+    setup %{client: client} do
+      {recipe, _ids} = macro_recipe_fixture(client)
+
+      {:ok, _meal} =
+        History.create_user_meal(%{
+          start_dt: NaiveDateTime.utc_now(),
+          end_dt: NaiveDateTime.utc_now(),
+          user_id: client.id,
+          title: "Client lunch",
+          meal_type: "lunch",
+          recipe_user_meals: [
+            %{recipe_id: recipe.id, consume_portions: 1, cooking: true, cooking_portions: 1}
+          ]
+        })
+
+      :ok
+    end
+
+    defp file_with_split(nutritionist, client, split) do
+      {:ok, record} =
+        Mehungry.Professionals.create_client_record(%{
+          professional_id: nutritionist.id,
+          user_id: client.id,
+          full_name: "Macro Client"
+        })
+
+      {:ok, _intake} =
+        Mehungry.Professionals.create_intake(
+          Map.merge(%{"professional_client_id" => record.id, "target_kcal" => 2000}, split)
+        )
+
+      record
+    end
+
+    test "each day's protein, carbohydrate and fat read against the targets", %{
+      conn: conn,
+      nutritionist: nutritionist,
+      client: client
+    } do
+      # 2,000 kcal at 49 / 50 / 1: 245 g protein, 250 g carbohydrate, 2 g fat.
+      file_with_split(nutritionist, client, %{
+        "target_protein_pct" => 49,
+        "target_carbs_pct" => 50,
+        "target_fat_pct" => 1
+      })
+
+      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client.id}/plan")
+
+      assert view |> element("#plan-macro-targets") |> render() =~ "P 245 g · C 250 g · F 2 g"
+
+      day = view |> element("#macros-#{Date.utc_today()}") |> render()
+      assert day =~ ~r/P \d+ \/ 245/
+      assert day =~ ~r/C \d+ \/ 250/
+      # The dish's fat is far above 2 g: marked, in words too.
+      assert day =~ ~r/F \d+ \/ 2<span[^>]*>▲/
+      assert day =~ ~r/Fat \d+ g of 2 g target, above target/
+      assert day =~ ~r/Protein \d+ g of 245 g target, below target/
+
+      # The phone's day total carries the same three figures.
+      assert view |> element("#focus-macros") |> render() =~ ~r/P \d+ \/ 245/
+    end
+
+    test "without macro targets the plain line stays", %{
+      conn: conn,
+      nutritionist: nutritionist,
+      client: client
+    } do
+      file_with_split(nutritionist, client, %{})
+
+      {:ok, view, html} = live(conn, "/nutritionist/clients/#{client.id}/plan")
+
+      refute has_element?(view, "#plan-macro-targets")
+      refute has_element?(view, "#macros-#{Date.utc_today()}")
+      refute has_element?(view, "#focus-macros")
+      assert html =~ ~r/P \d+ · C \d+ · F \d+/
+    end
+
+    test "another nutritionist reads no targets and cannot open the plan", %{
+      conn: conn,
+      nutritionist: nutritionist,
+      client: client
+    } do
+      file_with_split(nutritionist, client, %{
+        "target_protein_pct" => 25,
+        "target_carbs_pct" => 45,
+        "target_fat_pct" => 30
+      })
+
+      other = Mehungry.AccountsFixtures.user_fixture()
+      {:ok, _} = Subscriptions.upsert_subscription(other.id, %{tier: "pro", status: "active"})
+
+      assert Mehungry.Professionals.client_macro_targets(other.id, client.id) == nil
+
+      conn =
+        Phoenix.ConnTest.build_conn()
+        |> log_in_user(other)
+        |> Phoenix.LiveViewTest.put_connect_params(%{"viewport" => %{"width" => 1280}})
+
+      assert {:error, {_redirect, _}} = live(conn, "/nutritionist/clients/#{client.id}/plan")
+    end
+  end
+
   describe "meal dialog" do
     setup %{client: client} do
       date = Date.add(Date.utc_today(), 1)
