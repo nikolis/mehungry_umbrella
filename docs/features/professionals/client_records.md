@@ -1005,6 +1005,45 @@ assignment row goes but the `ProfessionalClient` file stays, stamped with `archi
   health records may have to be kept for a legal period.
 - Not on mobile yet: the download and the deletion request are web-only.
 
+## Plan history — the weeks sent to the client (outside review D-5)
+
+The Plan tab has a card **Weeks sent to the client**, under the week's status line
+(`MehungryWeb.NutritionistLive.PlanHistory`, data in `Mehungry.Professionals.SentPlans`,
+table `nutritionist_sent_plans`). The Plan page's "Week" menu links to it ("Sent weeks").
+
+- **What is kept, and when.** The calendar cannot answer "what did I give them in March":
+  replacing a week deletes the earlier meals, and a week built by hand leaves no draft. So a
+  copy is taken at both send points — when a draft is approved (`PlanDrafts.approve/1`,
+  `source: "draft"`) and when a week is sent with "Send to client" (`PlanDrafts.send_week/3`,
+  `source: "calendar"`). The copy is the week as it stands on the client's calendar at that
+  moment, **only the meals the nutritionist put there** (`added_by_id`) — nothing the client
+  logged is copied. Each meal keeps its day, slot, the names of its dishes and foods, portions,
+  the leftover mark and any free-text food. A week sent twice has two rows, each a version.
+  A failed copy is logged and never blocks the send.
+- **Where it starts.** With this release (December 2026): weeks sent earlier cannot be rebuilt
+  and are not listed; the card says so. During the deploy, a week sent through a machine still
+  on the old release is not copied.
+- **Reading.** A row reads "Week 7 – 13 Dec 2026 · sent 5 Dec 2026, 14:10 · 21 meals ·
+  approved draft / sent from the plan". **View** shows the week day by day, read-only, as it
+  stood when sent (later calendar changes are not shown); a recipe deleted since appears under
+  the name it had.
+- **Reopen as a draft.** The nutritionist picks a week (this one or one of the next five) and
+  how to treat existing meals (fill only empty slots — the default — or replace the week from
+  today). `SentPlans.reopen/5` stores a pending `PlanDraft` with `reopened_from_id` and opens
+  the Plan on that week; it is reviewed and approved like any draft, so today's allergy and
+  calorie checks apply. Not copied: a recipe or food deleted since (an adapted meal-only copy
+  falls back to the recipe it was adapted from; a food whose unit or portion was removed counts
+  as deleted), free-text foods, meals outside the meal slots,
+  and days of the target week that are already over — the flash says how many were left out.
+  Meal groups are not kept. An older pending draft is discarded (the button asks first).
+  Refused while an AI draft is being written for the client (its result would replace the
+  reopened draft). No AI runs and no quota is spent; the sent week itself is never changed.
+  The review and the Plan call it "the reopened week" / "Draft", not an AI draft.
+- **Who sees it.** Only the nutritionist who sent it, for that client: every read and event is
+  scoped by both ids (`SentPlans.get/3`). A past client's history is kept but not shown; the
+  rows go when either account is deleted. Nothing is shown to the client, and there is no
+  `/api/v1` surface.
+
 ## Packages on the client file (outside review C-4)
 
 The Overview tab has a **Packages** card above the appointments.
@@ -1078,6 +1117,8 @@ nutritionist subscription, and only ever hold the signed-in nutritionist's files
 - `lib/mehungry/professionals/dietary_history/{csv_parser,importer}.ex`,
   `dietary_history/fields.ex` (shared label lists)
 - `lib/mehungry/professionals/client_export.ex` — rows for the nutritionist's CSV downloads (C-7)
+- `lib/mehungry/professionals/{sent_plan,sent_plans}.ex` — plan history (D-5);
+  web: `live/nutritionist_live/plan_history.ex`
 - `lib/mehungry/professionals.ex` — record/intake/note/condition/message context functions
   (`list_intakes/1`, `count_unread_in_thread/3`, …)
 - `lib/mehungry/oban_workers/nutritionist_agent_worker.ex` — `running?/2` (AI-draft resume on re-mount)

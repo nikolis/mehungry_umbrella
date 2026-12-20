@@ -1000,6 +1000,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
           draft_nutrition={@plan_draft_nutrition}
           draft_meals={@plan_draft_meals}
           user_meals={@user_meals}
+          draft_reopened={@plan_draft != nil and @plan_draft.reopened_from_id != nil}
           reference={@micro_ref}
           client_id={@client_id}
         />
@@ -1260,6 +1261,15 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
                     <.icon name="hero-bookmark" class="w-4 h-4 shrink-0" />
                     {gettext("Save as template")}
                   </button>
+                  <%!-- The weeks already sent to this client (plan history, D-5). --%>
+                  <.link
+                    id="sent-weeks-link"
+                    navigate={~p"/nutritionist/clients/#{@client_id}?tab=planning#plan-history"}
+                    class="flex w-full items-center gap-2 rounded px-3 py-2 text-left text-sm text-parchment hover:bg-ink-panel2"
+                  >
+                    <.icon name="hero-clock" class="w-4 h-4 shrink-0" />
+                    {gettext("Sent weeks")}
+                  </.link>
                 </div>
               </div>
             </div>
@@ -1639,6 +1649,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
           id={:new}
           user_meals={@user_meals}
           draft_items={draft_items(@plan_draft_preview)}
+          draft_reopened={@plan_draft != nil and @plan_draft.reopened_from_id != nil}
           draft_macros={@plan_draft_nutrition}
           allergen_meals={@allergen_meals}
           soft_avoid={Enum.group_by(@soft_avoid_hits || [], & &1.meal_id, & &1.item)}
@@ -1714,6 +1725,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
       date={@date}
       day={@day}
       draft?={@draft?}
+      draft_reopened={@draft_reopened}
       reference={@reference}
       macro={@macro}
       meals={@meals}

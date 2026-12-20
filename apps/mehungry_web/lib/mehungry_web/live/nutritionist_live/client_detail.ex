@@ -19,7 +19,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
   alias Mehungry.Progress
   alias Mehungry.AI.Agents.MealPlanCore
   alias Mehungry.ObanWorkers.NutritionistAgentWorker
-  alias MehungryWeb.NutritionistLive.{AiDraftStatus, PlanDraftReview}
+  alias MehungryWeb.NutritionistLive.{AiDraftStatus, PlanDraftReview, PlanHistory}
   alias MehungryWeb.MeasurementChart
   alias Mehungry.Professionals.ResearchNotes
 
@@ -105,6 +105,8 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
          |> assign(:messages, nil)
          |> assign(:ratings, nil)
          |> assign(:meal_plans, nil)
+         # The weeks sent to this client (D-5), read with the Plan tab.
+         |> assign(plan_history: [], plan_history_open: nil, plan_history_limit: 20)
          |> assign(:onboarding_answers, nil)
          |> assign(:questionnaire_request, nil)
          |> assign(:clinician_questions, nil)
@@ -304,6 +306,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
     socket
     |> assign(:meal_plans, PlansCtx.list_meal_plans_for_user(client_id))
     |> assign(:ratings, Professionals.list_ratings_for_client(client_id))
+    |> PlanHistory.assign_history()
   end
 
   defp ensure_tab_data(%{assigns: %{clinician_questions: nil}} = socket, "record") do
@@ -341,9 +344,18 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
   def handle_event(event, params, socket)
       when event in ["draft_remove_entry", "draft_undo_remove", "draft_approve", "draft_discard"] do
     {socket, outcome} = PlanDraftReview.handle_event(event, params, socket)
-    # An approved draft is now on the calendar: show it in the Plan panel.
-    {:noreply, if(outcome == :approved, do: reload_plan_week(socket), else: socket)}
+    # An approved draft is now on the calendar: show it in the Plan panel, and
+    # in the weeks sent.
+    {:noreply,
+     if(outcome == :approved,
+       do: socket |> reload_plan_week() |> PlanHistory.assign_history(),
+       else: socket
+     )}
   end
+
+  # The weeks sent to this client: read one, reopen one as a draft (D-5).
+  def handle_event("plan_history_" <> _ = event, params, socket),
+    do: {:noreply, PlanHistory.handle_event(event, params, socket)}
 
   # ── Messages ────────────────────────────────────────────────────────────────────
 
@@ -1958,6 +1970,13 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
           tz={@tz}
         />
         <%!-- Only when there is something to show (P1-09). --%>
+        <PlanHistory.history
+          plans={@plan_history}
+          open={@plan_history_open}
+          limit={@plan_history_limit}
+          draft={@plan_draft}
+          tz={@tz}
+        />
         <.meal_plan_history :if={@meal_plans != []} meal_plans={@meal_plans} />
         <.ratings_panel :if={@ratings != []} ratings={@ratings} />
       </div>

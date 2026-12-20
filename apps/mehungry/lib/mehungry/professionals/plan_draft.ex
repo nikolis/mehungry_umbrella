@@ -1,7 +1,9 @@
 defmodule Mehungry.Professionals.PlanDraft do
   @moduledoc """
-  An AI meal-plan draft a nutritionist generated for a client
-  (`NutritionistMealPlanAgent` via `ObanWorkers.NutritionistAgentWorker`).
+  A meal-plan draft for a client, waiting for the nutritionist's review: an AI
+  draft (`NutritionistMealPlanAgent` via `ObanWorkers.NutritionistAgentWorker`),
+  or a week sent earlier that the nutritionist reopened for another week
+  (`Professionals.SentPlans.reopen/5` — `reopened_from_id` is set, no AI ran).
 
   The draft is **not** on the client's calendar: it waits here, visible only to
   the nutritionist, until they approve it (`PlanDrafts.approve/1` writes it to
@@ -32,6 +34,8 @@ defmodule Mehungry.Professionals.PlanDraft do
     # `PlanDrafts.mark_seen/3`, never by the changeset.
     field :client_seen_at, :utc_datetime
     field :meals_created, :integer
+    # The sent week (`SentPlan`) this draft was reopened from; nil for an AI draft.
+    field :reopened_from_id, :id
 
     belongs_to :professional, User
     belongs_to :client, User
@@ -51,7 +55,8 @@ defmodule Mehungry.Professionals.PlanDraft do
       :summary,
       :status,
       :approved_at,
-      :meals_created
+      :meals_created,
+      :reopened_from_id
     ])
     |> validate_required([:professional_id, :client_id, :start_date, :mode, :status])
     |> validate_inclusion(:status, @statuses)

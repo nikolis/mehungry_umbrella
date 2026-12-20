@@ -18185,3 +18185,123 @@ msgstr "Το ερωτηματολόγιο στάλθηκε στις %{date} — 
 #: lib/mehungry_web/live/nutritionist_live/client_detail_components.ex
 msgid "All answered"
 msgstr "Απαντήθηκαν όλες"
+
+#: lib/mehungry_web/live/nutritionist_live/plan_history.ex
+msgid "Weeks sent to the client"
+msgstr "Εβδομάδες που στάλθηκαν στον πελάτη"
+
+#: lib/mehungry_web/live/nutritionist_live/plan_history.ex
+msgid "This list starts in December 2026, when the history was added. Weeks sent before that are not listed. It shows the meals you planned, not what the client logged."
+msgstr "Η λίστα ξεκινά τον Δεκέμβριο 2026, όταν προστέθηκε το ιστορικό. Οι εβδομάδες που στάλθηκαν νωρίτερα δεν εμφανίζονται. Δείχνει τα γεύματα που προγραμματίσατε, όχι όσα κατέγραψε ο πελάτης."
+
+#: lib/mehungry_web/live/nutritionist_live/plan_history.ex
+msgid "No week has been sent yet."
+msgstr "Δεν έχει σταλεί καμία εβδομάδα ακόμη."
+
+#: lib/mehungry_web/live/nutritionist_live/plan_history.ex
+#, elixir-format
+msgid "1 meal"
+msgid_plural "%{count} meals"
+msgstr[0] "1 γεύμα"
+msgstr[1] "%{count} γεύματα"
+
+#: lib/mehungry_web/live/nutritionist_live/plan_history.ex
+msgid "approved draft"
+msgstr "εγκεκριμένο προσχέδιο"
+
+#: lib/mehungry_web/live/nutritionist_live/plan_history.ex
+msgid "sent from the plan"
+msgstr "στάλθηκε από το πλάνο"
+
+#: lib/mehungry_web/live/nutritionist_live/plan_history.ex
+msgid "Show older"
+msgstr "Παλαιότερες"
+
+#: lib/mehungry_web/live/nutritionist_live/plan_history.ex
+msgid "As it stood when sent. Later changes on the calendar are not shown."
+msgstr "Όπως ήταν όταν στάλθηκε. Οι μεταγενέστερες αλλαγές στο ημερολόγιο δεν εμφανίζονται."
+
+#: lib/mehungry_web/live/nutritionist_live/plan_history.ex
+msgid "Reopen for the week of"
+msgstr "Άνοιγμα ξανά για την εβδομάδα"
+
+#: lib/mehungry_web/live/nutritionist_live/plan_history.ex
+msgid "Existing meals"
+msgstr "Υπάρχοντα γεύματα"
+
+#: lib/mehungry_web/live/nutritionist_live/plan_history.ex
+msgid "Fill only empty slots"
+msgstr "Συμπλήρωση μόνο των κενών γευμάτων"
+
+#: lib/mehungry_web/live/nutritionist_live/plan_history.ex
+msgid "Replace the week from today"
+msgstr "Αντικατάσταση της εβδομάδας από σήμερα"
+
+#: lib/mehungry_web/live/nutritionist_live/plan_history.ex
+msgid "Reopen as a draft"
+msgstr "Άνοιγμα ξανά ως προσχέδιο"
+
+#: lib/mehungry_web/live/nutritionist_live/plan_history.ex
+msgid "A draft is already waiting for review. Reopening discards it."
+msgstr "Υπάρχει ήδη προσχέδιο προς έλεγχο. Το άνοιγμα ξανά το απορρίπτει."
+
+#: lib/mehungry_web/live/nutritionist_live/plan_history.ex
+#, elixir-format
+msgid "Draft made from the week of %{date}. Review it, then approve."
+msgstr "Δημιουργήθηκε προσχέδιο από την εβδομάδα %{date}. Ελέγξτε το και εγκρίνετέ το."
+
+#: lib/mehungry_web/live/nutritionist_live/plan_history.ex
+#, elixir-format
+msgid "1 item could not be copied (a deleted recipe or a free-text food)."
+msgid_plural "%{count} items could not be copied (a deleted recipe or a free-text food)."
+msgstr[0] "1 στοιχείο δεν αντιγράφηκε (διαγραμμένη συνταγή ή τρόφιμο ελεύθερου κειμένου)."
+msgstr[1] "%{count} στοιχεία δεν αντιγράφηκαν (διαγραμμένη συνταγή ή τρόφιμο ελεύθερου κειμένου)."
+
+#: lib/mehungry_web/live/nutritionist_live/plan_history.ex
+msgid "Days already over in the chosen week were left out."
+msgstr "Οι ημέρες της επιλεγμένης εβδομάδας που έχουν ήδη περάσει παραλείφθηκαν."
+
+#: lib/mehungry_web/live/nutritionist_live/plan_history.ex
+msgid "An AI draft is being written for this client. Wait for it to finish, then reopen."
+msgstr "Γράφεται προσχέδιο AI για αυτόν τον πελάτη. Περιμένετε να ολοκληρωθεί και ανοίξτε ξανά."
+
+#: lib/mehungry_web/live/nutritionist_live/plan_history.ex
+msgid "This sent week was not found."
+msgstr "Η εβδομάδα αυτή δεν βρέθηκε."
+
+#: lib/mehungry_web/live/nutritionist_live/plan_history.ex
+msgid "That week is over. Choose this week or a later one."
+msgstr "Η εβδομάδα αυτή έχει περάσει. Επιλέξτε την τρέχουσα ή μια επόμενη."
+
+#: lib/mehungry_web/live/nutritionist_live/plan_history.ex
+msgid "Nothing in that week can be copied to the days left."
+msgstr "Τίποτα από την εβδομάδα αυτή δεν μπορεί να αντιγραφεί στις ημέρες που απομένουν."
+
+#: lib/mehungry_web/live/nutritionist_live/plan_draft_review.ex
+#, elixir-format
+msgid "Review the reopened week for %{name}"
+msgstr "Ελέγξτε την εβδομάδα που ανοίξατε ξανά για %{name}"
+
+#: lib/mehungry_web/live/nutritionist_live/plan_draft_review.ex
+msgid "Review the reopened week"
+msgstr "Ελέγξτε την εβδομάδα που ανοίξατε ξανά"
+
+#: lib/mehungry_web/live/calendar_live/calendar/editor.ex
+msgid "Draft — not on the client's calendar until you approve it"
+msgstr "Προσχέδιο — δεν μπαίνει στο ημερολόγιο του πελάτη πριν το εγκρίνετε"
+
+#: lib/mehungry_web/live/calendar_live/calendar/editor.ex
+msgid "Draft — review and approve it above"
+msgstr "Προσχέδιο — ελέγξτε και εγκρίνετέ το παραπάνω"
+
+#: lib/mehungry_web/live/calendar_live/calendar/editor.ex
+msgid "The draft's total for this day, once approved"
+msgstr "Το σύνολο του προσχεδίου για αυτή τη μέρα, μόλις εγκριθεί"
+
+#: lib/mehungry_web/live/nutritionist_live/vitamins_minerals.ex
+msgid "Draft — not approved yet"
+msgstr "Προσχέδιο — δεν έχει εγκριθεί ακόμη"
+
+#: lib/mehungry_web/live/nutritionist_live/client_calendar.ex
+msgid "Sent weeks"
+msgstr "Εβδομάδες που στάλθηκαν"

@@ -84,6 +84,8 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
        # A pending AI draft's meals, shown in their cells as "draft" (5-J):
        # %{{date, meal_type} => [label]}. Nutritionist Plan only.
        draft_items: Map.get(assigns, :draft_items) || %{},
+       # The pending draft is a sent week reopened, not written by the AI (D-5).
+       draft_reopened: Map.get(assigns, :draft_reopened) == true,
        # Meals holding one of the client's allergies, marked in their cell
        # with the allergen's name, or "low lactose" (6-A, 7-B):
        # %{meal_id => %{codes, low_lactose}}. Nutritionist Plan only.
@@ -246,6 +248,7 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
               :for={day <- @days}
               items={@cells[{day, type}]}
               drafts={Map.get(@draft_items, {day, type}, [])}
+              draft_reopened={@draft_reopened}
               draft_marks={cell_draft_marks(@draft_marks, day, type)}
               allergen_meals={@allergen_meals}
               soft_avoid={@soft_avoid}
@@ -280,6 +283,7 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
             day={day}
             macro={@day_macros[day]}
             draft={@draft_macros[day]}
+            draft_reopened={@draft_reopened}
             target={@calorie_target}
             macro_targets={@macro_targets}
           />
@@ -333,7 +337,11 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
         class="mt-2 px-3 sm:px-4 flex items-center gap-2 text-xs text-parchment-dim"
       >
         <span class="inline-block h-3 w-5 shrink-0 rounded border border-dashed border-paprika/60 bg-paprika/5"></span>
-        {gettext("AI draft — not on the client's calendar until you approve it")}
+        <%= if @draft_reopened do %>
+          {gettext("Draft — not on the client's calendar until you approve it")}
+        <% else %>
+          {gettext("AI draft — not on the client's calendar until you approve it")}
+        <% end %>
       </p>
 
       <!-- Focus-day view (phones) -->
@@ -430,7 +438,7 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
               <span
                 :for={label <- Map.get(@draft_items, {@focus, type}, [])}
                 class="draft-chip block w-full rounded px-2 py-1.5 text-sm border border-dashed border-paprika/60 bg-paprika/5 text-parchment"
-                title={gettext("AI draft — review and approve it above")}
+                title={draft_chip_title(@draft_reopened)}
               >
                 <span class="sr-only">{gettext("Draft")}:</span>
                 <span class="block truncate">{label}</span>
@@ -652,6 +660,10 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
     """
   end
 
+  # A reopened sent week was not written by the AI (D-5).
+  defp draft_chip_title(true), do: gettext("Draft — review and approve it above")
+  defp draft_chip_title(_), do: gettext("AI draft — review and approve it above")
+
   # One grid cell: chips for the meals in this (day, meal-type), plus add
   # affordances. Chip/add route to the parent LiveView (no phx-target). Past-date
   # cells have no add, and their chips open the meal read-only.
@@ -661,6 +673,7 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
   attr :past, :boolean, required: true
   attr :where, :string, required: true, doc: "slot and day, for screen readers"
   attr :drafts, :list, default: [], doc: "labels of a pending AI draft's items here (5-J)"
+  attr :draft_reopened, :boolean, default: false, doc: "the draft is a reopened sent week (D-5)"
   attr :allergen_meals, :map, default: %{}, doc: "`%{meal_id => mark}` (6-A, 7-B)"
 
   attr :soft_avoid, :map,
@@ -688,7 +701,7 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
       <span
         :for={label <- @drafts}
         class="draft-chip block w-full rounded px-1.5 py-1 text-xs border border-dashed border-paprika/60 bg-paprika/5 text-parchment"
-        title={gettext("AI draft — review and approve it above")}
+        title={draft_chip_title(@draft_reopened)}
       >
         <span class="sr-only">{gettext("Draft")}:</span>
         <span class="block truncate">{label}</span>
@@ -775,6 +788,7 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
   # A day's totals cell: energy vs the client's target (coloured) + P/C/F.
   attr :macro, :any, required: true
   attr :draft, :any, default: nil, doc: "the pending draft's totals for the day (6-C)"
+  attr :draft_reopened, :boolean, default: false, doc: "the draft is a reopened sent week (D-5)"
   attr :target, :any, default: nil
   attr :day, :any, default: nil
   attr :macro_targets, :any, default: nil, doc: "the nutritionist's macro targets (C-8)"
@@ -787,7 +801,11 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
       <div
         :if={@draft && is_nil(@macro)}
         class="draft-total text-sm font-bold text-paprika"
-        title={gettext("The AI draft's total for this day, once approved")}
+        title={
+          if @draft_reopened,
+            do: gettext("The draft's total for this day, once approved"),
+            else: gettext("The AI draft's total for this day, once approved")
+        }
       >
         <span class="border-b border-dashed border-paprika/60">{@draft.energy_kcal}</span>
         <span class="sr-only">{gettext("Draft")}</span>

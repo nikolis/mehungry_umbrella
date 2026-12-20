@@ -371,10 +371,15 @@ defmodule MehungryWeb.NutritionistLive.PlanDraftReview do
             {gettext("Draft · not visible to the client")}
           </p>
           <h3 id="plan-draft-title" class="text-parchment text-base font-semibold mt-0.5">
-            <%= if @client_name do %>
-              {gettext("Review the AI draft for %{name}", name: @client_name)}
-            <% else %>
-              {gettext("Review the AI draft")}
+            <%= cond do %>
+              <% @draft.reopened_from_id && @client_name -> %>
+                {gettext("Review the reopened week for %{name}", name: @client_name)}
+              <% @draft.reopened_from_id -> %>
+                {gettext("Review the reopened week")}
+              <% @client_name -> %>
+                {gettext("Review the AI draft for %{name}", name: @client_name)}
+              <% true -> %>
+                {gettext("Review the AI draft")}
             <% end %>
           </h3>
           <p class="text-parchment-dim text-xs mt-1">

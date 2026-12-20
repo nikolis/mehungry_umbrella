@@ -351,9 +351,20 @@ Each is a day or a few. Ordered by value to a paying nutritionist.
       need the client's consent). — M–L
 - [ ] **D-4** **Progress photos shared with the nutritionist**, by explicit client choice
       per photo or per period. — M
-- [ ] **D-5** **Plan version history.** Old drafts are kept in `plan_drafts` but nothing
+- [x] **D-5** **Plan version history.** Old drafts are kept in `plan_drafts` but nothing
       lists them, and "Replace week" overwrites the calendar. List past sent weeks per
       client and let one be reopened. — M
+      *Shipped:* a week is copied when it is sent — an approved draft, or "Send to
+      client" — into `nutritionist_sent_plans` (`Professionals.SentPlans`), holding only
+      the meals the nutritionist put on the calendar. The client file's Plan tab lists
+      them under **Weeks sent to the client** (newest first; the Plan's "Week" menu
+      links there); a week opens read-only as it stood when sent, and **Reopen as a
+      draft** makes a pending draft for this week or one of the next five, which goes
+      through the normal review before it reaches the client. A reopened draft is not
+      called an AI draft. Not done: weeks sent before this release are not listed (they
+      cannot be rebuilt); a deleted recipe or a free-text food is shown in the history
+      but not copied on reopen; no de-duplication of repeated sends; nothing on the
+      client's side or in `/api/v1`. See `client_records.md` § "Plan history".
 - [x] **D-6** **Chained onboarding.** Invitation → consent → questionnaire are each
       triggered by hand. Offer one "invite and send questionnaire" action. — M
       *Shipped:* `/nutritionist/invitations` has **Invite and send questionnaire**

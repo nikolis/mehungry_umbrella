@@ -1,8 +1,10 @@
 defmodule Mehungry.Professionals.PlanDrafts do
   @moduledoc """
-  The review step between a nutritionist's AI meal-plan draft and the client's
-  calendar. Nothing an AI draft proposes reaches the client until the
-  nutritionist approves it here.
+  The review step between a nutritionist's meal-plan draft and the client's
+  calendar. Nothing a draft proposes — written by the AI, or reopened from a
+  week sent earlier (`Professionals.SentPlans.reopen/5`) — reaches the client
+  until the nutritionist approves it here. Each week that is sent (`approve/1`,
+  `send_week/3`) is copied into the plan history (`Professionals.SentPlans`).
 
     * `save_pending/1` — the worker stores a finished draft (replacing any older
       pending one for the same client).
@@ -627,6 +629,7 @@ defmodule Mehungry.Professionals.PlanDrafts do
           {:error, :empty_week}
 
         {delivery, meals} ->
+          record_sent(professional_id, client_id, monday, "calendar")
           notify_week(professional_id, client_id, monday, meals)
           {:ok, delivery}
       end
@@ -651,6 +654,23 @@ defmodule Mehungry.Professionals.PlanDrafts do
     |> Repo.one()
   end
 
+  # The plan history never blocks sending a week: a failed copy is logged.
+  defp record_sent(professional_id, client_id, week_start, source, opts \\ []) do
+    case Professionals.SentPlans.record(professional_id, client_id, week_start, source, opts) do
+      {:ok, _sent} ->
+        :ok
+
+      {:error, reason} ->
+        require Logger
+
+        Logger.error(
+          "plan history: week #{week_start} of client #{client_id} not recorded: #{inspect(reason)}"
+        )
+
+        :ok
+    end
+  end
+
   defp approve_in_transaction(id) do
     Repo.transaction(fn ->
       draft = Repo.one(from d in PlanDraft, where: d.id == ^id, lock: "FOR UPDATE")
@@ -672,13 +692,21 @@ defmodule Mehungry.Professionals.PlanDrafts do
         # apart from what the client logged).
         Mehungry.History.mark_added_by(Enum.map(created, & &1.id), draft.professional_id)
 
-        draft
-        |> PlanDraft.changeset(%{
-          status: "approved",
-          approved_at: now(),
-          meals_created: length(created)
-        })
-        |> Repo.update!()
+        approved =
+          draft
+          |> PlanDraft.changeset(%{
+            status: "approved",
+            approved_at: now(),
+            meals_created: length(created)
+          })
+          |> Repo.update!()
+
+        # The week as the client now has it goes into the plan history (D-5).
+        record_sent(draft.professional_id, draft.client_id, draft.start_date, "draft",
+          plan_draft_id: draft.id
+        )
+
+        approved
       else
         %PlanDraft{} -> Repo.rollback(:not_pending)
         {:ok, [], _skipped} -> Repo.rollback(:no_meals_created)

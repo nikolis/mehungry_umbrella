@@ -124,6 +124,7 @@ defmodule MehungryWeb.NutritionistLive.VitaminsMinerals do
   attr :date, Date, required: true
   attr :day, :map, default: nil
   attr :draft?, :boolean, default: false
+  attr :draft_reopened, :boolean, default: false, doc: "the draft is a reopened sent week (D-5)"
   attr :reference, :map, required: true
   attr :macro, :map, default: nil
   attr :meals, :list, default: []
@@ -208,7 +209,11 @@ defmodule MehungryWeb.NutritionistLive.VitaminsMinerals do
         id={"#{@id}-draft"}
         class="rounded-lg border border-dashed border-paprika/60 bg-paprika/5 px-3 py-2 text-sm text-paprika"
       >
-        {gettext("AI draft — not approved yet")}
+        <%= if @draft_reopened do %>
+          {gettext("Draft — not approved yet")}
+        <% else %>
+          {gettext("AI draft — not approved yet")}
+        <% end %>
       </p>
 
       <%= if @day do %>

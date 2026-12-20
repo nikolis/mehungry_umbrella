@@ -194,6 +194,11 @@ Booking/ICS flow: [`professionals/appointments_booking.md`](professionals/appoin
   account needed — plan now, send them their link later), *Invite by email*
   (the Invitations page) and *Import from CSV*; a line under the header counts
   invitations not yet accepted.
+- **Plan history (outside review D-5).** Every week sent to a client (an approved
+  draft, or "Send to client") is kept as it stood, on the client file's Plan tab
+  under "Weeks sent to the client"; a past week can be read and reopened as a draft
+  for another week. Only the nutritionist's meals are kept, from December 2026 on —
+  see [`professionals/client_records.md`](professionals/client_records.md) § "Plan history".
 - **Client identity and connection (5-D).** Every workspace surface (roster,
   client header, client calendar, dashboard, appointments, AI-draft panel,
   printout) names a client by the **full name on their file**, then the

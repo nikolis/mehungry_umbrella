@@ -100,6 +100,18 @@ pending draft — `Mehungry.Professionals.PlanDraft`, table
 unique index allows one `pending` draft per nutritionist + client, and a newer
 draft discards the older one). The client sees nothing.
 
+**Plan history (outside review D-5, 2026-12-20).** Every week that is sent is copied into
+`nutritionist_sent_plans` (`Mehungry.Professionals.SentPlan`; migration `20261220160000`):
+`PlanDrafts.approve/1` (inside its transaction, after the calendar write) and
+`PlanDrafts.send_week/3` call `Professionals.SentPlans.record/5`, which reads the week from the
+client's calendar and keeps only the meals with `added_by_id` = the nutritionist (`source`
+`"draft"` / `"calendar"`, `plan_draft_id`, `meals_count`, `entries` jsonb with the item names
+stored). `SentPlans.reopen/5` turns one into a new pending draft through `save_pending/1`,
+marked by `nutritionist_plan_drafts.reopened_from_id` (so a `PlanDraft` is an AI draft **or** a
+reopened sent week; its `summary` is nil and the pages don't call it an AI draft). It is refused
+while `NutritionistAgentWorker.running?/2`, because a finishing run stores its draft over the
+pending one. Feature description: `docs/features/professionals/client_records.md` § "Plan history".
+
 **One Plan (2026-12-09, worklist 5-J).** The draft is reviewed on the client's **Plan**
 (`/nutritionist/clients/:id/plan`, `NutritionistLive.ClientCalendar`; the `/calendar` routes
 stay for old links), opened on the draft's week; the week grid shows the draft's meals in
