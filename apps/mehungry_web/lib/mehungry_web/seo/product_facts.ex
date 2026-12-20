@@ -194,7 +194,7 @@ defmodule MehungryWeb.ProductFacts do
     f(
       "booking",
       "Can clients book appointments online?",
-      "Yes. Each nutritionist has a public profile page that search engines can index, with their weekly availability. A client picks a free slot and sends a request; the nutritionist accepts or declines, and can let returning clients book instantly. The nutritionist gets an email for each request, the client gets a confirmation email, and both get a reminder 24 hours before the session. Appointments can be rescheduled by dragging them in the nutritionist's calendar.",
+      "Yes. Each nutritionist has a public profile page that search engines can index, with their weekly availability. A client picks a free slot and sends a request; the nutritionist accepts or declines, and can let returning clients book instantly. The nutritionist gets an email for each request, the client gets a confirmation email, and both get a reminder 24 hours before the session. Appointments can be rescheduled by dragging them in the nutritionist's calendar. A client can move their own upcoming appointment to another free time, up to 24 hours before it and at most twice; the nutritionist accepts the new time unless the client may book instantly. An appointment paid online by card is moved by the nutritionist.",
       "Public profile page with online appointment booking and 24-hour reminders"
     )
   end
@@ -203,7 +203,7 @@ defmodule MehungryWeb.ProductFacts do
     f(
       "booking",
       "Μπορούν οι πελάτες να κλείσουν ραντεβού ηλεκτρονικά;",
-      "Ναι. Κάθε διατροφολόγος έχει δημόσια σελίδα προφίλ, που εμφανίζεται στις μηχανές αναζήτησης, με την εβδομαδιαία διαθεσιμότητά του. Ο πελάτης διαλέγει ελεύθερη ώρα και στέλνει αίτημα· ο διατροφολόγος το αποδέχεται ή το απορρίπτει, και μπορεί να αφήνει τους παλιούς πελάτες να κλείνουν απευθείας. Ο διατροφολόγος λαμβάνει email για κάθε αίτημα, ο πελάτης λαμβάνει email επιβεβαίωσης, και οι δύο λαμβάνουν υπενθύμιση 24 ώρες πριν από τη συνεδρία. Ο διατροφολόγος αλλάζει ώρα σε ένα ραντεβού σύροντάς το στο ημερολόγιό του.",
+      "Ναι. Κάθε διατροφολόγος έχει δημόσια σελίδα προφίλ, που εμφανίζεται στις μηχανές αναζήτησης, με την εβδομαδιαία διαθεσιμότητά του. Ο πελάτης διαλέγει ελεύθερη ώρα και στέλνει αίτημα· ο διατροφολόγος το αποδέχεται ή το απορρίπτει, και μπορεί να αφήνει τους παλιούς πελάτες να κλείνουν απευθείας. Ο διατροφολόγος λαμβάνει email για κάθε αίτημα, ο πελάτης λαμβάνει email επιβεβαίωσης, και οι δύο λαμβάνουν υπενθύμιση 24 ώρες πριν από τη συνεδρία. Ο διατροφολόγος αλλάζει ώρα σε ένα ραντεβού σύροντάς το στο ημερολόγιό του. Ο πελάτης μπορεί να αλλάξει ο ίδιος την ώρα ενός επερχόμενου ραντεβού του σε άλλη ελεύθερη ώρα, έως 24 ώρες πριν και το πολύ δύο φορές· ο διατροφολόγος αποδέχεται τη νέα ώρα, εκτός αν ο πελάτης μπορεί να κλείνει απευθείας. Την ώρα ενός ραντεβού που πληρώθηκε με κάρτα την αλλάζει ο διατροφολόγος.",
       "Δημόσια σελίδα προφίλ με ηλεκτρονικές κρατήσεις και υπενθύμιση 24 ωρών"
     )
   end
@@ -437,6 +437,7 @@ defmodule MehungryWeb.ProductFacts do
         "Returning clients can be allowed to book without waiting for approval.",
         "The client gets a confirmation email with a calendar invite (.ics). Both sides get a reminder 24 hours before the session, by email and as a notification on the phone when the mobile app is installed.",
         "The nutritionist moves an appointment by dragging it in the calendar; the client is told the new time by email, with a new calendar invite.",
+        "A client can move their own upcoming appointment to another free time from their nutritionist page, up to 24 hours before it and at most twice. The nutritionist is told by email and accepts the new time, unless the client may book instantly. An appointment paid online by card is moved by the nutritionist.",
         if(calendar?,
           do:
             "Sessions in person or online. For an online session the nutritionist adds a video link, or a Google Meet link is created when Google Calendar is connected.",
@@ -465,6 +466,7 @@ defmodule MehungryWeb.ProductFacts do
         "Οι παλιοί πελάτες μπορούν να κλείνουν απευθείας, αν το επιτρέψει ο διατροφολόγος.",
         "Ο πελάτης λαμβάνει email επιβεβαίωσης με πρόσκληση ημερολογίου (.ics). Και οι δύο πλευρές λαμβάνουν υπενθύμιση 24 ώρες πριν από τη συνεδρία, με email και με ειδοποίηση στο κινητό όταν έχουν εγκατεστημένη την εφαρμογή.",
         "Ο διατροφολόγος αλλάζει ώρα σε ένα ραντεβού σύροντάς το στο ημερολόγιο· ο πελάτης ενημερώνεται για τη νέα ώρα με email, με νέα πρόσκληση ημερολογίου.",
+        "Ο πελάτης μπορεί να αλλάξει ο ίδιος την ώρα ενός επερχόμενου ραντεβού του σε άλλη ελεύθερη ώρα από τη σελίδα του διατροφολόγου του, έως 24 ώρες πριν και το πολύ δύο φορές. Ο διατροφολόγος ενημερώνεται με email και αποδέχεται τη νέα ώρα, εκτός αν ο πελάτης μπορεί να κλείνει απευθείας. Την ώρα ενός ραντεβού που πληρώθηκε με κάρτα την αλλάζει ο διατροφολόγος.",
         if(calendar?,
           do:
             "Συνεδρίες στο γραφείο ή διαδικτυακά. Για διαδικτυακή συνεδρία ο διατροφολόγος βάζει σύνδεσμο βιντεοκλήσης, ή δημιουργείται σύνδεσμος Google Meet όταν έχει συνδέσει το Google Calendar.",

@@ -1706,6 +1706,119 @@ defmodule Mehungry.Accounts.UserNotifier do
   end
 
   @doc """
+  Tell the nutritionist that the client moved their appointment (C-5):
+  the old and the new time, and whether the new time still needs their answer
+  (`requested`) or is confirmed (instant booking, `accepted`).
+  """
+  def deliver_appointment_moved_by_client(
+        appointment,
+        client_name,
+        previous_at,
+        cta_url,
+        locale \\ "en"
+      ) do
+    prof = appointment.professional
+    tz = appt_tz(appointment)
+    new_str = format_dt(appointment.scheduled_at, tz, locale)
+    old_str = if previous_at, do: format_dt(previous_at, tz, locale), else: "—"
+    confirmed? = appointment.status == "accepted"
+
+    next_text =
+      if confirmed? do
+        tr(
+          locale,
+          "It is confirmed, because you let returning clients book instantly. " <>
+            "Your calendar: #{cta_url}",
+          "Είναι επιβεβαιωμένο, επειδή επιτρέπετε άμεση κράτηση σε πελάτες που επιστρέφουν. " <>
+            "Το ημερολόγιό σας: #{cta_url}"
+        )
+      else
+        tr(
+          locale,
+          "The new time needs your answer. Accept or decline it here: #{cta_url}. " <>
+            "A request you do not answer within 48 hours lapses.",
+          "Η νέα ώρα χρειάζεται την απάντησή σας. Αποδεχτείτε ή απορρίψτε την εδώ: #{cta_url}. " <>
+            "Ένα αίτημα που δεν απαντηθεί μέσα σε 48 ώρες λήγει."
+        )
+      end
+
+    next_html =
+      if confirmed? do
+        tr(
+          locale,
+          "It is confirmed, because you let returning clients book instantly.",
+          "Είναι επιβεβαιωμένο, επειδή επιτρέπετε άμεση κράτηση σε πελάτες που επιστρέφουν."
+        )
+      else
+        tr(
+          locale,
+          "The new time needs your answer: accept or decline it. " <>
+            "A request you do not answer within 48 hours lapses.",
+          "Η νέα ώρα χρειάζεται την απάντησή σας: αποδεχτείτε ή απορρίψτε την. " <>
+            "Ένα αίτημα που δεν απαντηθεί μέσα σε 48 ώρες λήγει."
+        )
+      end
+
+    text =
+      tr(
+        locale,
+        """
+        Hi,
+
+        #{client_name} moved their appointment with you.
+
+        Was: #{old_str}
+        New time: #{new_str}
+
+        #{next_text}
+        """,
+        """
+        Γεια σας,
+
+        Ο/Η #{client_name} άλλαξε την ώρα του ραντεβού μαζί σας.
+
+        Ήταν: #{old_str}
+        Νέα ώρα: #{new_str}
+
+        #{next_text}
+        """
+      )
+
+    html =
+      html_layout(
+        tr(locale, "Appointment moved", "Αλλαγή ώρας ραντεβού"),
+        tr(locale, "A client moved their appointment", "Ένας πελάτης άλλαξε την ώρα"),
+        tr(locale, "Hi #{prof.email},", "Γεια σας #{prof.email},"),
+        tr(
+          locale,
+          "#{client_name} moved their appointment with you.<br>" <>
+            "Was: #{old_str}<br>New time: <strong>#{new_str}</strong><br><br>" <> next_html,
+          "Ο/Η #{client_name} άλλαξε την ώρα του ραντεβού μαζί σας.<br>" <>
+            "Ήταν: #{old_str}<br>Νέα ώρα: <strong>#{new_str}</strong><br><br>" <> next_html
+        ),
+        tr(locale, "Open appointments", "Άνοιγμα ραντεβού"),
+        cta_url,
+        tr(
+          locale,
+          "The time the appointment had before is open again.",
+          "Η ώρα που είχε πριν το ραντεβού είναι ξανά διαθέσιμη."
+        ),
+        locale
+      )
+
+    deliver(
+      prof.email,
+      tr(
+        locale,
+        "#{client_name} moved their appointment",
+        "Ο/Η #{client_name} άλλαξε την ώρα του ραντεβού"
+      ),
+      text,
+      html
+    )
+  end
+
+  @doc """
   Notify the client that the nutritionist cancelled — the client is **fully
   refunded**. `appointment` must have `:professional` and `:client` preloaded.
   """

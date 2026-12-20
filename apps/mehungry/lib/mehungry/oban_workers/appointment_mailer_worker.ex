@@ -5,7 +5,8 @@ defmodule Mehungry.ObanWorkers.AppointmentMailerWorker do
   accepts/declines it. Display strings (`professional_name`, `client_name`) and
   the CTA URL are supplied by the web caller (built from verified routes) so the
   core app never has to know web routing. The acceptance email carries an `.ics`
-  calendar invite.
+  calendar invite. A move made by the client (`"rescheduled_by_client"`, C-5) is
+  queued by the core context itself, with the time the appointment had before.
   """
 
   use Oban.Worker, queue: :mailers, max_attempts: 3
@@ -22,6 +23,8 @@ defmodule Mehungry.ObanWorkers.AppointmentMailerWorker do
   `"declined"` | `"cancelled_by_client"` (→ notifies the nutritionist) |
   `"cancelled_by_professional"` (→ notifies the client, full-refund note) |
   `"rescheduled"` (→ notifies the client of the new time, with a fresh `.ics`) |
+  `"rescheduled_by_client"` (→ tells the nutritionist the client moved it;
+  `opts[:previous_at]` is the old start, UTC ISO-8601) |
   `"expired"` (→ tells the client their request lapsed unanswered) |
   `"payment_reminder"` (→ tells the client the session has no payment on
   record; queued only by `PracticePayments.send_reminder/2`, on the
@@ -33,7 +36,8 @@ defmodule Mehungry.ObanWorkers.AppointmentMailerWorker do
       "appointment_id" => appointment_id,
       "professional_name" => opts[:professional_name],
       "client_name" => opts[:client_name],
-      "cta_url" => opts[:cta_url]
+      "cta_url" => opts[:cta_url],
+      "previous_at" => opts[:previous_at]
     }
     |> new(job_opts(kind))
     |> Oban.insert()
@@ -42,6 +46,7 @@ defmodule Mehungry.ObanWorkers.AppointmentMailerWorker do
   # A node still on the previous release during a rolling deploy does not know
   # this kind and fails the job; the extra attempts outlast the deploy.
   defp job_opts("payment_reminder"), do: [max_attempts: 5]
+  defp job_opts("rescheduled_by_client"), do: [max_attempts: 5]
   defp job_opts(_kind), do: []
 
   # Emails that go to the client.
@@ -161,6 +166,17 @@ defmodule Mehungry.ObanWorkers.AppointmentMailerWorker do
             locale
           )
 
+        "rescheduled_by_client" ->
+          locale = user_locale(appointment.professional)
+
+          UserNotifier.deliver_appointment_moved_by_client(
+            appointment,
+            client_name,
+            previous_at(args["previous_at"]),
+            cta_url,
+            locale
+          )
+
         "cancelled_by_professional" ->
           locale = user_locale(appointment.client)
 
@@ -177,6 +193,15 @@ defmodule Mehungry.ObanWorkers.AppointmentMailerWorker do
       {:error, reason} -> {:error, reason}
     end
   end
+
+  defp previous_at(iso) when is_binary(iso) do
+    case NaiveDateTime.from_iso8601(iso) do
+      {:ok, at} -> at
+      _ -> nil
+    end
+  end
+
+  defp previous_at(_), do: nil
 
   defp client_email(%{client: %{email: email}}) when is_binary(email) do
     if Mehungry.Accounts.placeholder_email?(email), do: "there", else: email

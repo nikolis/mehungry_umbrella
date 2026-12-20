@@ -286,6 +286,8 @@ defmodule MehungryWeb.Router do
     get("/me/appointments", AppointmentController, :index)
     get("/me/appointments/:id", AppointmentController, :show)
     post("/me/appointments", AppointmentController, :create)
+    get("/me/appointments/:id/reschedule_slots", AppointmentController, :reschedule_slots)
+    patch("/me/appointments/:id", AppointmentController, :update)
     delete("/me/appointments/:id", AppointmentController, :cancel)
 
     get("/nutritionists/:professional_id/onboarding", ClientOnboardingController, :show)

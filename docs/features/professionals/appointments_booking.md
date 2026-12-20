@@ -23,6 +23,10 @@ calendar invite. Profile/discovery is in `professional_profiles.md`.
   `TutorClientAssignment` is required — anyone can request; accepting doesn't make them a
   managed client. `reminder_sent_at` (utc, null) records when the 24-hour reminder went out
   (migration `20261204120000`); it is cleared whenever `scheduled_at` changes.
+  `client_reschedule_count` (default 0) and `client_rescheduled_at` (migration
+  `20261220140000`, C-5) count the client's own moves and time the last one — see "Client
+  moves an appointment". Neither is in `changeset/2`; only
+  `Professionals.reschedule_appointment_by_client/3` writes them.
 
 ## Slot engine — `Professionals.available_slots/4`
 
@@ -278,6 +282,67 @@ their own sessions, services, clients and packages.
    (`/:locale/nutritionist-onboarding/:id`); a just-invited booker is told to accept the
    invitation and answer it, linked to their hub. Nothing is said to someone who is neither.
 
+## Client moves an appointment (outside review C-5, 2026-12-20)
+
+A client can move their own upcoming appointment to another free time, from the appointment's
+card on `/my-nutritionist` ("Move" → pick a day and a time → "Move appointment";
+`MyNutritionistLive.RescheduleComponent`) or through the mobile API (`mobile_api_spec.md` §18).
+Both call `Professionals.reschedule_appointment_by_client/3`.
+
+**Rules** (`Professionals.client_reschedule_check/1`):
+
+- the appointment is `requested` or `accepted`, and belongs to a platform client;
+- it starts **24 hours or more** from now (`:too_late` otherwise);
+- the client has moved it **fewer than 2 times** (`:reschedule_limit_reached`);
+- it has **no online payment** (`:card_payment`) — any `AppointmentPayment` row, whatever its
+  status. Declining or expiring a request releases a card *hold* but does not refund a
+  *captured* payment, so a card-paid session that went back to a request could end up declined
+  and still charged. The card says "ask your nutritionist to change the time"; the nutritionist
+  can move it (`update_appointment/2`) and no money moves;
+- the nutritionist still takes bookings (not a lapsed subscription).
+
+The new time must be free for the appointment's own length — the same slot engine as a new
+booking (`available_slots/4` for the list, `slot_open?/3` at the move), so opening hours, days
+off, holidays, other bookings and Google busy times all apply. A move to a time less than 24
+hours away is allowed, as for a new booking.
+
+**What changes:**
+
+- a **confirmed** appointment goes back to **`requested`** at the new time, and the nutritionist
+  accepts or declines it under "Needs you", where it is tagged "Moved by the client". If the
+  nutritionist lets returning clients book instantly and this client qualifies, it stays
+  confirmed. A **pending** request stays pending (a move never confirms a request);
+- the **old time is free at once**. The client is told before confirming: "Your current time is
+  released as soon as you move. Your nutritionist has to accept the new time, and can decline
+  it.";
+- the **48-hour answer window restarts** from the move: `expire_unanswered_requests/1` counts
+  from `client_rescheduled_at` when it is set, else from `inserted_at`. A formerly confirmed
+  session that is not answered lapses like any request;
+- the 24-hour reminder is re-armed (`reminder_sent_at` cleared), and the session keeps its length;
+- the row is read again under `FOR UPDATE`, so a double submit cannot pass the limit twice. The
+  same time is refused (`:slot_unavailable`) and uses no move up.
+
+**Who is told** (queued by the context, so web and API cannot differ): the nutritionist gets an
+`appointment_rescheduled` notification (`role: "professional"`, actor = the client,
+`previous_scheduled_at`) and the `rescheduled_by_client` email — old time, new time, and either
+"needs your answer" or "it is confirmed". A move that stays confirmed also sends the client the
+usual confirmation with a fresh `.ics`. A move back to a request sends the client nothing now;
+they get the accepted / declined / lapsed email when it is answered. The open schedule refreshes
+(`{:bookings_changed, professional_id}`).
+
+**Limits accepted:**
+
+- the slot engine counts the appointment's own time as booked, so a session that does not start
+  on the offered grid cannot move to a time overlapping itself;
+- a synced Google event is **patched** to the new time even while the session is pending again
+  (so Google may send its attendee an update), and deleted only if the request is declined or
+  lapses;
+- with instant booking the nutritionist learns of the move by email and notification only —
+  there is no "Needs you" entry;
+- a counted package session (C-4) stops counting as *booked* while it is pending again, and
+  counts again once accepted;
+- a payment recorded at the practice on the session is untouched.
+
 ## Client hub — "My nutritionist" (`MyNutritionistLive.Index`)
 
 The consumer-facing entry point for the client↔nutritionist relationship, at **`/my-nutritionist`**
@@ -320,7 +385,9 @@ The mobile mirror of this hub + the booking/cancel flow is specified in
 `docs/implementation/new_dec_specs/mobile_api_spec.md` **§18 "My nutritionist (client-facing)"**
 — `GET/DELETE /api/v1/me/nutritionist` (hub + disconnect), `GET /api/v1/me/appointments` and
 `POST`/`DELETE /api/v1/me/appointments[/:id]` (book / cancel, reusing `request_appointment/4` and
-`cancel_appointment/1` with the same tiered refund), `GET /api/v1/nutritionists/:slug/slots` (the
+`cancel_appointment/1` with the same tiered refund), `PATCH /api/v1/me/appointments/:id` +
+`GET /api/v1/me/appointments/:id/reschedule_slots` (the client moves an appointment —
+`reschedule_appointment_by_client/3`, as the hub), `GET /api/v1/nutritionists/:slug/slots` (the
 booking calendar via `available_slots/3`), the client-side `GET/POST /api/v1/me/invitations`, and
 `GET/POST /api/v1/me/nutritionist/messages`. Paid bookings return a Stripe `checkout_url` the
 client opens to authorize the hold (deep-link `success_url`/`cancel_url` replace the
@@ -337,7 +404,10 @@ Kinds: `requested`/`accepted`/`declined`, plus **`cancelled_by_client`** (notifi
 nutritionist the slot is free) and **`cancelled_by_professional`** (notifies the client, with a
 full-refund note), and **`payment_reminder`** (the nutritionist's click on an unpaid session in
 Earnings — see `analytics.md` → "Reminder to the client"; queued by
-`PracticePayments.send_reminder/2`, no `.ics`, 5 attempts). Both cancel handlers enqueue the matching email. The nutritionist's own
+`PracticePayments.send_reminder/2`, no `.ics`, 5 attempts), and **`rescheduled_by_client`** (tells
+the nutritionist the client moved the appointment — queued by
+`Professionals.reschedule_appointment_by_client/3` with the old start in `previous_at`, no `.ics`,
+5 attempts). Both cancel handlers enqueue the matching email. The nutritionist's own
 confirmation after cancelling promises a refund only when a payment was held or taken; otherwise
 it says the client has been notified.
 

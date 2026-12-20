@@ -14670,3 +14670,82 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "From your package"
 msgstr ""
+
+#, elixir-autogen, elixir-format
+msgctxt "client appointment"
+msgid "Move"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Move this appointment"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Choose a new day"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Choose a new time"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Move appointment"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "No free times in the next 30 days."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Your current time is released as soon as you move. Your nutritionist has to accept the new time, and can decline it."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Your nutritionist still has to accept the new time."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Appointment moved. Your nutritionist has been asked to accept the new time."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Appointment moved. The new time is confirmed."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "That time was just taken. Please pick another."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "An appointment can be moved up to 24 hours before it starts."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "You have already moved this appointment twice."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "This appointment has an online payment — ask your nutritionist to change the time."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Could not move the appointment."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Moved by the client"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Times are the practice's local time (%{zone})."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Times are on your clock (%{zone})."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "You can move this appointment %{n} more time."
+msgid_plural "You can move this appointment %{n} more times."
+msgstr[0] ""
+msgstr[1] ""

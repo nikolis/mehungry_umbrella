@@ -120,4 +120,68 @@ defmodule Mehungry.ObanWorkers.AppointmentMailerWorkerTest do
     assert :ok = run(ctx.appt)
     assert_no_email_sent()
   end
+
+  describe "the client moved the appointment (outside review C-5)" do
+    defp run_moved(appt),
+      do:
+        perform_job(AppointmentMailerWorker, %{
+          "kind" => "rescheduled_by_client",
+          "appointment_id" => appt.id,
+          "client_name" => "Maria P.",
+          "previous_at" => "2026-06-10T08:00:00",
+          "cta_url" => "https://example.test/nutritionist/appointments"
+        })
+
+    test "the nutritionist is told the old and new time; still confirmed", ctx do
+      assert :ok = run_moved(ctx.appt)
+
+      assert_email_sent(fn email ->
+        assert email.to == [{"", ctx.pro.email}]
+        assert email.subject == "Maria P. moved their appointment"
+        assert email.text_body =~ "Was: Wednesday 10 June 2026, 11:00"
+        assert email.text_body =~ "New time: Sunday 14 June 2026, 13:00"
+        assert email.text_body =~ "It is confirmed, because you let returning clients book"
+        assert email.text_body =~ "https://example.test/nutritionist/appointments"
+        refute email.text_body =~ "needs your answer"
+        assert email.attachments == []
+      end)
+    end
+
+    test "back to a request: the new time needs an answer", ctx do
+      {:ok, appt} =
+        ctx.appt |> Ecto.Changeset.change(status: "requested") |> Mehungry.Repo.update()
+
+      assert :ok = run_moved(appt)
+
+      assert_email_sent(fn email ->
+        assert email.text_body =~ "The new time needs your answer."
+        assert email.text_body =~ "within 48 hours lapses"
+        assert email.html_body =~ "needs your answer"
+      end)
+    end
+
+    test "a Greek nutritionist gets it in Greek", ctx do
+      greek(ctx.pro)
+
+      {:ok, appt} =
+        ctx.appt |> Ecto.Changeset.change(status: "requested") |> Mehungry.Repo.update()
+
+      assert :ok = run_moved(appt)
+
+      assert_email_sent(fn email ->
+        assert email.to == [{"", ctx.pro.email}]
+        assert email.subject == "Ο/Η Maria P. άλλαξε την ώρα του ραντεβού"
+        assert email.text_body =~ "Ήταν: Τετάρτη 10 Ιουνίου 2026, 11:00"
+        assert email.text_body =~ "Νέα ώρα: Κυριακή 14 Ιουνίου 2026, 13:00"
+        assert email.text_body =~ "χρειάζεται την απάντησή σας"
+      end)
+
+      {:ok, appt} = appt |> Ecto.Changeset.change(status: "accepted") |> Mehungry.Repo.update()
+      assert :ok = run_moved(appt)
+
+      assert_email_sent(fn email ->
+        assert email.text_body =~ "Είναι επιβεβαιωμένο"
+      end)
+    end
+  end
 end

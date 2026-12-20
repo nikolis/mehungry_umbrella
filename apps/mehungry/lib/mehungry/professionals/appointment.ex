@@ -33,6 +33,12 @@ defmodule Mehungry.Professionals.Appointment do
     field(:practice_payment_method, :string)
     field(:practice_paid_at, :naive_datetime)
 
+    # The client's own moves of this appointment (C-5): how many, and when the
+    # last one was. Not in `changeset/2`: set only by
+    # `Professionals.reschedule_appointment_by_client/3`.
+    field(:client_reschedule_count, :integer, default: 0)
+    field(:client_rescheduled_at, :naive_datetime)
+
     belongs_to(:professional, Mehungry.Accounts.User)
     belongs_to(:client, Mehungry.Accounts.User)
 

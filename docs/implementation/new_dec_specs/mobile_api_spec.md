@@ -1793,6 +1793,9 @@ professional). Not paginated — a client's appointment history is small.
     "modality": "online",                       // "in_person" | "online" | null (older rows; P2-09)
     "cancellable": true,                        // status in [requested, accepted] AND in the future
     "cancellation_refund_cents": 4000,          // refund if cancelled NOW (tiered); an uncaptured hold → the full amount; null if free/none
+    "reschedulable": true,                      // the client may move it now (PATCH below)
+    "reschedules_left": 2,                      // moves the client still has (2 at most)
+    "reschedule_blocked": null,                 // why not, when reschedulable is false: "not_reschedulable" | "too_late" | "reschedule_limit_reached" | "card_payment"
     "professional": { "professional_id": 88, "slug": "maria-k", "display_name": "Maria K.", "photo_url": "https://…" },
     "service": { "id": 7, "kind": "session", "name": "Follow-up", "price_eur": "€40.00", "duration_minutes": 60 },
     "payment": { "status": "authorized", "amount_cents": 4000, "currency": "eur", "refunded_amount_cents": 0 }
@@ -1850,6 +1853,51 @@ the slot is still open (it re-derives `available_slots`).
   The client gets the `accepted` email with the `.ics`; the nutritionist a `booked`
   email. Show "You're booked" instead of "Request sent" when `status == "accepted"`.
   Paid bookings are never instant.
+
+#### `GET /api/v1/me/appointments/:id/reschedule_slots` 🔒 — free times to move to
+*(added 2026-12-20, outside review C-5)* The times the client can move **this** appointment
+to: `Professionals.client_reschedule_slots/3` — the slot engine of
+`GET /nutritionists/:slug/slots`, for the appointment's own length. Query: `from`, `to`
+(ISO dates; default today → +30 days on the practice's clock; at most 30 days per call).
+The appointment's current time is never in the list.
+`404` cross-tenant; `422` with the reason below when the appointment cannot be moved.
+```json
+// 200
+{ "data": { "duration_minutes": 60, "timezone": "Europe/Athens",
+            "slots": ["2026-11-12T08:00:00Z", "2026-11-12T09:00:00Z"] } }
+```
+
+#### `PATCH /api/v1/me/appointments/:id` 🔒 — move to another time
+*(added 2026-12-20, outside review C-5)* Body `{ "scheduled_at": "2026-11-12T09:00:00Z" }`
+(UTC, one of the slots above). Delegates to
+`Professionals.reschedule_appointment_by_client/3` — the same function as the web hub; it
+also tells the nutritionist (notification + email), so the client sends nothing else.
+Returns `200` with the appointment (same shape as `GET`).
+
+- A **confirmed** appointment comes back as `status: "requested"`: the nutritionist has to
+  accept the new time, and can decline it. The old time is released at once — say so before
+  the client confirms. A request not answered within 48 hours of the move lapses
+  (`appointment_request_expired`).
+- It stays `"accepted"` when the nutritionist lets returning clients book instantly and this
+  client qualifies; the client then gets the confirmation email with a new `.ics`.
+- A **pending** request stays `"requested"`.
+- The length is kept (`ends_at` moves with `scheduled_at`); `reschedules_left` goes down by one.
+
+Rules — show or hide the action from `reschedulable` / `reschedule_blocked`; the server
+checks again:
+
+| `422` `errors.detail` | `reschedule_blocked` | Meaning |
+|---|---|---|
+| `not reschedulable` | `not_reschedulable` | Not a pending or confirmed appointment (declined, cancelled, no-show), or the nutritionist no longer takes bookings. |
+| `too late` | `too_late` | It starts in less than 24 hours (or has started). |
+| `reschedule limit reached` | `reschedule_limit_reached` | The client has already moved it twice. |
+| `card payment` | `card_payment` | It has an online payment (`payment` is not null). The client asks the nutritionist to change the time. |
+| `slot unavailable` | — | The time is not free (taken meanwhile, outside the opening hours, a day off), or it is the current time. Reload the slots. No move is used up. |
+
+`errors.detail` is translated to the request's language like other `422` details, so match
+on the status and on `reschedule_blocked`, not on the text. `400` for a missing or malformed
+`scheduled_at`; `404` cross-tenant. A build that does not know these endpoints sees a moved
+appointment simply as `requested` again.
 
 #### `DELETE /api/v1/me/appointments/:id` 🔒 — cancel
 **`502 refund_failed`** (added 2026-12-12): Stripe refused the refund on a paid booking — the
@@ -2014,6 +2062,8 @@ delete("/me/nutritionist/consent", MyNutritionistController, :withdraw_consent)
 get("/me/appointments", AppointmentController, :index)
 get("/me/appointments/:id", AppointmentController, :show)
 post("/me/appointments", AppointmentController, :create)
+get("/me/appointments/:id/reschedule_slots", AppointmentController, :reschedule_slots)
+patch("/me/appointments/:id", AppointmentController, :update)
 delete("/me/appointments/:id", AppointmentController, :cancel)
 
 get("/nutritionists/:professional_id/onboarding", ClientOnboardingController, :show)
@@ -2769,8 +2819,11 @@ def id(socket), do: "user_socket:#{socket.assigns.user_id}"
   `assignment_thread` with the **client's user id**, `data.professional_id`,
   `data.client_id` → the message thread; at most one unread `message` per sender, so
   treat it as "new messages from X", not one row per message) and
-  `appointment_rescheduled` (sent to the client only; subject = `appointment`,
-  `data.professional_name` → the appointment) and `appointment_reminder` (sent to
+  `appointment_rescheduled` (subject = `appointment`. To the **client** when the
+  nutritionist moved it: `data.role` = `"client"`, `data.professional_name` → the
+  appointment. To the **nutritionist** when the client moved it (since 2026-12-20):
+  `data.role` = `"professional"`, actor = the client, no `data.professional_name`,
+  `data.previous_scheduled_at` = the time it had before, UTC ISO-8601) and `appointment_reminder` (sent to
   **both** sides about 24 h before a confirmed appointment; subject = `appointment`,
   `data.other_name` = the person being met → the appointment), `plan_published` (the
   nutritionist approved a meal plan into the client's calendar; subject = `meal_plan_week`
@@ -2973,6 +3026,7 @@ GET    /api/v1/me/invitations
 POST   /api/v1/me/invitations/:id/accept           POST /api/v1/me/invitations/:id/decline
 GET    /api/v1/me/appointments                      GET /api/v1/me/appointments/:id
 POST   /api/v1/me/appointments                      DELETE /api/v1/me/appointments/:id
+PATCH  /api/v1/me/appointments/:id                  GET /api/v1/me/appointments/:id/reschedule_slots
 GET/PUT /api/v1/nutritionists/:professional_id/onboarding
 
 # Post a recipe to a social network (§21)

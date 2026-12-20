@@ -622,4 +622,255 @@ defmodule MehungryWeb.MyNutritionistLive.IndexTest do
       assert section =~ "40,00 €"
     end
   end
+
+  describe "C-5: the client moves an upcoming appointment" do
+    alias Mehungry.Professionals.{Appointment, Holidays}
+
+    # A nutritionist open 09:00–17:00 UTC every day, and a confirmed one-hour
+    # session a few days ahead; `new_at` is a free time on the next open day.
+    defp movable(client, attrs \\ %{}) do
+      pro = Mehungry.AccountsFixtures.user_fixture()
+
+      {:ok, _} =
+        Professionals.create_professional_profile(%{
+          user_id: pro.id,
+          display_name: "Dr. Movable",
+          specialization: "Clinical",
+          timezone: "Etc/UTC"
+        })
+
+      {:ok, _} =
+        Professionals.replace_availabilities(
+          pro.id,
+          for(
+            dow <- 0..6,
+            do: %{day_of_week: dow, start_time: ~T[09:00:00], end_time: ~T[17:00:00]}
+          )
+        )
+
+      assign_nutritionist(client, pro)
+
+      [day, next_day] =
+        Stream.iterate(Date.add(Date.utc_today(), 5), &Date.add(&1, 1))
+        |> Stream.reject(&Holidays.closed?(&1, "Etc/UTC"))
+        |> Enum.take(2)
+
+      at = NaiveDateTime.new!(day, ~T[10:00:00])
+
+      {:ok, appt} =
+        Professionals.create_appointment(
+          Map.merge(
+            %{
+              professional_id: pro.id,
+              client_id: client.id,
+              scheduled_at: at,
+              ends_at: NaiveDateTime.add(at, 3600),
+              title: "Follow-up",
+              status: "accepted"
+            },
+            attrs
+          )
+        )
+
+      %{
+        pro: pro,
+        appt: appt,
+        next_day: next_day,
+        new_at: NaiveDateTime.new!(next_day, ~T[11:00:00])
+      }
+    end
+
+    defp open_move(view, appt) do
+      view |> element("#move-appt-#{appt.id} [data-role=move-appointment]") |> render_click()
+    end
+
+    defp pick(view, appt, new_at) do
+      target = "#move-appt-#{appt.id}"
+
+      view
+      |> element(
+        ~s(#{target} button[phx-value-date="#{Date.to_iso8601(NaiveDateTime.to_date(new_at))}"])
+      )
+      |> render_click()
+
+      view
+      |> element(~s(#{target} button[phx-value-at="#{NaiveDateTime.to_iso8601(new_at)}"]))
+      |> render_click()
+    end
+
+    test "pick a day and a time, confirm: the row shows the new time, pending again",
+         %{conn: conn, user: client} do
+      %{appt: appt, new_at: new_at} = movable(client)
+
+      {:ok, view, html} = live(conn, "/en/my-nutritionist")
+      assert has_element?(view, "#my-appt-#{appt.id} [data-role=move-appointment]", "Move")
+      # The times are loaded when the dialog opens, not before.
+      refute html =~ "Choose a new day"
+
+      assert open_move(view, appt) =~ "Choose a new day"
+      html = pick(view, appt, new_at)
+
+      assert html =~ "Your current time is released as soon as you move."
+      assert html =~ "You can move this appointment 2 more times."
+
+      view |> element("#move-appt-#{appt.id} [data-role=confirm-move]") |> render_click()
+      html = render(view)
+
+      assert html =~ "Appointment moved. Your nutritionist has been asked to accept the new time."
+      row = view |> element("#my-appt-#{appt.id}") |> render()
+      assert row =~ "11:00"
+      assert row =~ "Awaiting confirmation"
+
+      moved = Repo.get!(Appointment, appt.id)
+      assert moved.scheduled_at == new_at
+      assert moved.status == "requested"
+      assert moved.client_reschedule_count == 1
+    end
+
+    test "a pending request says the nutritionist still has to accept",
+         %{conn: conn, user: client} do
+      %{appt: appt, new_at: new_at} = movable(client, %{status: "requested"})
+
+      {:ok, view, _html} = live(conn, "/en/my-nutritionist")
+      open_move(view, appt)
+      html = pick(view, appt, new_at)
+
+      assert html =~ "Your nutritionist still has to accept the new time."
+      refute html =~ "Your current time is released"
+    end
+
+    test "no Move button under 24 hours, after two moves, or on a past appointment",
+         %{conn: conn, user: client} do
+      soon = NaiveDateTime.add(NaiveDateTime.utc_now(:second), 5 * 3600)
+
+      %{appt: late, pro: pro} =
+        movable(client, %{scheduled_at: soon, ends_at: NaiveDateTime.add(soon, 3600)})
+
+      twice =
+        Repo.insert!(%Appointment{
+          professional_id: pro.id,
+          client_id: client.id,
+          scheduled_at: ~N[2099-03-01 10:00:00],
+          ends_at: ~N[2099-03-01 11:00:00],
+          title: "Moved twice",
+          status: "accepted",
+          client_reschedule_count: 2
+        })
+
+      past =
+        Repo.insert!(%Appointment{
+          professional_id: pro.id,
+          client_id: client.id,
+          scheduled_at: ~N[2025-03-01 10:00:00],
+          ends_at: ~N[2025-03-01 11:00:00],
+          title: "Old",
+          status: "accepted"
+        })
+
+      {:ok, view, _html} = live(conn, "/en/my-nutritionist")
+
+      for appt <- [late, twice, past] do
+        assert has_element?(view, "#my-appt-#{appt.id}")
+        refute has_element?(view, "#my-appt-#{appt.id} [data-role=move-appointment]")
+        refute has_element?(view, "#my-appt-#{appt.id} [data-role=move-ask-nutritionist]")
+      end
+    end
+
+    test "an appointment paid online says to ask the nutritionist", %{conn: conn, user: client} do
+      %{appt: appt} = movable(client)
+
+      {:ok, _} =
+        Professionals.create_appointment_payment(%{
+          appointment_id: appt.id,
+          amount_cents: 5000,
+          currency: "eur",
+          platform_fee_cents: 250,
+          status: "paid",
+          stripe_payment_intent_id: "pi_move_1"
+        })
+
+      {:ok, view, _html} = live(conn, "/en/my-nutritionist")
+
+      refute has_element?(view, "#my-appt-#{appt.id} [data-role=move-appointment]")
+
+      assert has_element?(
+               view,
+               "#my-appt-#{appt.id} [data-role=move-ask-nutritionist]",
+               "ask your nutritionist to change the time"
+             )
+    end
+
+    test "a forged or non-numeric id changes nothing and does not crash",
+         %{conn: conn, user: client} do
+      %{appt: appt, new_at: new_at, pro: pro} = movable(client)
+
+      stranger = Mehungry.AccountsFixtures.user_fixture()
+
+      other =
+        Repo.insert!(%Appointment{
+          professional_id: pro.id,
+          client_id: stranger.id,
+          scheduled_at: ~N[2099-03-01 10:00:00],
+          ends_at: ~N[2099-03-01 11:00:00],
+          title: "Not mine",
+          status: "accepted"
+        })
+
+      {:ok, view, _html} = live(conn, "/en/my-nutritionist")
+      open_move(view, appt)
+      pick(view, appt, new_at)
+      confirm = element(view, "#move-appt-#{appt.id} [data-role=confirm-move]")
+
+      for id <- [to_string(other.id), "abc", ""] do
+        assert render_click(confirm, %{"id" => id}) =~ "Could not move the appointment."
+      end
+
+      assert Repo.get!(Appointment, other.id).scheduled_at == ~N[2099-03-01 10:00:00]
+      assert Repo.get!(Appointment, appt.id).scheduled_at == appt.scheduled_at
+      assert Repo.get!(Appointment, appt.id).client_reschedule_count == 0
+    end
+
+    test "a time taken while the dialog was open is refused, and the list is refreshed",
+         %{conn: conn, user: client} do
+      %{appt: appt, new_at: new_at, pro: pro} = movable(client)
+
+      {:ok, view, _html} = live(conn, "/en/my-nutritionist")
+      open_move(view, appt)
+      pick(view, appt, new_at)
+
+      Repo.insert!(%Appointment{
+        professional_id: pro.id,
+        client_id: Mehungry.AccountsFixtures.user_fixture().id,
+        scheduled_at: new_at,
+        ends_at: NaiveDateTime.add(new_at, 3600),
+        title: "Quicker",
+        status: "accepted"
+      })
+
+      html = view |> element("#move-appt-#{appt.id} [data-role=confirm-move]") |> render_click()
+      assert html =~ "That time was just taken. Please pick another."
+
+      refute has_element?(
+               view,
+               ~s(#move-appt-#{appt.id} button[phx-value-at="#{NaiveDateTime.to_iso8601(new_at)}"])
+             )
+
+      assert Repo.get!(Appointment, appt.id).scheduled_at == appt.scheduled_at
+    end
+
+    test "in Greek for a Greek reader", %{conn: conn, user: client} do
+      %{appt: appt, new_at: new_at} = movable(client)
+
+      {:ok, view, _html} = live(conn, "/el/my-nutritionist")
+      assert has_element?(view, "#my-appt-#{appt.id} [data-role=move-appointment]", "Αλλαγή ώρας")
+
+      assert open_move(view, appt) =~ "Επιλέξτε νέα ημέρα"
+      html = pick(view, appt, new_at)
+      assert html =~ "Η τωρινή ώρα αποδεσμεύεται μόλις κάνετε την αλλαγή."
+      assert html =~ "Μπορείτε να αλλάξετε την ώρα άλλες 2 φορές."
+
+      view |> element("#move-appt-#{appt.id} [data-role=confirm-move]") |> render_click()
+      assert render(view) =~ "Η ώρα άλλαξε. Ζητήθηκε από τον/τη διατροφολόγο σας"
+    end
+  end
 end

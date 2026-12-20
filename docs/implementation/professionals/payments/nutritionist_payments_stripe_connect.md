@@ -87,6 +87,16 @@ Onboarding only — enough for a nutritionist to become payable, with no chargin
 - Payout schedule / negative-balance handling / dispute liability (Express defaults are
   reasonable; revisit before launch).
 
+### Card-paid bookings are not client-movable (outside review C-5, 2026-12-20)
+
+A client can move their own appointment (`Professionals.reschedule_appointment_by_client/3`),
+and a confirmed one goes back to a request. Declining or expiring a request only releases an
+`authorized` hold (`release_hold_if_authorized`); there is no refund there for a captured
+payment. So an appointment with any `AppointmentPayment` row is refused (`:card_payment`) and
+the client is told to ask the nutritionist, who can move it (`update_appointment/2`) with no
+money moving. Lifting this needs a refund on decline/expiry of a captured payment first. The
+move itself calls no payment code.
+
 ## 5. Effort & risk
 
 - **Onboarding (done):** ~0.5 day. Low risk; no money moves.

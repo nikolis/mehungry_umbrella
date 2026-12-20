@@ -130,6 +130,7 @@ REST API and the mobile app all fire them.
 | Nutritionist invites a registered user | `invitation` to the client | At once, with a link to the hub and the nutritionist's note. Skipped if the invitation is no longer pending. |
 | New message | `message` to the recipient — one unread entry per sender | Only for the **first unread** message in the thread, sent about 2 minutes later and only if still unread. The message text is never in the email (it may hold health details). |
 | Nutritionist moves an accepted appointment | `appointment_rescheduled` to the client | At once, with the new time and a fresh calendar invite. |
+| Client moves their own appointment (C-5) | `appointment_rescheduled` to the **nutritionist** | At once, with the old and the new time, and whether the new time needs their answer. If it stays confirmed (instant booking), the client also gets a fresh calendar invite. |
 | Confirmed appointment starts within 24 hours | `appointment_reminder` to **both** sides | One each, from the hourly `AppointmentReminderWorker`; once per appointment (re-armed if it is moved). |
 
 Emails are written in the recipient's language. Addresses that cannot receive
@@ -138,9 +139,9 @@ the notification only. The phone push is skipped when the recipient's app is
 connected (they already got the live event).
 
 Code: `Mehungry.Professionals` (`notify_invited/1`, `notify_message/3`,
-`notify_rescheduled/1`), `Mehungry.ObanWorkers.ClientConnectionMailerWorker`,
+`notify_rescheduled/1`, `notify_rescheduled_by_client/2`), `Mehungry.ObanWorkers.ClientConnectionMailerWorker`,
 `AppointmentReminderWorker`,
-`AppointmentMailerWorker` (`"rescheduled"`), `UserNotifier.deliver_client_invitation/5`,
+`AppointmentMailerWorker` (`"rescheduled"`, `"rescheduled_by_client"`), `UserNotifier.deliver_client_invitation/5`,
 `deliver_new_message/4`, `deliver_appointment_rescheduled/4`. Notification
 contract: `docs/implementation/notifications_system.md`. Appointments:
 `appointments_booking.md`.

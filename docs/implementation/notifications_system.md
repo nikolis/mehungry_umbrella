@@ -89,6 +89,12 @@ Trigger sites (context):
   start time changes → `emit(client, "appointment_rescheduled", actor_id: professional,
   subject: appointment/<id>, data: %{scheduled_at, professional_name})`, plus a `rescheduled`
   email with a new `.ics`.
+- **Appointment moved by the client** (C-5) —
+  `Professionals.reschedule_appointment_by_client/3` → `emit(professional,
+  "appointment_rescheduled", actor_id: client, subject: appointment/<id>, data: %{scheduled_at,
+  role: "professional", previous_scheduled_at})` (no `professional_name`), plus a
+  `rescheduled_by_client` email to the nutritionist. The same type as the nutritionist's own
+  move; `data.role` says which side the recipient is.
 - **Appointment reminder** — the hourly `ObanWorkers.AppointmentReminderWorker` (not a
   context write) → `emit(each side, "appointment_reminder", actor_id: the other side,
   subject: appointment/<id>, data: %{scheduled_at, other_name})` for accepted appointments

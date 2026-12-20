@@ -2618,6 +2618,218 @@ defmodule Mehungry.Professionals do
     end
   end
 
+  # ── A client moves their own appointment (outside review C-5) ──────────────────
+
+  @client_reschedule_limit 2
+  @client_reschedule_min_hours 24
+
+  @doc """
+  Whether the client may move this appointment themselves: `:ok`, or
+  `{:error, reason}` —
+
+    * `:not_reschedulable` — not a pending or confirmed appointment of a
+      platform client, or the nutritionist takes no bookings any more;
+    * `:too_late` — it starts in less than #{@client_reschedule_min_hours} hours (or has started);
+    * `:reschedule_limit_reached` — already moved #{@client_reschedule_limit} times by the client;
+    * `:card_payment` — it has an online payment. Declining or expiring a
+      request has no refund for a captured payment, so such a session is moved
+      by the nutritionist (`update_appointment/2`, no money moves).
+
+  Cheapest checks first: only a future, active appointment costs a query (and
+  none for the payment when `:payment` is preloaded).
+  """
+  def client_reschedule_check(%Appointment{} = appointment) do
+    cond do
+      appointment.status not in ["requested", "accepted"] or is_nil(appointment.client_id) ->
+        {:error, :not_reschedulable}
+
+      NaiveDateTime.diff(appointment.scheduled_at, now()) < @client_reschedule_min_hours * 3600 ->
+        {:error, :too_late}
+
+      (appointment.client_reschedule_count || 0) >= @client_reschedule_limit ->
+        {:error, :reschedule_limit_reached}
+
+      not is_nil(appointment_payment(appointment)) ->
+        {:error, :card_payment}
+
+      Mehungry.Subscriptions.lapsed_nutritionist?(appointment.professional_id) ->
+        {:error, :not_reschedulable}
+
+      true ->
+        :ok
+    end
+  end
+
+  defp appointment_payment(%Appointment{payment: %Ecto.Association.NotLoaded{}} = appointment),
+    do: get_payment_for_appointment(appointment.id)
+
+  defp appointment_payment(%Appointment{payment: payment}), do: payment
+
+  @doc "Whether the client may move this appointment (see `client_reschedule_check/1`)."
+  def client_reschedulable?(%Appointment{} = appointment),
+    do: client_reschedule_check(appointment) == :ok
+
+  @doc "How many more times the client may move this appointment."
+  def client_reschedules_left(%Appointment{client_reschedule_count: count}),
+    do: max(@client_reschedule_limit - (count || 0), 0)
+
+  @doc "How long the appointment lasts, in minutes (its own length, else its service's)."
+  def appointment_length_minutes(%Appointment{
+        scheduled_at: starts,
+        ends_at: %NaiveDateTime{} = ends
+      }) do
+    max(div(NaiveDateTime.diff(ends, starts), 60), 1)
+  end
+
+  def appointment_length_minutes(%Appointment{} = appointment) do
+    appointment = Repo.preload(appointment, :service)
+    service_duration(appointment.service, get_professional_profile(appointment.professional_id))
+  end
+
+  @doc """
+  The free times the client can move this appointment to between `from_date`
+  and `to_date` — `available_slots/4` for the appointment's own length. Its
+  current time is never in the list (it is booked, by this appointment).
+  """
+  def client_reschedule_slots(%Appointment{} = appointment, from_date, to_date) do
+    available_slots(appointment.professional_id, from_date, to_date,
+      duration_minutes: appointment_length_minutes(appointment)
+    )
+  end
+
+  @doc """
+  The client moves their own upcoming appointment to `new_at` (UTC), under the
+  rules of `client_reschedule_check/1`, to a time that is free for the
+  appointment's length.
+
+  A confirmed appointment goes back to `requested` — the nutritionist answers
+  the new time, and the 48-hour answer window (`expire_unanswered_requests/1`)
+  restarts — unless the client may book instantly, in which case it stays
+  confirmed. A pending request stays pending. The old time is free at once.
+
+  The nutritionist is told (notification + email); a still-confirmed move also
+  sends the client a fresh invite. Returns `{:ok, appointment}` (payment and
+  service preloaded), or `{:error, :not_found}` (not this client's),
+  `{:error, :slot_unavailable}`, or a `client_reschedule_check/1` reason.
+  """
+  def reschedule_appointment_by_client(
+        %Appointment{client_id: client_id} = appointment,
+        client_id,
+        %NaiveDateTime{} = new_at
+      )
+      when is_integer(client_id) do
+    new_at = NaiveDateTime.truncate(new_at, :second)
+
+    Repo.transaction(fn ->
+      # Locked, so a double submit can't pass the limit twice.
+      locked =
+        Repo.one!(from(a in Appointment, where: a.id == ^appointment.id, lock: "FOR UPDATE"))
+
+      with :ok <- client_reschedule_check(locked),
+           :ok <- reschedule_target_open(locked, new_at),
+           {:ok, updated} <- move_by_client(locked, new_at) do
+        {locked.scheduled_at, updated}
+      else
+        {:error, reason} -> Repo.rollback(reason)
+      end
+    end)
+    |> case do
+      {:ok, {previous_at, updated}} ->
+        # Re-push an already-synced event; it is deleted only on decline/expiry.
+        if updated.google_event_id, do: AppointmentCalendarSyncWorker.enqueue(:upsert, updated.id)
+        notify_rescheduled_by_client(updated, previous_at)
+        broadcast_bookings_changed(updated.professional_id)
+        {:ok, Repo.preload(updated, [:payment, :service])}
+
+      {:error, reason} ->
+        {:error, reason}
+    end
+  end
+
+  def reschedule_appointment_by_client(%Appointment{}, _client_id, %NaiveDateTime{}),
+    do: {:error, :not_found}
+
+  # The same time is no move (and uses none up).
+  defp reschedule_target_open(%Appointment{} = appointment, new_at) do
+    if NaiveDateTime.compare(appointment.scheduled_at, new_at) != :eq and
+         slot_open?(appointment.professional_id, new_at, appointment_length_minutes(appointment)),
+       do: :ok,
+       else: {:error, :slot_unavailable}
+  end
+
+  defp move_by_client(%Appointment{} = appointment, new_at) do
+    appointment
+    |> Appointment.changeset(%{
+      scheduled_at: new_at,
+      status: status_after_client_move(appointment)
+    })
+    |> Ecto.Changeset.put_change(
+      :client_reschedule_count,
+      (appointment.client_reschedule_count || 0) + 1
+    )
+    |> Ecto.Changeset.put_change(:client_rescheduled_at, now())
+    |> Ecto.Changeset.put_change(:reminder_sent_at, nil)
+    |> Repo.update()
+    |> case do
+      {:ok, updated} ->
+        {:ok, updated}
+
+      # The partial unique index is the final arbiter against a concurrent booking.
+      {:error, %Ecto.Changeset{errors: errors}} ->
+        if Keyword.has_key?(errors, :scheduled_at),
+          do: {:error, :slot_unavailable},
+          else: {:error, :not_reschedulable}
+    end
+  end
+
+  # A confirmed appointment stays confirmed only for a client who may book
+  # instantly; a pending request never confirms itself by being moved.
+  defp status_after_client_move(%Appointment{status: "accepted"} = appointment) do
+    profile = get_professional_profile(appointment.professional_id)
+    if instant_booking?(profile, appointment.client_id), do: "accepted", else: "requested"
+  end
+
+  defp status_after_client_move(%Appointment{}), do: "requested"
+
+  @doc """
+  Whether a move by the client would leave this appointment confirmed (it is
+  confirmed and the client may book instantly) — else the nutritionist has to
+  accept the new time.
+  """
+  def client_move_stays_confirmed?(%Appointment{} = appointment),
+    do: status_after_client_move(appointment) == "accepted"
+
+  defp notify_rescheduled_by_client(%Appointment{} = appointment, previous_at) do
+    previous_iso = NaiveDateTime.to_iso8601(previous_at)
+
+    Mehungry.Notifications.emit(appointment.professional_id, "appointment_rescheduled",
+      actor_id: appointment.client_id,
+      subject_type: "appointment",
+      subject_id: appointment.id,
+      data:
+        appointment_notification_data(appointment, "professional", %{
+          "previous_scheduled_at" => previous_iso <> "Z"
+        })
+    )
+
+    client = Accounts.get_user!(appointment.client_id)
+
+    AppointmentMailerWorker.enqueue("rescheduled_by_client", appointment.id, %{
+      client_name: client.name || client.email,
+      previous_at: previous_iso,
+      cta_url: Mehungry.AppLinks.site_url("/nutritionist/appointments")
+    })
+
+    # Still confirmed (instant booking): the client gets a fresh invite.
+    if appointment.status == "accepted" do
+      AppointmentMailerWorker.enqueue("accepted", appointment.id, %{
+        cta_url: Mehungry.AppLinks.site_url("/my-nutritionist")
+      })
+    end
+
+    :ok
+  end
+
   @doc """
   PubSub topic a nutritionist's open schedule listens on for bookings made by
   clients (`{:bookings_changed, professional_id}`), so a new request or an
@@ -3792,8 +4004,8 @@ defmodule Mehungry.Professionals do
 
   @doc """
   Booking requests the nutritionist never answered expire (P1-11): still
-  `requested` after #{@request_response_hours} hours, or whose time has already
-  passed. Each is declined (`decline_appointment/1`, which also releases a card
+  `requested` after #{@request_response_hours} hours (counted from the client's last move of it,
+  C-5, when there is one), or whose time has already passed. Each is declined (`decline_appointment/1`, which also releases a card
   hold), and the client is told — a notification plus an email saying it lapsed
   unanswered, with a link to pick another time. Returns the expired appointments.
   Run hourly by `AppointmentRequestExpiryWorker`; idempotent.
@@ -3804,7 +4016,8 @@ defmodule Mehungry.Professionals do
 
     from(a in Appointment,
       where: a.status == "requested",
-      where: a.inserted_at < ^cutoff or a.scheduled_at <= ^now
+      # A request the client moved (C-5) is counted from the move.
+      where: coalesce(a.client_rescheduled_at, a.inserted_at) < ^cutoff or a.scheduled_at <= ^now
     )
     |> Repo.all()
     |> Enum.flat_map(fn appointment ->

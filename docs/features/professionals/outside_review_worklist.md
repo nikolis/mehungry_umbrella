@@ -260,8 +260,23 @@ Each is a day or a few. Ordered by value to a paying nutritionist.
       does not choose "use my package" at booking); packages paid before this are added by
       hand; any refund of the purchase ends the package. See `appointments_booking.md` →
       "Package balance".*
-- [ ] **C-5** **Client reschedule.** The client can only cancel. Let them propose a new
+- [x] **C-5** **Client reschedule.** The client can only cancel. Let them propose a new
       slot, under the same rules as a new request. — M · `/api/v1` + mobile spec
+      *Done 2026-12-20: "Move" on each upcoming appointment of `/my-nutritionist`
+      (`RescheduleComponent`) and `PATCH /api/v1/me/appointments/:id` +
+      `GET …/reschedule_slots`, both through
+      `Professionals.reschedule_appointment_by_client/3`. Up to 24 hours before, at most
+      twice, to a time the slot engine offers. A confirmed session goes back to a request
+      (stays confirmed for an instant-booking client); the old time is free at once and the
+      48-hour answer window restarts. The nutritionist gets a notification and an email
+      (`rescheduled_by_client`), and the request is tagged "Moved by the client". Migration
+      `20261220140000` (`client_reschedule_count`, `client_rescheduled_at`). Owner decisions
+      pending: an appointment with an online payment cannot be moved by the client (decline
+      and expiry have no refund for a captured payment) — the nutritionist moves it; a
+      pending request stays pending even for an instant-booking client. Also fixed here:
+      the "Needs you" request card showed its time shifted twice by the practice's UTC
+      offset (12:00 in Athens read 14:00). See
+      `appointments_booking.md` → "Client moves an appointment".*
 - [x] **C-6** **Unpaid-session reminder.** One email to the client for a session marked
       unpaid, sent by the nutritionist's click, not automatically. — S
       *Done 2026-12-20: "Send reminder" under each row of "Unpaid sessions" on

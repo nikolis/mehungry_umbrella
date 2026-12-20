@@ -399,6 +399,58 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendarTest do
       assert html =~ "/nutritionist/clients/#{booker.id}"
     end
 
+    test "a request the client moved to a new time is tagged (C-5)",
+         %{conn: conn, nutritionist: nutritionist} do
+      client = Mehungry.AccountsFixtures.user_fixture()
+
+      request = fn at, moved_at ->
+        Repo.insert!(%Professionals.Appointment{
+          professional_id: nutritionist.id,
+          client_id: client.id,
+          scheduled_at: at,
+          ends_at: NaiveDateTime.add(at, 3600),
+          title: "Request",
+          status: "requested",
+          client_rescheduled_at: moved_at
+        })
+      end
+
+      request.(~N[2099-05-02 10:00:00], nil)
+      {:ok, view, _html} = live(conn, "/nutritionist/appointments")
+      refute has_element?(view, "[data-role=moved-by-client]")
+
+      request.(~N[2099-05-03 10:00:00], ~N[2026-12-01 09:00:00])
+      {:ok, view, _html} = live(conn, "/nutritionist/appointments")
+      assert has_element?(view, "[data-role=moved-by-client]", "Moved by the client")
+    end
+
+    test "the request card shows the time on the practice's clock, converted once",
+         %{conn: conn, nutritionist: nutritionist} do
+      {:ok, _profile} =
+        Professionals.create_professional_profile(%{
+          user_id: nutritionist.id,
+          specialization: "Dietitian",
+          display_name: "Maria Athens",
+          timezone: "Europe/Athens"
+        })
+
+      client = Mehungry.AccountsFixtures.user_fixture()
+
+      Repo.insert!(%Professionals.Appointment{
+        professional_id: nutritionist.id,
+        client_id: client.id,
+        scheduled_at: ~N[2099-01-15 10:00:00],
+        ends_at: ~N[2099-01-15 11:00:00],
+        title: "Request",
+        status: "requested"
+      })
+
+      {:ok, _view, html} = live(conn, "/nutritionist/appointments")
+      # 10:00 UTC is 12:00 in Athens in winter — not 14:00.
+      assert html =~ "12:00 EET"
+      refute html =~ "14:00 EET"
+    end
+
     test "a pending request from a non-client is tagged in the requests panel",
          %{conn: conn, nutritionist: nutritionist} do
       stranger = Mehungry.AccountsFixtures.user_fixture()

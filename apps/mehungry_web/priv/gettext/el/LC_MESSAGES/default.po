@@ -18025,3 +18025,98 @@ msgstr "Ο διατροφολόγος σας μετρά κάθε συνεδρί�
 #, elixir-autogen, elixir-format
 msgid "From your package"
 msgstr "Από το πακέτο σας"
+
+#, elixir-autogen, elixir-format
+msgctxt "client appointment"
+msgid "Move"
+msgstr "Αλλαγή ώρας"
+
+#, elixir-autogen, elixir-format
+msgid "Move this appointment"
+msgstr "Αλλαγή ώρας ραντεβού"
+
+#, elixir-autogen, elixir-format
+msgid "Choose a new day"
+msgstr "Επιλέξτε νέα ημέρα"
+
+#, elixir-autogen, elixir-format
+msgid "Choose a new time"
+msgstr "Επιλέξτε νέα ώρα"
+
+#, elixir-autogen, elixir-format
+msgid "Move appointment"
+msgstr "Αλλαγή ραντεβού"
+
+#, elixir-autogen, elixir-format
+msgid "No free times in the next 30 days."
+msgstr "Δεν υπάρχουν ελεύθερες ώρες τις επόμενες 30 ημέρες."
+
+#, elixir-autogen, elixir-format
+msgid "Your current time is released as soon as you move. Your nutritionist has to accept the new time, and can decline it."
+msgstr "Η τωρινή ώρα αποδεσμεύεται μόλις κάνετε την αλλαγή. Ο/Η διατροφολόγος σας πρέπει να αποδεχτεί τη νέα ώρα και μπορεί να την απορρίψει."
+
+#, elixir-autogen, elixir-format
+msgid "Your nutritionist still has to accept the new time."
+msgstr "Ο/Η διατροφολόγος σας πρέπει ακόμη να αποδεχτεί τη νέα ώρα."
+
+#, elixir-autogen, elixir-format
+msgid "Appointment moved. Your nutritionist has been asked to accept the new time."
+msgstr "Η ώρα άλλαξε. Ζητήθηκε από τον/τη διατροφολόγο σας να αποδεχτεί τη νέα ώρα."
+
+#, elixir-autogen, elixir-format
+msgid "Appointment moved. The new time is confirmed."
+msgstr "Η ώρα άλλαξε. Η νέα ώρα είναι επιβεβαιωμένη."
+
+#, elixir-autogen, elixir-format
+msgid "That time was just taken. Please pick another."
+msgstr "Η ώρα αυτή μόλις κρατήθηκε. Επιλέξτε άλλη."
+
+#, elixir-autogen, elixir-format
+msgid "An appointment can be moved up to 24 hours before it starts."
+msgstr "Η ώρα ενός ραντεβού αλλάζει έως 24 ώρες πριν ξεκινήσει."
+
+#, elixir-autogen, elixir-format
+msgid "You have already moved this appointment twice."
+msgstr "Έχετε ήδη αλλάξει την ώρα αυτού του ραντεβού δύο φορές."
+
+#, elixir-autogen, elixir-format
+msgid "This appointment has an online payment — ask your nutritionist to change the time."
+msgstr "Το ραντεβού έχει πληρωμή με κάρτα — ζητήστε από τον/τη διατροφολόγο σας να αλλάξει την ώρα."
+
+#, elixir-autogen, elixir-format
+msgid "Could not move the appointment."
+msgstr "Δεν ήταν δυνατή η αλλαγή ώρας του ραντεβού."
+
+#, elixir-autogen, elixir-format
+msgid "Moved by the client"
+msgstr "Αλλαγή ώρας από τον πελάτη"
+
+#, elixir-autogen, elixir-format
+msgid "Times are the practice's local time (%{zone})."
+msgstr "Οι ώρες είναι στην τοπική ώρα του γραφείου (%{zone})."
+
+#, elixir-autogen, elixir-format
+msgid "Times are on your clock (%{zone})."
+msgstr "Οι ώρες είναι στο δικό σας ρολόι (%{zone})."
+
+#, elixir-autogen, elixir-format
+msgid "You can move this appointment %{n} more time."
+msgid_plural "You can move this appointment %{n} more times."
+msgstr[0] "Μπορείτε να αλλάξετε την ώρα άλλη %{n} φορά."
+msgstr[1] "Μπορείτε να αλλάξετε την ώρα άλλες %{n} φορές."
+
+# API error details (FallbackController humanizes the reason atom) — C-5.
+msgid "not reschedulable"
+msgstr "Η ώρα αυτού του ραντεβού δεν μπορεί να αλλάξει"
+
+msgid "too late"
+msgstr "Η ώρα ενός ραντεβού αλλάζει έως 24 ώρες πριν ξεκινήσει"
+
+msgid "reschedule limit reached"
+msgstr "Έχετε ήδη αλλάξει την ώρα αυτού του ραντεβού δύο φορές"
+
+msgid "card payment"
+msgstr "Το ραντεβού έχει πληρωμή με κάρτα — ζητήστε από τον/τη διατροφολόγο σας να αλλάξει την ώρα"
+
+msgid "slot unavailable"
+msgstr "Η ώρα αυτή δεν είναι διαθέσιμη"

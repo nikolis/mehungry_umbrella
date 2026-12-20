@@ -1009,7 +1009,9 @@ The Overview tab has a **Packages** card above the appointments.
 - The read-only record page of a past client does not show the card.
 
 Sessions are counted against a package in the session dialog on the calendar; the rules
-are in `appointments_booking.md` → "Package balance".
+are in `appointments_booking.md` → "Package balance". A counted session the client moves
+(C-5) stops counting as booked while it waits for the nutritionist again, and counts again
+once accepted.
 
 ## CSV export for the nutritionist (outside review C-7)
 

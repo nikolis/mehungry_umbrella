@@ -1,7 +1,7 @@
 defmodule MehungryWeb.Api.V1.AppointmentController do
   @moduledoc """
   Client-side appointments (spec §18) — list/show the client's own appointments,
-  book one, and cancel one (tiered refund). Mirrors the shared
+  book one, move one to another free time (C-5) and cancel one (tiered refund). Mirrors the shared
   `AppointmentBookingComponent` + the hub's cancel flow; delegates to
   `Mehungry.Professionals`. 🔒 — valid bearer token required; not pro-gated.
   """
@@ -73,6 +73,44 @@ defmodule MehungryWeb.Api.V1.AppointmentController do
   end
 
   def create(_conn, _params), do: {:error, :bad_request}
+
+  @reschedule_window_days 30
+
+  @doc """
+  The free times the client can move this appointment to (C-5). `from`/`to`
+  are dates (default: today → +#{@reschedule_window_days} days, on the practice's clock).
+  """
+  def reschedule_slots(conn, %{"id" => id} = params) do
+    with {:ok, appt} <- fetch(conn, id),
+         :ok <- Professionals.client_reschedule_check(appt) do
+      profile = Professionals.get_professional_profile(appt.professional_id)
+      today = Mehungry.Time.local_today(Mehungry.Time.tz(profile))
+      from = parse_date(params["from"], today)
+      to = parse_date(params["to"], Date.add(from, @reschedule_window_days))
+      # Never more than the window in one call, whatever `to` says.
+      to = Enum.min([to, Date.add(from, @reschedule_window_days)], Date)
+
+      slots = Professionals.client_reschedule_slots(appt, from, to)
+      minutes = Professionals.appointment_length_minutes(appt)
+      json(conn, data(JSON.reschedule_slots(profile, slots, minutes)))
+    end
+  end
+
+  @doc """
+  The client moves their appointment to `scheduled_at` (C-5) — the same
+  `Professionals.reschedule_appointment_by_client/3` as the web hub, which also
+  tells the nutritionist.
+  """
+  def update(conn, %{"id" => id, "scheduled_at" => scheduled_at}) do
+    with {:ok, slot} <- parse_utc(scheduled_at),
+         {:ok, appt} <- fetch(conn, id),
+         {:ok, moved} <- Professionals.reschedule_appointment_by_client(appt, uid(conn), slot) do
+      profile = Professionals.get_professional_profile(moved.professional_id)
+      json(conn, data(JSON.appointment(moved, profile, now())))
+    end
+  end
+
+  def update(_conn, _params), do: {:error, :bad_request}
 
   def cancel(conn, %{"id" => id}) do
     with {:ok, appt} <- fetch(conn, id),
@@ -161,6 +199,15 @@ defmodule MehungryWeb.Api.V1.AppointmentController do
   end
 
   defp parse_utc(_), do: {:error, :bad_request}
+
+  defp parse_date(str, default) when is_binary(str) do
+    case Date.from_iso8601(str) do
+      {:ok, date} -> date
+      _ -> default
+    end
+  end
+
+  defp parse_date(_, default), do: default
 
   defp now, do: NaiveDateTime.utc_now() |> NaiveDateTime.truncate(:second)
 

@@ -1128,6 +1128,11 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
     }
   end
 
+  # The requests panel holds localized appointments (`localize_appt/2`); the
+  # zoned formatters take the stored UTC instant, so convert back for them —
+  # else the time on the card is shifted by the practice's offset twice.
+  defp request_utc(%Appointment{scheduled_at: local}, tz), do: Mehungry.Time.to_utc(local, tz)
+
   # Reload both the month grid and the pending-requests panel after a change.
   defp refresh(socket) do
     professional_id = socket.assigns.current_user.id
@@ -2350,17 +2355,29 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
                     >
                       {gettext("Not yet your client")}
                     </p>
+                    <%!-- The client moved a session to this time (C-5). --%>
+                    <p
+                      :if={req.client_rescheduled_at}
+                      data-role="moved-by-client"
+                      class="text-amber-200 text-xs uppercase tracking-wide"
+                    >
+                      {gettext("Moved by the client")}
+                    </p>
                     <p class="text-parchment-dim text-xs mb-2">
-                      {MehungryWeb.LocalTime.strftime_zoned(req.scheduled_at, @tz, "%a %-d %b, %H:%M")}
+                      {MehungryWeb.LocalTime.strftime_zoned(
+                        request_utc(req, @tz),
+                        @tz,
+                        "%a %-d %b, %H:%M"
+                      )}
                       <span :if={
                         MehungryWeb.ClientClock.note(
-                          req.scheduled_at,
+                          request_utc(req, @tz),
                           @tz,
                           @client_zones[req.client_id]
                         )
                       }>
                         · {MehungryWeb.ClientClock.note(
-                          req.scheduled_at,
+                          request_utc(req, @tz),
                           @tz,
                           @client_zones[req.client_id]
                         )}

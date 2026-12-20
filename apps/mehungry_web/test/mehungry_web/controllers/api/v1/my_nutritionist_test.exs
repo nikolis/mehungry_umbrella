@@ -255,6 +255,195 @@ defmodule MehungryWeb.Api.V1.MyNutritionistTest do
     end
   end
 
+  describe "moving an appointment (C-5)" do
+    alias Mehungry.Professionals.{Appointment, Holidays}
+
+    # A nutritionist open 09:00–17:00 UTC every day and a confirmed one-hour
+    # session of `client` a few days ahead; `new_at` is free on the next open day.
+    defp movable(client, attrs \\ %{}) do
+      {pro, _profile} = public_nutritionist(%{timezone: "Etc/UTC"})
+
+      {:ok, _} =
+        Professionals.replace_availabilities(
+          pro.id,
+          for(
+            dow <- 0..6,
+            do: %{day_of_week: dow, start_time: ~T[09:00:00], end_time: ~T[17:00:00]}
+          )
+        )
+
+      [day, next_day] =
+        Stream.iterate(Date.add(Date.utc_today(), 5), &Date.add(&1, 1))
+        |> Stream.reject(&Holidays.closed?(&1, "Etc/UTC"))
+        |> Enum.take(2)
+
+      at = NaiveDateTime.new!(day, ~T[10:00:00])
+
+      {:ok, appt} =
+        Professionals.create_appointment(
+          Map.merge(
+            %{
+              professional_id: pro.id,
+              client_id: client.id,
+              scheduled_at: at,
+              ends_at: NaiveDateTime.add(at, 3600),
+              title: "Follow-up",
+              status: "accepted"
+            },
+            attrs
+          )
+        )
+
+      %{pro: pro, appt: appt, new_at: NaiveDateTime.new!(next_day, ~T[11:00:00])}
+    end
+
+    defp iso(naive), do: NaiveDateTime.to_iso8601(naive) <> "Z"
+
+    defp card_payment(appt) do
+      {:ok, _} =
+        Professionals.create_appointment_payment(%{
+          appointment_id: appt.id,
+          amount_cents: 5000,
+          currency: "eur",
+          platform_fee_cents: 250,
+          status: "paid",
+          stripe_payment_intent_id: "pi_api_#{appt.id}"
+        })
+    end
+
+    test "PATCH moves it: back to a request at the new time, one move used",
+         %{conn: conn, user: user} do
+      %{appt: appt, new_at: new_at, pro: pro} = movable(user)
+      path = ~p"/api/v1/me/appointments/#{appt.id}"
+
+      assert %{"data" => before} = conn |> get(path) |> json_response(200)
+
+      assert %{"reschedulable" => true, "reschedules_left" => 2, "reschedule_blocked" => nil} =
+               before
+
+      assert %{"data" => data} =
+               conn |> patch(path, %{"scheduled_at" => iso(new_at)}) |> json_response(200)
+
+      assert data["id"] == appt.id
+      assert data["status"] == "requested"
+      assert data["scheduled_at"] == iso(new_at)
+      assert data["ends_at"] == iso(NaiveDateTime.add(new_at, 3600))
+      assert data["reschedulable"] == true
+      assert data["reschedules_left"] == 1
+
+      # The context told the nutritionist — the same path as the web hub.
+      assert [%{type: "appointment_rescheduled"}] = Mehungry.Notifications.list(pro.id)
+
+      # The list carries the same fields.
+      assert %{"data" => [row]} = conn |> get(~p"/api/v1/me/appointments") |> json_response(200)
+      assert %{"reschedulable" => true, "reschedules_left" => 1} = row
+    end
+
+    test "someone else's appointment is a 404 for both endpoints", %{conn: conn} do
+      %{appt: appt, new_at: new_at} = movable(AccountsFixtures.user_fixture())
+      path = ~p"/api/v1/me/appointments/#{appt.id}"
+
+      assert conn |> patch(path, %{"scheduled_at" => iso(new_at)}) |> json_response(404)
+      assert conn |> get(path <> "/reschedule_slots") |> json_response(404)
+      assert Mehungry.Repo.get!(Appointment, appt.id).scheduled_at == appt.scheduled_at
+    end
+
+    test "a bad or missing timestamp is a 400", %{conn: conn, user: user} do
+      %{appt: appt} = movable(user)
+      path = ~p"/api/v1/me/appointments/#{appt.id}"
+
+      assert conn |> patch(path, %{"scheduled_at" => "tomorrow"}) |> json_response(400)
+      assert conn |> patch(path, %{}) |> json_response(400)
+      assert conn |> patch(path, %{"scheduled_at" => 5}) |> json_response(400)
+    end
+
+    test "each refusal is a 422 with its reason, and the fields explain it",
+         %{conn: conn, user: user} do
+      %{appt: appt, new_at: new_at} = movable(user)
+      path = ~p"/api/v1/me/appointments/#{appt.id}"
+      detail = fn conn -> json_response(conn, 422)["errors"]["detail"] end
+
+      set = fn changes ->
+        Appointment
+        |> Mehungry.Repo.get!(appt.id)
+        |> Ecto.Changeset.change(changes)
+        |> Mehungry.Repo.update!()
+      end
+
+      # A time that is not free (outside the opening hours).
+      late = NaiveDateTime.new!(NaiveDateTime.to_date(new_at), ~T[21:00:00])
+
+      assert conn |> patch(path, %{"scheduled_at" => iso(late)}) |> detail.() ==
+               "slot unavailable"
+
+      # Moved twice already.
+      set.(client_reschedule_count: 2)
+
+      assert conn |> patch(path, %{"scheduled_at" => iso(new_at)}) |> detail.() ==
+               "reschedule limit reached"
+
+      assert %{
+               "reschedulable" => false,
+               "reschedules_left" => 0,
+               "reschedule_blocked" => "reschedule_limit_reached"
+             } = conn |> get(path) |> json_response(200) |> Map.fetch!("data")
+
+      # Less than 24 hours before.
+      soon = NaiveDateTime.add(NaiveDateTime.utc_now(:second), 3 * 3600)
+      set.(client_reschedule_count: 0, scheduled_at: soon, ends_at: NaiveDateTime.add(soon, 3600))
+      assert conn |> patch(path, %{"scheduled_at" => iso(new_at)}) |> detail.() == "too late"
+
+      assert conn |> get(path) |> json_response(200) |> get_in(["data", "reschedule_blocked"]) ==
+               "too_late"
+
+      # Cancelled.
+      set.(scheduled_at: appt.scheduled_at, ends_at: appt.ends_at, status: "cancelled")
+
+      assert conn |> patch(path, %{"scheduled_at" => iso(new_at)}) |> detail.() ==
+               "not reschedulable"
+
+      # Paid online by card.
+      set.(status: "accepted")
+      card_payment(appt)
+      assert conn |> patch(path, %{"scheduled_at" => iso(new_at)}) |> detail.() == "card payment"
+
+      assert conn |> get(path) |> json_response(200) |> get_in(["data", "reschedule_blocked"]) ==
+               "card_payment"
+
+      assert Mehungry.Repo.get!(Appointment, appt.id).scheduled_at == appt.scheduled_at
+    end
+
+    test "reschedule_slots lists the free times for the appointment's length",
+         %{conn: conn, user: user} do
+      %{appt: appt, new_at: new_at} = movable(user)
+      path = ~p"/api/v1/me/appointments/#{appt.id}/reschedule_slots"
+
+      assert %{"data" => data} = conn |> get(path) |> json_response(200)
+      assert data["duration_minutes"] == 60
+      assert data["timezone"] == "Etc/UTC"
+      assert iso(new_at) in data["slots"]
+      # Its own time is booked — by itself.
+      refute iso(appt.scheduled_at) in data["slots"]
+
+      day = new_at |> NaiveDateTime.to_date() |> Date.to_iso8601()
+
+      assert %{"data" => %{"slots" => slots}} =
+               conn |> get(path, from: day, to: day) |> json_response(200)
+
+      assert slots != []
+      assert Enum.all?(slots, &String.starts_with?(&1, day))
+    end
+
+    test "reschedule_slots is a 422 for an appointment paid online", %{conn: conn, user: user} do
+      %{appt: appt} = movable(user)
+      card_payment(appt)
+
+      assert conn
+             |> get(~p"/api/v1/me/appointments/#{appt.id}/reschedule_slots")
+             |> json_response(422)
+    end
+  end
+
   describe "onboarding questionnaire" do
     test "404 when the user is neither this nutritionist's client nor on file", %{conn: conn} do
       {nutritionist, _profile} = public_nutritionist()

@@ -28,6 +28,11 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
   (≥24h → full, 4–24h → 50%, <4h → none) via `Professionals.cancel_appointment/1`.
   Times are stored as canonical UTC and rendered in each appointment's
   **professional timezone** (with the zone abbreviation shown) — see `Mehungry.Time`.
+  They can also **move** an upcoming one to another free time (outside review
+  C-5): the `RescheduleComponent` on the appointment's card, shown while
+  `Professionals.client_reschedulable?/1` holds (24 hours or more before, at
+  most twice, no online payment). A card-paid appointment says to ask the
+  nutritionist instead.
 
   A last **Payments** section (outside review C-2) lists what the client has
   paid — online, and at the practice as their nutritionist recorded it —
@@ -86,6 +91,17 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
   @impl true
   def handle_info({:appointment_booked, _appt}, socket) do
     {:noreply, load_appointments(socket)}
+  end
+
+  # The reschedule component fires this after the client moved an appointment.
+  def handle_info({:appointment_rescheduled, appt}, socket) do
+    message =
+      if appt.status == "accepted",
+        do: gettext("Appointment moved. The new time is confirmed."),
+        else:
+          gettext("Appointment moved. Your nutritionist has been asked to accept the new time.")
+
+    {:noreply, socket |> load_appointments() |> put_flash(:info, message)}
   end
 
   # A new message arrived on this client's thread — forward it into the embedded
@@ -749,6 +765,7 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
           <.appointment_row
             :for={appt <- @upcoming_appointments}
             appt={appt}
+            current_user={@current_user}
             viewer_tz={@viewer_tz}
             from_package?={from_package?(appt, @packages)}
           />
@@ -961,8 +978,17 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
   attr(:appt, :map, required: true)
   attr(:viewer_tz, :string, default: nil)
   attr(:from_package?, :boolean, default: false)
+  # Given for upcoming appointments only: with it the client can move one (C-5).
+  attr(:current_user, :map, default: nil)
 
   defp appointment_row(assigns) do
+    assigns =
+      assign(
+        assigns,
+        :move_check,
+        if(assigns.current_user, do: Professionals.client_reschedule_check(assigns.appt))
+      )
+
     ~H"""
     <div
       id={"my-appt-#{@appt.id}"}
@@ -1002,6 +1028,15 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
         <p :if={@from_package?} data-from-package class="text-parchment-dim text-xs mt-1">
           {gettext("From your package")}
         </p>
+        <p
+          :if={@move_check == {:error, :card_payment}}
+          data-role="move-ask-nutritionist"
+          class="text-parchment-dim text-xs mt-1"
+        >
+          {gettext(
+            "This appointment has an online payment — ask your nutritionist to change the time."
+          )}
+        </p>
         <a
           :if={joinable?(@appt)}
           href={@appt.meeting_url}
@@ -1012,7 +1047,15 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
           <.icon name="hero-video-camera" class="w-4 h-4" /> {gettext("Join video call")}
         </a>
       </div>
-      <div :if={cancellable?(@appt)} class="flex-shrink-0">
+      <div :if={cancellable?(@appt)} class="flex-shrink-0 flex flex-col gap-2">
+        <.live_component
+          :if={@move_check == :ok}
+          module={MehungryWeb.MyNutritionistLive.RescheduleComponent}
+          id={"move-appt-#{@appt.id}"}
+          appointment={@appt}
+          current_user={@current_user}
+          viewer_tz={@viewer_tz}
+        />
         <button
           type="button"
           phx-click="cancel"

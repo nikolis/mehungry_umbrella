@@ -274,6 +274,9 @@ defmodule MehungryWeb.Api.V1.NutritionistJSON do
 
   @doc "A client-facing appointment. `profile` is the owning nutritionist's profile."
   def appointment(appt, profile, now) do
+    # Whether the client may move it themselves, and why not (C-5).
+    move_check = Mehungry.Professionals.client_reschedule_check(appt)
+
     %{
       id: appt.id,
       status: appt.status,
@@ -286,11 +289,26 @@ defmodule MehungryWeb.Api.V1.NutritionistJSON do
       modality: Mehungry.Professionals.Appointment.modality(appt),
       cancellable: cancellable?(appt, now),
       cancellation_refund_cents: refund_preview(appt),
+      reschedulable: move_check == :ok,
+      reschedules_left: Mehungry.Professionals.client_reschedules_left(appt),
+      reschedule_blocked: reschedule_blocked(move_check),
       professional: preview(profile),
       service: service_opt(loaded(appt.service)),
       payment: payment(loaded(appt.payment))
     }
   end
+
+  @doc "The free times an appointment can be moved to (`GET /me/appointments/:id/reschedule_slots`)."
+  def reschedule_slots(profile, slots, duration_minutes) do
+    %{
+      duration_minutes: duration_minutes,
+      timezone: Mehungry.Time.tz(profile),
+      slots: Enum.map(slots, &utc/1)
+    }
+  end
+
+  defp reschedule_blocked(:ok), do: nil
+  defp reschedule_blocked({:error, reason}), do: Atom.to_string(reason)
 
   @doc "A single thread message. `from_me` is relative to `viewer_id`."
   def message(m, viewer_id) do
