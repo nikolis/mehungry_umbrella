@@ -43,9 +43,8 @@ cd extension && npm test     # node --test, no dependencies
 1. `./package.sh` writes `dist/m3hungry-research-notes-<version>.zip` (no developer files, no
    `"key"` — the store assigns its own key and id, no localhost access).
 2. Upload the zip at https://chrome.google.com/webstore/devconsole (one-time 5 USD developer fee).
-3. Listing: single purpose "keep research notes on scientific papers"; justify `identity` (connect),
-   `sidePanel`, `storage` (the connection), `activeTab` + `scripting` + optional host access (journal
-   sites, only when the person switches one on). Privacy: it sends the paper's identifiers and the
-   person's own notes to m3hungry; no browsing history, no page text beyond the marked passage.
+3. Listing: paste the texts from [`STORE_LISTING.md`](STORE_LISTING.md) (descriptions in English and
+   Greek, single purpose, a justification for each permission, the data-usage boxes, the reviewer's
+   test instructions). The privacy policy link is `https://www.m3hungry.com/privacy_policy#browser-extension`.
 4. After the listing exists, put its id in the server's `BROWSER_EXTENSION_IDS` and its link in
    `BROWSER_EXTENSION_STORE_URL`, then redeploy.

@@ -2,7 +2,9 @@
 
 > **Status:** built 2026-12-16 on branch `research-browser-extension`. Works when loaded unpacked in
 > Chrome. **Not in the Chrome Web Store yet** (the owner submits it — checklist in
-> [`extension/README.md`](../../../extension/README.md)). Chrome, Edge and Brave (Manifest V3).
+> [`extension/README.md`](../../../extension/README.md), listing texts in
+> [`extension/STORE_LISTING.md`](../../../extension/STORE_LISTING.md); the privacy policy describes it at
+> `/privacy_policy#browser-extension`, 2026-12-20). Chrome, Edge and Brave (Manifest V3).
 
 ## What it is for
 

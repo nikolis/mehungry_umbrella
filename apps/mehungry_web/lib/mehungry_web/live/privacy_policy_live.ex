@@ -7,7 +7,7 @@ defmodule MehungryWeb.PrivacyPolicyLive do
   # upon in production, and the substantive risks (health claims, Art. 9 basis,
   # erasure cascade) in docs/implementation/legal/legal_review_2026-10.md remain open.
 
-  @last_updated "12 December 2026"
+  @last_updated "20 December 2026"
 
   @impl true
   def mount(_params, _session, socket) do
@@ -97,6 +97,8 @@ defmodule MehungryWeb.PrivacyPolicyLive do
              "If you are (or are a client of) a nutritionist: intake data such as height, weight, BMI/BMR/TDEE, goals, free-text notes and consultation notes, and the lab values and documents (such as lab reports) your nutritionist records or attaches."},
             {"Google Calendar (nutritionists, only if you connect it)",
              "Access and refresh tokens for your Google Calendar, and the start and end times of the busy periods in it. See \"Google Calendar\" below."},
+            {"Research notes browser extension (nutritionists, only if you install and connect it)",
+             "The identifiers of the scientific paper on the page you are reading (PMID, PMCID or DOI), the passages you mark, the notes you write and the address of the page where you wrote them. See \"Research notes browser extension\" below."},
             {"Moderation records",
              "If you report a recipe, comment or user: what you reported, the reason you chose, any note you add, and a copy of the reported text as it was at that moment. If you block a user: the fact that you blocked them. The person you report or block is never told it was you."},
             {"Payment data",
@@ -157,6 +159,64 @@ defmodule MehungryWeb.PrivacyPolicyLive do
                 rel="noopener"
                 target="_blank"
               >Google API Services User Data Policy</a>, including the Limited Use requirements.
+            </p>
+          </div>
+
+          <div id="browser-extension" class="mt-5">
+            <h3 class="font-semibold text-parchment">Research notes browser extension</h3>
+            <p class="mt-2">
+              "m3hungry Research Notes" is an optional extension for Chrome, Edge and Brave. It lets
+              a nutritionist mark a passage in a scientific paper and write a note about it, which is
+              kept in their research library on M3Hungry. It sends us nothing until the nutritionist
+              connects it to their account, and it has one purpose only: keeping research notes on
+              scientific papers.
+            </p>
+            <p class="mt-2">When connected, the extension sends us:</p>
+            <ul class="mt-2 list-disc space-y-2 pl-5">
+              <li>
+                <strong class="text-parchment">The paper's identifiers</strong>
+                (PMID, PMCID or DOI), read from the page address and the page's citation tags, when a
+                page opens. We use them to show the notes already written on that paper. This happens
+                only on PubMed, PubMed Central and Europe PMC, and on other sites only after the
+                nutritionist has switched the extension on for them in the browser.
+              </li>
+              <li>
+                <strong class="text-parchment">What the nutritionist saves</strong>: the marked
+                passage (up to 2,000 characters), up to 200 characters of the text before and after
+                it so the passage can be found again, the note they write, and the address of the
+                page.
+              </li>
+            </ul>
+            <p class="mt-2">
+              The extension does not send the rest of the page's text, and it sends nothing from pages
+              that are not a scientific paper. We do not keep a list of the papers you open: the
+              identifiers are used to look up your notes and are kept only when you save the paper
+              or write a note on it. It keeps a connection token and
+              the account's name in the browser's extension storage. That token can reach only the
+              research notes and saved papers of the account. It cannot reach clients, messages,
+              appointments or any other data.
+            </p>
+            <p class="mt-2">
+              Notes are private to the nutritionist who wrote them. We do not sell this data, use it
+              for advertising or to judge creditworthiness, share it with anyone except as needed to
+              provide the feature, or use it to develop or train AI models. Our staff do not read
+              it, except with the nutritionist's permission, for security, or when the law requires
+              it.
+            </p>
+            <p class="mt-2">
+              A connection ends after 90 days, when the nutritionist presses Disconnect in the
+              extension or "Disconnect all" on the extension's page in their workspace, or when
+              they change their password. Removing the extension deletes what it kept in the
+              browser. Notes and saved papers stay in the research library until the nutritionist
+              deletes them or their account.
+            </p>
+            <p class="mt-2">
+              The extension's use of information adheres to the <a
+                href="https://developer.chrome.com/docs/webstore/program-policies/user-data-faq"
+                class="text-paprika hover:underline"
+                rel="noopener"
+                target="_blank"
+              >Chrome Web Store User Data Policy</a>, including the Limited Use requirements.
             </p>
           </div>
         </.section>
@@ -284,6 +344,11 @@ defmodule MehungryWeb.PrivacyPolicyLive do
               Google Calendar tokens and busy times: until the nutritionist disconnects Google Calendar
               or deletes their account. Busy times are replaced on every refresh, so we only ever hold
               the current 8 weeks.
+            </li>
+            <li>
+              Research notes browser extension: the connection token for 90 days at most, or until
+              it is disconnected. Notes and saved papers until the nutritionist deletes them or
+              their account.
             </li>
             <li>
               Moderation records: a report is deleted 12 months after we resolve it. A block lasts

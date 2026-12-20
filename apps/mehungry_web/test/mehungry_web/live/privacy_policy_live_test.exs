@@ -15,4 +15,15 @@ defmodule MehungryWeb.PrivacyPolicyLiveTest do
     assert html =~ "Google API Services User Data Policy"
     assert html =~ "Limited Use requirements"
   end
+
+  # The Chrome Web Store listing links to this page: it must say what the
+  # research notes extension sends and carry the store's Limited Use statement.
+  test "discloses the research notes browser extension", %{conn: conn} do
+    {:ok, _view, html} = live(conn, "/privacy_policy")
+
+    assert html =~ ~s(id="browser-extension")
+    assert html =~ "PMID, PMCID or DOI"
+    assert html =~ "does not send the rest of the page"
+    assert html =~ "Chrome Web Store User Data Policy"
+  end
 end
