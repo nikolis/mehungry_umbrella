@@ -1,6 +1,7 @@
 defmodule MehungryWeb.NutritionistLive.Invitations do
   use MehungryWeb, :live_view
 
+  alias Mehungry.Onboarding
   alias Mehungry.Professionals
 
   @impl true
@@ -18,6 +19,8 @@ defmodule MehungryWeb.NutritionistLive.Invitations do
       |> assign(:invite_error, nil)
       |> assign(:search_query, "")
       |> assign(:search_results, [])
+      # The questionnaire can go with an invitation only when there is one (D-6).
+      |> assign(:has_questionnaire?, Onboarding.list_client_questions(user.id) != [])
 
     {:ok, socket}
   end
@@ -34,18 +37,28 @@ defmodule MehungryWeb.NutritionistLive.Invitations do
   end
 
   @impl true
-  def handle_event("invite_user", %{"id" => id}, socket) do
+  def handle_event("invite_user", %{"id" => id} = params, socket) do
     professional_id = socket.assigns.current_user.id
+    questionnaire? = params["questionnaire"] == "true"
 
     with {client_id, ""} <- Integer.parse(to_string(id)),
-         {:ok, _invitation} <- Professionals.invite_client_by_id(professional_id, client_id) do
+         {:ok, _invitation} <-
+           Professionals.invite_client_by_id(professional_id, client_id, nil,
+             questionnaire: questionnaire?
+           ) do
       results = Professionals.search_invitable_users(professional_id, socket.assigns.search_query)
 
       {:noreply,
        socket
        |> refresh_invitations(professional_id)
        |> assign(:search_results, results)
-       |> put_flash(:info, gettext("Invitation sent."))}
+       |> put_flash(
+         :info,
+         if(questionnaire?,
+           do: gettext("Invitation and questionnaire sent."),
+           else: gettext("Invitation sent.")
+         )
+       )}
     else
       {:error, reason} -> {:noreply, put_flash(socket, :error, invite_error_message(reason))}
       _ -> {:noreply, socket}
@@ -55,11 +68,19 @@ defmodule MehungryWeb.NutritionistLive.Invitations do
   # One path whether or not the address has an account, and the same answer
   # either way — the invite box must not tell anyone who is on the platform.
   @impl true
-  def handle_event("invite_client", %{"email" => email, "message" => message}, socket) do
+  def handle_event(
+        "invite_client",
+        %{"email" => email, "message" => message} = params,
+        socket
+      ) do
     professional_id = socket.assigns.current_user.id
     trimmed = String.trim(email)
+    # Which of the two buttons sent the form.
+    questionnaire? = params["with_questionnaire"] == "true"
 
-    case Professionals.invite_by_email(professional_id, trimmed, message, &claim_url/1) do
+    case Professionals.invite_by_email(professional_id, trimmed, message, &claim_url/1,
+           questionnaire: questionnaire?
+         ) do
       {:ok, :sent} ->
         {:noreply,
          socket
@@ -67,7 +88,13 @@ defmodule MehungryWeb.NutritionistLive.Invitations do
          |> assign(:invite_email, "")
          |> assign(:invite_message, "")
          |> assign(:invite_error, nil)
-         |> put_flash(:info, gettext("Invitation sent to %{email}.", email: trimmed))}
+         |> put_flash(
+           :info,
+           if(questionnaire?,
+             do: gettext("Invitation and questionnaire sent to %{email}.", email: trimmed),
+             else: gettext("Invitation sent to %{email}.", email: trimmed)
+           )
+         )}
 
       {:error, reason} ->
         {:noreply,
@@ -252,15 +279,28 @@ defmodule MehungryWeb.NutritionistLive.Invitations do
                     </div>
                     <%= case status do %>
                       <% :invitable -> %>
-                        <.action
-                          variant={:secondary}
-                          size={:sm}
-                          type="button"
-                          phx-click="invite_user"
-                          phx-value-id={user.id}
-                        >
-                          {gettext("Invite")}
-                        </.action>
+                        <div class="flex flex-wrap justify-end gap-2 flex-shrink-0">
+                          <.action
+                            :if={@has_questionnaire?}
+                            variant={:primary}
+                            size={:sm}
+                            type="button"
+                            phx-click="invite_user"
+                            phx-value-id={user.id}
+                            phx-value-questionnaire="true"
+                          >
+                            {gettext("Invite + questionnaire")}
+                          </.action>
+                          <.action
+                            variant={:secondary}
+                            size={:sm}
+                            type="button"
+                            phx-click="invite_user"
+                            phx-value-id={user.id}
+                          >
+                            {gettext("Invite")}
+                          </.action>
+                        </div>
                       <% :invited -> %>
                         <span class="text-xs text-yellow-400 flex-shrink-0">{gettext("Invited")}</span>
                       <% :client -> %>
@@ -315,7 +355,32 @@ defmodule MehungryWeb.NutritionistLive.Invitations do
               "If they already use m3hungry they get your invitation; if not, an invitation to join that connects them to you when they sign up."
             )}
           </p>
-          <.action variant={:primary} size={:sm} type="submit">{gettext("Send invitation")}</.action>
+          <%= if @has_questionnaire? do %>
+            <p id="invite-questionnaire-help" class="text-parchment-dim text-xs">
+              {gettext(
+                "With the questionnaire: after they accept they are taken straight to your questions, after giving their consent."
+              )}
+            </p>
+            <%!-- The first submit is the one Enter sends. --%>
+            <div class="flex flex-wrap gap-2">
+              <.action
+                variant={:primary}
+                size={:sm}
+                type="submit"
+                name="with_questionnaire"
+                value="true"
+              >
+                {gettext("Invite and send questionnaire")}
+              </.action>
+              <.action variant={:secondary} size={:sm} type="submit">
+                {gettext("Send invitation")}
+              </.action>
+            </div>
+          <% else %>
+            <.action variant={:primary} size={:sm} type="submit">
+              {gettext("Send invitation")}
+            </.action>
+          <% end %>
         </form>
       </div>
 
@@ -332,7 +397,7 @@ defmodule MehungryWeb.NutritionistLive.Invitations do
             class="bg-ink-panel border border-ink-panel2 rounded-xl p-4"
           >
             <p class="text-parchment text-sm font-medium">{join.email}</p>
-            <div class="flex items-center gap-2 mt-1">
+            <div class="flex flex-wrap items-center gap-2 mt-1">
               <%= if Mehungry.Accounts.managed_unclaimed?(join.client) do %>
                 <span class="text-xs px-2 py-0.5 rounded-full font-medium bg-yellow-500/20 text-yellow-400">
                   {gettext("Waiting for them to join")}
@@ -342,6 +407,12 @@ defmodule MehungryWeb.NutritionistLive.Invitations do
                   {gettext("Joined")}
                 </span>
               <% end %>
+              <.status_badge
+                :if={join.questionnaire_requested_at}
+                icon="hero-clipboard-document-list"
+              >
+                {gettext("With questionnaire")}
+              </.status_badge>
               <span class="text-parchment-dim text-xs">
                 {MehungryWeb.DateFmt.strftime(join.inserted_at, "%b %d, %Y")}
               </span>
@@ -353,12 +424,18 @@ defmodule MehungryWeb.NutritionistLive.Invitations do
                 <p class="text-parchment text-sm font-medium">
                   {if inv.client && inv.client.name, do: inv.client.name, else: gettext("Unknown")}
                 </p>
-                <div class="flex items-center gap-2 mt-1">
+                <div class="flex flex-wrap items-center gap-2 mt-1">
                   <.status_badge
                     tone={invitation_tone(inv.status)}
                     icon={invitation_icon(inv.status)}
                   >
                     {invitation_status_label(inv.status)}
+                  </.status_badge>
+                  <.status_badge
+                    :if={inv.questionnaire_requested_at}
+                    icon="hero-clipboard-document-list"
+                  >
+                    {gettext("With questionnaire")}
                   </.status_badge>
                   <span class="text-parchment-dim text-xs">
                     {MehungryWeb.DateFmt.strftime(inv.inserted_at, "%b %d, %Y")}

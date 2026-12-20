@@ -96,11 +96,19 @@ defmodule Mehungry.ObanWorkers.PushNotificationWorker do
 
       "invitation" ->
         {tr(locale, "New invitation", "Νέα πρόσκληση"),
-         tr(
-           locale,
-           "#{actor} invited you to connect as their client",
-           "#{actor} σας προσκάλεσε να συνδεθείτε ως πελάτης"
-         )}
+         if data["questionnaire"] do
+           tr(
+             locale,
+             "#{actor} invited you to connect and sent you their questionnaire",
+             "#{actor} σας προσκάλεσε να συνδεθείτε και σας έστειλε το ερωτηματολόγιό του/της"
+           )
+         else
+           tr(
+             locale,
+             "#{actor} invited you to connect as their client",
+             "#{actor} σας προσκάλεσε να συνδεθείτε ως πελάτης"
+           )
+         end}
 
       "message" ->
         {tr(locale, "New message", "Νέο μήνυμα"),

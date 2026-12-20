@@ -118,6 +118,21 @@ defmodule Mehungry.ObanWorkers.PushNotificationWorkerTest do
       msg
     end
 
+    test "an invitation that carries the questionnaire says so (D-6)" do
+      note = fn data -> notification(%{"type" => "invitation", "data" => data}) end
+
+      en = device_user(nil)
+      assert push_to(en, note.(%{})).body == "Maria invited you to connect as their client"
+
+      assert push_to(en, note.(%{"questionnaire" => true})).body ==
+               "Maria invited you to connect and sent you their questionnaire"
+
+      el = device_user("el")
+
+      assert push_to(el, note.(%{"questionnaire" => true})).body ==
+               "Maria σας προσκάλεσε να συνδεθείτε και σας έστειλε το ερωτηματολόγιό του/της"
+    end
+
     test "a Greek user gets Greek copy" do
       user = device_user("el")
 

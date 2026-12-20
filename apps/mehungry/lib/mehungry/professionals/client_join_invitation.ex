@@ -13,6 +13,8 @@ defmodule Mehungry.Professionals.ClientJoinInvitation do
 
   schema "client_join_invitations" do
     field :email, :string
+    # Set when the nutritionist sent their questionnaire with the invitation (D-6).
+    field :questionnaire_requested_at, :utc_datetime
 
     belongs_to :professional, Mehungry.Accounts.User
     belongs_to :client, Mehungry.Accounts.User
@@ -22,7 +24,7 @@ defmodule Mehungry.Professionals.ClientJoinInvitation do
 
   def changeset(invitation, attrs) do
     invitation
-    |> cast(attrs, [:professional_id, :client_id, :email])
+    |> cast(attrs, [:professional_id, :client_id, :email, :questionnaire_requested_at])
     |> validate_required([:professional_id, :client_id, :email])
     |> unique_constraint(:client_id)
     |> foreign_key_constraint(:professional_id)

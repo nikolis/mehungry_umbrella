@@ -17,7 +17,7 @@ defmodule Mehungry.ObanWorkers.ClientConnectionMailerWorker do
       minutes after the message so someone who has the thread open (and so has
       already read it) is not emailed; skipped if the message was read meanwhile.
 
-  Both are queued from `Mehungry.Professionals` (`invite_client_by_id/3`,
+  Both are queued from `Mehungry.Professionals` (`invite_client_by_id/4`,
   `send_message/4`), so every client — LiveView, REST, mobile — triggers them.
   Addresses that can't receive mail (a Facebook login's placeholder address, an
   unclaimed managed client) are skipped. Links are built with
@@ -87,7 +87,9 @@ defmodule Mehungry.ObanWorkers.ClientConnectionMailerWorker do
         Professionals.professional_display_name(inv.professional_id),
         AppLinks.site_url("/#{locale(client)}/my-nutritionist"),
         inv.message,
-        locale(client)
+        locale(client),
+        # The questionnaire went with the invitation (D-6).
+        questionnaire?: not is_nil(inv.questionnaire_requested_at)
       )
       |> result()
     else

@@ -546,14 +546,16 @@ defmodule Mehungry.Accounts.UserNotifier do
   and take over that account (landing them already connected to the nutritionist).
 
   `professional_name` personalises the copy; `personal_message` is the optional
-  note the nutritionist typed, shown as a quoted intro.
+  note the nutritionist typed, shown as a quoted intro. `questionnaire?: true`
+  in `opts` adds that their questionnaire will be waiting (D-6).
   """
   def deliver_client_onboarding_invite(
         recipient,
         professional_name,
         claim_url,
         personal_message \\ nil,
-        locale \\ "en"
+        locale \\ "en",
+        opts \\ []
       )
 
   # Greek (worklist 7-F): the nutritionist's language, so a Greek client is not
@@ -563,9 +565,17 @@ defmodule Mehungry.Accounts.UserNotifier do
         professional_name,
         claim_url,
         personal_message,
-        "el"
+        "el",
+        opts
       ) do
     note = personal_message |> to_string() |> String.trim()
+
+    questionnaire =
+      if opts[:questionnaire?],
+        do:
+          "Μόλις ετοιμαστεί ο λογαριασμός σας, θα σας περιμένει το ερωτηματολόγιό του/της: " <>
+            "πρώτα θα σας ζητηθεί η συγκατάθεσή σας και μετά μερικές ερωτήσεις.",
+        else: ""
 
     intro_fragment =
       if note != "" do
@@ -580,12 +590,13 @@ defmodule Mehungry.Accounts.UserNotifier do
       intro_fragment <>
         "Λάβατε πρόσκληση από <strong style=\"color:#F4EEDD;\">#{html_escape(professional_name)}</strong> " <>
         "να συνδεθείτε στο Mehungry. Δημιουργήστε τον λογαριασμό σας για να βλέπετε τα πλάνα " <>
-        "διατροφής που ετοιμάζονται για εσάς και να καταγράφετε τη διατροφή σας."
+        "διατροφής που ετοιμάζονται για εσάς και να καταγράφετε τη διατροφή σας." <>
+        if(questionnaire != "", do: " " <> questionnaire, else: "")
 
     text = """
     Γεια σας,
 
-    #{if note != "", do: note <> "\n\n", else: ""}Λάβατε πρόσκληση από #{professional_name} να συνδεθείτε στο Mehungry.
+    #{if note != "", do: note <> "\n\n", else: ""}Λάβατε πρόσκληση από #{professional_name} να συνδεθείτε στο Mehungry.#{if questionnaire != "", do: "\n\n" <> questionnaire, else: ""}
 
     Δημιουργήστε τον λογαριασμό σας εδώ:
 
@@ -612,9 +623,17 @@ defmodule Mehungry.Accounts.UserNotifier do
         professional_name,
         claim_url,
         personal_message,
-        _locale
+        _locale,
+        opts
       ) do
     note = personal_message |> to_string() |> String.trim()
+
+    questionnaire =
+      if opts[:questionnaire?],
+        do:
+          "Once your account is ready, their questionnaire will be waiting for you: " <>
+            "you will be asked for your consent first, then a few questions.",
+        else: ""
 
     intro_fragment =
       if note != "" do
@@ -630,12 +649,13 @@ defmodule Mehungry.Accounts.UserNotifier do
         "<strong style=\"color:#F4EEDD;\">#{html_escape(professional_name)}</strong> uses " <>
         "Mehungry to help their clients eat well and has invited you to join. Create your " <>
         "account to connect with them, follow the meal plans they build for you, and track " <>
-        "your own nutrition."
+        "your own nutrition." <>
+        if(questionnaire != "", do: " " <> questionnaire, else: "")
 
     text = """
     Hi there,
 
-    #{if note != "", do: note <> "\n\n", else: ""}#{professional_name} uses Mehungry to help their clients eat well and has invited you to join.
+    #{if note != "", do: note <> "\n\n", else: ""}#{professional_name} uses Mehungry to help their clients eat well and has invited you to join.#{if questionnaire != "", do: "\n\n" <> questionnaire, else: ""}
 
     Create your account here to connect with them:
 
@@ -726,10 +746,33 @@ defmodule Mehungry.Accounts.UserNotifier do
   Tell a registered user that a nutritionist invited them to connect. `url`
   opens their "My nutritionist" page, where they accept or decline.
   `personal_message` is the optional note the nutritionist typed.
+  `questionnaire?: true` in `opts` adds that their questionnaire came with the
+  invitation (D-6).
   """
-  def deliver_client_invitation(recipient, professional_name, url, personal_message, locale) do
+  def deliver_client_invitation(
+        recipient,
+        professional_name,
+        url,
+        personal_message,
+        locale,
+        opts \\ []
+      ) do
     note = personal_message |> to_string() |> String.trim()
     name = html_escape(professional_name)
+
+    questionnaire =
+      if opts[:questionnaire?],
+        do:
+          tr(
+            locale,
+            "They have also sent you their questionnaire. After you accept, you can answer " <>
+              "it — it takes a few minutes. You will be asked for your consent to share " <>
+              "health data first, if you have not given it yet.",
+            "Σας έστειλε επίσης το ερωτηματολόγιό του/της. Αφού αποδεχτείτε, μπορείτε να το " <>
+              "απαντήσετε — παίρνει λίγα λεπτά. Πρώτα θα σας ζητηθεί η συγκατάθεσή σας για " <>
+              "την κοινή χρήση δεδομένων υγείας, αν δεν την έχετε ήδη δώσει."
+          ),
+        else: ""
 
     note_fragment =
       if note != "" do
@@ -746,14 +789,14 @@ defmodule Mehungry.Accounts.UserNotifier do
         """
         Hi,
 
-        #{if note != "", do: note <> "\n\n", else: ""}#{professional_name} invited you to connect on Mehungry as their client.
+        #{if note != "", do: note <> "\n\n", else: ""}#{professional_name} invited you to connect on Mehungry as their client.#{if questionnaire != "", do: "\n\n" <> questionnaire, else: ""}
 
         Accept or decline here: #{url}
         """,
         """
         Γεια σας,
 
-        #{if note != "", do: note <> "\n\n", else: ""}Ο/Η #{professional_name} σας προσκάλεσε να συνδεθείτε στο Mehungry ως πελάτης.
+        #{if note != "", do: note <> "\n\n", else: ""}Ο/Η #{professional_name} σας προσκάλεσε να συνδεθείτε στο Mehungry ως πελάτης.#{if questionnaire != "", do: "\n\n" <> questionnaire, else: ""}
 
         Αποδεχτείτε ή απορρίψτε εδώ: #{url}
         """
@@ -778,7 +821,7 @@ defmodule Mehungry.Accounts.UserNotifier do
               "συνδεθείτε στο Mehungry ως πελάτης. Μόλις αποδεχτείτε, μπορείτε να " <>
               "ανταλλάσσετε μηνύματα, να κλείνετε ραντεβού και να ακολουθείτε τα πλάνα " <>
               "διατροφής που ετοιμάζει για εσάς."
-          ),
+          ) <> if(questionnaire != "", do: " " <> questionnaire, else: ""),
         tr(locale, "View invitation", "Προβολή πρόσκλησης"),
         url,
         tr(

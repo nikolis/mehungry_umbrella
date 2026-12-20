@@ -53,6 +53,7 @@
       for={@changeset}
       class="space-y-4"
       action={Routes.user_claim_path(@conn, :update, @token)}
+      method="post"
     >
       <%= if @changeset.action do %>
         <div class="rounded-lg border border-red-500/30 bg-red-500/10 text-red-400 text-sm px-3 py-2">

@@ -62,6 +62,13 @@ defmodule MehungryWeb.ClientOnboardingLive do
         class="mb-6 px-4 py-3 rounded-xl bg-green-500/10 border border-green-500/30 text-green-400 text-sm"
       >
         {gettext("Thanks — your answers have been saved. You can update them any time.")}
+        <.link
+          id="questionnaire-back-to-hub"
+          navigate={~p"/my-nutritionist"}
+          class="mt-2 block font-semibold underline"
+        >
+          {gettext("Go to your nutritionist page")}
+        </.link>
       </div>
 
       <%!-- The answers are health data: ask for consent before collecting them. --%>

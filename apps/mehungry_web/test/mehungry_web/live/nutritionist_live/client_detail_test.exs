@@ -1795,4 +1795,142 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailTest do
     |> element("#condition-matches button[phx-value-condition_id='#{condition.id}']")
     |> render_click()
   end
+
+  # ── Questionnaire state on the file (outside review D-6) ─────────────────────
+
+  describe "questionnaire sent / answered" do
+    setup %{nutritionist: nutritionist} do
+      {:ok, question} =
+        Mehungry.Onboarding.create_question(%{
+          scope: "client",
+          professional_id: nutritionist.id,
+          prompt_en: "Any food allergies?",
+          question_type: "value",
+          value_kind: "text",
+          active: true
+        })
+
+      %{question: question}
+    end
+
+    test "sent with the invitation: the date shows, survives a reload, no resend for a day", %{
+      conn: conn,
+      nutritionist: nutritionist
+    } do
+      invited = Mehungry.AccountsFixtures.user_fixture()
+
+      {:ok, inv} =
+        Professionals.invite_client_by_id(nutritionist.id, invited.id, nil, questionnaire: true)
+
+      {:ok, _} = Professionals.accept_invitation(inv.id, invited.id)
+
+      for _ <- 1..2 do
+        {:ok, view, _html} = live(conn, "/nutritionist/clients/#{invited.id}?tab=record")
+
+        assert has_element?(view, "#questionnaire-request", "Questionnaire sent on")
+        assert has_element?(view, "#questionnaire-request", "no answers yet")
+        refute has_element?(view, "#questionnaire-request button")
+
+        # A crafted resend inside the day sends nothing.
+        render_click(view, "send_questionnaire")
+      end
+
+      assert [] =
+               all_enqueued(
+                 worker: Mehungry.ObanWorkers.ClientConnectionMailerWorker,
+                 args: %{"kind" => "questionnaire"}
+               )
+    end
+
+    test "sent more than a day ago: it can be sent again", %{
+      conn: conn,
+      nutritionist: nutritionist
+    } do
+      invited = Mehungry.AccountsFixtures.user_fixture()
+
+      {:ok, inv} =
+        Professionals.invite_client_by_id(nutritionist.id, invited.id, nil, questionnaire: true)
+
+      {:ok, _} = Professionals.accept_invitation(inv.id, invited.id)
+
+      inv
+      |> Ecto.Changeset.change(
+        questionnaire_requested_at:
+          DateTime.utc_now() |> DateTime.add(-3 * 86_400) |> DateTime.truncate(:second)
+      )
+      |> Repo.update!()
+
+      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{invited.id}?tab=record")
+
+      assert has_element?(view, "#questionnaire-request button", "Send again")
+
+      view |> element("#questionnaire-request button") |> render_click()
+
+      # Just sent: the button gives way to "Sent" until tomorrow.
+      refute has_element?(view, "#questionnaire-request button")
+      assert has_element?(view, "#questionnaire-request", "Sent")
+
+      assert [_job] =
+               all_enqueued(
+                 worker: Mehungry.ObanWorkers.ClientConnectionMailerWorker,
+                 args: %{"kind" => "questionnaire", "client_id" => invited.id}
+               )
+    end
+
+    test "the answers panel says how many are answered", %{
+      conn: conn,
+      nutritionist: nutritionist,
+      client_user: client_user,
+      question: question
+    } do
+      {:ok, second} =
+        Mehungry.Onboarding.create_question(%{
+          scope: "client",
+          professional_id: nutritionist.id,
+          prompt_en: "Usual breakfast?",
+          question_type: "value",
+          value_kind: "text",
+          active: true
+        })
+
+      {:ok, record} = Professionals.ensure_client_record(nutritionist.id, client_user)
+
+      Mehungry.Onboarding.upsert_answers(
+        "professional_client",
+        record.id,
+        %{to_string(question.id) => %{"value_text" => "Peanuts"}},
+        [question, second]
+      )
+
+      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client_user.id}?tab=record")
+      assert render(view) =~ "1 of 2 answered"
+      refute has_element?(view, "#questionnaire-request")
+
+      Mehungry.Onboarding.upsert_answers(
+        "professional_client",
+        record.id,
+        %{
+          to_string(question.id) => %{"value_text" => "Peanuts"},
+          to_string(second.id) => %{"value_text" => "Oats"}
+        },
+        [question, second]
+      )
+
+      {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client_user.id}?tab=record")
+      assert render(view) =~ "All answered"
+    end
+
+    test "another nutritionist cannot open the file or send its questionnaire", %{
+      conn: conn,
+      client_user: client_user
+    } do
+      other = Mehungry.AccountsFixtures.user_fixture()
+      {:ok, _} = Subscriptions.upsert_subscription(other.id, %{tier: "pro", status: "active"})
+
+      assert {:error, {:redirect, %{to: "/nutritionist/clients"}}} =
+               conn
+               |> log_in_user(other)
+               |> live("/nutritionist/clients/#{client_user.id}?tab=record")
+    end
+  end
 end

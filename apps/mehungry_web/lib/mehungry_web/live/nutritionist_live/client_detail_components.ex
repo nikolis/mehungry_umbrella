@@ -2526,7 +2526,19 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
 
   # ── Zone 3 (left): onboarding answers (read-only reference, collapsed) ────────────────
 
-  attr(:sent?, :boolean, default: false)
+  defp questionnaire_sent_at(%{sent_at: %DateTime{} = at}), do: at
+  defp questionnaire_sent_at(_), do: nil
+
+  @doc "Whether the questionnaire went out in the last 24 hours (one a day at most)."
+  def questionnaire_sent_recently?(progress) do
+    case questionnaire_sent_at(progress) do
+      nil -> false
+      at -> DateTime.diff(DateTime.utc_now(), at) < 86_400
+    end
+  end
+
+  attr(:progress, :map, default: nil)
+  attr(:tz, :string, default: nil)
   attr(:can_email?, :boolean, default: true)
 
   # Shown while the client hasn't started the questionnaire: one click emails
@@ -2538,17 +2550,31 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
       <div id="questionnaire-request" class="flex flex-wrap items-center gap-3">
         <.icon name="hero-clipboard-document-list" class="w-5 h-5 text-parchment-dim flex-none" />
         <p class="text-sm text-parchment flex-1 min-w-[12rem]">
-          {gettext("Your questionnaire hasn't been answered yet.")}
+          <%= if @can_email? and questionnaire_sent_at(@progress) do %>
+            {gettext("Questionnaire sent on %{date} — no answers yet.",
+              date:
+                MehungryWeb.DateFmt.strftime(
+                  MehungryWeb.LocalTime.local_date(questionnaire_sent_at(@progress), @tz),
+                  "%b %d, %Y"
+                )
+            )}
+          <% else %>
+            {gettext("Your questionnaire hasn't been answered yet.")}
+          <% end %>
           <span :if={not @can_email?} class="text-parchment-dim">
             {gettext("This client has no login, so fill it in with them at the session.")}
           </span>
         </p>
         <%= cond do %>
           <% not @can_email? -> %>
-          <% @sent? -> %>
+          <% questionnaire_sent_recently?(@progress) -> %>
             <span class="text-sm text-parchment-dim inline-flex items-center gap-1">
               <.icon name="hero-check" class="w-4 h-4" /> {gettext("Sent")}
             </span>
+          <% questionnaire_sent_at(@progress) -> %>
+            <.action variant={:secondary} size={:sm} phx-click="send_questionnaire">
+              <.icon name="hero-paper-airplane" class="w-4 h-4" /> {gettext("Send again")}
+            </.action>
           <% true -> %>
             <.action variant={:secondary} size={:sm} phx-click="send_questionnaire">
               <.icon name="hero-paper-airplane" class="w-4 h-4" /> {gettext("Send questionnaire")}
@@ -2561,12 +2587,13 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
 
   attr(:onboarding_answers, :list, default: [])
   attr(:onboarding_locale, :string, default: "en")
+  attr(:progress, :map, default: nil)
 
   def onboarding_answers_panel(assigns) do
     ~H"""
     <.panel_card :if={@onboarding_answers != []} class="mb-6">
       <details class="group">
-        <summary class="flex items-center gap-2 cursor-pointer select-none list-none">
+        <summary class="flex flex-wrap items-center gap-2 cursor-pointer select-none list-none">
           <.icon
             name="hero-chevron-right"
             class="w-4 h-4 text-parchment-dim transition-transform group-open:rotate-90"
@@ -2574,6 +2601,17 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
           <h2 class="text-base font-semibold text-parchment">
             {gettext("Onboarding answers")}
           </h2>
+          <%= case @progress do %>
+            <% %{state: :all_answered} -> %>
+              <.status_badge tone={:ok} icon="hero-check-circle">
+                {gettext("All answered")}
+              </.status_badge>
+            <% %{state: :started, answered: answered, total: total} -> %>
+              <.status_badge tone={:warn} icon="hero-clock">
+                {gettext("%{answered} of %{total} answered", answered: answered, total: total)}
+              </.status_badge>
+            <% _ -> %>
+          <% end %>
         </summary>
         <dl class="space-y-3 mt-4">
           <div :for={{q, a} <- @onboarding_answers}>

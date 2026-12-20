@@ -119,7 +119,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
          |> assign(:ai_status, ai_status)
          |> PlanDraftReview.assign_draft()
          |> assign(:record, record)
-         |> assign(:questionnaire_sent?, false)
+         |> assign(:questionnaire_progress, nil)
          |> assign(:onboarding_locale, Gettext.get_locale(MehungryWeb.Gettext))
          |> assign_conditions(record)
          |> assign(:condition_query, "")
@@ -316,6 +316,11 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
     |> assign(
       :questionnaire_request,
       Professionals.questionnaire_request(professional_id, client_id)
+    )
+    # Sent / answered, kept in the database so it survives a reload (D-6).
+    |> assign(
+      :questionnaire_progress,
+      Professionals.questionnaire_progress(professional_id, client_id)
     )
     |> assign_clinician_questions()
     # Clinical, each once, the common ones first (5-F).
@@ -633,15 +638,19 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
 
   @impl true
   def handle_event("send_questionnaire", _params, socket) do
-    if socket.assigns.questionnaire_request do
-      Professionals.request_questionnaire(
-        socket.assigns.current_user.id,
-        socket.assigns.client_id
-      )
+    %{current_user: %{id: professional_id}, client_id: client_id} = socket.assigns
+
+    # One a day at most: each one is a notification and an email to the client.
+    if socket.assigns.questionnaire_request &&
+         not questionnaire_sent_recently?(socket.assigns.questionnaire_progress) do
+      Professionals.request_questionnaire(professional_id, client_id)
 
       {:noreply,
        socket
-       |> assign(:questionnaire_sent?, true)
+       |> assign(
+         :questionnaire_progress,
+         Professionals.questionnaire_progress(professional_id, client_id)
+       )
        |> put_flash(:info, gettext("Questionnaire sent — they'll get an email with the link."))}
     else
       {:noreply, socket}
@@ -1904,11 +1913,13 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
         />
         <.questionnaire_request_card
           :if={not @intake_editing? and @questionnaire_request != nil}
-          sent?={@questionnaire_sent?}
+          progress={@questionnaire_progress}
+          tz={@tz}
           can_email?={not Mehungry.Accounts.managed_unclaimed?(@client)}
         />
         <.onboarding_answers_panel
           :if={not @intake_editing?}
+          progress={@questionnaire_progress}
           onboarding_answers={@onboarding_answers}
           onboarding_locale={@onboarding_locale}
         />

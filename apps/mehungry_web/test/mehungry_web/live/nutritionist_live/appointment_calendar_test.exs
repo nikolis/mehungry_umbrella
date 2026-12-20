@@ -343,6 +343,8 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendarTest do
 
       assert [inv] = Professionals.list_sent_invitations(nutritionist.id)
       assert inv.client_id == booker.id
+      # The plain "Invite as client" does not send the questionnaire.
+      assert inv.questionnaire_requested_at == nil
       assert inv.status == "pending"
     end
 
@@ -473,6 +475,16 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendarTest do
          %{conn: conn, nutritionist: nutritionist} do
       stranger = Mehungry.AccountsFixtures.user_fixture()
 
+      {:ok, _} =
+        Mehungry.Onboarding.create_question(%{
+          scope: "client",
+          professional_id: nutritionist.id,
+          prompt_en: "Any food allergies?",
+          question_type: "value",
+          value_kind: "text",
+          active: true
+        })
+
       {:ok, request} =
         Professionals.create_appointment(%{
           professional_id: nutritionist.id,
@@ -495,10 +507,11 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendarTest do
       assert html =~ "invitation sent"
       assert Repo.get!(Professionals.Appointment, request.id).status == "accepted"
 
-      assert Enum.any?(
-               Professionals.list_pending_invitations_for_client(stranger.id),
-               &(&1.professional_id == nutritionist.id)
-             )
+      # The questionnaire this path promises goes with the invitation (D-6).
+      assert [%{professional_id: pro_id, questionnaire_requested_at: %DateTime{}}] =
+               Professionals.list_pending_invitations_for_client(stranger.id)
+
+      assert pro_id == nutritionist.id
     end
 
     test "'Accept only' accepts without inviting", %{conn: conn, nutritionist: nutritionist} do

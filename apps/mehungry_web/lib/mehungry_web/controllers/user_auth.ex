@@ -41,6 +41,26 @@ defmodule MehungryWeb.UserAuth do
     |> redirect(to: user_return_to || signup_plan_path || signed_in_path(conn))
   end
 
+  @doc """
+  After a managed account is claimed: when the nutritionist sent their
+  questionnaire with the invitation to join (D-6), make it the place
+  `log_in_user/3` lands on. That page asks for the health-data consent before
+  any question. Otherwise the conn is returned unchanged.
+  """
+  def put_questionnaire_return(conn, user) do
+    with %{professional_id: professional_id} <-
+           Mehungry.Professionals.get_assignment_for_client(user.id),
+         true <- Mehungry.Professionals.questionnaire_after_connect?(professional_id, user.id) do
+      put_session(
+        conn,
+        :user_return_to,
+        "/#{MehungryWeb.Locale.detect(conn)}/nutritionist-onboarding/#{professional_id}"
+      )
+    else
+      _ -> conn
+    end
+  end
+
   # A nutritionist who registered via `/register?plan=pro` goes to the Pro plan
   # on their first sign-in. The plan is read from the user, not the session, so
   # it still works when the confirmation email was opened in another browser.

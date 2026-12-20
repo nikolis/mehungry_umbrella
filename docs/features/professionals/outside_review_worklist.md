@@ -354,8 +354,19 @@ Each is a day or a few. Ordered by value to a paying nutritionist.
 - [ ] **D-5** **Plan version history.** Old drafts are kept in `plan_drafts` but nothing
       lists them, and "Replace week" overwrites the calendar. List past sent weeks per
       client and let one be reopened. — M
-- [ ] **D-6** **Chained onboarding.** Invitation → consent → questionnaire are each
+- [x] **D-6** **Chained onboarding.** Invitation → consent → questionnaire are each
       triggered by hand. Offer one "invite and send questionnaire" action. — M
+      *Shipped:* `/nutritionist/invitations` has **Invite and send questionnaire**
+      (email form and the booked-people search), and "Accept & invite as client" on a
+      booking request sends it too. The invitation is stamped
+      (`questionnaire_requested_at` on `tutor_invitations` / `client_join_invitations`);
+      its email, notification and push say so. When the client accepts on the website
+      — or claims the account made for them — they land on the questionnaire, which
+      asks for the health-data consent before any question. The client file shows
+      "Questionnaire sent on …", allows one resend a day, and the answers panel says
+      how many are answered. Not done: the mobile app does not jump to the
+      questionnaire after accept (it gets a `questionnaire` flag); no per-row state
+      on the clients roster. See `client_connection.md`.
 - [ ] **D-7** **Follow-up and reminders**, each one a setting the nutritionist turns on:
       a note after a session, a nudge when the client has logged nothing for N days, a
       monthly progress summary, a message to clients not seen for 30+ days (the "quiet

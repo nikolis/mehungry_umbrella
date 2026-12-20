@@ -18137,3 +18137,51 @@ msgstr "Δείτε το στην πράξη: %{title}"
 #: lib/mehungry_web/live/for_nutritionists_live.ex
 msgid "Watch the video tutorials on YouTube"
 msgstr "Δείτε τα βίντεο οδηγιών στο YouTube"
+
+#: lib/mehungry_web/live/nutritionist_live/invitations.ex
+msgid "Invite and send questionnaire"
+msgstr "Πρόσκληση και αποστολή ερωτηματολογίου"
+
+#: lib/mehungry_web/live/nutritionist_live/invitations.ex
+msgid "Invite + questionnaire"
+msgstr "Πρόσκληση + ερωτηματολόγιο"
+
+#: lib/mehungry_web/live/nutritionist_live/invitations.ex
+msgid "With the questionnaire: after they accept they are taken straight to your questions, after giving their consent."
+msgstr "Με το ερωτηματολόγιο: μόλις αποδεχτούν, μεταφέρονται κατευθείαν στις ερωτήσεις σας, αφού δώσουν τη συγκατάθεσή τους."
+
+#: lib/mehungry_web/live/nutritionist_live/invitations.ex
+#, elixir-format
+msgid "Invitation and questionnaire sent to %{email}."
+msgstr "Η πρόσκληση και το ερωτηματολόγιο στάλθηκαν στο %{email}."
+
+#: lib/mehungry_web/live/nutritionist_live/invitations.ex
+msgid "Invitation and questionnaire sent."
+msgstr "Η πρόσκληση και το ερωτηματολόγιο στάλθηκαν."
+
+#: lib/mehungry_web/live/nutritionist_live/invitations.ex
+msgid "With questionnaire"
+msgstr "Με ερωτηματολόγιο"
+
+#: lib/mehungry_web/live/my_nutritionist_live/index.ex
+#: lib/mehungry_web/live/nutritionist_live/user_invitations.ex
+msgid "They also sent you their questionnaire — you can answer it right after you accept."
+msgstr "Σας έστειλε και το ερωτηματολόγιό του/της — μπορείτε να το απαντήσετε αμέσως μόλις αποδεχτείτε."
+
+#: lib/mehungry_web/live/my_nutritionist_live/index.ex
+#: lib/mehungry_web/live/nutritionist_live/user_invitations.ex
+msgid "You now have a nutritionist! One more step: their questionnaire."
+msgstr "Έχετε πλέον διατροφολόγο! Ένα ακόμη βήμα: το ερωτηματολόγιό του/της."
+
+#: lib/mehungry_web/live/client_onboarding_live.ex
+msgid "Go to your nutritionist page"
+msgstr "Μετάβαση στη σελίδα του διατροφολόγου σας"
+
+#: lib/mehungry_web/live/nutritionist_live/client_detail_components.ex
+#, elixir-format
+msgid "Questionnaire sent on %{date} — no answers yet."
+msgstr "Το ερωτηματολόγιο στάλθηκε στις %{date} — δεν υπάρχουν ακόμη απαντήσεις."
+
+#: lib/mehungry_web/live/nutritionist_live/client_detail_components.ex
+msgid "All answered"
+msgstr "Απαντήθηκαν όλες"

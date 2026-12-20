@@ -120,4 +120,119 @@ defmodule MehungryWeb.NutritionistLive.InvitationsTest do
     # Both count as pending on the dashboard.
     assert Professionals.count_pending_invitations(nutritionist.id) == 2
   end
+
+  # ── Invite and send questionnaire (outside review D-6) ───────────────────────
+
+  defp client_question(nutritionist) do
+    {:ok, question} =
+      Mehungry.Onboarding.create_question(%{
+        scope: "client",
+        professional_id: nutritionist.id,
+        prompt_en: "Any food allergies?",
+        question_type: "value",
+        value_kind: "text",
+        active: true
+      })
+
+    question
+  end
+
+  test "without a questionnaire there is only the plain invite button", %{conn: conn} do
+    {:ok, view, _html} = live(conn, "/nutritionist/invitations")
+
+    refute has_element?(view, "button[name=with_questionnaire]")
+    assert has_element?(view, "form[phx-submit=invite_client] button[type=submit]")
+  end
+
+  test "the questionnaire button sends it with the invitation; the plain one does not", %{
+    conn: conn,
+    nutritionist: nutritionist
+  } do
+    client_question(nutritionist)
+    with_q = Mehungry.AccountsFixtures.user_fixture()
+    plain = Mehungry.AccountsFixtures.user_fixture()
+
+    {:ok, view, _html} = live(conn, "/nutritionist/invitations")
+
+    # The questionnaire button comes first, so Enter sends it.
+    assert view
+           |> element("form[phx-submit=invite_client] button[type=submit]:first-of-type")
+           |> render() =~ "Invite and send questionnaire"
+
+    html =
+      view
+      |> form("form[phx-submit=invite_client]", %{"email" => with_q.email, "message" => ""})
+      |> put_submitter("button[name=with_questionnaire]")
+      |> render_submit()
+
+    assert html =~ "Invitation and questionnaire sent to #{with_q.email}"
+
+    html =
+      view
+      |> form("form[phx-submit=invite_client]", %{"email" => plain.email, "message" => ""})
+      |> render_submit()
+
+    assert html =~ "Invitation sent to #{plain.email}"
+
+    by_client = Map.new(Professionals.list_sent_invitations(nutritionist.id), &{&1.client_id, &1})
+    assert %DateTime{} = by_client[with_q.id].questionnaire_requested_at
+    assert by_client[plain.id].questionnaire_requested_at == nil
+
+    # One row carries the badge.
+    assert html |> String.split("With questionnaire") |> length() == 2
+  end
+
+  test "with the questionnaire, a known and an unknown address get the same answer", %{
+    conn: conn,
+    nutritionist: nutritionist
+  } do
+    client_question(nutritionist)
+    client = Mehungry.AccountsFixtures.user_fixture()
+
+    {:ok, view, _html} = live(conn, "/nutritionist/invitations")
+
+    submit = fn email ->
+      view
+      |> form("form[phx-submit=invite_client]", %{"email" => email, "message" => ""})
+      |> put_submitter("button[name=with_questionnaire]")
+      |> render_submit()
+    end
+
+    assert submit.(client.email) =~ "Invitation and questionnaire sent to #{client.email}"
+    unknown = submit.("newbie@example.com")
+    assert unknown =~ "Invitation and questionnaire sent to newbie@example.com"
+
+    assert [%{questionnaire_requested_at: %DateTime{}}] =
+             Professionals.list_join_invitations(nutritionist.id)
+
+    # Both rows carry the badge.
+    assert unknown |> String.split("With questionnaire") |> length() == 3
+
+    assert_email_sent(fn email ->
+      match?({_, "newbie@example.com"}, hd(email.to)) and
+        email.text_body =~ "their questionnaire will be waiting for you"
+    end)
+  end
+
+  test "a person who booked can be invited with the questionnaire from the search", %{
+    conn: conn,
+    nutritionist: nutritionist
+  } do
+    client_question(nutritionist)
+    booker = booked(nutritionist, named_user("Katerina Booker"))
+
+    {:ok, view, _html} = live(conn, "/nutritionist/invitations")
+    render_change(form(view, "form[phx-change=search_users]"), %{"query" => "katerina"})
+
+    html =
+      view
+      |> element(
+        "button[phx-click=invite_user][phx-value-id='#{booker.id}'][phx-value-questionnaire]"
+      )
+      |> render_click()
+
+    assert html =~ "Invitation and questionnaire sent."
+    assert [inv] = Professionals.list_sent_invitations(nutritionist.id)
+    assert %DateTime{} = inv.questionnaire_requested_at
+  end
 end

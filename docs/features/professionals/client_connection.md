@@ -7,14 +7,45 @@ side does must reach the other side even when their app is closed.**
 ## Connecting
 
 - A nutritionist invites someone from `/nutritionist/invitations` **by email**
-  (`Professionals.invite_by_email/4`). The page answers the same way whether or
+  (`Professionals.invite_by_email/5`). The page answers the same way whether or
   not the address has an account ("Invitation sent to …"), so it can't be used
   to find out who is on the platform: an existing account gets a client
-  invitation (`invite_client_by_id/3`); an unknown address gets an invitation to
-  join (`onboard_client_by_email/4`, a managed account they claim), recorded in
+  invitation (`invite_client_by_id/4`); an unknown address gets an invitation to
+  join (`onboard_client_by_email/5`, a managed account they claim), recorded in
   `client_join_invitations` and listed under **Sent invitations** as "Waiting
   for them to join" until claimed. `count_pending_invitations/1` (dashboard)
   counts both kinds.
+- **Invite and send questionnaire (D-6).** When the nutritionist asks their
+  clients any questions, the invite form's first button is **Invite and send
+  questionnaire** (the plain **Send invitation** stays beside it), and each
+  person in the name search has **Invite + questionnaire**. It is the
+  `questionnaire: true` option of the same context functions: the invitation is
+  stamped (`questionnaire_requested_at` on `tutor_invitations` or
+  `client_join_invitations`) and listed under Sent invitations with a "With
+  questionnaire" badge. The option is ignored when the nutritionist has switched
+  off every client question, and an invitation that is already pending is left
+  as it is. The answer on the page is the same for a known and an unknown
+  address. **Accept & invite as client** on a booking request sends the
+  questionnaire the same way; the plain **Invite as client** does not.
+  - **What the client gets.** One email, not two: the invitation email (or, for
+    an unknown address, the invitation to join) says the questionnaire came with
+    it and that consent is asked first. The `invitation` notification carries
+    `data.questionnaire: true` and the push text says so.
+  - **After they accept** on `/my-nutritionist` or `/notifications/invitations`
+    they are taken to `/nutritionist-onboarding/:professional_id`
+    (`Professionals.questionnaire_after_connect?/2`: the stamp is there and
+    nothing is answered yet). That page shows the health-data consent card first
+    and the questions only after the client agrees — nothing new is shared
+    without consent. Consent is per person, so a client who already gave it sees
+    the questions at once. After saving, a link leads back to their nutritionist
+    page.
+  - **Someone with no account** claims the account made for them
+    (`/claim/:token`, by password or Google/Facebook) and lands on the same page
+    (`MehungryWeb.UserAuth.put_questionnaire_return/2`), in the language of the
+    claim page.
+  - **Accepted in the mobile app:** no jump; the hub's questionnaire card is
+    there as before. The app is told through `questionnaire` on the invitation
+    payloads (API spec §18).
 - **The name search reaches only people who booked with that nutritionist**
   (`search_invitable_users/3`, no email lookup) — for a booker whose email they
   don't know, e.g. a Facebook login. It no longer searches the whole user base.
@@ -127,7 +158,7 @@ REST API and the mobile app all fire them.
 
 | Event | Notification (inbox + phone) | Email |
 |---|---|---|
-| Nutritionist invites a registered user | `invitation` to the client | At once, with a link to the hub and the nutritionist's note. Skipped if the invitation is no longer pending. |
+| Nutritionist invites a registered user | `invitation` to the client (`data.questionnaire: true` when the questionnaire came with it, D-6) | At once, with a link to the hub and the nutritionist's note; it says so when the questionnaire came with it. Skipped if the invitation is no longer pending. |
 | New message | `message` to the recipient — one unread entry per sender | Only for the **first unread** message in the thread, sent about 2 minutes later and only if still unread. The message text is never in the email (it may hold health details). |
 | Nutritionist moves an accepted appointment | `appointment_rescheduled` to the client | At once, with the new time and a fresh calendar invite. |
 | Client moves their own appointment (C-5) | `appointment_rescheduled` to the **nutritionist** | At once, with the old and the new time, and whether the new time needs their answer. If it stays confirmed (instant booking), the client also gets a fresh calendar invite. |
@@ -141,7 +172,7 @@ connected (they already got the live event).
 Code: `Mehungry.Professionals` (`notify_invited/1`, `notify_message/3`,
 `notify_rescheduled/1`, `notify_rescheduled_by_client/2`), `Mehungry.ObanWorkers.ClientConnectionMailerWorker`,
 `AppointmentReminderWorker`,
-`AppointmentMailerWorker` (`"rescheduled"`, `"rescheduled_by_client"`), `UserNotifier.deliver_client_invitation/5`,
+`AppointmentMailerWorker` (`"rescheduled"`, `"rescheduled_by_client"`), `UserNotifier.deliver_client_invitation/6`,
 `deliver_new_message/4`, `deliver_appointment_rescheduled/4`. Notification
 contract: `docs/implementation/notifications_system.md`. Appointments:
 `appointments_booking.md`.

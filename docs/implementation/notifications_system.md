@@ -76,10 +76,12 @@ Trigger sites (context):
   "comment_answer", actor_id: answer.user_id, subject: the recipe, data: %{preview})`.
 - **New follower** — `Accounts.UserContent.save_user_follow/2` → `emit(target, "follow",
   actor_id: follower, subject: follower's user)`.
-- **Nutritionist invited you** — `Professionals.invite_client_by_id/3` (and `invite_client/3`,
+- **Nutritionist invited you** — `Professionals.invite_client_by_id/4` (and `invite_client/4`,
   which delegates) → `emit(client, "invitation", actor_id: professional, subject:
   tutor_invitation/<id>, data: %{invitation_id, professional_name})`, plus an email
-  (`ClientConnectionMailerWorker`).
+  (`ClientConnectionMailerWorker`). When the questionnaire was sent with the invitation
+  (`questionnaire: true`, D-6) `data` also has `"questionnaire" => true` (the key is absent
+  otherwise) and the push text says so; no separate `questionnaire_requested` is emitted.
 - **New message in the nutritionist–client thread** — `Professionals.send_message/4` →
   `emit(recipient, "message", actor_id: sender, subject: assignment_thread/<client user id>,
   data: %{professional_id, client_id})`. One unread `message` entry per sender (like follows),

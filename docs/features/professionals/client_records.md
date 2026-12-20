@@ -364,6 +364,16 @@ file shows what the client's hub shows: the week's plan card, the questionnaire 
 (`MehungryWeb.ClientQuestionnaireCard`, shared with the hub), upcoming appointments and the latest
 three messages (9-D).
 
+**Questionnaire: sent and answered (D-6, 2026-12-20).** While the client has answered nothing, the
+Record tab's card reads "Your questionnaire hasn't been answered yet" with **Send questionnaire**;
+once it has gone out — with the invitation ("Invite and send questionnaire") or from this button —
+it reads "Questionnaire sent on <date> — no answers yet", and the date is still there after a
+reload (`Professionals.questionnaire_progress/2`: the invitation's `questionnaire_requested_at` or
+the newest `questionnaire_requested` notification). It can be sent again once 24 hours have passed
+("Send again"; within the day the card shows "Sent" and a second request sends nothing). The
+"Onboarding answers" panel's header says "n of m answered" or "All answered" — a count only, since
+the nutritionist can enter answers too and optional questions may stay empty.
+
 **Send and print safely (9-D, 2026-12-11).** "Send to client" opens a **preview** first: "Will send:
 1 day with meals · 6 empty · no calorie target" (or the aim), and the client's own plan card for
 the week; **Send** confirms. The toolbar has one filled button: the AI draft while the week is

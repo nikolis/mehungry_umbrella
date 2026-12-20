@@ -1658,7 +1658,11 @@ profile" state the web hub renders), `connected` is still `true` and
 `nutritionist` is a reduced preview built from the professional `User` —
 `slug`/`handle`/`specialization`/`bio`/`city` are `null`, `payments_enabled` is
 `false`, `display_name`/`photo_url` come from the user. The same fallback applies
-to each `pending_invitations[].professional`.
+to each `pending_invitations[].professional`. `pending_invitations[].questionnaire`
+is `true` when the nutritionist sent their questionnaire with the invitation
+(D-6): after accepting, send the client to the questionnaire
+(`GET /api/v1/nutritionists/:professional_id/onboarding`, consent first) — the website does this
+on its own.
 ```json
 // 200 — connected
 { "data": {
@@ -1679,7 +1683,7 @@ to each `pending_invitations[].professional`.
   "nutritionist": null,
   "unread_messages": 0,
   "pending_invitations": [
-    { "id": 12, "inserted_at": "2026-11-01T10:00:00Z",
+    { "id": 12, "inserted_at": "2026-11-01T10:00:00Z", "questionnaire": false,
       "professional": { "professional_id": 88, "slug": "maria-k", "display_name": "Maria K.", "photo_url": "https://…" } }
   ],
   "consent": null
@@ -1763,7 +1767,9 @@ Documented here as the home of the client-facing surface (§14 only referenced
 them). The pending list is also embedded in the hub payload above.
 
 #### `GET /api/v1/me/invitations` 🔒 → `list_pending_invitations_for_client/1`
-Each row: `{ id, status, message, professional: { id, alias } }`. `alias` is the
+Each row: `{ id, status, message, questionnaire, professional: { id, alias } }`.
+`questionnaire` (boolean) is `true` when the nutritionist sent their questionnaire
+with the invitation (D-6, "Invite and send questionnaire"). `alias` is the
 nutritionist's name (`Professionals.professional_name/1`: the professional profile's
 display name, then the account's names; "Your nutritionist" when none). It is never
 their login email (8-A).
@@ -2814,7 +2820,9 @@ def id(socket), do: "user_socket:#{socket.assigns.user_id}"
   `data.invitation_id` → the invitations screen) and `basket_joined` (subject =
   `basket` → that list). Deep-link: `recipe` → recipe
   detail, `user` → that profile. Nutritionist ↔ client (§18): `invitation`
-  (subject = `tutor_invitation`, `data.invitation_id`, `data.professional_name` →
+  (subject = `tutor_invitation`, `data.invitation_id`, `data.professional_name`, and
+  `data.questionnaire: true` only when the questionnaire came with it (D-6; the push
+  text then says so) →
   the "My nutritionist" hub, where it is accepted or declined), `message` (subject =
   `assignment_thread` with the **client's user id**, `data.professional_id`,
   `data.client_id` → the message thread; at most one unread `message` per sender, so

@@ -36,6 +36,8 @@ defmodule MehungryWeb.Api.V1.InvitationController do
       id: inv.id,
       status: inv.status,
       message: inv.message,
+      # The nutritionist sent their questionnaire with the invitation (D-6).
+      questionnaire: not is_nil(inv.questionnaire_requested_at),
       professional:
         professional &&
           %{

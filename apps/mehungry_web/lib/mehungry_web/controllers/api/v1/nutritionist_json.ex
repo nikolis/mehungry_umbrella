@@ -269,7 +269,14 @@ defmodule MehungryWeb.Api.V1.NutritionistJSON do
   """
   def invitation(inv, profile) do
     professional = preview(profile) || preview(loaded(inv.professional))
-    %{id: inv.id, inserted_at: utc(inv.inserted_at), professional: professional}
+
+    %{
+      id: inv.id,
+      inserted_at: utc(inv.inserted_at),
+      # The nutritionist sent their questionnaire with the invitation (D-6).
+      questionnaire: not is_nil(inv.questionnaire_requested_at),
+      professional: professional
+    }
   end
 
   @doc "A client-facing appointment. `profile` is the owning nutritionist's profile."

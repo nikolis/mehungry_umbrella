@@ -44,4 +44,71 @@ defmodule MehungryWeb.NutritionistLive.UserInvitationsTest do
 
     refute html =~ "Your current nutritionist"
   end
+
+  # ── The questionnaire came with the invitation (outside review D-6) ──────────
+
+  defp question_for(nutritionist) do
+    {:ok, question} =
+      Mehungry.Onboarding.create_question(%{
+        scope: "client",
+        professional_id: nutritionist.id,
+        prompt_en: "Any food allergies?",
+        question_type: "value",
+        value_kind: "text",
+        active: true
+      })
+
+    question
+  end
+
+  test "accepting an invitation that carries the questionnaire leads to it",
+       %{conn: conn, nutritionist: nutritionist, client: client} do
+    question_for(nutritionist)
+
+    {:ok, inv} =
+      Professionals.invite_client_by_id(nutritionist.id, client.id, nil, questionnaire: true)
+
+    {:ok, view, html} = live(log_in_user(conn, client), ~p"/notifications/invitations")
+    assert html =~ "They also sent you their questionnaire"
+
+    view
+    |> element("button[phx-click=accept_invitation][phx-value-id='#{inv.id}']")
+    |> render_click()
+
+    {path, flash} = assert_redirect(view)
+    assert path =~ "/nutritionist-onboarding/#{nutritionist.id}"
+    assert flash["info"] =~ "One more step: their questionnaire"
+  end
+
+  test "accepting a plain invitation stays on the page",
+       %{conn: conn, nutritionist: nutritionist, client: client} do
+    question_for(nutritionist)
+    {:ok, inv} = Professionals.invite_client_by_id(nutritionist.id, client.id)
+
+    {:ok, view, html} = live(log_in_user(conn, client), ~p"/notifications/invitations")
+    refute html =~ "They also sent you their questionnaire"
+
+    html =
+      view
+      |> element("button[phx-click=accept_invitation][phx-value-id='#{inv.id}']")
+      |> render_click()
+
+    assert html =~ "You now have a nutritionist!"
+    assert html =~ "Your current nutritionist"
+  end
+
+  test "someone else's invitation cannot be accepted",
+       %{conn: conn, nutritionist: nutritionist, client: client} do
+    question_for(nutritionist)
+    intruder = Mehungry.AccountsFixtures.user_fixture()
+
+    {:ok, inv} =
+      Professionals.invite_client_by_id(nutritionist.id, client.id, nil, questionnaire: true)
+
+    {:ok, view, _html} = live(log_in_user(conn, intruder), ~p"/notifications/invitations")
+    html = render_click(view, "accept_invitation", %{"id" => to_string(inv.id)})
+
+    assert html =~ "Could not accept invitation."
+    refute Professionals.get_assignment(nutritionist.id, intruder.id)
+  end
 end

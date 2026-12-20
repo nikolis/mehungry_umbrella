@@ -80,6 +80,7 @@ defmodule MehungryWeb.UserClaimController do
       {:ok, user} ->
         conn
         |> put_flash(:info, gettext("Welcome! Your account is ready."))
+        |> UserAuth.put_questionnaire_return(user)
         |> UserAuth.log_in_user(user, user_params)
 
       {:error, %Ecto.Changeset{} = changeset} ->

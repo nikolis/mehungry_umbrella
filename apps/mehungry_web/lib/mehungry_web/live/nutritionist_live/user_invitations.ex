@@ -43,19 +43,31 @@ defmodule MehungryWeb.NutritionistLive.UserInvitations do
     client_id = socket.assigns.current_user.id
 
     case Professionals.accept_invitation(String.to_integer(id), client_id) do
-      {:ok, _assignment} ->
-        invitations = Professionals.list_pending_invitations_for_client(client_id)
-        active_assignment = Professionals.get_assignment_for_client(client_id)
+      {:ok, assignment} ->
+        # The questionnaire came with the invitation: go straight to it (D-6).
+        # That page asks for the health-data consent before any question.
+        if Professionals.questionnaire_after_connect?(assignment.professional_id, client_id) do
+          {:noreply,
+           socket
+           |> put_flash(
+             :info,
+             gettext("You now have a nutritionist! One more step: their questionnaire.")
+           )
+           |> push_navigate(to: ~p"/nutritionist-onboarding/#{assignment.professional_id}")}
+        else
+          invitations = Professionals.list_pending_invitations_for_client(client_id)
+          active_assignment = Professionals.get_assignment_for_client(client_id)
 
-        {:noreply,
-         socket
-         |> assign(:invitations, invitations)
-         |> assign(:active_assignment, active_assignment)
-         |> assign(
-           :onboarding_professional_id,
-           onboarding_professional_id(client_id, active_assignment)
-         )
-         |> put_flash(:info, gettext("You now have a nutritionist!"))}
+          {:noreply,
+           socket
+           |> assign(:invitations, invitations)
+           |> assign(:active_assignment, active_assignment)
+           |> assign(
+             :onboarding_professional_id,
+             onboarding_professional_id(client_id, active_assignment)
+           )
+           |> put_flash(:info, gettext("You now have a nutritionist!"))}
+        end
 
       {:error, _} ->
         {:noreply, put_flash(socket, :error, gettext("Could not accept invitation."))}
@@ -176,6 +188,11 @@ defmodule MehungryWeb.NutritionistLive.UserInvitations do
                       "{inv.message}"
                     </p>
                   <% end %>
+                  <p :if={inv.questionnaire_requested_at} class="text-parchment-dim text-sm mt-2">
+                    {gettext(
+                      "They also sent you their questionnaire — you can answer it right after you accept."
+                    )}
+                  </p>
                 </div>
               </div>
               <div class="flex gap-3">

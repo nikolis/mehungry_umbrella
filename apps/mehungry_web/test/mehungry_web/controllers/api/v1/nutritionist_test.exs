@@ -16,6 +16,37 @@ defmodule MehungryWeb.Api.V1.NutritionistTest do
       accepted = conn |> post(~p"/api/v1/me/invitations/#{inv_id}/accept") |> json_response(200)
       assert %{"data" => %{"status" => "accepted"}} = accepted
     end
+
+    # Outside review D-6: the app is told when the questionnaire came with it.
+    test "an invitation says whether the questionnaire came with it", %{conn: conn, user: user} do
+      plain = AccountsFixtures.user_fixture()
+      with_q = AccountsFixtures.user_fixture()
+
+      {:ok, _} =
+        Mehungry.Onboarding.create_question(%{
+          scope: "client",
+          professional_id: with_q.id,
+          prompt_en: "Any food allergies?",
+          question_type: "value",
+          value_kind: "text",
+          active: true
+        })
+
+      {:ok, _} = Mehungry.Professionals.invite_client_by_id(plain.id, user.id)
+
+      {:ok, _} =
+        Mehungry.Professionals.invite_client_by_id(with_q.id, user.id, nil, questionnaire: true)
+
+      %{"data" => rows} = conn |> get(~p"/api/v1/me/invitations") |> json_response(200)
+      by_pro = Map.new(rows, &{&1["professional"]["id"], &1["questionnaire"]})
+      assert by_pro == %{plain.id => false, with_q.id => true}
+
+      %{"data" => %{"pending_invitations" => hub}} =
+        conn |> get(~p"/api/v1/me/nutritionist") |> json_response(200)
+
+      hub_by_pro = Map.new(hub, &{&1["professional"]["professional_id"], &1["questionnaire"]})
+      assert hub_by_pro == %{plain.id => false, with_q.id => true}
+    end
   end
 
   describe "nutritionist gate" do
@@ -25,7 +56,10 @@ defmodule MehungryWeb.Api.V1.NutritionistTest do
 
     test "pro-tier user can list clients", %{conn: conn, user: user} do
       {:ok, _} = Mehungry.Subscriptions.upsert_subscription(user.id, %{tier: "pro"})
-      assert %{"data" => clients} = conn |> get(~p"/api/v1/nutritionist/clients") |> json_response(200)
+
+      assert %{"data" => clients} =
+               conn |> get(~p"/api/v1/nutritionist/clients") |> json_response(200)
+
       assert is_list(clients)
     end
 

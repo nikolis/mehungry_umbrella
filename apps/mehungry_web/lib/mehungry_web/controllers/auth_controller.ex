@@ -369,6 +369,7 @@ defmodule MehungryWeb.AuthController do
         # facebook_login_or_claim/2.
         conn
         |> put_flash(:info, "Welcome! Your account is ready.")
+        |> UserAuth.put_questionnaire_return(user)
         |> UserAuth.log_in_user(user, %{})
 
       {:error, :email_taken} ->

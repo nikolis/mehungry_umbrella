@@ -355,15 +355,17 @@ defmodule Mehungry.Professionals do
   registered user invited via a Gmail-style alias (`johndoe@` vs the stored
   `john.doe@`) still resolves — matching what `onboard_client_by_email/4`
   treats as already-registered, which otherwise dead-ends the invite flow.
+
+  `opts` are those of `invite_client_by_id/4`.
   """
-  def invite_client(professional_id, client_email, message \\ nil) do
+  def invite_client(professional_id, client_email, message \\ nil, opts \\ []) do
     client =
       Accounts.get_user_by_email(client_email) ||
         Accounts.get_user_by_canonical_email(client_email)
 
     case client do
       nil -> {:error, :client_not_found}
-      client -> invite_client_by_id(professional_id, client.id, message)
+      client -> invite_client_by_id(professional_id, client.id, message, opts)
     end
   end
 
@@ -386,10 +388,15 @@ defmodule Mehungry.Professionals do
   `{:error, :email_failed}` (account created but the email could not be sent — the
   professional can resend the claim link from their clients roster), or
   `{:error, changeset}`.
+
+  With `questionnaire: true` in `opts` the questionnaire goes with the
+  invitation (see `invite_client_by_id/4`): the email says so, and claiming the
+  account leads to it.
   """
-  def onboard_client_by_email(professional_id, email, message, claim_url_fun)
+  def onboard_client_by_email(professional_id, email, message, claim_url_fun, opts \\ [])
       when is_function(claim_url_fun, 1) do
     trimmed = String.trim(to_string(email))
+    stamp = questionnaire_stamp(professional_id, opts)
 
     cond do
       trimmed == "" ->
@@ -402,14 +409,15 @@ defmodule Mehungry.Professionals do
       true ->
         with {:ok, %{user: user, claim_token: token}} <-
                create_managed_client(professional_id, client_name_from_email(trimmed)),
-             {:ok, _join} <- record_join_invitation(professional_id, user, trimmed),
+             {:ok, _join} <- record_join_invitation(professional_id, user, trimmed, stamp),
              {:ok, _email} <-
                Accounts.deliver_client_onboarding_invite(
                  trimmed,
                  professional_display_name(professional_id),
                  claim_url_fun.(token),
                  message,
-                 Accounts.get_user_language(professional_id)
+                 Accounts.get_user_language(professional_id),
+                 questionnaire?: not is_nil(stamp)
                ) do
           {:ok, user}
         else
@@ -420,12 +428,13 @@ defmodule Mehungry.Professionals do
     end
   end
 
-  defp record_join_invitation(professional_id, user, email) do
+  defp record_join_invitation(professional_id, user, email, stamp) do
     %ClientJoinInvitation{}
     |> ClientJoinInvitation.changeset(%{
       professional_id: professional_id,
       client_id: user.id,
-      email: email
+      email: email,
+      questionnaire_requested_at: stamp
     })
     |> Repo.insert()
   end
@@ -440,22 +449,25 @@ defmodule Mehungry.Professionals do
   Errors the nutritionist can act on stay distinct: `:invalid_email`,
   `:self_invite`, `:already_invited`, `:already_client` (they only concern people
   already connected to this nutritionist), `:email_failed`.
+
+  `questionnaire: true` in `opts` sends the questionnaire with the invitation,
+  for both kinds (see `invite_client_by_id/4`).
   """
-  def invite_by_email(professional_id, email, message, claim_url_fun) do
+  def invite_by_email(professional_id, email, message, claim_url_fun, opts \\ []) do
     trimmed = String.trim(to_string(email))
 
-    case invite_client(professional_id, trimmed, message) do
+    case invite_client(professional_id, trimmed, message, opts) do
       {:ok, _invitation} ->
         {:ok, :sent}
 
       {:error, :client_not_found} ->
-        case onboard_client_by_email(professional_id, trimmed, message, claim_url_fun) do
+        case onboard_client_by_email(professional_id, trimmed, message, claim_url_fun, opts) do
           {:ok, _user} ->
             {:ok, :sent}
 
           # Registered between the two lookups: invite them normally.
           {:error, :already_registered} ->
-            invite_by_email(professional_id, trimmed, message, claim_url_fun)
+            invite_by_email(professional_id, trimmed, message, claim_url_fun, opts)
 
           {:error, %Ecto.Changeset{}} ->
             {:error, :invalid_email}
@@ -557,10 +569,18 @@ defmodule Mehungry.Professionals do
   professional can reach users they couldn't name by email — e.g. Facebook/Google
   logins whose only email is a synthetic `*@facebook.user` placeholder. The
   email-based `invite_client/3` resolves the address and delegates here.
+
+  `questionnaire: true` in `opts` sends the nutritionist's questionnaire with
+  the invitation (D-6): the invitation is stamped (`questionnaire_requested_at`),
+  the notification and email say so, and accepting leads the client to it
+  (`questionnaire_after_connect?/2`). Ignored when the nutritionist asks their
+  clients no questions. An invitation that is already pending is left as it is.
   """
-  def invite_client_by_id(professional_id, client_id, message \\ nil)
+  def invite_client_by_id(professional_id, client_id, message \\ nil, opts \\ [])
       when is_integer(client_id) do
-    with {:ok, invitation} <- insert_invitation(professional_id, client_id, message) do
+    stamp = questionnaire_stamp(professional_id, opts)
+
+    with {:ok, invitation} <- insert_invitation(professional_id, client_id, message, stamp) do
       notify_invited(invitation)
       {:ok, invitation}
     end
@@ -573,17 +593,30 @@ defmodule Mehungry.Professionals do
       actor_id: invitation.professional_id,
       subject_type: "tutor_invitation",
       subject_id: invitation.id,
-      data: %{
-        "invitation_id" => invitation.id,
-        "professional_name" => professional_display_name(invitation.professional_id)
-      }
+      data:
+        %{
+          "invitation_id" => invitation.id,
+          "professional_name" => professional_display_name(invitation.professional_id)
+        }
+        |> put_questionnaire_flag(invitation.questionnaire_requested_at)
     )
 
     ClientConnectionMailerWorker.enqueue_invitation(invitation)
     :ok
   end
 
-  defp insert_invitation(professional_id, client_id, message) do
+  defp put_questionnaire_flag(data, nil), do: data
+  defp put_questionnaire_flag(data, _stamp), do: Map.put(data, "questionnaire", true)
+
+  # When the questionnaire goes with an invitation: now, or nil when it was not
+  # asked for or the nutritionist asks their clients nothing.
+  defp questionnaire_stamp(professional_id, opts) do
+    if opts[:questionnaire] && Mehungry.Onboarding.list_client_questions(professional_id) != [] do
+      DateTime.utc_now() |> DateTime.truncate(:second)
+    end
+  end
+
+  defp insert_invitation(professional_id, client_id, message, stamp) do
     cond do
       client_id == professional_id ->
         {:error, :self_invite}
@@ -604,7 +637,12 @@ defmodule Mehungry.Professionals do
 
           not is_nil(existing) ->
             existing
-            |> TutorInvitation.changeset(%{status: "pending", message: message})
+            # The stamp is written even when nil: a plain re-invite clears an old one.
+            |> TutorInvitation.changeset(%{
+              status: "pending",
+              message: message,
+              questionnaire_requested_at: stamp
+            })
             |> Repo.update()
 
           true ->
@@ -612,7 +650,8 @@ defmodule Mehungry.Professionals do
             |> TutorInvitation.changeset(%{
               professional_id: professional_id,
               client_id: client_id,
-              message: message
+              message: message,
+              questionnaire_requested_at: stamp
             })
             |> Repo.insert()
         end
@@ -4067,10 +4106,6 @@ defmodule Mehungry.Professionals do
   end
 
   @doc """
-  Ask a client to fill in this nutritionist's questionnaire ("Send
-  questionnaire"): a notification for their app plus an email with the link.
-  """
-  @doc """
   Asks a client to fill in their food preferences (allergens, fasting, foods
   they love): an in-app notification, no email. Only for a current client.
   """
@@ -4133,6 +4168,10 @@ defmodule Mehungry.Professionals do
     )
   end
 
+  @doc """
+  Ask a client to fill in this nutritionist's questionnaire ("Send
+  questionnaire"): a notification for their app plus an email with the link.
+  """
   def request_questionnaire(professional_id, client_id) do
     Mehungry.Notifications.emit(client_id, "questionnaire_requested",
       actor_id: professional_id,
@@ -4844,6 +4883,86 @@ defmodule Mehungry.Professionals do
       end
     else
       _ -> nil
+    end
+  end
+
+  @doc """
+  Whether `client_id`, now connected to `professional_id`, should be taken to
+  the questionnaire (D-6): the nutritionist sent it with the invitation and the
+  client has not answered anything yet. False for any other pair.
+  """
+  def questionnaire_after_connect?(professional_id, client_id) do
+    not is_nil(invitation_questionnaire_stamp(professional_id, client_id)) and
+      questionnaire_request(professional_id, client_id) == :answer
+  end
+
+  @doc """
+  Where the questionnaire stands for a client, for the nutritionist's file:
+  `%{state:, answered:, total:, sent_at:}`, or `nil` when the nutritionist asks
+  no questions. `state` is `:all_answered`, `:started` (some answers),
+  `:sent` (asked, nothing answered) or `:not_sent`. `sent_at` (a UTC
+  `DateTime` or nil) is the latest of the invitation that carried the
+  questionnaire and the last "Send questionnaire".
+  """
+  def questionnaire_progress(professional_id, client_id) do
+    case questionnaire_status(professional_id, client_id) do
+      nil ->
+        nil
+
+      %{answered: answered, total: total} ->
+        sent_at =
+          [
+            invitation_questionnaire_stamp(professional_id, client_id),
+            last_questionnaire_request_at(professional_id, client_id)
+          ]
+          |> Enum.reject(&is_nil/1)
+          |> Enum.max(DateTime, fn -> nil end)
+
+        state =
+          cond do
+            answered >= total -> :all_answered
+            answered > 0 -> :started
+            sent_at -> :sent
+            true -> :not_sent
+          end
+
+        %{state: state, answered: answered, total: total, sent_at: sent_at}
+    end
+  end
+
+  # The newest questionnaire stamp on either kind of invitation for this pair.
+  defp invitation_questionnaire_stamp(professional_id, client_id) do
+    tutor =
+      Repo.one(
+        from(i in TutorInvitation,
+          where: i.professional_id == ^professional_id and i.client_id == ^client_id,
+          select: i.questionnaire_requested_at
+        )
+      )
+
+    join =
+      Repo.one(
+        from(j in ClientJoinInvitation,
+          where: j.professional_id == ^professional_id and j.client_id == ^client_id,
+          select: j.questionnaire_requested_at
+        )
+      )
+
+    [tutor, join] |> Enum.reject(&is_nil/1) |> Enum.max(DateTime, fn -> nil end)
+  end
+
+  defp last_questionnaire_request_at(professional_id, client_id) do
+    case Repo.one(
+           from(n in Mehungry.Notifications.Notification,
+             where:
+               n.recipient_id == ^client_id and n.type == "questionnaire_requested" and
+                 n.subject_id == ^professional_id,
+             select: max(n.inserted_at)
+           )
+         ) do
+      %NaiveDateTime{} = at -> DateTime.from_naive!(at, "Etc/UTC")
+      %DateTime{} = at -> at
+      nil -> nil
     end
   end
 

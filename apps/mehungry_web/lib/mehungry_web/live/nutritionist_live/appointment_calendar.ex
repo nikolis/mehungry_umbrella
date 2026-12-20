@@ -1190,7 +1190,11 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
 
   # Invites the appointment's booker; true when an invitation now exists.
   defp invite_booker(socket, %{client_id: client_id}) when is_integer(client_id) do
-    case Professionals.invite_client_by_id(socket.assigns.current_user.id, client_id) do
+    # This path's flash and booking email promise the questionnaire, so it goes
+    # with the invitation (D-6). An invitation already pending stays as it was.
+    case Professionals.invite_client_by_id(socket.assigns.current_user.id, client_id, nil,
+           questionnaire: true
+         ) do
       {:ok, _invitation} -> true
       {:error, :already_invited} -> true
       _ -> false

@@ -302,12 +302,24 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
     client_id = socket.assigns.current_user.id
 
     case Professionals.accept_invitation(String.to_integer(id), client_id) do
-      {:ok, _assignment} ->
-        {:noreply,
-         socket
-         |> load_connection()
-         |> load_appointments()
-         |> put_flash(:info, gettext("You now have a nutritionist!"))}
+      {:ok, assignment} ->
+        # The questionnaire came with the invitation: go straight to it (D-6).
+        # That page asks for the health-data consent before any question.
+        if Professionals.questionnaire_after_connect?(assignment.professional_id, client_id) do
+          {:noreply,
+           socket
+           |> put_flash(
+             :info,
+             gettext("You now have a nutritionist! One more step: their questionnaire.")
+           )
+           |> push_navigate(to: ~p"/nutritionist-onboarding/#{assignment.professional_id}")}
+        else
+          {:noreply,
+           socket
+           |> load_connection()
+           |> load_appointments()
+           |> put_flash(:info, gettext("You now have a nutritionist!"))}
+        end
 
       {:error, _} ->
         {:noreply, put_flash(socket, :error, gettext("Could not accept invitation."))}
@@ -502,11 +514,18 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
         >
           <div class="flex items-center gap-2 min-w-0">
             <.icon name="hero-envelope" class="h-5 w-5 text-paprika flex-shrink-0" />
-            <p class="text-parchment text-sm min-w-0">
-              {gettext("%{name} invited you to connect.",
-                name: MehungryWeb.ProfessionalName.of(inv.professional)
-              )}
-            </p>
+            <div class="min-w-0">
+              <p class="text-parchment text-sm">
+                {gettext("%{name} invited you to connect.",
+                  name: MehungryWeb.ProfessionalName.of(inv.professional)
+                )}
+              </p>
+              <p :if={inv.questionnaire_requested_at} class="text-parchment-dim text-xs mt-0.5">
+                {gettext(
+                  "They also sent you their questionnaire — you can answer it right after you accept."
+                )}
+              </p>
+            </div>
           </div>
           <div class="flex gap-2 flex-shrink-0">
             <button

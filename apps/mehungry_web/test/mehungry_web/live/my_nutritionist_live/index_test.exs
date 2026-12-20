@@ -873,4 +873,89 @@ defmodule MehungryWeb.MyNutritionistLive.IndexTest do
       assert render(view) =~ "Η ώρα άλλαξε. Ζητήθηκε από τον/τη διατροφολόγο σας"
     end
   end
+
+  # ── The questionnaire came with the invitation (outside review D-6) ──────────
+
+  defp question_for(nutritionist) do
+    {:ok, question} =
+      Mehungry.Onboarding.create_question(%{
+        scope: "client",
+        professional_id: nutritionist.id,
+        prompt_en: "Any food allergies?",
+        question_type: "value",
+        value_kind: "text",
+        active: true
+      })
+
+    question
+  end
+
+  test "accepting an invitation that carries the questionnaire leads to it, consent first",
+       %{conn: conn, user: client} do
+    professional = Mehungry.AccountsFixtures.user_fixture()
+    question_for(professional)
+
+    {:ok, inv} =
+      Professionals.invite_client_by_id(professional.id, client.id, nil, questionnaire: true)
+
+    {:ok, view, html} = live(conn, "/en/my-nutritionist")
+    assert html =~ "They also sent you their questionnaire"
+
+    view
+    |> element("button[phx-click=accept_invitation][phx-value-id='#{inv.id}']")
+    |> render_click()
+
+    {path, flash} = assert_redirect(view)
+    assert path == "/nutritionist-onboarding/#{professional.id}"
+    assert flash["info"] =~ "One more step: their questionnaire"
+    assert Professionals.get_assignment(professional.id, client.id)
+
+    # The questionnaire page asks for consent before it shows a single question.
+    {:ok, page, html} = live(conn, path)
+    assert has_element?(page, "#clinical-consent-card")
+    refute has_element?(page, "form[phx-submit=save]")
+    refute html =~ "Any food allergies?"
+
+    html = render_click(page, "grant_clinical_consent")
+    assert html =~ "Any food allergies?"
+    assert has_element?(page, "form[phx-submit=save]")
+  end
+
+  test "accepting a plain invitation stays on the hub", %{conn: conn, user: client} do
+    professional = Mehungry.AccountsFixtures.user_fixture()
+    question_for(professional)
+    {:ok, inv} = Professionals.invite_client_by_id(professional.id, client.id)
+
+    {:ok, view, html} = live(conn, "/en/my-nutritionist")
+    refute html =~ "They also sent you their questionnaire"
+
+    html =
+      view
+      |> element("button[phx-click=accept_invitation][phx-value-id='#{inv.id}']")
+      |> render_click()
+
+    assert html =~ "You now have a nutritionist!"
+    refute html =~ "One more step"
+  end
+
+  test "someone else's invitation cannot be accepted, and connects nobody",
+       %{conn: conn, user: intruder} do
+    professional = Mehungry.AccountsFixtures.user_fixture()
+    invited = Mehungry.AccountsFixtures.user_fixture()
+    question_for(professional)
+
+    {:ok, inv} =
+      Professionals.invite_client_by_id(professional.id, invited.id, nil, questionnaire: true)
+
+    {:ok, view, _html} = live(conn, "/en/my-nutritionist")
+    html = render_click(view, "accept_invitation", %{"id" => to_string(inv.id)})
+
+    assert html =~ "Could not accept invitation."
+    refute Professionals.get_assignment(professional.id, intruder.id)
+    refute Professionals.get_assignment(professional.id, invited.id)
+
+    # And the questionnaire is not theirs to open.
+    assert {:error, {:redirect, %{to: "/home"}}} =
+             live(conn, "/en/nutritionist-onboarding/#{professional.id}")
+  end
 end

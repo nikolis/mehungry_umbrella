@@ -42,6 +42,11 @@ question. One generic engine (`Mehungry.Onboarding`) serves two surfaces.
   links to it too. Answers are stored against the `ProfessionalClient`
   (`subject_type: "professional_client"`), which the first save creates when the
   nutritionist has not started a file yet.
+- **It can come with the invitation (D-6).** "Invite and send questionnaire" on
+  `/nutritionist/invitations` stamps the invitation; when the client accepts on
+  the website (or claims the account made for them) they are taken straight to
+  this page, which asks for the health-data consent before it shows a question.
+  See `professionals/client_connection.md` → *Connecting*.
 - **The client reads plain language (8-C).** Under a seeded clinical prompt
   ("Γεγονότα-σταθμοί", "Υπερκατανάλωση") the page shows a one-line explanation of
   what is asked (`MehungryWeb.QuestionnaireHints`, keyed by `source_key`). It is shown
