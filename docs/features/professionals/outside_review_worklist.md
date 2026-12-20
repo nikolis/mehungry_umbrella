@@ -322,6 +322,21 @@ Each is a day or a few. Ordered by value to a paying nutritionist.
       handout and the client record. Letterhead only — not on the public profile, the
       directory or `/api/v1`. See `professional_profiles.md` → "Practice logo".)*
 
+### Found while building Phase C (not caused by it)
+
+- [ ] **C-11** **Guard deleting a paid appointment.** `Professionals.delete_appointment/1`
+      has no guard of its own; the payment row is deleted with the appointment
+      (`on_delete: :delete_all`). The calendar refuses only a no-show with a card payment
+      and the purchase session of a package in use. Move the guard into the context. — S · security
+- [ ] **C-12** **Profile photo URL from a crafted form post.** `photo_url` accepts any URL,
+      and a crafted post can delete another profile's stored photo by adopting its URL.
+      Accept only objects this profile uploaded (as the logo does). — S · security
+- [ ] **C-13** The client file page scrolls sideways at phone width. — S
+- [ ] **C-14** Appointment dialog: for a session at :35 past the hour, the From/Until
+      selects both show 06:00. — S
+- [ ] **C-15** `GET /api/v1/me/payments` (client payment history) and a package balance
+      field for the mobile app, reusing `list_client_payments/2` and `ClientPackages`. — S–M
+
 ---
 
 ## Phase D — Larger builds
