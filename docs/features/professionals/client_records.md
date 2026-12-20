@@ -249,7 +249,8 @@ the first write (intake, visit, condition, or PII edit). The editable pieces:
 
 The record page (`NutritionistLive.ClientRecord`, `/nutritionist/records/:id`) is the **printable
 clinical document**, with a **Print / Save as PDF** action (`window.print()`) and an **Edit on
-client overview** button. It opens with a **letterhead**: the practitioner (name, specialization,
+client overview** button. It opens with a **letterhead**: the practitioner (the practice logo when one is uploaded —
+`professional_profiles.logo_url`, see `professional_profiles.md` → "Practice logo" — then name, specialization,
 "Registered with ΠΣΔΔ · 1234" from the profile's registration fields, practice address / phone /
 email) and the client (name, date of birth with age, their own contact details, "Printed on"
 date). Conditions follow as one plain line, then the intake, then every visit as a compact row:
@@ -316,7 +317,7 @@ with a "put it in your own words" reminder; nothing is sent automatically.
 
 **Printable meal plan (2026-12-06, worklist Phase 4).** "Print" on the Plan toolbar opens `/nutritionist/clients/:id/plan/print?week=YYYY-MM-DD&lang=el|en`
 (`NutritionistLive.PlanPrint`): the practice letterhead (shared with the printable record,
-`NutritionistLive.PracticeLetterhead`), the client's name and week, and each day's meals in calendar
+`NutritionistLive.PracticeLetterhead`; it opens with the practice logo when one is uploaded), the client's name and week, and each day's meals in calendar
 order with portions (recipe servings, ingredient quantity + unit, free-food grams) and the day's
 kcal / protein / carbs / fat; the exchanges table's energy line gives the client's calorie range
 (8-H), not the exchanges' own total. The data is `History.week_plan/3` — the calendar's own view-model

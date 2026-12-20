@@ -94,6 +94,214 @@ defmodule MehungryWeb.NutritionistLive.ProfileEditTest do
     refute html =~ "removed when you save"
   end
 
+  describe "practice logo (C-10)" do
+    # Storage calls made by these tests (presign, delete) go to a spy, never
+    # to the network. The module is not async, so pinning the seam is safe.
+    defmodule StorageSpy do
+      alias Mehungry.Storage.Supabase
+
+      def public_url(key, opts \\ []), do: Supabase.public_url(key, opts)
+
+      def signed_upload(key, _opts) do
+        {:ok,
+         %{
+           method: "PUT",
+           url: "https://test.supabase.co/storage/v1/object/upload/sign/media/#{key}",
+           headers: %{},
+           key: key,
+           public_url: Supabase.public_url(key, [])
+         }}
+      end
+
+      def delete(key, _opts \\ []) do
+        # Called from the LiveView process: report to the test process.
+        send(Application.get_env(:mehungry, :storage_spy_test_pid), {:storage_delete, key})
+        {:ok, :deleted}
+      end
+    end
+
+    setup do
+      prev = Application.get_env(:mehungry, :storage_impl)
+      Application.put_env(:mehungry, :storage_impl, StorageSpy)
+      Application.put_env(:mehungry, :storage_spy_test_pid, self())
+
+      on_exit(fn ->
+        Application.delete_env(:mehungry, :storage_spy_test_pid)
+
+        if prev,
+          do: Application.put_env(:mehungry, :storage_impl, prev),
+          else: Application.delete_env(:mehungry, :storage_impl)
+      end)
+
+      %{logo: Mehungry.Storage.public_url("practice_logos/a.png")}
+    end
+
+    defp save_profile_form(view) do
+      view
+      |> form("#profile-form",
+        professional_profile: %{"display_name" => "Dr. Test", "specialization" => "Clinical"}
+      )
+      |> render_submit()
+    end
+
+    test "the editor has a logo uploader, and no Remove action without a logo", %{conn: conn} do
+      {:ok, view, html} = live(conn, "/nutritionist/profile")
+
+      assert html =~ "Practice logo"
+      assert has_element?(view, "#practice-logo input[type=file]")
+      assert has_element?(view, "#practice-logo label", "Choose logo")
+      refute has_element?(view, "#practice-logo-current")
+      refute html =~ "Remove logo"
+    end
+
+    test "an existing logo is shown and offers removal", %{
+      conn: conn,
+      nutritionist: n,
+      logo: logo
+    } do
+      create_profile(n.id, %{logo_url: logo})
+
+      {:ok, view, _html} = live(conn, "/nutritionist/profile")
+
+      assert has_element?(view, "#practice-logo-current[src='#{logo}']")
+      assert has_element?(view, "#practice-logo label", "Change logo")
+      assert has_element?(view, "button", "Remove logo")
+    end
+
+    test "Remove logo then save clears it and deletes the stored file", %{
+      conn: conn,
+      nutritionist: n,
+      logo: logo
+    } do
+      create_profile(n.id, %{logo_url: logo})
+      {:ok, view, _html} = live(conn, "/nutritionist/profile")
+
+      html = view |> element("button", "Remove logo") |> render_click()
+      assert html =~ "Your logo will be removed when you save."
+      refute has_element?(view, "#practice-logo-current")
+
+      save_profile_form(view)
+
+      assert Professionals.get_professional_profile(n.id).logo_url == nil
+      assert_received {:storage_delete, "practice_logos/a.png"}
+    end
+
+    test "Remove logo can be undone before saving", %{conn: conn, nutritionist: n, logo: logo} do
+      create_profile(n.id, %{logo_url: logo})
+      {:ok, view, _html} = live(conn, "/nutritionist/profile")
+
+      view |> element("button", "Remove logo") |> render_click()
+      html = view |> element("button", "Keep current logo") |> render_click()
+
+      assert has_element?(view, "#practice-logo-current[src='#{logo}']")
+      refute html =~ "Your logo will be removed when you save."
+
+      save_profile_form(view)
+      assert Professionals.get_professional_profile(n.id).logo_url == logo
+      refute_received {:storage_delete, _}
+    end
+
+    test "an uploaded logo is stored under practice_logos/ and replaces the old one", %{
+      conn: conn,
+      nutritionist: n,
+      logo: logo
+    } do
+      create_profile(n.id, %{logo_url: logo})
+      {:ok, view, _html} = live(conn, "/nutritionist/profile")
+
+      upload =
+        file_input(view, "#profile-form", :logo, [
+          %{name: "logo.png", content: String.duplicate("a", 100), type: "image/png"}
+        ])
+
+      assert render_upload(upload, "logo.png") =~ "100%"
+      save_profile_form(view)
+
+      new_logo = Professionals.get_professional_profile(n.id).logo_url
+      assert String.starts_with?(new_logo, Mehungry.Storage.public_url("practice_logos/"))
+      assert String.ends_with?(new_logo, ".png")
+      refute new_logo == logo
+      assert_received {:storage_delete, "practice_logos/a.png"}
+    end
+
+    test "a logo over 2 MB is refused with the 2 MB message", %{conn: conn} do
+      {:ok, view, _html} = live(conn, "/nutritionist/profile")
+
+      upload =
+        file_input(view, "#profile-form", :logo, [
+          %{name: "big.png", content: String.duplicate("a", 2_000_001), type: "image/png"}
+        ])
+
+      assert {:ok, %{errors: errors}} = preflight_upload(upload)
+      assert [[%{reason: :too_large}]] = Map.values(errors)
+      assert render(view) =~ "That image is too large (max 2 MB)."
+    end
+
+    test "a hand-made form post cannot point the logo at another address", %{
+      conn: conn,
+      nutritionist: n,
+      logo: logo
+    } do
+      create_profile(n.id, %{logo_url: logo})
+      {:ok, view, _html} = live(conn, "/nutritionist/profile")
+
+      render_submit(view, "save", %{
+        "professional_profile" => %{
+          "display_name" => "Dr. Test",
+          "specialization" => "Clinical",
+          "logo_url" => "https://evil.example/storage/v1/object/public/media/practice_logos/x.png"
+        }
+      })
+
+      assert Professionals.get_professional_profile(n.id).logo_url == logo
+      refute_received {:storage_delete, _}
+    end
+
+    test "a hand-made form post cannot adopt another practice's stored logo", %{
+      conn: conn,
+      nutritionist: n,
+      logo: logo
+    } do
+      create_profile(n.id, %{logo_url: logo})
+      {:ok, view, _html} = live(conn, "/nutritionist/profile")
+
+      # A well-formed address under practice_logos/ that this practice never uploaded.
+      render_submit(view, "save", %{
+        "professional_profile" => %{
+          "display_name" => "Dr. Test",
+          "specialization" => "Clinical",
+          "logo_url" => Mehungry.Storage.public_url("practice_logos/someone-else.png")
+        }
+      })
+
+      profile = Professionals.get_professional_profile(n.id)
+      assert profile.display_name == "Dr. Test"
+      assert profile.logo_url == logo
+      refute_received {:storage_delete, _}
+    end
+
+    test "the availability page has no logo block and saving there keeps the logo", %{
+      conn: conn,
+      nutritionist: n,
+      logo: logo
+    } do
+      create_profile(n.id, %{logo_url: logo})
+      {:ok, view, html} = live(conn, "/nutritionist/availability")
+
+      refute html =~ "Practice logo"
+      refute has_element?(view, "#practice-logo")
+
+      view
+      |> form("#profile-form", professional_profile: %{"appointment_slot_minutes" => "45"})
+      |> render_submit()
+
+      profile = Professionals.get_professional_profile(n.id)
+      assert profile.appointment_slot_minutes == 45
+      assert profile.logo_url == logo
+      refute_received {:storage_delete, _}
+    end
+  end
+
   describe "timezone" do
     test "the picker lists IANA zones and flags a profile with none saved", %{conn: conn} do
       {:ok, _view, html} = live(conn, "/nutritionist/availability")

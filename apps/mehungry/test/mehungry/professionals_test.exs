@@ -160,6 +160,37 @@ defmodule Mehungry.ProfessionalsTest do
       assert %{consultation_fee_eur: _} = errors_on(changeset)
     end
 
+    test "the practice logo must be an image uploaded under practice_logos/" do
+      user = user_fixture()
+      base = %{user_id: user.id, specialization: "Dietitian", display_name: "Logo Test"}
+      logo = Mehungry.Storage.public_url("practice_logos/x.png")
+
+      for bad <- [
+            "https://evil.example/x.png",
+            # Looks like storage, on another host.
+            "https://evil.example/storage/v1/object/public/media/practice_logos/x.png",
+            # Our storage, another folder.
+            Mehungry.Storage.public_url("profile_photos/x.png")
+          ] do
+        assert {:error, changeset} =
+                 Professionals.create_professional_profile(Map.put(base, :logo_url, bad))
+
+        assert %{logo_url: ["must be an uploaded image"]} = errors_on(changeset)
+      end
+
+      assert {:ok, profile} =
+               Professionals.create_professional_profile(Map.put(base, :logo_url, logo))
+
+      assert profile.logo_url == logo
+
+      # Another field can change while the logo stays; then the logo is cleared.
+      assert {:ok, profile} = Professionals.update_professional_profile(profile, %{bio: "Hello"})
+      assert profile.logo_url == logo
+
+      assert {:ok, profile} = Professionals.update_professional_profile(profile, %{logo_url: nil})
+      assert profile.logo_url == nil
+    end
+
     test "cannot publish without display name, city and bio" do
       user = user_fixture()
 

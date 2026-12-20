@@ -14358,3 +14358,35 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "You can email the client a reminder; nothing is sent automatically."
 msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Practice logo"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Printed at the top of the meal plan handout and the client record. JPG, PNG or WebP, up to 2 MB."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Choose logo"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Change logo"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Remove logo"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Keep current logo"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Your logo will be removed when you save."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "That image is too large (max 2 MB)."
+msgstr ""

@@ -17713,3 +17713,35 @@ msgstr "Δεν μπορεί να σταλεί υπενθύμιση για αυτ
 #, elixir-autogen, elixir-format
 msgid "You can email the client a reminder; nothing is sent automatically."
 msgstr "Μπορείτε να στείλετε στον πελάτη υπενθύμιση με email· τίποτα δεν στέλνεται αυτόματα."
+
+#, elixir-autogen, elixir-format
+msgid "Practice logo"
+msgstr "Λογότυπο γραφείου"
+
+#, elixir-autogen, elixir-format
+msgid "Printed at the top of the meal plan handout and the client record. JPG, PNG or WebP, up to 2 MB."
+msgstr "Τυπώνεται στην κορυφή του εντύπου διατροφής και του φακέλου πελάτη. JPG, PNG ή WebP, έως 2 MB."
+
+#, elixir-autogen, elixir-format
+msgid "Choose logo"
+msgstr "Επιλογή λογοτύπου"
+
+#, elixir-autogen, elixir-format
+msgid "Change logo"
+msgstr "Αλλαγή λογοτύπου"
+
+#, elixir-autogen, elixir-format
+msgid "Remove logo"
+msgstr "Αφαίρεση λογοτύπου"
+
+#, elixir-autogen, elixir-format
+msgid "Keep current logo"
+msgstr "Διατήρηση τρέχοντος λογοτύπου"
+
+#, elixir-autogen, elixir-format
+msgid "Your logo will be removed when you save."
+msgstr "Το λογότυπο θα αφαιρεθεί όταν αποθηκεύσετε."
+
+#, elixir-autogen, elixir-format
+msgid "That image is too large (max 2 MB)."
+msgstr "Η εικόνα είναι πολύ μεγάλη (έως 2 MB)."

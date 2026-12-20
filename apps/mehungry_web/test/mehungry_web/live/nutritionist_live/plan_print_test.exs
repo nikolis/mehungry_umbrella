@@ -49,7 +49,12 @@ defmodule MehungryWeb.NutritionistLive.PlanPrintTest do
       nutrients_per_100g: %{}
     })
 
-    %{conn: log_in_user(conn, nutritionist), client: client, monday: monday}
+    %{
+      conn: log_in_user(conn, nutritionist),
+      nutritionist: nutritionist,
+      client: client,
+      monday: monday
+    }
   end
 
   test "prints the week's meals with portions under the letterhead", %{
@@ -199,6 +204,45 @@ defmodule MehungryWeb.NutritionistLive.PlanPrintTest do
 
       refute has_element?(view, ".allergen-mark")
       refute has_element?(view, "#plan-print-blocked")
+    end
+  end
+
+  describe "practice logo on the letterhead (C-10)" do
+    test "no logo, no logo box", %{conn: conn, client: client, monday: monday} do
+      {:ok, view, _html} =
+        live(
+          conn,
+          ~p"/nutritionist/clients/#{client.id}/plan/print?week=#{Date.to_iso8601(monday)}"
+        )
+
+      refute has_element?(view, ".letterhead-logo")
+    end
+
+    test "an uploaded logo opens the letterhead, for the nutritionist and the client", %{
+      conn: conn,
+      nutritionist: nutritionist,
+      client: client,
+      monday: monday
+    } do
+      logo = Mehungry.Storage.public_url("practice_logos/a.png")
+      profile = Professionals.get_professional_profile(nutritionist.id)
+      {:ok, _} = Professionals.update_professional_profile(profile, %{logo_url: logo})
+
+      {:ok, view, _html} =
+        live(
+          conn,
+          ~p"/nutritionist/clients/#{client.id}/plan/print?week=#{Date.to_iso8601(monday)}"
+        )
+
+      assert has_element?(view, ".record-letterhead .letterhead-logo img[src='#{logo}']")
+
+      {:ok, mine, _html} =
+        live(
+          log_in_user(build_conn(), client),
+          "/el/my-nutritionist/plan?week=#{Date.to_iso8601(monday)}"
+        )
+
+      assert has_element?(mine, ".letterhead-logo img[src='#{logo}']")
     end
   end
 

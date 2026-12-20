@@ -1,7 +1,8 @@
 defmodule MehungryWeb.NutritionistLive.ProfileEdit do
   @moduledoc """
   The nutritionist's own profile editor: public-facing details, a photo, the
-  publish toggle, the weekly hours (several windows a day — `WeeklyHours`) and
+  practice logo printed on the letterhead, the publish toggle, the weekly hours
+  (several windows a day — `WeeklyHours`) and
   days off (`Professionals.create_blocked_date/2`). Payments (Stripe
   onboarding + service pricing) live on the separate `/nutritionist/payments`
   workspace.
@@ -53,6 +54,15 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
         # bar advances immediately and the preview is ready before Save.
         auto_upload: true,
         external: &presign_upload/2
+      )
+      # The practice logo printed on the letterhead (C-10): same flow as the photo.
+      |> assign(:remove_logo, false)
+      |> allow_upload(:logo,
+        accept: ~w(.jpg .jpeg .png .webp),
+        max_entries: 1,
+        max_file_size: 2_000_000,
+        auto_upload: true,
+        external: &presign_logo_upload/2
       )
 
     {:ok, socket}
@@ -131,6 +141,7 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
   def handle_event("save", %{"professional_profile" => params} = all, socket) do
     user = socket.assigns.current_user
     old_photo_url = socket.assigns.profile.photo_url
+    old_logo_url = socket.assigns.profile.logo_url
     hours = WeeklyHours.merge_params(socket.assigns.hours, all["availability"])
 
     if WeeklyHours.errors(hours) != %{} do
@@ -139,7 +150,7 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
        |> put_hours(hours)
        |> put_flash(:error, gettext("Please check your weekly hours."))}
     else
-      save_profile(socket, user, params, hours, old_photo_url)
+      save_profile(socket, user, params, hours, old_photo_url, old_logo_url)
     end
   end
 
@@ -156,6 +167,21 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
   @impl true
   def handle_event("keep-photo", _params, socket) do
     {:noreply, assign(socket, :remove_photo, false)}
+  end
+
+  @impl true
+  def handle_event("cancel-logo", %{"ref" => ref}, socket) do
+    {:noreply, cancel_upload(socket, :logo, ref)}
+  end
+
+  @impl true
+  def handle_event("remove-logo", _params, socket) do
+    {:noreply, assign(socket, :remove_logo, true)}
+  end
+
+  @impl true
+  def handle_event("keep-logo", _params, socket) do
+    {:noreply, assign(socket, :remove_logo, false)}
   end
 
   defp assign_hours(socket, user_id),
@@ -180,8 +206,16 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
   defp day_off_label(%{starts_on: from, ends_on: to}),
     do: MehungryWeb.DateFmt.short(from) <> " – " <> MehungryWeb.DateFmt.short(to)
 
-  defp save_profile(socket, user, params, hours, old_photo_url) do
-    attrs = with_user_id(params, socket) |> maybe_put_photo(socket)
+  defp save_profile(socket, user, params, hours, old_photo_url, old_logo_url) do
+    # The form has no logo field: the logo is only ever set from this socket's
+    # own upload. A posted "logo_url" is dropped, so a hand-made post cannot
+    # adopt another practice's stored logo (and later delete it by replacing it).
+    attrs =
+      params
+      |> Map.delete("logo_url")
+      |> with_user_id(socket)
+      |> maybe_put_photo(socket)
+      |> maybe_put_logo(socket)
 
     result =
       case socket.assigns.profile do
@@ -193,12 +227,14 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
       {:ok, profile} ->
         Professionals.replace_availabilities(user.id, WeeklyHours.to_rows(hours))
 
-        cleanup_replaced_photo(old_photo_url, profile.photo_url)
+        cleanup_replaced_image(old_photo_url, profile.photo_url)
+        cleanup_replaced_image(old_logo_url, profile.logo_url)
 
         {:noreply,
          socket
          |> assign(:profile, profile)
          |> assign(:remove_photo, false)
+         |> assign(:remove_logo, false)
          |> assign(:changeset, Professionals.change_professional_profile(profile))
          |> assign_hours(user.id)
          |> assign(:just_saved, true)
@@ -229,21 +265,34 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
     end
   end
 
+  # The same rule for the practice logo.
+  defp maybe_put_logo(attrs, socket) do
+    case consume_uploaded_entries(socket, :logo, fn %{public_url: public_url}, _entry ->
+           {:ok, public_url}
+         end) do
+      [logo_url | _] -> Map.put(attrs, "logo_url", logo_url)
+      [] -> if socket.assigns.remove_logo, do: Map.put(attrs, "logo_url", nil), else: attrs
+    end
+  end
+
   # Delete the previous object once the profile no longer points at it (replaced
-  # or removed), so swapping a photo doesn't orphan files in storage.
+  # or removed), so swapping a photo or logo doesn't orphan files in storage.
   # `delete_by_url/1` is a no-op for URLs we don't own.
-  defp cleanup_replaced_photo(old_url, new_url)
+  defp cleanup_replaced_image(old_url, new_url)
        when is_binary(old_url) and old_url != "" and old_url != new_url do
     Storage.delete_by_url(old_url)
     :ok
   end
 
-  defp cleanup_replaced_photo(_old_url, _new_url), do: :ok
+  defp cleanup_replaced_image(_old_url, _new_url), do: :ok
 
   defp error_to_string(:too_large), do: gettext("That image is too large (max 5 MB).")
   defp error_to_string(:not_accepted), do: gettext("Please choose a JPG, PNG or WebP image.")
   defp error_to_string(:too_many_files), do: gettext("Please choose a single image.")
   defp error_to_string(_), do: gettext("That file could not be uploaded.")
+
+  defp logo_error_to_string(:too_large), do: gettext("That image is too large (max 2 MB).")
+  defp logo_error_to_string(err), do: error_to_string(err)
 
   # Initial letter for the empty-photo avatar, read live from the changeset so it
   # tracks the display-name field as it's typed.
@@ -299,6 +348,11 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
   defp presign_upload(entry, socket) do
     key = MehungryWeb.Uploads.key_for("profile_photos", entry)
     {:ok, MehungryWeb.Uploads.meta(entry, key, 5_000_000), socket}
+  end
+
+  defp presign_logo_upload(entry, socket) do
+    key = MehungryWeb.Uploads.key_for("practice_logos", entry)
+    {:ok, MehungryWeb.Uploads.meta(entry, key, 2_000_000), socket}
   end
 
   defp profile_saved_flash(%{is_public: true, slug: slug}) when is_binary(slug),
@@ -765,6 +819,88 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
             >
               <.input field={f[:website_url]} type="text" placeholder="https://" class="w-full" />
             </.optional_field>
+          </div>
+
+          <%!-- Practice logo (C-10): printed on the letterhead only. --%>
+          <div id="practice-logo">
+            <label class="block text-sm text-parchment-dim mb-1">{gettext("Practice logo")}</label>
+            <p class="text-parchment-dim text-xs mb-3">
+              {gettext(
+                "Printed at the top of the meal plan handout and the client record. JPG, PNG or WebP, up to 2 MB."
+              )}
+            </p>
+
+            <div class="flex flex-wrap items-center gap-4" phx-drop-target={@uploads.logo.ref}>
+              <%!-- Selected-but-unsaved file preview wins over the stored logo.
+                   White tile: a dark logo on a transparent PNG stays visible. --%>
+              <.live_img_preview
+                :for={entry <- @uploads.logo.entries}
+                entry={entry}
+                class="h-12 w-auto max-w-[12rem] object-contain bg-white rounded border border-ink-panel2 p-0.5"
+              />
+              <img
+                :if={@uploads.logo.entries == [] and present?(@profile.logo_url) and not @remove_logo}
+                id="practice-logo-current"
+                src={@profile.logo_url}
+                alt=""
+                class="h-12 w-auto max-w-[12rem] object-contain bg-white rounded border border-ink-panel2 p-0.5"
+              />
+
+              <div class="flex flex-col items-start gap-2">
+                <label
+                  for={@uploads.logo.ref}
+                  class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-paprika/40 text-paprika hover:bg-paprika/10 text-sm cursor-pointer transition"
+                >
+                  <.icon name="hero-arrow-up-tray" class="w-4 h-4" />
+                  {if present?(@profile.logo_url),
+                    do: gettext("Change logo"),
+                    else: gettext("Choose logo")}
+                </label>
+                <.live_file_input upload={@uploads.logo} />
+
+                <div :for={entry <- @uploads.logo.entries} class="flex items-center gap-3">
+                  <span class="text-parchment-dim text-xs">{entry.progress}%</span>
+                  <button
+                    type="button"
+                    phx-click="cancel-logo"
+                    phx-value-ref={entry.ref}
+                    class="text-xs text-paprika hover:text-paprika-soft"
+                  >
+                    {gettext("Cancel")}
+                  </button>
+                </div>
+
+                <button
+                  :if={
+                    @uploads.logo.entries == [] and present?(@profile.logo_url) and not @remove_logo
+                  }
+                  type="button"
+                  phx-click="remove-logo"
+                  class="text-xs text-parchment-dim hover:text-paprika"
+                >
+                  {gettext("Remove logo")}
+                </button>
+                <div :if={@remove_logo} class="space-y-1">
+                  <button
+                    type="button"
+                    phx-click="keep-logo"
+                    class="text-xs text-parchment-dim hover:text-paprika"
+                  >
+                    {gettext("Keep current logo")}
+                  </button>
+                  <p class="text-parchment-dim text-xs">
+                    {gettext("Your logo will be removed when you save.")}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <p :for={err <- upload_errors(@uploads.logo)} class="text-rose-400 text-xs mt-2">
+              {logo_error_to_string(err)}
+            </p>
+            <%= for entry <- @uploads.logo.entries, err <- upload_errors(@uploads.logo, entry) do %>
+              <p class="text-rose-400 text-xs mt-2">{logo_error_to_string(err)}</p>
+            <% end %>
           </div>
         </section>
 

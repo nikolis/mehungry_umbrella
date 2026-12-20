@@ -34,7 +34,7 @@ the site that only the owner can do.
 - **Extended 2026-12-20** (outside-review worklist A-1a to A-1f): a new
   **progress** fact (measurement history and charts, goals, the client's logged
   meals against the calorie target); **plans** now names templates, the five
-  dietary phases, vitamins and minerals, the text letterhead on the handout and
+  dietary phases, vitamins and minerals, the letterhead on the handout (logo optional, C-10) and
   Greek dishes; **records** names diagnoses, intolerances and the editable
   questionnaire; **payments** (still behind its switch) names the price list
   with packages, payments taken at the practice and the unpaid-sessions list;

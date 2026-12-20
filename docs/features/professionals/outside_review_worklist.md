@@ -93,8 +93,9 @@ Notes from writing A-1a to A-1f (2026-12-20; the commit hash is added at merge):
 - **A-1a Greek dishes:** stated without a number. Checked on the live site (public
   recipes such as Fasolada and Arakas are in the sitemap); the production database was
   not read.
-- **A-1a letterhead:** stated as text (name, registration number, contact details); the
-  specialization line is also printed and is not listed.
+- **A-1a letterhead:** stated as name, registration number and contact details; the
+  specialization line is also printed and is not listed. *(Since C-10 the fact also names
+  the practice's logo, printed when one is uploaded.)*
 - **A-1d** states packages with "does not count the sessions used" (the first of the two
   options); change the sentence when C-4 ships.
 
@@ -263,7 +264,12 @@ Each is a day or a few. Ordered by value to a paying nutritionist.
       carbohydrate / fat grams or % do not. Show them against the planned day. — M
 - [ ] **C-9** **Progress report.** A printable page with the charts, the goal and the
       change between visits (the printed record has the numbers but no chart). — M
-- [ ] **C-10** **Logo on the letterhead.** Text only today. — S
+- [x] **C-10** **Logo on the letterhead.** Text only today. — S
+      *(Done 2026-12-20: a "Practice logo" picker in Contact & location on
+      `/nutritionist/profile` (JPG/PNG/WebP, 2 MB, stored under `practice_logos/`,
+      migration `20261220110000` `logo_url`); printed above the name on the meal-plan
+      handout and the client record. Letterhead only — not on the public profile, the
+      directory or `/api/v1`. See `professional_profiles.md` → "Practice logo".)*
 
 ---
 

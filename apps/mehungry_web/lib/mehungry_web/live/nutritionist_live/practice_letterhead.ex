@@ -1,7 +1,8 @@
 defmodule MehungryWeb.NutritionistLive.PracticeLetterhead do
   @moduledoc """
-  The practice half of a printed letterhead — the practitioner's name,
-  specialization, registration and contact lines — shared by the printable
+  The practice half of a printed letterhead — the practice logo when one is
+  uploaded, then the practitioner's name, specialization, registration and
+  contact lines — shared by the printable
   client record (`ClientRecord`) and the printable meal plan (`PlanPrint`).
   """
   use MehungryWeb, :html
@@ -12,6 +13,19 @@ defmodule MehungryWeb.NutritionistLive.PracticeLetterhead do
   def practice(assigns) do
     ~H"""
     <div :if={@profile} class="text-sm">
+      <%!-- Fixed height: the space is reserved before the image loads. White
+           tile so a dark logo on a transparent PNG shows in the dark theme
+           (print forces it transparent). A missing object removes the box. --%>
+      <div :if={present?(@profile.logo_url)} class="letterhead-logo h-12 mb-2">
+        <img
+          src={@profile.logo_url}
+          alt=""
+          loading="eager"
+          decoding="sync"
+          class="h-full w-auto max-w-[12rem] object-contain object-left bg-white rounded p-0.5"
+          onerror="this.parentElement.remove()"
+        />
+      </div>
       <p class="text-parchment font-semibold">{@profile.display_name || @fallback_name}</p>
       <p :if={present?(@profile.specialization)} class="text-parchment-dim">
         {@profile.specialization}

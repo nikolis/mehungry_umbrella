@@ -20,7 +20,7 @@ module via `config :mehungry, :storage_impl, MyStub` (same seam style as
 
 Keys are **bucket-relative paths** (e.g. `recipe_images/<uuid>.jpg`); the bucket
 lives in config. The key layout (`recipe_images/`, `profile_photos/`,
-`article_images/`, `avatars/`) is identical across backends so a copied object
+`practice_logos/`, `article_images/`, `avatars/`) is identical across backends so a copied object
 keeps its key and its URL maps 1:1.
 
 ## Two buckets: public + private

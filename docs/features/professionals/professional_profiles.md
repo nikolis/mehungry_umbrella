@@ -138,6 +138,23 @@ or removed, the previous object is deleted from storage (`Storage.delete_by_url/
 URLs we don't own) so swaps don't orphan files. The empty state falls back to the display-name
 initial.
 
+**Practice logo (2026-12-20, outside review C-10).** The "Contact & location" section ends with a
+**Practice logo** picker (JPG/PNG/WebP, ≤2 MB; SVG and GIF are not accepted). It works like the
+photo: direct-to-storage upload under the prefix `practice_logos/`, live preview, progress + cancel,
+**Remove logo** / **Keep current logo** (applied on save), and the previous object is deleted when
+the logo is replaced or removed. The URL is stored on `professional_profiles.logo_url` (migration
+`20261220110000`); the changeset accepts only a URL that starts with our own public storage base +
+`practice_logos/` (a strict prefix match), and the editor drops any `logo_url` in the posted form —
+the logo is only ever set from that session's own upload, so a hand-made post can neither point it
+elsewhere nor adopt another practice's stored logo. The
+logo is **letterhead only**: it is printed at the top of the meal-plan handout (nutritionist's
+print page and the client's `/my-nutritionist/plan`) and the printed client record, by the shared
+`NutritionistLive.PracticeLetterhead` component — a fixed-height box above the name (1.4 cm high,
+at most 5 cm wide on paper; never cropped or stretched; on screen it sits on a white tile so a dark
+logo on a transparent background shows in the dark theme; a logo whose file is missing leaves no
+box). It is **not** shown on the public profile or the directory and is not in `/api/v1`. The
+availability page's Save leaves it untouched.
+
 ## Public directory + profile (SEO)
 
 Both live in the public, localized `:maybe` live_session:

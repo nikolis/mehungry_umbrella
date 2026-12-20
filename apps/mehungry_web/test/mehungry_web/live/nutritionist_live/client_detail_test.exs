@@ -1329,7 +1329,10 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailTest do
         body: "Fewer sugary drinks"
       })
 
-    {:ok, _view, html} = live(conn, "/nutritionist/records/#{record.id}")
+    {:ok, view, html} = live(conn, "/nutritionist/records/#{record.id}")
+
+    # No logo uploaded: the letterhead is text only (C-10).
+    refute has_element?(view, ".letterhead-logo")
 
     assert html =~ "Maria Papadaki"
     assert html =~ "Registered with ΠΣΔΔ · 1234"
@@ -1341,6 +1344,14 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailTest do
     assert html =~ "6900000000"
     refute html =~ "m3hungry.invalid"
     refute html =~ "m3hungry client"
+
+    # With a logo uploaded, it opens the letterhead.
+    logo = Mehungry.Storage.public_url("practice_logos/a.png")
+    profile = Professionals.get_professional_profile(nutritionist.id)
+    {:ok, _} = Professionals.update_professional_profile(profile, %{logo_url: logo})
+
+    {:ok, view, _html} = live(conn, "/nutritionist/records/#{record.id}")
+    assert has_element?(view, ".record-letterhead .letterhead-logo img[src='#{logo}']")
   end
 
   # ── Summary strip agrees with the trend (worklist P1-02) ──────────────────────

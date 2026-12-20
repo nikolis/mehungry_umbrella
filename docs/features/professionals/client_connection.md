@@ -52,7 +52,8 @@ acceptance until the appointment is over.
 **The hub leads with the plan (8-E).** A connected client's hub opens on
 **"Your plan this week"** (`MehungryWeb.ClientPlanWeek`): the days that have
 meals (and today) with their meals, **Download PDF** — the printable plan under
-the nutritionist's letterhead at `/my-nutritionist/plan?week=` (`PlanPrint`,
+the nutritionist's letterhead (with the practice logo when one is uploaded) at
+`/my-nutritionist/plan?week=` (`PlanPrint`,
 `:client` action, never headed with a login email) — "Open calendar", and the
 daily **exchanges**, read-only. The card shows when the week has meals or the
 file has an exchange plan; seeing it (or the PDF) marks an approved draft seen,

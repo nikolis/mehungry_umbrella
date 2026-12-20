@@ -14,6 +14,9 @@ defmodule Mehungry.Professionals.ProfessionalProfile do
     # from `slug`, which stays the stable, SEO-indexed canonical URL key.
     field(:handle, :string)
     field(:photo_url, :string)
+    # The practice logo printed on the letterhead of the meal-plan handout and
+    # the client record (C-10). Not part of the public profile or the API.
+    field(:logo_url, :string)
     field(:is_public, :boolean, default: false)
 
     # Details
@@ -106,6 +109,7 @@ defmodule Mehungry.Professionals.ProfessionalProfile do
     :display_name,
     :handle,
     :photo_url,
+    :logo_url,
     :is_public,
     :registration_body,
     :registration_number,
@@ -154,6 +158,7 @@ defmodule Mehungry.Professionals.ProfessionalProfile do
     |> validate_number(:consultation_fee_eur, greater_than_or_equal_to: 0)
     |> validate_format(:contact_email, ~r/^[^\s]+@[^\s]+$/, message: "must be a valid email")
     |> validate_timezone()
+    |> validate_logo_url()
     |> put_consultation_fee_cents()
     |> maybe_put_slug()
     |> normalize_handle()
@@ -185,6 +190,18 @@ defmodule Mehungry.Professionals.ProfessionalProfile do
       _ ->
         changeset
     end
+  end
+
+  # The logo must be an object we stored under `practice_logos/`. A strict
+  # prefix match on our own public base URL — `Storage.owned_url?/1` is a
+  # substring check and would accept another host. Runs only when the field
+  # changes to a value, so clearing it and saving other fields stay valid.
+  defp validate_logo_url(changeset) do
+    validate_change(changeset, :logo_url, fn :logo_url, url ->
+      if String.starts_with?(url, Mehungry.Storage.public_url("practice_logos/")),
+        do: [],
+        else: [logo_url: "must be an uploaded image"]
+    end)
   end
 
   # Checkbox groups submit a hidden "" so an all-unchecked group still clears

@@ -442,6 +442,10 @@ input:-webkit-autofill:active{
   body:has(#printable) { page: record; }
   #printable { max-width: none; font-size: 10.5pt; }
   #printable section, #printable li, #printable .record-letterhead { break-inside: avoid; }
+  /* The practice logo: physical units, so the printed size does not follow
+     the screen zoom. */
+  #printable .letterhead-logo { height: 1.4cm; margin-bottom: 0.2cm; }
+  #printable .letterhead-logo img { max-width: 5cm; padding: 0; }
 }
 @page record {
   margin: 1.5cm 1.5cm 2cm;
