@@ -81,6 +81,24 @@ gets the same confirmation email + `.ics` as an accepted request (worklist 5-A).
 on screen in one query (the month grid with its spill-over days, the selected week, the agenda's
 two weeks).
 
+**Marking a no-show (outside review C-1).** The session dialog of a **confirmed (accepted) session
+that has started** (`scheduled_at` ≤ now, UTC — so from its start time, not its end) has a
+**No-show** button, for the owning nutritionist only (`fetch_owned/2`; a crafted id from another
+practice answers "Appointment not found."). `Professionals.mark_no_show/1` sets the status to
+`no_show` and does nothing else: no email, no notification, no Stripe call (a card payment captured
+on accept stays `paid` and is **not refunded** — the confirm text and the flash say so), and the
+Google Calendar event stays. A future session returns `{:error, :not_started}`, any other status
+`{:error, :not_accepted}`. The dialog of a no-show says "Marked as a no-show." (plus what happened
+to a card payment, and that a payment recorded at the practice is still on the session — the
+practice-payment box shows only on confirmed sessions) and offers **Undo no-show**
+(`undo_no_show/1` → back to `accepted`; refused with a message when another active session has
+taken the time since). **Delete is not offered, and refused, for a no-show that kept a card
+payment**: the `professional_payments` row is deleted with its appointment, and that row is the
+record of the money. What follows from the status: the client's hub shows the session as
+"No-show"; the session leaves the reminder, "Unpaid sessions", Today and appointments-per-week
+(all read `accepted`); and a booker whose only session is a no-show is not a returning client for
+instant booking. The client file's Appointments card shows the status too.
+
 **Status is never colour alone:** each block and agenda row has an icon (clock = requested, check =
 accepted, cross = declined or cancelled, no-symbol = no-show) with its name for screen readers, and
 the month grid's markers differ in shape (hollow ring / filled dot / dash). **In person / online**
@@ -191,8 +209,9 @@ Clicking a block still opens the edit form, which remains the keyboard-accessibl
    decline (`decline_appointment/1`) **releases** the hold. **Unanswered requests lapse:** a
    request still waiting 48 h after it was made, or whose time has already passed, is declined by
    the hourly `AppointmentRequestExpiryWorker` (`expire_unanswered_requests/1`) and the client is
-   notified and emailed that it lapsed unanswered, with a link to pick another time. A `mark_no_show/1` action retains a
-   captured payment in full. Both enqueue an `AppointmentMailerWorker` email.
+   notified and emailed that it lapsed unanswered, with a link to pick another time. Accept and decline each enqueue an `AppointmentMailerWorker` email.
+   **No-show** (`mark_no_show/1`, outside review C-1) is a status change only — see
+   "Marking a no-show" below; it sends no email.
    **A request from someone who isn't a client yet** offers **"Accept & invite as client"**
    (primary) next to **"Accept only"**: one click accepts and sends the client invitation
    (`invite_client_by_id/2`), so the booker becomes a client as soon as they accept it.

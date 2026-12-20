@@ -120,6 +120,11 @@ defmodule Mehungry.Professionals.Appointment do
     |> cast(attrs, [:status, :meeting_url])
     |> validate_required([:status])
     |> validate_inclusion(:status, @statuses)
+    # Back to an active status (undoing a no-show) onto a time taken since.
+    |> unique_constraint(:scheduled_at,
+      name: :professional_appointments_active_slot_unique,
+      message: "is no longer available"
+    )
   end
 
   # Moving only the start of an existing session moves its end too, keeping the

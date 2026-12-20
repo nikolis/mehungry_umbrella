@@ -223,8 +223,13 @@ File: `apps/mehungry_web/lib/mehungry_web/live/privacy_policy_live.ex`, `/legal`
 
 Each is a day or a few. Ordered by value to a paying nutritionist.
 
-- [ ] **C-1** **No-show button.** `mark_no_show/1` exists; nothing in the web app calls
+- [x] **C-1** **No-show button.** `mark_no_show/1` exists; nothing in the web app calls
       it. Add it to the appointment in the nutritionist calendar. — S
+      *Done: a "No-show" button in the session dialog of a confirmed session that has
+      started (owner only), with "Undo no-show"; no email, no refund; a no-show that
+      kept a card payment cannot be deleted; the client file's Appointments card shows
+      the status; a practice payment on a no-show counts under "No-show retained".
+      See `appointments_booking.md` → "Marking a no-show".*
 - [ ] **C-2** **Per-payment list.** Earnings are totals and charts only. Add a dated list
       of payments (client, service, amount, fee, status) for the nutritionist, and a
       payment history for the client. — S–M

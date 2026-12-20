@@ -17549,3 +17549,51 @@ msgstr "Κάθε γραμμή περιγράφει το προϊόν όπως λ
 #, elixir-autogen, elixir-format
 msgid "Every feature explained in full"
 msgstr "Όλες οι λειτουργίες αναλυτικά"
+
+#, elixir-autogen, elixir-format
+msgid "Mark this session as a no-show? The client's card payment is not refunded."
+msgstr "Να σημειωθεί η συνεδρία ως μη εμφάνιση; Η πληρωμή του πελάτη με κάρτα δεν επιστρέφεται."
+
+#, elixir-autogen, elixir-format
+msgid "Mark this session as a no-show?"
+msgstr "Να σημειωθεί η συνεδρία ως μη εμφάνιση;"
+
+#, elixir-autogen, elixir-format
+msgid "Marked as a no-show."
+msgstr "Σημειώθηκε ως μη εμφάνιση."
+
+#, elixir-autogen, elixir-format
+msgid "Marked as a no-show. The card payment is not refunded."
+msgstr "Σημειώθηκε ως μη εμφάνιση. Η πληρωμή με κάρτα δεν επιστρέφεται."
+
+#, elixir-autogen, elixir-format
+msgid "The card payment was not refunded."
+msgstr "Η πληρωμή με κάρτα δεν επιστράφηκε."
+
+#, elixir-autogen, elixir-format
+msgid "A payment recorded at the practice is still on this session. To change it, undo the no-show first."
+msgstr "Στη συνεδρία υπάρχει ακόμη πληρωμή που καταγράφηκε στο γραφείο. Για να την αλλάξετε, αναιρέστε πρώτα τη μη εμφάνιση."
+
+#, elixir-autogen, elixir-format
+msgid "Undo no-show"
+msgstr "Αναίρεση μη εμφάνισης"
+
+#, elixir-autogen, elixir-format
+msgid "The session is confirmed again."
+msgstr "Η συνεδρία είναι ξανά επιβεβαιωμένη."
+
+#, elixir-autogen, elixir-format
+msgid "Only a confirmed session that has already started can be marked as a no-show."
+msgstr "Μόνο επιβεβαιωμένη συνεδρία που έχει ήδη ξεκινήσει μπορεί να σημειωθεί ως μη εμφάνιση."
+
+#, elixir-autogen, elixir-format
+msgid "This session is not marked as a no-show."
+msgstr "Η συνεδρία δεν είναι σημειωμένη ως μη εμφάνιση."
+
+#, elixir-autogen, elixir-format
+msgid "Another session now has this time, so the no-show could not be undone."
+msgstr "Υπάρχει πλέον άλλη συνεδρία αυτή την ώρα, οπότε η μη εμφάνιση δεν αναιρέθηκε."
+
+#, elixir-autogen, elixir-format
+msgid "A no-show with a card payment can't be deleted, because the payment record would be deleted with it."
+msgstr "Μια μη εμφάνιση με πληρωμή με κάρτα δεν διαγράφεται, γιατί μαζί της θα διαγραφόταν και η εγγραφή της πληρωμής."

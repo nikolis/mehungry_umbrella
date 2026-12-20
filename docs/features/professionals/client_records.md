@@ -655,7 +655,9 @@ today don't count:** a visit dated in the future is never the "Last visit", neve
 and stays out of the progress trend until its day comes (judged in the nutritionist's timezone).
 `ConsultationNote` rejects a `visit_date` more than a day past today's UTC date, and the visit
 form's date picker stops at today. The appointment list on the Overview is split into
-**Upcoming** (soonest first, with times) and **Past**.
+**Upcoming** (soonest first, with times) and **Past**. A session that is not confirmed carries a
+small status chip next to its date — Requested, Declined, Cancelled or No-show
+(`MehungryWeb.AppointmentStatusLabels`, shared with the calendar); a confirmed one carries none.
 
 **Nothing typed is lost to a dropped connection.** The workspace shows a "Connection lost —
 reconnecting" bar while the LiveView is disconnected. The visit form, the intake form and the

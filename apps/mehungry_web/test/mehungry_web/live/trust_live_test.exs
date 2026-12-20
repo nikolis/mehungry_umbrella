@@ -144,6 +144,28 @@ defmodule MehungryWeb.TrustLiveTest do
       end
     end
 
+    # Outside review C-1: the action works for every session, so it is stated
+    # under appointments; only the refund sentence follows the payments switch.
+    test "the no-show action is stated whether or not payments are on" do
+      for payments? <- [false, true] do
+        Application.put_env(:mehungry, :consultation_payments_enabled, payments?)
+
+        for {locale, text} <- [{"en", "as a no-show"}, {"el", "ως μη εμφάνιση"}] do
+          group =
+            Enum.find(
+              MehungryWeb.ProductFacts.practice_features(locale),
+              &(&1.id == "appointments")
+            )
+
+          assert Enum.any?(group.points, &(&1 =~ text))
+        end
+
+        answers = Enum.map_join(MehungryWeb.ProductFacts.facts("en"), " ", & &1.answer)
+
+        assert answers =~ "marked as a no-show is not refunded" == payments?
+      end
+    end
+
     test "no point says where data is hosted" do
       for payments? <- [false, true], locale <- ["en", "el"] do
         Application.put_env(:mehungry, :consultation_payments_enabled, payments?)

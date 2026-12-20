@@ -123,3 +123,10 @@ the ledger. The SQL-aggregate functions live in `Mehungry.Professionals`:
 `net_earnings_cents/2`, `in_flight_cents/1`, `count_pending_requests/1`, `revenue_per_period/3`,
 `appointments_per_week/2`, `revenue_by_service/2`, `revenue_by_outcome/2`,
 `revenue_new_vs_returning/2`. See `docs/features/professionals/analytics.md`.
+
+**No-show (outside review C-1).** A no-show is marked from the nutritionist calendar
+(`Professionals.mark_no_show/1`, confirmed sessions that have started). It makes no Stripe
+call and leaves the ledger row `paid` — the money was captured on accept and is not refunded;
+`revenue_by_outcome/2` then reports it under `no_show_cents`. Because the ledger row is
+deleted with its appointment (`on_delete: :delete_all`), the calendar refuses to delete a
+no-show that still has a card payment.

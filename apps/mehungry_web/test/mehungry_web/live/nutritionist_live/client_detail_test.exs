@@ -1445,6 +1445,32 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailTest do
     assert past_part =~ "First consult"
   end
 
+  test "appointments that are not confirmed show their status (C-1)", %{
+    conn: conn,
+    nutritionist: nutritionist,
+    client_user: client_user
+  } do
+    for {status, at} <- [
+          {"accepted", ~N[2025-05-01 09:00:00]},
+          {"no_show", ~N[2025-05-08 09:00:00]},
+          {"cancelled", ~N[2025-05-15 09:00:00]}
+        ] do
+      Repo.insert!(%Appointment{
+        professional_id: nutritionist.id,
+        client_id: client_user.id,
+        scheduled_at: at,
+        title: "Session",
+        status: status
+      })
+    end
+
+    {:ok, view, _html} = live(conn, "/nutritionist/clients/#{client_user.id}")
+
+    assert has_element?(view, "[data-appointment-status=no_show]", "No-show")
+    assert has_element?(view, "[data-appointment-status=cancelled]", "Cancelled")
+    refute has_element?(view, "[data-appointment-status=accepted]")
+  end
+
   # ── Send questionnaire (worklist P1-05) ──────────────────────────────────────
 
   test "an unanswered questionnaire can be sent to the client from the Record tab", %{

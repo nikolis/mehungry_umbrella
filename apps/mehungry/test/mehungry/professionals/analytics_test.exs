@@ -364,4 +364,64 @@ defmodule Mehungry.Professionals.AnalyticsTest do
              returning_cents: 0
            }
   end
+
+  # ── No-show (outside review C-1) ─────────────────────────────────────────────
+
+  defp practice_paid(prof_id, client_id, amount, offset_hours) do
+    at =
+      NaiveDateTime.utc_now()
+      |> NaiveDateTime.add(-offset_hours * 3600)
+      |> NaiveDateTime.truncate(:second)
+
+    {:ok, appt} =
+      Professionals.create_appointment(%{
+        professional_id: prof_id,
+        client_id: client_id,
+        scheduled_at: at,
+        ends_at: NaiveDateTime.add(at, 1800),
+        title: "C",
+        status: "accepted"
+      })
+
+    {:ok, appt} =
+      Professionals.PracticePayments.record(prof_id, appt.id, %{
+        "amount" => amount,
+        "method" => "cash"
+      })
+
+    appt
+  end
+
+  test "a practice payment on a no-show counts as no-show retained, not captured",
+       %{professional: p, client: c} do
+    _kept = practice_paid(p.id, c.id, "50", 2)
+    missed = practice_paid(p.id, c.id, "20", 5)
+    {:ok, _} = Professionals.mark_no_show(missed)
+
+    o = Professionals.revenue_by_outcome(p.id, :all)
+    assert o.captured_cents == 5000
+    assert o.no_show_cents == 2000
+  end
+
+  test "marking a no-show does not change net earnings", %{professional: p, client: c} do
+    at = NaiveDateTime.add(NaiveDateTime.utc_now(), -3 * 3600)
+
+    {card_appt, _payment} =
+      make_payment(p.id, c.id, %{
+        amount_cents: 5000,
+        platform_fee_cents: 250,
+        status: "paid",
+        scheduled_at: at
+      })
+
+    desk = practice_paid(p.id, c.id, "30", 6)
+    before = Professionals.net_earnings_cents(p.id, :all)
+    assert before == 4750 + 3000
+
+    {:ok, _} = Professionals.mark_no_show(card_appt)
+    {:ok, _} = Professionals.mark_no_show(desk)
+
+    assert Professionals.net_earnings_cents(p.id, :all) == before
+    assert Professionals.revenue_by_outcome(p.id, :all).no_show_cents == before
+  end
 end

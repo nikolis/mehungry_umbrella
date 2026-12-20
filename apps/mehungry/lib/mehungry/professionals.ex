@@ -2942,14 +2942,41 @@ defmodule Mehungry.Professionals do
   defp tap_notify_client_cancelled(result), do: result
 
   @doc """
-  Nutritionist marks an **accepted** appointment as a no-show. The payment was
-  captured on acceptance and is **retained in full** (no refund).
+  Nutritionist marks an appointment as a no-show (the client did not attend).
+
+  Only an **accepted** session that has **already started** (`scheduled_at` not
+  in the future, UTC) can be marked: a future one returns `{:error, :not_started}`,
+  any other status `{:error, :not_accepted}`.
+
+  It is a status change and nothing else: a card payment captured on acceptance
+  is **not refunded** (no Stripe call, the `professional_payments` row stays
+  `paid`), no email or notification is sent, and the Google Calendar event is
+  left in place. `undo_no_show/1` reverses it.
   """
-  def mark_no_show(%Appointment{} = appointment) do
+  def mark_no_show(%Appointment{status: "accepted", scheduled_at: at} = appointment) do
+    if NaiveDateTime.compare(at, NaiveDateTime.utc_now()) == :gt do
+      {:error, :not_started}
+    else
+      appointment
+      |> Appointment.status_changeset(%{status: "no_show"})
+      |> Repo.update()
+    end
+  end
+
+  def mark_no_show(%Appointment{}), do: {:error, :not_accepted}
+
+  @doc """
+  Puts a no-show back to **accepted** (a mis-click). Nothing is sent and no
+  money moves. `{:error, :not_no_show}` for any other status; `{:error,
+  changeset}` when another active session has taken the same time since.
+  """
+  def undo_no_show(%Appointment{status: "no_show"} = appointment) do
     appointment
-    |> Appointment.status_changeset(%{status: "no_show"})
+    |> Appointment.status_changeset(%{status: "accepted"})
     |> Repo.update()
   end
+
+  def undo_no_show(%Appointment{}), do: {:error, :not_no_show}
 
   @doc """
   **Nutritionist-initiated** cancellation. Unlike a client cancellation (tiered),
@@ -3411,8 +3438,10 @@ defmodule Mehungry.Professionals do
   Money breakdown by outcome within a range — the leakage view. Returns a single
   map `%{captured_cents, no_show_cents, refunded_cents, released_cents}`:
 
-    * `captured_cents`   — net kept on completed (accepted) consultations
-    * `no_show_cents`    — net retained despite the client not showing
+    * `captured_cents`   — net kept on completed (accepted) consultations,
+      card payments and payments recorded at the practice
+    * `no_show_cents`    — net retained despite the client not showing (a card
+      payment, or a payment recorded at the practice, on a `no_show` session)
     * `refunded_cents`   — total refunded back to clients (full + partial)
     * `released_cents`   — gross of authorized holds that were released (€0 earned)
   """
@@ -3480,17 +3509,31 @@ defmodule Mehungry.Professionals do
       |> payment_range(date_range)
       |> Repo.one()
 
-    # Payments taken at the practice are completed consultations too (6-F).
+    # Payments taken at the practice (6-F): a completed consultation, or — when
+    # the session was then marked a no-show — money kept despite the no-show.
     practice =
       from(r in subquery(earning_rows(professional_user_id)),
         join: a in Appointment,
         on: a.id == r.appointment_id and not is_nil(a.practice_paid_at),
-        select: coalesce(sum(r.net), 0)
+        select: %{
+          captured:
+            coalesce(
+              sum(fragment("CASE WHEN ? = 'no_show' THEN 0 ELSE ? END", a.status, r.net)),
+              0
+            ),
+          no_show:
+            coalesce(
+              sum(fragment("CASE WHEN ? = 'no_show' THEN ? ELSE 0 END", a.status, r.net)),
+              0
+            )
+        }
       )
       |> subquery_range(date_range)
       |> Repo.one()
 
-    Map.update!(stripe_outcome, :captured_cents, &(&1 + practice))
+    stripe_outcome
+    |> Map.update!(:captured_cents, &(&1 + practice.captured))
+    |> Map.update!(:no_show_cents, &(&1 + practice.no_show))
   end
 
   @doc """

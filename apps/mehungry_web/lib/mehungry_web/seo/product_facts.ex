@@ -382,7 +382,7 @@ defmodule MehungryWeb.ProductFacts do
     f(
       "payments",
       "Does M3Hungry handle online payments?",
-      "Yes. A client can pay for a consultation online by card when they book it. Payments run on Stripe: the card is held when the client requests the session and charged only when the nutritionist accepts, and the money is paid out to the nutritionist's own bank account through Stripe Connect. M3Hungry keeps a platform fee of 5% of the price plus €0.50. A client who cancels 24 hours or more before the session is refunded, less that fee; between 4 and 24 hours before, 50% is refunded. A nutritionist sets their own price list of single sessions and packages of several sessions at one price. A package is booked and paid as one item; M3Hungry does not count the sessions used. A nutritionist can also record payments taken at the practice (cash, card or bank transfer), sees a list of past sessions with no payment recorded, and sees earnings in an analytics page.",
+      "Yes. A client can pay for a consultation online by card when they book it. Payments run on Stripe: the card is held when the client requests the session and charged only when the nutritionist accepts, and the money is paid out to the nutritionist's own bank account through Stripe Connect. M3Hungry keeps a platform fee of 5% of the price plus €0.50. A client who cancels 24 hours or more before the session is refunded, less that fee; between 4 and 24 hours before, 50% is refunded. A card payment for a session marked as a no-show is not refunded. A nutritionist sets their own price list of single sessions and packages of several sessions at one price. A package is booked and paid as one item; M3Hungry does not count the sessions used. A nutritionist can also record payments taken at the practice (cash, card or bank transfer), sees a list of past sessions with no payment recorded, and sees earnings in an analytics page.",
       "Online card payments for consultations through Stripe, paid out to the nutritionist"
     )
   end
@@ -391,7 +391,7 @@ defmodule MehungryWeb.ProductFacts do
     f(
       "payments",
       "Γίνονται ηλεκτρονικές πληρωμές μέσα από το M3Hungry;",
-      "Ναι. Ο πελάτης μπορεί να πληρώσει μια συνεδρία ηλεκτρονικά με κάρτα τη στιγμή που την κλείνει. Οι πληρωμές γίνονται μέσω Stripe: το ποσό δεσμεύεται στην κάρτα όταν ο πελάτης ζητά τη συνεδρία και χρεώνεται μόνο όταν ο διατροφολόγος την αποδεχτεί, και τα χρήματα καταλήγουν στον τραπεζικό λογαριασμό του διατροφολόγου μέσω Stripe Connect. Το M3Hungry κρατά προμήθεια 5% της τιμής συν 0,50 €. Αν ο πελάτης ακυρώσει 24 ώρες ή περισσότερο πριν από τη συνεδρία, παίρνει τα χρήματά του πίσω εκτός από την προμήθεια· από 4 έως 24 ώρες πριν, επιστρέφεται το 50%. Ο διατροφολόγος ορίζει τον δικό του τιμοκατάλογο, με μεμονωμένες συνεδρίες και πακέτα περισσότερων συνεδριών σε μία τιμή. Το πακέτο κλείνεται και πληρώνεται μία φορά, ως σύνολο· το M3Hungry δεν μετρά τις συνεδρίες που έχουν γίνει. Ο διατροφολόγος μπορεί επίσης να καταγράφει πληρωμές που έγιναν στο γραφείο (μετρητά, κάρτα ή έμβασμα), βλέπει λίστα με τις συνεδρίες που έγιναν και δεν έχουν καταγραμμένη πληρωμή, και βλέπει τα έσοδά του σε σελίδα στατιστικών.",
+      "Ναι. Ο πελάτης μπορεί να πληρώσει μια συνεδρία ηλεκτρονικά με κάρτα τη στιγμή που την κλείνει. Οι πληρωμές γίνονται μέσω Stripe: το ποσό δεσμεύεται στην κάρτα όταν ο πελάτης ζητά τη συνεδρία και χρεώνεται μόνο όταν ο διατροφολόγος την αποδεχτεί, και τα χρήματα καταλήγουν στον τραπεζικό λογαριασμό του διατροφολόγου μέσω Stripe Connect. Το M3Hungry κρατά προμήθεια 5% της τιμής συν 0,50 €. Αν ο πελάτης ακυρώσει 24 ώρες ή περισσότερο πριν από τη συνεδρία, παίρνει τα χρήματά του πίσω εκτός από την προμήθεια· από 4 έως 24 ώρες πριν, επιστρέφεται το 50%. Η πληρωμή με κάρτα για συνεδρία που σημειώθηκε ως μη εμφάνιση δεν επιστρέφεται. Ο διατροφολόγος ορίζει τον δικό του τιμοκατάλογο, με μεμονωμένες συνεδρίες και πακέτα περισσότερων συνεδριών σε μία τιμή. Το πακέτο κλείνεται και πληρώνεται μία φορά, ως σύνολο· το M3Hungry δεν μετρά τις συνεδρίες που έχουν γίνει. Ο διατροφολόγος μπορεί επίσης να καταγράφει πληρωμές που έγιναν στο γραφείο (μετρητά, κάρτα ή έμβασμα), βλέπει λίστα με τις συνεδρίες που έγιναν και δεν έχουν καταγραμμένη πληρωμή, και βλέπει τα έσοδά του σε σελίδα στατιστικών.",
       "Ηλεκτρονικές πληρωμές συνεδριών με κάρτα μέσω Stripe, με απόδοση στον διατροφολόγο"
     )
   end
@@ -447,7 +447,8 @@ defmodule MehungryWeb.ProductFacts do
           do:
             "Optional two-way Google Calendar sync: accepted appointments appear in Google Calendar, and the times the nutritionist is busy there cannot be booked."
         ),
-        "The visit's measurements can be recorded straight from the appointment."
+        "The visit's measurements can be recorded straight from the appointment.",
+        "A nutritionist can mark a session the client did not attend as a no-show."
       ]
     )
   end
@@ -474,7 +475,8 @@ defmodule MehungryWeb.ProductFacts do
           do:
             "Προαιρετικός αμφίδρομος συγχρονισμός με το Google Calendar: τα ραντεβού που γίνονται αποδεκτά εμφανίζονται στο Google Calendar, και οι ώρες που ο διατροφολόγος είναι απασχολημένος εκεί δεν είναι διαθέσιμες για κράτηση."
         ),
-        "Οι μετρήσεις της επίσκεψης καταχωρίζονται απευθείας από το ραντεβού."
+        "Οι μετρήσεις της επίσκεψης καταχωρίζονται απευθείας από το ραντεβού.",
+        "Ο διατροφολόγος μπορεί να σημειώσει ως μη εμφάνιση μια συνεδρία στην οποία ο πελάτης δεν ήρθε."
       ]
     )
   end

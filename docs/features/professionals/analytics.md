@@ -50,6 +50,12 @@ everything below it.
   - **New vs returning** — first-time vs repeat clients, classified by each client's
     lifetime-first captured payment.
   - **By outcome** — captured / no-show-retained / refunded / released.
+    "No-show retained" is the net of a card payment kept on a session marked as a
+    no-show, **plus a payment recorded at the practice on such a session**
+    (`revenue_by_outcome/2` splits the practice sum by appointment status). Marking
+    a no-show moves money between "Captured" and "No-show retained" only: net
+    earnings, by-service and revenue-over-time do not change. The
+    appointments-per-week bar counts confirmed sessions, so a no-show leaves it.
 - **Outcome strip** (shown only when there's refund/release leakage) — the four
   outcome buckets as € figures: Captured · No-show retained · Refunded ·
   Released (declined/expired holds, €0 earned).

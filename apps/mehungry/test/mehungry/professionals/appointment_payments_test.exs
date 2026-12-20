@@ -305,13 +305,72 @@ defmodule Mehungry.Professionals.AppointmentPaymentsTest do
     assert Professionals.get_payment_for_appointment(appt.id).status == "paid"
   end
 
-  test "marking an accepted booking as no-show retains the payment in full", ctx do
-    appt = paid_appointment(ctx, NaiveDateTime.add(NaiveDateTime.utc_now(), 3600))
+  # ── No-show (outside review C-1) ─────────────────────────────────────────────
+
+  test "marking a started, accepted booking as no-show keeps the payment", ctx do
+    appt = paid_appointment(ctx, NaiveDateTime.add(NaiveDateTime.utc_now(), -3600))
 
     assert {:ok, ns} = Professionals.mark_no_show(appt)
     assert ns.status == "no_show"
     refute_received {:stripe, :refund_payment, _}
     assert Professionals.get_payment_for_appointment(appt.id).status == "paid"
+  end
+
+  test "a session that has not started cannot be marked as a no-show", ctx do
+    appt = paid_appointment(ctx, NaiveDateTime.add(NaiveDateTime.utc_now(), 3600))
+
+    assert {:error, :not_started} = Professionals.mark_no_show(appt)
+    assert Professionals.get_appointment!(appt.id).status == "accepted"
+    assert Professionals.get_payment_for_appointment(appt.id).status == "paid"
+  end
+
+  test "only an accepted session can be marked as a no-show", ctx do
+    past = NaiveDateTime.add(NaiveDateTime.utc_now(), -3600)
+
+    for {status, offset} <- [{"requested", 0}, {"cancelled", 7200}] do
+      {:ok, appt} =
+        Professionals.create_appointment(%{
+          professional_id: ctx.professional.id,
+          client_id: ctx.client.id,
+          scheduled_at: NaiveDateTime.add(past, -offset),
+          title: "C",
+          status: status
+        })
+
+      assert {:error, :not_accepted} = Professionals.mark_no_show(appt)
+      assert Professionals.get_appointment!(appt.id).status == status
+    end
+  end
+
+  test "undoing a no-show confirms the session again and moves no money", ctx do
+    appt = paid_appointment(ctx, NaiveDateTime.add(NaiveDateTime.utc_now(), -3600))
+    {:ok, ns} = Professionals.mark_no_show(appt)
+
+    assert {:ok, back} = Professionals.undo_no_show(ns)
+    assert back.status == "accepted"
+    refute_received {:stripe, :refund_payment, _}
+    assert Professionals.get_payment_for_appointment(appt.id).status == "paid"
+
+    assert {:error, :not_no_show} = Professionals.undo_no_show(back)
+  end
+
+  test "a no-show cannot be undone onto a time another session has taken", ctx do
+    at = NaiveDateTime.add(NaiveDateTime.utc_now(), -3600) |> NaiveDateTime.truncate(:second)
+    appt = paid_appointment(ctx, at)
+    {:ok, ns} = Professionals.mark_no_show(appt)
+
+    {:ok, _other} =
+      Professionals.create_appointment(%{
+        professional_id: ctx.professional.id,
+        external_client_name: "Walk-in",
+        scheduled_at: at,
+        ends_at: NaiveDateTime.add(at, 3600),
+        title: "Other",
+        status: "accepted"
+      })
+
+    assert {:error, %Ecto.Changeset{}} = Professionals.undo_no_show(ns)
+    assert Professionals.get_appointment!(appt.id).status == "no_show"
   end
 
   # ── Nutritionist-initiated cancellation = always a FULL refund ───────────────

@@ -3092,8 +3092,24 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
         <p class="text-parchment text-sm font-medium">
           {MehungryWeb.SessionTitle.for_professional(@appt)}
         </p>
-        <span class="text-parchment-dim text-xs shrink-0 ml-2 tabular-nums">
-          {MehungryWeb.LocalTime.strftime(@appt.scheduled_at, @tz, "%b %d, %Y · %H:%M")}
+        <span class="flex items-center gap-2 shrink-0 ml-2">
+          <%!-- A confirmed session is the normal case and carries no chip (C-1). --%>
+          <span
+            :if={@appt.status != "accepted"}
+            data-appointment-status={@appt.status}
+            class={[
+              "shrink-0 rounded-full border px-2 py-0.5 text-[11px] leading-4",
+              if(@appt.status == "requested",
+                do: "border-status-warn/50 text-status-warn",
+                else: "border-ink-panel2 text-parchment-dim"
+              )
+            ]}
+          >
+            {MehungryWeb.AppointmentStatusLabels.label(@appt.status)}
+          </span>
+          <span class="text-parchment-dim text-xs tabular-nums">
+            {MehungryWeb.LocalTime.strftime(@appt.scheduled_at, @tz, "%b %d, %Y · %H:%M")}
+          </span>
         </span>
       </div>
       <p :if={@appt.notes} class="text-parchment-dim text-xs mt-1">{@appt.notes}</p>

@@ -14190,3 +14190,51 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "Every feature explained in full"
 msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Mark this session as a no-show? The client's card payment is not refunded."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Mark this session as a no-show?"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Marked as a no-show."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Marked as a no-show. The card payment is not refunded."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "The card payment was not refunded."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "A payment recorded at the practice is still on this session. To change it, undo the no-show first."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Undo no-show"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "The session is confirmed again."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Only a confirmed session that has already started can be marked as a no-show."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "This session is not marked as a no-show."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Another session now has this time, so the no-show could not be undone."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "A no-show with a card payment can't be deleted, because the payment record would be deleted with it."
+msgstr ""

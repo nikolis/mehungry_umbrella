@@ -810,4 +810,212 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendarTest do
                Repo.all(from(a in Professionals.Appointment, where: a.professional_id == ^pro.id))
     end
   end
+
+  describe "no-show (outside review C-1)" do
+    defp own_appt(attacker, attrs) do
+      at = Map.get(attrs, :scheduled_at, NaiveDateTime.add(NaiveDateTime.utc_now(), -7200))
+      at = NaiveDateTime.truncate(at, :second)
+
+      {:ok, appt} =
+        Professionals.create_appointment(
+          Map.merge(
+            %{
+              professional_id: attacker.id,
+              external_client_name: "Walk-in Client",
+              scheduled_at: at,
+              ends_at: NaiveDateTime.add(at, 3600),
+              title: "Follow-up",
+              status: "accepted"
+            },
+            Map.put(attrs, :scheduled_at, at)
+          )
+        )
+
+      appt
+    end
+
+    defp card_paid(appt) do
+      {:ok, payment} =
+        Professionals.create_appointment_payment(%{
+          appointment_id: appt.id,
+          professional_id: appt.professional_id,
+          client_id: appt.client_id,
+          amount_cents: 5000,
+          platform_fee_cents: 250,
+          currency: "eur",
+          status: "paid",
+          stripe_payment_intent_id: "pi_no_show_#{appt.id}"
+        })
+
+      payment
+    end
+
+    defp status_of(appt), do: Repo.get(Professionals.Appointment, appt.id).status
+
+    test "cannot mark or undo another nutritionist's appointment", %{conn: conn, appt: appt} do
+      past =
+        Repo.update!(
+          Ecto.Changeset.change(appt,
+            status: "accepted",
+            scheduled_at: ~N[2020-01-01 10:00:00],
+            ends_at: ~N[2020-01-01 11:00:00]
+          )
+        )
+
+      {:ok, view, _html} = live(conn, "/nutritionist/appointments")
+
+      render_click(view, "mark_no_show", %{"id" => to_string(past.id)})
+      assert status_of(past) == "accepted"
+      assert render(view) =~ "Appointment not found."
+
+      Repo.update!(Ecto.Changeset.change(past, status: "no_show"))
+      render_click(view, "undo_no_show", %{"id" => to_string(past.id)})
+      assert status_of(past) == "no_show"
+      assert render(view) =~ "Appointment not found."
+    end
+
+    test "a started, confirmed session can be marked from its dialog", %{
+      conn: conn,
+      attacker: me
+    } do
+      appt = own_appt(me, %{})
+      {:ok, view, _html} = live(conn, "/nutritionist/appointments")
+
+      render_click(view, "edit_appointment", %{"id" => to_string(appt.id)})
+      assert has_element?(view, "#mark-no-show", "No-show")
+      refute has_element?(view, "#no-show-strip")
+
+      html = view |> element("#mark-no-show") |> render_click()
+      assert status_of(appt) == "no_show"
+      assert html =~ "Marked as a no-show."
+      refute html =~ "The card payment is not refunded."
+    end
+
+    test "a card-paid session says the payment is not refunded", %{conn: conn, attacker: me} do
+      client = Mehungry.AccountsFixtures.user_fixture()
+      appt = own_appt(me, %{client_id: client.id, external_client_name: nil})
+      payment = card_paid(appt)
+      {:ok, view, _html} = live(conn, "/nutritionist/appointments")
+
+      html = render_click(view, "edit_appointment", %{"id" => to_string(appt.id)})
+      assert html =~ "card payment is not refunded"
+
+      html = view |> element("#mark-no-show") |> render_click()
+      assert html =~ "Marked as a no-show. The card payment is not refunded."
+      assert Repo.get(Professionals.AppointmentPayment, payment.id).status == "paid"
+    end
+
+    test "a session that has not started, or is only requested, is refused", %{
+      conn: conn,
+      attacker: me
+    } do
+      future = own_appt(me, %{scheduled_at: ~N[2099-03-01 10:00:00]})
+      requested = own_appt(me, %{status: "requested"})
+      {:ok, view, _html} = live(conn, "/nutritionist/appointments")
+
+      render_click(view, "edit_appointment", %{"id" => to_string(future.id)})
+      refute has_element?(view, "#mark-no-show")
+
+      for appt <- [future, requested] do
+        html = render_click(view, "mark_no_show", %{"id" => to_string(appt.id)})
+        assert html =~ "Only a confirmed session that has already started"
+        assert status_of(appt) == appt.status
+      end
+    end
+
+    test "a no-show can be undone, and deleted when no card payment is on it", %{
+      conn: conn,
+      attacker: me
+    } do
+      appt = own_appt(me, %{status: "no_show"})
+      {:ok, view, _html} = live(conn, "/nutritionist/appointments")
+
+      html = render_click(view, "edit_appointment", %{"id" => to_string(appt.id)})
+      assert has_element?(view, "#no-show-strip", "Marked as a no-show.")
+      refute html =~ "The card payment was not refunded."
+      assert has_element?(view, "[phx-click=delete_appointment]")
+
+      html = view |> element("#undo-no-show") |> render_click()
+      assert html =~ "The session is confirmed again."
+      assert status_of(appt) == "accepted"
+
+      html = render_click(view, "undo_no_show", %{"id" => to_string(appt.id)})
+      assert html =~ "This session is not marked as a no-show."
+
+      Repo.update!(
+        Ecto.Changeset.change(Repo.get(Professionals.Appointment, appt.id), status: "no_show")
+      )
+
+      render_click(view, "delete_appointment", %{"id" => to_string(appt.id)})
+      refute Repo.get(Professionals.Appointment, appt.id)
+    end
+
+    test "a no-show is not undone onto a time another session has taken", %{
+      conn: conn,
+      attacker: me
+    } do
+      appt = own_appt(me, %{status: "no_show"})
+      _other = own_appt(me, %{scheduled_at: appt.scheduled_at})
+      {:ok, view, _html} = live(conn, "/nutritionist/appointments")
+
+      html = render_click(view, "undo_no_show", %{"id" => to_string(appt.id)})
+      assert html =~ "Another session now has this time"
+      assert status_of(appt) == "no_show"
+    end
+
+    test "a no-show with a kept card payment cannot be deleted", %{conn: conn, attacker: me} do
+      client = Mehungry.AccountsFixtures.user_fixture()
+      appt = own_appt(me, %{client_id: client.id, external_client_name: nil, status: "no_show"})
+      payment = card_paid(appt)
+      {:ok, view, _html} = live(conn, "/nutritionist/appointments")
+
+      html = render_click(view, "edit_appointment", %{"id" => to_string(appt.id)})
+      assert html =~ "The card payment was not refunded."
+      assert has_element?(view, "#undo-no-show")
+      refute has_element?(view, "[phx-click=delete_appointment]")
+
+      html = render_click(view, "delete_appointment", %{"id" => to_string(appt.id)})
+      assert html =~ "with a card payment can&#39;t be deleted"
+      assert Repo.get(Professionals.Appointment, appt.id)
+      assert Repo.get(Professionals.AppointmentPayment, payment.id)
+    end
+
+    test "a no-show still carrying a practice payment says so", %{conn: conn, attacker: me} do
+      appt = own_appt(me, %{})
+
+      {:ok, _} =
+        Professionals.PracticePayments.record(me.id, appt.id, %{
+          "amount" => "40",
+          "method" => "cash"
+        })
+
+      {:ok, _} = Professionals.mark_no_show(Repo.get(Professionals.Appointment, appt.id))
+      {:ok, view, _html} = live(conn, "/nutritionist/appointments")
+
+      render_click(view, "edit_appointment", %{"id" => to_string(appt.id)})
+
+      assert has_element?(
+               view,
+               "#no-show-strip",
+               "A payment recorded at the practice is still on this session."
+             )
+
+      refute has_element?(view, "#practice-payment")
+    end
+
+    test "the buttons are written in Greek", %{conn: conn, attacker: me} do
+      started = own_appt(me, %{})
+      missed = own_appt(me, %{status: "no_show", scheduled_at: ~N[2020-02-02 10:00:00]})
+
+      {:ok, view, _html} =
+        conn |> Plug.Conn.put_session("locale", "el") |> live("/nutritionist/appointments")
+
+      render_click(view, "edit_appointment", %{"id" => to_string(started.id)})
+      assert has_element?(view, "#mark-no-show", "Μη εμφάνιση")
+
+      render_click(view, "edit_appointment", %{"id" => to_string(missed.id)})
+      assert has_element?(view, "#undo-no-show", "Αναίρεση μη εμφάνισης")
+      assert has_element?(view, "#no-show-strip", "Σημειώθηκε ως μη εμφάνιση.")
+    end
+  end
 end

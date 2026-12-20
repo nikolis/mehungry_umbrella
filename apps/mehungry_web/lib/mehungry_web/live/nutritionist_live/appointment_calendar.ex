@@ -16,6 +16,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
   alias Mehungry.Professionals
   alias Mehungry.Professionals.Appointment
   alias Mehungry.Professionals.ConsultationNote
+  alias Mehungry.Professionals.PracticePayments
   alias Mehungry.ObanWorkers.AppointmentMailerWorker
   alias MehungryWeb.DraftKeeper
 
@@ -647,13 +648,92 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
         {:noreply, appointment_not_found(socket)}
 
       appt ->
-        Professionals.delete_appointment(appt)
+        # The payment row is deleted with the appointment: a no-show whose card
+        # payment was kept stays, so the record of that money stays (C-1).
+        if appt.status == "no_show" and PracticePayments.paid_online?(appt) do
+          {:noreply,
+           put_flash(
+             socket,
+             :error,
+             gettext(
+               "A no-show with a card payment can't be deleted, because the payment record would be deleted with it."
+             )
+           )}
+        else
+          Professionals.delete_appointment(appt)
 
-        {:noreply,
-         socket
-         |> reload_appointments()
-         |> assign(:show_modal, false)
-         |> put_flash(:info, gettext("Appointment deleted."))}
+          {:noreply,
+           socket
+           |> reload_appointments()
+           |> assign(:show_modal, false)
+           |> put_flash(:info, gettext("Appointment deleted."))}
+        end
+    end
+  end
+
+  # The client did not come (C-1): a status change only — no refund, no email.
+  @impl true
+  def handle_event("mark_no_show", %{"id" => id}, socket) do
+    case fetch_owned(socket, id) do
+      nil ->
+        {:noreply, appointment_not_found(socket)}
+
+      appt ->
+        case Professionals.mark_no_show(appt) do
+          {:ok, marked} ->
+            flash =
+              if PracticePayments.paid_online?(marked),
+                do: gettext("Marked as a no-show. The card payment is not refunded."),
+                else: gettext("Marked as a no-show.")
+
+            {:noreply,
+             socket
+             |> assign(:show_modal, false)
+             |> assign(:editing_appointment, nil)
+             |> reload_appointments()
+             |> put_flash(:info, flash)}
+
+          {:error, _} ->
+            {:noreply,
+             put_flash(
+               socket,
+               :error,
+               gettext(
+                 "Only a confirmed session that has already started can be marked as a no-show."
+               )
+             )}
+        end
+    end
+  end
+
+  @impl true
+  def handle_event("undo_no_show", %{"id" => id}, socket) do
+    case fetch_owned(socket, id) do
+      nil ->
+        {:noreply, appointment_not_found(socket)}
+
+      appt ->
+        case Professionals.undo_no_show(appt) do
+          {:ok, _} ->
+            {:noreply,
+             socket
+             |> assign(:show_modal, false)
+             |> assign(:editing_appointment, nil)
+             |> reload_appointments()
+             |> put_flash(:info, gettext("The session is confirmed again."))}
+
+          {:error, %Ecto.Changeset{}} ->
+            {:noreply,
+             put_flash(
+               socket,
+               :error,
+               gettext("Another session now has this time, so the no-show could not be undone.")
+             )}
+
+          {:error, _} ->
+            {:noreply,
+             put_flash(socket, :error, gettext("This session is not marked as a no-show."))}
+        end
     end
   end
 
@@ -1028,6 +1108,13 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
     do: Date.compare(local_date(at, tz), Mehungry.Time.local_today(tz)) != :gt
 
   defp measurable?(_appt, _tz), do: false
+
+  # A no-show can be marked on a confirmed session from its start time
+  # (`scheduled_at` is stored in UTC).
+  defp no_show_markable?(%{status: "accepted", scheduled_at: %NaiveDateTime{} = at}),
+    do: NaiveDateTime.compare(at, NaiveDateTime.utc_now()) != :gt
+
+  defp no_show_markable?(_appt), do: false
 
   # One kept draft per appointment (see MehungryWeb.DraftKeeper).
   defp measurement_draft_key(%{current_user: user, measurement_appointment_id: appt_id}),
@@ -1665,12 +1752,7 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
   defp status_icon_name("no_show"), do: "hero-no-symbol"
   defp status_icon_name(_declined_or_cancelled), do: "hero-x-circle"
 
-  defp status_label("requested"), do: gettext("Requested")
-  defp status_label("accepted"), do: gettext("Accepted")
-  defp status_label("declined"), do: gettext("Declined")
-  defp status_label("cancelled"), do: gettext("Cancelled")
-  defp status_label("no_show"), do: gettext("No-show")
-  defp status_label(other), do: other
+  defp status_label(status), do: MehungryWeb.AppointmentStatusLabels.label(status)
 
   # The status as an icon with its name for screen readers (and a tooltip).
   # `decorative` when the name is printed beside it (the legend, the agenda
@@ -2814,6 +2896,21 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
             />
           </div>
 
+          <%!-- C-1: a no-show says so, and says what happened to the money. --%>
+          <div
+            :if={@editing_appointment && @editing_appointment.status == "no_show"}
+            id="no-show-strip"
+            class="rounded-lg border border-ink-panel2 px-3 py-2 text-xs text-parchment-dim space-y-1"
+          >
+            <p class="font-semibold text-parchment">{gettext("Marked as a no-show.")}</p>
+            <p :if={@editing_paid?}>{gettext("The card payment was not refunded.")}</p>
+            <p :if={@editing_appointment.practice_paid_at}>
+              {gettext(
+                "A payment recorded at the practice is still on this session. To change it, undo the no-show first."
+              )}
+            </p>
+          </div>
+
           <!-- Pending request: accept / decline inline (consistent with the triage card) -->
           <%= if @editing_appointment && @editing_appointment.status == "requested" do %>
             <div class="flex items-center gap-2 bg-amber-500/10 border border-amber-500/30 rounded-lg p-3 mb-1">
@@ -2901,9 +2998,39 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
                   do: gettext("Cancel & refund"),
                   else: gettext("Cancel appointment")}
               </.action>
+              <.action
+                :if={no_show_markable?(@editing_appointment)}
+                id="mark-no-show"
+                type="button"
+                variant={:secondary}
+                phx-click="mark_no_show"
+                phx-value-id={@editing_appointment.id}
+                data-confirm={
+                  if @editing_paid?,
+                    do:
+                      gettext(
+                        "Mark this session as a no-show? The client's card payment is not refunded."
+                      ),
+                    else: gettext("Mark this session as a no-show?")
+                }
+              >
+                {gettext("No-show")}
+              </.action>
             <% else %>
               <%= if @editing_appointment do %>
                 <.action
+                  :if={@editing_appointment.status == "no_show"}
+                  id="undo-no-show"
+                  type="button"
+                  variant={:ghost}
+                  phx-click="undo_no_show"
+                  phx-value-id={@editing_appointment.id}
+                >
+                  {gettext("Undo no-show")}
+                </.action>
+                <%!-- Deleting would delete the kept card payment's record with it. --%>
+                <.action
+                  :if={not (@editing_appointment.status == "no_show" and @editing_paid?)}
                   type="button"
                   variant={:danger}
                   phx-click="delete_appointment"
