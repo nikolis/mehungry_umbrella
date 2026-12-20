@@ -17597,3 +17597,87 @@ msgstr "Υπάρχει πλέον άλλη συνεδρία αυτή την ώρ
 #, elixir-autogen, elixir-format
 msgid "A no-show with a card payment can't be deleted, because the payment record would be deleted with it."
 msgstr "Μια μη εμφάνιση με πληρωμή με κάρτα δεν διαγράφεται, γιατί μαζί της θα διαγραφόταν και η εγγραφή της πληρωμής."
+
+#, elixir-autogen, elixir-format
+msgid "Each payment in this period, online and at the practice."
+msgstr "Κάθε πληρωμή της περιόδου, ηλεκτρονική και στο γραφείο."
+
+#, elixir-autogen, elixir-format
+msgid "No payments in this period."
+msgstr "Καμία πληρωμή σε αυτή την περίοδο."
+
+#, elixir-autogen, elixir-format
+msgid "To"
+msgstr "Έως"
+
+#, elixir-autogen, elixir-format
+msgid "Amount"
+msgstr "Ποσό"
+
+#, elixir-autogen, elixir-format
+msgid "Platform fee"
+msgstr "Προμήθεια πλατφόρμας"
+
+#, elixir-autogen, elixir-format
+msgid "Net"
+msgstr "Καθαρό"
+
+#, elixir-autogen, elixir-format
+msgid "Status"
+msgstr "Κατάσταση"
+
+#, elixir-autogen, elixir-format
+msgid "Paid by"
+msgstr "Τρόπος πληρωμής"
+
+#, elixir-autogen, elixir-format
+msgid "Currency"
+msgstr "Νόμισμα"
+
+#, elixir-autogen, elixir-format
+msgid "Session date"
+msgstr "Ημερομηνία συνεδρίας"
+
+#, elixir-autogen, elixir-format
+msgid "Session %{date}"
+msgstr "Συνεδρία %{date}"
+
+#, elixir-autogen, elixir-format
+msgid "Online (card)"
+msgstr "Ηλεκτρονικά (κάρτα)"
+
+#, elixir-autogen, elixir-format
+msgid "Paid online"
+msgstr "Πληρώθηκε ηλεκτρονικά"
+
+#, elixir-autogen, elixir-format
+msgid "Paid at the practice · %{method}"
+msgstr "Πληρώθηκε στο γραφείο · %{method}"
+
+#, elixir-autogen, elixir-format
+msgid "Partly refunded %{amount}"
+msgstr "Μερική επιστροφή %{amount}"
+
+#, elixir-autogen, elixir-format
+msgid "Refunded %{amount}"
+msgstr "Επιστροφή %{amount}"
+
+#, elixir-autogen, elixir-format
+msgid "Partly refunded"
+msgstr "Μερική επιστροφή"
+
+#, elixir-autogen, elixir-format
+msgid "Show more"
+msgstr "Περισσότερα"
+
+#, elixir-autogen, elixir-format
+msgid "Download CSV"
+msgstr "Λήψη CSV"
+
+#, elixir-autogen, elixir-format
+msgid "For your accountant: the payments of this period as a file."
+msgstr "Για τον λογιστή σας: οι πληρωμές της περιόδου σε αρχείο."
+
+#, elixir-autogen, elixir-format
+msgid "What you have paid, online and at the practice."
+msgstr "Όσα έχετε πληρώσει, ηλεκτρονικά και στο γραφείο."

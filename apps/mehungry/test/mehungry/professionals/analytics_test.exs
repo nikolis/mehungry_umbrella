@@ -424,4 +424,222 @@ defmodule Mehungry.Professionals.AnalyticsTest do
     assert Professionals.net_earnings_cents(p.id, :all) == before
     assert Professionals.revenue_by_outcome(p.id, :all).no_show_cents == before
   end
+
+  # ── Per-payment list (outside review C-2) ────────────────────────────────────
+
+  describe "list_payments/3" do
+    test "lists every earning row with gross, fee, refunded and net; sums to the total",
+         %{professional: p, client: c} do
+      make_payment(p.id, c.id, %{
+        amount_cents: 5000,
+        platform_fee_cents: 250,
+        status: "paid",
+        captured_at: ~N[2026-01-10 10:00:00]
+      })
+
+      make_payment(p.id, c.id, %{
+        amount_cents: 2000,
+        platform_fee_cents: 100,
+        refunded_amount_cents: 1000,
+        status: "partially_refunded",
+        captured_at: ~N[2026-01-20 10:00:00]
+      })
+
+      make_payment(p.id, c.id, %{
+        amount_cents: 2000,
+        platform_fee_cents: 100,
+        refunded_amount_cents: 2000,
+        status: "refunded",
+        captured_at: ~N[2026-01-15 10:00:00]
+      })
+
+      desk = practice_paid(p.id, c.id, "30", 2)
+
+      # None of these earn anything, so none is listed.
+      for status <- ~w(authorized canceled failed pending disputed) do
+        make_payment(p.id, c.id, %{amount_cents: 9999, platform_fee_cents: 500, status: status})
+      end
+
+      free = practice_paid(p.id, c.id, "30", 9)
+      {:ok, _} = Professionals.PracticePayments.record(p.id, free.id, %{"method" => "free"})
+
+      rows = Professionals.list_payments(p.id, :all)
+      assert length(rows) == 4
+
+      # Newest first: the practice payment was recorded just now.
+      assert [practice, partial, refunded, paid] = rows
+
+      assert %{
+               source: "practice",
+               method: "cash",
+               status: "paid",
+               gross_cents: 3000,
+               fee_cents: 0,
+               refunded_cents: 0,
+               net_cents: 3000,
+               currency: "eur"
+             } = practice
+
+      assert practice.id == "practice-#{desk.id}"
+      assert practice.session_at == desk.scheduled_at
+      assert practice.client.id == c.id
+
+      assert %{
+               source: "online",
+               method: "online",
+               status: "partially_refunded",
+               gross_cents: 2000,
+               fee_cents: 100,
+               refunded_cents: 1000,
+               net_cents: 900
+             } = partial
+
+      assert %{status: "refunded", gross_cents: 2000, refunded_cents: 2000, net_cents: -100} =
+               refunded
+
+      assert %{status: "paid", gross_cents: 5000, fee_cents: 250, net_cents: 4750} = paid
+      assert paid.ts == ~N[2026-01-10 10:00:00]
+      assert %NaiveDateTime{} = paid.session_at
+
+      assert Enum.reduce(rows, 0, &(&1.net_cents + &2)) ==
+               Professionals.net_earnings_cents(p.id, :all)
+
+      range = {~N[2026-01-12 00:00:00], ~N[2026-01-31 23:59:59]}
+      in_range = Professionals.list_payments(p.id, range)
+      assert Enum.map(in_range, & &1.status) == ["partially_refunded", "refunded"]
+
+      assert Enum.reduce(in_range, 0, &(&1.net_cents + &2)) ==
+               Professionals.net_earnings_cents(p.id, range)
+
+      assert [^practice] = Professionals.list_payments(p.id, :all, limit: 1)
+      assert [^partial, ^refunded] = Professionals.list_payments(p.id, :all, limit: 2, offset: 1)
+    end
+
+    test "never another professional's payments; service and external client carried",
+         %{professional: p, client: c} do
+      other = user_fixture()
+      make_payment(other.id, c.id, %{amount_cents: 7000, platform_fee_cents: 350, status: "paid"})
+      practice_paid(other.id, c.id, "40", 3)
+
+      {:ok, service} =
+        Professionals.create_service(%{
+          professional_id: p.id,
+          kind: "session",
+          name: "Follow-up",
+          price_cents: 5000,
+          currency: "eur",
+          duration_minutes: 60
+        })
+
+      make_payment(p.id, c.id, %{
+        amount_cents: 5000,
+        platform_fee_cents: 250,
+        status: "paid",
+        professional_service_id: service.id,
+        captured_at: ~N[2026-01-10 10:00:00]
+      })
+
+      at = NaiveDateTime.utc_now() |> NaiveDateTime.add(-7200) |> NaiveDateTime.truncate(:second)
+
+      {:ok, walk_in} =
+        Professionals.create_appointment(%{
+          professional_id: p.id,
+          external_client_name: "Walk-in Person",
+          scheduled_at: at,
+          ends_at: NaiveDateTime.add(at, 1800),
+          title: "C",
+          status: "accepted"
+        })
+
+      {:ok, _} =
+        Professionals.PracticePayments.record(p.id, walk_in.id, %{
+          "amount" => "25",
+          "method" => "card"
+        })
+
+      assert [external, online] = Professionals.list_payments(p.id, :all)
+      assert external.client == nil
+      assert external.external_client_name == "Walk-in Person"
+      assert external.method == "card"
+      assert online.service == %{name: "Follow-up", kind: "session"}
+      assert online.external_client_name == nil
+    end
+  end
+
+  describe "list_client_payments/2" do
+    test "only that client's payments, across nutritionists, without fee or net",
+         %{professional: p, client: c, client2: c2} do
+      other = user_fixture()
+
+      make_payment(p.id, c.id, %{
+        amount_cents: 5000,
+        platform_fee_cents: 250,
+        status: "paid",
+        captured_at: ~N[2026-01-10 10:00:00]
+      })
+
+      desk = practice_paid(other.id, c.id, "40", 3)
+      make_payment(p.id, c2.id, %{amount_cents: 7000, platform_fee_cents: 350, status: "paid"})
+      practice_paid(p.id, c2.id, "20", 4)
+
+      # A walk-in with no account, paid at the same practice, belongs to nobody's history.
+      at = NaiveDateTime.utc_now() |> NaiveDateTime.add(-7200) |> NaiveDateTime.truncate(:second)
+
+      {:ok, walk_in} =
+        Professionals.create_appointment(%{
+          professional_id: p.id,
+          external_client_name: "Walk-in Person",
+          scheduled_at: at,
+          ends_at: NaiveDateTime.add(at, 1800),
+          title: "C",
+          status: "accepted"
+        })
+
+      {:ok, _} =
+        Professionals.PracticePayments.record(p.id, walk_in.id, %{
+          "amount" => "25",
+          "method" => "cash"
+        })
+
+      assert [practice, online] = Professionals.list_client_payments(c.id)
+      assert practice.source == "practice"
+      assert practice.professional_id == other.id
+      assert practice.gross_cents == 4000
+      assert practice.session_at == desk.scheduled_at
+      assert online.source == "online"
+      assert online.professional_id == p.id
+      assert online.gross_cents == 5000
+
+      for row <- [practice, online] do
+        refute Map.has_key?(row, :fee_cents)
+        refute Map.has_key?(row, :net_cents)
+        refute Map.has_key?(row, :fee)
+        refute Map.has_key?(row, :net)
+      end
+
+      assert [^practice] = Professionals.list_client_payments(c.id, limit: 1)
+      assert [^online] = Professionals.list_client_payments(c.id, limit: 1, offset: 1)
+      assert Professionals.list_client_payments(user_fixture().id) == []
+    end
+  end
+
+  test "revenue_per_period buckets on the practice's clock", %{professional: p, client: c} do
+    make_payment(p.id, c.id, %{
+      amount_cents: 5000,
+      platform_fee_cents: 250,
+      status: "paid",
+      captured_at: ~N[2026-11-30 22:30:00]
+    })
+
+    day = fn tz_args ->
+      [%{period: period, net_cents: 4750}] =
+        apply(Professionals, :revenue_per_period, [p.id, :all | tz_args])
+
+      NaiveDateTime.to_date(period)
+    end
+
+    assert day.([:day]) == ~D[2026-11-30]
+    assert day.([:day, "Europe/Athens"]) == ~D[2026-12-01]
+    assert day.([:month, "Europe/Athens"]) == ~D[2026-12-01]
+  end
 end

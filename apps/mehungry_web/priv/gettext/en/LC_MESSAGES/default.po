@@ -12465,3 +12465,87 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "A no-show with a card payment can't be deleted, because the payment record would be deleted with it."
 msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Each payment in this period, online and at the practice."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "No payments in this period."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "To"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Amount"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Platform fee"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Net"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Status"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Paid by"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Currency"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Session date"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Session %{date}"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Online (card)"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Paid online"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Paid at the practice · %{method}"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Partly refunded %{amount}"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Refunded %{amount}"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Partly refunded"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Show more"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Download CSV"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "For your accountant: the payments of this period as a file."
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "What you have paid, online and at the practice."
+msgstr ""

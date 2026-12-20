@@ -3,8 +3,15 @@ defmodule MehungryWeb.NutritionistLive.AnalyticsLive do
   Earnings & pipeline dashboard for a nutritionist. Answers the three things a
   solo practice acts on: am I getting paid, is my calendar full, where am I
   leaking money. Everything is read from the `professional_payments` ledger via
-  `Mehungry.Professionals` aggregates (SQL GROUP BY — no rows loaded here), using
-  the ledger's own net formula so totals can never drift from the ledger.
+  `Mehungry.Professionals` aggregates (SQL GROUP BY), using the ledger's own net
+  formula so totals can never drift from the ledger. The only rows loaded are
+  one page (25) of the "Payments" list — `Professionals.list_payments/3`, the
+  very rows "Net earned" adds up — which the "Download CSV" link hands over as
+  a file (`NutritionistPaymentsExportController`).
+
+  The period (this week / this month / all time / two dates) is resolved by
+  `MehungryWeb.EarningsRange` in the practice timezone and scopes the whole
+  page: tiles, charts and the list.
 
   Revenue is deliberately broken down by *what was sold and how it resolved*
   (service · new-vs-returning · outcome) — never by client demographics
@@ -16,7 +23,7 @@ defmodule MehungryWeb.NutritionistLive.AnalyticsLive do
 
   alias Mehungry.Professionals
   alias Mehungry.Professionals.PracticePayments
-  alias MehungryWeb.PracticePaymentLabels
+  alias MehungryWeb.{EarningsRange, PaymentsCsv, PracticePaymentLabels}
   alias VegaLite, as: Vl
 
   @basil "#45C4AE"
@@ -24,22 +31,26 @@ defmodule MehungryWeb.NutritionistLive.AnalyticsLive do
   @axis_domain "#334155"
   @grid "#1E293B"
 
-  @ranges ~w(week month all)
+  @ranges ~w(week month all custom)
+  @payments_page 25
   @dimensions ~w(service returning outcome)
 
   @impl true
   def mount(_params, _session, socket) do
+    tz = Professionals.professional_timezone(socket.assigns.current_user.id)
+
     socket =
       socket
       |> assign(:page_title, gettext("Earnings"))
       |> assign(:payments_enabled, Professionals.consultation_payments_enabled?())
-      |> assign(:range, "month")
+      |> assign(:tz, tz)
+      |> assign_period(EarningsRange.resolve(%{"range" => "month"}, tz))
+      |> stream_configure(:payments, dom_id: &"payment-#{&1.id}")
       |> assign(:dimension, "service")
       # Counted on the first render too — the same number as Today's "Active
       # clients" (5-E), never a 0 placeholder.
       |> assign(:client_count, Professionals.count_clients(socket.assigns.current_user.id))
       |> assign(:full_names, Professionals.client_full_names(socket.assigns.current_user.id))
-      |> assign(:tz, Professionals.professional_timezone(socket.assigns.current_user.id))
       |> load_unpaid()
 
     socket = if connected?(socket), do: load_analytics(socket), else: assign_placeholders(socket)
@@ -47,8 +58,29 @@ defmodule MehungryWeb.NutritionistLive.AnalyticsLive do
   end
 
   @impl true
+  # "Custom" opens on this month so far; the two date boxes then narrow it.
+  def handle_event("set_range", %{"range" => "custom"}, socket) do
+    tz = socket.assigns.tz
+    today = Mehungry.Time.local_today(tz)
+    period = EarningsRange.custom(Date.beginning_of_month(today), today, tz)
+    {:noreply, socket |> assign_period(period) |> load_analytics()}
+  end
+
   def handle_event("set_range", %{"range" => range}, socket) when range in @ranges do
-    {:noreply, socket |> assign(:range, range) |> load_analytics()}
+    period = EarningsRange.resolve(%{"range" => range}, socket.assigns.tz)
+    {:noreply, socket |> assign_period(period) |> load_analytics()}
+  end
+
+  # A half-typed or cleared date leaves the page as it is.
+  def handle_event("set_dates", %{"from" => _, "to" => _} = params, socket) do
+    case EarningsRange.resolve(Map.take(params, ["from", "to"]), socket.assigns.tz) do
+      %{key: "custom"} = period -> {:noreply, socket |> assign_period(period) |> load_analytics()}
+      _ -> {:noreply, socket}
+    end
+  end
+
+  def handle_event("more_payments", _params, socket) do
+    {:noreply, load_payments(socket, socket.assigns.payments_offset + @payments_page)}
   end
 
   def handle_event("set_dimension", %{"dim" => dim}, socket) when dim in @dimensions do
@@ -93,13 +125,17 @@ defmodule MehungryWeb.NutritionistLive.AnalyticsLive do
 
   defp load_analytics(socket) do
     pid = socket.assigns.current_user.id
-    range = socket.assigns.range
-    dr = date_range(range)
+    period = socket.assigns.period
+    dr = period.range
+    gran = EarningsRange.granularity(period)
 
     net = Professionals.net_earnings_cents(pid, dr)
     in_flight = Professionals.in_flight_cents(pid)
     outcome = Professionals.revenue_by_outcome(pid, dr)
-    revenue_series = Professionals.revenue_per_period(pid, dr, granularity(range))
+
+    revenue_series =
+      Professionals.revenue_per_period(pid, dr, gran, chart_tz(socket.assigns.tz))
+
     appts_series = Professionals.appointments_per_week(pid, 8)
     breakdown = breakdown_rows(socket.assigns.dimension, pid, dr)
 
@@ -112,9 +148,43 @@ defmodule MehungryWeb.NutritionistLive.AnalyticsLive do
     |> assign(:breakdown, breakdown)
     |> assign(:has_revenue?, net > 0 or in_flight > 0)
     |> assign(:leakage?, outcome.refunded_cents > 0 or outcome.released_cents > 0)
-    |> assign(:revenue_spec, build_revenue_spec(revenue_series, granularity(range)))
+    |> assign(:revenue_spec, build_revenue_spec(revenue_series, gran))
     |> assign(:appts_spec, build_appts_spec(appts_series))
     |> assign(:breakdown_spec, build_breakdown_spec(breakdown))
+    |> load_payments(0)
+  end
+
+  # One page of the per-payment list (C-2); offset 0 starts the list again.
+  # One row more than the page is read to know whether there is more.
+  defp load_payments(socket, offset) do
+    rows =
+      Professionals.list_payments(
+        socket.assigns.current_user.id,
+        socket.assigns.period.range,
+        limit: @payments_page + 1,
+        offset: offset
+      )
+
+    page = Enum.take(rows, @payments_page)
+
+    socket
+    |> assign(:payments_offset, offset)
+    |> assign(:payments_more?, length(rows) > @payments_page)
+    |> assign(:payments_empty?, offset == 0 and page == [])
+    |> stream(:payments, page, reset: offset == 0)
+  end
+
+  # The zone name handed to Postgres for the chart's bars. A legacy profile
+  # value the tz database doesn't know would make the query raise, so it reads
+  # as UTC — the same fallback `Mehungry.Time` uses for the period itself.
+  defp chart_tz(tz), do: if(Mehungry.Time.valid_zone?(tz), do: tz, else: "Etc/UTC")
+
+  defp assign_period(socket, period) do
+    socket
+    |> assign(:period, period)
+    |> assign(:range, period.key)
+    |> assign(:from, period.from)
+    |> assign(:to, period.to)
   end
 
   defp load_unpaid(socket),
@@ -136,6 +206,10 @@ defmodule MehungryWeb.NutritionistLive.AnalyticsLive do
     |> assign(:revenue_spec, build_revenue_spec([], :day))
     |> assign(:appts_spec, build_appts_spec([]))
     |> assign(:breakdown_spec, build_breakdown_spec([]))
+    |> assign(:payments_offset, 0)
+    |> assign(:payments_more?, false)
+    |> assign(:payments_empty?, false)
+    |> stream(:payments, [])
   end
 
   defp breakdown_rows("service", pid, dr) do
@@ -187,29 +261,6 @@ defmodule MehungryWeb.NutritionistLive.AnalyticsLive do
       _ -> 0
     end
   end
-
-  # ── Date ranges ───────────────────────────────────────────────────────────────
-  # NOTE: boundaries are computed in UTC. Times are stored UTC end-to-end today;
-  # per-nutritionist timezone resolution is a documented follow-up.
-
-  defp date_range("all"), do: :all
-
-  defp date_range("week") do
-    today = Date.utc_today()
-    start = Date.beginning_of_week(today, :monday)
-    {NaiveDateTime.new!(start, ~T[00:00:00]), end_of_today()}
-  end
-
-  defp date_range("month") do
-    today = Date.utc_today()
-    start = Date.beginning_of_month(today)
-    {NaiveDateTime.new!(start, ~T[00:00:00]), end_of_today()}
-  end
-
-  defp end_of_today, do: NaiveDateTime.new!(Date.utc_today(), ~T[23:59:59])
-
-  defp granularity("all"), do: :month
-  defp granularity(_), do: :day
 
   # ── Chart specs (basil marks, slate axes — matches the nutritionist section) ───
 
@@ -414,9 +465,106 @@ defmodule MehungryWeb.NutritionistLive.AnalyticsLive do
 
   def client_name(appt, _full_names), do: appt.external_client_name || gettext("Client")
 
+  attr :row, :map, required: true
+  attr :id, :string, required: true
+  attr :full_names, :map, required: true
+  attr :tz, :any, required: true
+
+  # One payment of the list (C-2). A grid row from `xl` up; under it the cells
+  # stack two to a line, each amount with its own small label. The service sits
+  # under the client's name, so the amounts keep room beside a sidebar.
+  def payment_row(assigns) do
+    ~H"""
+    <li
+      id={@id}
+      class={[
+        "py-3 grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-1 text-sm xl:gap-x-3 xl:items-baseline",
+        payment_cols()
+      ]}
+    >
+      <div class="min-w-0 text-parchment-dim [font-variant-numeric:tabular-nums]">
+        {payment_date(@row.ts, @tz)}
+        <span :if={session_note(@row, @tz)} class="block text-xs">
+          {session_note(@row, @tz)}
+        </span>
+      </div>
+      <div class="order-first col-span-2 sm:col-span-4 min-w-0 break-words xl:order-none xl:col-span-1">
+        <span class="font-medium text-parchment">{PaymentsCsv.client_name(@row, @full_names)}</span>
+        <span :if={PaymentsCsv.service_label(@row.service)} class="block text-xs text-parchment-dim">
+          {PaymentsCsv.service_label(@row.service)}
+        </span>
+      </div>
+      <div class="min-w-0 text-parchment [font-variant-numeric:tabular-nums] xl:text-right">
+        <span class="block text-xs text-parchment-dim xl:hidden">{gettext("Amount")}</span>
+        {euros(@row.gross_cents)}
+      </div>
+      <div class="min-w-0 text-parchment-dim [font-variant-numeric:tabular-nums] xl:text-right">
+        <span class="block text-xs xl:hidden">{gettext("Platform fee")}</span>
+        {euros(@row.fee_cents)}
+      </div>
+      <div class={[
+        "min-w-0 font-semibold [font-variant-numeric:tabular-nums] xl:text-right",
+        if(@row.net_cents > 0, do: "text-basil", else: "text-parchment")
+      ]}>
+        <span class="block text-xs font-normal text-parchment-dim xl:hidden">{gettext("Net")}</span>
+        {euros(@row.net_cents)}
+      </div>
+      <div class="col-span-2 sm:col-span-4 min-w-0 break-words text-xs text-parchment-dim xl:col-span-1 xl:text-sm">
+        {payment_status(@row)}
+      </div>
+    </li>
+    """
+  end
+
+  @doc "The list's column template from `xl` up — shared by the header row and each payment."
+  def payment_cols,
+    do: "xl:grid-cols-[7.5rem_minmax(0,1.3fr)_5.5rem_6.5rem_5.5rem_minmax(0,1.5fr)]"
+
+  defp payment_date(%NaiveDateTime{} = utc, tz),
+    do: utc |> Mehungry.Time.to_local(tz) |> MehungryWeb.DateFmt.strftime("%-d %b %Y")
+
+  # A payment taken at the practice is dated when it was recorded; when the
+  # session was on another day, that day is shown beside it.
+  defp session_note(%{source: "practice", session_at: %NaiveDateTime{} = at, ts: ts}, tz) do
+    session_day = at |> Mehungry.Time.to_local(tz) |> NaiveDateTime.to_date()
+    paid_day = ts |> Mehungry.Time.to_local(tz) |> NaiveDateTime.to_date()
+
+    if session_day != paid_day,
+      do: gettext("Session %{date}", date: MehungryWeb.DateFmt.strftime(session_day, "%-d %b %Y"))
+  end
+
+  defp session_note(_row, _tz), do: nil
+
+  defp payment_status(%{source: "practice", method: method}),
+    do:
+      gettext("Paid at the practice · %{method}",
+        method: String.downcase(PracticePaymentLabels.method_label(method))
+      )
+
+  defp payment_status(%{status: "partially_refunded", refunded_cents: refunded}),
+    do: gettext("Partly refunded %{amount}", amount: euros(refunded))
+
+  defp payment_status(%{status: "refunded", refunded_cents: refunded}),
+    do: gettext("Refunded %{amount}", amount: euros(refunded))
+
+  defp payment_status(_row), do: gettext("Paid online")
+
+  @doc "Where the \"Download CSV\" link points for the period on screen."
+  def csv_path(period),
+    do: "/nutritionist/analytics/payments.csv?" <> URI.encode_query(EarningsRange.query(period))
+
   def range_label("week"), do: gettext("This week")
   def range_label("month"), do: gettext("This month")
   def range_label("all"), do: gettext("All time")
+  def range_label("custom"), do: gettext("Custom")
+
+  @doc "The period in words: a preset's name, or the two dates of a custom one."
+  def range_label("custom", %Date{} = from, %Date{} = to),
+    do:
+      MehungryWeb.DateFmt.strftime(from, "%-d %b %Y") <>
+        " – " <> MehungryWeb.DateFmt.strftime(to, "%-d %b %Y")
+
+  def range_label(range, _from, _to), do: range_label(range)
 
   def ranges, do: @ranges
   def dimensions, do: @dimensions

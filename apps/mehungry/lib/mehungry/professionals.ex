@@ -3291,8 +3291,8 @@ defmodule Mehungry.Professionals do
 
   # ── Analytics (Earnings & pipeline) ─────────────────────────────────────────────
   #
-  # All aggregation happens in SQL (GROUP BY / sum) — we never load payment rows
-  # into the LiveView. Net earned is always the single shared formula
+  # All aggregation happens in SQL (GROUP BY / sum); the only rows loaded are one
+  # page of the per-payment list (`list_payments/3`) or a capped CSV export. Net earned is always the single shared formula
   # `amount_cents - platform_fee_cents - refunded_amount_cents` over rows the
   # nutritionist actually keeps money on (`paid` + `partially_refunded`), matching
   # `AppointmentPayment.net_cents/1`, plus fully `refunded` rows — since
@@ -3324,26 +3324,41 @@ defmodule Mehungry.Professionals do
   # fee and refunds, dated at capture) or a payment recorded at the practice
   # (its amount, dated when recorded). `client_key` tells clients apart for
   # new-vs-returning, an external (no account) client by name.
-  defp earning_rows(professional_user_id) do
+  #
+  # The scope is `{:professional, id}` (everything a nutritionist earned) or
+  # `{:client, id}` (everything a client paid, to any nutritionist). The other
+  # columns describe the row for the per-payment list (C-2); every literal is a
+  # typed fragment so both halves of the union agree on column types.
+  defp earning_rows(professional_user_id) when is_integer(professional_user_id),
+    do: earning_rows({:professional, professional_user_id})
+
+  defp earning_rows({scope, id}) when scope in [:professional, :client] do
     stripe =
       from(p in AppointmentPayment,
-        where:
-          p.professional_id == ^professional_user_id and
-            (p.status in @earning_statuses or p.status == "refunded"),
+        where: p.status in @earning_statuses or p.status == "refunded",
         select: %{
           net: p.amount_cents - p.platform_fee_cents - p.refunded_amount_cents,
           ts: coalesce(p.captured_at, p.inserted_at),
           service_id: p.professional_service_id,
           client_key: fragment("?::text", p.client_id),
-          appointment_id: p.appointment_id
+          appointment_id: p.appointment_id,
+          row_id: p.id,
+          source: fragment("'online'::text"),
+          gross: fragment("?::bigint", p.amount_cents),
+          fee: fragment("?::bigint", p.platform_fee_cents),
+          refunded: fragment("?::bigint", p.refunded_amount_cents),
+          status: fragment("?::text", p.status),
+          method: fragment("'online'::text"),
+          currency: fragment("?::text", p.currency),
+          client_id: p.client_id,
+          professional_id: p.professional_id,
+          external_client_name: fragment("NULL::text")
         }
       )
 
     practice =
       from(a in Appointment,
-        where:
-          a.professional_id == ^professional_user_id and not is_nil(a.practice_paid_at) and
-            a.practice_amount_cents > 0,
+        where: not is_nil(a.practice_paid_at) and a.practice_amount_cents > 0,
         select: %{
           net: a.practice_amount_cents,
           ts: a.practice_paid_at,
@@ -3354,12 +3369,162 @@ defmodule Mehungry.Professionals do
               a.client_id,
               a.external_client_name
             ),
-          appointment_id: a.id
+          appointment_id: a.id,
+          row_id: a.id,
+          source: fragment("'practice'::text"),
+          gross: fragment("?::bigint", a.practice_amount_cents),
+          fee: fragment("0::bigint"),
+          refunded: fragment("0::bigint"),
+          status: fragment("'paid'::text"),
+          method: fragment("?::text", a.practice_payment_method),
+          currency: fragment("'eur'::text"),
+          client_id: a.client_id,
+          professional_id: a.professional_id,
+          external_client_name: fragment("?::text", a.external_client_name)
         }
       )
 
+    {stripe, practice} =
+      case scope do
+        :professional ->
+          {where(stripe, [p], p.professional_id == ^id),
+           where(practice, [a], a.professional_id == ^id)}
+
+        :client ->
+          {where(stripe, [p], p.client_id == ^id), where(practice, [a], a.client_id == ^id)}
+      end
+
     union_all(stripe, ^practice)
   end
+
+  @doc "The most payments one CSV export holds (C-3)."
+  def payment_export_cap, do: 10_000
+
+  @doc """
+  The payments behind "Net earned", one row each, newest first (C-2): kept and
+  refunded online payments, and payments recorded at the practice. Exactly the
+  rows `net_earnings_cents/2` adds up, so the list and the total always agree.
+
+  `date_range` is `:all` or `{start_ndt, end_ndt}` (UTC) on the payment time —
+  capture for an online payment, the moment it was recorded for a practice one
+  (`session_at` carries the session itself). Options: `:limit` (25), `:offset`
+  (0). Rows are plain maps; `client` / `service` are nil when deleted.
+  """
+  def list_payments(professional_user_id, date_range \\ :all, opts \\ []) do
+    limit = Keyword.get(opts, :limit, 25)
+    offset = Keyword.get(opts, :offset, 0)
+
+    from(r in subquery(earning_rows({:professional, professional_user_id})),
+      left_join: s in ProfessionalService,
+      on: s.id == r.service_id,
+      left_join: u in User,
+      on: u.id == r.client_id,
+      left_join: a in Appointment,
+      on: a.id == r.appointment_id,
+      order_by: [desc: r.ts, desc: r.row_id, asc: r.source],
+      limit: ^limit,
+      offset: ^offset,
+      select: %{
+        row_id: r.row_id,
+        ts: r.ts,
+        session_at: a.scheduled_at,
+        appointment_id: r.appointment_id,
+        source: r.source,
+        method: r.method,
+        status: r.status,
+        currency: r.currency,
+        gross_cents: r.gross,
+        fee_cents: r.fee,
+        refunded_cents: r.refunded,
+        net_cents: r.net,
+        service_id: s.id,
+        service_name: s.name,
+        service_kind: s.kind,
+        client_id: u.id,
+        client_name: u.name,
+        client_email: u.email,
+        external_client_name: r.external_client_name
+      }
+    )
+    |> subquery_range(date_range)
+    |> Repo.all()
+    |> Enum.map(fn row ->
+      %{
+        id: "#{row.source}-#{row.row_id}",
+        ts: row.ts,
+        session_at: row.session_at,
+        appointment_id: row.appointment_id,
+        source: row.source,
+        method: row.method,
+        status: row.status,
+        currency: row.currency,
+        gross_cents: row.gross_cents,
+        fee_cents: row.fee_cents,
+        refunded_cents: row.refunded_cents,
+        net_cents: row.net_cents,
+        service: payment_service(row),
+        client:
+          row.client_id &&
+            %{id: row.client_id, name: row.client_name, email: row.client_email},
+        external_client_name: row.external_client_name
+      }
+    end)
+  end
+
+  @doc """
+  What a client has paid, to any nutritionist, newest first (C-2): online
+  payments and payments their nutritionist recorded at the practice. Never the
+  platform fee or the nutritionist's net — those are the nutritionist's own
+  figures. Options: `:limit` (10), `:offset` (0).
+  """
+  def list_client_payments(client_user_id, opts \\ []) do
+    limit = Keyword.get(opts, :limit, 10)
+    offset = Keyword.get(opts, :offset, 0)
+
+    from(r in subquery(earning_rows({:client, client_user_id})),
+      left_join: s in ProfessionalService,
+      on: s.id == r.service_id,
+      left_join: a in Appointment,
+      on: a.id == r.appointment_id,
+      order_by: [desc: r.ts, desc: r.row_id, asc: r.source],
+      limit: ^limit,
+      offset: ^offset,
+      select: %{
+        row_id: r.row_id,
+        ts: r.ts,
+        session_at: a.scheduled_at,
+        source: r.source,
+        method: r.method,
+        status: r.status,
+        currency: r.currency,
+        gross_cents: r.gross,
+        refunded_cents: r.refunded,
+        professional_id: r.professional_id,
+        service_id: s.id,
+        service_name: s.name,
+        service_kind: s.kind
+      }
+    )
+    |> Repo.all()
+    |> Enum.map(fn row ->
+      %{
+        id: "#{row.source}-#{row.row_id}",
+        ts: row.ts,
+        session_at: row.session_at,
+        source: row.source,
+        method: row.method,
+        status: row.status,
+        currency: row.currency,
+        gross_cents: row.gross_cents,
+        refunded_cents: row.refunded_cents,
+        professional_id: row.professional_id,
+        service: payment_service(row)
+      }
+    end)
+  end
+
+  defp payment_service(%{service_id: nil}), do: nil
+  defp payment_service(%{service_name: name, service_kind: kind}), do: %{name: name, kind: kind}
 
   @doc "Gross value of authorized-but-uncaptured holds (money in flight), in cents."
   def in_flight_cents(professional_user_id) do
@@ -3382,16 +3547,32 @@ defmodule Mehungry.Professionals do
   @doc """
   Net captured earnings (cents) grouped by period (`:week`, `:month`, `:day`) for
   the revenue-over-time chart. Returns `[%{period: NaiveDateTime, net_cents: int}]`
-  ordered ascending.
+  ordered ascending. Buckets are cut on the wall clock of `tz` (an IANA name,
+  the practice timezone; UTC by default), so a payment late on the 30th UTC
+  that is already the 1st at the practice lands on the 1st.
   """
-  def revenue_per_period(professional_user_id, date_range \\ :all, granularity \\ :week) do
+  def revenue_per_period(
+        professional_user_id,
+        date_range \\ :all,
+        granularity \\ :week,
+        tz \\ "Etc/UTC"
+      ) do
     trunc = to_string(granularity)
 
     from(r in subquery(earning_rows(professional_user_id)),
       group_by: selected_as(:period),
       order_by: selected_as(:period),
       select: %{
-        period: selected_as(fragment("date_trunc(?, ?)", ^trunc, r.ts), :period),
+        period:
+          selected_as(
+            fragment(
+              "date_trunc(?, (? AT TIME ZONE 'UTC') AT TIME ZONE ?::text)",
+              ^trunc,
+              r.ts,
+              ^tz
+            ),
+            :period
+          ),
         net_cents: coalesce(sum(r.net), 0)
       }
     )

@@ -566,6 +566,10 @@ defmodule MehungryWeb.Router do
     get("/google-calendar/connect", GoogleCalendarOAuthController, :connect)
     delete("/google-calendar/disconnect", GoogleCalendarOAuthController, :disconnect)
 
+    # The Earnings page's payments as a CSV file for the accountant (outside
+    # review C-3) — the signed-in nutritionist's own rows only.
+    get("/analytics/payments.csv", NutritionistPaymentsExportController, :show)
+
     # The old condition pages, unlinked since 2026-10, were folded into Research
     # (worklist P2-02): old bookmarks land on the same condition's research.
     get("/conditions", NutritionistRedirectController, :conditions)

@@ -28,6 +28,13 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
   (≥24h → full, 4–24h → 50%, <4h → none) via `Professionals.cancel_appointment/1`.
   Times are stored as canonical UTC and rendered in each appointment's
   **professional timezone** (with the zone abbreviation shown) — see `Mehungry.Time`.
+
+  A last **Payments** section (outside review C-2) lists what the client has
+  paid — online, and at the practice as their nutritionist recorded it —
+  through `Professionals.list_client_payments/2`, selected by the signed-in
+  user's id only. It shows the amount paid and any refund; never the platform
+  fee or the nutritionist's net. A session paid at the practice says so on its
+  appointment card too.
   """
   use MehungryWeb, :live_view
 
@@ -51,6 +58,7 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
      |> assign(:payments_enabled, Professionals.consultation_payments_enabled?())
      |> assign(:viewer_tz, MehungryWeb.LocalTime.viewer_tz(socket))
      |> load_appointments()
+     |> load_payments(0)
      |> load_connection()}
   end
 
@@ -198,16 +206,38 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
   # status: a cancelled session next week is upcoming, with its badge (8-A).
   defp load_appointments(socket) do
     now = NaiveDateTime.utc_now()
+    appointments = Professionals.list_appointments_for_client(socket.assigns.current_user.id)
 
     {upcoming, past} =
-      socket.assigns.current_user.id
-      |> Professionals.list_appointments_for_client()
-      |> Enum.split_with(&(NaiveDateTime.compare(&1.scheduled_at, now) == :gt))
+      Enum.split_with(appointments, &(NaiveDateTime.compare(&1.scheduled_at, now) == :gt))
 
     socket
+    # Every payment belongs to one of these sessions, so the Payments section
+    # names its nutritionists from here (no second read).
+    |> assign(:professionals, Map.new(appointments, &{&1.professional_id, &1.professional}))
     |> assign(:upcoming_appointments, Enum.reverse(upcoming))
     |> assign(:past_appointments, past)
     |> assign_booked_profile()
+  end
+
+  @payments_page 10
+
+  # What this client has paid (C-2), newest first; offset 0 starts the list,
+  # a later offset appends. One row more than the page tells whether to offer
+  # "Show more". Always the signed-in user's own rows.
+  defp load_payments(socket, offset) do
+    rows =
+      Professionals.list_client_payments(socket.assigns.current_user.id,
+        limit: @payments_page + 1,
+        offset: offset
+      )
+
+    page = Enum.take(rows, @payments_page)
+    earlier = if offset == 0, do: [], else: socket.assigns.payments
+
+    socket
+    |> assign(:payments, earlier ++ page)
+    |> assign(:payments_more?, length(rows) > @payments_page)
   end
 
   # A client who booked but isn't connected still has a nutritionist: the one
@@ -237,6 +267,10 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
   # ── Events ─────────────────────────────────────────────────────────────────
   # Invitation handlers lifted from NutritionistLive.UserInvitations.
   @impl true
+  def handle_event("more_payments", _params, socket) do
+    {:noreply, load_payments(socket, length(socket.assigns.payments))}
+  end
+
   def handle_event("dismiss_food_prefs_nudge", _params, socket) do
     {:noreply, assign(socket, :food_prefs_nudge?, false)}
   end
@@ -807,6 +841,45 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
           </div>
         </div>
       </section>
+
+      <%!-- What the client has paid (C-2): the amount and any refund, never
+           the platform fee or the nutritionist's net. --%>
+      <section :if={@payments != []} id="payment-history" class="mt-10">
+        <h2 class="text-xl font-display font-bold text-parchment">{gettext("Payments")}</h2>
+        <p class="text-parchment-dim text-sm mt-1 mb-4">
+          {gettext("What you have paid, online and at the practice.")}
+        </p>
+        <ul class="bg-ink-panel border border-ink-panel2 rounded-xl divide-y divide-ink-panel2">
+          <li
+            :for={payment <- @payments}
+            id={"my-payment-#{payment.id}"}
+            class="p-4 flex items-start justify-between gap-4"
+          >
+            <div class="min-w-0">
+              <p class="text-parchment font-medium break-words">
+                {MehungryWeb.ProfessionalName.of(Map.get(@professionals, payment.professional_id))}
+              </p>
+              <p class="text-parchment-dim text-sm mt-0.5 break-words">
+                {payment_date(payment, @viewer_tz)}
+                <span :if={payment_service(payment)}>· {payment_service(payment)}</span>
+              </p>
+              <p class="text-parchment-dim text-xs mt-1">{payment_status(payment)}</p>
+            </div>
+            <p class="flex-shrink-0 text-parchment font-semibold [font-variant-numeric:tabular-nums]">
+              {euros(payment.gross_cents)}
+            </p>
+          </li>
+        </ul>
+        <button
+          :if={@payments_more?}
+          id="my-payments-more"
+          type="button"
+          phx-click="more_payments"
+          class="mt-2 text-sm text-paprika hover:underline py-2"
+        >
+          {gettext("Show more")}
+        </button>
+      </section>
     </div>
     """
   end
@@ -876,6 +949,10 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
         </p>
         <p :if={@appt.payment} class="text-parchment-dim text-xs mt-1">
           {payment_line(@appt.payment)}
+        </p>
+        <%!-- Paid at the practice, as the nutritionist recorded it (C-2). --%>
+        <p :if={practice_line(@appt)} class="text-parchment-dim text-xs mt-1">
+          {practice_line(@appt)}
         </p>
         <a
           :if={joinable?(@appt)}
@@ -973,6 +1050,46 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
   defp payment_line(%{status: "refunded"}), do: gettext("Refunded")
   defp payment_line(%{status: "canceled"}), do: gettext("Hold released")
   defp payment_line(_), do: ""
+
+  # A session the nutritionist recorded as paid at the practice: "€50.00 · Paid
+  # at the practice · cash". Nothing for a no-charge session.
+  defp practice_line(%{practice_paid_at: %NaiveDateTime{}, practice_amount_cents: cents} = appt)
+       when is_integer(cents) and cents > 0,
+       do: euros(cents) <> " · " <> practice_status(appt.practice_payment_method)
+
+  defp practice_line(_appt), do: nil
+
+  defp practice_status(method),
+    do:
+      gettext("Paid at the practice · %{method}",
+        method: String.downcase(MehungryWeb.PracticePaymentLabels.method_label(method))
+      )
+
+  # The day a payment is about, on the client's clock. An online payment is
+  # dated when it was taken; one made at the practice by its session — the
+  # moment the nutritionist typed it in is their bookkeeping, not the client's.
+  defp payment_date(%{source: "practice", session_at: %NaiveDateTime{} = at}, tz),
+    do: local_day(at, tz)
+
+  defp payment_date(%{ts: ts}, tz), do: local_day(ts, tz)
+
+  defp local_day(utc, tz),
+    do: utc |> Mehungry.Time.to_local(tz) |> MehungryWeb.DateFmt.strftime("%-d %b %Y")
+
+  defp payment_service(%{service: %{name: name} = service}) when is_binary(name) and name != "",
+    do: MehungryWeb.SessionTitle.service_label(service)
+
+  defp payment_service(_payment), do: nil
+
+  defp payment_status(%{source: "practice", method: method}), do: practice_status(method)
+
+  defp payment_status(%{status: "partially_refunded", refunded_cents: refunded}),
+    do: gettext("Partly refunded %{amount}", amount: euros(refunded))
+
+  defp payment_status(%{status: "refunded", refunded_cents: refunded}),
+    do: gettext("Refunded %{amount}", amount: euros(refunded))
+
+  defp payment_status(_payment), do: gettext("Paid online")
 
   defp appointment_status_badge(status) do
     {label, classes} =

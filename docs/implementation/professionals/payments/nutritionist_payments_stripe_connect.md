@@ -120,9 +120,17 @@ never Stripe — for all revenue figures. Net is the single shared formula
 `amount_cents − platform_fee_cents − refunded_amount_cents` over `paid`/`partially_refunded`
 rows, identical to `AppointmentPayment.net_cents/1`, so a dashboard total can never drift from
 the ledger. The SQL-aggregate functions live in `Mehungry.Professionals`:
-`net_earnings_cents/2`, `in_flight_cents/1`, `count_pending_requests/1`, `revenue_per_period/3`,
+`net_earnings_cents/2`, `in_flight_cents/1`, `count_pending_requests/1`, `revenue_per_period/4`,
 `appointments_per_week/2`, `revenue_by_service/2`, `revenue_by_outcome/2`,
 `revenue_new_vs_returning/2`. See `docs/features/professionals/analytics.md`.
+
+**Per-payment list and export (outside review C-2, C-3).** The same rows the totals add up
+are listed one by one on the Earnings page (`Professionals.list_payments/3`: kept and refunded
+card payments plus payments recorded at the practice) and can be downloaded as a CSV for a
+period (`GET /nutritionist/analytics/payments.csv`, the signed-in nutritionist's rows only).
+The client sees what they paid on `/my-nutritionist` (`list_client_payments/2`: amount and
+refund, never the fee or the nutritionist's net). All of it is read-only: no Stripe call, no
+status change.
 
 **No-show (outside review C-1).** A no-show is marked from the nutritionist calendar
 (`Professionals.mark_no_show/1`, confirmed sessions that have started). It makes no Stripe

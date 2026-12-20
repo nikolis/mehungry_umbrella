@@ -230,11 +230,19 @@ Each is a day or a few. Ordered by value to a paying nutritionist.
       kept a card payment cannot be deleted; the client file's Appointments card shows
       the status; a practice payment on a no-show counts under "No-show retained".
       See `appointments_booking.md` → "Marking a no-show".*
-- [ ] **C-2** **Per-payment list.** Earnings are totals and charts only. Add a dated list
+- [x] **C-2** **Per-payment list.** Earnings are totals and charts only. Add a dated list
       of payments (client, service, amount, fee, status) for the nutritionist, and a
       payment history for the client. — S–M
-- [ ] **C-3** **Earnings export.** CSV download of the per-payment list for a date range,
+      *Done 2026-12-20: a "Payments" list on `/nutritionist/analytics` (the rows behind
+      "Net earned": online and practice payments, 25 at a time) and a "Payments" section
+      on the client's `/my-nutritionist` (amount paid and refunds; never the fee or net).
+      A "Custom" period (two dates) was added, and periods and chart bars now follow the
+      practice timezone. No `/api/v1` change. See `analytics.md` → "Payments list".*
+- [x] **C-3** **Earnings export.** CSV download of the per-payment list for a date range,
       for the accountant. — S (after C-2)
+      *Done 2026-12-20: "Download CSV" on the Payments list
+      (`GET /nutritionist/analytics/payments.csv`), the period on screen, the signed-in
+      nutritionist's own rows only. See `analytics.md` → "CSV export".*
 - [ ] **C-4** **Count package sessions.** A package is one appointment at the package
       price; nothing records sessions used or left. Track them and show the balance to
       both sides. — M

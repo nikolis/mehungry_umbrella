@@ -11,23 +11,52 @@
         )}
       </p>
     </div>
-    <div class="inline-flex rounded-xl border border-ink-panel2 bg-ink-panel p-1 shrink-0">
-      <%= for r <- ranges() do %>
-        <button
-          type="button"
-          phx-click="set_range"
-          phx-value-range={r}
-          class={[
-            "px-3 py-1.5 rounded-lg text-sm font-medium transition-colors",
-            if(@range == r,
-              do: "bg-ink-panel2 text-parchment ring-1 ring-line",
-              else: "text-parchment-dim hover:text-parchment"
-            )
-          ]}
-        >
-          {range_label(r)}
-        </button>
-      <% end %>
+    <div class="flex flex-col gap-2 sm:items-end min-w-0 max-w-full">
+      <div class="inline-flex flex-wrap rounded-xl border border-ink-panel2 bg-ink-panel p-1 max-w-full">
+        <%= for r <- ranges() do %>
+          <button
+            type="button"
+            phx-click="set_range"
+            phx-value-range={r}
+            class={[
+              "px-3 py-1.5 rounded-lg text-sm font-medium transition-colors",
+              if(@range == r,
+                do: "bg-ink-panel2 text-parchment ring-1 ring-line",
+                else: "text-parchment-dim hover:text-parchment"
+              )
+            ]}
+          >
+            {range_label(r)}
+          </button>
+        <% end %>
+      </div>
+      <%!-- Two dates of the practice's own calendar; they scope the whole page. --%>
+      <form
+        :if={@range == "custom"}
+        id="earnings-dates"
+        phx-change="set_dates"
+        phx-submit="set_dates"
+        class="flex flex-wrap items-center gap-2 text-sm"
+      >
+        <label class="flex items-center gap-1.5 text-parchment-dim">
+          {gettext("From")}
+          <input
+            type="date"
+            name="from"
+            value={@from}
+            class="rounded-lg border border-ink-panel2 bg-ink px-2 py-1.5 text-sm text-parchment"
+          />
+        </label>
+        <label class="flex items-center gap-1.5 text-parchment-dim">
+          {gettext("To")}
+          <input
+            type="date"
+            name="to"
+            value={@to}
+            class="rounded-lg border border-ink-panel2 bg-ink px-2 py-1.5 text-sm text-parchment"
+          />
+        </label>
+      </form>
     </div>
   </div>
 
@@ -41,7 +70,11 @@
         {euros(@net_cents)}
       </p>
       <p class="text-xs text-parchment-dim mt-1">
-        {gettext("online after the platform fee, plus payments at the practice ·")} {range_label(@range)}
+        {gettext("online after the platform fee, plus payments at the practice ·")} {range_label(
+          @range,
+          @from,
+          @to
+        )}
       </p>
     </div>
     <div class="bg-ink-panel border border-ink-panel2 rounded-2xl p-5">
@@ -105,12 +138,73 @@
     </details>
   </section>
 
+  <!-- Every payment behind "Net earned" for the period (C-2), and the same
+       rows as a file for the accountant (C-3). -->
+  <section id="payments-list" class="bg-ink-panel border border-ink-panel2 rounded-2xl p-5">
+    <div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+      <div class="min-w-0">
+        <h2 class="text-sm font-semibold text-parchment">{gettext("Payments")}</h2>
+        <p class="text-xs text-parchment-dim mt-0.5">
+          {gettext("Each payment in this period, online and at the practice.")}
+          {range_label(@range, @from, @to)}
+        </p>
+      </div>
+      <a
+        id="payments-csv"
+        href={csv_path(@period)}
+        download
+        title={gettext("For your accountant: the payments of this period as a file.")}
+        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-ink-panel2 text-parchment text-sm font-medium hover:bg-ink-panel2"
+      >
+        <.icon name="hero-arrow-down-tray" class="w-4 h-4" /> {gettext("Download CSV")}
+      </a>
+    </div>
+    <p :if={@payments_empty?} id="payments-empty" class="mt-3 text-sm text-parchment-dim">
+      {gettext("No payments in this period.")}
+    </p>
+    <div
+      :if={not @payments_empty?}
+      class={[
+        "hidden xl:grid xl:gap-x-3 mt-3 pb-2 border-b border-ink-panel2",
+        "text-xs font-semibold uppercase tracking-wider text-parchment-dim",
+        payment_cols()
+      ]}
+    >
+      <span>{gettext("Date")}</span>
+      <span>{gettext("Client")} · {gettext("Service")}</span>
+      <span class="text-right">{gettext("Amount")}</span>
+      <span class="text-right">{gettext("Platform fee")}</span>
+      <span class="text-right">{gettext("Net")}</span>
+      <span>{gettext("Status")}</span>
+    </div>
+    <ul id="payments" phx-update="stream" class="divide-y divide-ink-panel2">
+      <.payment_row
+        :for={{dom_id, row} <- @streams.payments}
+        id={dom_id}
+        row={row}
+        full_names={@full_names}
+        tz={@tz}
+      />
+    </ul>
+    <button
+      :if={@payments_more?}
+      id="payments-more"
+      type="button"
+      phx-click="more_payments"
+      class="mt-2 text-sm text-paprika hover:underline py-2"
+    >
+      {gettext("Show more")}
+    </button>
+  </section>
+
   <!-- Secondary: revenue over time + breakdown -->
   <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
     <!-- Revenue over time -->
     <div class="bg-ink-panel border border-ink-panel2 rounded-2xl p-5">
       <h2 class="text-sm font-semibold text-parchment">{gettext("Revenue over time")}</h2>
-      <p class="text-xs text-parchment-dim mt-0.5">{gettext("Net €,")} {range_label(@range)}</p>
+      <p class="text-xs text-parchment-dim mt-0.5">
+        {gettext("Net €,")} {range_label(@range, @from, @to)}
+      </p>
       <%= if @has_revenue? do %>
         <div class="w-full overflow-hidden mt-3">
           <div
@@ -208,7 +302,7 @@
   <%= if @leakage? do %>
     <div class="bg-ink-panel border border-ink-panel2 rounded-2xl p-5">
       <h2 class="text-sm font-semibold text-parchment mb-3">
-        {gettext("Outcome")} ({range_label(@range)})
+        {gettext("Outcome")} ({range_label(@range, @from, @to)})
       </h2>
       <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
         <div>

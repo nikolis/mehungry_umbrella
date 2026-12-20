@@ -72,7 +72,18 @@ What the client reads (8-A):
   "Your nutritionist" (`MehungryWeb.ProfessionalName`).
 - **Appointments** are split by time into **Upcoming** (soonest first) and
   **Past** (latest first). A cancelled session next week stays under Upcoming,
-  with its badge.
+  with its badge. A session the nutritionist recorded as paid at the practice
+  says so on its card ("€40.00 · Paid at the practice · card"), beside the
+  existing line for an online payment.
+- **Payments** (outside review C-2) — a last section, shown once the client has
+  paid something: each payment with the nutritionist's name, the date, the
+  service, the amount paid and a status ("Paid online", "Paid at the practice ·
+  cash", "Refunded €x", "Partly refunded €x"), ten at a time ("Show more").
+  It reads `Professionals.list_client_payments/2` by the signed-in user's id
+  only, across every nutritionist they have paid. The client never sees the
+  platform fee or the nutritionist's net. An online payment is dated when it was
+  taken; a payment at the practice by its **session** date, not the day the
+  nutritionist typed it in. No `/api/v1` endpoint yet.
 - **Times** are on the client's own clock. The browser sends its IANA zone with
   the LiveView connect params (`timezone`). The zone is named only when it
   differs from the practice's. Before the socket connects, or for an unknown

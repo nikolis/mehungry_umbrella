@@ -382,7 +382,7 @@ defmodule MehungryWeb.ProductFacts do
     f(
       "payments",
       "Does M3Hungry handle online payments?",
-      "Yes. A client can pay for a consultation online by card when they book it. Payments run on Stripe: the card is held when the client requests the session and charged only when the nutritionist accepts, and the money is paid out to the nutritionist's own bank account through Stripe Connect. M3Hungry keeps a platform fee of 5% of the price plus €0.50. A client who cancels 24 hours or more before the session is refunded, less that fee; between 4 and 24 hours before, 50% is refunded. A card payment for a session marked as a no-show is not refunded. A nutritionist sets their own price list of single sessions and packages of several sessions at one price. A package is booked and paid as one item; M3Hungry does not count the sessions used. A nutritionist can also record payments taken at the practice (cash, card or bank transfer), sees a list of past sessions with no payment recorded, and sees earnings in an analytics page.",
+      "Yes. A client can pay for a consultation online by card when they book it. Payments run on Stripe: the card is held when the client requests the session and charged only when the nutritionist accepts, and the money is paid out to the nutritionist's own bank account through Stripe Connect. M3Hungry keeps a platform fee of 5% of the price plus €0.50. A client who cancels 24 hours or more before the session is refunded, less that fee; between 4 and 24 hours before, 50% is refunded. A card payment for a session marked as a no-show is not refunded. A nutritionist sets their own price list of single sessions and packages of several sessions at one price. A package is booked and paid as one item; M3Hungry does not count the sessions used. A nutritionist can also record payments taken at the practice (cash, card or bank transfer), sees a list of past sessions with no payment recorded, and sees earnings in an analytics page, with a dated list of every payment that can be downloaded as a CSV file for a date range. A client sees the payments they have made on their nutritionist page.",
       "Online card payments for consultations through Stripe, paid out to the nutritionist"
     )
   end
@@ -531,7 +531,7 @@ defmodule MehungryWeb.ProductFacts do
       "Payments run on Stripe and the money goes to the nutritionist's own bank account. M3Hungry keeps 5% of the price plus €0.50.",
       "A price list of single sessions and packages of several sessions at one price. A package is booked and paid as one item; M3Hungry does not count the sessions used.",
       "Payments taken at the practice (cash, card or bank transfer) can be recorded on the session, and past sessions with no payment recorded are listed.",
-      "Earnings are shown on an analytics page."
+      "Earnings are shown on an analytics page, with a dated list of every payment (client, service, amount, platform fee, net) that can be downloaded as a CSV file for a date range. A client sees the payments they have made on their nutritionist page."
     ])
   end
 
@@ -541,7 +541,7 @@ defmodule MehungryWeb.ProductFacts do
       "Οι πληρωμές γίνονται μέσω Stripe και τα χρήματα καταλήγουν στον τραπεζικό λογαριασμό του διατροφολόγου. Το M3Hungry κρατά 5% της τιμής συν 0,50 €.",
       "Τιμοκατάλογος με μεμονωμένες συνεδρίες και πακέτα περισσότερων συνεδριών σε μία τιμή. Το πακέτο κλείνεται και πληρώνεται μία φορά, ως σύνολο· το M3Hungry δεν μετρά τις συνεδρίες που έχουν γίνει.",
       "Οι πληρωμές που έγιναν στο γραφείο (μετρητά, κάρτα ή έμβασμα) καταγράφονται στη συνεδρία, και οι συνεδρίες που έγιναν χωρίς καταγραμμένη πληρωμή εμφανίζονται σε λίστα.",
-      "Τα έσοδα φαίνονται σε σελίδα στατιστικών."
+      "Τα έσοδα φαίνονται σε σελίδα στατιστικών, με λίστα κάθε πληρωμής ανά ημερομηνία (πελάτης, υπηρεσία, ποσό, προμήθεια πλατφόρμας, καθαρό), που κατεβαίνει ως αρχείο CSV για όποιο διάστημα ημερομηνιών. Ο πελάτης βλέπει τις πληρωμές που έχει κάνει στη σελίδα του διατροφολόγου του."
     ])
   end
 

@@ -459,4 +459,167 @@ defmodule MehungryWeb.MyNutritionistLive.IndexTest do
     refute Professionals.get_assignment_for_client(client.id)
     assert html =~ "not connected to a nutritionist yet"
   end
+
+  describe "C-2: the client's payment history" do
+    defp paid_at_practice(pro, client, scheduled_at, amount, method \\ "cash") do
+      appt = appointment(pro, client, scheduled_at)
+
+      {:ok, appt} =
+        Professionals.PracticePayments.record(pro.id, appt.id, %{
+          "amount" => amount,
+          "method" => method
+        })
+
+      appt
+    end
+
+    defp paid_online(pro, client, scheduled_at, attrs) do
+      appt = appointment(pro, client, scheduled_at)
+
+      {:ok, payment} =
+        Professionals.create_appointment_payment(
+          Map.merge(
+            %{
+              appointment_id: appt.id,
+              professional_id: pro.id,
+              client_id: client.id,
+              amount_cents: 5000,
+              currency: "eur",
+              platform_fee_cents: 250,
+              status: "paid"
+            },
+            attrs
+          )
+        )
+
+      payment
+    end
+
+    test "no payments, no section", %{conn: conn, user: client} do
+      pro = pro_with_profile()
+      appointment(pro, client, ~N[2026-03-02 09:00:00])
+
+      {:ok, view, _html} = live(conn, "/en/my-nutritionist")
+      refute has_element?(view, "#payment-history")
+    end
+
+    test "lists online and practice payments, with the amount paid and never the fee or net",
+         %{conn: conn, user: client} do
+      pro = pro_with_profile()
+
+      # A session on 2 March, typed in by the nutritionist today.
+      desk = paid_at_practice(pro, client, ~N[2026-03-02 09:00:00], "40", "card")
+
+      paid_online(pro, client, ~N[2026-04-06 09:00:00], %{
+        amount_cents: 6100,
+        platform_fee_cents: 317,
+        captured_at: ~N[2026-04-01 10:00:00]
+      })
+
+      paid_online(pro, client, ~N[2026-05-04 09:00:00], %{
+        amount_cents: 7000,
+        platform_fee_cents: 350,
+        refunded_amount_cents: 3500,
+        status: "partially_refunded",
+        captured_at: ~N[2026-05-01 10:00:00]
+      })
+
+      # Someone else's payments with the same nutritionist stay theirs.
+      stranger = Mehungry.AccountsFixtures.user_fixture()
+      paid_at_practice(pro, stranger, ~N[2026-03-03 09:00:00], "88")
+      paid_online(pro, stranger, ~N[2026-04-07 09:00:00], %{amount_cents: 9900})
+
+      {:ok, view, _html} =
+        conn
+        |> put_connect_params(%{"timezone" => "Europe/Athens"})
+        |> live("/en/my-nutritionist")
+
+      section = view |> element("#payment-history") |> render()
+
+      assert section =~ "Payments"
+      assert section =~ "Dr. Profile Name"
+      refute section =~ pro.email
+
+      # The practice payment is dated by its session, not by today's record.
+      assert section =~ "2 Mar 2026"
+      refute section =~ MehungryWeb.DateFmt.strftime(Date.utc_today(), "%-d %b %Y")
+      assert section =~ "€40.00"
+      assert section =~ "Paid at the practice · card"
+
+      assert section =~ "1 Apr 2026"
+      assert section =~ "€61.00"
+      assert section =~ "Paid online"
+
+      assert section =~ "€70.00"
+      assert section =~ "Partly refunded €35.00"
+
+      # Never the platform fee or what the nutritionist kept.
+      refute section =~ "€3.17"
+      refute section =~ "€57.83"
+      refute section =~ "Platform fee"
+      refute section =~ "Net"
+
+      refute section =~ "€88.00"
+      refute section =~ "€99.00"
+      refute has_element?(view, "#my-payments-more")
+
+      # The session's own card says it was paid at the practice.
+      card = view |> element("#my-appt-#{desk.id}") |> render()
+      assert card =~ "€40.00 · Paid at the practice · card"
+    end
+
+    test "a no-charge session shows no payment line", %{conn: conn, user: client} do
+      pro = pro_with_profile()
+      appt = appointment(pro, client, ~N[2026-03-02 09:00:00])
+      {:ok, _} = Professionals.PracticePayments.record(pro.id, appt.id, %{"method" => "free"})
+
+      {:ok, view, _html} = live(conn, "/en/my-nutritionist")
+
+      refute has_element?(view, "#payment-history")
+      refute view |> element("#my-appt-#{appt.id}") |> render() =~ "Paid at the practice"
+    end
+
+    test "\"Show more\" brings the next ten", %{conn: conn, user: client} do
+      pro = pro_with_profile()
+
+      for i <- 1..11 do
+        paid_online(pro, client, NaiveDateTime.add(~N[2026-03-02 09:00:00], i * 3600), %{
+          amount_cents: 2000 + i,
+          captured_at: NaiveDateTime.add(~N[2026-03-01 10:00:00], i * 60)
+        })
+      end
+
+      {:ok, view, _html} = live(conn, "/en/my-nutritionist")
+
+      rows = fn ->
+        view
+        |> element("#payment-history")
+        |> render()
+        |> String.split(~s(id="my-payment-))
+        |> length()
+        |> Kernel.-(1)
+      end
+
+      assert rows.() == 10
+      refute view |> element("#payment-history") |> render() =~ "€20.01"
+
+      view |> element("#my-payments-more") |> render_click()
+
+      assert rows.() == 11
+      assert view |> element("#payment-history") |> render() =~ "€20.01"
+      refute has_element?(view, "#my-payments-more")
+    end
+
+    test "the section is in Greek for a Greek reader", %{conn: conn, user: client} do
+      pro = pro_with_profile()
+      paid_at_practice(pro, client, ~N[2026-03-02 09:00:00], "40")
+
+      {:ok, view, _html} = live(conn, "/el/my-nutritionist")
+      section = view |> element("#payment-history") |> render()
+
+      assert section =~ "Πληρωμές"
+      assert section =~ "Πληρώθηκε στο γραφείο · μετρητά"
+      assert section =~ "40,00 €"
+    end
+  end
 end
