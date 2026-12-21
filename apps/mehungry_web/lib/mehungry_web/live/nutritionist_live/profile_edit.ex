@@ -43,6 +43,8 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
       )
       |> assign_hours(user.id)
       |> assign(:just_saved, false)
+      # The cancellation rule only affects sessions paid online (D-12).
+      |> assign(:payments_enabled, Professionals.consultation_payments_enabled?())
       |> assign_days_off()
       |> assign(:timezones, Mehungry.Time.zones())
       |> assign(:remove_photo, false)
@@ -976,6 +978,40 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
               </span>
             </span>
           </label>
+
+          <%!-- Cancellation rule for sessions paid online (outside review D-12). --%>
+          <fieldset :if={@payments_enabled} id="cancellation-rule" class="pt-4 scroll-mt-24">
+            <legend class="block text-sm font-medium text-parchment">
+              {gettext("Cancellation rule for sessions paid online")}
+            </legend>
+            <div class="mt-2 space-y-2">
+              <label
+                :for={rule <- cancellation_rules()}
+                class="flex items-start gap-3 cursor-pointer"
+              >
+                <input
+                  type="radio"
+                  name={f[:cancellation_policy].name}
+                  value={rule.key}
+                  checked={to_string(f[:cancellation_policy].value || "standard") == rule.key}
+                  class="mt-0.5 border-ink-panel2 bg-ink text-paprika focus:ring-paprika"
+                />
+                <span>
+                  <span class="block text-sm font-medium text-parchment">
+                    {MehungryWeb.CancellationRuleText.name(rule.key)}
+                  </span>
+                  <span class="block text-xs text-parchment-dim">
+                    {MehungryWeb.CancellationRuleText.sentence(rule)}
+                  </span>
+                </span>
+              </label>
+            </div>
+            <p class="text-parchment-dim text-xs mt-2">
+              {gettext(
+                "Applies to sessions paid online and booked from now on. Sessions already booked keep the rule they were booked under. A request cancelled before you accept it is never charged."
+              )}
+            </p>
+          </fieldset>
         </section>
 
         <%!-- Sticky save bar: always reachable, says whether anything is unsaved. --%>
@@ -1135,4 +1171,8 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
 
   defp list_value(values) when is_list(values), do: values
   defp list_value(_), do: []
+
+  defp cancellation_rules,
+    do:
+      Enum.map(Professionals.CancellationPolicy.keys(), &Professionals.CancellationPolicy.rule/1)
 end

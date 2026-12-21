@@ -184,4 +184,61 @@ defmodule Mehungry.ObanWorkers.AppointmentMailerWorkerTest do
       end)
     end
   end
+
+  describe "accepted email and the cancellation rule (D-12)" do
+    defp accepted(appt),
+      do:
+        perform_job(AppointmentMailerWorker, %{
+          "kind" => "accepted",
+          "appointment_id" => appt.id
+        })
+
+    defp card_payment(ctx, status) do
+      {:ok, _} =
+        Professionals.create_appointment_payment(%{
+          appointment_id: ctx.appt.id,
+          professional_id: ctx.pro.id,
+          client_id: ctx.client.id,
+          amount_cents: 5000,
+          platform_fee_cents: 300,
+          currency: "eur",
+          status: status
+        })
+    end
+
+    test "a session paid online carries the booking's rule", ctx do
+      {1, _} =
+        Mehungry.Repo.update_all(
+          from(a in Mehungry.Professionals.Appointment, where: a.id == ^ctx.appt.id),
+          set: [cancel_full_refund_hours: 12, cancel_half_refund_hours: 2]
+        )
+
+      card_payment(ctx, "paid")
+      assert :ok = accepted(ctx.appt)
+
+      assert_email_sent(fn email ->
+        assert email.text_body =~ "if you cancel 12 hours or more before the session"
+      end)
+    end
+
+    test "a Greek client reads it in Greek", ctx do
+      greek(ctx.client)
+      card_payment(ctx, "paid")
+      assert :ok = accepted(ctx.appt)
+
+      assert_email_sent(fn email ->
+        assert email.text_body =~ "αν ακυρώσετε 24 ώρες ή περισσότερο"
+      end)
+    end
+
+    test "an unpaid session says nothing about refunds", ctx do
+      assert :ok = accepted(ctx.appt)
+
+      assert_email_sent(fn email ->
+        refute email.text_body =~ "Cancelling:"
+        refute email.text_body =~ "booking fee"
+        true
+      end)
+    end
+  end
 end

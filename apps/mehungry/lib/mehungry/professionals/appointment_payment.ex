@@ -27,7 +27,8 @@ defmodule Mehungry.Professionals.AppointmentPayment do
                           nutritionist cancels, and our fee is NOT returned (the
                           nutritionist ends at −fee)
       partially_refunded — partial refund issued (a client cancellation: amount −
-                          fee at 24h+, half at 4–24h); our fee is kept
+                          fee or half, per the booking's cancellation rule);
+                          our fee is kept
       disputed          — client opened a chargeback (platform-liable)
       canceled          — hold released (declined / expired / abandoned)
       failed            — the payment failed

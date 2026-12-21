@@ -50,6 +50,11 @@ defmodule MehungryWeb.AppointmentBookingComponent do
         |> assign_new(:viewer_tz, fn -> nil end)
         |> assign_new(:card_class, fn -> nil end)
         |> assign_modalities()
+        # The nutritionist's cancellation rule as shown to this visitor (D-12).
+        |> assign(
+          :cancellation_rule,
+          Professionals.cancellation_policy_for_profile(socket.assigns.profile)
+        )
         |> reset_booking_state()
         # Services first: the chosen service's duration sets the slot length.
         |> load_services()
@@ -134,7 +139,10 @@ defmodule MehungryWeb.AppointmentBookingComponent do
           notes: params["notes"],
           modality: socket.assigns.booking_modality,
           success_url: unverified_url(socket, socket.assigns.return_path <> "?booking=success"),
-          cancel_url: unverified_url(socket, socket.assigns.return_path <> "?booking=cancelled")
+          cancel_url: unverified_url(socket, socket.assigns.return_path <> "?booking=cancelled"),
+          # The rule this visitor was shown: a paid booking is refused when the
+          # nutritionist has changed it since (D-12).
+          expected_cancellation_policy: socket.assigns.cancellation_rule.key
         ]
 
         case Professionals.request_appointment(profile.user_id, user.id, slot, opts) do
@@ -165,6 +173,21 @@ defmodule MehungryWeb.AppointmentBookingComponent do
              |> assign(:booking_slot, nil)
              |> load_slots()
              |> assign(:booking_error, gettext("That slot was just taken — please pick another."))}
+
+          # The nutritionist changed their cancellation rule after this page
+          # was opened: show the new one, keep the chosen time, ask again.
+          {:error, :cancellation_policy_changed} ->
+            fresh = Professionals.get_professional_profile(profile.user_id) || profile
+
+            {:noreply,
+             socket
+             |> assign(:cancellation_rule, Professionals.cancellation_policy_for_profile(fresh))
+             |> assign(
+               :booking_error,
+               gettext(
+                 "The cancellation rule for this nutritionist has just changed. Please read it and confirm again."
+               )
+             )}
 
           _ ->
             {:noreply,
@@ -700,8 +723,8 @@ defmodule MehungryWeb.AppointmentBookingComponent do
                     "Your card is only authorised now — you're charged once %{name} accepts. If you cancel %{full}h or more before, you get everything back except the %{fee} booking fee; between %{partial} and %{full}h before, half; under %{partial}h or for a no-show, nothing.",
                     name: display_name(@profile),
                     fee: booking_fee_label(@services, @booking_service_id),
-                    full: Professionals.free_cancel_hours(),
-                    partial: Professionals.partial_refund_hours()
+                    full: @cancellation_rule.full_hours,
+                    partial: @cancellation_rule.half_hours
                   )}
                   <.link navigate={~p"/terms"} class="text-paprika hover:underline">
                     {gettext("See our Terms")}
@@ -784,7 +807,7 @@ defmodule MehungryWeb.AppointmentBookingComponent do
   end
 
   # Our platform fee on the selected paid service — the part a client who
-  # cancels 24h+ ahead does not get back.
+  # cancels before the rule's first limit does not get back.
   defp booking_fee_label(services, id) do
     case selected_paid_service(services, id) do
       %{price_cents: cents} -> MehungryWeb.NumFmt.euros(Professionals.platform_fee_cents(cents))

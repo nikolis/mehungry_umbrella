@@ -447,6 +447,63 @@ defmodule MehungryWeb.PublicNutritionistLiveTest do
       assert html =~ ~r/href="[^"]*\/terms"/
     end
 
+    test "the notice shows the nutritionist's own cancellation rule; a rule changed after the page opened is not booked (D-12)",
+         %{conn: conn, profile: profile} do
+      prev = Application.get_env(:mehungry, :consultation_payments_enabled)
+      Application.put_env(:mehungry, :consultation_payments_enabled, true)
+
+      on_exit(fn ->
+        if is_nil(prev),
+          do: Application.delete_env(:mehungry, :consultation_payments_enabled),
+          else: Application.put_env(:mehungry, :consultation_payments_enabled, prev)
+      end)
+
+      {:ok, service} =
+        Professionals.create_service(%{
+          professional_id: profile.user_id,
+          kind: "session",
+          name: "Initial consultation",
+          price_cents: 5000,
+          currency: "eur",
+          duration_minutes: 60
+        })
+
+      profile =
+        profile
+        |> Ecto.Changeset.change(
+          stripe_connect_account_id: "acct_test",
+          stripe_charges_enabled: true,
+          cancellation_policy: "strict"
+        )
+        |> Mehungry.Repo.update!()
+
+      client = Mehungry.AccountsFixtures.user_fixture()
+      conn = log_in_user(conn, client)
+      {:ok, view, _html} = live(conn, ~p"/nutritionists/#{profile.slug}")
+
+      view
+      |> element(~s|button[phx-click="select_booking_service"][phx-value-id="#{service.id}"]|)
+      |> render_click()
+
+      today = Date.utc_today()
+      [slot | _] = Professionals.available_slots(profile.user_id, today, Date.add(today, 30))
+      select_date(view, slot)
+      html = select_slot(view, slot)
+
+      assert html =~ "cancel 48h or more before"
+      assert html =~ "between 12 and 48h before, half"
+
+      # The nutritionist switches to the flexible rule while the page is open.
+      {:ok, _} =
+        Professionals.update_professional_profile(profile, %{cancellation_policy: "flexible"})
+
+      html = confirm_booking(view, "")
+
+      assert html =~ "The cancellation rule for this nutritionist has just changed"
+      assert html =~ "cancel 12h or more before"
+      assert Professionals.list_appointments_for_client(client.id) == []
+    end
+
     test "a pay-at-the-practice service promises no card hold (9-B)", %{
       conn: conn,
       profile: profile

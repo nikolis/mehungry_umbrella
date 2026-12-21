@@ -56,6 +56,29 @@ defmodule MehungryWeb.NutritionistLive.PaymentsTest do
     assert html =~ "the fee comes out of your payouts"
   end
 
+  test "with online payment on, the page states the cancellation rule and links to change it (D-12)",
+       %{conn: conn, nutritionist: n} do
+    Application.put_env(:mehungry, :consultation_payments_enabled, true)
+    on_exit(fn -> Application.put_env(:mehungry, :consultation_payments_enabled, false) end)
+
+    {:ok, _} =
+      Professionals.create_professional_profile(%{
+        user_id: n.id,
+        display_name: "Dr. Rule",
+        specialization: "Clinical",
+        cancellation_policy: "strict"
+      })
+
+    {:ok, view, _html} = live(conn, "/nutritionist/payments")
+
+    assert has_element?(view, "#cancellation-rule-note", "48h or more before")
+
+    assert has_element?(
+             view,
+             ~s(#cancellation-rule-note a[href="/nutritionist/availability#cancellation-rule"])
+           )
+  end
+
   test "before connecting, the nutritionist picks an EU country (no UK)", %{
     conn: conn,
     nutritionist: n

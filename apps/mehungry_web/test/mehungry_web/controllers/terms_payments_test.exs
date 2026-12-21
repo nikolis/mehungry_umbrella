@@ -20,6 +20,7 @@ defmodule MehungryWeb.TermsPaymentsTest do
     assert html =~ "Online payment for consultations is coming soon"
     refute html =~ "Stripe Connect"
     refute html =~ "Consultation bookings — cancellation"
+    refute html =~ "cancellation-rules"
   end
 
   test "with online payment on, §6 carries the payment and refund terms", %{conn: conn} do
@@ -33,5 +34,22 @@ defmodule MehungryWeb.TermsPaymentsTest do
     assert html =~ ~r/platform fee is 5%\s+of the consultation price plus €0\.50/
     assert html =~ ~r/except the\s+platform fee/
     refute html =~ "coming soon"
+  end
+
+  test "with online payment on, the three cancellation rules are printed from the code (D-12)",
+       %{conn: conn} do
+    Application.put_env(:mehungry, :consultation_payments_enabled, true)
+
+    html = conn |> get("/terms") |> html_response(200)
+
+    assert html =~ ~s(id="cancellation-rules")
+
+    for {key, full, half} <- [{"flexible", 12, 2}, {"standard", 24, 4}, {"strict", 48, 12}] do
+      assert html =~ ~s(data-policy="#{key}")
+      assert html =~ ~r/#{full} hours or more before/
+      assert html =~ ~r/Between #{half} and #{full} hours/
+    end
+
+    assert html =~ ~r/shown to you before you pay/
   end
 end

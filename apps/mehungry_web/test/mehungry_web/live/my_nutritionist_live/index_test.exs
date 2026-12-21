@@ -958,4 +958,79 @@ defmodule MehungryWeb.MyNutritionistLive.IndexTest do
     assert {:error, {:redirect, %{to: "/home"}}} =
              live(conn, "/en/nutritionist-onboarding/#{professional.id}")
   end
+
+  describe "D-12: the cancellation rule on an upcoming paid appointment" do
+    defp card(appt, status) do
+      {:ok, _} =
+        Professionals.create_appointment_payment(%{
+          appointment_id: appt.id,
+          amount_cents: 5000,
+          currency: "eur",
+          platform_fee_cents: 300,
+          status: status,
+          stripe_payment_intent_id: "pi_rule_#{appt.id}"
+        })
+    end
+
+    test "a paid one states the rule it was booked under, not the current setting",
+         %{conn: conn, user: client} do
+      %{pro: pro, appt: appt} = movable(client)
+
+      # Snapshot fields are not cast: set them as a booking would.
+      appt
+      |> Ecto.Changeset.change(cancel_full_refund_hours: 48, cancel_half_refund_hours: 12)
+      |> Mehungry.Repo.update!()
+
+      card(appt, "paid")
+
+      {:ok, _} =
+        pro.id
+        |> Professionals.get_professional_profile()
+        |> Professionals.update_professional_profile(%{cancellation_policy: "flexible"})
+
+      {:ok, view, _html} = live(conn, "/en/my-nutritionist")
+
+      assert has_element?(
+               view,
+               "#my-appt-#{appt.id} [data-role=cancellation-rule]",
+               "Cancelling: 48h or more before"
+             )
+
+      assert has_element?(
+               view,
+               "#my-appt-#{appt.id} [data-role=cancellation-rule]",
+               "between 12 and 48h before, half"
+             )
+    end
+
+    test "a card hold says nothing is charged until the nutritionist accepts",
+         %{conn: conn, user: client} do
+      %{appt: appt} = movable(client, %{status: "requested"})
+      card(appt, "authorized")
+
+      {:ok, view, _html} = live(conn, "/en/my-nutritionist")
+
+      assert has_element?(
+               view,
+               "#my-appt-#{appt.id} [data-role=cancellation-rule]",
+               "Nothing is charged until your nutritionist accepts"
+             )
+
+      # No snapshot → the platform rule.
+      assert has_element?(
+               view,
+               "#my-appt-#{appt.id} [data-role=cancellation-rule]",
+               "24h or more before"
+             )
+    end
+
+    test "an appointment with no card payment has no rule line", %{conn: conn, user: client} do
+      %{appt: appt} = movable(client)
+
+      {:ok, view, _html} = live(conn, "/en/my-nutritionist")
+
+      assert has_element?(view, "#my-appt-#{appt.id}")
+      refute has_element?(view, "#my-appt-#{appt.id} [data-role=cancellation-rule]")
+    end
+  end
 end

@@ -1205,6 +1205,9 @@ defmodule Mehungry.Accounts.UserNotifier do
       ) do
     client = appointment.client
     questionnaire = Keyword.get(opts, :questionnaire)
+    # The booking's cancellation rule (D-12), passed only for a session paid
+    # online; nil → the email says nothing about refunds.
+    cancellation = cancellation_sentence(Keyword.get(opts, :cancellation_rule), locale)
     when_str = format_dt(appointment.scheduled_at, appt_tz(appointment), locale)
     meeting = appointment.meeting_url
 
@@ -1233,7 +1236,7 @@ defmodule Mehungry.Accounts.UserNotifier do
         #{if meeting && meeting != "", do: "Video call: #{meeting}", else: ""}
 
         A calendar invite is attached to this email.
-        #{questionnaire_text(questionnaire, professional_name, locale)}
+        #{questionnaire_text(questionnaire, professional_name, locale)}#{cancellation_text(cancellation)}
         Follow your plan and messages on your phone — get the app:
         Android: #{android_app_url("appointment_accepted_email", locale)}
         iPhone: #{ios_app_url("appointment_accepted_email", locale)}
@@ -1247,7 +1250,7 @@ defmodule Mehungry.Accounts.UserNotifier do
         #{if meeting && meeting != "", do: "Κλήση βίντεο: #{meeting}", else: ""}
 
         Μια πρόσκληση ημερολογίου επισυνάπτεται σε αυτό το email.
-        #{questionnaire_text(questionnaire, professional_name, locale)}
+        #{questionnaire_text(questionnaire, professional_name, locale)}#{cancellation_text(cancellation)}
         Ακολουθήστε το πλάνο και τα μηνύματά σας από το κινητό — κατεβάστε την εφαρμογή:
         Android: #{android_app_url("appointment_accepted_email", locale)}
         iPhone: #{ios_app_url("appointment_accepted_email", locale)}
@@ -1293,7 +1296,9 @@ defmodule Mehungry.Accounts.UserNotifier do
                 " Ο σύνδεσμος της κλήσης βίντεο περιλαμβάνεται παρακάτω και στην επισυναπτόμενη πρόσκληση ημερολογίου.",
               else: " Μια πρόσκληση ημερολογίου επισυνάπτεται σε αυτό το email."
             )
-        ) <> questionnaire_html(questionnaire, professional_name, locale),
+        ) <>
+          questionnaire_html(questionnaire, professional_name, locale) <>
+          cancellation_html(cancellation),
         cta_label,
         cta_target,
         tr(
@@ -1318,6 +1323,24 @@ defmodule Mehungry.Accounts.UserNotifier do
       ics
     )
   end
+
+  # What cancelling a session paid online gives back, by the rule the booking
+  # carries (`Mehungry.Professionals.CancellationPolicy.for_appointment/1`).
+  defp cancellation_sentence(%{full_hours: full, half_hours: half}, locale) do
+    tr(
+      locale,
+      "Cancelling: if you cancel #{full} hours or more before the session you get everything back except the booking fee; between #{half} and #{full} hours before, half; under #{half} hours or for a no-show, nothing.",
+      "Ακύρωση: αν ακυρώσετε #{full} ώρες ή περισσότερο πριν από τη συνεδρία, σας επιστρέφονται όλα εκτός από την προμήθεια κράτησης· μεταξύ #{half} και #{full} ωρών πριν, το μισό ποσό· λιγότερο από #{half} ώρες πριν ή αν δεν προσέλθετε, τίποτα."
+    )
+  end
+
+  defp cancellation_sentence(_rule, _locale), do: nil
+
+  defp cancellation_text(nil), do: ""
+  defp cancellation_text(sentence), do: "\n" <> sentence <> "\n"
+
+  defp cancellation_html(nil), do: ""
+  defp cancellation_html(sentence), do: "<br><br>" <> sentence
 
   # The questionnaire ask in the booking-accepted email (`opts[:questionnaire]`
   # = `{:answer | :accept_invitation_first, url}`, see

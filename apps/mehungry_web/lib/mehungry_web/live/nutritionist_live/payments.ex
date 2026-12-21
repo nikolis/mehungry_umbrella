@@ -315,6 +315,21 @@ defmodule MehungryWeb.NutritionistLive.Payments do
             example: MehungryWeb.NumFmt.euros(Mehungry.Professionals.platform_fee_cents(5000))
           )}
         </p>
+        <%!-- The rule a client cancels under (D-12); chosen on the availability page. --%>
+        <p id="cancellation-rule-note" class="text-parchment-dim text-xs">
+          {gettext("Your cancellation rule: %{rule}",
+            rule:
+              MehungryWeb.CancellationRuleText.sentence(
+                Professionals.cancellation_policy_for_profile(@profile)
+              )
+          )}
+          <.link
+            navigate={~p"/nutritionist/availability#cancellation-rule"}
+            class="text-paprika hover:text-paprika-soft"
+          >
+            {gettext("Change")}
+          </.link>
+        </p>
         <%= if is_nil(@profile.id) do %>
           <p class="text-parchment-dim text-sm">
             {gettext("Set up your")}

@@ -56,6 +56,42 @@ defmodule Mehungry.Accounts.UserNotifierAppointmentTest do
     end
   end
 
+  describe "deliver_appointment_accepted/5 cancellation rule (D-12)" do
+    @rule %{key: nil, full_hours: 48, half_hours: 12}
+
+    test "a paid session's email states the booking's rule, in English" do
+      {:ok, email} =
+        UserNotifier.deliver_appointment_accepted(appointment(), "Dr Smith", "https://x", "en",
+          cancellation_rule: @rule
+        )
+
+      for body <- [email.text_body, email.html_body] do
+        assert body =~ "if you cancel 48 hours or more before the session"
+        assert body =~ "between 12 and 48 hours before, half"
+      end
+    end
+
+    test "and in Greek" do
+      {:ok, email} =
+        UserNotifier.deliver_appointment_accepted(appointment(), "Dr Smith", "https://x", "el",
+          cancellation_rule: @rule
+        )
+
+      for body <- [email.text_body, email.html_body] do
+        assert body =~ "αν ακυρώσετε 48 ώρες ή περισσότερο"
+        assert body =~ "μεταξύ 12 και 48 ωρών πριν"
+      end
+    end
+
+    test "without a rule nothing is said about refunds" do
+      {:ok, email} =
+        UserNotifier.deliver_appointment_accepted(appointment(), "Dr Smith", "https://x", "en")
+
+      refute email.text_body =~ "Cancelling:"
+      refute email.html_body =~ "Cancelling:"
+    end
+  end
+
   describe "deliver_appointment_requested/4" do
     test "localizes subject to Greek" do
       {:ok, email} =

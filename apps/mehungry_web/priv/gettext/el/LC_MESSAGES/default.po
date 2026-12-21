@@ -18521,3 +18521,47 @@ msgstr "Στην εξαγωγή λίστας πελατών (CSV)"
 #: lib/mehungry_web/live/nutritionist_live/client_access_log.ex
 msgid "Downloaded a copy of the file"
 msgstr "Λήψη αντιγράφου του φακέλου"
+
+#: lib/mehungry_web/cancellation_rule_text.ex
+msgid "Standard"
+msgstr "Κανονικός"
+
+#: lib/mehungry_web/cancellation_rule_text.ex
+msgid "Strict"
+msgstr "Αυστηρός"
+
+#: lib/mehungry_web/cancellation_rule_text.ex
+msgid "%{full}h or more before: everything back except the booking fee. Between %{partial} and %{full}h before: half. Under %{partial}h or a no-show: nothing."
+msgstr "%{full} ώρες ή περισσότερο πριν: επιστρέφονται όλα εκτός από την προμήθεια κράτησης. Μεταξύ %{partial} και %{full} ωρών πριν: το μισό ποσό. Λιγότερο από %{partial} ώρες πριν ή μη προσέλευση: τίποτα."
+
+#: lib/mehungry_web/live/nutritionist_live/profile_edit.ex
+msgid "Cancellation rule for sessions paid online"
+msgstr "Κανόνας ακύρωσης για συνεδρίες που πληρώνονται ηλεκτρονικά"
+
+#: lib/mehungry_web/live/nutritionist_live/profile_edit.ex
+msgid "Applies to sessions paid online and booked from now on. Sessions already booked keep the rule they were booked under. A request cancelled before you accept it is never charged."
+msgstr "Ισχύει για συνεδρίες που πληρώνονται ηλεκτρονικά και κλείνονται από εδώ και πέρα. Όσες έχουν ήδη κλειστεί κρατούν τον κανόνα με τον οποίο κλείστηκαν. Αίτημα που ακυρώνεται πριν το αποδεχτείτε δεν χρεώνεται ποτέ."
+
+#: lib/mehungry_web/live/nutritionist_live/payments.ex
+msgid "Your cancellation rule: %{rule}"
+msgstr "Ο κανόνας ακύρωσής σας: %{rule}"
+
+#: lib/mehungry_web/live/my_nutritionist_live/index.ex
+msgid "Cancelling: %{full}h or more before, you get everything back except the booking fee; between %{partial} and %{full}h before, half; under %{partial}h or for a no-show, nothing."
+msgstr "Ακύρωση: %{full} ώρες ή περισσότερο πριν, σας επιστρέφονται όλα εκτός από την προμήθεια κράτησης· μεταξύ %{partial} και %{full} ωρών πριν, το μισό ποσό· λιγότερο από %{partial} ώρες πριν ή αν δεν προσέλθετε, τίποτα."
+
+#: lib/mehungry_web/live/my_nutritionist_live/index.ex
+msgid "Nothing is charged until your nutritionist accepts; cancelling before that releases the hold. After that: %{full}h or more before, everything back except the booking fee; between %{partial} and %{full}h before, half; under %{partial}h or for a no-show, nothing."
+msgstr "Δεν χρεώνεται τίποτα μέχρι να αποδεχτεί ο διατροφολόγος σας· αν ακυρώσετε πριν από αυτό, η δέσμευση αποδεσμεύεται. Μετά: %{full} ώρες ή περισσότερο πριν, επιστρέφονται όλα εκτός από την προμήθεια κράτησης· μεταξύ %{partial} και %{full} ωρών πριν, το μισό ποσό· λιγότερο από %{partial} ώρες πριν ή αν δεν προσέλθετε, τίποτα."
+
+#: lib/mehungry_web/live/components/appointment_booking_component.ex
+msgid "The cancellation rule for this nutritionist has just changed. Please read it and confirm again."
+msgstr "Ο κανόνας ακύρωσης αυτού του διατροφολόγου μόλις άλλαξε. Διαβάστε τον και επιβεβαιώστε ξανά."
+
+#: lib/mehungry_web/live/nutritionist_live/appointment_calendar.ex
+msgid "Client cancellation rule on this booking: %{full}h / %{partial}h"
+msgstr "Κανόνας ακύρωσης πελάτη σε αυτή την κράτηση: %{full} ώ. / %{partial} ώ."
+
+#: lib/mehungry_web/controllers/api/v1/fallback_controller.ex
+msgid "This nutritionist's cancellation rule is different from the one shown. Update the app, or book on the website."
+msgstr "Ο κανόνας ακύρωσης αυτού του διατροφολόγου διαφέρει από αυτόν που εμφανίστηκε. Ενημερώστε την εφαρμογή ή κλείστε το ραντεβού από την ιστοσελίδα."

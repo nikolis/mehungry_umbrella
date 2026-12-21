@@ -24,8 +24,10 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
   so the two surfaces can't drift).
 
   Appointments are a **secondary** section: the client's own consultations, where
-  they can cancel an upcoming one — applying the **tiered client refund policy**
-  (≥24h → full, 4–24h → 50%, <4h → none) via `Professionals.cancel_appointment/1`.
+  they can cancel an upcoming one — applying the **tiered client refund** of the
+  booking's own cancellation rule (D-12: everything except the booking fee /
+  half / none; the rule is stated on the card of an upcoming paid appointment)
+  via `Professionals.cancel_appointment/1`.
   Times are stored as canonical UTC and rendered in each appointment's
   **professional timezone** (with the zone abbreviation shown) — see `Mehungry.Time`.
   They can also **move** an upcoming one to another free time (outside review
@@ -1040,6 +1042,14 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
         <p :if={@appt.payment} class="text-parchment-dim text-xs mt-1">
           {payment_line(@appt.payment)}
         </p>
+        <%!-- The cancellation rule this booking was made under (D-12). --%>
+        <p
+          :if={cancellable?(@appt) and cancellation_line(@appt)}
+          data-role="cancellation-rule"
+          class="text-parchment-dim text-xs mt-1"
+        >
+          {cancellation_line(@appt)}
+        </p>
         <%!-- Paid at the practice, as the nutritionist recorded it (C-2). --%>
         <p :if={practice_line(@appt)} class="text-parchment-dim text-xs mt-1">
           {practice_line(@appt)}
@@ -1172,6 +1182,31 @@ defmodule MehungryWeb.MyNutritionistLive.Index do
   defp payment_line(%{status: "refunded"}), do: gettext("Refunded")
   defp payment_line(%{status: "canceled"}), do: gettext("Hold released")
   defp payment_line(_), do: ""
+
+  # What cancelling an online-paid appointment gives back, by the rule the
+  # booking carries — never the nutritionist's current setting. Nil when there
+  # is no card payment to refund.
+  defp cancellation_line(%{payment: %{status: "paid"}} = appt) do
+    rule = Professionals.cancellation_policy_for_appointment(appt)
+
+    gettext(
+      "Cancelling: %{full}h or more before, you get everything back except the booking fee; between %{partial} and %{full}h before, half; under %{partial}h or for a no-show, nothing.",
+      full: rule.full_hours,
+      partial: rule.half_hours
+    )
+  end
+
+  defp cancellation_line(%{payment: %{status: "authorized"}} = appt) do
+    rule = Professionals.cancellation_policy_for_appointment(appt)
+
+    gettext(
+      "Nothing is charged until your nutritionist accepts; cancelling before that releases the hold. After that: %{full}h or more before, everything back except the booking fee; between %{partial} and %{full}h before, half; under %{partial}h or for a no-show, nothing.",
+      full: rule.full_hours,
+      partial: rule.half_hours
+    )
+  end
+
+  defp cancellation_line(_appt), do: nil
 
   # A session the nutritionist recorded as paid at the practice: "€50.00 · Paid
   # at the practice · cash". Nothing for a no-charge session.

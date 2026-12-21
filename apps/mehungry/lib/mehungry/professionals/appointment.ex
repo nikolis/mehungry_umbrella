@@ -39,6 +39,14 @@ defmodule Mehungry.Professionals.Appointment do
     field(:client_reschedule_count, :integer, default: 0)
     field(:client_rescheduled_at, :naive_datetime)
 
+    # The cancellation rule this booking was made under, in hours before the
+    # session (D-12): everything back except the fee at `full` or more, half at
+    # `half` or more. Nil on a row booked before the rule existed or by the
+    # nutritionist → the platform rule. Not in `changeset/2`: set only by
+    # `put_cancellation_rule/2` when a client books.
+    field(:cancel_full_refund_hours, :integer)
+    field(:cancel_half_refund_hours, :integer)
+
     belongs_to(:professional, Mehungry.Accounts.User)
     belongs_to(:client, Mehungry.Accounts.User)
 
@@ -125,6 +133,17 @@ defmodule Mehungry.Professionals.Appointment do
       name: :professional_appointments_active_slot_unique,
       message: "is no longer available"
     )
+  end
+
+  @doc """
+  Copies a cancellation rule's hours onto a new booking
+  (`Mehungry.Professionals.CancellationPolicy`), so it keeps them whatever the
+  nutritionist chooses later.
+  """
+  def put_cancellation_rule(changeset, %{full_hours: full, half_hours: half}) do
+    changeset
+    |> put_change(:cancel_full_refund_hours, full)
+    |> put_change(:cancel_half_refund_hours, half)
   end
 
   @doc "Changeset for a status transition (accept/decline/cancel), optionally attaching a meeting URL."

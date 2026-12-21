@@ -37,6 +37,9 @@ clients." Companion to `nutritionist_payments_build_plan.md` (the build + obliga
     destination charge transfers the full amount and takes our fee back separately — the
     nutritionist ends at €0). Ledger: `partially_refunded`, `refunded_amount_cents = amount − fee`.
   - Client cancels **4–24h** ahead → 50%, capped at `amount − fee`.
+  - (Since D-12 these hours are the **standard** rule; a nutritionist may pick flexible 12h/2h
+    or strict 48h/12h, and each booking keeps the hours it was made under — see
+    `docs/features/professionals/appointments_booking.md` § "Cancellation rule per nutritionist".)
   - **Nutritionist cancels** → client refunded 100%, `refund_application_fee: false`: the
     nutritionist pays the fee. Their earnings show the booking as −fee; the "Cancel & refund"
     confirm names the amount (`nutritionist_cancellation_fee_cents/1`).
@@ -212,7 +215,8 @@ endpoints, each with its own signing secret. Both point at
   account** handles Connect, so no new keys. Any new price IDs (none for consultations) via
   `fly secrets set` + redeploy.
 - Config (compiled, not secrets): `:platform_fee_bps` 500, `:platform_fee_vat_bps` 2400,
-  `:consultation_free_cancel_hours` 24, `:consultation_partial_refund_hours` 4,
+  `:consultation_free_cancel_hours` 24, `:consultation_partial_refund_hours` 4 (the standard
+  cancellation rule and the rule of bookings with no stored hours; D-12),
   `:connect_product_description` / `:connect_business_url` (set), `:connect_account_mcc` (unset —
   rely on industry auto-assignment).
 
@@ -232,10 +236,13 @@ control, then refund it — confirming the live webhook signs + delivers to prod
 > at the time of booking. The nutritionist must **accept** the request before any money is taken —
 > if they decline, or don't respond in time, the hold is released and **you are not charged**.
 >
-> Once a booking is **accepted and paid**, you can cancel from **My appointments**:
-> - **24 hours or more** before the appointment — **full refund**.
-> - **Between 4 and 24 hours** before — **50% refund**.
-> - **Less than 4 hours** before, or a **no-show** — **no refund**.
+> Once a booking is **accepted and paid**, you can cancel from **My appointments**. Each
+> nutritionist chooses one of three cancellation rules (D-12), shown to you before you pay and kept
+> with that booking:
+> - **Flexible:** 12h or more before → everything except the platform fee; 2–12h → 50%; under 2h
+>   or a no-show → nothing.
+> - **Standard** (default): 24h / 4h, same tiers.
+> - **Strict:** 48h / 12h, same tiers.
 >
 > If the **nutritionist cancels** an accepted appointment, you receive a **full refund** regardless
 > of timing — you're never charged for an appointment the nutritionist calls off.
@@ -250,19 +257,16 @@ control, then refund it — confirming the live webhook signs + delivers to prod
 2. ✅ **At the paid-booking step** — a one-line summary + Terms link in the booking modal
    (`PublicNutritionistLive.Show`, Step-3 confirm form), shown only when payments are live
    (`:consultation_payments_enabled`) **and** a priced service is selected. The thresholds are
-   **interpolated from config** (`Professionals.free_cancel_hours/0`, `partial_refund_hours/0`) so
-   this surface can never drift from the refund logic. Test:
+   the nutritionist's own rule (`Professionals.cancellation_policy_for_profile/1`, D-12) so this
+   surface can never drift from the refund logic. Test:
    `public_nutritionist_live_test.exs` "cancellation-policy notice shows at the paid-booking confirm step".
 3. ⏭️ Standalone `/refund-policy` page — **skipped** (the Terms subsection + in-flow notice cover it;
    add later if a footer link is wanted).
 
-The Terms thresholds are plain text with a sync comment pointing at the config keys. If you change
-`:consultation_free_cancel_hours` / `:consultation_partial_refund_hours`, update the Terms copy (the
-booking-modal copy updates itself).
-
-> Keep the thresholds in the copy in sync with the config keys
-> (`:consultation_free_cancel_hours`, `:consultation_partial_refund_hours`). If you change the
-> config, change the copy.
+Since D-12 the Terms page prints the three rules' hours from
+`Mehungry.Professionals.CancellationPolicy` (passed by `TermsController`), so no hours are typed in
+the copy. Only the fee figures (5% + €0.50) are typed and must stay in sync with
+`:platform_fee_bps` / `:platform_fee_fixed_cents`.
 
 ### 3b. Privacy policy — Stripe is **already** a listed sub-processor (§5)
 `privacy_policy_live.ex` already lists Stripe under "Who we share data with" and under

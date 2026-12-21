@@ -50,7 +50,11 @@ defmodule MehungryWeb.Api.V1.AppointmentController do
         notes: params["notes"],
         modality: params["modality"],
         success_url: params["success_url"],
-        cancel_url: params["cancel_url"]
+        cancel_url: params["cancel_url"],
+        # The cancellation rule the app showed (D-12). A build that sends none
+        # showed the fixed 24h / 4h sentence, i.e. the standard rule; a paid
+        # booking under another rule is then refused with a 409.
+        expected_cancellation_policy: expected_policy(params["cancellation_policy"])
       ]
 
       case Professionals.request_appointment(pro_id, user.id, slot, opts) do
@@ -73,6 +77,9 @@ defmodule MehungryWeb.Api.V1.AppointmentController do
   end
 
   def create(_conn, _params), do: {:error, :bad_request}
+
+  defp expected_policy(key) when is_binary(key) and key != "", do: key
+  defp expected_policy(_), do: "standard"
 
   @reschedule_window_days 30
 

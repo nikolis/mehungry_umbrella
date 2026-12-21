@@ -117,9 +117,13 @@ flips to connected; confirm `account.updated` also flips it via webhook. Use
 Paid booking, end to end (verified 2026-12-05 with `stripe listen`): Checkout →
 `checkout.session.completed` + `payment_intent.amount_capturable_updated` (row `authorized`,
 hold only) → accept → `charge.captured`, `transfer.created`, `application_fee.created` (row
-`paid`) → client cancel ≥24h out → `refund.created`, `charge.refunded`, `transfer.reversed`,
-`application_fee.refunded` (row `refunded`). A 4–24h cancel refunds half and emits **no**
-`application_fee.refunded` (we keep the fee); inside 4h emits no refund events. Each ledger row
+`paid`) → client cancel before the booking's first limit (24h under the standard rule) →
+`refund.created`, `charge.refunded`, `transfer.reversed`, `application_fee.refunded` (row
+`refunded`). A cancel between the two limits (4–24h under standard) refunds half and emits **no**
+`application_fee.refunded` (we keep the fee); under the second limit emits no refund events. The
+limits are **per booking** since D-12: the hours of the nutritionist's chosen rule are stored on the
+appointment when the client books (`CancellationPolicy.for_appointment/1`; see
+`docs/features/professionals/appointments_booking.md` § "Cancellation rule per nutritionist"). Each ledger row
 records the nutritionist's connected account in `stripe_account_id` at booking time, so a
 payment can be traced to the account the transfer went to even if they later reconnect.
 

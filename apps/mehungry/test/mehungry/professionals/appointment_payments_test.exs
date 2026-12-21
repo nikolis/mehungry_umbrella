@@ -453,4 +453,134 @@ defmodule Mehungry.Professionals.AppointmentPaymentsTest do
     assert Professionals.client_cancellation_refund_cents(half) == 2500
     assert Professionals.client_cancellation_refund_cents(none) == 0
   end
+
+  # ── Cancellation rule per nutritionist (D-12) ───────────────────────────────
+
+  alias Mehungry.Professionals.{Appointment, ProfessionalProfile}
+  alias Mehungry.Repo
+
+  defp set_policy(%ProfessionalProfile{} = profile, key) do
+    {:ok, profile} =
+      Professionals.update_professional_profile(profile, %{cancellation_policy: key})
+
+    profile
+  end
+
+  # A requested paid booking turned into an accepted, captured one `hours` out.
+  defp capture_at(appt, hours) do
+    at =
+      NaiveDateTime.add(NaiveDateTime.utc_now(), hours * 3600) |> NaiveDateTime.truncate(:second)
+
+    {1, _} =
+      Repo.update_all(
+        from(a in Appointment, where: a.id == ^appt.id),
+        set: [scheduled_at: at, ends_at: NaiveDateTime.add(at, 3600), status: "accepted"]
+      )
+
+    payment = Professionals.get_payment_for_appointment(appt.id)
+
+    {:ok, _} =
+      payment
+      |> Ecto.Changeset.change(status: "paid", stripe_payment_intent_id: "pi_rule_#{appt.id}")
+      |> Repo.update()
+
+    Professionals.get_appointment!(appt.id)
+  end
+
+  test "a booking keeps the rule it was made under, whatever the nutritionist picks later",
+       ctx do
+    profile = ctx.professional |> payable_profile() |> set_policy("strict")
+    service = paid_service(ctx.professional)
+
+    {:ok, appt, _url} = request_paid(ctx, service, expected_cancellation_policy: "strict")
+    assert appt.cancel_full_refund_hours == 48
+    assert appt.cancel_half_refund_hours == 12
+
+    set_policy(profile, "flexible")
+    appt = capture_at(appt, 30)
+
+    # 30h out: under strict's 48h, over its 12h → half (flexible would give 4700).
+    assert Professionals.client_cancellation_refund_cents(appt) == 2500
+    assert {:ok, _} = Professionals.cancel_appointment(appt)
+    assert_received {:stripe, :refund_payment, {_pi, opts}}
+    assert opts[:amount_cents] == 2500
+  end
+
+  test "a booking with no stored rule follows the platform rule, not the profile's", ctx do
+    ctx.professional |> payable_profile() |> set_policy("strict")
+    appt = paid_appointment(ctx, NaiveDateTime.add(NaiveDateTime.utc_now(), 30 * 3600))
+
+    assert is_nil(appt.cancel_full_refund_hours)
+    # 30h out under 24h / 4h → everything but the fee.
+    assert Professionals.client_cancellation_refund_cents(appt) == 4750
+  end
+
+  test "update_appointment/2 cannot change the stored rule", ctx do
+    ctx.professional |> payable_profile() |> set_policy("strict")
+    service = paid_service(ctx.professional)
+    {:ok, appt, _url} = request_paid(ctx, service, expected_cancellation_policy: "strict")
+
+    {:ok, updated} =
+      Professionals.update_appointment(appt, %{
+        notes: "x",
+        cancel_full_refund_hours: 1,
+        cancel_half_refund_hours: 0
+      })
+
+    assert updated.cancel_full_refund_hours == 48
+    assert Repo.reload(appt).cancel_half_refund_hours == 12
+  end
+
+  test "a paid booking shown another rule is refused: nothing booked, nothing charged", ctx do
+    ctx.professional |> payable_profile() |> set_policy("strict")
+    service = paid_service(ctx.professional)
+
+    assert {:error, :cancellation_policy_changed} =
+             request_paid(ctx, service, expected_cancellation_policy: "standard")
+
+    assert Repo.aggregate(Appointment, :count) == 0
+    assert Repo.aggregate(Mehungry.Professionals.AppointmentPayment, :count) == 0
+    refute_received {:stripe, :create_consultation_checkout, _}
+  end
+
+  test "a free or request-only booking is never refused for the rule", ctx do
+    ctx.professional |> payable_profile() |> set_policy("strict")
+    {:ok, intro} = Professionals.set_intro_offered(ctx.professional.id, true)
+
+    assert {:ok, appt} = request_paid(ctx, intro, expected_cancellation_policy: "standard")
+    assert appt.cancel_full_refund_hours == 48
+  end
+
+  test "an authorized hold is released in full and a nutritionist cancel refunds in full, under strict",
+       ctx do
+    ctx.professional |> payable_profile() |> set_policy("strict")
+    service = paid_service(ctx.professional)
+
+    {:ok, appt, _url} = request_paid(ctx, service, expected_cancellation_policy: "strict")
+    {:ok, _} = Professionals.mark_payment_authorized("cs_test_123", "pi_test_1")
+    assert Professionals.client_cancellation_refund_cents(appt) == 5000
+    assert {:ok, _} = Professionals.cancel_appointment(appt)
+    assert_received {:stripe, :cancel_payment_intent, "pi_test_1"}
+
+    paid = paid_appointment(ctx, NaiveDateTime.add(NaiveDateTime.utc_now(), 3600))
+
+    {1, _} =
+      Repo.update_all(from(a in Appointment, where: a.id == ^paid.id),
+        set: [cancel_full_refund_hours: 48, cancel_half_refund_hours: 12]
+      )
+
+    assert {:ok, _} = Professionals.cancel_appointment_by_professional(Repo.reload(paid))
+    assert_received {:stripe, :refund_payment, {_pi, opts}}
+    refute Keyword.has_key?(opts, :amount_cents)
+  end
+
+  test "the profile rule must be one of the three and defaults to standard", ctx do
+    profile = payable_profile(ctx.professional)
+    assert profile.cancellation_policy == "standard"
+
+    assert {:error, changeset} =
+             Professionals.update_professional_profile(profile, %{cancellation_policy: "none"})
+
+    assert %{cancellation_policy: [_]} = errors_on(changeset)
+  end
 end

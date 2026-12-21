@@ -1556,9 +1556,17 @@ know whether booking a paid service will require card authorization. When it is
 `false`, show paid services' prices as **"pay at the practice"** (as the web profile does).
 **`booking_fee_eur` (added 2026-12-12, additive):** on each paid service, our platform fee on
 its price (5% + €0.50, e.g. `"€3.00"` on `"€50.00"`; `null` when free) — the part a client who
-cancels 24h+ ahead does not get back. When `payments_enabled`, show it at the booking step as
-the web does: "If you cancel 24h or more before, you get everything back except the €3.00
-booking fee; between 4 and 24h before, half; under 4h or for a no-show, nothing."
+cancels early enough does not get back.
+
+**`cancellation_policy` (added 2026-12-21, outside review D-12, additive):** the nutritionist's
+cancellation rule for sessions paid online — `{ "key": "flexible" | "standard" | "strict",
+"full_refund_hours": 24, "half_refund_hours": 4 }` (flexible 12/2, standard 24/4 — the default —,
+strict 48/12). When `payments_enabled`, show it at the booking step as the web does, **building
+the sentence from these numbers, never from literals**: "If you cancel
+{full_refund_hours}h or more before, you get everything back except the {booking_fee_eur}
+booking fee; between {half_refund_hours} and {full_refund_hours}h before, half; under
+{half_refund_hours}h or for a no-show, nothing." Send `key` back as `cancellation_policy` on
+`POST /me/appointments` (below).
 
 **Practice + credentials (added 2026-12-06, P2-07, additive):** `specialties` — codes from
 the waitlist topic vocabulary `weight | blood_sugar | pcos | cholesterol_heart | digestion | kidney |
@@ -1584,6 +1592,7 @@ ISO 639-1 codes (show each in its own language: `el` → "Ελληνικά"); `c
   "timezone": "Europe/Athens",
   "slot_minutes": 60,
   "payments_enabled": true,
+  "cancellation_policy": { "key": "standard", "full_refund_hours": 24, "half_refund_hours": 4 },
   "services": [
     { "id": 5, "kind": "intro",   "name": "Free intro call", "description": "…", "price_eur": null,      "booking_fee_eur": null, "duration_minutes": 15, "session_count": 1 },
     { "id": 7, "kind": "session", "name": "Follow-up",       "description": "…", "price_eur": "€40.00",  "booking_fee_eur": "€2.50", "duration_minutes": 60, "session_count": 1 }
@@ -1799,6 +1808,7 @@ professional). Not paginated — a client's appointment history is small.
     "modality": "online",                       // "in_person" | "online" | null (older rows; P2-09)
     "cancellable": true,                        // status in [requested, accepted] AND in the future
     "cancellation_refund_cents": 4000,          // refund if cancelled NOW (tiered); an uncaptured hold → the full amount; null if free/none
+    "cancellation_policy": { "full_refund_hours": 24, "half_refund_hours": 4 }, // the rule THIS booking was made under (D-12); null when there is no payment
     "reschedulable": true,                      // the client may move it now (PATCH below)
     "reschedules_left": 2,                      // moves the client still has (2 at most)
     "reschedule_blocked": null,                 // why not, when reschedulable is false: "not_reschedulable" | "too_late" | "reschedule_limit_reached" | "card_payment"
@@ -1811,6 +1821,9 @@ professional). Not paginated — a client's appointment history is small.
 **`scheduled_at`/`ends_at`** are stored as naive UTC and serialized with a `Z`
 suffix; always pair with `timezone` for display. **`payment`** is `null` for
 request-only (free / payments-off) bookings.
+**`cancellation_policy`** (added 2026-12-21, D-12) is the booking's own rule: the hours stored
+when the client booked (or the platform 24/4 for older bookings). It does not change when the
+nutritionist changes their setting — use it, not the profile's, to explain a cancellation.
 
 #### `GET /api/v1/me/appointments/:id` 🔒 — `get_appointment_for_client/2` (tenant-scoped; `404` cross-tenant). Same shape.
 
@@ -1826,6 +1839,7 @@ the slot is still open (it re-derives `available_slots`).
   "title": "Follow-up consultation",
   "notes": "high protein week",
   "modality": "online",          // optional: "in_person" | "online" (P2-09)
+  "cancellation_policy": "standard", // the profile's cancellation_policy.key the app showed (D-12)
   "success_url": "mehungry://my-nutritionist?booking=success",
   "cancel_url":  "mehungry://my-nutritionist?booking=cancelled" }
 // 201 — free / request-only (nothing to pay yet; status "requested")
@@ -1839,7 +1853,18 @@ the slot is still open (it re-derives `available_slots`).
 // 400 — malformed professional_id or scheduled_at
 // 404 — professional_id resolves to no public profile
 // 502 — a paid-booking Stripe Checkout session could not be created (retryable)
+// 409 — a paid booking whose nutritionist's cancellation rule is not the one sent (D-12); nothing booked
+{ "errors": { "detail": "This nutritionist's cancellation rule is different from the one shown. Update the app, or book on the website.",
+              "code": "cancellation_policy_changed" } }
 ```
+- `cancellation_policy` optional (added 2026-12-21, D-12) — the `key` of the profile's
+  `cancellation_policy` the app showed before the client paid. **Omitted = `"standard"`**
+  (what builds without this field show: the fixed 24h / 4h sentence). Checked only when the
+  booking will be **paid** (a `checkout_url` would be returned): if it differs from the
+  nutritionist's current rule the request is refused with `409` and
+  `errors.code: "cancellation_policy_changed"` — nothing is booked or charged; re-fetch the
+  profile, show the new rule and let the client confirm again. Free / request-only bookings
+  are never refused for this. `errors.detail` is translated to the request's language.
 - `modality` optional (added 2026-12-06, P2-09) — honoured only when the nutritionist
   offers it (profile `consults_in_person` / `consults_online`); otherwise, and when
   omitted, the booking gets the practice's first offered mode (in person unless the
@@ -1908,11 +1933,13 @@ appointment simply as `requested` again.
 #### `DELETE /api/v1/me/appointments/:id` 🔒 — cancel
 **`502 refund_failed`** (added 2026-12-12): Stripe refused the refund on a paid booking — the
 appointment is **left booked** (nothing changed); show the message and let the client retry.
-`cancel_appointment/1` with the **tiered client refund** (`≥24h → everything
-except the platform fee` (5% + €0.50, since 2026-12-12), `4–24h → 50%` (capped at
-amount − fee), `<4h → 0%`; previewed by `client_cancellation_refund_cents/1`, so
-`cancellation_refund_cents` on a paid booking is now less than the price even
-24h+ out — show it as "€X of €Y"). An uncaptured hold is still released in full.
+`cancel_appointment/1` with the **tiered client refund** of the booking's own rule
+(`cancellation_policy` on the appointment, D-12; 24h / 4h for older bookings):
+`full_refund_hours` or more before → everything except the platform fee (5% + €0.50,
+since 2026-12-12), `half_refund_hours`–`full_refund_hours` → 50% (capped at amount − fee),
+under `half_refund_hours` → 0%; previewed by `client_cancellation_refund_cents/1`, so
+`cancellation_refund_cents` on a paid booking is less than the price even far ahead —
+show it as "€X of €Y"). An uncaptured hold is still released in full.
 `404` cross-tenant; `422` if the appointment is not cancellable (already
 cancelled/declined/past). Returns the refund actually applied so the client can
 confirm it.

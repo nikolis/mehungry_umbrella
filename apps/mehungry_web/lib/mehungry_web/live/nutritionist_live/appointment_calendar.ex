@@ -1553,6 +1553,15 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
     """
   end
 
+  defp session_cancellation_rule(appointment) do
+    rule = Professionals.cancellation_policy_for_appointment(appointment)
+
+    gettext("Client cancellation rule on this booking: %{full}h / %{partial}h",
+      full: rule.full_hours,
+      partial: rule.half_hours
+    )
+  end
+
   defp paid?(%Appointment{payment: payment}),
     do: match?(%{status: status} when status in ["authorized", "paid"], payment)
 
@@ -3242,6 +3251,19 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendar do
             </.action>
           </div>
         </.form>
+
+        <%!-- The cancellation rule this booking carries (D-12): an older booking
+             keeps its own, whatever the setting says now. --%>
+        <p
+          :if={
+            @editing_appointment && @editing_paid? &&
+              @editing_appointment.status in ~w(requested accepted)
+          }
+          id="session-cancellation-rule"
+          class="mt-4 pt-4 border-t border-ink-panel2 text-xs text-parchment-dim"
+        >
+          {session_cancellation_rule(@editing_appointment)}
+        </p>
 
         <%!-- Package balance (C-4). Outside the payment block below: the session
              that bought a package by card shows its balance too. --%>

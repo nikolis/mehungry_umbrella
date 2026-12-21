@@ -422,8 +422,14 @@ Each is a day or a few. Ordered by value to a paying nutritionist.
       § "Timeline".
 - [ ] **D-11** **Client meal swap with equivalents** from the exchange lists. Usability
       worklist P1-09 covers swapping in the AI draft. — L
-- [ ] **D-12** **Cancellation rules per nutritionist.** The 24h / 4h tiers are
+- [x] **D-12** **Cancellation rules per nutritionist.** The 24h / 4h tiers are
       platform-wide. — M
+      **Done:** each nutritionist picks Flexible (12h/2h), Standard (24h/4h, default) or
+      Strict (48h/12h) on the availability page; every booking keeps the hours it was made
+      under, the refund reads only those; shown at the booking step (a paid booking under a
+      rule changed since is refused), on the client hub, in the accepted email, in the
+      session dialog, on the Terms page and in `/api/v1` (409 for a paid booking under a rule
+      the app did not show). See `appointments_booking.md` § "Cancellation rule per nutritionist".
 - [ ] **D-13** **Staff accounts** (an assistant with limited access to a practice). — L
 
 ---

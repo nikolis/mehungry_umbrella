@@ -87,6 +87,23 @@ defmodule MehungryWeb.Api.V1.FallbackController do
     )
   end
 
+  # A paid booking whose nutritionist's cancellation rule is not the one the
+  # app showed (D-12): nothing was booked. `code` is for the app to match on and
+  # re-read the profile; `detail` is for a build that only shows the message.
+  def call(conn, {:error, :cancellation_policy_changed}) do
+    conn
+    |> put_status(:conflict)
+    |> json(%{
+      errors: %{
+        detail:
+          gettext(
+            "This nutritionist's cancellation rule is different from the one shown. Update the app, or book on the website."
+          ),
+        code: "cancellation_policy_changed"
+      }
+    })
+  end
+
   # A failed call to an upstream service (e.g. object storage during an image
   # upload). The specific reason is logged at the call site; the client gets a
   # clean 502 so it can retry rather than a raw crash.

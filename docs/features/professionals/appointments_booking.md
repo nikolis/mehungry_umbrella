@@ -265,8 +265,9 @@ their own sessions, services, clients and packages.
 3. **Cancellation (two surfaces, two policies):**
    - **Client** cancels from the **"My nutritionist" hub** (`/my-nutritionist`,
      `MyNutritionistLive.Index` — see below), in its secondary appointments section —
-     `cancel_appointment/1` applies the **tiered** refund (≥24h → 100%, 4–24h → 50%, <4h → 0%);
-     the confirm dialog previews the amount via `client_cancellation_refund_cents/1`.
+     `cancel_appointment/1` applies the **tiered** refund of the booking's own cancellation
+     rule (see "Cancellation rule per nutritionist" below: everything except the booking fee /
+     half / nothing); the confirm dialog previews the amount via `client_cancellation_refund_cents/1`.
      The nutritionist is told: an email, an `appointment_cancelled` notification (app inbox +
      phone push), and a **"Cancelled by client"** card in the calendar's "Needs you" rail —
      shown live if the calendar is open — that stays until they click **"Got it"**.
@@ -526,3 +527,43 @@ drops the tokens + cached busy rows.
 - Paid bookings are built (see `docs/implementation/professionals/payments/…`); auto-generated
   Meet links now ship via the Google Calendar sync above (see
   `docs/implementation/professionals/integrations/google_meet.md`).
+
+## Cancellation rule per nutritionist (outside review D-12)
+
+Each nutritionist picks how a client's cancellation of a session **paid online** is refunded:
+one of three fixed rules (`Mehungry.Professionals.CancellationPolicy`, column
+`professional_profiles.cancellation_policy`, default `standard`).
+
+| Rule | Everything back except the booking fee | Half | Nothing |
+|---|---|---|---|
+| Flexible (`flexible`) | 12h or more before | 2–12h | under 2h, or a no-show |
+| Standard (`standard`, default) | 24h or more before | 4–24h | under 4h, or a no-show |
+| Strict (`strict`) | 48h or more before | 12–48h | under 12h, or a no-show |
+
+Standard's hours are the platform config (`:consultation_free_cancel_hours` 24,
+`:consultation_partial_refund_hours` 4). Strict stops at 12h so the 24-hour reminder still arrives
+while half is refundable. In every rule: the booking fee is never returned, the half tier is
+capped at `amount − fee`, an uncaptured hold (before the nutritionist accepts) is released in full,
+a nutritionist cancel is a full refund, and a no-show is never refunded.
+
+- **Where it is set:** the availability page (`/nutritionist/availability#cancellation-rule`,
+  under "Returning clients book instantly"), shown only while online payment is on
+  (`CONSULTATION_PAYMENTS_ENABLED`). Services & payments states the current rule with a "Change" link.
+- **Kept per booking:** every client request copies the rule's hours onto the appointment
+  (`cancel_full_refund_hours` / `cancel_half_refund_hours`, set by `Appointment.put_cancellation_rule/2`,
+  outside every cast list). The refund (`cancel_appointment/1`) and its preview read only
+  `CancellationPolicy.for_appointment/1`: the stored hours, else the platform rule (bookings made
+  before D-12, or by the nutritionist). Changing the setting never alters a booking already made.
+- **Shown to the client before paying:** the booking step's sentence uses the nutritionist's
+  current rule. If the rule changed after the page was opened, a paid booking is refused
+  (`{:error, :cancellation_policy_changed}`, nothing inserted, no charge) and the page shows the new
+  rule and asks to confirm again. A free or request-only booking is never refused for this.
+- **After booking:** the client's hub (`/my-nutritionist`) states the booking's rule under an
+  upcoming appointment paid online (with the "nothing is charged until accepted" wording while it is
+  only a hold); the accepted email of a session paid online carries the same sentence (EN/EL); the
+  nutritionist's session dialog shows "Client cancellation rule on this booking: 48h / 12h".
+- **Terms** prints the three rules from the code (no hand-typed hours). **API:** the profile carries
+  `cancellation_policy`, an appointment with a payment carries its own, and a paid
+  `POST /api/v1/me/appointments` must send the key the app showed (omitted = `standard`) or gets a
+  409 (`mobile_api_spec.md`).
+

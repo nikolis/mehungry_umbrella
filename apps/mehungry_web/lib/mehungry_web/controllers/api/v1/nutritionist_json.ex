@@ -67,6 +67,9 @@ defmodule MehungryWeb.Api.V1.NutritionistJSON do
       timezone: Mehungry.Time.tz(p),
       slot_minutes: p.appointment_slot_minutes,
       payments_enabled: payments_enabled,
+      # The cancellation rule for sessions paid online (D-12): the hours a
+      # client sees before paying, and that their booking then keeps.
+      cancellation_policy: profile_cancellation_policy(p),
       services: Enum.map(services, &service/1),
       articles: Enum.map(articles, &article_summary/1)
     }
@@ -80,8 +83,8 @@ defmodule MehungryWeb.Api.V1.NutritionistJSON do
       name: s.name,
       description: s.description,
       price_eur: price_eur(s),
-      # Our platform fee on this price — what a client who cancels 24h+ ahead
-      # does not get back (shown at the web booking step too). null when free.
+      # Our platform fee on this price — what a client who cancels before the
+      # rule's first limit does not get back (shown at the web booking step too). null when free.
       booking_fee_eur: booking_fee_eur(s),
       duration_minutes: s.duration_minutes,
       session_count: s.session_count
@@ -296,6 +299,7 @@ defmodule MehungryWeb.Api.V1.NutritionistJSON do
       modality: Mehungry.Professionals.Appointment.modality(appt),
       cancellable: cancellable?(appt, now),
       cancellation_refund_cents: refund_preview(appt),
+      cancellation_policy: appointment_cancellation_policy(appt),
       reschedulable: move_check == :ok,
       reschedules_left: Mehungry.Professionals.client_reschedules_left(appt),
       reschedule_blocked: reschedule_blocked(move_check),
@@ -438,6 +442,29 @@ defmodule MehungryWeb.Api.V1.NutritionistJSON do
     case loaded(appt.payment) do
       nil -> nil
       _payment -> Professionals.client_cancellation_refund_cents(appt)
+    end
+  end
+
+  defp profile_cancellation_policy(profile) do
+    rule = Professionals.cancellation_policy_for_profile(profile)
+
+    %{
+      key: rule.key,
+      full_refund_hours: rule.full_hours,
+      half_refund_hours: rule.half_hours
+    }
+  end
+
+  # The rule this booking was made under (D-12) — only where a card payment
+  # exists to refund; null otherwise.
+  defp appointment_cancellation_policy(appt) do
+    case loaded(appt.payment) do
+      nil ->
+        nil
+
+      _payment ->
+        rule = Professionals.cancellation_policy_for_appointment(appt)
+        %{full_refund_hours: rule.full_hours, half_refund_hours: rule.half_hours}
     end
   end
 

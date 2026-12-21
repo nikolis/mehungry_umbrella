@@ -785,6 +785,30 @@ defmodule MehungryWeb.NutritionistLive.AppointmentCalendarTest do
 
       assert html =~ "Cancel &amp; refund"
       assert html =~ "The €3.00 platform fee is not returned to you."
+      # No stored rule on this booking → the platform rule (D-12).
+      assert html =~ "Client cancellation rule on this booking: 24h / 4h"
+    end
+
+    test "an unpaid session shows no client cancellation rule (D-12)", %{
+      conn: conn,
+      attacker: nutritionist
+    } do
+      client = Mehungry.AccountsFixtures.user_fixture()
+
+      {:ok, appt} =
+        Professionals.create_appointment(%{
+          professional_id: nutritionist.id,
+          client_id: client.id,
+          scheduled_at: ~N[2099-07-03 10:00:00],
+          ends_at: ~N[2099-07-03 11:00:00],
+          title: "Free consult",
+          status: "accepted"
+        })
+
+      {:ok, view, _html} = live(conn, "/nutritionist/appointments")
+      render_click(view, "edit_appointment", %{"id" => to_string(appt.id)})
+
+      refute has_element?(view, "#session-cancellation-rule")
     end
 
     test "a request is labelled with the person's name, not their email", %{

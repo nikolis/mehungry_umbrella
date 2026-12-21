@@ -42,6 +42,10 @@ defmodule Mehungry.Professionals.ProfessionalProfile do
     field(:consults_online, :boolean, default: false)
     # Returning clients' free bookings are confirmed without a request (Phase 4).
     field(:instant_booking_returning, :boolean, default: false)
+    # The cancellation rule for sessions paid online (D-12): one of
+    # `CancellationPolicy.keys/0`. Applies to bookings made from now on — each
+    # booking keeps the hours it was made under.
+    field(:cancellation_policy, :string, default: "standard")
 
     # Contact / location
     field(:city, :string)
@@ -123,6 +127,7 @@ defmodule Mehungry.Professionals.ProfessionalProfile do
     :consults_in_person,
     :consults_online,
     :instant_booking_returning,
+    :cancellation_policy,
     :city,
     :region,
     :office_address,
@@ -153,6 +158,10 @@ defmodule Mehungry.Professionals.ProfessionalProfile do
     |> clean_list(:languages)
     |> validate_subset(:specialties, specialties())
     |> validate_subset(:languages, @languages)
+    |> validate_inclusion(
+      :cancellation_policy,
+      Mehungry.Professionals.CancellationPolicy.keys()
+    )
     |> normalize_city()
     |> validate_number(:appointment_slot_minutes, greater_than: 0, less_than_or_equal_to: 480)
     |> validate_number(:consultation_fee_eur, greater_than_or_equal_to: 0)

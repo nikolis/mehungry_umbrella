@@ -28,7 +28,8 @@ defmodule Mehungry.Professionals do
     CalendarBusy,
     Anthropometrics,
     ClinicalConsent,
-    ClientPackages
+    ClientPackages,
+    CancellationPolicy
   }
 
   alias Mehungry.Professionals.DietaryHistory
@@ -2614,6 +2615,13 @@ defmodule Mehungry.Professionals do
   A logged-in visitor requests an appointment at `scheduled_at`. Validates the
   slot is actually open (in `available_slots/3`), then inserts a `requested`
   appointment. `opts` may carry `:title` and `:notes`.
+
+  The appointment keeps the hours of the nutritionist's cancellation rule as it
+  stands now (D-12). `opts[:expected_cancellation_policy]` is the key of the
+  rule the caller showed the client: when the booking will be charged and the
+  nutritionist's rule is a different one, nothing is booked and the result is
+  `{:error, :cancellation_policy_changed}` — nobody pays under a rule they were
+  not shown. A free or request-only booking is never refused for this.
   """
   def request_appointment(professional_id, client_id, %NaiveDateTime{} = scheduled_at, opts \\ []) do
     # A lapsed subscription can't take bookings (from the hub or the API either).
@@ -2630,35 +2638,60 @@ defmodule Mehungry.Professionals do
     slot_minutes = service_duration(service, profile)
     ends_at = NaiveDateTime.add(scheduled_at, slot_minutes * 60, :second)
 
-    if slot_open?(professional_id, scheduled_at, slot_minutes) do
-      %{
-        professional_id: professional_id,
-        client_id: client_id,
-        professional_service_id: service && service.id,
-        scheduled_at: scheduled_at,
-        ends_at: ends_at,
-        title: opts[:title] || (service && service.name) || "Consultation",
-        notes: opts[:notes],
-        modality: booking_modality(profile, opts[:modality]),
-        status: "requested"
-      }
-      |> create_appointment()
-      |> case do
-        # The partial unique index is the final arbiter against a concurrent
-        # request that also passed `slot_open?` — surface it as slot_unavailable.
-        {:error, %Ecto.Changeset{errors: errors} = changeset} ->
-          if Keyword.has_key?(errors, :scheduled_at),
-            do: {:error, :slot_unavailable},
-            else: {:error, changeset}
+    rule = CancellationPolicy.for_profile(profile)
 
-        {:ok, appointment} ->
-          appointment
-          |> maybe_start_payment(profile, service, client_id, opts)
-          |> maybe_confirm_instantly(profile, client_id)
-          |> tap(fn _ -> broadcast_bookings_changed(professional_id) end)
-      end
-    else
-      {:error, :slot_unavailable}
+    cond do
+      will_charge?(profile, service, opts) and
+          cancellation_rule_differs?(rule, opts[:expected_cancellation_policy]) ->
+        {:error, :cancellation_policy_changed}
+
+      slot_open?(professional_id, scheduled_at, slot_minutes) ->
+        attrs = %{
+          professional_id: professional_id,
+          client_id: client_id,
+          professional_service_id: service && service.id,
+          scheduled_at: scheduled_at,
+          ends_at: ends_at,
+          title: opts[:title] || (service && service.name) || "Consultation",
+          notes: opts[:notes],
+          modality: booking_modality(profile, opts[:modality]),
+          status: "requested"
+        }
+
+        insert_requested_appointment(attrs, rule, profile, service, opts)
+
+      true ->
+        {:error, :slot_unavailable}
+    end
+  end
+
+  defp cancellation_rule_differs?(rule, expected) when is_binary(expected),
+    do: expected != rule.key
+
+  defp cancellation_rule_differs?(_rule, _expected), do: false
+
+  # Inserts the request with the cancellation rule's hours copied onto it,
+  # then starts the payment (when one is due) or confirms it instantly.
+  defp insert_requested_appointment(attrs, rule, profile, service, opts) do
+    %{professional_id: professional_id, client_id: client_id} = attrs
+
+    %Appointment{}
+    |> Appointment.changeset(attrs)
+    |> Appointment.put_cancellation_rule(rule)
+    |> Repo.insert()
+    |> case do
+      # The partial unique index is the final arbiter against a concurrent
+      # request that also passed `slot_open?` — surface it as slot_unavailable.
+      {:error, %Ecto.Changeset{errors: errors} = changeset} ->
+        if Keyword.has_key?(errors, :scheduled_at),
+          do: {:error, :slot_unavailable},
+          else: {:error, changeset}
+
+      {:ok, appointment} ->
+        appointment
+        |> maybe_start_payment(profile, service, client_id, opts)
+        |> maybe_confirm_instantly(profile, client_id)
+        |> tap(fn _ -> broadcast_bookings_changed(professional_id) end)
     end
   end
 
@@ -2995,8 +3028,7 @@ defmodule Mehungry.Professionals do
     success_url = opts[:success_url]
     cancel_url = opts[:cancel_url]
 
-    if consultation_payments_enabled?() and ProfessionalProfile.payable?(profile) and
-         chargeable_service?(service) and is_binary(success_url) and is_binary(cancel_url) do
+    if will_charge?(profile, service, opts) do
       amount = service.price_cents
       currency = service.currency || "eur"
       fee = platform_fee_cents(amount)
@@ -3043,6 +3075,14 @@ defmodule Mehungry.Professionals do
     else
       {:ok, appointment}
     end
+  end
+
+  # Whether this booking takes a card payment — the one condition shared by the
+  # charge itself and the displayed-cancellation-rule guard (D-12).
+  defp will_charge?(profile, service, opts) do
+    consultation_payments_enabled?() and ProfessionalProfile.payable?(profile) and
+      chargeable_service?(service) and is_binary(opts[:success_url]) and
+      is_binary(opts[:cancel_url])
   end
 
   defp chargeable_service?(%ProfessionalService{kind: "intro"}), do: false
@@ -3148,12 +3188,14 @@ defmodule Mehungry.Professionals do
   refund policy 2026-11-02):
 
     * an uncaptured hold (before acceptance) is released — no charge;
-    * a captured payment (after acceptance) is refunded on a tiered schedule:
-      **≥ `:consultation_free_cancel_hours`** (24h) before the slot → refund of
-      everything except our platform fee (owner decision 2026-12-12: Stripe
+    * a captured payment (after acceptance) is refunded per the booking's own
+      cancellation rule (`CancellationPolicy.for_appointment/1`, D-12 — the
+      hours stored on the appointment when it was booked, else the platform
+      rule 24h / 4h): the rule's first limit or more before the slot → refund
+      of everything except our platform fee (owner decision 2026-12-12: Stripe
       keeps its processing fee on a refund, so a full refund was a loss);
-      **≥ `:consultation_partial_refund_hours`** (4h) but inside that window →
-      50% refund (capped at amount − fee); **inside 4h** → no refund.
+      its second limit or more (but under the first) → 50% refund (capped at
+      amount − fee); under the second limit → no refund.
   """
   def cancel_appointment(%Appointment{} = appointment) do
     money =
@@ -3284,10 +3326,11 @@ defmodule Mehungry.Professionals do
   defp cancellation_fee(_payment), do: 0
 
   @doc """
-  What a **client** cancellation would refund right now (in cents), per the tiered
-  policy — for showing the consequence before they confirm. An uncaptured hold is
-  fully released (nothing was charged); a captured payment follows
-  ≥24h → everything except our platform fee / 4–24h → half / <4h → none.
+  What a **client** cancellation would refund right now (in cents), per the
+  booking's rule — for showing the consequence before they confirm. An
+  uncaptured hold is fully released (nothing was charged); a captured payment
+  follows the booking's own cancellation rule (D-12): everything except our
+  platform fee / half / none.
   """
   def client_cancellation_refund_cents(%Appointment{} = appointment) do
     case get_payment_for_appointment(appointment.id) do
@@ -3302,25 +3345,29 @@ defmodule Mehungry.Professionals do
     end
   end
 
-  # The tiered client refund on a captured payment. The platform fee is never
-  # returned: Stripe keeps its processing fee on a refund and bills it to the
-  # platform, so returning our fee would make every cancellation a loss. The 50%
-  # tier is capped at `amount - fee` so the nutritionist never ends up paying
-  # for a client's late cancellation on a tiny booking.
+  # The tiered client refund on a captured payment, per the booking's rule
+  # (the hours stored on the appointment, else the platform rule). The platform
+  # fee is never returned: Stripe keeps its processing fee on a refund and bills
+  # it to the platform, so returning our fee would make every cancellation a
+  # loss. The 50% tier is capped at `amount - fee` so the nutritionist never
+  # ends up paying for a client's late cancellation on a tiny booking.
   defp client_refund_cents(appointment, %AppointmentPayment{} = payment) do
-    keepable = max(payment.amount_cents - payment.platform_fee_cents, 0)
-
-    cond do
-      hours_until(appointment) >= free_cancel_hours() ->
-        keepable
-
-      hours_until(appointment) >= partial_refund_hours() ->
-        min(div(payment.amount_cents, 2), keepable)
-
-      true ->
-        0
-    end
+    CancellationPolicy.refund_cents(
+      CancellationPolicy.for_appointment(appointment),
+      payment.amount_cents,
+      payment.platform_fee_cents,
+      appointment.scheduled_at,
+      NaiveDateTime.utc_now()
+    )
   end
+
+  @doc "The cancellation rule a nutritionist's profile offers now (D-12)."
+  defdelegate cancellation_policy_for_profile(profile), to: CancellationPolicy, as: :for_profile
+
+  @doc "The cancellation rule a booking was made under (D-12)."
+  defdelegate cancellation_policy_for_appointment(appointment),
+    to: CancellationPolicy,
+    as: :for_appointment
 
   # ── Consultation Payments ───────────────────────────────────────────────────
 
@@ -3494,8 +3541,8 @@ defmodule Mehungry.Professionals do
   end
 
   # Tiered client-cancellation refund on a captured booking (see cancel_appointment):
-  # a partial refund of everything but our fee (≥24h) or of half (4–24h), our
-  # fee kept in both. Stripe reverses the nutritionist's transfer in proportion,
+  # a partial refund of everything but our fee or of half, per the booking's
+  # rule, our fee kept in both. Stripe reverses the nutritionist's transfer in proportion,
   # which works out exact because a destination charge transfers the full amount
   # and takes our fee back as a separate application fee.
   defp apply_cancellation_refund(%Appointment{} = appointment, %AppointmentPayment{} = payment) do
@@ -4247,15 +4294,11 @@ defmodule Mehungry.Professionals do
 
   defp platform_fee_vat_bps, do: Application.get_env(:mehungry, :platform_fee_vat_bps, 2400)
 
-  @doc "Hours-before-appointment threshold for a full client-cancellation refund (config)."
-  def free_cancel_hours, do: Application.get_env(:mehungry, :consultation_free_cancel_hours, 24)
+  @doc "The platform rule's first limit, in hours: the `standard` cancellation rule (config)."
+  defdelegate free_cancel_hours, to: CancellationPolicy, as: :platform_full_hours
 
-  @doc "Hours-before-appointment threshold below which only a 50% refund applies (config)."
-  def partial_refund_hours,
-    do: Application.get_env(:mehungry, :consultation_partial_refund_hours, 4)
-
-  defp hours_until(%Appointment{scheduled_at: scheduled_at}),
-    do: NaiveDateTime.diff(scheduled_at, NaiveDateTime.utc_now(), :second) / 3600
+  @doc "The platform rule's second limit, in hours: the `standard` cancellation rule (config)."
+  defdelegate partial_refund_hours, to: CancellationPolicy, as: :platform_half_hours
 
   # Indirection so tests can stub the money-moving Stripe calls.
   defp payment_client, do: Application.get_env(:mehungry, :stripe_payment_client, StripeHandler)

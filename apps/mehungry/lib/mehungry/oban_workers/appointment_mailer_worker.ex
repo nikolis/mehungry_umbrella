@@ -123,7 +123,8 @@ defmodule Mehungry.ObanWorkers.AppointmentMailerWorker do
             professional_name,
             cta_url,
             locale,
-            questionnaire: questionnaire_link(appointment, locale)
+            questionnaire: questionnaire_link(appointment, locale),
+            cancellation_rule: paid_cancellation_rule(appointment)
           )
 
         "declined" ->
@@ -229,4 +230,13 @@ defmodule Mehungry.ObanWorkers.AppointmentMailerWorker do
 
   defp user_locale(%{id: id}) when not is_nil(id), do: Accounts.get_user_language(id)
   defp user_locale(_), do: "en"
+
+  # The cancellation rule of a session paid online (D-12), for the accepted
+  # email; nil when no card payment was captured, so nothing is said of refunds.
+  defp paid_cancellation_rule(appointment) do
+    case Mehungry.Professionals.get_payment_for_appointment(appointment.id) do
+      %{status: "paid"} -> Mehungry.Professionals.cancellation_policy_for_appointment(appointment)
+      _ -> nil
+    end
+  end
 end

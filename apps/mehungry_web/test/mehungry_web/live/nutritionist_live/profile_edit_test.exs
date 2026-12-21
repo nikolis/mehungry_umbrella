@@ -508,4 +508,55 @@ defmodule MehungryWeb.NutritionistLive.ProfileEditTest do
     {:ok, view, _html} = live(conn, ~p"/nutritionist/profile")
     refute has_element?(view, "#directory-gaps")
   end
+
+  describe "cancellation rule for sessions paid online (D-12)" do
+    defp payments(on) do
+      prev = Application.get_env(:mehungry, :consultation_payments_enabled)
+      Application.put_env(:mehungry, :consultation_payments_enabled, on)
+
+      on_exit(fn ->
+        if is_nil(prev),
+          do: Application.delete_env(:mehungry, :consultation_payments_enabled),
+          else: Application.put_env(:mehungry, :consultation_payments_enabled, prev)
+      end)
+    end
+
+    test "the choice is on the availability page and saves", %{conn: conn, nutritionist: n} do
+      payments(true)
+      create_profile(n.id)
+
+      {:ok, view, html} = live(conn, "/nutritionist/availability")
+
+      assert has_element?(view, "#cancellation-rule")
+      assert html =~ "48h or more before"
+      assert has_element?(view, ~s(#cancellation-rule input[value="standard"][checked]))
+
+      view
+      |> form("#profile-form", professional_profile: %{"cancellation_policy" => "strict"})
+      |> render_submit()
+
+      assert Professionals.get_professional_profile(n.id).cancellation_policy == "strict"
+    end
+
+    test "hidden while online payment is off", %{conn: conn, nutritionist: n} do
+      payments(false)
+      create_profile(n.id)
+
+      {:ok, view, _html} = live(conn, "/nutritionist/availability")
+      refute has_element?(view, "#cancellation-rule")
+    end
+
+    test "a forged value is not saved", %{conn: conn, nutritionist: n} do
+      payments(true)
+      create_profile(n.id)
+
+      {:ok, view, _html} = live(conn, "/nutritionist/availability")
+
+      render_submit(view, "save", %{
+        "professional_profile" => %{"cancellation_policy" => "none"}
+      })
+
+      assert Professionals.get_professional_profile(n.id).cancellation_policy == "standard"
+    end
+  end
 end
