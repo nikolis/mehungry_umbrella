@@ -22,7 +22,7 @@ defmodule MehungryWeb.NutritionistLive.ClientTimeline do
   alias Mehungry.Professionals
   alias MehungryWeb.{AppointmentStatusLabels, DateFmt, LocalTime, NumFmt, PracticePaymentLabels}
   alias MehungryWeb.{SessionTitle, VisitMeasurements}
-  alias MehungryWeb.NutritionistLive.ClientDetailComponents
+  alias MehungryWeb.NutritionistLive.{ClientDetailComponents, ClientDocuments}
 
   # How many of a visit's readings a row shows before "+N more".
   @readings_shown 3
@@ -193,6 +193,7 @@ defmodule MehungryWeb.NutritionistLive.ClientTimeline do
   defp kind_icon(:messages), do: "hero-chat-bubble-left-right"
   defp kind_icon(:payment), do: "hero-banknotes"
   defp kind_icon(:package), do: "hero-rectangle-stack"
+  defp kind_icon(:attachment), do: "hero-paper-clip"
 
   defp kind_icon(kind) when kind in [:questionnaire_sent, :questionnaire_answers],
     do: "hero-document-text"
@@ -239,6 +240,9 @@ defmodule MehungryWeb.NutritionistLive.ClientTimeline do
         data.sessions_total,
         name: data.name
       )
+
+  defp title(%{kind: :attachment, data: data}),
+    do: gettext("Document added: %{title}", title: data.title)
 
   defp title(%{kind: :questionnaire_sent}), do: gettext("Questionnaire sent")
 
@@ -320,6 +324,14 @@ defmodule MehungryWeb.NutritionistLive.ClientTimeline do
     |> Enum.filter(&is_tuple/1)
   end
 
+  defp chips(%{kind: :attachment, data: data}) do
+    [
+      {ClientDocuments.kind_label(data.kind), :plain},
+      data.document_date && {DateFmt.short(data.document_date), :plain}
+    ]
+    |> Enum.filter(&is_tuple/1)
+  end
+
   defp chips(_entry), do: []
 
   # ── When and where ───────────────────────────────────────────────────────────
@@ -366,6 +378,9 @@ defmodule MehungryWeb.NutritionistLive.ClientTimeline do
 
   defp link_to(%{kind: :package}, client_id, _tz),
     do: ~p"/nutritionist/clients/#{client_id}?tab=overview#client-packages"
+
+  defp link_to(%{kind: :attachment}, client_id, _tz),
+    do: ~p"/nutritionist/clients/#{client_id}?tab=record#client-documents"
 
   defp link_to(%{kind: kind}, client_id, _tz)
        when kind in [:questionnaire_sent, :questionnaire_answers],

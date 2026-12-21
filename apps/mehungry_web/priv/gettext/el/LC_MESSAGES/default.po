@@ -18737,3 +18737,108 @@ msgstr "Η φωτογραφία δεν κοινοποιείται πλέον."
 #: lib/mehungry_web/live/nutritionist_live/client_access_log.ex
 msgid "Viewed the progress photos the client shared"
 msgstr "Είδε τις φωτογραφίες προόδου που κοινοποίησε ο πελάτης"
+
+#: lib/mehungry_web/live/nutritionist_live/client_documents.ex
+msgid "Documents"
+msgstr "Έγγραφα"
+
+#: lib/mehungry_web/live/nutritionist_live/client_documents.ex
+msgid "Lab results, referrals and other documents. Only you can open them; the client does not see them."
+msgstr "Εξετάσεις, παραπεμπτικά και άλλα έγγραφα. Μόνο εσείς μπορείτε να τα ανοίξετε· ο πελάτης δεν τα βλέπει."
+
+#: lib/mehungry_web/live/nutritionist_live/client_documents.ex
+msgid "Add a document"
+msgstr "Προσθήκη εγγράφου"
+
+#: lib/mehungry_web/live/nutritionist_live/client_documents.ex
+msgid "Kind"
+msgstr "Είδος"
+
+#: lib/mehungry_web/live/nutritionist_live/client_documents.ex
+msgid "Lab result"
+msgstr "Εργαστηριακή εξέταση"
+
+#: lib/mehungry_web/live/nutritionist_live/client_documents.ex
+msgid "Referral"
+msgstr "Παραπεμπτικό"
+
+#: lib/mehungry_web/live/nutritionist_live/client_documents.ex
+msgid "Other document"
+msgstr "Άλλο έγγραφο"
+
+#: lib/mehungry_web/live/nutritionist_live/client_documents.ex
+msgid "Date of the document (optional)"
+msgstr "Ημερομηνία εγγράφου (προαιρετικό)"
+
+#: lib/mehungry_web/live/nutritionist_live/client_documents.ex
+msgid "PDF, JPG, PNG or WebP, up to 10 MB."
+msgstr "PDF, JPG, PNG ή WebP, έως 10 MB."
+
+#: lib/mehungry_web/live/nutritionist_live/client_documents.ex
+msgid "Upload"
+msgstr "Μεταφόρτωση"
+
+#: lib/mehungry_web/live/nutritionist_live/client_documents.ex
+msgid "Open"
+msgstr "Άνοιγμα"
+
+#: lib/mehungry_web/live/nutritionist_live/client_documents.ex
+msgid "Delete this document? This cannot be undone."
+msgstr "Να διαγραφεί αυτό το έγγραφο; Η ενέργεια δεν αναιρείται."
+
+#: lib/mehungry_web/live/nutritionist_live/client_documents.ex
+msgid "No documents yet."
+msgstr "Δεν υπάρχουν έγγραφα ακόμη."
+
+#: lib/mehungry_web/live/nutritionist_live/client_documents.ex
+msgid "Document added."
+msgstr "Το έγγραφο προστέθηκε."
+
+#: lib/mehungry_web/live/nutritionist_live/client_documents.ex
+msgid "Document deleted."
+msgstr "Το έγγραφο διαγράφηκε."
+
+#: lib/mehungry_web/live/nutritionist_live/client_documents.ex
+#: lib/mehungry_web/controllers/nutritionist_document_controller.ex
+msgid "Document not found."
+msgstr "Το έγγραφο δεν βρέθηκε."
+
+#: lib/mehungry_web/controllers/nutritionist_document_controller.ex
+msgid "Could not open the document. Try again."
+msgstr "Δεν ήταν δυνατό να ανοίξει το έγγραφο. Δοκιμάστε ξανά."
+
+#: lib/mehungry_web/live/nutritionist_live/client_documents.ex
+msgid "Choose a file and give it a title."
+msgstr "Επιλέξτε ένα αρχείο και δώστε του τίτλο."
+
+#: lib/mehungry_web/live/nutritionist_live/client_documents.ex
+msgid "The file is too large (up to 10 MB)."
+msgstr "Το αρχείο είναι πολύ μεγάλο (έως 10 MB)."
+
+#: lib/mehungry_web/live/nutritionist_live/client_documents.ex
+msgid "This type of file is not supported."
+msgstr "Αυτός ο τύπος αρχείου δεν υποστηρίζεται."
+
+#: lib/mehungry_web/live/nutritionist_live/client_documents.ex
+msgid "The upload failed. Try again."
+msgstr "Η μεταφόρτωση απέτυχε. Δοκιμάστε ξανά."
+
+#: lib/mehungry_web/live/nutritionist_live/client_timeline.ex
+msgid "Document added: %{title}"
+msgstr "Προστέθηκε έγγραφο: %{title}"
+
+#: lib/mehungry_web/live/nutritionist_live/client_access_log.ex
+msgid "Added a document"
+msgstr "Νέο έγγραφο"
+
+#: lib/mehungry_web/live/nutritionist_live/client_access_log.ex
+msgid "Opened a document"
+msgstr "Άνοιγμα εγγράφου"
+
+#: lib/mehungry_web/live/nutritionist_live/client_access_log.ex
+msgid "Deleted a document"
+msgstr "Διαγραφή εγγράφου"
+
+#: lib/mehungry_web/live/nutritionist_live/client_documents.ex
+msgid "Choose a file"
+msgstr "Επιλογή αρχείου"

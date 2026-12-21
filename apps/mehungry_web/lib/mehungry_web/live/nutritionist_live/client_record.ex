@@ -16,7 +16,7 @@ defmodule MehungryWeb.NutritionistLive.ClientRecord do
   alias MehungryWeb.AnthropometricLabels
   alias Mehungry.Professionals.DietaryHistory.Fields
   alias MehungryWeb.DietaryHistory.Labels
-  alias MehungryWeb.NutritionistLive.{ClientAccessLog, ClientDetailComponents}
+  alias MehungryWeb.NutritionistLive.{ClientAccessLog, ClientDetailComponents, ClientDocuments}
 
   @impl true
   def mount(%{"id" => id}, _session, socket) do
@@ -42,6 +42,7 @@ defmodule MehungryWeb.NutritionistLive.ClientRecord do
          |> assign(:client_id, record.user_id)
          |> assign(:access_log, nil)
          |> assign(:past, Professionals.past_client?(record))
+         |> assign(:documents, Professionals.list_client_attachments(professional_id, record.id))
          # The allergy card, printed in words with severity (7-B) — the same
          # lines as the plan printout, so the two never disagree.
          |> assign(
@@ -421,6 +422,12 @@ defmodule MehungryWeb.NutritionistLive.ClientRecord do
           </ol>
         <% end %>
       </section>
+
+      <%!-- Documents on the file (D-1): listed to open, never on the paper.
+           Added and deleted on the client file, not here. --%>
+      <div id="record-documents" class="no-print print:hidden mt-6">
+        <ClientDocuments.documents_panel documents={@documents} readonly class="" />
+      </div>
 
       <%!-- A past file has no Timeline tab: its access log (D-8) sits here,
            never on the paper. --%>

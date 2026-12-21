@@ -212,11 +212,23 @@ by `Professionals.AccessLog`, never updated.
 - `actor_id` (→ users, `nilify_all`) and `actor_role` (`professional` / `client` / `other`, worked
   out when the line is written and kept after the actor's account is deleted).
 - `action` (the list is `ClientAccessEvent.actions/0`), `details` (at most `"on"`, a visit's
-  date, or `"week"`, a plan week's Monday — **no health value, condition, field name or answer**),
+  or a document's date, or `"week"`, a plan week's Monday — **no health value, condition, field name or answer**),
   `bucket` (the clock hour, set only for the "opened" actions), `inserted_at` (UTC).
 - Indexes: `[professional_id, client_id, id]` (the read), `[inserted_at]` (the purge), and a
   unique `[actor_id, professional_id, client_id, action, bucket] WHERE bucket IS NOT NULL`
   (one "opened" per hour).
+
+### `ClientAttachment` — table `professional_client_attachments`
+A **document** on a client file (outside review D-1; see § "Documents" below).
+- `professional_client_id` (→ professional_clients, `delete_all`) and `professional_id` (→ users,
+  `delete_all`), both required.
+- `title` (trimmed, 1–200 characters), `kind` (`lab_result` / `referral` / `other`),
+  `document_date` (optional).
+- `storage_key` — the object's key in the **private** bucket, under
+  `client_files/<professional_id>/<client_user_id>/`; never a URL. Unique.
+- `content_type` (`application/pdf`, `image/jpeg`, `image/png`, `image/webp`), `byte_size`
+  (1 byte to 10 MB). The original file name is **not** stored (it can carry personal data).
+- Indexes: `[professional_client_id, inserted_at]`, `[professional_id]`, unique `[storage_key]`.
 
 ## Context API (`professionals.ex`)
 
@@ -528,12 +540,12 @@ back/forward/deep-links work):
 
 - **Overview** (today's work) — the **session ribbon**, the summary strip, the progress trend, the
   shared journal, the visits accordion, and appointment history.
-- **Record** (the clinical file) — the Dietary History intake + conditions, and the client's
-  onboarding answers.
+- **Record** (the clinical file) — the Dietary History intake + conditions, the file's
+  documents (D-1, § "Documents"), and the client's onboarding answers.
 - **Messages** — the full-height thread (its tab label carries the unread badge).
 - **Timeline** (`?tab=timeline`, the fifth tab, after Plan — outside review D-10) — visits,
-  past appointments, weeks sent, messages, payments, packages, and questionnaire and consent
-  events in one read-only list, newest first; see § "Timeline" below.
+  past appointments, weeks sent, messages, payments, packages, documents added, and
+  questionnaire and consent events in one read-only list, newest first; see § "Timeline" below.
 - **Plan** (`?tab=planning`) — (worklist P2-05, reshaped in 5-J and 8-H) one status line for the
   week (`?week=` Monday; default: the pending AI draft's week, else this week): where it stands,
   the calorie range and **Open the plan** — then the plan history and ratings. Until 8-H it held
@@ -1095,6 +1107,7 @@ table: it reads what the other tabs already store.
 | Messages | one row per day: "N messages", how many from the client, the start of the newest ("You:" when the nutritionist wrote it) | Messages tab |
 | Payment | "Online payment · €60.00" / "Payment recorded · €40.00", the service, the method, "refunded €X" | the session's day on the calendar (Earnings when there is no session) |
 | Package | "Package opened: name · N sessions" | Overview, packages card |
+| Document (D-1) | "Document added: title", chips for the kind and the document's date | Record tab, documents card |
 | Questionnaire | "Questionnaire sent"; "Questionnaire: N answers last saved" | Record tab |
 | Health-data consent | requested / given / withdrawn | — (plain text) |
 
@@ -1110,7 +1123,8 @@ table: it reads what the other tabs already store.
   Messages tab marks it read, as that tab always has.
 - **What is not shown.** No visit note text, no questionnaire answers (a count only), no
   platform fee, net or client email on a payment. Upcoming appointments (they are on the
-  Overview), intake assessments and the day the client joined are not listed. Health-data
+  Overview), intake assessments and the day the client joined are not listed. A deleted
+  document leaves the list (the access log keeps its deletion). Health-data
   consent given or withdrawn is listed only from the day the client joined this practice —
   consent is the client's own and earlier history belongs to a time before it.
 - **Limits.** "Moved by you" is read from the notification the client got, so it goes if that
@@ -1140,6 +1154,8 @@ UI in `MehungryWeb.NutritionistLive.ClientAccessLog`, data in `Professionals.cli
 | Opened the file | the client file, the client's plan (calendar) or "what the client sees" is opened; the app reads the client's meals (`GET /api/v1/nutritionist/clients/:id/meals`) |
 | Opened the printable record / progress report / printable plan | that page is opened by the nutritionist |
 | Viewed the progress photos the client shared | the Overview shows the photos the client shared (D-4), or one is opened large |
+| Opened a document | a document on the file is opened (D-1) — once per hour, like the other "opened" lines |
+| Added a document · date / Deleted a document · date | a document is added or deleted (D-1); the line carries the document's date, never its title |
 | File created | the file is first created (by the nutritionist, or by the client's first questionnaire save — then the line names the client) |
 | Edited the client's details | `update_client_record/2` (also dismissing the client's pregnancy answer) |
 | Added / edited an assessment | `create_intake/1`, `update_intake/2` |
@@ -1182,6 +1198,50 @@ connection ends, the client's deletion request, reads by background jobs, readin
 itself, a file left without a client account — and access to the database or the server console
 by the platform's operator, which no log inside the app can record. No admin or support page
 opens a client file.
+
+## Documents (outside review D-1)
+
+The nutritionist keeps lab results, referrals and other documents with the client file. Data in
+`Mehungry.Professionals.ClientAttachments` (schema `ClientAttachment`), UI in
+`MehungryWeb.NutritionistLive.ClientDocuments`.
+
+- **Where.** A **Documents** card on the client file's **Record** tab, after "Your assessment"
+  (hidden while the assessment is being edited, like the questionnaire cards). Each row: an icon
+  (PDF or image), the title, the kind ("Lab result", "Referral", "Other document"), the document's
+  date when given, the size, **Open** and **Delete** (with a confirmation). Below the list, **Add a
+  document**: a file (PDF, JPG, PNG or WebP, up to 10 MB — no HEIC), a title, the kind and an
+  optional date; **Upload** stays disabled until there is one valid file and a title.
+- **Upload.** The bytes go from the browser straight to the **private** bucket
+  (`allow_upload(:client_document, auto_upload: false, external: …)`, `MehungryWeb.Uploads.meta/4`
+  with `bucket: :private`), under a key the server builds:
+  `client_files/<professional_id>/<client_user_id>/<uuid>.<ext>`. The context checks the prefix
+  again before the row is written, and derives the content type from the extension. A client with
+  no file yet gets one on the first document (`ensure_client_record/2`). If the title is blank or
+  the row cannot be written, the uploaded object is deleted at once.
+- **Open.** `GET /nutritionist/client-documents/:id` (`NutritionistDocumentController`, Pro only)
+  looks the document up **by id and owner**, signs a **10-minute** link to the private object and
+  redirects to it (`cache-control: private, no-store`). Nothing is signed while a page renders;
+  another nutritionist's id is answered "Document not found."
+- **Who.** Only the file's nutritionist: every read is scoped by `professional_id`. Adding and
+  deleting need a **current** client (`{:error, :not_current}` otherwise). A **past** client's
+  record page (`/nutritionist/records/:id`) lists the documents read-only to open (no upload, no
+  delete), off the paper (`no-print print:hidden`).
+- **Never on client surfaces.** Not on the client's hub, not in the client's "Download a copy"
+  (`client_record_export/2`), not on any printout (record, plan, progress report), no `/api/v1`
+  surface.
+- **Timeline and access log.** The Timeline lists "Document added: title" (D-10). The access log
+  writes "Added a document" and "Deleted a document" with the document's date, and "Opened a
+  document" once per hour (D-8) — never the title.
+- **Deleting.** Deleting a document removes the row, then the object (best effort: a failure is
+  logged with the document id only). Deleting the whole file (`delete_client_record/1`, also
+  via `delete_past_client_record/2`) and deleting an account (`Accounts.Admin.delete_user/1`,
+  the client's or the nutritionist's) remove the rows by FK cascade and the objects after the
+  delete succeeds. There is no sweep for an object whose delete failed.
+- **Context API:** `list_client_attachments/2`, `get_client_attachment/2`,
+  `create_client_attachment/3`, `client_attachment_url/2`, `delete_client_attachment/2`,
+  `client_attachment_kinds/0` (facade over `ClientAttachments.{list,get,create,signed_url,delete,kinds}`).
+- **Storage setup.** The `mehungry-private` bucket must allow `application/pdf` (see
+  `docs/implementation/infrastructure/object_storage.md`).
 
 ## Packages on the client file (outside review C-4)
 
@@ -1263,6 +1323,13 @@ nutritionist subscription, and only ever hold the signed-in nutritionist's files
   web: `live/nutritionist_live/client_access_log.ex`; tests
   `apps/mehungry/test/mehungry/professionals/access_log_test.exs`,
   `apps/mehungry_web/test/mehungry_web/live/nutritionist_live/client_access_log_test.exs`
+- `lib/mehungry/professionals/{client_attachment,client_attachments}.ex`,
+  `priv/repo/migrations/20261221140000_create_professional_client_attachments.exs` — documents
+  (D-1); web: `live/nutritionist_live/client_documents.ex`,
+  `controllers/nutritionist_document_controller.ex`; tests
+  `apps/mehungry/test/mehungry/professionals/client_attachments_test.exs`,
+  `apps/mehungry_web/test/mehungry_web/live/nutritionist_live/client_documents_test.exs`,
+  `apps/mehungry_web/test/mehungry_web/controllers/nutritionist_document_controller_test.exs`
 - `lib/mehungry/professionals.ex` — record/intake/note/condition/message context functions
   (`list_intakes/1`, `count_unread_in_thread/3`, …)
 - `lib/mehungry/oban_workers/nutritionist_agent_worker.ex` — `running?/2` (AI-draft resume on re-mount)

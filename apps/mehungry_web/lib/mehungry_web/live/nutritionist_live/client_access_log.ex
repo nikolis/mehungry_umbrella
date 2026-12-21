@@ -137,6 +137,12 @@ defmodule MehungryWeb.NutritionistLive.ClientAccessLog do
   defp action_label(%{action: "visit_deleted"} = event),
     do: with_date(gettext("Deleted a visit"), event, "on")
 
+  defp action_label(%{action: "attachment_added"} = event),
+    do: with_date(gettext("Added a document"), event, "on")
+
+  defp action_label(%{action: "attachment_deleted"} = event),
+    do: with_date(gettext("Deleted a document"), event, "on")
+
   defp action_label(%{action: "plan_approved"} = event) do
     case detail_date(event, "week") do
       nil -> gettext("Approved a plan")
@@ -161,6 +167,7 @@ defmodule MehungryWeb.NutritionistLive.ClientAccessLog do
   defp plain_label("viewed_shared_photos"),
     do: gettext("Viewed the progress photos the client shared")
 
+  defp plain_label("attachment_opened"), do: gettext("Opened a document")
   defp plain_label("file_created"), do: gettext("File created")
   defp plain_label("details_edited"), do: gettext("Edited the client's details")
   defp plain_label("intake_added"), do: gettext("Added an assessment")

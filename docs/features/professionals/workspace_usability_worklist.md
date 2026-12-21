@@ -325,6 +325,8 @@ are rebuilt only once.
 - [ ] Invoices and receipts for Greek myDATA; packages; cancellation policy; no-show tracking.
 - [ ] Credential verification badge (admin checks `registration_number`); reviews from clients who completed an appointment.
 - [ ] A messages inbox across all clients (`/nutritionist/messages`), with attachments (lab PDFs).
+      *(Documents on the client file — lab results, referrals — shipped as outside review
+      D-1; attachments in messages are still open.)*
 - [ ] Client reminders by SMS or Viber.
 - [x] Drag-to-reschedule in the calendar; instant booking for returning clients. *(2026-12-06 — drag in day/week views with a confirm dialog; per-practice "Returning clients book instantly" setting, free bookings only. See `appointments_booking.md`.)*
 - [ ] Practice analytics: profile views, booking-widget opens, requests, acceptance rate, response time. Hide revenue panels while payments are off (`analytics_live.html.heex`).

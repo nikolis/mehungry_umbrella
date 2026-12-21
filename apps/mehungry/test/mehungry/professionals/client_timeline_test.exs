@@ -577,6 +577,59 @@ defmodule Mehungry.Professionals.ClientTimelineTest do
     end
   end
 
+  describe "documents on the file (D-1)" do
+    defp document(pro, record, title, at) do
+      Repo.insert!(%Mehungry.Professionals.ClientAttachment{
+        professional_client_id: record.id,
+        professional_id: pro.id,
+        title: title,
+        kind: "referral",
+        document_date: ~D[2026-02-01],
+        storage_key:
+          "client_files/#{pro.id}/#{record.user_id}/#{System.unique_integer([:positive])}.pdf",
+        content_type: "application/pdf",
+        byte_size: 1000,
+        inserted_at: DateTime.from_naive!(at, "Etc/UTC"),
+        updated_at: DateTime.from_naive!(at, "Etc/UTC")
+      })
+    end
+
+    test "a document added is listed with its title, kind and date", ctx do
+      %{pro: pro, client: client, now: now, record: record} = ctx
+      doc = document(pro, record, "GP referral", ago(now, 2))
+
+      assert [%{kind: :attachment, id: id, data: data}] =
+               ClientTimeline.list(pro.id, client.id).entries
+
+      assert id == doc.id
+      assert data == %{title: "GP referral", kind: "referral", document_date: ~D[2026-02-01]}
+    end
+
+    test "another nutritionist's file about the same client is not listed", ctx do
+      %{client: client, now: now} = ctx
+      other = user_fixture()
+      other_record = record(other, client)
+      document(other, other_record, "Not yours", ago(now, 2))
+
+      assert ClientTimeline.list(ctx.pro.id, client.id).entries == []
+    end
+
+    test "documents page with the cursor, nothing twice", ctx do
+      %{pro: pro, client: client, now: now, record: record} = ctx
+      # Two at the very same second, one older.
+      for title <- ["A", "B"], do: document(pro, record, title, ago(now, 1))
+      document(pro, record, "C", ago(now, 5))
+
+      pages = all_pages(pro, client, 1)
+      entries = Enum.flat_map(pages, & &1.entries)
+
+      assert length(pages) == 3
+      assert Enum.map(entries, & &1.data.title) |> Enum.sort() == ["A", "B", "C"]
+      assert List.last(entries).data.title == "C"
+      assert Enum.uniq_by(entries, & &1.id) == entries
+    end
+  end
+
   describe "list_payments/3 for one client" do
     test ":client_id keeps one client's rows; :before continues after a row", ctx do
       %{pro: pro, client: client, now: now} = ctx

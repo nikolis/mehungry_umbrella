@@ -9,8 +9,8 @@ defmodule Mehungry.Professionals.ClientAccessEvent do
   the file when there was one, and is cleared when the file is deleted.
 
   It holds **no health data**: no value, no condition, no field name, no
-  answer. `details` carries at most `"on"` (a visit's date) or `"week"` (the
-  Monday of a plan week), both ISO dates.
+  answer, no document title. `details` carries at most `"on"` (a visit's or a
+  document's date) or `"week"` (the Monday of a plan week), both ISO dates.
   """
   use Ecto.Schema
   import Ecto.Changeset
@@ -19,14 +19,15 @@ defmodule Mehungry.Professionals.ClientAccessEvent do
 
   # Opening a page: one row per actor, file, action and clock hour.
   @open_actions ~w(opened opened_record opened_progress_report opened_plan_print
-                    viewed_shared_photos)
+                    viewed_shared_photos attachment_opened)
 
   @actions @open_actions ++
              ~w(file_created details_edited intake_added intake_edited visit_added visit_edited
                 visit_deleted conditions_changed allergies_changed diet_settings_changed
                 food_notes_changed questionnaire_changed csv_imported file_deleted
                 plan_approved plan_sent
-                exported_visits exported_client_list client_downloaded_copy)
+                exported_visits exported_client_list client_downloaded_copy
+                attachment_added attachment_deleted)
 
   @actor_roles ~w(professional client other)
   @detail_keys ~w(on week)

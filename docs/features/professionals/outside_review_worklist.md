@@ -341,9 +341,12 @@ Each is a day or a few. Ordered by value to a paying nutritionist.
 
 ## Phase D — Larger builds
 
-- [ ] **D-1** **Attachments on the client file** (lab results, referrals), in the private
+- [x] **D-1** **Attachments on the client file** (lab results, referrals), in the private
       bucket with signed URLs; later in messages. Already open in the usability worklist,
       Phase 4. — L
+      *Shipped as "Documents" on the Record tab (see `client_records.md` § "Documents"). Limits:
+      no HEIC, no client uploads or message attachments, not in the client's "Download a copy";
+      `application/pdf` must be added to the `mehungry-private` bucket before deploy.*
 - [ ] **D-2** **Structured lab values with trends.** Labs and medications are free text.
       Usability worklist 9-H. — L
 - [ ] **D-3** **Adherence.** A planned-vs-eaten figure per week on the client file. Needs

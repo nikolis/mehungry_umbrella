@@ -138,6 +138,24 @@ defmodule MehungryWeb.TrustLiveTest do
     end
   end
 
+  # D-1: documents attached to a client file.
+  describe "the records fact (D-1)" do
+    test "the records fact and group state documents on the client file" do
+      for {locale, fact_text, group_text} <- [
+            {"en", "attach documents to a client's file", "Documents in the client file"},
+            {"el", "επισυνάψει έγγραφα στον φάκελο του πελάτη", "Έγγραφα στον φάκελο του πελάτη"}
+          ] do
+        fact = Enum.find(MehungryWeb.ProductFacts.facts(locale), &(&1.id == "records"))
+        assert fact.answer =~ fact_text
+
+        group =
+          Enum.find(MehungryWeb.ProductFacts.practice_features(locale), &(&1.id == "records"))
+
+        assert Enum.any?(group.points, &(&1 =~ group_text))
+      end
+    end
+  end
+
   describe "ProductFacts.practice_features/1 (the list on /for-nutritionists)" do
     setup do
       payments = Application.get_env(:mehungry, :consultation_payments_enabled)

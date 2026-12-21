@@ -31,8 +31,13 @@ media bucket):
 - **`media`** (public) — recipe/profile/article images; world-readable
   permanent URLs via the `/storage/v1/object/public/…` path (`public_url/2`).
 - **`mehungry-private`** (`SUPABASE_PRIVATE_BUCKET`, `public = false`,
-  `allowed_mime_types` = jpeg/png/webp/heic, 10 MB cap) — **sensitive media**,
-  currently §19 progress (body) photos under `progress_photos/`. No public
+  `allowed_mime_types` = jpeg/png/webp/heic **and `application/pdf`**, 10 MB cap)
+  — **sensitive media**: §19 progress (body) photos under `progress_photos/`, and
+  documents nutritionists attach to a client file (outside review D-1) under
+  `client_files/<professional_id>/<client_user_id>/` (PDF, JPG, PNG, WebP, up to
+  10 MB). **`application/pdf` must be in the bucket's allowed MIME types (set in
+  the Supabase dashboard, dev and prod) before D-1 is deployed**, or PDF uploads
+  are refused by the bucket. No public
   path exists; reads go through **short-lived signed URLs**:
   - `Storage.signed_url(key, expires_in, bucket: :private)` — single key
     (`POST /storage/v1/object/sign/<bucket>/<key>`);
@@ -43,7 +48,16 @@ media bucket):
   The owner's own reads are signed for ~1 h; a nutritionist reading the photos
   a client shared with them (outside review D-4,
   `Progress.shared_photos_for_professional/2`) gets ~10-minute URLs, re-signed
-  on each load or open.
+  on each load or open. A client-file document is signed for 10 minutes only
+  when the nutritionist clicks **Open** (`GET /nutritionist/client-documents/:id`
+  → `Professionals.client_attachment_url/2`), never while a page renders.
+
+  Deletion: deleting a client-file document deletes its object; deleting the
+  whole client file (`Professionals.delete_client_record/1`) or an account
+  (`Accounts.Admin.delete_user/1`, the client's or the nutritionist's) deletes
+  the objects of every document on those files, after the database delete
+  succeeds (best effort, a failure is logged without the key). Account deletion
+  does **not** yet delete the account's progress-photo objects.
 
   Uploads target it the same way (`signed_upload(key, bucket: :private)`,
   `MehungryWeb.Uploads.meta(entry, key, size, bucket: :private)`); those
@@ -53,7 +67,11 @@ media bucket):
   opt-in revocable share links via `share_photo/2` + `GET /shared/photos/:token`).
 
   The legacy `:s3` backend has **no** private bucket — `bucket: :private`
-  raises there rather than silently storing a sensitive object world-readable.
+  raises in `Mehungry.Storage.S3` (put/get/delete/sign) rather than silently
+  storing a sensitive object world-readable. **But** `MehungryWeb.Uploads.meta/4`
+  ignores `bucket:` on `:s3` (it builds the legacy POST policy for the public AWS
+  bucket), so direct browser uploads of private media must never run on the
+  `:s3` backend. Production runs `:supabase`.
 
 No RLS policies exist on `storage.objects`: all server access uses the
 `service_role` key, and clients only ever hold key-scoped signed upload/read

@@ -34,6 +34,7 @@ defmodule Mehungry.Professionals do
 
   alias Mehungry.Professionals.DietaryHistory
   alias Mehungry.Professionals.AccessLog
+  alias Mehungry.Professionals.ClientAttachments
   alias Mehungry.Health.Condition
   alias Mehungry.Billing.StripeHandler
   alias Mehungry.ObanWorkers.AppointmentCalendarSyncWorker
@@ -4741,6 +4742,33 @@ defmodule Mehungry.Professionals do
     to: AccessLog,
     as: :list
 
+  # ── Documents on a client file (outside review D-1) ─────────────────────────
+  # See `Mehungry.Professionals.ClientAttachments`.
+
+  @doc "The documents of one of the nutritionist's files, newest document date first."
+  defdelegate list_client_attachments(professional_id, record_id),
+    to: ClientAttachments,
+    as: :list
+
+  @doc "One of the nutritionist's documents, or nil."
+  defdelegate get_client_attachment(professional_id, id), to: ClientAttachments, as: :get
+
+  @doc "Adds a document to a current client's file."
+  defdelegate create_client_attachment(professional_id, record, attrs),
+    to: ClientAttachments,
+    as: :create
+
+  @doc "A 10-minute link to one of the nutritionist's documents (logged)."
+  defdelegate client_attachment_url(professional_id, id),
+    to: ClientAttachments,
+    as: :signed_url
+
+  @doc "Deletes one of the nutritionist's documents, of a current client."
+  defdelegate delete_client_attachment(professional_id, id), to: ClientAttachments, as: :delete
+
+  @doc "The kinds of document."
+  defdelegate client_attachment_kinds, to: ClientAttachments, as: :kinds
+
   # Writes a change to a client file and logs it — only when something was
   # actually written (a save that changes nothing leaves no line).
   defp update_file_logged(%Ecto.Changeset{} = changeset, action) do
@@ -5140,7 +5168,12 @@ defmodule Mehungry.Professionals do
   end
 
   def delete_client_record(%ProfessionalClient{} = client) do
+    # Its documents' rows go with the file (FK cascade); their objects are
+    # removed once the file is gone (D-1).
+    document_keys = ClientAttachments.storage_keys_for_record(client.id)
+
     with {:ok, _deleted} = result <- Repo.delete(client) do
+      ClientAttachments.delete_objects(document_keys)
       # The file is gone: the line keeps the pair, not the file's id.
       AccessLog.log_record(client, "file_deleted", record_id: nil)
       result

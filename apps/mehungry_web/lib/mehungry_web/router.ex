@@ -592,6 +592,10 @@ defmodule MehungryWeb.Router do
     get("/exports/clients.csv", NutritionistClientExportController, :roster)
     get("/exports/clients/:record_id/visits.csv", NutritionistClientExportController, :visits)
 
+    # A document on a client file (outside review D-1): a 10-minute signed link,
+    # made only on the click. Looked up by id AND owner in the controller.
+    get("/client-documents/:id", NutritionistDocumentController, :show)
+
     # The old condition pages, unlinked since 2026-10, were folded into Research
     # (worklist P2-02): old bookmarks land on the same condition's research.
     get("/conditions", NutritionistRedirectController, :conditions)

@@ -2,8 +2,8 @@ defmodule Mehungry.Professionals.ClientTimeline do
   @moduledoc """
   One merged, read-only list of what happened between a nutritionist and a
   client (outside review D-10): visits, past appointments, weeks sent,
-  messages (one entry per day), payments, packages, and questionnaire and
-  health-data consent events — newest first.
+  messages (one entry per day), payments, packages, documents added to the
+  file (D-1), and questionnaire and health-data consent events — newest first.
 
   `list/3` returns `%{entries: [entry], more?: boolean, next_cursor: map}`.
   An entry is a plain map:
@@ -31,6 +31,7 @@ defmodule Mehungry.Professionals.ClientTimeline do
   alias Mehungry.Professionals.{
     Appointment,
     AssignmentMessage,
+    ClientAttachment,
     ClientJoinInvitation,
     ClientPackage,
     ClinicalConsent,
@@ -48,8 +49,8 @@ defmodule Mehungry.Professionals.ClientTimeline do
   @excerpt_chars 160
 
   # The sources, in the order entries of the same moment are listed.
-  @groups ~w(visit appointment plan_sent messages payment package invitation notification
-             questionnaire_answers consent)a
+  @groups ~w(visit appointment plan_sent messages payment package attachment invitation
+             notification questionnaire_answers consent)a
 
   @measurement_fields ~w(weight_kg body_fat_percentage waist_cm glutes_cm muscle_mass_kg arm_cm
                          thigh_cm calf_cm bp_systolic bp_diastolic hands_cm feet_cm)a
@@ -305,6 +306,33 @@ defmodule Mehungry.Professionals.ClientTimeline do
     |> Repo.all()
     |> Enum.map(fn row ->
       {{row.at, row.id}, entry(:package, row.id, row.at, Map.take(row, [:name, :sessions_total]))}
+    end)
+  end
+
+  # A document added to the file (D-1). A deleted one is no longer listed; the
+  # access log keeps its deletion.
+  defp fetch(:attachment, ctx, cursor, n) do
+    from(a in ClientAttachment,
+      join: pc in ProfessionalClient,
+      on: pc.id == a.professional_client_id,
+      where:
+        a.professional_id == ^ctx.professional_id and
+          pc.professional_id == ^ctx.professional_id and pc.user_id == ^ctx.client_id,
+      order_by: [desc: a.inserted_at, desc: a.id],
+      limit: ^n,
+      select: %{
+        id: a.id,
+        at: a.inserted_at,
+        title: a.title,
+        kind: a.kind,
+        document_date: a.document_date
+      }
+    )
+    |> after_cursor(:inserted_at, cursor)
+    |> Repo.all()
+    |> Enum.map(fn row ->
+      {{row.at, row.id},
+       entry(:attachment, row.id, row.at, Map.take(row, [:title, :kind, :document_date]))}
     end)
   end
 

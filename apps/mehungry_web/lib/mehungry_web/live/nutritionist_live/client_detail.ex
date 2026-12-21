@@ -21,6 +21,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
   alias Mehungry.ObanWorkers.NutritionistAgentWorker
   alias MehungryWeb.NutritionistLive.{AiDraftStatus, ClientTimeline, PlanDraftReview, PlanHistory}
   alias MehungryWeb.NutritionistLive.ClientAccessLog
+  alias MehungryWeb.NutritionistLive.ClientDocuments
   alias MehungryWeb.MeasurementChart
   alias Mehungry.Professionals.ResearchNotes
 
@@ -136,6 +137,8 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
          |> assign(:ai_status, ai_status)
          |> PlanDraftReview.assign_draft()
          |> assign(:record, record)
+         # Documents on the file (D-1), read with the Record tab.
+         |> ClientDocuments.allow()
          |> assign(:questionnaire_progress, nil)
          |> assign(:onboarding_locale, Gettext.get_locale(MehungryWeb.Gettext))
          |> assign_conditions(record)
@@ -356,6 +359,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
       socket.assigns
 
     socket
+    |> ClientDocuments.assign_documents()
     |> assign(:onboarding_answers, onboarding_answers(client_id, record))
     # Whether to offer "Send questionnaire": nil once they've started it.
     |> assign(
@@ -404,6 +408,10 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
 
   def handle_event("access_log_" <> _ = event, params, socket),
     do: {:noreply, ClientAccessLog.handle_event(event, params, socket)}
+
+  # Documents on the file (D-1).
+  def handle_event("documents_" <> _ = event, params, socket),
+    do: {:noreply, ClientDocuments.handle_event(event, params, socket)}
 
   # ── Progress photos the client shared (D-4) ──────────────────────────────────
 
@@ -2032,6 +2040,12 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
           onboarding_answers={@onboarding_answers}
           onboarding_locale={@onboarding_locale}
           allergies={@food_allergies}
+        />
+        <ClientDocuments.documents_panel
+          :if={not @intake_editing? and @documents != nil}
+          documents={@documents}
+          upload={@uploads.client_document}
+          form={@document_form}
         />
         <.questionnaire_request_card
           :if={not @intake_editing? and @questionnaire_request != nil}

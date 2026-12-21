@@ -178,6 +178,10 @@ defmodule Mehungry.Accounts.Admin do
     # by the FK below, so close them while it still points here.
     Mehungry.Moderation.close_reports_against(uid)
 
+    # Documents on client files kept by or about this user (D-1): the rows go
+    # with the files (FK cascade); the objects are removed once the user is gone.
+    document_keys = Mehungry.Professionals.ClientAttachments.storage_keys_for_user(uid)
+
     # Collect all recipe IDs owned by the user
     recipe_ids =
       Repo.all(from r in Mehungry.Food.Recipe, where: r.user_id == ^uid, select: r.id)
@@ -259,6 +263,9 @@ defmodule Mehungry.Accounts.Admin do
 
     # Delete the user — tokens, credentials, posts, user_recipes, follows (new table),
     # social_media_posts, subscriptions, ai_usage all cascade via :delete_all
-    Repo.delete(user)
+    with {:ok, _deleted} = result <- Repo.delete(user) do
+      Mehungry.Professionals.ClientAttachments.delete_objects(document_keys)
+      result
+    end
   end
 end
