@@ -19020,3 +19020,33 @@ msgid "1 lab value recorded"
 msgid_plural "%{count} lab values recorded"
 msgstr[0] "1 εργαστηριακή τιμή καταγράφηκε"
 msgstr[1] "%{count} εργαστηριακές τιμές καταγράφηκαν"
+
+#: lib/mehungry_web/live/nutritionist_live/plan_adherence.ex
+msgid "Planned meals marked eaten"
+msgstr "Προγραμματισμένα γεύματα που σημειώθηκαν ως φαγωμένα"
+
+#: lib/mehungry_web/live/nutritionist_live/plan_adherence.ex
+msgid "Marked in the m3hungry phone app, one tick per dish. Unmarked does not mean uneaten — many clients don't tick. Only meals you planned with a recipe are counted; past days only."
+msgstr "Σημειώνονται στην εφαρμογή m3hungry στο κινητό, ένα τικ ανά πιάτο. Αν δεν έχει σημειωθεί, δεν σημαίνει ότι δεν φαγώθηκε — πολλοί πελάτες δεν σημειώνουν. Μετρούν μόνο τα γεύματα με συνταγή που προγραμματίσατε εσείς· μόνο οι μέρες που πέρασαν."
+
+#: lib/mehungry_web/live/nutritionist_live/plan_adherence.ex
+msgid "This client has no login, so they can't mark meals as eaten."
+msgstr "Ο πελάτης δεν έχει λογαριασμό σύνδεσης, οπότε δεν μπορεί να σημειώσει γεύματα ως φαγωμένα."
+
+#: lib/mehungry_web/live/nutritionist_live/plan_adherence.ex
+msgid "Nothing marked eaten in the last 8 weeks."
+msgstr "Τίποτα δεν σημειώθηκε ως φαγωμένο τις τελευταίες 8 εβδομάδες."
+
+#: lib/mehungry_web/live/nutritionist_live/plan_adherence.ex
+msgid "(so far)"
+msgstr "(μέχρι τώρα)"
+
+#: lib/mehungry_web/live/nutritionist_live/plan_adherence.ex
+msgid "No planned meals"
+msgstr "Κανένα προγραμματισμένο γεύμα"
+
+#: lib/mehungry_web/live/nutritionist_live/plan_adherence.ex
+msgid "%{eaten} of %{count} planned meal marked eaten"
+msgid_plural "%{eaten} of %{count} planned meals marked eaten"
+msgstr[0] "%{eaten} από %{count} προγραμματισμένο γεύμα σημειωμένο ως φαγωμένο"
+msgstr[1] "%{eaten} από %{count} προγραμματισμένα γεύματα σημειωμένα ως φαγωμένα"

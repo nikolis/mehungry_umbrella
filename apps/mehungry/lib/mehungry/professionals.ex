@@ -4798,6 +4798,16 @@ defmodule Mehungry.Professionals do
     to: Mehungry.Professionals.ClientExport,
     as: :labs
 
+  # ── Planned meals marked eaten (outside review D-3) ─────────────────────────
+
+  @doc """
+  Per week, how many of the meals the nutritionist planned the client marked
+  as eaten in the app (`Mehungry.Professionals.PlanAdherence`).
+  """
+  defdelegate plan_adherence(professional_id, client_id, today, weeks \\ 8),
+    to: Mehungry.Professionals.PlanAdherence,
+    as: :weekly
+
   # Writes a change to a client file and logs it — only when something was
   # actually written (a save that changes nothing leaves no line).
   defp update_file_logged(%Ecto.Changeset{} = changeset, action) do

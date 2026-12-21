@@ -1392,6 +1392,43 @@ defmodule Mehungry.History do
     {:ok, meal}
   end
 
+  @doc """
+  How many of the meals `added_by_id` put on `user_id`'s calendar between `from`
+  and `to` (both days included) the person marked as eaten, per week
+  (outside review D-3): `%{monday => {planned, eaten}}`, only for weeks with at
+  least one such meal.
+
+  Only meals with a recipe count — the "I ate this" tick
+  (`toggle_recipe_consumed/2`) exists only for recipes. A meal counts as eaten
+  when any of its recipes is ticked. Counted on the meal rows alone (no joins),
+  so a meal with several recipes or ticks is counted once.
+  """
+  def planned_meals_marked_eaten(user_id, added_by_id, %Date{} = from, %Date{} = to) do
+    from_dt = NaiveDateTime.new!(from, ~T[00:00:00])
+    to_dt = NaiveDateTime.new!(Date.add(to, 1), ~T[00:00:00])
+
+    has_recipe =
+      from(r in RecipeUserMeal, where: r.user_meal_id == parent_as(:m).id, select: 1)
+
+    from(m in UserMeal,
+      as: :m,
+      where:
+        m.user_id == ^user_id and m.added_by_id == ^added_by_id and m.start_dt >= ^from_dt and
+          m.start_dt < ^to_dt,
+      where: exists(subquery(has_recipe)),
+      group_by: fragment("date_trunc('week', ?)::date", m.start_dt),
+      select:
+        {fragment("date_trunc('week', ?)::date", m.start_dt), count(m.id),
+         fragment(
+           "count(?) FILTER (WHERE EXISTS (SELECT 1 FROM history_consume_recipe_user_meals c WHERE c.user_meal_id = ?))",
+           m.id,
+           m.id
+         )}
+    )
+    |> Repo.all()
+    |> Map.new(fn {monday, planned, eaten} -> {monday, {planned, eaten}} end)
+  end
+
   # After a successful meal write, (re)compute and persist the denormalized
   # nutrient tree on each of its `ingredient_user_meals` so the calendar reads a
   # stored map instead of rebuilding it per ingredient on every load. Synchronous

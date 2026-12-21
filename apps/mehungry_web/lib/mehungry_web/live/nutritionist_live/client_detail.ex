@@ -19,7 +19,15 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
   alias Mehungry.Progress
   alias Mehungry.AI.Agents.MealPlanCore
   alias Mehungry.ObanWorkers.NutritionistAgentWorker
-  alias MehungryWeb.NutritionistLive.{AiDraftStatus, ClientTimeline, PlanDraftReview, PlanHistory}
+
+  alias MehungryWeb.NutritionistLive.{
+    AiDraftStatus,
+    ClientTimeline,
+    PlanAdherence,
+    PlanDraftReview,
+    PlanHistory
+  }
+
   alias MehungryWeb.NutritionistLive.ClientAccessLog
   alias MehungryWeb.NutritionistLive.ClientDocuments
   alias MehungryWeb.NutritionistLive.ClientLabs
@@ -116,6 +124,8 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
          |> assign(:meal_plans, nil)
          # The weeks sent to this client (D-5), read with the Plan tab.
          |> assign(plan_history: [], plan_history_open: nil, plan_history_limit: 20)
+         # Planned meals marked eaten (D-3), read with the Plan tab.
+         |> assign(:plan_adherence, nil)
          |> assign(:timeline, nil)
          # The access log (D-8) is read only when asked for.
          |> assign(:access_log, nil)
@@ -355,6 +365,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
     |> assign(:meal_plans, PlansCtx.list_meal_plans_for_user(client_id))
     |> assign(:ratings, Professionals.list_ratings_for_client(client_id))
     |> PlanHistory.assign_history()
+    |> PlanAdherence.assign_adherence()
   end
 
   defp ensure_tab_data(%{assigns: %{clinician_questions: nil}} = socket, "record") do
@@ -2117,6 +2128,10 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
           delivery={@plan_delivery}
           band={@plan_band}
           tz={@tz}
+        />
+        <PlanAdherence.adherence
+          adherence={@plan_adherence}
+          no_login?={Mehungry.Accounts.managed_unclaimed?(@client)}
         />
         <%!-- Only when there is something to show (P1-09). --%>
         <PlanHistory.history

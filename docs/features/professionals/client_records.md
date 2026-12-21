@@ -274,6 +274,10 @@ One **lab reading** on a client file (outside review D-2; see § "Lab values" be
 - **Lab values (D-2):** `list_client_lab_values/2`, `create_client_lab_values/3`,
   `delete_client_lab_value/2`, `client_lab_markers/0`, `client_lab_adult_ranges?/1` → facade over
   `Professionals.ClientLabs`. See "Lab values" below.
+- **Planned meals marked eaten (D-3):** `plan_adherence(professional_id, client_id, today, weeks \\ 8)`
+  → `Professionals.PlanAdherence.weekly/4` (`{:ok, %{weeks, any_planned?, any_eaten?}} |
+  :not_assigned`), counted by `History.planned_meals_marked_eaten/4`. See "Planned meals marked
+  eaten" below.
 
 ## CSV import — migrating an existing history
 
@@ -1110,6 +1114,38 @@ table `nutritionist_sent_plans`). The Plan page's "Week" menu links to it ("Sent
   rows go when either account is deleted. Nothing is shown to the client, and there is no
   `/api/v1` surface.
 
+## Planned meals marked eaten (outside review D-3)
+
+The Plan tab has a card **Planned meals marked eaten**, between the week's status line and
+"Weeks sent to the client" (`MehungryWeb.NutritionistLive.PlanAdherence`, data from
+`Mehungry.Professionals.PlanAdherence` → `History.planned_meals_marked_eaten/4`). No new table.
+
+- **What is counted.** For each of the last 8 weeks (Monday to Sunday, newest first, the
+  current week marked "(so far)"), the meals the nutritionist put on the client's calendar
+  (`history_user_meals.added_by_id` = the nutritionist — by hand, from a template, or from an
+  approved draft) that have at least one recipe, on **past days only** (up to yesterday in the
+  workspace's zone), and how many of them the client marked eaten. A row reads "Week of 7 Dec
+  2026 — 9 of 14 planned meals marked eaten"; a week with nothing planned reads "No planned
+  meals". Plain text: no percentages, bars or colours.
+- **Where the ticks come from.** The only "eaten" mark is the phone app's per-dish tick
+  (`POST /api/v1/meals/:id/consume` → `History.toggle_recipe_consumed/2`, a
+  `ConsumeRecipeUserMeal` row). A meal counts as eaten when **any** of its dishes is ticked; a
+  ticked leftover dinner counts. Meals with only foods, exchanges or free-text foods cannot be
+  ticked and are not counted. The web calendar has no tick. The card always says: marked in the
+  phone app, one tick per dish; unmarked does not mean uneaten; only meals planned with a recipe;
+  past days only.
+- **States.** No planned recipe meal in the 8 weeks → the card is hidden. Planned but nothing
+  ticked → "Nothing marked eaten in the last 8 weeks." A client with no login (a managed,
+  unclaimed account) → "This client has no login, so they can't mark meals as eaten."
+- **Who sees it.** Only the nutritionist the client is currently assigned to
+  (`Professionals.get_assignment/2` in the context, and the query is scoped to that client **and**
+  `added_by_id` = that nutritionist — the client's own meals and a previous nutritionist's meals
+  are never counted). The same rule as the client calendar, where the assigned nutritionist
+  already sees the meals and (on `/api/v1/nutritionist/clients/:id/meals`) the `consumed` ticks;
+  no health-data consent gate, like the calendar. A past client's record page shows no figure.
+  The client's day notes are never read. Nothing changes for the client, and there is no
+  `/api/v1` change.
+
 ## Timeline — everything in one list (outside review D-10)
 
 The client file's fifth tab, **Timeline** (`?tab=timeline`), is one read-only list of what
@@ -1398,6 +1434,10 @@ nutritionist subscription, and only ever hold the signed-in nutritionist's files
 - `lib/mehungry/professionals/client_export.ex` — rows for the nutritionist's CSV downloads (C-7)
 - `lib/mehungry/professionals/{sent_plan,sent_plans}.ex` — plan history (D-5);
   web: `live/nutritionist_live/plan_history.ex`
+- `lib/mehungry/professionals/plan_adherence.ex` + `History.planned_meals_marked_eaten/4` —
+  planned meals marked eaten (D-3); web: `live/nutritionist_live/plan_adherence.ex`; tests
+  `apps/mehungry/test/mehungry/professionals/plan_adherence_test.exs`,
+  `apps/mehungry_web/test/mehungry_web/live/nutritionist_live/plan_adherence_test.exs`
 - `lib/mehungry/professionals/{client_access_event,access_log}.ex`,
   `oban_workers/client_access_log_purge_worker.ex` — access log (D-8);
   web: `live/nutritionist_live/client_access_log.ex`; tests

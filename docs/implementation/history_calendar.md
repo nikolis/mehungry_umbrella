@@ -74,6 +74,14 @@ A recipe meal can be *planned* (on the calendar) and separately *consumed* (eate
 an imported blueprint meal is seeded `consume_portions: 1` precisely so the summary
 shows real numbers (see [`features/meal_blueprints.md`](features/meal_blueprints.md)).
 
+The mobile "I ate this" tick (`POST /api/v1/meals/:id/consume` →
+`History.toggle_recipe_consumed/2`) inserts or deletes one row per recipe; the web calendar has no
+tick (it only shows the planned Eat amount, `RecipeUserMeal.consume_portions`). Reader:
+`History.planned_meals_marked_eaten/4` counts, per week, the meals one person (a nutritionist,
+`added_by_id`) planned with a recipe and how many have a consume row — the client file's
+"Planned meals marked eaten" card (outside review D-3, see
+[`features/professionals/client_records.md`](../features/professionals/client_records.md)).
+
 ### Leftovers — `RecipeUserMeal.cooking = false`
 
 A recipe row with **`cooking: false`** eats food cooked at another meal — today the

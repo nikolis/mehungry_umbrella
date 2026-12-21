@@ -354,9 +354,22 @@ Each is a day or a few. Ordered by value to a paying nutritionist.
       ranges as text only, Timeline + access log + CSV; never on client surfaces or printouts. Not
       done: medications stay free text; no SI units for UK/Ireland; not in the client's "Download a
       copy"; no time of day on a reading.*
-- [ ] **D-3** **Adherence.** A planned-vs-eaten figure per week on the client file. Needs
+- [x] **D-3** **Adherence.** A planned-vs-eaten figure per week on the client file. Needs
       the client's "eaten" ticks and day notes to reach the nutritionist first (day notes
       need the client's consent). — M–L
+      *Shipped as "Planned meals marked eaten" on the Plan tab (see `client_records.md`
+      § "Planned meals marked eaten"):* for each of the last 8 weeks, how many of the meals the
+      nutritionist planned with a recipe (past days only) the client ticked "I ate this" in the
+      phone app, as plain text ("9 of 14 planned meals marked eaten") with a caveat that an
+      unticked meal is not an uneaten one; hidden when nothing was planned, its own lines for
+      "nothing marked" and a client with no login. Counted only for the assigned nutritionist
+      and only their own meals (`added_by_id`). Found in the code: the ticks were **already**
+      reaching the assigned nutritionist (`consumed` on `/api/v1/nutritionist/clients/:id/meals`)
+      with no consent gate, so the figure follows the calendar's rule (assignment only). Not
+      done: day notes are not surfaced to the nutritionist at all; the figure counts phone-app
+      ticks only — the web calendar has no tick, and meals of foods, exchanges or free-text
+      foods cannot be ticked; a meal counts as eaten when any of its dishes is ticked; no
+      `/api/v1` or client-side change.*
 - [x] **D-4** **Progress photos shared with the nutritionist**, by explicit client choice
       per photo or per period. — M
       *Shipped:* per photo. In the photo viewer on `/profile?tab=progress` a client with a
