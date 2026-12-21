@@ -51,6 +51,16 @@ defmodule Mehungry.Accounts do
   defdelegate deliver_nutritionist_waitlist_confirmation(recipient, locale, remove_url),
     to: UserNotifier
 
+  # ── Follow-up reminders (outside review D-7) ──────────────────────────
+  defdelegate deliver_visit_note_reminder(email, sessions, tz, cta_url, locale \\ "en"),
+    to: UserNotifier
+
+  defdelegate deliver_logging_nudge(email, professional_name, days, cta_url, locale \\ "en"),
+    to: UserNotifier
+
+  defdelegate deliver_quiet_clients_digest(email, clients, cta_url, locale \\ "en"),
+    to: UserNotifier
+
   defdelegate deliver_client_onboarding_invite(
                 recipient,
                 professional_name,

@@ -1429,6 +1429,61 @@ defmodule Mehungry.History do
     |> Map.new(fn {monday, planned, eaten} -> {monday, {planned, eaten}} end)
   end
 
+  @doc """
+  When `user_id` last did something on their own calendar from `since` up to
+  `now` (UTC `NaiveDateTime`s), or `nil` when nothing (outside review D-7, the
+  nutritionist's "nothing logged for a while" nudge). Counts:
+
+    * a meal the person added (`added_by_id` empty or themselves) — this
+      includes meals their own AI planner or a blueprint put there;
+    * a meal someone else added that the person changed (`client_changed_at`);
+    * an "I ate this" tick on one of their meals dated in the window (ticks
+      have no time of their own, so the meal's time is used);
+    * a day note written or changed (only its timestamp is read, never the text).
+
+  Meals a nutritionist added and the person never touched do not count.
+  """
+  def last_logged_at(user_id, %NaiveDateTime{} = since, %NaiveDateTime{} = now \\ utc_now()) do
+    added =
+      from(m in UserMeal,
+        where: m.user_id == ^user_id and m.inserted_at >= ^since and m.inserted_at <= ^now,
+        where: is_nil(m.added_by_id) or m.added_by_id == ^user_id,
+        select: max(m.inserted_at)
+      )
+
+    changed =
+      from(m in UserMeal,
+        where:
+          m.user_id == ^user_id and m.client_changed_at >= ^since and
+            m.client_changed_at <= ^now,
+        select: max(m.client_changed_at)
+      )
+
+    ticked =
+      from(c in ConsumeRecipeUserMeal,
+        join: m in UserMeal,
+        on: m.id == c.user_meal_id,
+        where: m.user_id == ^user_id and c.start_dt >= ^since and c.start_dt <= ^now,
+        select: max(c.start_dt)
+      )
+
+    noted =
+      from(n in Mehungry.History.DayNote,
+        where: n.user_id == ^user_id and n.updated_at >= ^since and n.updated_at <= ^now,
+        select: max(n.updated_at)
+      )
+
+    [added, changed, ticked, noted]
+    |> Enum.map(&Repo.one/1)
+    |> Enum.reject(&is_nil/1)
+    |> case do
+      [] -> nil
+      times -> Enum.max(times, NaiveDateTime)
+    end
+  end
+
+  defp utc_now, do: NaiveDateTime.utc_now() |> NaiveDateTime.truncate(:second)
+
   # After a successful meal write, (re)compute and persist the denormalized
   # nutrient tree on each of its `ingredient_user_meals` so the calendar reads a
   # stored map instead of rebuilding it per ingredient on every load. Synchronous

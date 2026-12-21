@@ -419,10 +419,36 @@ Each is a day or a few. Ordered by value to a paying nutritionist.
       how many are answered. Not done: the mobile app does not jump to the
       questionnaire after accept (it gets a `questionnaire` flag); no per-row state
       on the clients roster. See `client_connection.md`.
-- [ ] **D-7** **Follow-up and reminders**, each one a setting the nutritionist turns on:
+- [x] **D-7** **Follow-up and reminders**, each one a setting the nutritionist turns on:
       a note after a session, a nudge when the client has logged nothing for N days, a
       monthly progress summary, a message to clients not seen for 30+ days (the "quiet
       clients" list exists on Today). — L · push types need the mobile spec
+      *Shipped:* a **Follow-up reminders** block on the Availability page, all off by
+      default, saved with the page: (1) **visit-note reminder** to the nutritionist 2 / 6 /
+      24 / 48 hours after an accepted session with a connected client that has no visit note
+      (linked, or unlinked on the session's local date) — one email per run listing the
+      sessions with "Log visit" links, only for reminder times in the last 48 hours, claimed
+      per session (`note_reminder_sent_at`, cleared when the session moves); (2) **logging
+      nudge** to a client with nothing on their calendar for 3 / 5 / 7 / 14 days
+      (`History.last_logged_at/3`; the nutritionist's own untouched meals do not count), once
+      per quiet spell (`logging_nudge_sent_at`), in the client's language, 09:00–19:59 in the
+      nutritionist's timezone; (3) a **monthly email to the nutritionist** listing every
+      client with no visit in 30+ days (`list_quiet_clients/2`, uncapped; Today keeps 5),
+      first run from 09:00 local each month (the first right after it is turned on), nothing sent when empty. Hourly
+      `FollowUpRemindersWorker` (`:mailers`, cron `50 * * * *`); Pro subscription and a real
+      address required; migration `20261221180000`. See `appointments_booking.md`,
+      `client_connection.md`, `professional_profiles.md`.
+      Decisions taken (owner to confirm): **email only** — no new notification type, no
+      phone push, no `/api/v1` or mobile-spec change (every emitted notification is pushed
+      and the app shows unknown types as a generic row with no route); the **monthly
+      progress summary to the client is not built**; "message to clients not seen for 30+
+      days" is a **digest to the nutritionist**, not an automatic message to clients; **no
+      health-data consent gate** on the client nudge (it says nothing about health, like
+      D-3); **no self-service opt-out** for the client — the email says to tell the
+      nutritionist, and it goes at most once per quiet spell; **fixed choices** (2/6/24/48 h,
+      3/5/7/14 days) and the 09:00–19:59 window in the nutritionist's timezone; the
+      nutritionist is **not told who was nudged** and the nudge is not on the Timeline; the
+      settings live on the profile row (saving the Availability page creates it).
 - [x] **D-8** **Audit log** of who opened or changed a client file. — M
       *Shipped:* an **Access log** card under the client file's Timeline (and at the foot
       of a past client's record page), read on demand, 30 lines a page: when the file or

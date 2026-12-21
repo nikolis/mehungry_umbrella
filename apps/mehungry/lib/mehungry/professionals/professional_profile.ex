@@ -70,6 +70,14 @@ defmodule Mehungry.Professionals.ProfessionalProfile do
     # `Professionals.hide_setup_checklist/1`, never through the profile form.
     field(:setup_hidden_at, :utc_datetime)
 
+    # Follow-up reminders (D-7), set on the Availability page. nil = off.
+    field(:note_reminder_hours, :integer)
+    field(:logging_nudge_days, :integer)
+    field(:quiet_digest_enabled, :boolean, default: false)
+    # When the monthly quiet-clients email last went out; set only by
+    # `Professionals.claim_quiet_digest/2`, never through the form.
+    field(:quiet_digest_sent_at, :utc_datetime)
+
     belongs_to(:user, Mehungry.Accounts.User)
 
     has_many(:articles, Mehungry.Professionals.Article)
@@ -135,8 +143,20 @@ defmodule Mehungry.Professionals.ProfessionalProfile do
     :contact_email,
     :website_url,
     :timezone,
-    :appointment_slot_minutes
+    :appointment_slot_minutes,
+    :note_reminder_hours,
+    :logging_nudge_days,
+    :quiet_digest_enabled
   ]
+
+  @note_reminder_hours [2, 6, 24, 48]
+  @logging_nudge_days [3, 5, 7, 14]
+
+  @doc "The choices for the visit-note reminder, in hours after a session (D-7)."
+  def note_reminder_hours, do: @note_reminder_hours
+
+  @doc "The choices for the client logging nudge, in days without logging (D-7)."
+  def logging_nudge_days, do: @logging_nudge_days
 
   @doc """
   Changeset for the nutritionist editing their own profile. Handles all
@@ -162,6 +182,8 @@ defmodule Mehungry.Professionals.ProfessionalProfile do
       :cancellation_policy,
       Mehungry.Professionals.CancellationPolicy.keys()
     )
+    |> validate_inclusion(:note_reminder_hours, @note_reminder_hours)
+    |> validate_inclusion(:logging_nudge_days, @logging_nudge_days)
     |> normalize_city()
     |> validate_number(:appointment_slot_minutes, greater_than: 0, less_than_or_equal_to: 480)
     |> validate_number(:consultation_fee_eur, greater_than_or_equal_to: 0)

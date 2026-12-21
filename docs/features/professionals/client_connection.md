@@ -163,6 +163,7 @@ REST API and the mobile app all fire them.
 | Nutritionist moves an accepted appointment | `appointment_rescheduled` to the client | At once, with the new time and a fresh calendar invite. |
 | Client moves their own appointment (C-5) | `appointment_rescheduled` to the **nutritionist** | At once, with the old and the new time, and whether the new time needs their answer. If it stays confirmed (instant booking), the client also gets a fresh calendar invite. |
 | Confirmed appointment starts within 24 hours | `appointment_reminder` to **both** sides | One each, from the hourly `AppointmentReminderWorker`; once per appointment (re-armed if it is moved). |
+| Client has logged nothing for N days (D-7, only if the nutritionist turned it on) | — (email only) | To the **client**, in their language: who it is from, how many days, a link to `/<locale>/calendar`, and "if you would rather not get these, tell <nutritionist>". Nothing clinical. See below. |
 
 Emails are written in the recipient's language. Addresses that cannot receive
 mail (a Facebook login's placeholder address, an unclaimed managed client) get
@@ -176,6 +177,21 @@ Code: `Mehungry.Professionals` (`notify_invited/1`, `notify_message/3`,
 `deliver_new_message/4`, `deliver_appointment_rescheduled/4`. Notification
 contract: `docs/implementation/notifications_system.md`. Appointments:
 `appointments_booking.md`.
+
+**Logging nudge (outside review D-7, 2026-12-21).** Off by default; the nutritionist picks
+**3, 5, 7 or 14 days** on the Availability page (`professional_profiles.logging_nudge_days`).
+The hourly `FollowUpRemindersWorker` emails a connected client (a `tutor_client_assignments`
+row older than N days) who has done nothing on their calendar for N days
+(`History.last_logged_at/3`: a meal they added — including their own AI or blueprint meals —,
+a nutritionist's meal they changed, an "I ate this" tick, a day note; never a meal the
+nutritionist added). One nudge per quiet spell: `tutor_client_assignments.logging_nudge_sent_at`
+is claimed before sending, and another nudge comes only after the client logs again and then
+goes quiet for N days. Sent only between 09:00 and 19:59 in the nutritionist's timezone, by email
+only (no notification type, no phone push, no `/api/v1` change), and only while the nutritionist
+has an active Pro subscription and the client a real address. There is no health-data consent
+gate (it says nothing about health) and no self-service opt-out — the email asks the client to
+tell their nutritionist. The nutritionist is not told who was nudged, and it is not on the
+Timeline.
 
 The whole journey — profile, booking, invitation, file, messages, plan,
 follow-up — is exercised end to end by

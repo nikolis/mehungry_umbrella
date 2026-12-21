@@ -428,6 +428,24 @@ sending, so each appointment is reminded once across both nodes and retries; a m
 is re-armed for its new time. Requested, declined and cancelled appointments and external
 clients are skipped; a placeholder address gets the notification only.
 
+**Visit-note reminder (outside review D-7, 2026-12-21)** — optional, off by default. On the
+Availability page (*Follow-up reminders*) the nutritionist picks **2, 6, 24 or 48 hours**
+(`professional_profiles.note_reminder_hours`). The hourly `FollowUpRemindersWorker` (cron
+`50 * * * *`, `:mailers`) then emails them — **one email per run**, in their language — the
+sessions that ended that long ago with no visit note: each line "client · d/m HH:MM" with a
+**Log visit** link (`/nutritionist/clients/<id>?tab=record&log_visit=<appointment>`, the existing
+deep link that opens the visit form tied to the session). A session counts when it is
+`accepted`, has a platform client who is still connected (a `tutor_client_assignments` row —
+not an external client, not a booker who is not a client) and its end time (`ends_at`, else
+`scheduled_at`) plus the hours has passed; a no-show does not count. A visit linked to it
+(`consultation_notes.appointment_id`), or an unlinked visit on the session's local date, counts as
+its note. Only sessions whose reminder time fell in the last 48 hours are considered, so turning
+the setting on never mails a backlog. Each session is claimed once
+(`professional_appointments.note_reminder_sent_at`, `Professionals.claim_note_reminder/2`); moving
+the session (nutritionist or client) clears the stamp. Email only — no notification or phone
+push. Needs an active Pro subscription and a real address. Code:
+`Mehungry.Professionals.FollowUpReminders`.
+
 **Video link** — the link the nutritionist adds on accepting (or the generated Meet link) is
 in the acceptance email and `.ics`, on the mobile appointment payload, and on the client's web
 hub as **Join video call** for a confirmed appointment that is not over yet.

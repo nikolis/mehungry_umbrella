@@ -1896,7 +1896,7 @@ defmodule Mehungry.Professionals do
       requests: list_pending_requests(professional_id),
       drafts: Mehungry.Professionals.PlanDrafts.list_pending_for_professional(professional_id),
       unread: unread_threads(professional_id),
-      quiet: quiet_clients(professional_id, today),
+      quiet: quiet_clients(professional_id, today, 5),
       bookers: bookers_not_clients(professional_id)
     }
   end
@@ -1967,9 +1967,28 @@ defmodule Mehungry.Professionals do
     |> Enum.sort_by(& &1.count, :desc)
   end
 
+  @doc """
+  Every client of `professional_id` with no visit in #{@quiet_after_days}+ days as
+  of `today` (or none since joining that long ago), longest-quiet first —
+  `[%{client: user, name: shown_name, last_visit: date | nil}]`. The full list
+  behind Today's capped "quiet clients" card; read by the monthly digest (D-7).
+  `name` is the name on the client file, else the account's name or email.
+  """
+  def list_quiet_clients(professional_id, %Date{} = today) do
+    names = client_full_names(professional_id)
+
+    for %{client: user} = row <- quiet_clients(professional_id, today, :all) do
+      Map.put(row, :name, names[user.id] || present(user.name) || user.email)
+    end
+  end
+
+  defp present(s) when is_binary(s), do: if(String.trim(s) == "", do: nil, else: s)
+  defp present(_), do: nil
+
   # Clients whose last visit (not counting future-dated ones) is more than
   # @quiet_after_days ago — or who have had none since being connected that long.
-  defp quiet_clients(professional_id, today) do
+  # `limit` is a count or `:all`.
+  defp quiet_clients(professional_id, today, limit) do
     cutoff = Date.add(today, -@quiet_after_days)
     joined_cutoff = NaiveDateTime.new!(cutoff, ~T[00:00:00])
 
@@ -1992,7 +2011,7 @@ defmodule Mehungry.Professionals do
         {_id, last, _joined} -> Date.compare(last, cutoff) == :lt
       end)
       |> Enum.sort_by(fn {_id, last, _} -> last || ~D[0001-01-01] end, Date)
-      |> Enum.take(5)
+      |> then(fn rows -> if limit == :all, do: rows, else: Enum.take(rows, limit) end)
 
     users =
       Repo.all(from(u in User, where: u.id in ^Enum.map(quiet, &elem(&1, 0))))
@@ -2097,7 +2116,10 @@ defmodule Mehungry.Professionals do
   # A moved appointment gets a fresh 24-hour reminder for its new time.
   defp clear_reminder_on_move(%Ecto.Changeset{} = changeset) do
     if Ecto.Changeset.get_change(changeset, :scheduled_at),
-      do: Ecto.Changeset.put_change(changeset, :reminder_sent_at, nil),
+      do:
+        changeset
+        |> Ecto.Changeset.put_change(:reminder_sent_at, nil)
+        |> Ecto.Changeset.put_change(:note_reminder_sent_at, nil),
       else: changeset
   end
 
@@ -2872,6 +2894,7 @@ defmodule Mehungry.Professionals do
     )
     |> Ecto.Changeset.put_change(:client_rescheduled_at, now())
     |> Ecto.Changeset.put_change(:reminder_sent_at, nil)
+    |> Ecto.Changeset.put_change(:note_reminder_sent_at, nil)
     |> Repo.update()
     |> case do
       {:ok, updated} ->
@@ -4807,6 +4830,22 @@ defmodule Mehungry.Professionals do
   defdelegate plan_adherence(professional_id, client_id, today, weeks \\ 8),
     to: Mehungry.Professionals.PlanAdherence,
     as: :weekly
+
+  # Follow-up reminders (outside review D-7) — `Mehungry.Professionals.FollowUpReminders`.
+  defdelegate sessions_due_note_reminder(now), to: Mehungry.Professionals.FollowUpReminders
+
+  defdelegate claim_note_reminder(appointment, now \\ nil),
+    to: Mehungry.Professionals.FollowUpReminders
+
+  defdelegate clients_due_logging_nudge(now), to: Mehungry.Professionals.FollowUpReminders
+
+  defdelegate claim_logging_nudge(assignment, now \\ nil),
+    to: Mehungry.Professionals.FollowUpReminders
+
+  defdelegate professionals_due_quiet_digest(now), to: Mehungry.Professionals.FollowUpReminders
+
+  defdelegate claim_quiet_digest(profile, month_start, now \\ nil),
+    to: Mehungry.Professionals.FollowUpReminders
 
   # Writes a change to a client file and logs it — only when something was
   # actually written (a save that changes nothing leaves no line).

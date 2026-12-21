@@ -1012,6 +1012,66 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
               )}
             </p>
           </fieldset>
+
+          <%!-- Follow-up reminders, all off until turned on (outside review D-7). --%>
+          <fieldset id="follow-up-reminders" class="pt-4 scroll-mt-24 space-y-3">
+            <legend class="block text-sm font-medium text-parchment">
+              {gettext("Follow-up reminders")}
+            </legend>
+            <p class="text-parchment-dim text-xs">
+              {gettext("Sent by email. Each one is off until you choose it.")}
+            </p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <.field label={gettext("Remind me to write the visit note")}>
+                <.input
+                  field={f[:note_reminder_hours]}
+                  type="select"
+                  options={note_reminder_options()}
+                  prompt={gettext("Off")}
+                />
+                <p class="text-parchment-dim text-xs mt-1">
+                  {gettext(
+                    "After a session with a client, if no visit note has been written for it yet."
+                  )}
+                </p>
+              </.field>
+              <.field label={gettext("Nudge a client who has logged nothing")}>
+                <.input
+                  field={f[:logging_nudge_days]}
+                  type="select"
+                  options={logging_nudge_options()}
+                  prompt={gettext("Off")}
+                />
+                <p class="text-parchment-dim text-xs mt-1">
+                  {gettext(
+                    "We email the client once, in their language, with a link to their calendar. Another one only after they log again and then stop."
+                  )}
+                </p>
+              </.field>
+            </div>
+            <label id="quiet-digest" class="flex items-start gap-3 cursor-pointer">
+              <input type="hidden" name={f[:quiet_digest_enabled].name} value="false" />
+              <input
+                type="checkbox"
+                name={f[:quiet_digest_enabled].name}
+                value="true"
+                checked={
+                  Phoenix.HTML.Form.normalize_value("checkbox", f[:quiet_digest_enabled].value)
+                }
+                class="mt-0.5 rounded"
+              />
+              <span>
+                <span class="block text-sm font-medium text-parchment">
+                  {gettext("Monthly list of clients not seen in 30+ days")}
+                </span>
+                <span class="block text-xs text-parchment-dim">
+                  {gettext(
+                    "An email to you once a month, the first soon after you turn it on. Your clients are not contacted."
+                  )}
+                </span>
+              </span>
+            </label>
+          </fieldset>
         </section>
 
         <%!-- Sticky save bar: always reachable, says whether anything is unsaved. --%>
@@ -1175,4 +1235,15 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
   defp cancellation_rules,
     do:
       Enum.map(Professionals.CancellationPolicy.keys(), &Professionals.CancellationPolicy.rule/1)
+
+  # The follow-up reminder choices (D-7); "Off" is the select's prompt (blank → nil).
+  defp note_reminder_options do
+    for h <- ProfessionalProfile.note_reminder_hours(),
+        do: {gettext("%{n} hours after the session", n: h), h}
+  end
+
+  defp logging_nudge_options do
+    for d <- ProfessionalProfile.logging_nudge_days(),
+        do: {gettext("After %{n} days with nothing logged", n: d), d}
+  end
 end

@@ -19050,3 +19050,47 @@ msgid "%{eaten} of %{count} planned meal marked eaten"
 msgid_plural "%{eaten} of %{count} planned meals marked eaten"
 msgstr[0] "%{eaten} από %{count} προγραμματισμένο γεύμα σημειωμένο ως φαγωμένο"
 msgstr[1] "%{eaten} από %{count} προγραμματισμένα γεύματα σημειωμένα ως φαγωμένα"
+
+#: lib/mehungry_web/live/nutritionist_live/profile_edit.ex
+msgid "Follow-up reminders"
+msgstr "Υπενθυμίσεις παρακολούθησης"
+
+#: lib/mehungry_web/live/nutritionist_live/profile_edit.ex
+msgid "Sent by email. Each one is off until you choose it."
+msgstr "Αποστέλλονται με email. Καθεμία είναι απενεργοποιημένη μέχρι να την επιλέξετε."
+
+#: lib/mehungry_web/live/nutritionist_live/profile_edit.ex
+msgid "Remind me to write the visit note"
+msgstr "Υπενθύμιση για τις σημειώσεις επίσκεψης"
+
+#: lib/mehungry_web/live/nutritionist_live/profile_edit.ex
+msgid "Off"
+msgstr "Ανενεργή"
+
+#: lib/mehungry_web/live/nutritionist_live/profile_edit.ex
+msgid "After a session with a client, if no visit note has been written for it yet."
+msgstr "Μετά από συνεδρία με πελάτη, αν δεν έχουν γραφτεί ακόμη σημειώσεις επίσκεψης γι' αυτήν."
+
+#: lib/mehungry_web/live/nutritionist_live/profile_edit.ex
+msgid "Nudge a client who has logged nothing"
+msgstr "Υπενθύμιση σε πελάτη που δεν έχει καταγράψει τίποτα"
+
+#: lib/mehungry_web/live/nutritionist_live/profile_edit.ex
+msgid "We email the client once, in their language, with a link to their calendar. Another one only after they log again and then stop."
+msgstr "Στέλνουμε στον πελάτη ένα email, στη γλώσσα του, με σύνδεσμο προς το ημερολόγιό του. Δεύτερο μόνο αφού καταγράψει ξανά και μετά σταματήσει."
+
+#: lib/mehungry_web/live/nutritionist_live/profile_edit.ex
+msgid "Monthly list of clients not seen in 30+ days"
+msgstr "Μηνιαία λίστα πελατών που δεν έχετε δει εδώ και 30+ ημέρες"
+
+#: lib/mehungry_web/live/nutritionist_live/profile_edit.ex
+msgid "An email to you once a month, the first soon after you turn it on. Your clients are not contacted."
+msgstr "Ένα email σε εσάς μία φορά τον μήνα· το πρώτο λίγο μετά την ενεργοποίηση. Οι πελάτες σας δεν ειδοποιούνται."
+
+#: lib/mehungry_web/live/nutritionist_live/profile_edit.ex
+msgid "%{n} hours after the session"
+msgstr "%{n} ώρες μετά τη συνεδρία"
+
+#: lib/mehungry_web/live/nutritionist_live/profile_edit.ex
+msgid "After %{n} days with nothing logged"
+msgstr "Μετά από %{n} ημέρες χωρίς καταγραφή"

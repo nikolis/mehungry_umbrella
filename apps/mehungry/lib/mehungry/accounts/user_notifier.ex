@@ -947,6 +947,187 @@ defmodule Mehungry.Accounts.UserNotifier do
   end
 
   @doc """
+  The nutritionist's visit-note reminder (outside review D-7): the sessions that
+  ended a while ago with no visit note yet, one email per run.
+  `sessions` is `[%{name: client name, at: utc NaiveDateTime, url: log-visit link}]`;
+  `tz` is the nutritionist's timezone; `cta_url` opens the workspace.
+  """
+  def deliver_visit_note_reminder(email, sessions, tz, cta_url, locale \\ "en") do
+    line = fn s -> "#{s.name} · #{short_dt(s.at, tz)}" end
+    link_label = tr(locale, "Log visit", "Καταχώριση επίσκεψης")
+
+    intro =
+      tr(
+        locale,
+        "These sessions have no visit notes yet:",
+        "Αυτές οι συνεδρίες δεν έχουν ακόμη σημειώσεις επίσκεψης:"
+      )
+
+    footer =
+      tr(
+        locale,
+        "You turned on this reminder in your practice settings.",
+        "Ενεργοποιήσατε αυτή την υπενθύμιση στις ρυθμίσεις του γραφείου σας."
+      )
+
+    text =
+      tr(locale, "Hi,", "Γεια σας,") <>
+        "\n\n" <>
+        intro <>
+        "\n\n" <>
+        Enum.map_join(sessions, "\n", fn s -> "- " <> line.(s) <> "\n  " <> s.url end) <>
+        "\n\n" <> footer <> "\n"
+
+    body =
+      html_escape(intro) <>
+        "<br>" <>
+        Enum.map_join(sessions, "", fn s ->
+          "<br>&#x2022; <strong style=\"color:#F4EEDD;\">#{html_escape(line.(s))}</strong> " <>
+            "&mdash; <a href=\"#{s.url}\" style=\"color:#E8622C;\">#{link_label}</a>"
+        end)
+
+    html =
+      html_layout(
+        tr(locale, "Visit notes to write", "Σημειώσεις επισκέψεων προς συμπλήρωση"),
+        tr(locale, "After your recent sessions", "Μετά τις πρόσφατες συνεδρίες σας"),
+        tr(locale, "Hi,", "Γεια σας,"),
+        body,
+        tr(locale, "Open your workspace", "Άνοιγμα χώρου εργασίας"),
+        cta_url,
+        footer,
+        locale
+      )
+
+    deliver(
+      email,
+      tr(locale, "Visit notes to write", "Σημειώσεις επισκέψεων προς συμπλήρωση"),
+      text,
+      html
+    )
+  end
+
+  @doc """
+  The nudge to a client who has logged nothing on their calendar for `days`
+  days, sent because their nutritionist turned it on (outside review D-7).
+  Nothing clinical: who, how long, and a link to the calendar.
+  """
+  def deliver_logging_nudge(email, professional_name, days, cta_url, locale \\ "en") do
+    sentence = fn name ->
+      tr(
+        locale,
+        "You have not added anything to your Mehungry calendar for #{days} days. Noting what you eat, even briefly, helps #{name} follow how you are doing and prepare your next session.",
+        "Δεν έχετε προσθέσει τίποτα στο ημερολόγιό σας στο Mehungry εδώ και #{days} ημέρες. Αν σημειώνετε τι τρώτε, έστω και σύντομα, ο/η #{name} μπορεί να βλέπει πώς πάτε και να προετοιμάσει την επόμενη συνεδρία σας."
+      )
+    end
+
+    footer = fn name ->
+      tr(
+        locale,
+        "You get this because #{name} turned on logging reminders for their clients. If you would rather not get these, tell #{name}.",
+        "Λαμβάνετε αυτό το μήνυμα επειδή ο/η #{name} ενεργοποίησε τις υπενθυμίσεις καταγραφής για τους πελάτες του/της. Αν δεν θέλετε να τα λαμβάνετε, ενημερώστε τον/την #{name}."
+      )
+    end
+
+    text =
+      tr(locale, "Hi,", "Γεια σας,") <>
+        "\n\n" <>
+        sentence.(professional_name) <>
+        "\n\n" <> cta_url <> "\n\n" <> footer.(professional_name) <> "\n"
+
+    html =
+      html_layout(
+        tr(locale, "A quick check-in", "Ένα σύντομο μήνυμα"),
+        tr(locale, "From your nutritionist", "Από τον διατροφολόγο σας"),
+        tr(locale, "Hi,", "Γεια σας,"),
+        sentence.(html_escape(professional_name)),
+        tr(locale, "Open my calendar", "Άνοιγμα ημερολογίου"),
+        cta_url,
+        footer.(html_escape(professional_name)),
+        locale
+      )
+
+    deliver(
+      email,
+      tr(
+        locale,
+        "A quick check-in from #{professional_name}",
+        "Ένα σύντομο μήνυμα από τον/την #{professional_name}"
+      ),
+      text,
+      html
+    )
+  end
+
+  @doc """
+  The nutritionist's monthly list of clients with no visit in 30+ days
+  (outside review D-7). `clients` is `[%{name: name, last_visit: date | nil}]`.
+  """
+  def deliver_quiet_clients_digest(email, clients, cta_url, locale \\ "en") do
+    line = fn c ->
+      case c.last_visit do
+        nil -> "#{c.name} · " <> tr(locale, "no visit yet", "καμία επίσκεψη ακόμη")
+        date -> "#{c.name} · " <> tr(locale, "last visit ", "τελευταία επίσκεψη ") <> d_m_y(date)
+      end
+    end
+
+    intro =
+      tr(
+        locale,
+        "These clients have had no visit in 30 days or more. You may want to get in touch:",
+        "Αυτοί οι πελάτες δεν έχουν επίσκεψη εδώ και 30 ημέρες ή περισσότερο. Ίσως θέλετε να επικοινωνήσετε μαζί τους:"
+      )
+
+    footer =
+      tr(
+        locale,
+        "You turned on this monthly summary in your practice settings.",
+        "Ενεργοποιήσατε αυτή τη μηνιαία σύνοψη στις ρυθμίσεις του γραφείου σας."
+      )
+
+    text =
+      tr(locale, "Hi,", "Γεια σας,") <>
+        "\n\n" <>
+        intro <>
+        "\n\n" <>
+        Enum.map_join(clients, "\n", &("- " <> line.(&1))) <>
+        "\n\n" <> cta_url <> "\n\n" <> footer <> "\n"
+
+    body =
+      html_escape(intro) <>
+        "<br>" <>
+        Enum.map_join(clients, "", &("<br>&#x2022; " <> html_escape(line.(&1))))
+
+    html =
+      html_layout(
+        tr(locale, "Clients you have not seen lately", "Πελάτες που δεν έχετε δει πρόσφατα"),
+        tr(locale, "Your monthly summary", "Η μηνιαία σύνοψή σας"),
+        tr(locale, "Hi,", "Γεια σας,"),
+        body,
+        tr(locale, "Open your workspace", "Άνοιγμα χώρου εργασίας"),
+        cta_url,
+        footer,
+        locale
+      )
+
+    deliver(
+      email,
+      tr(
+        locale,
+        "Clients with no visit in 30+ days",
+        "Πελάτες χωρίς επίσκεψη εδώ και 30+ ημέρες"
+      ),
+      text,
+      html
+    )
+  end
+
+  # "d/m HH:MM" in `tz`.
+  defp short_dt(%NaiveDateTime{} = utc, tz),
+    do: utc |> Mehungry.Time.to_local(tz) |> Calendar.strftime("%-d/%-m %H:%M")
+
+  defp d_m_y(%Date{} = d), do: Calendar.strftime(d, "%-d/%-m/%Y")
+
+  @doc """
   Ask a client for their health-data consent (GDPR Art. 9) on behalf of their
   nutritionist (5-B). `url` opens the client's nutritionist page, where the
   consent card is.

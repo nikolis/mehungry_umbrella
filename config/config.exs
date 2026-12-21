@@ -298,6 +298,8 @@ config :mehungry, Oban,
        {"20 * * * *", Mehungry.ObanWorkers.AppointmentReminderWorker},
        # hourly at :40 — expire booking requests unanswered for 48h (or already past)
        {"40 * * * *", Mehungry.ObanWorkers.AppointmentRequestExpiryWorker},
+       # hourly at :50 — follow-up reminders nutritionists turned on (visit notes, client nudges, monthly quiet-clients list)
+       {"50 * * * *", Mehungry.ObanWorkers.FollowUpRemindersWorker},
        # every 20 min — import connected nutritionists' Google Calendar busy times
        {"*/20 * * * *", Mehungry.ObanWorkers.GoogleCalendarBusyImportWorker},
        # 3:15am UTC daily — delete moderation reports resolved over 12 months ago

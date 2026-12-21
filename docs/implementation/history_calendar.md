@@ -226,6 +226,13 @@ in-memory sum rather than an N-recipe recomputation. See memory *Calendar Perfor
   `scaled_ingredient_nutrient_tree/2`, `scaled_free_food_nutrient_tree/_`,
   `start_ingredient_nutrient_backfill/0`.
 - **Day notes:** `get_day_note/2`, `list_day_notes/2`, `upsert_day_note/3`.
+- **Last activity:** `last_logged_at/3` (`user_id, since, now`) — when the person last did
+  something on their own calendar in the window, or `nil`: a meal they added (`added_by_id`
+  empty or themselves, so their own AI/blueprint meals count), a meal they changed
+  (`client_changed_at`), an "I ate this" tick (dated by the meal, ticks have no timestamp), a
+  day note's `updated_at` (the text is never read). A nutritionist's untouched meals do not
+  count. Read by the nutritionist's logging nudge (outside review D-7,
+  `Professionals.FollowUpReminders`).
 
 ## Calendar LiveView features (`CalendarLive`, `/calendar`)
 

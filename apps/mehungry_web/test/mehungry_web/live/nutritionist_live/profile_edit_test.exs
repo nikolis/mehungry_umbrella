@@ -559,4 +559,87 @@ defmodule MehungryWeb.NutritionistLive.ProfileEditTest do
       assert Professionals.get_professional_profile(n.id).cancellation_policy == "standard"
     end
   end
+
+  describe "follow-up reminders (D-7)" do
+    test "all off, shown even while online payment is off", %{conn: conn, nutritionist: n} do
+      payments(false)
+      create_profile(n.id)
+
+      {:ok, view, html} = live(conn, "/nutritionist/availability")
+
+      assert has_element?(view, "#follow-up-reminders")
+      assert html =~ "Follow-up reminders"
+      assert has_element?(view, ~s(select[name="professional_profile[note_reminder_hours]"]))
+      assert has_element?(view, ~s(select[name="professional_profile[logging_nudge_days]"]))
+      refute has_element?(view, "#follow-up-reminders option[selected][value=\"2\"]")
+      refute has_element?(view, "#quiet-digest input[type=checkbox][checked]")
+    end
+
+    test "not on the public page form", %{conn: conn, nutritionist: n} do
+      create_profile(n.id)
+      {:ok, view, _html} = live(conn, "/nutritionist/profile")
+      refute has_element?(view, "#follow-up-reminders")
+    end
+
+    test "saving stores the settings for this nutritionist only", %{conn: conn, nutritionist: n} do
+      create_profile(n.id)
+      other = Mehungry.AccountsFixtures.user_fixture()
+      create_profile(other.id, %{display_name: "Dr. Other"})
+
+      {:ok, view, _html} = live(conn, "/nutritionist/availability")
+
+      view
+      |> form("#profile-form",
+        professional_profile: %{
+          "note_reminder_hours" => "24",
+          "logging_nudge_days" => "7",
+          "quiet_digest_enabled" => "true"
+        }
+      )
+      |> render_submit()
+
+      assert %{note_reminder_hours: 24, logging_nudge_days: 7, quiet_digest_enabled: true} =
+               Professionals.get_professional_profile(n.id)
+
+      assert %{note_reminder_hours: nil, logging_nudge_days: nil, quiet_digest_enabled: false} =
+               Professionals.get_professional_profile(other.id)
+
+      # Back to Off.
+      {:ok, view, _html} = live(conn, "/nutritionist/availability")
+
+      view
+      |> form("#profile-form",
+        professional_profile: %{
+          "note_reminder_hours" => "",
+          "logging_nudge_days" => "",
+          "quiet_digest_enabled" => "false"
+        }
+      )
+      |> render_submit()
+
+      assert %{note_reminder_hours: nil, logging_nudge_days: nil, quiet_digest_enabled: false} =
+               Professionals.get_professional_profile(n.id)
+    end
+
+    test "a forged value is not saved", %{conn: conn, nutritionist: n} do
+      create_profile(n.id)
+      {:ok, view, _html} = live(conn, "/nutritionist/availability")
+
+      render_submit(view, "save", %{"professional_profile" => %{"note_reminder_hours" => "1"}})
+
+      assert Professionals.get_professional_profile(n.id).note_reminder_hours == nil
+    end
+
+    test "renders in Greek", %{conn: conn, nutritionist: n} do
+      create_profile(n.id)
+      conn = Plug.Conn.put_session(conn, "locale", "el")
+
+      {:ok, _view, html} = live(conn, "/nutritionist/availability")
+
+      assert html =~ "Υπενθυμίσεις παρακολούθησης"
+      assert html =~ "24 ώρες μετά τη συνεδρία"
+      assert html =~ "Μετά από 7 ημέρες χωρίς καταγραφή"
+      assert html =~ "Ανενεργή"
+    end
+  end
 end
