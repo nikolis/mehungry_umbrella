@@ -226,6 +226,26 @@ in-memory sum rather than an N-recipe recomputation. See memory *Calendar Perfor
   `scaled_ingredient_nutrient_tree/2`, `scaled_free_food_nutrient_tree/_`,
   `start_ingredient_nutrient_backfill/0`.
 - **Day notes:** `get_day_note/2`, `list_day_notes/2`, `upsert_day_note/3`.
+- **One logged food, owner-scoped:** `get_user_ingredient_user_meal(user_id, id)` (the row
+  with its ingredient, unit and meal, or nil) backs the calendar "View ingredient" modal —
+  `/calendar/ingredient/:id` with someone else's row is a 404 (it used to load any row by id;
+  the unscoped `get_ingredient_user_meal!/1` was removed).
+- **Client swaps (outside review D-11):** `swap_ingredient_item(user_id, ium_id, %{ingredient_id,
+  grams, swapped_from})` puts another food on a logged-food row in grams (gram unit, no
+  portion) and keeps what was planned in two nullable columns on
+  `history_ingredient_user_meals`: `swapped_from` (map: `ingredient_id`, `quantity`,
+  `measurement_unit_id`, `ingredient_portion_id`, `grams`, `name_en`, `name_el` — an existing
+  record is kept, so a second swap still counts from the original) and `swapped_at`. The meal
+  leaves its group and gets `client_changed_at`. `unswap_ingredient_item/2` restores the
+  planned food and clears both columns (`client_changed_at` stays). Both refuse another
+  user's row (`:not_found`) and a past day (`:past_day`), recompute the row's nutrients and
+  broadcast `meals_changed`. The columns are never cast; `IngredientUserMeal.changeset/2`
+  clears them when an edit changes the row's `ingredient_id` (a quantity-only edit keeps
+  them). A mobile full replace of the items drops the record (new rows) but the meal stays
+  marked changed. `format_user_meals` carries `swapped_from` on ingredient entries (the
+  `/api/v1` serializers do not). Migration `20261221200000`. Which foods may be swapped is
+  `Professionals.ClientSwaps` — see `docs/features/professionals/exchange_lists.md` § "Client
+  swaps".
 - **Last activity:** `last_logged_at/3` (`user_id, since, now`) — when the person last did
   something on their own calendar in the window, or `nil`: a meal they added (`added_by_id`
   empty or themselves, so their own AI/blueprint meals count), a meal they changed

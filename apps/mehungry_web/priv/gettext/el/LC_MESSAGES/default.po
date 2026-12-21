@@ -19094,3 +19094,47 @@ msgstr "%{n} ώρες μετά τη συνεδρία"
 #: lib/mehungry_web/live/nutritionist_live/profile_edit.ex
 msgid "After %{n} days with nothing logged"
 msgstr "Μετά από %{n} ημέρες χωρίς καταγραφή"
+
+#: lib/mehungry_web/live/calendar_live/calendar/meal_core.ex
+msgid "Swap"
+msgstr "Αλλαγή"
+
+#: lib/mehungry_web/live/calendar_live/calendar/meal_core.ex
+msgid "Swap %{food}"
+msgstr "Αλλαγή: %{food}"
+
+#: lib/mehungry_web/live/calendar_live/index.html.heex
+msgid "Swap for an equivalent"
+msgstr "Αλλαγή με ισοδύναμο"
+
+#: lib/mehungry_web/live/calendar_live/index.html.heex
+msgid "Foods from your nutritionist's exchange lists, in the amount that counts the same."
+msgstr "Τρόφιμα από τους πίνακες ισοδυνάμων του διατροφολόγου σας, στην ποσότητα που μετρά το ίδιο."
+
+#: lib/mehungry_web/live/calendar_live/index.html.heex
+msgid "Back to the planned food"
+msgstr "Επιστροφή στο τρόφιμο του πλάνου"
+
+#: lib/mehungry_web/live/calendar_live/calendar/meal_core.ex
+msgid "Planned: %{food}"
+msgstr "Στο πλάνο: %{food}"
+
+#: lib/mehungry_web/live/calendar_live/index.ex
+msgid "Swapped. Your nutritionist will see the change."
+msgstr "Έγινε η αλλαγή. Ο διατροφολόγος σας θα τη δει."
+
+#: lib/mehungry_web/live/calendar_live/index.html.heex
+msgid "No other food on your nutritionist's lists fits here."
+msgstr "Κανένα άλλο τρόφιμο από τους πίνακες του διατροφολόγου σας δεν ταιριάζει εδώ."
+
+#: lib/mehungry_web/live/calendar_live/index.ex
+msgid "This food can no longer be swapped."
+msgstr "Αυτό το τρόφιμο δεν μπορεί πια να αλλάξει."
+
+#: lib/mehungry_web/live/calendar_live/calendar/editor.ex
+msgid "Swapped by the client · was %{food} (%{grams} g)"
+msgstr "Αλλαγή από τον πελάτη · ήταν %{food} (%{grams} g)"
+
+#: lib/mehungry_web/live/calendar_live/calendar/editor.ex
+msgid "%{meal}, swapped by the client from %{food}"
+msgstr "%{meal}, άλλαξε από τον πελάτη (ήταν %{food})"

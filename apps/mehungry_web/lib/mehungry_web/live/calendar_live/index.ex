@@ -75,6 +75,8 @@ defmodule MehungryWeb.CalendarLive.Index do
       |> assign(:recipe, nil)
       |> assign(:ingredient, nil)
       |> assign(:ingredient_basis, :as_logged)
+      # The open "Swap for an equivalent" dialog (D-11), or nil.
+      |> assign(:swap, nil)
       # Heavy per-user data (meals, blueprints, saved/follows, quota, share card)
       # is loaded once the socket connects — this is a private, noindex, JS-hydrated
       # page the user always upgrades to WS, so the disconnected render's queries
@@ -203,7 +205,17 @@ defmodule MehungryWeb.CalendarLive.Index do
     maybe_track_user(%{}, socket)
 
     locale = socket.assigns.current_language || "en"
-    ium = History.get_ingredient_user_meal!(id)
+
+    # Only the person's own logged food (a foreign or stale id is a 404, as
+    # for a recipe they may not see).
+    ium =
+      with {int_id, ""} <- Integer.parse(to_string(id)),
+           %{} = ium <- History.get_user_ingredient_user_meal(socket.assigns.user.id, int_id) do
+        ium
+      else
+        _ -> raise Ecto.NoResultsError, queryable: Mehungry.History.IngredientUserMeal
+      end
+
     ingredient = Food.get_ingredient_details!(ium.ingredient_id)
     species = Map.get(Food.species_by_ingredient_ids([ium.ingredient_id]), ium.ingredient_id)
 
@@ -752,6 +764,55 @@ defmodule MehungryWeb.CalendarLive.Index do
     {:noreply, push_patch(socket, to: ~p"/calendar/ingredient/#{id}", replace: true)}
   end
 
+  # ── Swap a planned food for an equivalent (outside review D-11) ─────────────
+  # Every event acts on the person's own meal only, through
+  # `Professionals.ClientSwaps`, which re-checks the food on the server.
+  @impl true
+  def handle_event("open_swap", %{"id" => id}, socket) do
+    with {int_id, ""} <- Integer.parse(to_string(id)),
+         {:ok, swap} <-
+           Professionals.exchange_swap_options(
+             socket.assigns.user.id,
+             int_id,
+             current_language(socket)
+           ) do
+      {:noreply, assign(socket, :swap, swap)}
+    else
+      _ -> {:noreply, put_flash(socket, :error, gettext("This food can no longer be swapped."))}
+    end
+  end
+
+  @impl true
+  def handle_event("swap_food", %{"id" => id, "ingredient" => ingredient}, socket) do
+    user_id = socket.assigns.user.id
+
+    with {int_id, ""} <- Integer.parse(to_string(id)),
+         {ingredient_id, ""} <- Integer.parse(to_string(ingredient)),
+         {:ok, _} <- Professionals.swap_planned_food(user_id, int_id, ingredient_id) do
+      {:noreply,
+       socket
+       |> assign(:swap, nil)
+       |> assign(
+         :user_meals,
+         load_and_format_user_meals(
+           user_id,
+           current_calendar_date(socket),
+           current_language(socket)
+         )
+       )
+       |> put_flash(:info, gettext("Swapped. Your nutritionist will see the change."))}
+    else
+      _ ->
+        {:noreply,
+         socket
+         |> assign(:swap, nil)
+         |> put_flash(:error, gettext("This food can no longer be swapped."))}
+    end
+  end
+
+  @impl true
+  def handle_event("close_swap", _params, socket), do: {:noreply, assign(socket, :swap, nil)}
+
   @impl true
   def handle_event("set_ingredient_basis", %{"basis" => basis}, socket)
       when basis in ["as_logged", "per_100g"] do
@@ -985,14 +1046,28 @@ defmodule MehungryWeb.CalendarLive.Index do
     # verified-only. What the nutritionist planned is marked, and so are the
     # allergies their calendar marks (Professionals.client_meal_marks/4).
     marks = Professionals.client_meal_marks(user_id, first, last, locale)
+    # The foods their current nutritionist planned that can be swapped for an
+    # equivalent from the exchange lists (D-11).
+    swappable = Professionals.exchange_swappable_ids(user_id)
 
     History.list_calendar_user_meals(user_id, first, last)
     |> History.format_user_meals(locale, workspace: true)
     |> Enum.map(fn meal ->
       Map.merge(meal, %{
         from_nutritionist: not is_nil(meal.added_by_id) and meal.added_by_id != user_id,
-        allergen_marks: Map.get(marks, meal.id, %{})
+        allergen_marks: Map.get(marks, meal.id, %{}),
+        ingredient_user_meals: mark_swappable(meal, swappable)
       })
+    end)
+  end
+
+  defp mark_swappable(meal, %{professional_id: pid, ingredient_ids: ids}) do
+    open? =
+      not is_nil(pid) and meal.added_by_id == pid and
+        Date.compare(NaiveDateTime.to_date(meal.start_dt), Date.utc_today()) != :lt
+
+    Enum.map(meal.ingredient_user_meals, fn entry ->
+      Map.put(entry, :swappable, open? and MapSet.member?(ids, entry.recipe.id))
     end)
   end
 

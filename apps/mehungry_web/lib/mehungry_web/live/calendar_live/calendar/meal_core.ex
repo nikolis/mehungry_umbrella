@@ -479,6 +479,12 @@ defmodule MehungryWeb.CalendarLive.Calendar.MealCore do
     # ingredient details modal — the ingredient-side mirror of "View recipe".
     assigns = assign_new(assigns, :ingredient_user_meal_id, fn -> nil end)
 
+    # D-11: the logged food row a client may swap for an equivalent from their
+    # nutritionist's exchange lists (nil: no Swap button), and the planned
+    # food's name when it was swapped.
+    assigns = assign_new(assigns, :swap_id, fn -> nil end)
+    assigns = assign_new(assigns, :swapped_from_name, fn -> nil end)
+
     # The user's personal avoid terms this food's title matches (reusing the
     # meal-plan enforcement engine's substring match). Empty list = not flagged;
     # defaulted so landing/demo cards that don't pass the assign render clean.
@@ -565,6 +571,9 @@ defmodule MehungryWeb.CalendarLive.Calendar.MealCore do
               viewer={:client}
             />
           </div>
+          <p :if={@swapped_from_name} class="swapped-from mb-1.5 text-xs text-parchment-dim">
+            {gettext("Planned: %{food}", food: @swapped_from_name)}
+          </p>
           <div
             :if={@avoided != []}
             class="inline-flex items-center gap-1 mb-2 px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 text-[0.7rem] font-semibold"
@@ -661,6 +670,17 @@ defmodule MehungryWeb.CalendarLive.Calendar.MealCore do
               {gettext("View ingredient")}
             </button>
           <% end %>
+          <button
+            :if={@swap_id}
+            type="button"
+            phx-click="open_swap"
+            phx-value-id={@swap_id}
+            aria-label={gettext("Swap %{food}", food: @title)}
+            class="swap-button mt-3 ml-1 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-ink-panel2 text-parchment-dim hover:text-parchment hover:border-basil/40 text-xs font-medium transition-colors"
+          >
+            <.icon name="hero-arrows-right-left" class="size-3.5 flex-shrink-0" />
+            {gettext("Swap")}
+          </button>
         </div>
       </div>
     </div>

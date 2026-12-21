@@ -782,6 +782,66 @@
     </div>
   </.modal>
 
+  <%!-- Swap a planned food for an equivalent from the nutritionist's exchange
+       lists (D-11). Each choice is re-checked on the server. --%>
+  <.modal :if={@swap} id="swap_modal" show on_cancel={JS.push("close_swap")}>
+    <div id="swap-dialog" class="w-full">
+      <h3 class="font-display font-medium text-parchment text-lg mb-1">
+        {gettext("Swap for an equivalent")}
+      </h3>
+      <p class="text-parchment-dim text-sm mb-3">
+        {gettext(
+          "Foods from your nutritionist's exchange lists, in the amount that counts the same."
+        )}
+      </p>
+      <p class="text-parchment text-sm mb-4 [font-variant-numeric:tabular-nums]">
+        <span class="font-semibold">{@swap.item.title}</span>
+        <span :if={@swap.item.grams} class="text-parchment-dim">
+          · {MehungryWeb.NumFmt.num(@swap.item.grams)} g
+        </span>
+      </p>
+      <p class="text-[0.7rem] uppercase tracking-wide text-basil mb-2">
+        {MehungryWeb.ExchangeLabels.group_label(@swap.group)}
+      </p>
+      <div class="flex flex-col gap-2">
+        <button
+          :if={@swap.original}
+          id="swap-back"
+          type="button"
+          phx-click="swap_food"
+          phx-value-id={@swap.item.id}
+          phx-value-ingredient={@swap.original.ingredient_id}
+          class="w-full flex items-center justify-between gap-3 text-left px-3 py-2.5 rounded-lg border border-basil/40 bg-basil/10 text-parchment hover:bg-basil/20 text-sm transition-colors"
+        >
+          <span class="min-w-0">
+            <span class="block font-semibold">{gettext("Back to the planned food")}</span>
+            <span class="block text-parchment-dim text-xs truncate">{@swap.original.name}</span>
+          </span>
+          <span class="shrink-0 text-parchment-dim [font-variant-numeric:tabular-nums]">
+            {MehungryWeb.NumFmt.num(@swap.original.grams)} g
+          </span>
+        </button>
+        <button
+          :for={option <- @swap.options}
+          type="button"
+          phx-click="swap_food"
+          phx-value-id={@swap.item.id}
+          phx-value-ingredient={option.ingredient_id}
+          class="swap-option w-full flex items-center justify-between gap-3 text-left px-3 py-2.5 rounded-lg border border-ink-panel2 bg-ink text-parchment hover:border-basil/50 hover:bg-ink-panel2/60 text-sm transition-colors"
+        >
+          <span class="min-w-0 break-words">{option.name}</span>
+          <span class="shrink-0 text-right text-parchment-dim [font-variant-numeric:tabular-nums]">
+            ≈ {MehungryWeb.NumFmt.num(option.grams)} g
+            <span :if={option.measure} class="block text-xs">{option.measure}</span>
+          </span>
+        </button>
+        <p :if={@swap.options == []} class="text-parchment-dim text-sm">
+          {gettext("No other food on your nutritionist's lists fits here.")}
+        </p>
+      </div>
+    </div>
+  </.modal>
+
   <.live_component
     module={MehungryWeb.CalendarLive.Calendar.Reader}
     id={:new}

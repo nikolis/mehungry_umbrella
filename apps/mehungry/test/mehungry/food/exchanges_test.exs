@@ -50,6 +50,15 @@ defmodule Mehungry.Food.ExchangesTest do
              Exchanges.lists_for(["starch", "fruit"])
   end
 
+  test "equivalent grams count the same exchanges, rounded as portions are (D-11)" do
+    # Two 25 g exchanges of one food are two 30 g exchanges of another.
+    assert Exchanges.equivalent_grams(50.0, 25.0, 30.0) == 60.0
+    assert Exchanges.equivalent_grams(25.0, 25.0, 12.0) == 12.0
+    # Under 20 g to the gram, else to 5 g.
+    assert Exchanges.equivalent_grams(12.5, 25.0, 35.0) == 18.0
+    assert Exchanges.equivalent_grams(40.0, 30.0, 35.0) == 45.0
+  end
+
   test "a plan keeps known groups in half steps, and adds up" do
     plan =
       Exchanges.normalize_plan(%{"starch" => "6", "fruit" => "2,5", "milk" => "0", "x" => "3"})

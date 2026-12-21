@@ -27,6 +27,15 @@ defmodule Mehungry.History.IngredientUserMeal do
     # input — set via `Repo.update`, mirroring `recipes.nutrients`.
     field :nutrients, :map, default: %{}
 
+    # A food the nutritionist planned that the client swapped for an equivalent
+    # from the exchange lists (outside review D-11): what was planned
+    # (`ingredient_id`, `quantity`, `measurement_unit_id`,
+    # `ingredient_portion_id`, `grams`, `name_en`, `name_el`) and when. Set by
+    # `History.swap_ingredient_item/3` only, never cast; cleared when the food
+    # itself is changed by any other edit.
+    field :swapped_from, :map
+    field :swapped_at, :naive_datetime
+
     # Form-only unit picker value, identical in meaning to
     # `RecipeIngredient.unit_selection`:
     #   positive → a `measurement_unit_id` (unit-bearing portion or grams)
@@ -55,6 +64,7 @@ defmodule Mehungry.History.IngredientUserMeal do
       |> apply_unit_selection()
       |> validate_required([:quantity, :ingredient_id])
       |> validate_unit_or_portion()
+      |> clear_swap_on_new_food()
 
     if get_change(changeset, :delete) do
       %{changeset | action: :delete}
@@ -118,6 +128,22 @@ defmodule Mehungry.History.IngredientUserMeal do
         |> put_change(:measurement_unit_id, nil)
     end
   end
+
+  # Another food put in place of a swapped one (an edit, not the swap itself)
+  # ends the swap: what is there now is no longer the equivalent (D-11). A
+  # quantity-only edit keeps it.
+  defp clear_swap_on_new_food(%Ecto.Changeset{data: %{id: id}} = changeset)
+       when not is_nil(id) do
+    if get_change(changeset, :ingredient_id) do
+      changeset
+      |> put_change(:swapped_from, nil)
+      |> put_change(:swapped_at, nil)
+    else
+      changeset
+    end
+  end
+
+  defp clear_swap_on_new_food(changeset), do: changeset
 
   # A row must resolve to either a measurement unit (grams / unit-bearing
   # portion) or a description-only portion.

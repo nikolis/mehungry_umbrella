@@ -492,6 +492,13 @@ defmodule MehungryWeb.CalendarLive.Calendar.Reader do
               img_url={re_u_m.img_url}
               icon={re_u_m.icon}
               ingredient_user_meal_id={re_u_m.user_meal_id}
+              swap_id={if Map.get(re_u_m, :swappable), do: re_u_m.user_meal_id}
+              swapped_from_name={
+                Mehungry.Professionals.ClientSwaps.snapshot_name(
+                  Map.get(re_u_m, :swapped_from),
+                  @current_language
+                )
+              }
               title={re_u_m.title}
               from_nutritionist={Map.get(meal, :from_nutritionist, false)}
               mark={item_mark(meal, "ingredient", re_u_m.recipe.id)}

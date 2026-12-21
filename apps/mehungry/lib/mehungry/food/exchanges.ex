@@ -586,6 +586,16 @@ defmodule Mehungry.Food.Exchanges do
     )
   end
 
+  @doc """
+  The grams of a food with `to_portion_g` per exchange that count the same as
+  `grams` of one with `from_portion_g` (D-11: a client's swap), rounded as
+  portions are.
+  """
+  def equivalent_grams(grams, from_portion_g, to_portion_g)
+      when is_number(grams) and is_number(from_portion_g) and from_portion_g > 0 and
+             is_number(to_portion_g) and to_portion_g > 0,
+      do: round_portion(grams / from_portion_g * to_portion_g)
+
   defp round_portion(g) when g < 20, do: max(round(g), 1) * 1.0
   defp round_portion(g), do: round(g / 5) * 5.0
 

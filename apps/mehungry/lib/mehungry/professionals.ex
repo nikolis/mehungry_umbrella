@@ -4831,6 +4831,26 @@ defmodule Mehungry.Professionals do
     to: Mehungry.Professionals.PlanAdherence,
     as: :weekly
 
+  # ── Client swaps from the exchange lists (outside review D-11) ─────────────
+
+  @doc """
+  The client's current nutritionist and the foods that can be swapped on their
+  calendar (`Mehungry.Professionals.ClientSwaps.swappable/1`).
+  """
+  defdelegate exchange_swappable_ids(client_id),
+    to: Mehungry.Professionals.ClientSwaps,
+    as: :swappable
+
+  @doc "The equivalents a client may swap a planned food for (`ClientSwaps.options/3`)."
+  defdelegate exchange_swap_options(client_id, ingredient_user_meal_id, locale \\ "en"),
+    to: Mehungry.Professionals.ClientSwaps,
+    as: :options
+
+  @doc "Swaps a planned food for an allowed equivalent, or back (`ClientSwaps.swap/3`)."
+  defdelegate swap_planned_food(client_id, ingredient_user_meal_id, ingredient_id),
+    to: Mehungry.Professionals.ClientSwaps,
+    as: :swap
+
   # Follow-up reminders (outside review D-7) — `Mehungry.Professionals.FollowUpReminders`.
   defdelegate sessions_due_note_reminder(now), to: Mehungry.Professionals.FollowUpReminders
 

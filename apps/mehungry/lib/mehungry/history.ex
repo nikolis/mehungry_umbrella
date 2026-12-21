@@ -423,6 +423,9 @@ defmodule Mehungry.History do
             measurement_unit: elem(localized_amount(y, ctx), 1),
             primary_size: 6,
             img_url: nil,
+            # What the nutritionist planned here, when the client swapped it
+            # for an equivalent (D-11); nil otherwise.
+            swapped_from: y.swapped_from,
             recipe: %{
               id: y.ingredient.id,
               # Read the denormalized tree stored at write time (see
@@ -642,17 +645,6 @@ defmodule Mehungry.History do
   end
 
   @doc """
-  Gets a single `IngredientUserMeal` by id with its ingredient + measurement
-  unit preloaded — backs the calendar "View ingredient" detail modal, which
-  needs the as-logged quantity/nutrients plus the ingredient id to load the
-  per-100g reference.
-  """
-  def get_ingredient_user_meal!(id) do
-    Repo.get!(IngredientUserMeal, id)
-    |> Repo.preload([:ingredient, :measurement_unit])
-  end
-
-  @doc """
   A blank `UserMeal` with its form associations preloaded to empty lists, so the
   meal-create form (`CalendarLive.Index` `:new`) renders association fields
   instead of `Ecto.Association.NotLoaded`. Keeps that preload shape in the context
@@ -800,6 +792,120 @@ defmodule Mehungry.History do
         else
           {:error, :not_found}
         end
+    end
+  end
+
+  @doc """
+  `user_id`'s logged food `id` with its ingredient, unit and meal, or nil —
+  the owner-scoped lookup for anything acting on one food of a meal (the
+  calendar "View ingredient" modal, a swap).
+  """
+  def get_user_ingredient_user_meal(user_id, id) do
+    from(ium in IngredientUserMeal,
+      join: m in assoc(ium, :user_meal),
+      where: ium.id == ^id and m.user_id == ^user_id,
+      preload: [:ingredient, :measurement_unit, user_meal: m]
+    )
+    |> Repo.one()
+  end
+
+  @doc """
+  Puts another food in place of one on `user_id`'s meal (outside review D-11):
+  `%{ingredient_id, grams, swapped_from}` — the new food in grams, and what was
+  planned (kept from an earlier swap, so repeated swaps count from the
+  original). The meal leaves its group and is marked as changed by the client.
+  Refuses a past day. `{:ok, row}` or `{:error, :not_found | :past_day}`.
+  Callers check that the food is allowed (`Professionals.ClientSwaps`).
+  """
+  def swap_ingredient_item(user_id, ium_id, %{
+        ingredient_id: ingredient_id,
+        grams: grams,
+        swapped_from: swapped_from
+      }) do
+    with {:ok, ium} <- swappable_row(user_id, ium_id) do
+      now = utc_now()
+
+      Repo.transaction(fn ->
+        row =
+          ium
+          |> Ecto.Changeset.change(
+            ingredient_id: ingredient_id,
+            quantity: grams * 1.0,
+            measurement_unit_id: gram_unit_id!(),
+            ingredient_portion_id: nil,
+            swapped_from: ium.swapped_from || swapped_from,
+            swapped_at: now
+          )
+          |> Repo.update!()
+
+        from(m in UserMeal, where: m.id == ^ium.user_meal_id)
+        |> Repo.update_all(set: [client_changed_at: now, meal_group_id: nil])
+
+        row
+      end)
+      |> after_swap(user_id)
+    end
+  end
+
+  @doc """
+  Puts the planned food back on a swapped row (D-11): the original food,
+  amount, unit and portion; the swap record is cleared. The meal leaves its
+  group; it stays marked as changed by the client (other edits may have done
+  that). `{:error, :not_found}` when the row was not swapped.
+  """
+  def unswap_ingredient_item(user_id, ium_id) do
+    with {:ok, ium} <- swappable_row(user_id, ium_id),
+         %{"ingredient_id" => ingredient_id} = orig when is_integer(ingredient_id) <-
+           ium.swapped_from || :not_swapped do
+      Repo.transaction(fn ->
+        row =
+          ium
+          |> Ecto.Changeset.change(
+            ingredient_id: ingredient_id,
+            quantity: orig["quantity"] * 1.0,
+            measurement_unit_id: orig["measurement_unit_id"],
+            ingredient_portion_id: orig["ingredient_portion_id"],
+            swapped_from: nil,
+            swapped_at: nil
+          )
+          |> Repo.update!()
+
+        from(m in UserMeal, where: m.id == ^ium.user_meal_id)
+        |> Repo.update_all(set: [meal_group_id: nil])
+
+        row
+      end)
+      |> after_swap(user_id)
+    else
+      {:error, _} = error -> error
+      _ -> {:error, :not_found}
+    end
+  end
+
+  defp swappable_row(user_id, ium_id) do
+    case get_user_ingredient_user_meal(user_id, ium_id) do
+      nil ->
+        {:error, :not_found}
+
+      ium ->
+        if Date.compare(NaiveDateTime.to_date(ium.user_meal.start_dt), Date.utc_today()) == :lt,
+          do: {:error, :past_day},
+          else: {:ok, ium}
+    end
+  end
+
+  defp after_swap({:ok, row}, user_id) do
+    put_ingredient_user_meal_nutrients(row.user_meal_id)
+    broadcast_meals_changed(user_id)
+    {:ok, row}
+  end
+
+  defp after_swap(other, _user_id), do: other
+
+  defp gram_unit_id! do
+    case Mehungry.Food.get_measurement_unit_by_name("gram") do
+      [unit | _] -> unit.id
+      [] -> raise "no gram measurement unit"
     end
   end
 

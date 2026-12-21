@@ -100,6 +100,49 @@ greens, where "1 φλιτζάνι" is the convention. Migration `20261210170000_
 updates the existing standard rows (practice overrides untouched); **after deploying, run "Load
 starter list" again** for the new dairy foods.
 
+## Client swaps (outside review D-11)
+
+On the **web calendar** (`/calendar`) a client can swap a food their nutritionist planned for
+another food of the same exchange group, in the amount that counts the same. A **Swap** button
+(⇄) sits beside "View ingredient" on a food card; it opens a dialog that lists the other foods of
+the group with "≈ N g" (and the household measure when the amount is exactly one exchange), plus
+"Back to the planned food" once the food was swapped. The amount is
+`Exchanges.equivalent_grams(grams, from_portion_g, to_portion_g)` — the planned grams over the
+planned food's portion, times the new food's portion, rounded as portions are — always from the
+**originally planned** food, so swapping twice does not drift. The page never sends grams: the
+server recomputes the list and accepts only a food on it (`Professionals.ClientSwaps`,
+facade `exchange_swappable_ids/1`, `exchange_swap_options/3`, `swap_planned_food/3`).
+
+When the button shows (all checked again on the server):
+
+- the meal is the client's own, put there by their **current** nutritionist (`added_by_id` = the
+  assignment's professional; a previous nutritionist's meals and the client's own are not
+  swappable), and its day is today or later;
+- the client file has at least one positive **daily exchange count** (`exchange_plan`) — the
+  client already sees the counts and the lists on their copy of the plan, so nothing new is shown;
+- the food is a logged food (not a recipe, a leftover or a free-text food) that sits in **exactly
+  one** group of the practice's lists (`foods_by_group(professional_id)`, with the practice's own
+  portions, added and removed foods). A food in two groups — the legumes counted as meat **and**
+  "+1 starch" — is neither swappable nor offered: it is no one-for-one exchange.
+
+Left out of the offered foods, without saying why (no clinical text reaches the client): foods in
+more than one group; the allergies, intolerances and hard "avoid" foods the plan enforces
+(`Professionals.client_allergies/2` through `ClientAllergies.codes_in_names/2`); the client's own
+allergens, intolerances and "never" foods (`FoodPreferences.summary/1` →
+`MealPlanCore.Preferences.guard_opts/1`); their profile avoid list; foods off their diet
+(`MealPlanCore.reject_off_diet_ingredients/2`); foods unsafe in pregnancy when the file is in
+pregnancy mode (`PregnancyFoodSafety.unsafe?/1`); foods the file's dietary phase excludes
+(`DietaryPhase.excludes?/2`). Fasting days are not applied.
+
+A swap puts the new food on the row in grams, keeps what was planned in
+`history_ingredient_user_meals.swapped_from` (see `docs/implementation/history_calendar.md`),
+recomputes the row's nutrients (the day totals and the shopping list follow the new food), takes
+the day out of its meal group, stamps the meal `client_changed_at`, and pokes the client's other
+screens. The nutritionist's Plan calendar marks the chip with ⇄ and "Swapped by the client · was
+Chicken breast (50 g)" beside the existing "changed by the client" pencil; going back to the
+planned food clears the swap record but keeps the pencil. No email, notification or push, and
+no `/api/v1` change — the phone app has no Swap yet.
+
 ## Data
 
 - `exchange_foods` (`Mehungry.Food.ExchangeFood`): `ingredient_id`, `group`, `portion_g`,

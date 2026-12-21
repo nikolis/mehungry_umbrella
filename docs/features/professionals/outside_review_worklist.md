@@ -507,8 +507,28 @@ Each is a day or a few. Ordered by value to a paying nutritionist.
       shown; the questionnaire row is the last save of a day (a count, never the
       answers). Nothing on the client's side or in `/api/v1`. See `client_records.md`
       § "Timeline".
-- [ ] **D-11** **Client meal swap with equivalents** from the exchange lists. Usability
+- [x] **D-11** **Client meal swap with equivalents** from the exchange lists. Usability
       worklist P1-09 covers swapping in the AI draft. — L
+      *Shipped on the web calendar (see `exchange_lists.md` § "Client swaps"):* a **Swap**
+      button on a food their current nutritionist planned (today or later) opens the other
+      foods of the same exchange group in the amount that counts the same ("≈ 60 g", with
+      the household measure at exactly one exchange), and "Back to the planned food" after
+      a swap. Only when the client file has daily exchange counts, and only for a food in
+      exactly one group of the practice's lists. Left out, without a reason shown: recorded
+      allergies and hard avoids, the client's own allergens, intolerances, "never" foods and
+      avoid list, off-diet foods, pregnancy-unsafe foods in pregnancy mode, and foods the
+      dietary phase excludes. The server recomputes the list and the grams on every swap.
+      The row keeps what was planned (`history_ingredient_user_meals.swapped_from` /
+      `swapped_at`, migration `20261221200000`); nutrients and the shopping list follow the
+      new food; the meal leaves its group and is marked changed by the client; the
+      nutritionist's Plan chip shows ⇄ "Swapped by the client · was … (50 g)". Fixed next to
+      it: `/calendar/ingredient/:id` loaded any user's logged food by id — it is now
+      owner-scoped (404 otherwise). Decisions taken (owner to confirm): gated on positive
+      daily exchange counts; only the current nutritionist's meals; foods in two groups
+      (the legumes counted "+1 starch") are excluded; no email, notification or push to the
+      nutritionist; whole recipes are not swapped (P1-09); no `/api/v1` endpoint, so the
+      phone app has no Swap; fasting days are not applied; undoing a swap keeps the
+      "changed by the client" pencil.*
 - [x] **D-12** **Cancellation rules per nutritionist.** The 24h / 4h tiers are
       platform-wide. — M
       **Done:** each nutritionist picks Flexible (12h/2h), Standard (24h/4h, default) or

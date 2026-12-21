@@ -631,8 +631,20 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
         name="hero-pencil-square"
         class="w-3 h-3 shrink-0 text-paprika-soft"
       />
+      <.icon
+        :if={@item[:swapped]}
+        name="hero-arrows-right-left"
+        class="w-3 h-3 shrink-0 text-paprika-soft"
+      />
       <.icon :if={@item[:group_id]} name="hero-link" class="w-3 h-3 shrink-0 opacity-70" />
       <span class="truncate">{@item.title}</span>
+    </span>
+    <%!-- A planned food the client swapped for an equivalent (D-11). --%>
+    <span :if={@item[:swapped]} class="swapped-mark block text-xs text-paprika-soft break-words">
+      {gettext("Swapped by the client · was %{food} (%{grams} g)",
+        food: @item.swapped.name,
+        grams: @item.swapped.grams
+      )}
     </span>
     <%!-- Safety text wraps rather than truncate (7-B). --%>
     <MehungryWeb.AllergenMarks.allergen_mark
@@ -1029,7 +1041,8 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
           ingredient_amount(i),
           only.(:ingredient_user_meals, i),
           by_client,
-          changed
+          changed,
+          swapped(i)
         )
       end) ++
       Enum.map(Map.get(meal, :free_food_user_meals, []), fn f ->
@@ -1044,7 +1057,22 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
       end)
   end
 
-  defp chip(meal, title, amount, alone, by_client, changed) do
+  # What the nutritionist planned for a food the client swapped for an
+  # equivalent (D-11): `%{name, grams}` in the page's language, or nil.
+  defp swapped(%{swapped_from: %{} = from}) do
+    %{
+      name:
+        Mehungry.Professionals.ClientSwaps.snapshot_name(
+          from,
+          Gettext.get_locale(MehungryWeb.Gettext)
+        ),
+      grams: from["grams"] && MehungryWeb.NumFmt.num(round(from["grams"]))
+    }
+  end
+
+  defp swapped(_item), do: nil
+
+  defp chip(meal, title, amount, alone, by_client, changed, swapped \\ nil) do
     kcal =
       case Nu.macro_summary(Nu.summarize_meals_nutrients([alone])) do
         %{energy_kcal: k} when is_number(k) and k > 0 -> round(k)
@@ -1060,6 +1088,13 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
     label = if detail == "", do: title, else: "#{title} (#{detail})"
     label = if by_client, do: gettext("%{meal}, logged by the client", meal: label), else: label
     label = if changed, do: gettext("%{meal}, changed by the client", meal: label), else: label
+
+    label =
+      if swapped,
+        do:
+          gettext("%{meal}, swapped by the client from %{food}", meal: label, food: swapped.name),
+        else: label
+
     group_id = Map.get(meal, :meal_group_id)
     label = if group_id, do: gettext("%{meal}, part of a group", meal: label), else: label
 
@@ -1070,6 +1105,7 @@ defmodule MehungryWeb.CalendarLive.Calendar.Editor do
       label: label,
       by_client: by_client,
       changed_by_client: changed,
+      swapped: swapped,
       group_id: group_id
     }
   end
