@@ -54,6 +54,7 @@ defmodule MehungryWeb.MixProject do
       {:excoveralls, "~> 0.18", only: :test},
       {:cachex, "~> 3.4"},
       {:contex, "~> 0.5.0"},
+      {:eqrcode, "~> 0.2"},
       {:igniter, "~> 0.6", only: [:dev, :test]},
       {:vega_lite, "~> 0.1.10"},
       {:vix, "~> 0.23.0"},

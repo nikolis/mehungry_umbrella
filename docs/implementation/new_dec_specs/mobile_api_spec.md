@@ -60,7 +60,7 @@ drives the client. A later cursor upgrade (`?before=<id>`) is noted per-endpoint
 
 | Area | New module (suggested) | Delegates to |
 |---|---|---|
-| Token auth | `Api.V1.SessionController`, `Api.Auth` plug | `Accounts.Auth` |
+| Token auth | `Api.V1.SessionController`, `Api.Auth` plug | `Accounts.Auth`; two-step login (`/auth/two_factor`, the `two_factor_required` 401) → `Accounts.TwoFactor` (`two_factor_enabled?/1`, `verify_two_factor/2` — the same check as the web `/users/two_factor`) |
 | Feed / recipes | `Api.V1.FeedController`, `RecipeController` | `Food.Recipes`, `Posts` |
 | Adapt a recipe to macros | `Api.V1.RecipeAdaptController` + `RecipeAdaptJSON` | `Food.adapt_recipe/3`, `Food.save_adapted_copy/4` (`Food.MacroAdapter`) |
 | Social (like/comment/follow) | `Api.V1.EngagementController`, `FollowController` | `Posts`, `Accounts.Rules`/`UserContent` |
@@ -97,6 +97,7 @@ scope "/api/v1", MehungryWeb.Api.V1 do
   post "/auth/login", SessionController, :create
   post "/auth/register", SessionController, :register
   post "/auth/oauth/:provider", SessionController, :oauth   # exchange provider token
+  post "/auth/two_factor", SessionController, :two_factor    # second step (D-9)
   get  "/feed", FeedController, :index                       # 🔓 works logged-out
   get  "/recipes/:id", RecipeController, :show
   get  "/search", SearchController, :index
@@ -143,6 +144,16 @@ mobile use an app-attestation/no-captcha path guarded server-side).
 { "data": { "token": "<opaque-bearer>", "user": { "id": 49, "email": "bot1@mehungry.test", "alias": "Test Bot One", "tier": "free", "onboarding_level": 0 } } }
 // 401 on bad creds
 ```
+When the account has **two-step login** on (D-9), the right password returns no token:
+```json
+// 401
+{ "errors": {
+    "detail": "Two-step login is on for this account. Enter the code from your authenticator app.",
+    "code": "two_factor_required",
+    "two_factor_token": "<signed, valid 10 minutes>" } }
+```
+`detail` is localized (`Accept-Language`). Ask for the code and send it to
+`POST /api/v1/auth/two_factor`. An app that does not know this case shows `detail`.
 
 ### `POST /api/v1/auth/oauth/:provider` 🔓
 `:provider` ∈ `google | facebook | apple`. The mobile client performs the
@@ -160,6 +171,29 @@ envelope as login.
   (`https://appleid.apple.com/auth/keys`) + `iss = https://appleid.apple.com`,
   `aud = com.mehungry.ios` (the iOS bundle id), and `exp`. The `email` claim (may
   be a private-relay alias) keys the find-or-create; no name is provided.
+
+With two-step login on, the exchange answers the same `401 two_factor_required`
+(with `two_factor_token`) as login, and mints no token.
+
+### `POST /api/v1/auth/two_factor` 🔓
+The second step of a login or OAuth exchange that answered `two_factor_required`.
+`code` is the 6-digit code from the authenticator app (current or previous 30-second
+step, each step usable once) or one of the account's one-time recovery codes
+(`xxxxx-xxxxx`; spaces, dashes and case are ignored).
+```json
+// request
+{ "two_factor_token": "<from the 401>", "code": "123456" }
+// 200 — same envelope as login
+{ "data": { "token": "<opaque-bearer>", "user": { "id": 49, "email": "…" } } }
+```
+| Status | `errors.code` | When |
+|---|---|---|
+| `401` | `invalid_two_factor_code` | wrong or already-used code — try again |
+| `401` | `two_factor_expired` | token missing its signature or older than 10 minutes — log in again |
+| `429` | — | more than 5 code checks for the account in 10 minutes (shared with the website) |
+| `400` | — | `two_factor_token` or `code` missing |
+
+Two-step login is turned on and off on the website (`/users/settings`), not in the app.
 
 ### `DELETE /api/v1/auth/logout` 🔒
 Revokes the presented token. `204`.
@@ -3008,6 +3042,7 @@ Admin/`/professional/**` tooling is **explicitly out of scope** for mobile.
 POST   /api/v1/auth/register
 POST   /api/v1/auth/login
 POST   /api/v1/auth/oauth/:provider
+POST   /api/v1/auth/two_factor
 DELETE /api/v1/auth/logout
 GET    /api/v1/me                      DELETE /api/v1/me
 GET    /api/v1/feed

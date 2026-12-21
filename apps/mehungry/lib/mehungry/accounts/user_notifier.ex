@@ -1057,6 +1057,72 @@ defmodule Mehungry.Accounts.UserNotifier do
     )
   end
 
+  @doc """
+  Tell an account holder that two-step login was turned on or off (D-9), in
+  their profile language. Callers ignore the result: a mail failure must not
+  undo the change.
+  """
+  def deliver_two_factor_changed(user, change) when change in [:enabled, :disabled] do
+    locale = Mehungry.Accounts.Profiles.get_user_language(user.id)
+    url = Mehungry.AppLinks.site_url("/users/settings#two-factor")
+
+    {subject, title, body} =
+      case change do
+        :enabled ->
+          {tr(
+             locale,
+             "Two-step login is on for your M3Hungry account",
+             "Η σύνδεση δύο βημάτων ενεργοποιήθηκε στον λογαριασμό σας στο M3Hungry"
+           ), tr(locale, "Two-step login is on", "Η σύνδεση δύο βημάτων είναι ενεργή"),
+           tr(
+             locale,
+             "Two-step login was just turned on for your account. From now on, signing in also asks for a code from your authenticator app.",
+             "Μόλις ενεργοποιήθηκε η σύνδεση δύο βημάτων στον λογαριασμό σας. Από εδώ και πέρα, η σύνδεση θα ζητά και έναν κωδικό από την εφαρμογή επαλήθευσης."
+           )}
+
+        :disabled ->
+          {tr(
+             locale,
+             "Two-step login is off for your M3Hungry account",
+             "Η σύνδεση δύο βημάτων απενεργοποιήθηκε στον λογαριασμό σας στο M3Hungry"
+           ), tr(locale, "Two-step login is off", "Η σύνδεση δύο βημάτων είναι ανενεργή"),
+           tr(
+             locale,
+             "Two-step login was just turned off for your account. Signing in no longer asks for a code.",
+             "Μόλις απενεργοποιήθηκε η σύνδεση δύο βημάτων στον λογαριασμό σας. Η σύνδεση δεν θα ζητά πλέον κωδικό."
+           )}
+      end
+
+    warning =
+      tr(
+        locale,
+        "If this wasn't you, secure your account now: change your password (or your Google/Facebook password) and contact us.",
+        "Αν δεν το κάνατε εσείς, προστατέψτε τώρα τον λογαριασμό σας: αλλάξτε τον κωδικό σας (ή τον κωδικό σας στο Google/Facebook) και επικοινωνήστε μαζί μας."
+      )
+
+    text =
+      tr(locale, "Hi,", "Γεια σας,") <>
+        "\n\n" <> body <> "\n\n" <> warning <> "\n\n" <> url <> "\n"
+
+    html =
+      html_layout(
+        title,
+        tr(locale, "Account security", "Ασφάλεια λογαριασμού"),
+        tr(locale, "Hi,", "Γεια σας,"),
+        body <> "<br><br>" <> warning,
+        tr(locale, "Open account settings", "Ρυθμίσεις λογαριασμού"),
+        url,
+        tr(
+          locale,
+          "We send this email whenever two-step login changes on your account.",
+          "Στέλνουμε αυτό το email κάθε φορά που αλλάζει η σύνδεση δύο βημάτων στον λογαριασμό σας."
+        ),
+        locale
+      )
+
+    deliver(user.email, subject, text, html)
+  end
+
   # ── Appointment notifications ────────────────────────────────────────────────
 
   @doc """

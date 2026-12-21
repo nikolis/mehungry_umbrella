@@ -20,7 +20,8 @@ defmodule MehungryWeb.NutritionistLive.Dashboard do
         drafted?: drafted?,
         # Only the "draft a plan" step links to a client, and only until done.
         first_client_id:
-          if(not drafted? and client_count > 0, do: Professionals.first_client_id(user.id))
+          if(not drafted? and client_count > 0, do: Professionals.first_client_id(user.id)),
+        two_factor?: Mehungry.Accounts.two_factor_enabled?(user)
       })
 
     socket =
@@ -203,6 +204,14 @@ defmodule MehungryWeb.NutritionistLive.Dashboard do
         href: draft_step_href(draft.first_client_id),
         cta: gettext("Draft"),
         tutorial: :ai_draft
+      },
+      # Last and optional (D-9): a second step at login protects the client
+      # health records this account opens. Nobody is forced to turn it on.
+      %{
+        label: gettext("Turn on two-step login"),
+        done: draft.two_factor?,
+        href: "/users/settings#two-factor",
+        cta: gettext("Turn on")
       }
     ]
   end

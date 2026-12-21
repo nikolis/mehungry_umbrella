@@ -152,6 +152,73 @@
     <% end %>
 
     <section
+      id="two-factor"
+      class="bg-ink-panel border border-ink-panel2 rounded-2xl p-6 space-y-4"
+    >
+      <div>
+        <h2 class="text-lg font-semibold text-parchment">{gettext("Two-step login")}</h2>
+        <%= if @two_factor do %>
+          <p id="two-factor-status" class="text-sm text-basil mt-1">
+            {gettext("On since %{date}",
+              date: Calendar.strftime(@two_factor.confirmed_at, "%d/%m/%Y")
+            )}
+          </p>
+          <p class="text-sm text-parchment-dim mt-1">
+            {ngettext(
+              "%{count} recovery code left",
+              "%{count} recovery codes left",
+              @recovery_codes_left
+            )}
+          </p>
+        <% else %>
+          <p class="text-sm text-parchment-dim mt-1">
+            {gettext(
+              "Signing in also asks for a code from an authenticator app on your phone. Recommended if you keep client health records."
+            )}
+          </p>
+        <% end %>
+      </div>
+
+      <%= if @two_factor do %>
+        <.form
+          for={%{}}
+          action={~p"/users/settings/two_factor"}
+          method="delete"
+          id="two_factor_disable"
+          class="space-y-3"
+        >
+          <div>
+            <label for="two_factor_disable_code" class={label_class()}>
+              {gettext("To turn it off, enter a code from your app or a recovery code")}
+            </label>
+            <input
+              type="text"
+              name="code"
+              id="two_factor_disable_code"
+              required
+              autocomplete="one-time-code"
+              class={input_class()}
+            />
+          </div>
+          <button
+            type="submit"
+            class="px-4 py-2.5 rounded-lg border border-ink-panel2 text-parchment text-sm hover:border-parchment-dim transition"
+          >
+            {gettext("Turn off")}
+          </button>
+        </.form>
+      <% else %>
+        <a
+          href={~p"/users/settings/two_factor"}
+          id="two-factor-turn-on"
+          class={"inline-block " <> button_class()}
+        >
+          {gettext("Turn on")}
+        </a>
+      <% end %>
+    </section>
+
+    <section
       id="delete-account"
       class="bg-ink-panel border border-red-500/30 rounded-2xl p-6 space-y-4"
     >
@@ -164,7 +231,13 @@
         </p>
       </div>
 
-      <.form for={%{}} action={~p"/users/delete"} method="delete" id="delete_account_form" class="space-y-4">
+      <.form
+        for={%{}}
+        action={~p"/users/delete"}
+        method="delete"
+        id="delete_account_form"
+        class="space-y-4"
+      >
         <div
           :if={@delete_error}
           class="rounded-lg border border-red-500/30 bg-red-500/10 text-red-400 text-sm px-3 py-2"

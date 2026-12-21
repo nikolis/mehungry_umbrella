@@ -18565,3 +18565,127 @@ msgstr "Κανόνας ακύρωσης πελάτη σε αυτή την κρά
 #: lib/mehungry_web/controllers/api/v1/fallback_controller.ex
 msgid "This nutritionist's cancellation rule is different from the one shown. Update the app, or book on the website."
 msgstr "Ο κανόνας ακύρωσης αυτού του διατροφολόγου διαφέρει από αυτόν που εμφανίστηκε. Ενημερώστε την εφαρμογή ή κλείστε το ραντεβού από την ιστοσελίδα."
+
+#: lib/mehungry_web/controllers/user_two_factor_controller.ex
+msgid "You used a recovery code. %{count} recovery code is left."
+msgid_plural "You used a recovery code. %{count} recovery codes are left."
+msgstr[0] "Χρησιμοποιήσατε έναν κωδικό ανάκτησης. Απομένει %{count} κωδικός ανάκτησης."
+msgstr[1] "Χρησιμοποιήσατε έναν κωδικό ανάκτησης. Απομένουν %{count} κωδικοί ανάκτησης."
+
+#: lib/mehungry_web/controllers/user_two_factor_controller.ex
+msgid "Too many attempts. Try again in 10 minutes."
+msgstr "Πάρα πολλές προσπάθειες. Δοκιμάστε ξανά σε 10 λεπτά."
+
+#: lib/mehungry_web/controllers/user_two_factor_controller.ex
+msgid "That code is not right. Please try again."
+msgstr "Ο κωδικός δεν είναι σωστός. Δοκιμάστε ξανά."
+
+#: lib/mehungry_web/controllers/user_two_factor_controller.ex
+msgid "Your login session expired. Please log in again."
+msgstr "Η σύνδεσή σας έληξε. Συνδεθείτε ξανά."
+
+#: lib/mehungry_web/templates/user_two_factor/new.html.heex
+msgid "Two-step login"
+msgstr "Σύνδεση δύο βημάτων"
+
+#: lib/mehungry_web/templates/user_two_factor/new.html.heex
+msgid "Enter the 6-digit code from your authenticator app."
+msgstr "Πληκτρολογήστε τον 6ψήφιο κωδικό από την εφαρμογή επαλήθευσης."
+
+#: lib/mehungry_web/templates/user_two_factor/new.html.heex
+msgid "Code"
+msgstr "Κωδικός"
+
+#: lib/mehungry_web/templates/user_two_factor/new.html.heex
+msgid "No phone? Use one of your recovery codes instead."
+msgstr "Δεν έχετε το κινητό σας; Χρησιμοποιήστε έναν από τους κωδικούς ανάκτησης."
+
+#: lib/mehungry_web/templates/user_two_factor/new.html.heex
+msgid "Verify and log in"
+msgstr "Επαλήθευση και σύνδεση"
+
+#: lib/mehungry_web/controllers/user_two_factor_settings_controller.ex
+msgid "Two-step login is already on."
+msgstr "Η σύνδεση δύο βημάτων είναι ήδη ενεργή."
+
+#: lib/mehungry_web/controllers/user_two_factor_settings_controller.ex
+msgid "That code is not right. Check the time on your phone and try again."
+msgstr "Ο κωδικός δεν είναι σωστός. Ελέγξτε την ώρα στο κινητό σας και δοκιμάστε ξανά."
+
+#: lib/mehungry_web/controllers/user_two_factor_settings_controller.ex
+msgid "Two-step login is off."
+msgstr "Η σύνδεση δύο βημάτων απενεργοποιήθηκε."
+
+#: lib/mehungry_web/controllers/user_two_factor_settings_controller.ex
+msgid "That code is not right. Two-step login is still on."
+msgstr "Ο κωδικός δεν είναι σωστός. Η σύνδεση δύο βημάτων παραμένει ενεργή."
+
+#: lib/mehungry_web/templates/user_two_factor_settings/new.html.heex
+msgid "Back to Account"
+msgstr "Πίσω στον λογαριασμό"
+
+#: lib/mehungry_web/templates/user_two_factor_settings/new.html.heex
+msgid "Turn on two-step login"
+msgstr "Ενεργοποιήστε τη σύνδεση δύο βημάτων"
+
+#: lib/mehungry_web/templates/user_two_factor_settings/new.html.heex
+msgid "After your password (or Google/Facebook), signing in will also ask for a code from an authenticator app on your phone."
+msgstr "Μετά τον κωδικό πρόσβασης (ή το Google/Facebook), η σύνδεση θα ζητά και έναν κωδικό από μια εφαρμογή επαλήθευσης στο κινητό σας."
+
+#: lib/mehungry_web/templates/user_two_factor_settings/new.html.heex
+msgid "1. Scan this code"
+msgstr "1. Σαρώστε αυτόν τον κωδικό"
+
+#: lib/mehungry_web/templates/user_two_factor_settings/new.html.heex
+msgid "Open an authenticator app (Google Authenticator, Microsoft Authenticator, 1Password…) and scan the code."
+msgstr "Ανοίξτε μια εφαρμογή επαλήθευσης (Google Authenticator, Microsoft Authenticator, 1Password…) και σαρώστε τον κωδικό."
+
+#: lib/mehungry_web/templates/user_two_factor_settings/new.html.heex
+msgid "Can't scan it? Type this key:"
+msgstr "Δεν μπορείτε να τον σαρώσετε; Πληκτρολογήστε αυτό το κλειδί:"
+
+#: lib/mehungry_web/templates/user_two_factor_settings/new.html.heex
+msgid "2. Enter the code the app shows"
+msgstr "2. Πληκτρολογήστε τον κωδικό που δείχνει η εφαρμογή"
+
+#: lib/mehungry_web/templates/user_two_factor_settings/new.html.heex
+msgid "Turn on"
+msgstr "Ενεργοποίηση"
+
+#: lib/mehungry_web/templates/user_two_factor_settings/recovery_codes.html.heex
+msgid "Two-step login is on"
+msgstr "Η σύνδεση δύο βημάτων είναι ενεργή"
+
+#: lib/mehungry_web/templates/user_two_factor_settings/recovery_codes.html.heex
+msgid "Save these recovery codes somewhere safe. Each one works once, if you lose your phone. We will not show them again."
+msgstr "Φυλάξτε αυτούς τους κωδικούς ανάκτησης σε ασφαλές μέρος. Ο καθένας λειτουργεί μία φορά, αν χάσετε το κινητό σας. Δεν θα τους ξαναδείξουμε."
+
+#: lib/mehungry_web/templates/user_two_factor_settings/recovery_codes.html.heex
+msgid "I've saved them"
+msgstr "Τους φύλαξα"
+
+#: lib/mehungry_web/templates/user_settings/edit.html.heex
+msgid "On since %{date}"
+msgstr "Ενεργή από %{date}"
+
+#: lib/mehungry_web/templates/user_settings/edit.html.heex
+msgid "%{count} recovery code left"
+msgid_plural "%{count} recovery codes left"
+msgstr[0] "Απομένει %{count} κωδικός ανάκτησης"
+msgstr[1] "Απομένουν %{count} κωδικοί ανάκτησης"
+
+#: lib/mehungry_web/templates/user_settings/edit.html.heex
+msgid "Signing in also asks for a code from an authenticator app on your phone. Recommended if you keep client health records."
+msgstr "Η σύνδεση ζητά και έναν κωδικό από μια εφαρμογή επαλήθευσης στο κινητό σας. Συνιστάται αν τηρείτε φακέλους υγείας πελατών."
+
+#: lib/mehungry_web/templates/user_settings/edit.html.heex
+msgid "To turn it off, enter a code from your app or a recovery code"
+msgstr "Για απενεργοποίηση, πληκτρολογήστε έναν κωδικό από την εφαρμογή ή έναν κωδικό ανάκτησης"
+
+#: lib/mehungry_web/templates/user_settings/edit.html.heex
+msgid "Turn off"
+msgstr "Απενεργοποίηση"
+
+#: lib/mehungry_web/controllers/api/v1/session_controller.ex
+msgid "Two-step login is on for this account. Enter the code from your authenticator app."
+msgstr "Η σύνδεση δύο βημάτων είναι ενεργή σε αυτόν τον λογαριασμό. Πληκτρολογήστε τον κωδικό από την εφαρμογή επαλήθευσης."

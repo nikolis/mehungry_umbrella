@@ -126,6 +126,7 @@ defmodule MehungryWeb.Router do
     post("/auth/register", SessionController, :register)
     post("/auth/login", SessionController, :login)
     post("/auth/oauth/:provider", SessionController, :oauth)
+    post("/auth/two_factor", SessionController, :two_factor)
 
     get("/preferences/options", PreferencesController, :options)
     get("/users/:id", ProfileController, :show)
@@ -851,6 +852,11 @@ defmodule MehungryWeb.Router do
     # security worklist S1-03.
     get("/users/delete", UserSettingsController, :delete_account_page)
     delete("/users/delete", UserSettingsController, :delete_account)
+
+    # Two-step login on/off (D-9) — always the signed-in user, no ids.
+    get("/users/settings/two_factor", UserTwoFactorSettingsController, :new)
+    post("/users/settings/two_factor", UserTwoFactorSettingsController, :create)
+    delete("/users/settings/two_factor", UserTwoFactorSettingsController, :delete)
   end
 
   scope "/", MehungryWeb do
@@ -861,6 +867,12 @@ defmodule MehungryWeb.Router do
 
     # DELETE + CSRF token, so another site cannot log a visitor out (S1-03).
     delete("/users/log_out", UserSessionController, :delete)
+
+    # Second step of a login with two-step login on (D-9). Works only with the
+    # `:two_factor_pending` marker `UserAuth.log_in_user/4` left in the session.
+    get("/users/two_factor", UserTwoFactorController, :new)
+    post("/users/two_factor", UserTwoFactorController, :create)
+    delete("/users/two_factor", UserTwoFactorController, :delete)
 
     get("/users/confirm", UserConfirmationController, :new)
     post("/users/confirm", UserConfirmationController, :create)

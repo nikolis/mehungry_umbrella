@@ -1,0 +1,43 @@
+<div class="min-h-screen bg-ink py-8 px-4">
+  <div class="max-w-xl mx-auto space-y-6">
+    <div>
+      <h1 class="font-display font-medium text-2xl text-parchment">
+        {gettext("Two-step login is on")}
+      </h1>
+      <p class="text-sm text-parchment-dim mt-1">
+        {gettext(
+          "Save these recovery codes somewhere safe. Each one works once, if you lose your phone. We will not show them again."
+        )}
+      </p>
+    </div>
+
+    <section
+      id="recovery-codes"
+      class="bg-ink-panel border border-ink-panel2 rounded-2xl p-6 space-y-4"
+      x-data="{ copied: false }"
+    >
+      <ul
+        x-ref="codes"
+        class="grid grid-cols-2 gap-2 font-mono text-sm text-parchment"
+      >
+        <li :for={code <- @codes} class="bg-ink-panel2 rounded-lg px-3 py-2 text-center">
+          {code}
+        </li>
+      </ul>
+      <div class="flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          id="copy-recovery-codes"
+          class="px-4 py-2.5 rounded-lg border border-ink-panel2 text-parchment text-sm hover:border-parchment-dim transition"
+          x-on:click="navigator.clipboard.writeText(Array.from($refs.codes.querySelectorAll('li')).map(li => li.innerText.trim()).join('\n')); copied = true; setTimeout(() => copied = false, 2000)"
+        >
+          <span x-show="!copied">{gettext("Copy")}</span>
+          <span x-show="copied" x-cloak>{gettext("Copied!")}</span>
+        </button>
+        <a href="/users/settings#two-factor" id="saved-recovery-codes" class={button_class()}>
+          {gettext("I've saved them")}
+        </a>
+      </div>
+    </section>
+  </div>
+</div>

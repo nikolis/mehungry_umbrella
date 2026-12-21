@@ -120,6 +120,22 @@ defmodule MehungryWeb.TrustLiveTest do
       assert el.answer =~ "Ιρλανδία (ΕΕ)"
       assert el.answer =~ "Λονδίνο (Ηνωμένο Βασίλειο)"
     end
+
+    # D-9: optional two-step login for every account.
+    test "the privacy fact and group state two-step login" do
+      for {locale, text} <- [
+            {"en", "two-step login with an authenticator app"},
+            {"el", "σύνδεση δύο βημάτων με εφαρμογή επαλήθευσης"}
+          ] do
+        fact = Enum.find(MehungryWeb.ProductFacts.facts(locale), &(&1.id == "privacy"))
+        assert fact.answer =~ text
+
+        group =
+          Enum.find(MehungryWeb.ProductFacts.practice_features(locale), &(&1.id == "privacy"))
+
+        assert Enum.any?(group.points, &(&1 =~ text))
+      end
+    end
   end
 
   describe "ProductFacts.practice_features/1 (the list on /for-nutritionists)" do

@@ -14,9 +14,30 @@ defmodule Mehungry.Accounts do
     * `Mehungry.Accounts.UserContent` — saved recipes/posts and follows
     * `Mehungry.Accounts.Grading` — personalized recipe grading
     * `Mehungry.Accounts.Acquisition` — first-touch marketing attribution at sign-up
+    * `Mehungry.Accounts.TwoFactor` — optional two-step login (authenticator app)
   """
 
-  alias Mehungry.Accounts.{Acquisition, Admin, Auth, OAuth, Profiles, Rules, UserNotifier}
+  alias Mehungry.Accounts.{
+    Acquisition,
+    Admin,
+    Auth,
+    OAuth,
+    Profiles,
+    Rules,
+    TwoFactor,
+    UserNotifier
+  }
+
+  # ── Two-step login (TOTP) ──────────────────────────────────────────────
+  defdelegate two_factor_enabled?(user), to: TwoFactor
+  defdelegate get_two_factor(user), to: TwoFactor
+  defdelegate begin_two_factor_setup(user), to: TwoFactor
+  defdelegate two_factor_otpauth_uri(user, totp), to: TwoFactor
+  defdelegate two_factor_manual_key(totp), to: TwoFactor
+  defdelegate recovery_codes_left(totp), to: TwoFactor
+  defdelegate confirm_two_factor(user, code), to: TwoFactor
+  defdelegate verify_two_factor(user, code), to: TwoFactor
+  defdelegate disable_two_factor(user, code), to: TwoFactor
 
   # ── Android beta opt-in invite ─────────────────────────────────────────
   defdelegate deliver_android_beta_invite(recipient, opts \\ []), to: UserNotifier

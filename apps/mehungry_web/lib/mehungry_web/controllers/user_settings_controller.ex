@@ -3,11 +3,13 @@ defmodule MehungryWeb.UserSettingsController do
   The "Account" page (`/users/settings`): change email and password. Linked from
   the nutritionist workspace sidebar ("Account") and the consumer profile.
 
-  Only for accounts with a password. A user who signs in with Google or
-  Facebook has none (`OAuth.register_3rd_party_user/1` never sets one): their
-  email and sign-in are managed by that provider, so the page shows a note
-  instead of the forms, an update is refused, and the workspace sidebar hides
-  the "Account" link.
+  The email and password forms are only for accounts with a password. A user
+  who signs in with Google or Facebook has none
+  (`OAuth.register_3rd_party_user/1` never sets one): their email and sign-in
+  are managed by that provider, so the page shows a note instead of the forms
+  and an update is refused. Two-step login (D-9,
+  `MehungryWeb.UserTwoFactorSettingsController`) and account deletion are on
+  the page for every account.
   """
   use MehungryWeb, :controller
 
@@ -54,7 +56,7 @@ defmodule MehungryWeb.UserSettingsController do
         conn
         |> put_flash(:info, gettext("Password updated successfully."))
         |> put_session(:user_return_to, Routes.user_settings_path(conn, :edit))
-        |> UserAuth.log_in_user(user)
+        |> UserAuth.log_in_user(user, %{}, two_factor_verified: true)
 
       {:error, changeset} ->
         render(conn, "edit.html", password_changeset: changeset)
@@ -133,6 +135,19 @@ defmodule MehungryWeb.UserSettingsController do
     end
   end
 
+  defp confirmed_two_factor(user) do
+    case Accounts.get_two_factor(user) do
+      %{confirmed_at: %DateTime{}} = totp -> totp
+      _ -> nil
+    end
+  end
+
+  defp assign_two_factor(conn, totp) do
+    conn
+    |> assign(:two_factor, totp)
+    |> assign(:recovery_codes_left, Accounts.recovery_codes_left(totp))
+  end
+
   defp assign_page(conn, _opts) do
     user = conn.assigns.current_user
 
@@ -149,5 +164,6 @@ defmodule MehungryWeb.UserSettingsController do
     |> assign(:email_changeset, Accounts.change_user_email(user))
     |> assign(:password_changeset, Accounts.change_user_password(user))
     |> assign(:delete_error, nil)
+    |> assign_two_factor(confirmed_two_factor(user))
   end
 end

@@ -84,14 +84,17 @@ Booking/ICS flow: [`professionals/appointments_booking.md`](professionals/appoin
   earnings while payments are on). The sidebar's **Appointments** link carries a
   badge with the number of requests waiting. Above it all, an **activation
   checklist** (create profile → set timezone → publish → first client → draft a
-  client's week with AI; completed steps marked "Done") self-ticks until the
-  practice is set up. It folds to one line ("Set up your practice · 5 of 6
+  client's week with AI → turn on two-step login; completed steps marked "Done")
+  self-ticks until the practice is set up. It folds to one line ("Set up your practice · 6 of 7
   done", with the next step's link) once at most one step is left or the
   nutritionist pressed **Hide for now** (`Professionals.hide_setup_checklist/1`,
   `professional_profiles.setup_hidden_at`); it opens on a tap (5-E). The last
   step is the advertised feature: it opens the first client's Plan (the
   client list when there is none) and ticks once any client draft exists
-  (`PlanDrafts.any_for_professional?/1`). The "Net Earnings" tile shows only
+  (`PlanDrafts.any_for_professional?/1`). The step after it, last and optional (D-9), is
+  **Turn on two-step login** (to `/users/settings#two-factor`; ticks when
+  `Accounts.two_factor_enabled?/1`): nobody is forced to use it, but a nutritionist who had
+  finished setup sees the checklist again, folded to one line, until they turn it on. The "Net Earnings" tile shows only
   while consultation payments are on. The workspace **sidebar** (worklist 7-G, 2026-12-10; regrouped from 5-K):
   **Today** · **Schedule** (appointments, with the pending-requests badge) › Availability ·
   **Clients** › Invitations · **Messages** (every conversation, newest first, with unread
@@ -100,7 +103,8 @@ Booking/ICS flow: [`professionals/appointments_booking.md`](professionals/appoin
   Exchange lists, Questionnaire) · *Practice* (Public page, Articles, Services & payments,
   Earnings). Sub-pages sit indented under their page and the two headings are always open —
   nothing folds away. The footer holds the theme, density and language switches, **Account**
-  (`/users/settings`) and **Consumer site** (was "Back to app"). Every page has **one name**:
+  (`/users/settings`, for every account — Google/Facebook ones too, for two-step login and
+  account deletion) and **Consumer site** (was "Back to app"). Every page has **one name**:
   its nav label, its H1 and its `<title>` match (Schedule, not "Appointments"; Clients, not
   "My Clients"; Public page, not "My Professional Profile"; Earnings, not "Analytics" /
   "Earnings & pipeline"), and the client file's tab is **Plan**. Every page uses

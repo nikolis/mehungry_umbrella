@@ -1,0 +1,82 @@
+<div class="min-h-screen bg-ink py-8 px-4">
+  <div class="max-w-xl mx-auto space-y-6">
+    <a
+      href="/users/settings#two-factor"
+      id="two-factor-back"
+      class="inline-flex items-center gap-1 text-sm text-parchment-dim hover:text-parchment"
+    >
+      ← {gettext("Back to Account")}
+    </a>
+
+    <div>
+      <h1 class="font-display font-medium text-2xl text-parchment">
+        {gettext("Turn on two-step login")}
+      </h1>
+      <p class="text-sm text-parchment-dim mt-1">
+        {gettext(
+          "After your password (or Google/Facebook), signing in will also ask for a code from an authenticator app on your phone."
+        )}
+      </p>
+    </div>
+
+    <section
+      id="two-factor-setup"
+      class="bg-ink-panel border border-ink-panel2 rounded-2xl p-6 space-y-5"
+    >
+      <div class="space-y-2">
+        <h2 class="text-lg font-semibold text-parchment">
+          {gettext("1. Scan this code")}
+        </h2>
+        <p class="text-sm text-parchment-dim">
+          {gettext(
+            "Open an authenticator app (Google Authenticator, Microsoft Authenticator, 1Password…) and scan the code."
+          )}
+        </p>
+        <div
+          id="two-factor-qr"
+          class="w-48 h-48 sm:w-56 sm:h-56 bg-white p-3 rounded-xl mx-auto sm:mx-0"
+        >
+          {raw(@qr_svg)}
+        </div>
+        <p class="text-sm text-parchment-dim pt-2">{gettext("Can't scan it? Type this key:")}</p>
+        <p
+          id="two-factor-key"
+          class="font-mono text-sm text-parchment break-all bg-ink-panel2 rounded-lg px-3 py-2 select-all"
+        >
+          {@manual_key}
+        </p>
+      </div>
+
+      <.form
+        for={%{}}
+        action={~p"/users/settings/two_factor"}
+        id="two_factor_confirm"
+        class="space-y-3"
+      >
+        <h2 class="text-lg font-semibold text-parchment">
+          {gettext("2. Enter the code the app shows")}
+        </h2>
+        <div
+          :if={@error_message}
+          class="rounded-lg border border-red-500/30 bg-red-500/10 text-red-400 text-sm px-3 py-2"
+        >
+          {@error_message}
+        </div>
+        <div>
+          <label for="two_factor_setup_code" class={label_class()}>{gettext("Code")}</label>
+          <input
+            type="text"
+            name="code"
+            id="two_factor_setup_code"
+            required
+            autocomplete="one-time-code"
+            inputmode="numeric"
+            maxlength="10"
+            class={input_class() <> " tracking-widest"}
+          />
+        </div>
+        <button type="submit" class={button_class()}>{gettext("Turn on")}</button>
+      </.form>
+    </section>
+  </div>
+</div>

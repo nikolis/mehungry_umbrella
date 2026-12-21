@@ -80,7 +80,8 @@ defmodule Mehungry.MixProject do
       {:floki, ">= 0.30.0"},
       {:cachex, "~> 3.4"},
       {:pgvector, "~> 0.3"},
-      {:nimble_csv, "~> 1.2"}
+      {:nimble_csv, "~> 1.2"},
+      {:nimble_totp, "~> 1.0"}
       # The heavy Bumblebee/EXLA/Nx stack lives in apps/mehungry_local_ai (a
       # non-deployed, local-only measurement-extraction service) — deliberately
       # absent here so the production release stays lean.

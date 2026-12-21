@@ -1,0 +1,63 @@
+<div
+  class="min-h-screen bg-ink flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8"
+  style="min-height: 95vh;"
+>
+  <div class="max-w-md w-full space-y-6 bg-ink-panel border border-ink-panel2 rounded-2xl p-6 sm:p-8">
+    <div>
+      <img src="/images/logo2.svg" width="55px;" style="margin-left: auto; margin-right: auto;" />
+    </div>
+    <div class="text-center">
+      <h1 class="font-display font-medium text-2xl text-parchment">
+        {gettext("Two-step login")}
+      </h1>
+      <p class="text-parchment-dim text-sm mt-1">
+        {gettext("Enter the 6-digit code from your authenticator app.")}
+      </p>
+    </div>
+
+    <.form for={%{}} action={~p"/users/two_factor"} id="two_factor_form" class="space-y-4">
+      <div
+        :if={@error_message}
+        class="rounded-lg border border-red-500/30 bg-red-500/10 text-red-400 text-sm px-3 py-2"
+      >
+        <p>{@error_message}</p>
+      </div>
+
+      <div>
+        <label for="two_factor_code" class="block text-sm text-parchment-dim mb-1">
+          {gettext("Code")}
+        </label>
+        <input
+          type="text"
+          name="code"
+          id="two_factor_code"
+          required
+          autofocus
+          autocomplete="one-time-code"
+          inputmode="numeric"
+          maxlength="20"
+          class="w-full rounded-lg bg-ink-panel2 border border-ink-panel2 text-parchment px-3 py-2.5 text-lg tracking-widest focus:border-paprika focus:outline-none"
+        />
+        <p class="text-xs text-parchment-dim mt-2">
+          {gettext("No phone? Use one of your recovery codes instead.")}
+        </p>
+      </div>
+
+      <button
+        type="submit"
+        class="w-full bg-paprika hover:bg-paprika-soft text-ink font-bold py-2.5 rounded-lg transition"
+      >
+        {gettext("Verify and log in")}
+      </button>
+    </.form>
+
+    <.form for={%{}} action={~p"/users/two_factor"} method="delete" id="two_factor_cancel">
+      <button
+        type="submit"
+        class="w-full text-sm text-parchment-dim hover:text-parchment py-1"
+      >
+        {gettext("Cancel")}
+      </button>
+    </.form>
+  </div>
+</div>

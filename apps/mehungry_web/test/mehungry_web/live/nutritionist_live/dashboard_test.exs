@@ -52,6 +52,27 @@ defmodule MehungryWeb.NutritionistLive.DashboardTest do
     assert html =~ "Done"
   end
 
+  test "two-step login is the last setup step and ticks once it is on (D-9)", %{
+    conn: conn,
+    nutritionist: n
+  } do
+    {:ok, view, _html} = live(conn, "/nutritionist")
+    last = view |> element("#setup-checklist li:last-child") |> render()
+    assert last =~ "Turn on two-step login"
+    assert last =~ ~s(href="/users/settings#two-factor")
+
+    Mehungry.Repo.insert!(%Mehungry.Accounts.UserTotp{
+      user_id: n.id,
+      secret: NimbleTOTP.secret(),
+      confirmed_at: DateTime.utc_now() |> DateTime.truncate(:second)
+    })
+
+    {:ok, view, _html} = live(conn, "/nutritionist")
+    last = view |> element("#setup-checklist li:last-child") |> render()
+    assert last =~ "Turn on two-step login"
+    assert last =~ "Done"
+  end
+
   test "the timezone is a setup step until one is saved", %{conn: conn, nutritionist: n} do
     {:ok, profile} =
       Professionals.create_professional_profile(%{user_id: n.id, specialization: "Clinical"})

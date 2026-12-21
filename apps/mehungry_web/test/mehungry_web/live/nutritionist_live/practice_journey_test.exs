@@ -455,9 +455,11 @@ defmodule MehungryWeb.NutritionistLive.PracticeJourneyTest do
     assert_email_sent(fn email -> assert recipient?(email, nutritionist) end)
     assert next_slot in Professionals.available_slots(nutritionist.id, today, Date.add(today, 30))
 
-    # ── 12. The dashboard checklist is complete ────────────────────────────────
-    {:ok, _view, html} = live(pro_conn, "/nutritionist")
-    refute html =~ "Set up your practice"
+    # ── 12. The dashboard checklist is done but for the optional two-step login
+    # (D-9), so it is one folded line pointing at it ─────────────────────────────
+    {:ok, view, _html} = live(pro_conn, "/nutritionist")
+    refute has_element?(view, "#setup-checklist[open]")
+    assert has_element?(view, ~s(#setup-next-step[href="/users/settings#two-factor"]))
 
     # ── 13. The client disconnects; the nutritionist loses access to the file ──
     {:ok, view, _html} = live(client_conn, "/en/my-nutritionist")

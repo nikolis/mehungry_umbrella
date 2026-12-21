@@ -400,7 +400,27 @@ Each is a day or a few. Ordered by value to a paying nutritionist.
       client's deletion request, background jobs, and the operator's database or console
       access; a deleted file's lines stay until they age out. See `client_records.md`
       § "Access log".
-- [ ] **D-9** **Two-step login (2FA)**, at least for nutritionist accounts. — M
+- [x] **D-9** **Two-step login (2FA)**, at least for nutritionist accounts. — M
+      *Shipped:* optional two-step login with an authenticator app (TOTP) for **every**
+      account, nobody forced. Turned on from the Account page (`/users/settings#two-factor`,
+      now linked from the workspace sidebar for Google/Facebook accounts too): QR code + typed
+      key, first code confirms, ten one-time recovery codes shown once (stored hashed);
+      turning it off needs a code; both changes are emailed (EN/EL). Every browser login
+      (password, Google, Facebook, account claim) then stops at `/users/two_factor` with no
+      session until the code or a recovery code is given (10-minute step, Cancel); the mobile
+      login and OAuth answer `401 two_factor_required` and the new
+      `POST /api/v1/auth/two_factor` finishes them. 5 code checks per account per 10 minutes;
+      a code step is used once, the previous step is accepted for clock drift. The Today
+      checklist has a last, optional step **Turn on two-step login**. Code:
+      `Accounts.TwoFactor`, `user_totps`, `UserAuth.log_in_user/4` + `complete_log_in/4`.
+      Decisions taken (owner to confirm): the secret is stored unencrypted (redacted; no
+      encryption helper yet); the current mobile app cannot finish a two-step login yet (it
+      shows the message; it needs a code screen); sessions and tokens from before it was turned
+      on stay valid (no "log out other devices"); a lost phone *and* lost codes is removed by
+      support by hand (see `docs/implementation/users/accounts.md`); the code limit is per
+      machine (≈ 10 per 10 minutes on 2 machines); nutritionists who had finished setup see the
+      checklist again as one line; password login itself is still not rate-limited (out of
+      scope). New dependencies: `nimble_totp`, `eqrcode`.
 - [x] **D-10** **One merged client timeline** (visits, plans, messages, appointments). — M
       *Shipped:* the client file has a fifth tab, **Timeline** (`?tab=timeline`): visits
       (with the first measurements), past appointments (status, who moved them, "From

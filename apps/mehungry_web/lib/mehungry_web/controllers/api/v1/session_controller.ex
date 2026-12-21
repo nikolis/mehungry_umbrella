@@ -41,12 +41,8 @@ defmodule MehungryWeb.Api.V1.SessionController do
 
   def login(conn, %{"email" => email, "password" => password}) do
     case Accounts.get_user_by_email_and_password(email, password) do
-      nil ->
-        {:error, :unauthorized}
-
-      user ->
-        token = Auth.mint(user)
-        json(conn, UserJSON.auth(token, user))
+      nil -> {:error, :unauthorized}
+      user -> sign_in(conn, user)
     end
   end
 
@@ -55,12 +51,86 @@ defmodule MehungryWeb.Api.V1.SessionController do
   def oauth(conn, %{"provider" => provider} = params) do
     with {:ok, profile} <- OAuthVerifier.verify_provider(provider, params),
          {:ok, user} <- Accounts.find_or_create_from_profile(profile) do
-      token = Auth.mint(user)
-      json(conn, UserJSON.auth(token, user))
+      sign_in(conn, user)
     else
-      {:error, %Ecto.Changeset{} = cs} -> conn |> MehungryWeb.Api.V1.FallbackController.call({:error, cs})
-      {:error, _reason} -> send_error(conn, :unauthorized)
+      {:error, %Ecto.Changeset{} = cs} ->
+        conn |> MehungryWeb.Api.V1.FallbackController.call({:error, cs})
+
+      {:error, _reason} ->
+        send_error(conn, :unauthorized)
     end
+  end
+
+  @two_factor_salt "api two factor"
+  @two_factor_max_age 600
+
+  @doc """
+  `POST /api/v1/auth/two_factor` (D-9): the second step of a login or OAuth
+  exchange that answered `401 two_factor_required`. Takes that response's
+  `two_factor_token` (10 minutes) and a code from the authenticator app or a
+  recovery code; checks it with the same `Accounts.verify_two_factor/2` as the
+  web login and only then mints the bearer token.
+  """
+  def two_factor(conn, %{"two_factor_token" => signed, "code" => code})
+      when is_binary(signed) and is_binary(code) do
+    with {:ok, user_id} <-
+           Phoenix.Token.verify(MehungryWeb.Endpoint, @two_factor_salt, signed,
+             max_age: @two_factor_max_age
+           ),
+         %Accounts.User{} = user <- Accounts.get_user(user_id) do
+      if Accounts.two_factor_enabled?(user) do
+        case Accounts.verify_two_factor(user, code) do
+          ok when ok in [:ok, {:ok, :recovery_code}] -> mint(conn, user)
+          {:error, :rate_limited} -> {:error, :rate_limited}
+          {:error, _} -> two_factor_error(conn, "invalid_two_factor_code")
+        end
+      else
+        mint(conn, user)
+      end
+    else
+      _ -> two_factor_error(conn, "two_factor_expired")
+    end
+  end
+
+  def two_factor(conn, _params), do: send_error(conn, :bad_request)
+
+  # Every way in ends here: with two-step login on, no token is minted until
+  # the code is given to `two_factor/2`.
+  defp sign_in(conn, user) do
+    if Accounts.two_factor_enabled?(user) do
+      conn
+      |> put_status(:unauthorized)
+      |> json(%{
+        errors: %{
+          detail:
+            gettext(
+              "Two-step login is on for this account. Enter the code from your authenticator app."
+            ),
+          code: "two_factor_required",
+          two_factor_token: Phoenix.Token.sign(MehungryWeb.Endpoint, @two_factor_salt, user.id)
+        }
+      })
+    else
+      mint(conn, user)
+    end
+  end
+
+  defp mint(conn, user), do: json(conn, UserJSON.auth(Auth.mint(user), user))
+
+  defp two_factor_error(conn, "invalid_two_factor_code" = code) do
+    conn
+    |> put_status(:unauthorized)
+    |> json(%{
+      errors: %{detail: gettext("That code is not right. Please try again."), code: code}
+    })
+  end
+
+  defp two_factor_error(conn, "two_factor_expired" = code) do
+    conn
+    |> put_status(:unauthorized)
+    |> json(%{
+      errors: %{detail: gettext("Your login session expired. Please log in again."), code: code}
+    })
   end
 
   def delete(conn, _params) do
