@@ -1130,7 +1130,8 @@ New detail for 8-H, not a separate build:
 - [ ] **Three stacked notices above the grid** (failed AI draft, no account, the inline AI panel). One status strip (with 8-J's AI status component).
 
 ### 9-H · Clinical data: labs, minerals, CKD details — M–L
-- [ ] **Labs per visit, trended like weight.** For GDM, T2D and CKD: glucose (fasting / 1-h postprandial), HbA1c, eGFR, K, P, lipids. Today they're free text in the intake, and the persona typed self-monitoring readings into the visit's notes.
+- [x] **Labs per visit, trended like weight.** For GDM, T2D and CKD: glucose (fasting / 1-h postprandial), HbA1c, eGFR, K, P, lipids. Today they're free text in the intake, and the persona typed self-monitoring readings into the visit's notes.
+  *Done in outside review D-2 ("Lab values" on the Record tab, `client_records.md`).*
 - [ ] **Banana has no K, P or Na data,** so a CKD day reads "K ≥ 0 / 2 g (1 τρόφιμο χωρίς στοιχεία)". Audit mineral completeness for the ~50 foods that matter in renal diets (banana, potato, orange, tomato, dried fruit, legumes, dairy, chocolate, coffee). *(verify on prod)*
 - [ ] **Show K, P and Na in mg,** the unit the limits are typed in. "K 2 / 2 g" hides 1.95 vs 2.0. The phosphorus limit re-displays as "800.0".
 - [ ] **K and P per exchange portion,** so a low-potassium fruit list can be built from the exchange lists.

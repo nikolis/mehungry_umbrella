@@ -3,7 +3,7 @@ defmodule Mehungry.Professionals.ClientTimeline do
   One merged, read-only list of what happened between a nutritionist and a
   client (outside review D-10): visits, past appointments, weeks sent,
   messages (one entry per day), payments, packages, documents added to the
-  file (D-1), and questionnaire and health-data consent events — newest first.
+  file (D-1), lab values (one entry per date measured, D-2), and questionnaire and health-data consent events — newest first.
 
   `list/3` returns `%{entries: [entry], more?: boolean, next_cursor: map}`.
   An entry is a plain map:
@@ -33,6 +33,7 @@ defmodule Mehungry.Professionals.ClientTimeline do
     AssignmentMessage,
     ClientAttachment,
     ClientJoinInvitation,
+    ClientLabValue,
     ClientPackage,
     ClinicalConsent,
     ConsultationNote,
@@ -49,7 +50,7 @@ defmodule Mehungry.Professionals.ClientTimeline do
   @excerpt_chars 160
 
   # The sources, in the order entries of the same moment are listed.
-  @groups ~w(visit appointment plan_sent messages payment package attachment invitation
+  @groups ~w(visit lab appointment plan_sent messages payment package attachment invitation
              notification questionnaire_answers consent)a
 
   @measurement_fields ~w(weight_kg body_fat_percentage waist_cm glutes_cm muscle_mass_kg arm_cm
@@ -162,6 +163,48 @@ defmodule Mehungry.Professionals.ClientTimeline do
            measurements: row.measurements
          },
          not is_nil(row.visit_date)
+       )}
+    end)
+  end
+
+  # Lab values (D-2): one entry per date measured, at the end of that day like
+  # a visit, with that date's readings (marker, value, unit) and their count.
+  defp fetch(:lab, ctx, cursor, n) do
+    days =
+      from(lv in ClientLabValue,
+        join: pc in ProfessionalClient,
+        on: pc.id == lv.professional_client_id,
+        where:
+          lv.professional_id == ^ctx.professional_id and
+            pc.professional_id == ^ctx.professional_id and pc.user_id == ^ctx.client_id,
+        group_by: lv.measured_on,
+        select: %{measured_on: lv.measured_on, last_id: max(lv.id), count: count(lv.id)}
+      )
+      |> labs_after(cursor)
+
+    rows =
+      from(d in subquery(days),
+        order_by: [desc: d.measured_on, desc: d.last_id],
+        limit: ^n
+      )
+      |> Repo.all()
+
+    values = lab_values_on(ctx, Enum.map(rows, & &1.measured_on))
+
+    Enum.map(rows, fn row ->
+      at = NaiveDateTime.new!(row.measured_on, ~T[23:59:59])
+
+      {{at, row.last_id},
+       entry(
+         :lab,
+         row.last_id,
+         at,
+         %{
+           measured_on: row.measured_on,
+           count: row.count,
+           values: Map.get(values, row.measured_on, [])
+         },
+         true
        )}
     end)
   end
@@ -489,6 +532,36 @@ defmodule Mehungry.Professionals.ClientTimeline do
   end
 
   defp visit_after(query, _none), do: query
+
+  defp labs_after(query, {at, id}) do
+    having(
+      query,
+      [lv],
+      fragment("(? + time '23:59:59')", lv.measured_on) < type(^at, :naive_datetime) or
+        (fragment("(? + time '23:59:59')", lv.measured_on) == type(^at, :naive_datetime) and
+           max(lv.id) < ^id)
+    )
+  end
+
+  defp labs_after(query, _none), do: query
+
+  # The readings of the page's dates, in the order they were entered.
+  defp lab_values_on(_ctx, []), do: %{}
+
+  defp lab_values_on(ctx, dates) do
+    from(lv in ClientLabValue,
+      join: pc in ProfessionalClient,
+      on: pc.id == lv.professional_client_id,
+      where:
+        lv.professional_id == ^ctx.professional_id and
+          pc.professional_id == ^ctx.professional_id and pc.user_id == ^ctx.client_id and
+          lv.measured_on in ^dates,
+      order_by: [asc: lv.inserted_at, asc: lv.id],
+      select: {lv.measured_on, %{marker: lv.marker, value: lv.value, unit: lv.unit}}
+    )
+    |> Repo.all()
+    |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
+  end
 
   defp messages_after(query, {at, id}) do
     having(

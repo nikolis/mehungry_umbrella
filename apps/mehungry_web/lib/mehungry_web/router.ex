@@ -591,6 +591,7 @@ defmodule MehungryWeb.Router do
     # file id AND owner in the controller.
     get("/exports/clients.csv", NutritionistClientExportController, :roster)
     get("/exports/clients/:record_id/visits.csv", NutritionistClientExportController, :visits)
+    get("/exports/clients/:record_id/labs.csv", NutritionistClientExportController, :labs)
 
     # A document on a client file (outside review D-1): a 10-minute signed link,
     # made only on the click. Looked up by id AND owner in the controller.

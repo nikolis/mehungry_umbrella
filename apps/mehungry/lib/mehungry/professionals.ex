@@ -35,6 +35,7 @@ defmodule Mehungry.Professionals do
   alias Mehungry.Professionals.DietaryHistory
   alias Mehungry.Professionals.AccessLog
   alias Mehungry.Professionals.ClientAttachments
+  alias Mehungry.Professionals.ClientLabs
   alias Mehungry.Health.Condition
   alias Mehungry.Billing.StripeHandler
   alias Mehungry.ObanWorkers.AppointmentCalendarSyncWorker
@@ -4768,6 +4769,34 @@ defmodule Mehungry.Professionals do
 
   @doc "The kinds of document."
   defdelegate client_attachment_kinds, to: ClientAttachments, as: :kinds
+
+  # ── Lab values (outside review D-2) ─────────────────────────────────────────
+  # See `Mehungry.Professionals.ClientLabs`.
+
+  @doc "The lab values of one of the nutritionist's files, newest first."
+  defdelegate list_client_lab_values(professional_id, record_id), to: ClientLabs, as: :list
+
+  @doc "Adds the lab values typed for one date to a current client's file."
+  defdelegate create_client_lab_values(professional_id, record, params),
+    to: ClientLabs,
+    as: :create_many
+
+  @doc "Deletes one of the nutritionist's lab values, of a current client."
+  defdelegate delete_client_lab_value(professional_id, id), to: ClientLabs, as: :delete
+
+  @doc "The lab markers, in display order."
+  defdelegate client_lab_markers, to: ClientLabs, as: :markers
+
+  @doc "Whether the usual adult ranges apply to the file (an adult, not pregnant)."
+  defdelegate client_lab_adult_ranges?(record_id), to: ClientLabs, as: :adult_ranges?
+
+  @doc """
+  One client file's lab values for the CSV download, for the file's owner only:
+  `{:ok, %{record, values}} | :error`.
+  """
+  defdelegate client_labs_export(professional_id, record_id),
+    to: Mehungry.Professionals.ClientExport,
+    as: :labs
 
   # Writes a change to a client file and logs it — only when something was
   # actually written (a save that changes nothing leaves no line).

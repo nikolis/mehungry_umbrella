@@ -16,7 +16,22 @@ defmodule MehungryWeb.NutritionistLive.ClientRecord do
   alias MehungryWeb.AnthropometricLabels
   alias Mehungry.Professionals.DietaryHistory.Fields
   alias MehungryWeb.DietaryHistory.Labels
-  alias MehungryWeb.NutritionistLive.{ClientAccessLog, ClientDetailComponents, ClientDocuments}
+
+  alias MehungryWeb.NutritionistLive.{
+    ClientAccessLog,
+    ClientDetailComponents,
+    ClientDocuments,
+    ClientLabs
+  }
+
+  defp assign_labs(socket, professional_id, record) do
+    values = Professionals.list_client_lab_values(professional_id, record.id)
+
+    socket
+    |> assign(:lab_values, values)
+    |> assign(:lab_adult_ranges?, Professionals.client_lab_adult_ranges?(record.id))
+    |> assign(:lab_selected, values |> List.first() |> then(&(&1 && &1.marker)))
+  end
 
   @impl true
   def mount(%{"id" => id}, _session, socket) do
@@ -43,6 +58,8 @@ defmodule MehungryWeb.NutritionistLive.ClientRecord do
          |> assign(:access_log, nil)
          |> assign(:past, Professionals.past_client?(record))
          |> assign(:documents, Professionals.list_client_attachments(professional_id, record.id))
+         # Lab values (D-2): read here, never printed.
+         |> assign_labs(professional_id, record)
          # The allergy card, printed in words with severity (7-B) — the same
          # lines as the plan printout, so the two never disagree.
          |> assign(
@@ -106,6 +123,10 @@ defmodule MehungryWeb.NutritionistLive.ClientRecord do
   def handle_event("access_log_" <> _ = event, params, socket),
     do: {:noreply, ClientAccessLog.handle_event(event, params, socket)}
 
+  # Read-only here: only choosing which marker's trend to show (D-2).
+  def handle_event("labs_select" = event, params, socket),
+    do: {:noreply, ClientLabs.handle_event(event, params, socket)}
+
   # ── Render ──────────────────────────────────────────────────────────────────────
 
   @impl true
@@ -146,6 +167,17 @@ defmodule MehungryWeb.NutritionistLive.ClientRecord do
             class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-parchment-dim/70 text-parchment text-xs font-medium hover:border-paprika-soft"
           >
             <.icon name="hero-arrow-down-tray" class="w-4 h-4" /> {gettext("Download visits (CSV)")}
+          </a>
+          <a
+            :if={@lab_values != []}
+            id="export-labs-csv"
+            href={"/nutritionist/exports/clients/#{@record.id}/labs.csv"}
+            download
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-parchment-dim/70 text-parchment text-xs font-medium hover:border-paprika-soft"
+          >
+            <.icon name="hero-arrow-down-tray" class="w-4 h-4" /> {gettext(
+              "Download lab values (CSV)"
+            )}
           </a>
           <.link
             id="record-progress-report-link"
@@ -427,6 +459,18 @@ defmodule MehungryWeb.NutritionistLive.ClientRecord do
            Added and deleted on the client file, not here. --%>
       <div id="record-documents" class="no-print print:hidden mt-6">
         <ClientDocuments.documents_panel documents={@documents} readonly class="" />
+      </div>
+
+      <%!-- Lab values (D-2): read here, never on the paper. Added and deleted
+           on the client file. --%>
+      <div id="record-labs" class="no-print print:hidden mt-6">
+        <ClientLabs.labs_panel
+          values={@lab_values}
+          adult_ranges?={@lab_adult_ranges?}
+          selected={@lab_selected}
+          readonly
+          class=""
+        />
       </div>
 
       <%!-- A past file has no Timeline tab: its access log (D-8) sits here,

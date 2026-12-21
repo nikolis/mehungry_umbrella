@@ -630,6 +630,59 @@ defmodule Mehungry.Professionals.ClientTimelineTest do
     end
   end
 
+  describe "lab values (D-2)" do
+    defp lab(pro, record, marker, value, on) do
+      Repo.insert!(%Mehungry.Professionals.ClientLabValue{
+        professional_client_id: record.id,
+        professional_id: pro.id,
+        marker: marker,
+        value: value,
+        unit: Mehungry.Professionals.LabMarkers.get(marker).unit,
+        measured_on: on
+      })
+    end
+
+    test "one entry per date measured, with that date's readings", ctx do
+      %{pro: pro, client: client, record: record} = ctx
+      lab(pro, record, "hba1c", 6.1, ~D[2026-03-02])
+      last = lab(pro, record, "ldl", 130.0, ~D[2026-03-02])
+      lab(pro, record, "ldl", 150.0, ~D[2026-01-10])
+
+      assert [newer, older] = ClientTimeline.list(pro.id, client.id).entries
+      assert newer.kind == :lab and newer.date_only?
+      assert newer.id == last.id
+      assert newer.at == ~N[2026-03-02 23:59:59]
+
+      assert newer.data == %{
+               measured_on: ~D[2026-03-02],
+               count: 2,
+               values: [
+                 %{marker: "hba1c", value: 6.1, unit: "%"},
+                 %{marker: "ldl", value: 130.0, unit: "mg/dL"}
+               ]
+             }
+
+      assert older.data.count == 1
+    end
+
+    test "another nutritionist's values about the same client are not listed", ctx do
+      other = user_fixture()
+      lab(other, record(other, ctx.client), "ldl", 130.0, ~D[2026-03-02])
+
+      assert ClientTimeline.list(ctx.pro.id, ctx.client.id).entries == []
+    end
+
+    test "a date is never split across pages", ctx do
+      %{pro: pro, client: client, record: record} = ctx
+      for v <- [100.0, 110.0, 120.0], do: lab(pro, record, "ldl", v, ~D[2026-03-02])
+      lab(pro, record, "hdl", 50.0, ~D[2026-03-01])
+      lab(pro, record, "hdl", 52.0, ~D[2026-02-01])
+
+      pages = all_pages(pro, client, 1)
+      assert Enum.map(pages, fn %{entries: [e]} -> e.data.count end) == [3, 1, 1]
+    end
+  end
+
   describe "list_payments/3 for one client" do
     test ":client_id keeps one client's rows; :before continues after a row", ctx do
       %{pro: pro, client: client, now: now} = ctx

@@ -156,6 +156,28 @@ defmodule MehungryWeb.TrustLiveTest do
     end
   end
 
+  # D-2: structured lab values on the client file.
+  describe "the records fact (D-2)" do
+    test "the records fact and group state lab values on the client file" do
+      for {locale, fact_text, group_text, csv_text} <- [
+            {"en", "record lab values for common markers", "Lab values in the client file",
+             "one client's lab values, as CSV files"},
+            {"el", "καταγράφει εργαστηριακές τιμές για συνήθεις δείκτες",
+             "Εργαστηριακές τιμές στον φάκελο του πελάτη",
+             "τις εργαστηριακές τιμές ενός πελάτη, ως αρχεία CSV"}
+          ] do
+        fact = Enum.find(MehungryWeb.ProductFacts.facts(locale), &(&1.id == "records"))
+        assert fact.answer =~ fact_text
+
+        group =
+          Enum.find(MehungryWeb.ProductFacts.practice_features(locale), &(&1.id == "records"))
+
+        assert Enum.any?(group.points, &(&1 =~ group_text))
+        assert Enum.any?(group.points, &(&1 =~ csv_text))
+      end
+    end
+  end
+
   describe "ProductFacts.practice_features/1 (the list on /for-nutritionists)" do
     setup do
       payments = Application.get_env(:mehungry, :consultation_payments_enabled)

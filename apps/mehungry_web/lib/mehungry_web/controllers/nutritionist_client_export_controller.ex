@@ -1,7 +1,8 @@
 defmodule MehungryWeb.NutritionistClientExportController do
   @moduledoc """
   The nutritionist's own client files as CSV downloads (outside review C-7):
-  the client list, and one client's visits with measurements and notes.
+  the client list, one client's visits with measurements and notes, and one
+  client's lab values (D-2).
 
   The client list reads no id from the request — it is always the signed-in
   nutritionist's. The visits file takes a file id, looked up together with its
@@ -30,6 +31,25 @@ defmodule MehungryWeb.NutritionistClientExportController do
       with {id, ""} <- Integer.parse(record_id),
            {:ok, export} <- Professionals.client_visits_export(user.id, id) do
         download(conn, ClientFilesCsv.visits(export), "m3hungry-visits-#{id}-#{today(user)}.csv")
+      else
+        _ ->
+          conn
+          |> put_flash(:error, gettext("Record not found."))
+          |> redirect(to: "/nutritionist/clients")
+      end
+    end)
+  end
+
+  # One client's lab values (D-2), looked up by id and owner like the visits.
+  def labs(conn, %{"record_id" => record_id}) do
+    with_pro(conn, fn user ->
+      with {id, ""} <- Integer.parse(record_id),
+           {:ok, export} <- Professionals.client_labs_export(user.id, id) do
+        download(
+          conn,
+          ClientFilesCsv.labs(export),
+          "m3hungry-lab-values-#{id}-#{today(user)}.csv"
+        )
       else
         _ ->
           conn

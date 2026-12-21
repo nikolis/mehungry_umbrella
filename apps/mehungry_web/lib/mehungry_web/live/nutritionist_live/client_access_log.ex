@@ -143,6 +143,12 @@ defmodule MehungryWeb.NutritionistLive.ClientAccessLog do
   defp action_label(%{action: "attachment_deleted"} = event),
     do: with_date(gettext("Deleted a document"), event, "on")
 
+  defp action_label(%{action: "lab_values_added"} = event),
+    do: with_date(gettext("Added lab values"), event, "on")
+
+  defp action_label(%{action: "lab_value_deleted"} = event),
+    do: with_date(gettext("Deleted a lab value"), event, "on")
+
   defp action_label(%{action: "plan_approved"} = event) do
     case detail_date(event, "week") do
       nil -> gettext("Approved a plan")
@@ -180,6 +186,7 @@ defmodule MehungryWeb.NutritionistLive.ClientAccessLog do
   defp plain_label("csv_imported"), do: gettext("Imported from a CSV file")
   defp plain_label("file_deleted"), do: gettext("File deleted")
   defp plain_label("exported_visits"), do: gettext("Exported the visits (CSV)")
+  defp plain_label("exported_labs"), do: gettext("Exported the lab values (CSV)")
 
   defp plain_label("exported_client_list"),
     do: gettext("Included in the client list export (CSV)")

@@ -347,8 +347,13 @@ Each is a day or a few. Ordered by value to a paying nutritionist.
       *Shipped as "Documents" on the Record tab (see `client_records.md` § "Documents"). Limits:
       no HEIC, no client uploads or message attachments, not in the client's "Download a copy";
       `application/pdf` must be added to the `mehungry-private` bucket before deploy.*
-- [ ] **D-2** **Structured lab values with trends.** Labs and medications are free text.
+- [x] **D-2** **Structured lab values with trends.** Labs and medications are free text.
       Usability worklist 9-H. — L
+      *Shipped as "Lab values" on the Record tab (see `client_records.md` § "Lab values"): 15
+      markers in fixed Greek conventional units, by date, optional visit, a trend per marker, adult
+      ranges as text only, Timeline + access log + CSV; never on client surfaces or printouts. Not
+      done: medications stay free text; no SI units for UK/Ireland; not in the client's "Download a
+      copy"; no time of day on a reading.*
 - [ ] **D-3** **Adherence.** A planned-vs-eaten figure per week on the client file. Needs
       the client's "eaten" ticks and day notes to reach the nutritionist first (day notes
       need the client's consent). — M–L

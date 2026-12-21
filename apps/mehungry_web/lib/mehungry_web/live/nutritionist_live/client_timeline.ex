@@ -21,7 +21,7 @@ defmodule MehungryWeb.NutritionistLive.ClientTimeline do
 
   alias Mehungry.Professionals
   alias MehungryWeb.{AppointmentStatusLabels, DateFmt, LocalTime, NumFmt, PracticePaymentLabels}
-  alias MehungryWeb.{SessionTitle, VisitMeasurements}
+  alias MehungryWeb.{LabLabels, SessionTitle, VisitMeasurements}
   alias MehungryWeb.NutritionistLive.{ClientDetailComponents, ClientDocuments}
 
   # How many of a visit's readings a row shows before "+N more".
@@ -194,6 +194,7 @@ defmodule MehungryWeb.NutritionistLive.ClientTimeline do
   defp kind_icon(:payment), do: "hero-banknotes"
   defp kind_icon(:package), do: "hero-rectangle-stack"
   defp kind_icon(:attachment), do: "hero-paper-clip"
+  defp kind_icon(:lab), do: "hero-beaker"
 
   defp kind_icon(kind) when kind in [:questionnaire_sent, :questionnaire_answers],
     do: "hero-document-text"
@@ -243,6 +244,9 @@ defmodule MehungryWeb.NutritionistLive.ClientTimeline do
 
   defp title(%{kind: :attachment, data: data}),
     do: gettext("Document added: %{title}", title: data.title)
+
+  defp title(%{kind: :lab, data: data}),
+    do: ngettext("1 lab value recorded", "%{count} lab values recorded", data.count)
 
   defp title(%{kind: :questionnaire_sent}), do: gettext("Questionnaire sent")
 
@@ -332,6 +336,21 @@ defmodule MehungryWeb.NutritionistLive.ClientTimeline do
     |> Enum.filter(&is_tuple/1)
   end
 
+  # The date's first readings ("HbA1c 6,1 %"), then "+N more".
+  defp chips(%{kind: :lab, data: data}) do
+    {shown, rest} = Enum.split(data.values, @readings_shown)
+
+    Enum.map(shown, fn value ->
+      {LabLabels.marker_label(value.marker) <>
+         " " <>
+         LabLabels.value_text(value.marker, value.value) <> " " <> value.unit, :plain}
+    end) ++
+      if(rest == [],
+        do: [],
+        else: [{gettext("+%{count} more", count: length(rest)), :plain}]
+      )
+  end
+
   defp chips(_entry), do: []
 
   # ── When and where ───────────────────────────────────────────────────────────
@@ -381,6 +400,9 @@ defmodule MehungryWeb.NutritionistLive.ClientTimeline do
 
   defp link_to(%{kind: :attachment}, client_id, _tz),
     do: ~p"/nutritionist/clients/#{client_id}?tab=record#client-documents"
+
+  defp link_to(%{kind: :lab}, client_id, _tz),
+    do: ~p"/nutritionist/clients/#{client_id}?tab=record#client-labs"
 
   defp link_to(%{kind: kind}, client_id, _tz)
        when kind in [:questionnaire_sent, :questionnaire_answers],

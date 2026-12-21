@@ -448,6 +448,7 @@ defmodule MehungryWeb.MeasurementChart do
     hi = hi0 + pad
     y_of = fn v -> @mt + (hi - v) / (hi - lo) * plot_h end
     unit = metric_unit(metric)
+    fmt = &fmt_metric(metric, &1)
 
     coords = Enum.map(pts, fn p -> {x_of.(p.date), y_of.(p.value * 1.0)} end)
 
@@ -463,14 +464,77 @@ defmodule MehungryWeb.MeasurementChart do
       ~s(<svg viewBox="0 0 #{@w} #{@h}" class="mh-chart mh-axis-chart w-full h-auto block" font-family="ui-sans-serif, system-ui, sans-serif" role="img" aria-label="#{title} over time">) <>
         band_svg(band, {lo, hi}, y_of, plot_w, unit) <>
         iom_band_svg(metric, context, {min_d, max_d}, x_of, y_of, {lo, hi}) <>
-        gridlines_svg(lo, hi, y_of, plot_w, metric) <>
+        gridlines_svg(lo, hi, y_of, plot_w, fmt) <>
         goal_svg(goal, {lo, hi}, y_of, plot_w) <>
         line_svg(coords2, "4 3") <>
-        points_svg(coords2, second, unit, false) <>
+        points_svg(coords2, second, unit, false, fmt) <>
         line_svg(coords, nil) <>
-        points_svg(coords, pts, unit, true, metric) <>
+        points_svg(coords, pts, unit, true, fmt) <>
         x_labels_svg(Enum.sort_by(pts ++ second, & &1.date, Date), x_of, base) <>
         y_title_svg(title, plot_h) <>
+        "</svg>"
+
+    raw(svg)
+  end
+
+  @doc """
+  A lab marker's trend (outside review D-2) as a raw SVG: every reading a dot,
+  the line through one point per date (that date's last-entered reading), the
+  latest reading marked. No band, goal or good/bad colour — a lab's own
+  reference range applies. `points` are `%{date:, value:}` in the order they
+  were entered; `fmt` formats a value. nil unless they span 2 dates or more.
+  """
+  def lab_trend_svg(points, title, unit, fmt) do
+    points = Enum.map(points, &Map.put(&1, :source, :lab))
+    dates = points |> Enum.map(& &1.date) |> Enum.uniq()
+
+    if length(dates) < 2 do
+      nil
+    else
+      build_lab_chart(points, title, unit, fmt)
+    end
+  end
+
+  defp build_lab_chart(points, title, unit, fmt) do
+    plot_w = @w - @ml - @mr
+    plot_h = @h - @mt - @mb
+    base = @mt + plot_h
+
+    sorted = Enum.sort_by(points, & &1.date, Date)
+    min_d = List.first(sorted).date
+    max_d = List.last(sorted).date
+    span = Date.diff(max_d, min_d)
+    x_of = fn d -> @ml + Date.diff(d, min_d) / span * plot_w end
+
+    {lo0, hi0} =
+      points
+      |> Enum.map(&(&1.value * 1.0))
+      |> Enum.min_max()
+      |> then(&min_span(elem(&1, 0), elem(&1, 1)))
+
+    pad = (hi0 - lo0) * 0.12
+    lo = lo0 - pad
+    hi = hi0 + pad
+    y_of = fn v -> @mt + (hi - v) / (hi - lo) * plot_h end
+
+    # The line: each date's last-entered reading.
+    per_date =
+      points
+      |> Enum.group_by(& &1.date)
+      |> Enum.map(fn {_date, readings} -> List.last(readings) end)
+      |> Enum.sort_by(& &1.date, Date)
+
+    line = Enum.map(per_date, fn p -> {x_of.(p.date), y_of.(p.value * 1.0)} end)
+    coords = Enum.map(sorted, fn p -> {x_of.(p.date), y_of.(p.value * 1.0)} end)
+    axis_title = if unit in [nil, ""], do: title, else: "#{title} (#{unit})"
+
+    svg =
+      ~s(<svg viewBox="0 0 #{@w} #{@h}" class="mh-chart mh-axis-chart w-full h-auto block" font-family="ui-sans-serif, system-ui, sans-serif" role="img" aria-label="#{esc(axis_title)}">) <>
+        gridlines_svg(lo, hi, y_of, plot_w, fmt) <>
+        line_svg(line, nil) <>
+        points_svg(coords, sorted, unit, true, fmt) <>
+        x_labels_svg(sorted, x_of, base) <>
+        y_title_svg(axis_title, plot_h) <>
         "</svg>"
 
     raw(svg)
@@ -584,13 +648,13 @@ defmodule MehungryWeb.MeasurementChart do
 
   defp esc(text), do: text |> Phoenix.HTML.html_escape() |> Phoenix.HTML.safe_to_string()
 
-  defp gridlines_svg(lo, hi, y_of, plot_w, metric) do
+  defp gridlines_svg(lo, hi, y_of, plot_w, fmt) do
     Enum.map_join(0..4, fn t ->
       v = lo + (hi - lo) * t / 4
       y = y_of.(v)
 
       ~s(<line x1="#{@ml}" y1="#{f(y)}" x2="#{@ml + plot_w}" y2="#{f(y)}" stroke="#{@c_grid}" stroke-width="1"/>) <>
-        ~s(<text x="#{@ml - 8}" y="#{f(y + 3.5)}" text-anchor="end" fill="#{@c_dim}" font-size="12">#{fmt_metric(metric, v)}</text>)
+        ~s(<text x="#{@ml - 8}" y="#{f(y + 3.5)}" text-anchor="end" fill="#{@c_dim}" font-size="12">#{esc(fmt.(v))}</text>)
     end)
   end
 
@@ -631,21 +695,25 @@ defmodule MehungryWeb.MeasurementChart do
 
   # Each point carries a tooltip (<title>) on a larger invisible hit target.
   # `mark_last?` emphasises the latest reading (the legend's "latest").
-  defp points_svg(coords, pts, unit, mark_last?, metric \\ nil) do
+  defp points_svg(coords, pts, unit, mark_last?, fmt) do
     last_i = if mark_last?, do: length(pts) - 1, else: -1
 
     coords
     |> Enum.zip(pts)
     |> Enum.with_index()
     |> Enum.map_join(fn {{{x, y}, p}, i} ->
-      ~s(<g><title>#{esc(point_title(p, unit, metric))}</title>) <>
+      ~s(<g><title>#{esc(point_title(p, unit, fmt))}</title>) <>
         ~s(<circle cx="#{f(x)}" cy="#{f(y)}" r="11" fill="transparent"/>) <>
         point_mark(x, y, p, i == last_i) <> "</g>"
     end)
   end
 
-  defp point_title(p, unit, metric) do
-    "#{MehungryWeb.DateFmt.short(p.date)} · #{fmt_metric(metric, p.value * 1.0)}#{maybe_unit(unit)} · #{source_label(p.source)}"
+  # A lab reading (D-2) has no source to name.
+  defp point_title(%{source: :lab} = p, unit, fmt),
+    do: "#{MehungryWeb.DateFmt.short(p.date)} · #{fmt.(p.value * 1.0)}#{maybe_unit(unit)}"
+
+  defp point_title(p, unit, fmt) do
+    "#{MehungryWeb.DateFmt.short(p.date)} · #{fmt.(p.value * 1.0)}#{maybe_unit(unit)} · #{source_label(p.source)}"
   end
 
   @doc "How a reading was taken, for tooltips and the table view."
@@ -708,7 +776,7 @@ defmodule MehungryWeb.MeasurementChart do
   defp y_title_svg(title, plot_h) do
     cy = @mt + plot_h / 2
 
-    ~s|<text x="14" y="#{f(cy)}" text-anchor="middle" fill="#{@c_dim}" font-size="12" transform="rotate(-90 14 #{f(cy)})">#{title}</text>|
+    ~s|<text x="14" y="#{f(cy)}" text-anchor="middle" fill="#{@c_dim}" font-size="12" transform="rotate(-90 14 #{f(cy)})">#{esc(title)}</text>|
   end
 
   # ── sparkline (card thumbnail) ─────────────────────────────────────────────────

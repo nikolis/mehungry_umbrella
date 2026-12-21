@@ -22,6 +22,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
   alias MehungryWeb.NutritionistLive.{AiDraftStatus, ClientTimeline, PlanDraftReview, PlanHistory}
   alias MehungryWeb.NutritionistLive.ClientAccessLog
   alias MehungryWeb.NutritionistLive.ClientDocuments
+  alias MehungryWeb.NutritionistLive.ClientLabs
   alias MehungryWeb.MeasurementChart
   alias Mehungry.Professionals.ResearchNotes
 
@@ -139,6 +140,8 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
          |> assign(:record, record)
          # Documents on the file (D-1), read with the Record tab.
          |> ClientDocuments.allow()
+         # Lab values (D-2), read with the Record tab.
+         |> ClientLabs.init()
          |> assign(:questionnaire_progress, nil)
          |> assign(:onboarding_locale, Gettext.get_locale(MehungryWeb.Gettext))
          |> assign_conditions(record)
@@ -360,6 +363,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
 
     socket
     |> ClientDocuments.assign_documents()
+    |> ClientLabs.assign_labs()
     |> assign(:onboarding_answers, onboarding_answers(client_id, record))
     # Whether to offer "Send questionnaire": nil once they've started it.
     |> assign(
@@ -412,6 +416,10 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
   # Documents on the file (D-1).
   def handle_event("documents_" <> _ = event, params, socket),
     do: {:noreply, ClientDocuments.handle_event(event, params, socket)}
+
+  # Lab values (D-2).
+  def handle_event("labs_" <> _ = event, params, socket),
+    do: {:noreply, ClientLabs.handle_event(event, params, socket)}
 
   # ── Progress photos the client shared (D-4) ──────────────────────────────────
 
@@ -1487,7 +1495,15 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
     socket
     |> assign(:visits, visits)
     |> assign(:noted_appointment_ids, noted_ids)
+    |> reload_labs()
   end
+
+  # Once the lab values are loaded (D-2), a visit added, edited or deleted
+  # re-reads them, so a value's visit number or link is never stale.
+  defp reload_labs(%{assigns: %{lab_values: values}} = socket) when is_list(values),
+    do: ClientLabs.assign_labs(socket)
+
+  defp reload_labs(socket), do: socket
 
   # When the nutritionist picks an appointment this visit corresponds to, stamp
   # the visit date (and modality, when the appointment implies one) from it —
@@ -2046,6 +2062,15 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
           documents={@documents}
           upload={@uploads.client_document}
           form={@document_form}
+        />
+        <ClientLabs.labs_panel
+          :if={not @intake_editing? and @lab_values != nil}
+          values={@lab_values}
+          adult_ranges?={@lab_adult_ranges?}
+          selected={@lab_selected}
+          form={@lab_form}
+          errors={@lab_errors}
+          visits={@visits}
         />
         <.questionnaire_request_card
           :if={not @intake_editing? and @questionnaire_request != nil}

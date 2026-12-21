@@ -230,6 +230,19 @@ A **document** on a client file (outside review D-1; see § "Documents" below).
   (1 byte to 10 MB). The original file name is **not** stored (it can carry personal data).
 - Indexes: `[professional_client_id, inserted_at]`, `[professional_id]`, unique `[storage_key]`.
 
+### `ClientLabValue` — table `professional_client_lab_values`
+One **lab reading** on a client file (outside review D-2; see § "Lab values" below).
+- `professional_client_id` (→ professional_clients, `delete_all`) and `professional_id` (→ users,
+  `delete_all`), both required; `consultation_note_id` (→ consultation_notes, `nilify_all`),
+  optional — the visit it was recorded at.
+- `marker` (one of `Professionals.LabMarkers.keys/0`), `value` (float, within the marker's
+  plausibility bounds), `unit` (set by the server from the marker, never from the form),
+  `measured_on` (date, at most tomorrow).
+- No unique key: several readings of one marker on one day are allowed (GDM self-monitoring).
+- Indexes: `[professional_client_id, marker, measured_on]`, `[professional_id]`,
+  `[consultation_note_id]`. No `has_many` on `ProfessionalClient`, so nothing preloads the values
+  by accident (the client's copy, the AI planner's context).
+
 ## Context API (`professionals.ex`)
 
 - **Records:** `list_client_records/1`, `get_client_record!/2` (scoped to owner),
@@ -256,6 +269,11 @@ A **document** on a client file (outside review D-1; see § "Documents" below).
 - **Export (C-7):** `client_roster_export/2` (one map per current or past client) and
   `client_visits_export/3` (`{:ok, %{record, notes, child?, pregnant?}} | :error`, looked up by file id
   **and** owner) → `Professionals.ClientExport`. See "CSV export for the nutritionist" below.
+  `client_labs_export/2` (`{:ok, %{record, values}} | :error`, values oldest first, same owner
+  lookup; logs "exported_labs").
+- **Lab values (D-2):** `list_client_lab_values/2`, `create_client_lab_values/3`,
+  `delete_client_lab_value/2`, `client_lab_markers/0`, `client_lab_adult_ranges?/1` → facade over
+  `Professionals.ClientLabs`. See "Lab values" below.
 
 ## CSV import — migrating an existing history
 
@@ -541,11 +559,12 @@ back/forward/deep-links work):
 - **Overview** (today's work) — the **session ribbon**, the summary strip, the progress trend, the
   shared journal, the visits accordion, and appointment history.
 - **Record** (the clinical file) — the Dietary History intake + conditions, the file's
-  documents (D-1, § "Documents"), and the client's onboarding answers.
+  documents (D-1, § "Documents"), its lab values (D-2, § "Lab values"), and the client's
+  onboarding answers.
 - **Messages** — the full-height thread (its tab label carries the unread badge).
 - **Timeline** (`?tab=timeline`, the fifth tab, after Plan — outside review D-10) — visits,
-  past appointments, weeks sent, messages, payments, packages, documents added, and
-  questionnaire and consent events in one read-only list, newest first; see § "Timeline" below.
+  past appointments, weeks sent, messages, payments, packages, documents added, lab values
+  recorded, and questionnaire and consent events in one read-only list, newest first; see § "Timeline" below.
 - **Plan** (`?tab=planning`) — (worklist P2-05, reshaped in 5-J and 8-H) one status line for the
   week (`?week=` Monday; default: the pending AI draft's week, else this week): where it stands,
   the calorie range and **Open the plan** — then the plan history and ratings. Until 8-H it held
@@ -1108,6 +1127,7 @@ table: it reads what the other tabs already store.
 | Payment | "Online payment · €60.00" / "Payment recorded · €40.00", the service, the method, "refunded €X" | the session's day on the calendar (Earnings when there is no session) |
 | Package | "Package opened: name · N sessions" | Overview, packages card |
 | Document (D-1) | "Document added: title", chips for the kind and the document's date | Record tab, documents card |
+| Lab values (D-2) | one row per date measured: "N lab values recorded", chips for the first three readings ("HbA1c 6.1 %"), "+N more" | Record tab, lab values card |
 | Questionnaire | "Questionnaire sent"; "Questionnaire: N answers last saved" | Record tab |
 | Health-data consent | requested / given / withdrawn | — (plain text) |
 
@@ -1156,6 +1176,7 @@ UI in `MehungryWeb.NutritionistLive.ClientAccessLog`, data in `Professionals.cli
 | Viewed the progress photos the client shared | the Overview shows the photos the client shared (D-4), or one is opened large |
 | Opened a document | a document on the file is opened (D-1) — once per hour, like the other "opened" lines |
 | Added a document · date / Deleted a document · date | a document is added or deleted (D-1); the line carries the document's date, never its title |
+| Added lab values · date / Deleted a lab value · date | lab values are saved (one line per save) or one is deleted (D-2); the line carries the date measured, never a marker or a value |
 | File created | the file is first created (by the nutritionist, or by the client's first questionnaire save — then the line names the client) |
 | Edited the client's details | `update_client_record/2` (also dismissing the client's pregnancy answer) |
 | Added / edited an assessment | `create_intake/1`, `update_intake/2` |
@@ -1168,7 +1189,7 @@ UI in `MehungryWeb.NutritionistLive.ClientAccessLog`, data in `Professionals.cli
 | Imported from a CSV file | one line per import, whatever it held |
 | File deleted | the file is deleted (the lines stay, without the file's id) |
 | Approved a plan for the week of … / Sent the week of … | `PlanDrafts.approve/1`, `PlanDrafts.send_week/3` |
-| Exported the visits (CSV) / Included in the client list export (CSV) | the C-7 downloads (the list writes one line per client in it, with or without a file) |
+| Exported the visits (CSV) / Exported the lab values (CSV) / Included in the client list export (CSV) | the C-7 downloads (the list writes one line per client in it, with or without a file) |
 | Downloaded a copy of the file | the client's own download of a past file |
 
 **Rules**
@@ -1243,6 +1264,60 @@ The nutritionist keeps lab results, referrals and other documents with the clien
 - **Storage setup.** The `mehungry-private` bucket must allow `application/pdf` (see
   `docs/implementation/infrastructure/object_storage.md`).
 
+## Lab values (outside review D-2)
+
+The nutritionist records lab results as numbers by date and sees how each one moves, like weight
+(usability worklist 9-H: GDM, type 2 diabetes, CKD). Data in `Mehungry.Professionals.ClientLabs`
+(schema `ClientLabValue`, marker list `LabMarkers`), UI in `MehungryWeb.NutritionistLive.ClientLabs`
+and `MehungryWeb.LabLabels`, trend drawn by `MehungryWeb.MeasurementChart.lab_trend_svg/4`.
+
+- **Where.** A **Lab values** card on the client file's **Record** tab, after Documents (hidden while
+  the assessment is being edited), with "Only you see them; the client does not." One summary row
+  per marker that has values: the marker, its latest reading with unit and date, and — only for an
+  adult who is not pregnant — "Usual adult range: …". Clicking a row shows that marker's trend
+  (when its readings span two dates or more), then a table (date · value + unit · visit · Delete
+  with a confirmation) and "Reference ranges differ between labs; the report's own range applies."
+- **Adding.** "Add lab results" (a collapsed section; it stays open while typing and after a failed
+  save): the date of the results (default today on the practice's clock), an optional visit
+  ("Visit N · date" / "No visit"), and one box per marker with its unit beside it
+  (`inputmode="decimal"`, a decimal comma accepted). Blank boxes are skipped; nothing typed is
+  "Enter at least one value." A blank date takes the chosen visit's date. Everything is saved or
+  nothing is: an error shows under its box ("Enter it in mmol/L (1.5–9).", "Enter a number.",
+  "The date cannot be in the future.", "Choose one of this client's visits."). A client with no file
+  yet gets one on the first save.
+- **Markers and units** (Greek conventional units, one fixed unit each): fasting glucose and
+  glucose 1 h after a meal (mg/dL), HbA1c (%), total cholesterol, LDL, HDL, triglycerides (mg/dL),
+  creatinine (mg/dL), eGFR (mL/min/1.73 m²), potassium (mmol/L), phosphorus (mg/dL), ferritin
+  (ng/mL), vitamin D (25-OH) (ng/mL), TSH (µIU/mL), haemoglobin (g/dL). Each marker has
+  **plausibility bounds**: they catch typos and **most** values typed in another unit (SI glucose and
+  lipids, creatinine in µmol/L, HbA1c in mmol/mol, haemoglobin in g/L) — **not all** (vitamin D in
+  nmol/L and phosphorus in mmol/L fall inside the bounds), which is why the unit is shown at every
+  box and every row.
+- **Ranges.** Text only, never a flag, a colour or advice, and only when the latest assessment says
+  an adult (18+) who is not pregnant (`Pregnancy.pregnant?/1`, including a linked gestational-diabetes
+  condition): fasting glucose 70–99 mg/dL, HbA1c below 5.7 %, triglycerides below 150 mg/dL,
+  potassium 3.5–5.0 mmol/L, phosphorus 2.5–4.5 mg/dL. The others show none. No range for a child,
+  in pregnancy, or with no age on file.
+- **Trend.** Every reading is a dot; the line runs through one point per date (that date's last
+  reading entered); the latest reading is marked. No band, no goal, no good/bad colour.
+- **Who.** Only the file's nutritionist: every read and write is scoped by `professional_id`; the
+  marker and unit come from the server's list; a visit id must belong to the file; a delete id is
+  re-checked with its file's owner. Adding and deleting need a **current** client. A past client's
+  record page (`/nutritionist/records/:id`) shows the card read-only (no form, no delete), off the
+  paper (`no-print print:hidden`), with "Download lab values (CSV)".
+- **Never on client surfaces.** Not on the client's hub or `/my-nutritionist`, not in the client's
+  "Download a copy" (`client_record_export/2`), not on any printout (record, plan, progress report),
+  not in the AI planner's context, no `/api/v1` surface. The intake's free-text medications and
+  blood-test fields stay as they were.
+- **Timeline and access log.** The Timeline has one row per date measured (D-10). The access log
+  writes "Added lab values" (one line per save) and "Deleted a lab value", each with the date
+  measured — never the marker or value — and "Exported the lab values (CSV)" (D-8).
+- **Deleting.** A visit deleted keeps its values, without the link (the card re-reads). Deleting the
+  file or either account removes the values (FK cascade); there is nothing in storage.
+- **Not built:** structured medications, SI units for UK/Ireland practices, the values in the
+  client's "Download a copy", time of day on a reading (pre- vs post-meal GDM readings are told
+  apart only by the marker).
+
 ## Packages on the client file (outside review C-4)
 
 The Overview tab has a **Packages** card above the appointments.
@@ -1300,6 +1375,11 @@ nutritionist subscription, and only ever hold the signed-in nutritionist's files
   last with an empty date. The file is looked up by id **and** owner: another nutritionist's id gets
   the same "Record not found." redirect as a missing one. The file name holds the file id and the
   date, never the client's name.
+- **One client's lab values (D-2)** — "Download lab values (CSV)" on the record page
+  (`GET /nutritionist/exports/clients/:record_id/labs.csv`, shown when the file has a value; works for
+  a past client's file too). One line per reading, oldest first: date, marker, value, unit, visit
+  number. Same owner lookup, "Record not found." redirect and Pro gate as the visits file; file name
+  `m3hungry-lab-values-<id>-<date>.csv`; logged as "Exported the lab values (CSV)".
 - **Format** (`MehungryWeb.Csv`, shared with the payments CSV): UTF-8 with a byte-order mark, CRLF
   line ends, every field quoted; in Greek `;` between fields and a decimal comma, in English `,` and
   a dot; headers in the page's language. A text cell that starts with `=`, `+`, `-` or `@` gets a
@@ -1330,6 +1410,12 @@ nutritionist subscription, and only ever hold the signed-in nutritionist's files
   `apps/mehungry/test/mehungry/professionals/client_attachments_test.exs`,
   `apps/mehungry_web/test/mehungry_web/live/nutritionist_live/client_documents_test.exs`,
   `apps/mehungry_web/test/mehungry_web/controllers/nutritionist_document_controller_test.exs`
+- `lib/mehungry/professionals/{client_lab_value,client_labs,lab_markers}.ex`,
+  `priv/repo/migrations/20261221160000_create_professional_client_lab_values.exs` — lab values
+  (D-2); web: `live/nutritionist_live/client_labs.ex`, `lab_labels.ex`,
+  `measurement_chart.ex` (`lab_trend_svg/4`); tests
+  `apps/mehungry/test/mehungry/professionals/client_labs_test.exs`,
+  `apps/mehungry_web/test/mehungry_web/live/nutritionist_live/client_labs_test.exs`
 - `lib/mehungry/professionals.ex` — record/intake/note/condition/message context functions
   (`list_intakes/1`, `count_unread_in_thread/3`, …)
 - `lib/mehungry/oban_workers/nutritionist_agent_worker.ex` — `running?/2` (AI-draft resume on re-mount)

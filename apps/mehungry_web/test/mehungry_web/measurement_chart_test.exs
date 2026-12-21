@@ -205,4 +205,46 @@ defmodule MehungryWeb.MeasurementChartTest do
       assert MeasurementChart.change_table([]) == %{columns: [], rows: [], total: []}
     end
   end
+
+  describe "lab_trend_svg/4 (D-2)" do
+    defp lab_svg(points, key \\ "tsh") do
+      MeasurementChart.lab_trend_svg(
+        points,
+        MehungryWeb.LabLabels.marker_label(key),
+        MehungryWeb.LabLabels.unit(key),
+        &MehungryWeb.LabLabels.value_text(key, &1)
+      )
+    end
+
+    test "nil below two dates" do
+      assert lab_svg([]) == nil
+      assert lab_svg([%{date: ~D[2026-01-01], value: 2.0}]) == nil
+
+      assert lab_svg([%{date: ~D[2026-01-01], value: 2.0}, %{date: ~D[2026-01-01], value: 2.5}]) ==
+               nil
+    end
+
+    test "every reading a dot, keeping its decimals; no band, goal or red" do
+      html =
+        [
+          %{date: ~D[2026-01-01], value: 2.35},
+          %{date: ~D[2026-01-01], value: 2.5},
+          %{date: ~D[2026-03-01], value: 3.1}
+        ]
+        |> lab_svg()
+        |> Phoenix.HTML.safe_to_string()
+
+      assert html =~ ~s(class="mh-chart mh-axis-chart)
+      assert html =~ "2.35 µIU/mL"
+      assert length(Regex.scan(~r/<title>/, html)) == 3
+      # One line through one point per date.
+      assert [[d]] = Regex.scan(~r/<path d="([^"]+)"/, html, capture: :all_but_first)
+      assert length(String.split(d, "L")) == 2
+      refute html =~ "#EF4444"
+      refute html =~ "healthy range"
+      refute html =~ "goal"
+      refute html =~ "visit"
+      assert html =~ "TSH (µIU/mL)"
+    end
+  end
 end

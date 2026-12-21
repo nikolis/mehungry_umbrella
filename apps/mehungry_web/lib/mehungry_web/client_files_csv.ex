@@ -1,8 +1,9 @@
 defmodule MehungryWeb.ClientFilesCsv do
   @moduledoc """
   The nutritionist's own client files as CSV (outside review C-7): the client
-  list (`roster/1`, one line per client) and one client's visits (`visits/1`,
-  one line per visit with its measurements and notes). The rows come from
+  list (`roster/1`, one line per client), one client's visits (`visits/1`,
+  one line per visit with its measurements and notes) and one client's lab
+  values (`labs/1`, one line per reading, D-2). The rows come from
   `Mehungry.Professionals.client_roster_export/2` and
   `client_visits_export/3`; the file format is `MehungryWeb.Csv`.
 
@@ -132,6 +133,33 @@ defmodule MehungryWeb.ClientFilesCsv do
             {:text, note.body},
             {:text, note.todo}
           ]
+      end)
+
+    Csv.encode([Enum.map(header, &{:text, &1}) | lines])
+  end
+
+  @doc """
+  One client's lab values (D-2): one line per reading of
+  `Professionals.client_labs_export/2`, oldest first.
+  """
+  def labs(%{values: values}) do
+    header = [
+      gettext("Date"),
+      gettext("Marker"),
+      gettext("Value"),
+      gettext("Unit"),
+      gettext("Visit #")
+    ]
+
+    lines =
+      Enum.map(values, fn value ->
+        [
+          {:text, date(value.measured_on)},
+          {:text, MehungryWeb.LabLabels.marker_label(value.marker)},
+          {:number, value.value},
+          {:text, value.unit},
+          {:number, value.visit_number}
+        ]
       end)
 
     Csv.encode([Enum.map(header, &{:text, &1}) | lines])

@@ -1,7 +1,7 @@
 defmodule Mehungry.Professionals.ClientExport do
   @moduledoc """
   The data behind the nutritionist's own CSV downloads (outside review C-7):
-  the client list, and one client's visits. Plain maps, no labels — the web
+  the client list, one client's visits, and one client's lab values (D-2). Plain maps, no labels — the web
   layer (`MehungryWeb.ClientFilesCsv`) turns them into the file.
 
   Both read only what `professional_id` owns. `roster/2` takes no id from the
@@ -13,7 +13,7 @@ defmodule Mehungry.Professionals.ClientExport do
   alias Mehungry.Accounts.User
   alias Mehungry.Professionals
   alias Mehungry.Professionals.{AccessLog, ClientIntake, ConsultationNote, ProfessionalClient}
-  alias Mehungry.Professionals.{Paediatrics, Pregnancy}
+  alias Mehungry.Professionals.{ClientLabs, Paediatrics, Pregnancy}
   alias Mehungry.Repo
 
   # What "latest measurement" carries: the values of one dated point.
@@ -107,6 +107,27 @@ defmodule Mehungry.Professionals.ClientExport do
            child?: Paediatrics.paediatric?(intake && intake.age),
            pregnant?:
              not is_nil(intake) and Pregnancy.status(intake, intake.weight_kg, today) != nil
+         }}
+    end
+  end
+
+  @doc """
+  One file's lab values for its owner (D-2), oldest first:
+  `{:ok, %{record, values}}`, or `:error` when `professional_id` has no file
+  with that id. Logged as "exported_labs".
+  """
+  def labs(professional_id, record_id) do
+    case Repo.get_by(ProfessionalClient, id: record_id, professional_id: professional_id) do
+      nil ->
+        :error
+
+      record ->
+        AccessLog.log_record(record, "exported_labs")
+
+        {:ok,
+         %{
+           record: record,
+           values: professional_id |> ClientLabs.list(record.id) |> Enum.reverse()
          }}
     end
   end

@@ -313,6 +313,78 @@ defmodule MehungryWeb.NutritionistClientExportControllerTest do
     end
   end
 
+  describe "a client's lab values (D-2)" do
+    defp labs_path(record_id), do: "/nutritionist/exports/clients/#{record_id}/labs.csv"
+
+    defp labs(nutritionist, record) do
+      note = visit(record, %{visit_date: ~D[2026-03-02], visit_number: 4})
+
+      {:ok, _} =
+        Professionals.create_client_lab_values(nutritionist.id, record, %{
+          "measured_on" => "2026-03-02",
+          "consultation_note_id" => to_string(note.id),
+          "values" => %{"hba1c" => "6,1", "ldl" => "130"}
+        })
+
+      {:ok, _} =
+        Professionals.create_client_lab_values(nutritionist.id, record, %{
+          "measured_on" => "2026-01-10",
+          "values" => %{"tsh" => "2.35"}
+        })
+    end
+
+    test "the owner downloads the values, oldest first", %{
+      conn: conn,
+      nutritionist: n,
+      record: record
+    } do
+      labs(n, record)
+      conn = get(conn, labs_path(record.id))
+
+      assert [disposition] = get_resp_header(conn, "content-disposition")
+      assert disposition =~ "m3hungry-lab-values-#{record.id}-"
+
+      assert [header, tsh, hba1c, ldl] = conn |> response(200) |> lines()
+      assert header == ~s|"Date","Marker","Value","Unit","Visit #"|
+      assert tsh == ~s|"2026-01-10","TSH","2.35","µIU/mL",""|
+      assert hba1c == ~s|"2026-03-02","HbA1c","6.1","%","4"|
+      assert ldl =~ ~s|"LDL cholesterol","130","mg/dL","4"|
+    end
+
+    test "a Greek session gets semicolons and decimal commas", %{
+      conn: conn,
+      nutritionist: n,
+      record: record
+    } do
+      labs(n, record)
+
+      body =
+        conn
+        |> Plug.Conn.put_session("locale", "el")
+        |> get(labs_path(record.id))
+        |> response(200)
+
+      assert [header | rows] = lines(body)
+      assert header == ~s|"Ημερομηνία";"Δείκτης";"Τιμή";"Μονάδα";"Επίσκεψη #"|
+      assert Enum.any?(rows, &(&1 =~ ~s|"HbA1c";"6,1";"%";"4"|))
+    end
+
+    test "another nutritionist is redirected", %{conn: conn, nutritionist: n, record: record} do
+      labs(n, record)
+      other = other_nutritionist()
+      conn = conn |> recycle() |> log_in_user(other) |> get(labs_path(record.id))
+
+      assert redirected_to(conn) == "/nutritionist/clients"
+      assert get_resp_header(conn, "content-disposition") == []
+    end
+
+    test "needs the nutritionist plan", %{record: record} do
+      plain = Mehungry.AccountsFixtures.user_fixture()
+      conn = build_conn() |> log_in_user(plain) |> get(labs_path(record.id))
+      assert redirected_to(conn) == "/upgrade?plan=pro"
+    end
+  end
+
   test "both files need the nutritionist plan, and a login", %{record: record} do
     plain = Mehungry.AccountsFixtures.user_fixture()
 

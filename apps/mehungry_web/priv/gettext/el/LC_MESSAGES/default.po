@@ -18842,3 +18842,181 @@ msgstr "Διαγραφή εγγράφου"
 #: lib/mehungry_web/live/nutritionist_live/client_documents.ex
 msgid "Choose a file"
 msgstr "Επιλογή αρχείου"
+
+#: lib/mehungry_web/lab_labels.ex
+msgid "Fasting glucose"
+msgstr "Γλυκόζη νηστείας"
+
+#: lib/mehungry_web/lab_labels.ex
+msgid "Glucose 1 h after a meal"
+msgstr "Γλυκόζη 1 ώρα μετά το γεύμα"
+
+#: lib/mehungry_web/lab_labels.ex
+msgid "HbA1c"
+msgstr "HbA1c"
+
+#: lib/mehungry_web/lab_labels.ex
+msgid "Total cholesterol"
+msgstr "Ολική χοληστερόλη"
+
+#: lib/mehungry_web/lab_labels.ex
+msgid "LDL cholesterol"
+msgstr "LDL χοληστερόλη"
+
+#: lib/mehungry_web/lab_labels.ex
+msgid "HDL cholesterol"
+msgstr "HDL χοληστερόλη"
+
+#: lib/mehungry_web/lab_labels.ex
+msgid "Triglycerides"
+msgstr "Τριγλυκερίδια"
+
+#: lib/mehungry_web/lab_labels.ex
+msgid "Creatinine"
+msgstr "Κρεατινίνη"
+
+#: lib/mehungry_web/lab_labels.ex
+msgid "eGFR"
+msgstr "eGFR"
+
+#: lib/mehungry_web/lab_labels.ex
+msgid "Potassium (K)"
+msgstr "Κάλιο (K)"
+
+#: lib/mehungry_web/lab_labels.ex
+msgid "Phosphorus (P)"
+msgstr "Φώσφορος (P)"
+
+#: lib/mehungry_web/lab_labels.ex
+msgid "Ferritin"
+msgstr "Φερριτίνη"
+
+#: lib/mehungry_web/lab_labels.ex
+msgid "Vitamin D (25-OH)"
+msgstr "Βιταμίνη D (25-OH)"
+
+#: lib/mehungry_web/lab_labels.ex
+msgid "TSH"
+msgstr "TSH"
+
+#: lib/mehungry_web/lab_labels.ex
+msgid "Haemoglobin"
+msgstr "Αιμοσφαιρίνη"
+
+#: lib/mehungry_web/lab_labels.ex
+msgid "Usual adult range: %{low}–%{high} %{unit}"
+msgstr "Συνήθες εύρος ενηλίκων: %{low}–%{high} %{unit}"
+
+#: lib/mehungry_web/lab_labels.ex
+msgid "Usual adult range: below %{value} %{unit}"
+msgstr "Συνήθες εύρος ενηλίκων: κάτω από %{value} %{unit}"
+
+#: lib/mehungry_web/lab_labels.ex
+msgid "Enter it in %{unit} (%{min}–%{max})."
+msgstr "Συμπληρώστε σε %{unit} (%{min}–%{max})."
+
+#: lib/mehungry_web/lab_labels.ex
+msgid "Enter a number."
+msgstr "Συμπληρώστε αριθμό."
+
+#: lib/mehungry_web/lab_labels.ex
+msgid "The date cannot be in the future."
+msgstr "Η ημερομηνία δεν μπορεί να είναι στο μέλλον."
+
+#: lib/mehungry_web/lab_labels.ex
+msgid "Enter the date of the results."
+msgstr "Συμπληρώστε την ημερομηνία των εξετάσεων."
+
+#: lib/mehungry_web/lab_labels.ex
+msgid "Choose one of this client's visits."
+msgstr "Επιλέξτε μία από τις επισκέψεις του πελάτη."
+
+#: lib/mehungry_web/lab_labels.ex
+msgid "Enter at least one value."
+msgstr "Συμπληρώστε τουλάχιστον μία τιμή."
+
+#: lib/mehungry_web/live/nutritionist_live/client_labs.ex
+msgid "Lab values saved."
+msgstr "Οι εργαστηριακές τιμές αποθηκεύτηκαν."
+
+#: lib/mehungry_web/live/nutritionist_live/client_labs.ex
+msgid "Some values could not be saved. Check the form."
+msgstr "Κάποιες τιμές δεν αποθηκεύτηκαν. Ελέγξτε τη φόρμα."
+
+#: lib/mehungry_web/live/nutritionist_live/client_labs.ex
+msgid "The lab values could not be saved."
+msgstr "Οι εργαστηριακές τιμές δεν αποθηκεύτηκαν."
+
+#: lib/mehungry_web/live/nutritionist_live/client_labs.ex
+msgid "Lab value deleted."
+msgstr "Η εργαστηριακή τιμή διαγράφηκε."
+
+#: lib/mehungry_web/live/nutritionist_live/client_labs.ex
+msgid "Lab value not found."
+msgstr "Η εργαστηριακή τιμή δεν βρέθηκε."
+
+#: lib/mehungry_web/live/nutritionist_live/client_labs.ex
+msgid "Lab values"
+msgstr "Εργαστηριακές τιμές"
+
+#: lib/mehungry_web/live/nutritionist_live/client_labs.ex
+msgid "Only you see them; the client does not."
+msgstr "Τις βλέπετε μόνο εσείς· ο πελάτης όχι."
+
+#: lib/mehungry_web/live/nutritionist_live/client_labs.ex
+msgid "No lab values yet."
+msgstr "Δεν υπάρχουν ακόμη εργαστηριακές τιμές."
+
+#: lib/mehungry_web/live/nutritionist_live/client_labs.ex
+msgid "Delete this lab value? This cannot be undone."
+msgstr "Διαγραφή αυτής της εργαστηριακής τιμής; Δεν αναιρείται."
+
+#: lib/mehungry_web/live/nutritionist_live/client_labs.ex
+msgid "Reference ranges differ between labs; the report's own range applies."
+msgstr "Τα εύρη αναφοράς διαφέρουν ανά εργαστήριο· ισχύει το εύρος του ίδιου του αποτελέσματος."
+
+#: lib/mehungry_web/live/nutritionist_live/client_labs.ex
+msgid "Add lab results"
+msgstr "Προσθήκη εργαστηριακών αποτελεσμάτων"
+
+#: lib/mehungry_web/live/nutritionist_live/client_labs.ex
+msgid "Date of the results"
+msgstr "Ημερομηνία εξετάσεων"
+
+#: lib/mehungry_web/live/nutritionist_live/client_labs.ex
+msgid "Visit (optional)"
+msgstr "Επίσκεψη (προαιρετικά)"
+
+#: lib/mehungry_web/live/nutritionist_live/client_labs.ex
+msgid "No visit"
+msgstr "Χωρίς επίσκεψη"
+
+#: lib/mehungry_web/live/nutritionist_live/client_labs.ex
+msgid "Save lab values"
+msgstr "Αποθήκευση τιμών"
+
+#: lib/mehungry_web/live/nutritionist_live/client_record.ex
+msgid "Download lab values (CSV)"
+msgstr "Λήψη εργαστηριακών τιμών (CSV)"
+
+#: lib/mehungry_web/live/nutritionist_live/client_access_log.ex
+msgid "Added lab values"
+msgstr "Νέες εργαστηριακές τιμές"
+
+#: lib/mehungry_web/live/nutritionist_live/client_access_log.ex
+msgid "Deleted a lab value"
+msgstr "Διαγραφή εργαστηριακής τιμής"
+
+#: lib/mehungry_web/live/nutritionist_live/client_access_log.ex
+msgid "Exported the lab values (CSV)"
+msgstr "Εξαγωγή εργαστηριακών τιμών (CSV)"
+
+#: lib/mehungry_web/client_files_csv.ex
+msgid "Marker"
+msgstr "Δείκτης"
+
+#: lib/mehungry_web/live/nutritionist_live/client_timeline.ex
+msgid "1 lab value recorded"
+msgid_plural "%{count} lab values recorded"
+msgstr[0] "1 εργαστηριακή τιμή καταγράφηκε"
+msgstr[1] "%{count} εργαστηριακές τιμές καταγράφηκαν"
