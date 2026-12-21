@@ -174,6 +174,24 @@ defmodule MehungryWeb.Api.V1.ProgressController do
     end
   end
 
+  @doc """
+  Share the photo with the client's current nutritionist (D-4) — only they see
+  it. 403 `consent_required` without the health-data consent, 422 without a
+  nutritionist. Same `Progress` function as the profile page.
+  """
+  def share_photo_with_nutritionist(conn, %{"id" => id}) do
+    with {:ok, photo} <- Progress.share_photo_with_nutritionist(uid(conn), id) do
+      json(conn, data(JSON.photo(Progress.with_photo_url(photo))))
+    end
+  end
+
+  @doc "Stop sharing the photo with the nutritionist (D-4)."
+  def unshare_photo_with_nutritionist(conn, %{"id" => id}) do
+    with {:ok, photo} <- Progress.unshare_photo_with_nutritionist(uid(conn), id) do
+      json(conn, data(JSON.photo(Progress.with_photo_url(photo))))
+    end
+  end
+
   @doc "Delete a photo (row + storage object)."
   def delete_photo(conn, %{"id" => id}) do
     with {:ok, _} <- Progress.delete_photo(uid(conn), id) do

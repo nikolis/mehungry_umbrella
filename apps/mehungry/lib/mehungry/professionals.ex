@@ -771,26 +771,44 @@ defmodule Mehungry.Professionals do
       # nutritionist *switch* lands here too (the old assignment is replaced
       # directly, without remove_client/unassign) — the Progress hook closes
       # whatever period was active, so the switch is covered by this one call.
-      Repo.transaction(fn ->
-        with {:ok, inv} <-
-               inv |> TutorInvitation.changeset(%{status: "accepted"}) |> Repo.update(),
-             # Remove any existing assignment for this client (one nutritionist max)
-             _ <-
-               Repo.delete_all(from(a in TutorClientAssignment, where: a.client_id == ^client_id)),
-             {:ok, assignment} <-
-               %TutorClientAssignment{}
-               |> TutorClientAssignment.changeset(%{
-                 professional_id: inv.professional_id,
-                 client_id: client_id
-               })
-               |> Repo.insert(),
-             {:ok, _period} <-
-               Progress.on_nutritionist_assigned(client_id, inv.professional_id) do
-          assignment
-        else
-          {:error, cs} -> Repo.rollback(cs)
-        end
-      end)
+      result =
+        Repo.transaction(fn ->
+          with {:ok, inv} <-
+                 inv |> TutorInvitation.changeset(%{status: "accepted"}) |> Repo.update(),
+               # Remove any existing assignment for this client (one nutritionist max)
+               {_, previous} <-
+                 Repo.delete_all(
+                   from(a in TutorClientAssignment,
+                     where: a.client_id == ^client_id,
+                     select: a.professional_id
+                   )
+                 ),
+               {:ok, assignment} <-
+                 %TutorClientAssignment{}
+                 |> TutorClientAssignment.changeset(%{
+                   professional_id: inv.professional_id,
+                   client_id: client_id
+                 })
+                 |> Repo.insert(),
+               {:ok, _period} <-
+                 Progress.on_nutritionist_assigned(client_id, inv.professional_id) do
+            {assignment, previous}
+          else
+            {:error, cs} -> Repo.rollback(cs)
+          end
+        end)
+
+      case result do
+        {:ok, {assignment, previous}} ->
+          # A previous nutritionist's open client file drops the shared photos
+          # now, not on its next reload (D-4) — after the commit, so it reads
+          # the new state.
+          Progress.broadcast_photo_shares(previous -- [inv.professional_id], client_id)
+          {:ok, assignment}
+
+        error ->
+          error
+      end
     else
       nil -> {:error, :not_found}
       false -> {:error, :unauthorized}
@@ -1415,7 +1433,9 @@ defmodule Mehungry.Professionals do
   Withdraw the user's consent (Art. 7(3) — as easy as giving it) by stamping
   `withdrawn_at` on every still-active row. Idempotent: `{:ok, count}` even when
   nothing was active. Does not delete measurements the nutritionist already
-  recorded — it only re-gates the client's in-app clinical surface.
+  recorded — it only re-gates the client's in-app clinical surface. The
+  progress photos the client shared with a nutritionist stop being shared
+  (D-4); agreeing again does not bring them back.
   """
   def withdraw_clinical_consent(user_id) do
     now = NaiveDateTime.utc_now() |> NaiveDateTime.truncate(:second)
@@ -1425,6 +1445,10 @@ defmodule Mehungry.Professionals do
         from(c in ClinicalConsent, where: c.user_id == ^user_id and is_nil(c.withdrawn_at)),
         set: [withdrawn_at: now, updated_at: now]
       )
+
+    user_id
+    |> Progress.revoke_nutritionist_photo_shares()
+    |> Progress.broadcast_photo_shares(user_id)
 
     {:ok, count}
   end

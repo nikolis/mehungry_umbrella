@@ -74,7 +74,9 @@ defmodule MehungryWeb.Api.V1.ProgressJSON do
       caption: photo.caption,
       position: photo.position,
       shared: is_binary(photo.share_token),
-      share_url: photo.share_token && share_url(photo.share_token)
+      share_url: photo.share_token && share_url(photo.share_token),
+      # Shared with the client's own nutritionist (D-4); filled on `entries`.
+      shared_with_nutritionist: photo.shared_with_nutritionist || false
     }
   end
 

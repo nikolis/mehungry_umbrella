@@ -116,8 +116,11 @@ world-readable:
   share link — `https://…/shared/photos/<token>`, a crypto-random token that
   302s to a fresh ~10-min signed URL on each visit. **Unshare deletes the
   token**, so the link dies instantly (already-issued signed URLs lapse within
-  minutes). Photos are visible to no one else — not even a nutritionist the
-  *period* is shared with (the shared journal panel carries measurements only).
+  minutes). The public link is separate from sharing with the nutritionist
+  (below); a shared *period* carries measurements only, never photos.
+- **Sharing a photo with the nutritionist** (outside review D-4): see
+  § "Sharing with the nutritionist" — one photo at a time, only with the
+  health-data consent, revocable.
 - Legacy photos uploaded to the public bucket before this change are moved by
   the one-off `mix progress.migrate_photos` sweep
   (`Mehungry.Progress.PhotoMigration`).
@@ -131,13 +134,52 @@ Off by default. The user can mark a period **"Share with nutritionist"**
 and `Progress.shared_history_for_professional/2` verifies the caller *is* the
 assigned nutritionist.
 
+**Photos, one at a time (outside review D-4).** In the photo lightbox a client
+with a nutritionist gets a separate **"Your nutritionist"** block under the
+public-link controls: **Share with my nutritionist** / **Stop sharing with my
+nutritionist**, with the line "Only your nutritionist sees a shared photo. You
+can stop sharing at any time." Without the health-data consent the block asks
+for it instead and links to `/my-nutritionist`. A shared photo carries a small
+eye badge in the diary. Default: not shared. Stored as `progress_photo_shares`
+rows (`Progress.PhotoShare`, one per photo and nutritionist) by
+`Progress.share_photo_with_nutritionist/2` / `unshare_photo_with_nutritionist/2`
+(`:not_found` for another user's photo, `:no_nutritionist`, `:consent_required`).
+
+The nutritionist sees them on the client file's Overview under **"Progress
+photos the client shared with you"** (newest first, date + caption; click for a
+larger view) — see `docs/features/professionals/client_records.md`.
+`Progress.shared_photos_for_professional/2` checks on every read that the caller
+is the client's current nutritionist, that the consent is in force and that the
+photo is shared with *them*; URLs are signed for ~10 minutes and re-signed on
+each load or open. Legacy public-bucket photos are served by their stored URL,
+as everywhere else.
+
+**When sharing ends.** Photo shares are deleted when the client stops sharing,
+when the client or the nutritionist ends the link (`unassign_nutritionist`,
+`remove_client`), when the client accepts another nutritionist (the switch
+keeps only the new nutritionist's rows — none), and when the client withdraws
+the health-data consent (agreeing again does not bring them back); deleting the
+photo, its entry or the account removes them by cascade. An open client file
+drops a photo as soon as it is unshared, the link ends or the client switches
+nutritionist (PubSub `progress_photo_shares:<pro id>`);
+a URL already in that browser stays valid for up to 10 minutes. **Period
+sharing** now also ends on unassignment and on a switch to another nutritionist
+(re-accepting the same nutritionist keeps it) — before, a period shared with one
+nutritionist became visible to the next.
+
+Not done: a client linked to a nutritionist cannot add new photos (the aligned
+period takes no entries), so the photos they can share are those from their
+earlier self periods; the nutritionist sees shared photos on the web only (no
+`/api/v1/nutritionist` field); no notification is sent.
+
 ## Surfaces
 
 - **Web**: `/profile?tab=progress` (owner-only tab, fully localized EN/EL).
 - **Mobile**: `/api/v1/me/progress/periods…` — spec
-  `docs/implementation/new_dec_specs/mobile_api_spec.md` **§19** (14 routes:
+  `docs/implementation/new_dec_specs/mobile_api_spec.md` **§19** (16 routes:
   periods CRUD/bootstrap, reset, period share/unshare, entries upsert/delete,
-  photo attach/delete, photo share/unshare; photos upload via the §11 presign
+  photo attach/delete, photo share/unshare (public link), photo
+  nutritionist-share/unshare; photos upload via the §11 presign
   flow, `kind: "progress_photo"` → private bucket). §18's
   nutritionist-sourced `GET /me/progress` is unchanged. Public (no-auth)
   `GET /shared/photos/:token` resolves photo share links.

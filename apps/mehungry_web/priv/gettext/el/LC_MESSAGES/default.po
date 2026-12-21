@@ -18689,3 +18689,51 @@ msgstr "Απενεργοποίηση"
 #: lib/mehungry_web/controllers/api/v1/session_controller.ex
 msgid "Two-step login is on for this account. Enter the code from your authenticator app."
 msgstr "Η σύνδεση δύο βημάτων είναι ενεργή σε αυτόν τον λογαριασμό. Πληκτρολογήστε τον κωδικό από την εφαρμογή επαλήθευσης."
+
+#: lib/mehungry_web/live/profile_live/index.ex
+msgid "Share with my nutritionist"
+msgstr "Κοινοποίηση στον διατροφολόγο μου"
+
+#: lib/mehungry_web/live/profile_live/index.ex
+msgid "Shared with your nutritionist"
+msgstr "Κοινοποιείται στον διατροφολόγο σας"
+
+#: lib/mehungry_web/live/profile_live/index.ex
+msgid "Stop sharing with my nutritionist"
+msgstr "Διακοπή κοινοποίησης στον διατροφολόγο μου"
+
+#: lib/mehungry_web/live/profile_live/index.ex
+msgid "Only your nutritionist sees a shared photo. You can stop sharing at any time."
+msgstr "Μια φωτογραφία που κοινοποιείτε τη βλέπει μόνο ο διατροφολόγος σας. Μπορείτε να σταματήσετε την κοινοποίηση όποτε θέλετε."
+
+#: lib/mehungry_web/live/profile_live/index.ex
+msgid "To share photos with your nutritionist, first agree to share health data with them."
+msgstr "Για να κοινοποιήσετε φωτογραφίες στον διατροφολόγο σας, πρώτα συμφωνήστε να μοιράζεστε μαζί του δεδομένα υγείας."
+
+#: lib/mehungry_web/live/profile_live/index.ex
+msgid "Agree on your nutritionist page"
+msgstr "Συμφωνήστε στη σελίδα του διατροφολόγου σας"
+
+#: lib/mehungry_web/live/profile_live/index.ex
+msgid "Your nutritionist can now see this photo."
+msgstr "Ο διατροφολόγος σας βλέπει πλέον αυτή τη φωτογραφία."
+
+#: lib/mehungry_web/live/profile_live/index.ex
+msgid "Your nutritionist can no longer see this photo."
+msgstr "Ο διατροφολόγος σας δεν βλέπει πλέον αυτή τη φωτογραφία."
+
+#: lib/mehungry_web/live/nutritionist_live/client_detail_components.ex
+msgid "Progress photos the client shared with you"
+msgstr "Φωτογραφίες προόδου που σας κοινοποίησε ο πελάτης"
+
+#: lib/mehungry_web/live/nutritionist_live/client_detail_components.ex
+msgid "Shared by the client — they can stop sharing at any time."
+msgstr "Τις κοινοποίησε ο πελάτης — μπορεί να σταματήσει την κοινοποίηση οποιαδήποτε στιγμή."
+
+#: lib/mehungry_web/live/nutritionist_live/client_detail.ex
+msgid "This photo is no longer shared."
+msgstr "Η φωτογραφία δεν κοινοποιείται πλέον."
+
+#: lib/mehungry_web/live/nutritionist_live/client_access_log.ex
+msgid "Viewed the progress photos the client shared"
+msgstr "Είδε τις φωτογραφίες προόδου που κοινοποίησε ο πελάτης"

@@ -12,6 +12,12 @@ defmodule Mehungry.Progress.Photo do
   `share_token` is the opt-in, revocable public handle
   (`GET /shared/photos/:token`): set by `Progress.share_photo/2`, nulled by
   `unshare_photo/2`. Never cast from user attrs.
+
+  Sharing with the client's **nutritionist** is separate (outside review D-4):
+  a `Progress.PhotoShare` row per photo and nutritionist, made by
+  `Progress.share_photo_with_nutritionist/2`. The virtual
+  `shared_with_nutritionist` is filled on the owner's own reads
+  (`Progress.list_entries/2`) and is never stored here.
   """
   use Ecto.Schema
   import Ecto.Changeset
@@ -23,6 +29,7 @@ defmodule Mehungry.Progress.Photo do
     field :caption, :string
     field :share_token, :string
     field :shared_at, :utc_datetime
+    field :shared_with_nutritionist, :boolean, virtual: true, default: false
 
     belongs_to :entry, Mehungry.Progress.Entry, foreign_key: :progress_entry_id
     belongs_to :user, Mehungry.Accounts.User

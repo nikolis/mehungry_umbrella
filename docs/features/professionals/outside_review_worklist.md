@@ -349,8 +349,28 @@ Each is a day or a few. Ordered by value to a paying nutritionist.
 - [ ] **D-3** **Adherence.** A planned-vs-eaten figure per week on the client file. Needs
       the client's "eaten" ticks and day notes to reach the nutritionist first (day notes
       need the client's consent). — M–L
-- [ ] **D-4** **Progress photos shared with the nutritionist**, by explicit client choice
+- [x] **D-4** **Progress photos shared with the nutritionist**, by explicit client choice
       per photo or per period. — M
+      *Shipped:* per photo. In the photo viewer on `/profile?tab=progress` a client with a
+      nutritionist gets **Share with my nutritionist** / **Stop sharing with my
+      nutritionist** (separate from the public link; without the health-data consent it
+      asks for it and links to `/my-nutritionist`); a shared photo has an eye badge in the
+      diary. Rows in `progress_photo_shares` (`Progress.share_photo_with_nutritionist/2`).
+      The client file's Overview shows **Progress photos the client shared with you**
+      (newest first, date and caption, larger on click), read with a check of the link,
+      the consent and the share on every call and ~10-minute signed URLs; an unshare
+      removes it from an open page; viewing it writes "Viewed the progress photos the
+      client shared" to the access log (once an hour). Shares are deleted when the client
+      stops sharing, ends the link, is removed, accepts another nutritionist or withdraws
+      the consent. Also fixed: a **period** shared with one nutritionist is no longer
+      shown to the next (period sharing ends on unassignment or a switch). `/api/v1`:
+      `POST`/`DELETE /me/progress/photos/:id/nutritionist_share` and
+      `shared_with_nutritionist` on every photo (spec §19). Not done: a client linked to
+      a nutritionist cannot add new photos (the aligned period takes no entries), so only
+      photos from earlier self periods can be shared; nutritionists see shared photos on
+      the web only (nothing in `/api/v1/nutritionist`); no notification; per-period photo
+      sharing (the period share stays measurements only). See `progress_journal.md`
+      § "Sharing with the nutritionist" and `client_records.md`.
 - [x] **D-5** **Plan version history.** Old drafts are kept in `plan_drafts` but nothing
       lists them, and "Replace week" overwrites the calendar. List past sent weeks per
       client and let one be reopened. — M

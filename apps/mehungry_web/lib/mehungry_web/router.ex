@@ -283,6 +283,18 @@ defmodule MehungryWeb.Router do
     delete("/me/progress/photos/:id", ProgressController, :delete_photo)
     post("/me/progress/photos/:id/share", ProgressController, :share_photo)
     delete("/me/progress/photos/:id/share", ProgressController, :unshare_photo)
+    # Share a photo with the client's own nutritionist (D-4) — not a public link.
+    post(
+      "/me/progress/photos/:id/nutritionist_share",
+      ProgressController,
+      :share_photo_with_nutritionist
+    )
+
+    delete(
+      "/me/progress/photos/:id/nutritionist_share",
+      ProgressController,
+      :unshare_photo_with_nutritionist
+    )
 
     get("/me/appointments", AppointmentController, :index)
     get("/me/appointments/:id", AppointmentController, :show)

@@ -248,6 +248,8 @@
         entry_form_version={@entry_form_version}
         entry_draft={@entry_draft}
         lightbox_photo={@lightbox_photo}
+        photo_share_available?={assigns[:photo_share_available?] || false}
+        photo_share_consent?={assigns[:photo_share_consent?] || false}
         uploads={@uploads}
       />
     </div>

@@ -1067,6 +1067,73 @@ defmodule MehungryWeb.NutritionistLive.ClientDetailComponents do
     """
   end
 
+  # ── Progress photos the client shared (D-4) ─────────────────────────────────
+  #
+  # Only on the Overview of the client file, never on a printout, the client's
+  # view or the past-client record.
+
+  attr(:photos, :list, default: [], doc: "`Progress.shared_photos_for_professional/2`")
+  attr(:open, :any, default: nil, doc: "the photo shown large, with a fresh URL")
+
+  def shared_photos_panel(assigns) do
+    ~H"""
+    <.panel_card :if={@photos != []} id="shared-photos" class="mb-6">
+      <h2 class="text-base font-semibold text-parchment inline-flex items-center gap-2 mb-1">
+        <.icon name="hero-photo" class="w-4 h-4 text-basil" />
+        {gettext("Progress photos the client shared with you")}
+      </h2>
+      <p class="text-parchment-dim text-xs mb-4">
+        {gettext("Shared by the client — they can stop sharing at any time.")}
+      </p>
+      <ul class="grid grid-cols-3 sm:grid-cols-4 gap-3">
+        <li :for={photo <- @photos} id={"shared-photo-#{photo.id}"}>
+          <button
+            type="button"
+            phx-click="open_shared_photo"
+            phx-value-id={photo.id}
+            class="block w-full text-left"
+          >
+            <img
+              :if={photo.url}
+              src={photo.url}
+              loading="lazy"
+              alt={gettext("progress photo")}
+              class="w-full aspect-square object-cover rounded-lg border border-ink-panel2 hover:border-paprika transition"
+            />
+            <div
+              :if={!photo.url}
+              class="w-full aspect-square rounded-lg border border-ink-panel2 bg-ink-panel2 flex items-center justify-center"
+            >
+              <.icon name="hero-photo" class="w-6 h-6 text-parchment-dim" />
+            </div>
+            <span class="block text-parchment-dim text-xs mt-1 tabular-nums">
+              {MehungryWeb.DateFmt.strftime(photo.date, "%b %d, %Y")}
+            </span>
+            <span :if={photo.caption} class="block text-parchment text-xs truncate">
+              {photo.caption}
+            </span>
+          </button>
+        </li>
+      </ul>
+
+      <.modal
+        :if={@open}
+        id="shared-photo-modal"
+        show
+        on_cancel={JS.push("close_shared_photo")}
+      >
+        <figure>
+          <img src={@open.url} alt={gettext("progress photo")} class="w-full rounded-xl" />
+          <figcaption class="text-center text-parchment-dim text-sm mt-2">
+            <span class="tabular-nums">{MehungryWeb.DateFmt.strftime(@open.date, "%b %d, %Y")}</span>
+            <span :if={@open.caption} class="block text-parchment">{@open.caption}</span>
+          </figcaption>
+        </figure>
+      </.modal>
+    </.panel_card>
+    """
+  end
+
   defp shared_period_range(%{started_on: s, ended_on: nil}),
     do: gettext("%{start} – ongoing", start: MehungryWeb.DateFmt.strftime(s, "%b %d, %Y"))
 

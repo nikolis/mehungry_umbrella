@@ -64,6 +64,9 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
 
           Professionals.subscribe_to_messages(professional_id)
 
+          # The client stops sharing a photo (or the link ends) — D-4.
+          Phoenix.PubSub.subscribe(Mehungry.PubSub, Progress.photo_shares_topic(professional_id))
+
           # Start the liveness loop (as the client calendar does): a run killed
           # without a PubSub event would otherwise read "drafting…" forever.
           # Each tick is free unless a draft is running.
@@ -114,6 +117,11 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
          |> assign(:timeline, nil)
          # The access log (D-8) is read only when asked for.
          |> assign(:access_log, nil)
+         # Progress photos the client shared (D-4): signed URLs, so read only on
+         # the live socket, never the dead render.
+         |> assign(:shared_photos, [])
+         |> assign(:shared_photo, nil)
+         |> then(&if(connected?(&1), do: load_shared_photos(&1), else: &1))
          |> assign(:onboarding_answers, nil)
          |> assign(:questionnaire_request, nil)
          |> assign(:clinician_questions, nil)
@@ -178,8 +186,26 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
       |> assign_plan_week(params["week"])
       |> apply_tab(tab)
       |> open_visit_for_appointment(params["log_visit"])
+      |> log_shared_photos_view()
 
     {:noreply, drop_log_visit(socket, params, uri)}
+  end
+
+  # The shared photos are on the Overview: showing them is logged (D-4, D-8),
+  # at most once an hour, and only on the live socket.
+  defp log_shared_photos_view(%{assigns: %{tab: "overview", shared_photos: [_ | _]}} = socket) do
+    if connected?(socket), do: log_shared_photos_viewed(socket)
+    socket
+  end
+
+  defp log_shared_photos_view(socket), do: socket
+
+  defp log_shared_photos_viewed(socket) do
+    Professionals.log_client_access(
+      socket.assigns.current_user.id,
+      socket.assigns.client_id,
+      "viewed_shared_photos"
+    )
   end
 
   # Once read, `log_visit` leaves the address, so a reconnect or reload does not
@@ -378,6 +404,40 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
 
   def handle_event("access_log_" <> _ = event, params, socket),
     do: {:noreply, ClientAccessLog.handle_event(event, params, socket)}
+
+  # ── Progress photos the client shared (D-4) ──────────────────────────────────
+
+  # The id comes from the page; `Progress` re-checks the assignment, the
+  # consent and the share for this professional and client.
+  def handle_event("open_shared_photo", %{"id" => id}, socket) do
+    %{current_user: %{id: professional_id}, client_id: client_id} = socket.assigns
+
+    result =
+      case parse_id(id) do
+        nil ->
+          {:error, :not_found}
+
+        photo_id ->
+          Progress.shared_photo_url_for_professional(professional_id, client_id, photo_id)
+      end
+
+    case result do
+      {:ok, url} ->
+        socket = load_shared_photos(socket)
+        log_shared_photos_viewed(socket)
+        photo = Enum.find(socket.assigns.shared_photos, &(&1.id == parse_id(id)))
+        {:noreply, assign(socket, :shared_photo, photo && %{photo | url: url})}
+
+      {:error, _} ->
+        {:noreply,
+         socket
+         |> load_shared_photos()
+         |> put_flash(:error, gettext("This photo is no longer shared."))}
+    end
+  end
+
+  def handle_event("close_shared_photo", _params, socket),
+    do: {:noreply, assign(socket, :shared_photo, nil)}
 
   # ── Messages ────────────────────────────────────────────────────────────────────
 
@@ -1550,6 +1610,25 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
     end
   end
 
+  # The progress photos the client chose to share (D-4). `Progress` checks the
+  # assignment, the consent and each share on every read.
+  defp load_shared_photos(socket) do
+    photos =
+      Progress.shared_photos_for_professional(
+        socket.assigns.current_user.id,
+        socket.assigns.client_id
+      )
+
+    open = socket.assigns[:shared_photo]
+
+    socket
+    |> assign(:shared_photos, photos)
+    |> assign(
+      :shared_photo,
+      if(open && Enum.any?(photos, &(&1.id == open.id)), do: open)
+    )
+  end
+
   # The at-a-glance summary strip — derived purely from already-loaded assigns, no
   # new queries. Call after anything that changes intake / visits / measurements.
   defp assign_summary(socket) do
@@ -1739,6 +1818,13 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
     end
   end
 
+  # The client shared or stopped sharing a photo, or the link ended (D-4).
+  def handle_info({:progress_photo_shares_changed, cid}, socket) do
+    if cid == socket.assigns.client_id,
+      do: {:noreply, load_shared_photos(socket)},
+      else: {:noreply, socket}
+  end
+
   def handle_info(_msg, socket), do: {:noreply, socket}
 
   # Append a message unless it's already in the list (the sender appends
@@ -1906,6 +1992,8 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
           shared_table={@shared_table}
           shared_legend={@shared_legend}
         />
+
+        <.shared_photos_panel photos={@shared_photos} open={@shared_photo} />
 
         <.research_panel
           conditions={@conditions}

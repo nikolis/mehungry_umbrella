@@ -115,14 +115,17 @@ defmodule MehungryWeb.ProfileLive.Index do
     do: Enum.any?(entries, &(&1.progress < 100))
 
   # The lightbox assign: a resolved (signed) display URL + the photo's
-  # share-link state, driving the share/unshare controls.
-  defp lightbox(photo, date) do
+  # share-link state, driving the share/unshare controls, and whether the
+  # client shares it with their nutritionist (D-4).
+  defp lightbox(user_id, photo, date) do
     %{
       id: photo.id,
       url: Progress.photo_url(photo),
       date: date,
       shared: is_binary(photo.share_token),
-      share_url: photo.share_token && url(~p"/shared/photos/#{photo.share_token}")
+      share_url: photo.share_token && url(~p"/shared/photos/#{photo.share_token}"),
+      shared_with_nutritionist:
+        MapSet.member?(Progress.nutritionist_shared_photo_ids(user_id), photo.id)
     }
   end
 
@@ -532,6 +535,7 @@ defmodule MehungryWeb.ProfileLive.Index do
     socket
     |> assign(:viewing_period, nil)
     |> assign(:progress_consent_needed?, false)
+    |> assign_photo_share_state()
     |> assign(:period_entries, [])
     |> assign(:photo_markers, [])
     |> assign(:photo_axis, nil)
@@ -561,6 +565,7 @@ defmodule MehungryWeb.ProfileLive.Index do
     socket
     |> assign(:viewing_period, period)
     |> assign(:progress_consent_needed?, consent_needed?)
+    |> assign_photo_share_state()
     # Diary reads newest-first; the chart gets the ascending history.
     |> assign(:period_entries, user.id |> Progress.list_entries(period.id) |> Enum.reverse())
     |> assign(:photo_markers, Progress.photo_markers(period))
@@ -574,6 +579,19 @@ defmodule MehungryWeb.ProfileLive.Index do
       ProgressOverlayChartIndexed.overlay_svg(specs, selected, bounds)
     )
     |> assign(:overlay_legend, ProgressOverlayChart.legend_entries(specs, selected))
+  end
+
+  # Whether the photo lightbox offers sharing with the nutritionist (D-4): only
+  # with a nutritionist, and only once the health-data consent is given.
+  defp assign_photo_share_state(socket) do
+    user_id = socket.assigns.current_user.id
+
+    socket
+    |> assign(
+      :photo_share_available?,
+      not is_nil(Mehungry.Professionals.get_assignment_for_client(user_id))
+    )
+    |> assign(:photo_share_consent?, MehungryWeb.ClinicalConsent.granted?(user_id))
   end
 
   # The date span to pull nutrition-intake series for: the viewed period's own
@@ -904,8 +922,16 @@ defmodule MehungryWeb.ProfileLive.Index do
 
   def handle_event("open_photo", %{"id" => id} = params, socket) do
     case Progress.get_photo(socket.assigns.current_user.id, id) do
-      nil -> {:noreply, socket}
-      photo -> {:noreply, assign(socket, :lightbox_photo, lightbox(photo, params["date"]))}
+      nil ->
+        {:noreply, socket}
+
+      photo ->
+        {:noreply,
+         assign(
+           socket,
+           :lightbox_photo,
+           lightbox(socket.assigns.current_user.id, photo, params["date"])
+         )}
     end
   end
 
@@ -918,7 +944,7 @@ defmodule MehungryWeb.ProfileLive.Index do
       {:ok, photo} ->
         {:noreply,
          socket
-         |> assign(:lightbox_photo, lightbox(photo, socket.assigns.lightbox_photo[:date]))
+         |> assign(:lightbox_photo, relightbox(socket, photo))
          |> put_flash(
            :info,
            gettext("Share link created — anyone with the link can view this photo.")
@@ -934,12 +960,30 @@ defmodule MehungryWeb.ProfileLive.Index do
       {:ok, photo} ->
         {:noreply,
          socket
-         |> assign(:lightbox_photo, lightbox(photo, socket.assigns.lightbox_photo[:date]))
+         |> assign(:lightbox_photo, relightbox(socket, photo))
          |> put_flash(:info, gettext("Share link revoked."))}
 
       _ ->
         {:noreply, put_flash(socket, :error, gettext("Could not revoke the share link."))}
     end
+  end
+
+  def handle_event("share_photo_with_nutritionist", %{"id" => id}, socket) do
+    socket.assigns.current_user.id
+    |> Progress.share_photo_with_nutritionist(id)
+    |> after_nutritionist_photo_share(
+      socket,
+      gettext("Your nutritionist can now see this photo.")
+    )
+  end
+
+  def handle_event("unshare_photo_with_nutritionist", %{"id" => id}, socket) do
+    socket.assigns.current_user.id
+    |> Progress.unshare_photo_with_nutritionist(id)
+    |> after_nutritionist_photo_share(
+      socket,
+      gettext("Your nutritionist can no longer see this photo.")
+    )
   end
 
   def handle_event("delete_my_ingredient", %{"id" => id}, socket) do
@@ -1506,6 +1550,54 @@ defmodule MehungryWeb.ProfileLive.Index do
               </button>
             </div>
           </div>
+          <%!-- Sharing with the nutritionist (D-4): only they see it; revocable. --%>
+          <div
+            :if={@photo_share_available?}
+            id="photo-nutritionist-share"
+            class="mt-4 pt-4 border-t border-ink-panel2 text-center space-y-2"
+          >
+            <h4 class="text-parchment text-sm font-medium">{gettext("Your nutritionist")}</h4>
+            <%= cond do %>
+              <% !@photo_share_consent? -> %>
+                <p class="text-parchment-dim text-xs">
+                  {gettext(
+                    "To share photos with your nutritionist, first agree to share health data with them."
+                  )}
+                </p>
+                <.link navigate={~p"/my-nutritionist"} class="text-basil text-sm underline">
+                  {gettext("Agree on your nutritionist page")}
+                </.link>
+              <% @lightbox_photo.shared_with_nutritionist -> %>
+                <p class="text-basil text-sm inline-flex items-center gap-1.5">
+                  <.icon name="hero-eye" class="w-4 h-4" />
+                  {gettext("Shared with your nutritionist")}
+                </p>
+                <div>
+                  <button
+                    type="button"
+                    phx-click="unshare_photo_with_nutritionist"
+                    phx-value-id={@lightbox_photo.id}
+                    class="px-3 py-1.5 rounded-lg bg-ink-panel text-parchment text-sm hover:text-paprika transition"
+                  >
+                    {gettext("Stop sharing with my nutritionist")}
+                  </button>
+                </div>
+              <% true -> %>
+                <button
+                  type="button"
+                  phx-click="share_photo_with_nutritionist"
+                  phx-value-id={@lightbox_photo.id}
+                  class="px-3 py-1.5 rounded-lg bg-ink-panel text-parchment text-sm hover:text-basil transition"
+                >
+                  {gettext("Share with my nutritionist")}
+                </button>
+            <% end %>
+            <p :if={@photo_share_consent?} class="text-parchment-dim text-xs">
+              {gettext(
+                "Only your nutritionist sees a shared photo. You can stop sharing at any time."
+              )}
+            </p>
+          </div>
         </figure>
       </div>
 
@@ -1950,6 +2042,15 @@ defmodule MehungryWeb.ProfileLive.Index do
                         alt={gettext("progress photo")}
                       />
                     </button>
+                    <span
+                      :if={photo.shared_with_nutritionist}
+                      role="img"
+                      aria-label={gettext("Shared with your nutritionist")}
+                      title={gettext("Shared with your nutritionist")}
+                      class="absolute -bottom-1.5 -left-1.5 w-5 h-5 rounded-full bg-ink text-basil flex items-center justify-center"
+                    >
+                      <.icon name="hero-eye" class="w-3 h-3" />
+                    </span>
                     <button
                       :if={self_logging?(@viewing_period)}
                       type="button"
@@ -2420,6 +2521,52 @@ defmodule MehungryWeb.ProfileLive.Index do
   def get_profile_content(assigns), do: ~H""
 
   # ── Progress tab helpers ─────────────────────────────────────────────────────
+
+  defp relightbox(socket, photo),
+    do: lightbox(socket.assigns.current_user.id, photo, socket.assigns.lightbox_photo[:date])
+
+  # Sharing a photo with the nutritionist changed: the lightbox and the diary's
+  # "shared" badge follow (D-4).
+  defp after_nutritionist_photo_share({:ok, photo}, socket, message) do
+    socket =
+      socket
+      |> assign(:lightbox_photo, relightbox(socket, photo))
+      |> put_flash(:info, message)
+
+    case socket.assigns[:viewing_period] do
+      %Period{} = period ->
+        user_id = socket.assigns.current_user.id
+
+        {:noreply,
+         assign(
+           socket,
+           :period_entries,
+           user_id |> Progress.list_entries(period.id) |> Enum.reverse()
+         )}
+
+      _ ->
+        {:noreply, socket}
+    end
+  end
+
+  defp after_nutritionist_photo_share({:error, :no_nutritionist}, socket, _message),
+    do:
+      {:noreply,
+       put_flash(socket, :error, gettext("You don't have a nutritionist to share with yet."))}
+
+  defp after_nutritionist_photo_share({:error, :consent_required}, socket, _message),
+    do:
+      {:noreply,
+       put_flash(
+         socket,
+         :error,
+         gettext(
+           "To share photos with your nutritionist, first agree to share health data with them."
+         )
+       )}
+
+  defp after_nutritionist_photo_share({:error, _}, socket, _message),
+    do: {:noreply, put_flash(socket, :error, gettext("Could not update sharing."))}
 
   defp self_logging?(%Period{kind: "self"}), do: true
   defp self_logging?(_), do: false

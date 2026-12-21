@@ -823,6 +823,22 @@ journal periods, the client file shows a **"Client's own journal (shared with yo
 (`shared_journal_panel`, above the clinical panels): the client's self-logged measurements on the
 same `MeasurementChart`, `source: self`. Strictly read-only; the client can revoke at any time;
 `Progress.shared_history_for_professional/2` verifies the viewer is the assigned nutritionist.
+A shared period stops being shared when the link ends or the client moves to another
+nutritionist (outside review D-4).
+
+**Progress photos the client shared (outside review D-4).** Under the shared journal, the Overview
+shows **"Progress photos the client shared with you"** (`shared_photos_panel`) when the client
+shared at least one photo from their journal (see
+[`../progress_journal.md`](../progress_journal.md) → *Sharing with the nutritionist*): a grid of
+thumbnails, newest first, each with its date and caption; a click opens it larger. Only photos
+shared with *this* nutritionist, only while they are the client's nutritionist and the client's
+health-data consent is in force — `Progress.shared_photos_for_professional/2` checks all three on
+every read and signs ~10-minute URLs (on the live page only, never the first HTTP render). When
+the client stops sharing, ends the link or moves to another nutritionist, the photos leave an
+open page at once (PubSub). Showing the photos (or
+opening one) writes **"Viewed the progress photos the client shared"** to the access log, at most
+once an hour. Never on the printable record, the progress report, the printable plan, "what the
+client sees" or a past client's record.
 
 **Printable progress report (outside review C-9).** `/nutritionist/records/:id/progress`
 (`NutritionistLive.ProgressReport`, keyed by the file id like the printable record) is a page
@@ -1123,6 +1139,7 @@ UI in `MehungryWeb.NutritionistLive.ClientAccessLog`, data in `Professionals.cli
 |---|---|
 | Opened the file | the client file, the client's plan (calendar) or "what the client sees" is opened; the app reads the client's meals (`GET /api/v1/nutritionist/clients/:id/meals`) |
 | Opened the printable record / progress report / printable plan | that page is opened by the nutritionist |
+| Viewed the progress photos the client shared | the Overview shows the photos the client shared (D-4), or one is opened large |
 | File created | the file is first created (by the nutritionist, or by the client's first questionnaire save — then the line names the client) |
 | Edited the client's details | `update_client_record/2` (also dismissing the client's pregnancy answer) |
 | Added / edited an assessment | `create_intake/1`, `update_intake/2` |

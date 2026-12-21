@@ -221,4 +221,132 @@ defmodule MehungryWeb.ProfileLive.ProgressTest do
     refute has_element?(view, "form[phx-submit=log_entry]")
     refute has_element?(view, "button[phx-click=reset_period]")
   end
+
+  describe "sharing a photo with the nutritionist (D-4)" do
+    defmodule SigningStorageStub do
+      def signed_url(key, _expires_in, _opts), do: {:ok, "https://stub-signed/#{key}"}
+
+      def signed_urls(keys, _expires_in, _opts),
+        do: {:ok, Map.new(keys, &{&1, "https://stub-signed/#{&1}"})}
+
+      def delete(_key, _opts), do: {:ok, :deleted}
+    end
+
+    setup %{user: user} do
+      prev = Application.get_env(:mehungry, :storage_impl)
+      Application.put_env(:mehungry, :storage_impl, SigningStorageStub)
+
+      on_exit(fn ->
+        if prev,
+          do: Application.put_env(:mehungry, :storage_impl, prev),
+          else: Application.delete_env(:mehungry, :storage_impl)
+      end)
+
+      # A photo from the client's own self period (an aligned period takes no
+      # entries).
+      {:ok, period} = Progress.ensure_active_period(user.id)
+      {:ok, entry} = Progress.log_entry(user.id, period.id, %{"weight_kg" => 80})
+
+      {:ok, photo} =
+        Progress.attach_photo(user.id, entry.id, %{"storage_key" => "progress_photos/p.jpg"})
+
+      %{photo: photo, self_period: period, entry: entry}
+    end
+
+    defp link_nutritionist(user) do
+      pro = AccountsFixtures.user_fixture()
+      {:ok, inv} = Professionals.invite_client(pro.id, user.email)
+      {:ok, _} = Professionals.accept_invitation(inv.id, user.id)
+      pro
+    end
+
+    defp open_lightbox(conn, period, photo, entry) do
+      {:ok, view, _} = live(conn, ~p"/profile?tab=progress")
+      render_click(view, "select_period", %{"id" => period.id})
+
+      render_click(view, "open_photo", %{
+        "id" => photo.id,
+        "date" => Date.to_iso8601(entry.entry_date)
+      })
+
+      view
+    end
+
+    test "no nutritionist: the lightbox offers only the public link", ctx do
+      view = open_lightbox(ctx.conn, ctx.self_period, ctx.photo, ctx.entry)
+
+      assert has_element?(view, "button[phx-click=share_photo_link]")
+      refute has_element?(view, "#photo-nutritionist-share")
+    end
+
+    test "without the health-data consent: asks for it instead", ctx do
+      link_nutritionist(ctx.user)
+      view = open_lightbox(ctx.conn, ctx.self_period, ctx.photo, ctx.entry)
+
+      assert has_element?(view, "#photo-nutritionist-share", "first agree to share health data")
+      assert has_element?(view, ~s(#photo-nutritionist-share a[href="/my-nutritionist"]))
+      refute has_element?(view, "button[phx-click=share_photo_with_nutritionist]")
+    end
+
+    test "share and stop sharing flip the badge, keep the public link controls", ctx do
+      pro = link_nutritionist(ctx.user)
+
+      {:ok, _} =
+        Professionals.grant_clinical_consent(
+          ctx.user.id,
+          Professionals.clinical_consent_version()
+        )
+
+      view = open_lightbox(ctx.conn, ctx.self_period, ctx.photo, ctx.entry)
+      refute has_element?(view, ~s(span[aria-label="Shared with your nutritionist"]))
+
+      html =
+        view
+        |> element("button[phx-click=share_photo_with_nutritionist]")
+        |> render_click()
+
+      assert html =~ "Your nutritionist can now see this photo."
+      assert has_element?(view, "button[phx-click=unshare_photo_with_nutritionist]")
+      assert has_element?(view, ~s(span[aria-label="Shared with your nutritionist"]))
+      assert has_element?(view, "button[phx-click=share_photo_link]")
+      assert [_] = Progress.shared_photos_for_professional(pro.id, ctx.user.id)
+
+      html =
+        view
+        |> element("button[phx-click=unshare_photo_with_nutritionist]")
+        |> render_click()
+
+      assert html =~ "Your nutritionist can no longer see this photo."
+      assert has_element?(view, "button[phx-click=share_photo_with_nutritionist]")
+      refute has_element?(view, ~s(span[aria-label="Shared with your nutritionist"]))
+      assert Progress.shared_photos_for_professional(pro.id, ctx.user.id) == []
+    end
+
+    test "another user's photo id shares nothing", ctx do
+      link_nutritionist(ctx.user)
+
+      {:ok, _} =
+        Professionals.grant_clinical_consent(
+          ctx.user.id,
+          Professionals.clinical_consent_version()
+        )
+
+      other = AccountsFixtures.user_fixture()
+      {:ok, other_period} = Progress.ensure_active_period(other.id)
+      {:ok, other_entry} = Progress.log_entry(other.id, other_period.id, %{"weight_kg" => 70})
+
+      {:ok, other_photo} =
+        Progress.attach_photo(other.id, other_entry.id, %{
+          "storage_key" => "progress_photos/o.jpg"
+        })
+
+      {:ok, view, _} = live(ctx.conn, ~p"/profile?tab=progress")
+
+      assert render_click(view, "share_photo_with_nutritionist", %{"id" => other_photo.id}) =~
+               "Could not update sharing."
+
+      assert Progress.nutritionist_shared_photo_ids(other.id) == MapSet.new()
+      assert Progress.nutritionist_shared_photo_ids(ctx.user.id) == MapSet.new()
+    end
+  end
 end

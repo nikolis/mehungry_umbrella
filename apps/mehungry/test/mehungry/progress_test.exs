@@ -233,7 +233,10 @@ defmodule Mehungry.ProgressTest do
     test "self periods emit the exact nutritionist point shape with source :self" do
       user = user_fixture()
       {:ok, _} = Progress.ensure_active_period(user.id)
-      {:ok, _} = Progress.configure_period(user.id, Progress.active_period(user.id).id, %{height_m: 1.75})
+
+      {:ok, _} =
+        Progress.configure_period(user.id, Progress.active_period(user.id).id, %{height_m: 1.75})
+
       period = Progress.active_period(user.id)
 
       {:ok, _} =
@@ -573,6 +576,252 @@ defmodule Mehungry.ProgressTest do
 
       assert {:error, :not_found} = Progress.share_photo(other.id, photo.id)
       assert {:error, :not_found} = Progress.unshare_photo(other.id, photo.id)
+    end
+  end
+
+  describe "sharing photos with the nutritionist (D-4)" do
+    setup do
+      stub_storage(self())
+      :ok
+    end
+
+    # A client with a photo from their own self period, then linked to a
+    # nutritionist through an accepted invitation (and, by default, consent).
+    defp shared_photo_setup(opts \\ []) do
+      client = user_fixture()
+      photo = photo_fixture(client)
+      {pro, inv} = nutritionist_with_invite(client)
+      {:ok, _} = Professionals.accept_invitation(inv.id, client.id)
+
+      if Keyword.get(opts, :consent, true) do
+        {:ok, _} =
+          Professionals.grant_clinical_consent(
+            client.id,
+            Professionals.clinical_consent_version()
+          )
+      end
+
+      %{client: client, pro: pro, photo: photo}
+    end
+
+    defp switch_to_new_nutritionist(client) do
+      {pro, inv} = nutritionist_with_invite(client)
+      {:ok, _} = Professionals.accept_invitation(inv.id, client.id)
+      pro
+    end
+
+    defp share_rows(client_id) do
+      Repo.all(
+        from s in Mehungry.Progress.PhotoShare,
+          where: s.user_id == ^client_id,
+          select: {s.progress_photo_id, s.professional_id}
+      )
+    end
+
+    test "needs an owned photo, a nutritionist and the consent" do
+      lonely = user_fixture()
+      lonely_photo = photo_fixture(lonely)
+
+      assert {:error, :no_nutritionist} =
+               Progress.share_photo_with_nutritionist(lonely.id, lonely_photo.id)
+
+      %{client: client, photo: photo} = shared_photo_setup(consent: false)
+
+      assert {:error, :consent_required} =
+               Progress.share_photo_with_nutritionist(client.id, photo.id)
+
+      # Another user's photo is not found, even with everything else in place.
+      %{client: other} = shared_photo_setup()
+
+      assert {:error, :not_found} = Progress.share_photo_with_nutritionist(other.id, photo.id)
+      assert {:error, :not_found} = Progress.unshare_photo_with_nutritionist(other.id, photo.id)
+      assert share_rows(client.id) == []
+    end
+
+    test "share is idempotent and shows to the nutritionist only, newest first" do
+      %{client: client, pro: pro, photo: photo} = shared_photo_setup()
+      # A second, newer photo from a later self period, never shared.
+      Phoenix.PubSub.subscribe(Mehungry.PubSub, Progress.photo_shares_topic(pro.id))
+
+      assert {:ok, %{shared_with_nutritionist: true}} =
+               Progress.share_photo_with_nutritionist(client.id, photo.id)
+
+      client_id = client.id
+      assert_receive {:progress_photo_shares_changed, ^client_id}
+
+      assert {:ok, _} = Progress.share_photo_with_nutritionist(client.id, photo.id)
+      assert [{_, _}] = share_rows(client.id)
+
+      assert [%{id: id, url: "https://stub-signed/progress_photos/s.jpg", date: %Date{}}] =
+               Progress.shared_photos_for_professional(pro.id, client.id)
+
+      assert id == photo.id
+
+      assert {:ok, "https://stub-signed/progress_photos/s.jpg"} =
+               Progress.shared_photo_url_for_professional(pro.id, client.id, photo.id)
+
+      stranger = user_fixture()
+      assert Progress.shared_photos_for_professional(stranger.id, client.id) == []
+
+      assert {:error, :not_found} =
+               Progress.shared_photo_url_for_professional(stranger.id, client.id, photo.id)
+
+      # The client's own reads carry the flag.
+      assert MapSet.member?(Progress.nutritionist_shared_photo_ids(client.id), photo.id)
+
+      [period] =
+        client.id |> Progress.list_periods() |> Enum.filter(&(&1.kind == "self"))
+
+      assert [%{photos: [%{shared_with_nutritionist: true}]}] =
+               Progress.list_entries(client.id, period.id)
+
+      # The public link is a separate thing and keeps the flag in its answer.
+      assert {:ok, %{share_token: token, shared_with_nutritionist: true}} =
+               Progress.share_photo(client.id, photo.id)
+
+      assert is_binary(token)
+
+      assert {:ok, %{shared_with_nutritionist: false}} =
+               Progress.unshare_photo_with_nutritionist(client.id, photo.id)
+
+      assert_receive {:progress_photo_shares_changed, ^client_id}
+      assert Progress.shared_photos_for_professional(pro.id, client.id) == []
+
+      assert {:error, :not_found} =
+               Progress.shared_photo_url_for_professional(pro.id, client.id, photo.id)
+
+      # Unsharing with the nutritionist leaves the public link alone.
+      assert {:ok, "https://stub-signed/progress_photos/s.jpg"} =
+               Progress.shared_photo_url(token)
+    end
+
+    test "a photo not shared is never shown, and nothing shows without the consent" do
+      %{client: client, pro: pro, photo: photo} = shared_photo_setup()
+      {:ok, _} = Progress.share_photo_with_nutritionist(client.id, photo.id)
+
+      # Rows survive only until the consent goes; the read gate checks it too.
+      Repo.update_all(Mehungry.Professionals.ClinicalConsent,
+        set: [withdrawn_at: NaiveDateTime.utc_now() |> NaiveDateTime.truncate(:second)]
+      )
+
+      assert Progress.shared_photos_for_professional(pro.id, client.id) == []
+
+      assert {:error, :not_found} =
+               Progress.shared_photo_url_for_professional(pro.id, client.id, photo.id)
+    end
+
+    test "withdrawing the consent deletes the shares and tells the nutritionist" do
+      %{client: client, pro: pro, photo: photo} = shared_photo_setup()
+      {:ok, _} = Progress.share_photo_with_nutritionist(client.id, photo.id)
+      Phoenix.PubSub.subscribe(Mehungry.PubSub, Progress.photo_shares_topic(pro.id))
+
+      {:ok, _} = Professionals.withdraw_clinical_consent(client.id)
+
+      client_id = client.id
+      assert_receive {:progress_photo_shares_changed, ^client_id}
+      assert share_rows(client.id) == []
+
+      # Agreeing again does not bring the old shares back.
+      {:ok, _} =
+        Professionals.grant_clinical_consent(client.id, Professionals.clinical_consent_version())
+
+      assert Progress.shared_photos_for_professional(pro.id, client.id) == []
+    end
+
+    test "a switch to another nutritionist deletes the shares; switching back keeps them gone" do
+      %{client: client, pro: pro_a, photo: photo} = shared_photo_setup()
+      {:ok, _} = Progress.share_photo_with_nutritionist(client.id, photo.id)
+
+      pro_b = switch_to_new_nutritionist(client)
+
+      assert Progress.shared_photos_for_professional(pro_b.id, client.id) == []
+      assert share_rows(client.id) == []
+
+      {:ok, inv} = Professionals.invite_client(pro_a.id, client.email)
+      {:ok, _} = Professionals.accept_invitation(inv.id, client.id)
+
+      assert Progress.shared_photos_for_professional(pro_a.id, client.id) == []
+    end
+
+    test "re-accepting the same nutritionist keeps the shares" do
+      %{client: client, pro: pro, photo: photo} = shared_photo_setup()
+      {:ok, _} = Progress.share_photo_with_nutritionist(client.id, photo.id)
+
+      {:ok, _} = Progress.on_nutritionist_assigned(client.id, pro.id)
+
+      assert [%{id: id}] = Progress.shared_photos_for_professional(pro.id, client.id)
+      assert id == photo.id
+    end
+
+    test "remove_client and unassign_nutritionist delete the shares" do
+      %{client: client, pro: pro, photo: photo} = shared_photo_setup()
+      {:ok, _} = Progress.share_photo_with_nutritionist(client.id, photo.id)
+      {:ok, _} = Professionals.remove_client(pro.id, client.id)
+      assert share_rows(client.id) == []
+
+      %{client: client2, photo: photo2} = shared_photo_setup()
+      {:ok, _} = Progress.share_photo_with_nutritionist(client2.id, photo2.id)
+      {:ok, _} = Professionals.unassign_nutritionist(client2.id)
+      assert share_rows(client2.id) == []
+    end
+
+    test "deleting the photo or its entry removes the share" do
+      %{client: client, photo: photo} = shared_photo_setup()
+      {:ok, _} = Progress.share_photo_with_nutritionist(client.id, photo.id)
+      {:ok, _} = Progress.delete_photo(client.id, photo.id)
+      assert share_rows(client.id) == []
+
+      %{client: client2, photo: photo2} = shared_photo_setup()
+      {:ok, _} = Progress.share_photo_with_nutritionist(client2.id, photo2.id)
+      {:ok, _} = Progress.delete_entry(client2.id, photo2.progress_entry_id)
+      assert share_rows(client2.id) == []
+    end
+
+    test "deleting the client's account removes the share" do
+      %{client: client, photo: photo} = shared_photo_setup()
+      {:ok, _} = Progress.share_photo_with_nutritionist(client.id, photo.id)
+
+      Mehungry.Accounts.delete_user(client)
+
+      assert share_rows(client.id) == []
+    end
+  end
+
+  describe "period sharing on a nutritionist switch (D-4)" do
+    test "a period shared with one nutritionist is not shown to the next" do
+      client = user_fixture()
+      {pro_a, inv} = nutritionist_with_invite(client)
+      {:ok, _} = Professionals.accept_invitation(inv.id, client.id)
+      {:ok, _} = Progress.share_period(client.id, Progress.active_period(client.id).id)
+      assert Progress.shared_history_for_professional(pro_a.id, client.id)
+
+      {pro_b, inv_b} = nutritionist_with_invite(client)
+      {:ok, _} = Professionals.accept_invitation(inv_b.id, client.id)
+
+      assert Progress.shared_history_for_professional(pro_b.id, client.id) == nil
+    end
+
+    test "re-accepting the same nutritionist keeps the period shared" do
+      client = user_fixture()
+      {pro, inv} = nutritionist_with_invite(client)
+      {:ok, _} = Professionals.accept_invitation(inv.id, client.id)
+      {:ok, _} = Progress.share_period(client.id, Progress.active_period(client.id).id)
+
+      {:ok, _} = Progress.on_nutritionist_assigned(client.id, pro.id)
+
+      assert Progress.shared_history_for_professional(pro.id, client.id)
+    end
+
+    test "unassigning clears the period sharing" do
+      client = user_fixture()
+      {_pro, inv} = nutritionist_with_invite(client)
+      {:ok, _} = Professionals.accept_invitation(inv.id, client.id)
+      period = Progress.active_period(client.id)
+      {:ok, _} = Progress.share_period(client.id, period.id)
+
+      {:ok, _} = Professionals.unassign_nutritionist(client.id)
+
+      refute Progress.get_period(client.id, period.id).shared_with_nutritionist
     end
   end
 end

@@ -18,7 +18,8 @@ defmodule Mehungry.Professionals.ClientAccessEvent do
   alias Mehungry.Accounts.User
 
   # Opening a page: one row per actor, file, action and clock hour.
-  @open_actions ~w(opened opened_record opened_progress_report opened_plan_print)
+  @open_actions ~w(opened opened_record opened_progress_report opened_plan_print
+                    viewed_shared_photos)
 
   @actions @open_actions ++
              ~w(file_created details_edited intake_added intake_edited visit_added visit_edited

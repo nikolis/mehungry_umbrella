@@ -55,7 +55,8 @@ the assigned nutritionist (opt-in, revocable).
   "muscle_mass_kg": null, "bmi": 26.1, "bmr_kcal": 1731,
   "note": "Day one. Felt good.",
   "photos": [ { "id": 7, "url": "https://…?token=…", "caption": null, "position": 0,
-                "shared": false, "share_url": null } ] }
+                "shared": false, "share_url": null,
+                "shared_with_nutritionist": false } ] }
 ```
 **One entry per date per period** — logging the same date again *updates* that
 entry (true upsert; same `id` comes back). Design the "log" screen as
@@ -130,6 +131,8 @@ Key client consequences:
 | `DELETE /me/progress/photos/:id` | 204; removes the storage object too. |
 | `POST /me/progress/photos/:id/share` | Create the photo's public share link (idempotent — same token back). Returns the photo with `shared: true` + `share_url`. |
 | `DELETE /me/progress/photos/:id/share` | Revoke it (link 404s immediately). Returns the photo with `shared: false`. |
+| `POST /me/progress/photos/:id/nutritionist_share` | Share the photo with the user's own nutritionist (not a public link). Returns the photo with `shared_with_nutritionist: true`. 403 `consent_required` without the health-data consent; 422 `no nutritionist` without one. |
+| `DELETE /me/progress/photos/:id/nutritionist_share` | Stop sharing it with the nutritionist. Returns the photo with `shared_with_nutritionist: false`. |
 
 Errors follow the §1 envelope: 404 for any id that isn't yours (treat as "gone"),
 422 with `{"errors": {"detail": …, "fields": …}}` for validation, 401 unauth.
@@ -159,6 +162,16 @@ Natural UX: a share toggle in the photo viewer — off = private (default),
 on = show the `share_url` with copy/share actions, plus a "Stop sharing"
 affordance. `photo_markers[].photo_id` gives you the photo id from the chart
 strip; entry `photos[].id` from the diary.
+
+**Sharing with the nutritionist (D-4)** is a second, separate toggle in the
+viewer, shown only when the user has a nutritionist (`GET /api/v1/me/nutritionist`):
+"Share with my nutritionist" / "Stop sharing with my nutritionist", with the
+line "Only your nutritionist sees a shared photo. You can stop sharing at any
+time." Its state is `photos[].shared_with_nutritionist`. Without the health-data
+consent (§18) the POST returns 403 `consent_required` — show the consent
+request instead of the toggle. A small badge on shared thumbnails helps. The
+share ends by itself when the user ends the link, accepts another nutritionist
+or withdraws the consent; re-read the entries afterwards.
 
 So a photo always belongs to a diary entry (that's what pins it to a date).
 The natural UX: attach photos while logging today's entry — upsert the entry

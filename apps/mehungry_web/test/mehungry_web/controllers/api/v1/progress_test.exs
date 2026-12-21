@@ -304,6 +304,69 @@ defmodule MehungryWeb.Api.V1.ProgressTest do
              |> json_response(404)
     end
 
+    test "nutritionist_share: 422 without a nutritionist, 403 without consent, then toggles",
+         %{conn: conn, user: user} do
+      {:ok, period} = Progress.ensure_active_period(user.id)
+      {:ok, entry} = Progress.log_entry(user.id, period.id, %{"weight_kg" => 80})
+
+      {:ok, photo} =
+        Progress.attach_photo(user.id, entry.id, %{"storage_key" => "progress_photos/n.jpg"})
+
+      assert conn
+             |> post(~p"/api/v1/me/progress/photos/#{photo.id}/nutritionist_share")
+             |> json_response(422)
+
+      pro = AccountsFixtures.user_fixture()
+      {:ok, inv} = Professionals.invite_client(pro.id, user.email)
+      {:ok, _} = Professionals.accept_invitation(inv.id, user.id)
+
+      assert %{"errors" => %{"detail" => "consent_required"}} =
+               conn
+               |> post(~p"/api/v1/me/progress/photos/#{photo.id}/nutritionist_share")
+               |> json_response(403)
+
+      {:ok, _} =
+        Professionals.grant_clinical_consent(user.id, Professionals.clinical_consent_version())
+
+      assert %{"data" => %{"id" => id, "shared_with_nutritionist" => true, "shared" => false}} =
+               conn
+               |> post(~p"/api/v1/me/progress/photos/#{photo.id}/nutritionist_share")
+               |> json_response(200)
+
+      assert id == photo.id
+      assert [%{id: ^id}] = Progress.shared_photos_for_professional(pro.id, user.id)
+
+      # The diary carries the flag.
+      assert %{"data" => [%{"photos" => [%{"shared_with_nutritionist" => true}]}]} =
+               conn
+               |> get(~p"/api/v1/me/progress/periods/#{period.id}/entries")
+               |> json_response(200)
+
+      assert %{"data" => %{"shared_with_nutritionist" => false}} =
+               conn
+               |> delete(~p"/api/v1/me/progress/photos/#{photo.id}/nutritionist_share")
+               |> json_response(200)
+
+      assert Progress.shared_photos_for_professional(pro.id, user.id) == []
+    end
+
+    test "nutritionist_share of another user's photo is 404", %{conn: conn} do
+      other = AccountsFixtures.user_fixture()
+      {:ok, other_period} = Progress.ensure_active_period(other.id)
+      {:ok, entry} = Progress.log_entry(other.id, other_period.id, %{"weight_kg" => 70})
+
+      {:ok, photo} =
+        Progress.attach_photo(other.id, entry.id, %{"storage_key" => "progress_photos/o.jpg"})
+
+      assert conn
+             |> post(~p"/api/v1/me/progress/photos/#{photo.id}/nutritionist_share")
+             |> json_response(404)
+
+      assert conn
+             |> delete(~p"/api/v1/me/progress/photos/#{photo.id}/nutritionist_share")
+             |> json_response(404)
+    end
+
     test "presign accepts the progress_photo kind", %{conn: conn} do
       # Storage isn't configured in tests, so both an unknown kind and a valid
       # one end in 400 — but with different details: the unknown kind fails the
@@ -328,7 +391,8 @@ defmodule MehungryWeb.Api.V1.ProgressTest do
     } do
       # GET /me/progress now requires an Art. 9 consent (health data); grant it,
       # then confirm the §18 shape is otherwise unchanged.
-      {:ok, _} = Professionals.grant_clinical_consent(user.id, Professionals.clinical_consent_version())
+      {:ok, _} =
+        Professionals.grant_clinical_consent(user.id, Professionals.clinical_consent_version())
 
       body = conn |> get(~p"/api/v1/me/progress") |> json_response(200)
 

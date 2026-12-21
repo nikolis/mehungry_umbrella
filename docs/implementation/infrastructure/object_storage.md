@@ -40,6 +40,11 @@ media bucket):
     upstream call, returns `%{key => url}` (used by entry listings / photo
     markers so a list render costs one HTTP round-trip).
 
+  The owner's own reads are signed for ~1 h; a nutritionist reading the photos
+  a client shared with them (outside review D-4,
+  `Progress.shared_photos_for_professional/2`) gets ~10-minute URLs, re-signed
+  on each load or open.
+
   Uploads target it the same way (`signed_upload(key, bucket: :private)`,
   `MehungryWeb.Uploads.meta(entry, key, size, bucket: :private)`); those
   results carry `public_url: nil` — consume on `:key` and store only the

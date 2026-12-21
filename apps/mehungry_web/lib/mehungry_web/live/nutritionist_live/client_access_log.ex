@@ -157,6 +157,10 @@ defmodule MehungryWeb.NutritionistLive.ClientAccessLog do
   defp plain_label("opened_record"), do: gettext("Opened the printable record")
   defp plain_label("opened_progress_report"), do: gettext("Opened the progress report")
   defp plain_label("opened_plan_print"), do: gettext("Opened the printable plan")
+
+  defp plain_label("viewed_shared_photos"),
+    do: gettext("Viewed the progress photos the client shared")
+
   defp plain_label("file_created"), do: gettext("File created")
   defp plain_label("details_edited"), do: gettext("Edited the client's details")
   defp plain_label("intake_added"), do: gettext("Added an assessment")

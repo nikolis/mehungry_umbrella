@@ -37,6 +37,15 @@ defmodule Mehungry.Progress do
   (`share_photo/2` / `unshare_photo/2`, resolved by `shared_photo_url/1`
   behind the public `GET /shared/photos/:token` redirect).
 
+  Separately, the client can share chosen photos with their **assigned
+  nutritionist** (outside review D-4): `share_photo_with_nutritionist/2` writes
+  a `PhotoShare` row for the current nutritionist, only with the health-data
+  consent. The nutritionist reads them through
+  `shared_photos_for_professional/2`, which checks the assignment, the consent
+  and the share row on every call and signs ~10 min URLs. The rows are deleted
+  when the client stops sharing, when the link ends or moves to another
+  nutritionist (the alignment hooks below) and when the consent is withdrawn.
+
   Depends one-way on `Professionals` (assignment lookup + aligned history);
   the only reverse edge is the two alignment hooks `Professionals` calls.
   """
@@ -47,12 +56,16 @@ defmodule Mehungry.Progress do
   alias Mehungry.Storage
   alias Mehungry.Professionals
   alias Mehungry.Professionals.Anthropometrics
-  alias Mehungry.Progress.{Entry, Period, Photo}
+  alias Mehungry.Professionals.TutorClientAssignment
+  alias Mehungry.Progress.{Entry, Period, Photo, PhotoShare}
 
   # Signed-URL lifetimes: ~1 h for the owner's own reads (a profile/app session),
   # ~10 min for the hop behind a public share-link redirect (each visit re-signs).
   @photo_url_ttl 3600
   @shared_link_ttl 600
+  # ~10 min for a nutritionist reading the photos a client shared (D-4): the
+  # list is re-signed on each load and when a photo is opened.
+  @nutritionist_photo_ttl 600
 
   # ── Periods ────────────────────────────────────────────────────────────────────
 
@@ -220,8 +233,9 @@ defmodule Mehungry.Progress do
   """
   def share_period(user_id, period_id) do
     with %Period{} = period <- get_period(user_id, period_id) || {:error, :not_found},
-         %{professional_id: _} <- Professionals.get_assignment_for_client(user_id) ||
-           {:error, :no_nutritionist} do
+         %{professional_id: _} <-
+           Professionals.get_assignment_for_client(user_id) ||
+             {:error, :no_nutritionist} do
       update_period(period, %{shared_with_nutritionist: true})
     else
       {:error, reason} -> {:error, reason}
@@ -307,7 +321,7 @@ defmodule Mehungry.Progress do
   @doc """
   The period's diary entries, oldest first, photos preloaded — each photo's
   `url` resolved to a servable URL (`photo_url/1` semantics, bulk-signed in
-  one storage call).
+  one storage call) and its `shared_with_nutritionist` set (D-4).
   """
   def list_entries(user_id, period_id) do
     Repo.all(
@@ -316,7 +330,7 @@ defmodule Mehungry.Progress do
         order_by: [asc: e.entry_date],
         preload: [:photos]
     )
-    |> resolve_entry_photo_urls()
+    |> resolve_entry_photo_urls(nutritionist_shared_photo_ids(user_id))
   end
 
   @doc "Fetch an entry by id **and** owner."
@@ -436,6 +450,7 @@ defmodule Mehungry.Progress do
         )
         |> Ecto.Changeset.unique_constraint(:share_token)
         |> Repo.update()
+        |> put_nutritionist_share(user_id)
     end
   end
 
@@ -449,8 +464,22 @@ defmodule Mehungry.Progress do
         photo
         |> Ecto.Changeset.change(share_token: nil, shared_at: nil)
         |> Repo.update()
+        |> put_nutritionist_share(user_id)
     end
   end
+
+  # The public link answers carry the nutritionist-sharing state too, so a
+  # client reading the photo back does not lose it (D-4).
+  defp put_nutritionist_share({:ok, %Photo{} = photo}, user_id),
+    do:
+      {:ok,
+       %{
+         photo
+         | shared_with_nutritionist:
+             MapSet.member?(nutritionist_shared_photo_ids(user_id), photo.id)
+       }}
+
+  defp put_nutritionist_share(other, _user_id), do: other
 
   @doc """
   Resolve a share token to a **fresh, short-lived** (~10 min) signed URL for
@@ -476,6 +505,200 @@ defmodule Mehungry.Progress do
 
   defp generate_share_token do
     16 |> :crypto.strong_rand_bytes() |> Base.url_encode64(padding: false)
+  end
+
+  # ── Photo sharing with the assigned nutritionist (outside review D-4) ───────
+
+  @doc """
+  Share one of the user's photos with their **current** nutritionist. Needs an
+  owned photo (`:not_found`), a nutritionist (`:no_nutritionist`) and the
+  health-data consent (`:consent_required`). Idempotent. Returns the photo with
+  `shared_with_nutritionist: true` (its `url` not resolved).
+  """
+  def share_photo_with_nutritionist(user_id, photo_id) do
+    with %Photo{} = photo <- get_photo(user_id, photo_id) || {:error, :not_found},
+         professional_id when is_integer(professional_id) <-
+           current_professional_id(user_id) || {:error, :no_nutritionist},
+         true <- Professionals.clinical_consent_granted?(user_id) || {:error, :consent_required},
+         {:ok, _share} <-
+           photo.id
+           |> PhotoShare.new(professional_id, user_id)
+           |> Repo.insert(
+             on_conflict: :nothing,
+             conflict_target: [:progress_photo_id, :professional_id]
+           ) do
+      broadcast_photo_shares([professional_id], user_id)
+      {:ok, %{photo | shared_with_nutritionist: true}}
+    end
+  end
+
+  @doc """
+  Stop sharing one of the user's photos with any nutritionist. Owner-only
+  (`:not_found` otherwise); fine when it was not shared.
+  """
+  def unshare_photo_with_nutritionist(user_id, photo_id) do
+    case get_photo(user_id, photo_id) do
+      nil ->
+        {:error, :not_found}
+
+      photo ->
+        {_count, professional_ids} =
+          Repo.delete_all(
+            from s in PhotoShare,
+              where: s.progress_photo_id == ^photo.id,
+              select: s.professional_id
+          )
+
+        broadcast_photo_shares(professional_ids, user_id)
+        {:ok, %{photo | shared_with_nutritionist: false}}
+    end
+  end
+
+  @doc """
+  Delete the user's photo shares — all of them, or with `except:
+  professional_id` all but that nutritionist's. Returns the nutritionist ids
+  that lost a share. Does **not** broadcast (it runs inside the assignment
+  transactions); a caller outside one passes the ids to
+  `broadcast_photo_shares/2`.
+  """
+  def revoke_nutritionist_photo_shares(user_id, opts \\ []) do
+    query =
+      from s in PhotoShare, where: s.user_id == ^user_id, select: s.professional_id
+
+    query =
+      case Keyword.get(opts, :except) do
+        nil -> query
+        professional_id -> where(query, [s], s.professional_id != ^professional_id)
+      end
+
+    {_count, professional_ids} = Repo.delete_all(query)
+    Enum.uniq(professional_ids)
+  end
+
+  @doc "The ids of the user's photos shared with their current nutritionist, as a `MapSet`."
+  def nutritionist_shared_photo_ids(user_id) do
+    case current_professional_id(user_id) do
+      nil ->
+        MapSet.new()
+
+      professional_id ->
+        from(s in PhotoShare,
+          where: s.user_id == ^user_id and s.professional_id == ^professional_id,
+          select: s.progress_photo_id
+        )
+        |> Repo.all()
+        |> MapSet.new()
+    end
+  end
+
+  @doc """
+  The photos `client_id` shared with `professional_id`, newest first, as
+  `%{id:, date:, caption:, url:}` with ~10 min signed URLs. `[]` unless the
+  professional is the client's current nutritionist and the client's
+  health-data consent is in force — checked on every call.
+  """
+  def shared_photos_for_professional(professional_id, client_id) do
+    if may_see_shared_photos?(professional_id, client_id) do
+      items =
+        Repo.all(
+          from ph in Photo,
+            join: s in PhotoShare,
+            on: s.progress_photo_id == ph.id,
+            join: e in Entry,
+            on: ph.progress_entry_id == e.id,
+            where:
+              s.professional_id == ^professional_id and s.user_id == ^client_id and
+                ph.user_id == ^client_id,
+            order_by: [desc: e.entry_date, asc: ph.position, desc: ph.id],
+            select: %{
+              id: ph.id,
+              date: e.entry_date,
+              caption: ph.caption,
+              url: ph.url,
+              storage_key: ph.storage_key
+            }
+        )
+
+      signed = bulk_sign(items, @nutritionist_photo_ttl)
+
+      Enum.map(items, fn item ->
+        item
+        |> Map.put(:url, item.url || Map.get(signed, item.storage_key))
+        |> Map.delete(:storage_key)
+      end)
+    else
+      []
+    end
+  end
+
+  @doc """
+  A fresh ~10 min signed URL for one photo `client_id` shared with
+  `professional_id`, under the same checks as
+  `shared_photos_for_professional/2`. `{:error, :not_found}` otherwise.
+  """
+  def shared_photo_url_for_professional(professional_id, client_id, photo_id) do
+    photo =
+      may_see_shared_photos?(professional_id, client_id) &&
+        Repo.one(
+          from ph in Photo,
+            join: s in PhotoShare,
+            on: s.progress_photo_id == ph.id,
+            where:
+              ph.id == ^photo_id and ph.user_id == ^client_id and
+                s.professional_id == ^professional_id and s.user_id == ^client_id
+        )
+
+    case photo do
+      %Photo{url: url} when is_binary(url) ->
+        {:ok, url}
+
+      %Photo{storage_key: key} when is_binary(key) ->
+        case Storage.signed_url(key, @nutritionist_photo_ttl, bucket: :private) do
+          {:ok, signed} -> {:ok, signed}
+          {:error, _} -> {:error, :not_found}
+        end
+
+      _ ->
+        {:error, :not_found}
+    end
+  end
+
+  @doc "The PubSub topic a nutritionist's open client files listen on for photo-share changes."
+  def photo_shares_topic(professional_id), do: "progress_photo_shares:#{professional_id}"
+
+  @doc "Tell each nutritionist's open client file that `client_id`'s shared photos changed."
+  def broadcast_photo_shares(professional_ids, client_id) do
+    professional_ids
+    |> Enum.uniq()
+    |> Enum.each(fn professional_id ->
+      Phoenix.PubSub.broadcast(
+        Mehungry.PubSub,
+        photo_shares_topic(professional_id),
+        {:progress_photo_shares_changed, client_id}
+      )
+    end)
+  end
+
+  defp may_see_shared_photos?(professional_id, client_id) do
+    not is_nil(Professionals.get_assignment(professional_id, client_id)) and
+      Professionals.clinical_consent_granted?(client_id)
+  end
+
+  defp current_professional_id(user_id) do
+    Repo.one(
+      from a in TutorClientAssignment,
+        where: a.client_id == ^user_id,
+        select: a.professional_id,
+        limit: 1
+    )
+  end
+
+  # A shared period never follows the client to another nutritionist (D-4).
+  defp unshare_all_periods(user_id) do
+    Repo.update_all(
+      from(p in Period, where: p.user_id == ^user_id and p.shared_with_nutritionist == true),
+      set: [shared_with_nutritionist: false]
+    )
   end
 
   # ── Chart inputs (shape parity with Professionals.measurement_history_*) ──────
@@ -623,13 +846,21 @@ defmodule Mehungry.Progress do
   is active (any kind) and opens a `"nutritionist_aligned"` period. No-op when
   the active period is already aligned to the same professional (re-accepting
   the same nutritionist).
+
+  Sharing never follows the client to a new nutritionist (D-4): the photos
+  shared with any other nutritionist stop being shared, and — unless this is a
+  re-accept of the same nutritionist — so do the periods shared before.
   """
   def on_nutritionist_assigned(user_id, professional_id) do
+    revoke_nutritionist_photo_shares(user_id, except: professional_id)
+
     case active_period(user_id) do
       %Period{kind: "nutritionist_aligned", professional_id: ^professional_id} = period ->
         {:ok, period}
 
       active ->
+        unshare_all_periods(user_id)
+
         Repo.transaction(fn ->
           if active, do: close_period!(active)
 
@@ -657,8 +888,18 @@ defmodule Mehungry.Progress do
   Called when `user_id`'s nutritionist assignment ends: closes the active
   aligned period and reopens a fresh `"self"` period so self-tracking resumes.
   A `"self"` active period (or none) is left untouched.
+
+  The photos and periods the client shared stop being shared (D-4).
   """
   def on_nutritionist_unassigned(user_id) do
+    # Called after the assignment row is gone (not inside a transaction), so
+    # the nutritionist's open client file reloads to nothing straight away.
+    user_id
+    |> revoke_nutritionist_photo_shares()
+    |> broadcast_photo_shares(user_id)
+
+    unshare_all_periods(user_id)
+
     case active_period(user_id) do
       %Period{kind: "nutritionist_aligned"} = period ->
         Repo.transaction(fn ->
@@ -751,7 +992,7 @@ defmodule Mehungry.Progress do
   # One storage round-trip for a whole photo list: sign every private-bucket
   # key (rows with no legacy `url`) and return `%{storage_key => signed_url}`.
   # Degrades to `%{}` on upstream failure — urls come back `nil`, never crash.
-  defp bulk_sign(items) do
+  defp bulk_sign(items, ttl \\ @photo_url_ttl) do
     keys =
       for item <- items,
           is_nil(Map.get(item, :url)),
@@ -764,23 +1005,28 @@ defmodule Mehungry.Progress do
         %{}
 
       keys ->
-        case Storage.signed_urls(keys, @photo_url_ttl, bucket: :private) do
+        case Storage.signed_urls(keys, ttl, bucket: :private) do
           {:ok, signed} -> signed
           {:error, _} -> %{}
         end
     end
   end
 
-  defp resolve_entry_photo_urls(entries) do
+  defp resolve_entry_photo_urls(entries, shared_ids) do
     signed = entries |> Enum.flat_map(& &1.photos) |> bulk_sign()
 
     Enum.map(entries, fn entry ->
       %{
         entry
         | photos:
-            Enum.map(entry.photos, fn
-              %Photo{url: nil, storage_key: key} = p -> %{p | url: Map.get(signed, key)}
-              p -> p
+            Enum.map(entry.photos, fn photo ->
+              photo =
+                case photo do
+                  %Photo{url: nil, storage_key: key} -> %{photo | url: Map.get(signed, key)}
+                  _ -> photo
+                end
+
+              %{photo | shared_with_nutritionist: MapSet.member?(shared_ids, photo.id)}
             end)
       }
     end)

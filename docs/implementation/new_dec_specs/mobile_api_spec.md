@@ -2173,7 +2173,12 @@ signed URL valid ~1 hour** — render it, but **never cache/persist it long-term
 only to its owner unless the owner creates an explicit, revocable **share
 link** (`POST /me/progress/photos/:id/share` → `share_url`, a stable public
 `https://<host>/shared/photos/<token>` that 302s to a fresh short-lived signed
-URL on every hit; `DELETE …/share` revokes it immediately).
+URL on every hit; `DELETE …/share` revokes it immediately), or shares it with
+their **own nutritionist** (`POST /me/progress/photos/:id/nutritionist_share`,
+below — only that nutritionist sees it, on the web client file, with ~10-min
+signed URLs; it needs the §18 health-data consent). Every photo object carries
+`shared_with_nutritionist` (boolean; `false` when the user has no
+nutritionist).
 
 **Metrics.** Selectable `tracked_metrics` ⊆
 `weight_kg | waist_cm | body_fat_percentage | muscle_mass_kg`. `bmi` and
@@ -2295,11 +2300,13 @@ The period's diary entries, oldest first, photos embedded.
     "note": "Day one. Felt good.",
     "photos": [ { "id": 7, "url": "https://…/object/sign/…/a.jpg?token=…",
                   "caption": null, "position": 0,
-                  "shared": false, "share_url": null } ] }
+                  "shared": false, "share_url": null,
+                  "shared_with_nutritionist": false } ] }
 ] }
 ```
 Photo `url`s are ephemeral signed URLs (~1 h); `shared`/`share_url` reflect the
-photo's public share link (see below).
+photo's public share link, and `shared_with_nutritionist` whether the user's
+current nutritionist can see it (see below).
 
 #### `POST /api/v1/me/progress/entries` 🔒
 Log (or re-log) a diary entry — **one per date per period**; sending the same
@@ -2349,6 +2356,26 @@ photo.
 share): each hit 302-redirects to a fresh ~10-min signed URL. Revoked or
 unknown tokens return `404`.
 
+#### `POST /api/v1/me/progress/photos/:id/nutritionist_share` 🔒 · `DELETE …/nutritionist_share` 🔒
+Share / stop sharing the photo with the user's **current nutritionist**
+(outside review D-4) — not a public link; the two are independent. `POST` is
+idempotent. The nutritionist sees shared photos on their web client file only
+while they are the user's nutritionist and the consent is in force; the share
+is deleted when the user stops sharing, ends the link, accepts another
+nutritionist or withdraws the consent (agreeing again does not restore it).
+Errors: `404` another user's photo; `403` `{"errors":{"detail":"consent_required"}}`
+without the §18 health-data consent (POST only); `422` `no nutritionist` when
+the user has none (POST only). `DELETE` needs neither.
+```json
+// POST 200 — the photo
+{ "data": { "id": 7, "url": "https://…?token=…", "caption": null, "position": 0,
+            "shared": false, "share_url": null,
+            "shared_with_nutritionist": true } }
+// DELETE 200 — "shared_with_nutritionist": false
+```
+Note: a user linked to a nutritionist cannot add entries (the aligned period
+is read-only), so the photos they can share are from earlier self periods.
+
 ### Router additions (§19)
 
 ```elixir
@@ -2367,6 +2394,8 @@ post("/me/progress/photos", ProgressController, :attach_photo)
 delete("/me/progress/photos/:id", ProgressController, :delete_photo)
 post("/me/progress/photos/:id/share", ProgressController, :share_photo)
 delete("/me/progress/photos/:id/share", ProgressController, :unshare_photo)
+post("/me/progress/photos/:id/nutritionist_share", ProgressController, :share_photo_with_nutritionist)
+delete("/me/progress/photos/:id/nutritionist_share", ProgressController, :unshare_photo_with_nutritionist)
 
 # public (no auth) — share-link resolver, outside /api/v1
 get("/shared/photos/:token", SharedPhotoController, :show)  # 302 → signed URL
