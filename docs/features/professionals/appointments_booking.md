@@ -445,6 +445,8 @@ the setting on never mails a backlog. Each session is claimed once
 the session (nutritionist or client) clears the stamp. Email only — no notification or phone
 push. Needs an active Pro subscription and a real address. Code:
 `Mehungry.Professionals.FollowUpReminders`.
+The same block's logging nudge to the client goes only to clients who have given health-data
+consent (see `client_connection.md`).
 
 **Video link** — the link the nutritionist adds on accepting (or the generated Meet link) is
 in the acceptance email and `.ics`, on the mobile appointment payload, and on the client's web

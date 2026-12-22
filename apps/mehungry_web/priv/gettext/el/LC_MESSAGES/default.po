@@ -12164,8 +12164,8 @@ msgstr "Συμφωνήσατε να μοιράζεστε δεδομένα υγε
 
 #: lib/mehungry_web/components/clinical_consent.ex:0
 #, elixir-autogen, elixir-format
-msgid "Withdraw your consent? Your questionnaire and recorded progress will be hidden in the app until you agree again."
-msgstr "Να ανακληθεί η συγκατάθεσή σας; Το ερωτηματολόγιο και η καταγεγραμμένη πρόοδός σας θα κρυφτούν στην εφαρμογή μέχρι να συμφωνήσετε ξανά."
+msgid "Withdraw your consent? Your questionnaire, recorded progress and the meals you log will be hidden from your nutritionist in the app until you agree again."
+msgstr "Να ανακληθεί η συγκατάθεσή σας; Το ερωτηματολόγιο, η καταγεγραμμένη πρόοδός σας και τα γεύματα που καταγράφετε θα κρυφτούν από τον διατροφολόγο σας στην εφαρμογή μέχρι να συμφωνήσετε ξανά."
 
 #: lib/mehungry_web/components/clinical_consent.ex:0
 #, elixir-autogen, elixir-format
@@ -19076,8 +19076,8 @@ msgid "Nudge a client who has logged nothing"
 msgstr "Υπενθύμιση σε πελάτη που δεν έχει καταγράψει τίποτα"
 
 #: lib/mehungry_web/live/nutritionist_live/profile_edit.ex
-msgid "We email the client once, in their language, with a link to their calendar. Another one only after they log again and then stop."
-msgstr "Στέλνουμε στον πελάτη ένα email, στη γλώσσα του, με σύνδεσμο προς το ημερολόγιό του. Δεύτερο μόνο αφού καταγράψει ξανά και μετά σταματήσει."
+msgid "We email the client once, in their language, with a link to their calendar. Another one only after they log again and then stop. Only clients who have given consent to share health information get it."
+msgstr "Στέλνουμε στον πελάτη ένα email, στη γλώσσα του, με σύνδεσμο προς το ημερολόγιό του. Δεύτερο μόνο αφού καταγράψει ξανά και μετά σταματήσει. Μόνο σε πελάτες που έχουν δώσει συγκατάθεση να μοιράζονται πληροφορίες υγείας."
 
 #: lib/mehungry_web/live/nutritionist_live/profile_edit.ex
 msgid "Monthly list of clients not seen in 30+ days"
@@ -19138,3 +19138,15 @@ msgstr "Αλλαγή από τον πελάτη · ήταν %{food} (%{grams} g)
 #: lib/mehungry_web/live/calendar_live/calendar/editor.ex
 msgid "%{meal}, swapped by the client from %{food}"
 msgstr "%{meal}, άλλαξε από τον πελάτη (ήταν %{food})"
+
+#: lib/mehungry_web/live/nutritionist_live/client_calendar.ex
+msgid "Only the meals you planned are shown. Meals the client logs themselves and changes they make to your meals show once they give consent to share health information."
+msgstr "Εμφανίζονται μόνο τα γεύματα που προγραμματίσατε εσείς. Τα γεύματα που καταγράφει ο ίδιος ο πελάτης και οι αλλαγές που κάνει στα γεύματά σας εμφανίζονται όταν δώσει συγκατάθεση να μοιράζεται πληροφορίες υγείας."
+
+#: lib/mehungry_web/live/nutritionist_live/plan_adherence.ex
+msgid "Shown once the client gives consent to share health information."
+msgstr "Εμφανίζεται όταν ο πελάτης δώσει συγκατάθεση να μοιράζεται πληροφορίες υγείας."
+
+#: lib/mehungry_web/live/calendar_live/index.ex
+msgid "Swapped."
+msgstr "Έγινε η αλλαγή."

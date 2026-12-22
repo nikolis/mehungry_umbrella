@@ -4821,11 +4821,36 @@ defmodule Mehungry.Professionals do
     to: Mehungry.Professionals.ClientExport,
     as: :labs
 
+  # ── What the nutritionist sees of the client's calendar (D-3/D-7 follow-up) ──
+
+  @doc """
+  `%{consent?, opts}`: the client's whole calendar with health-data consent,
+  else only the meals this nutritionist planned and the client never changed
+  (`Mehungry.Professionals.ClientCalendarAccess.scope/2`).
+  """
+  defdelegate client_calendar_scope(professional_id, client_id),
+    to: Mehungry.Professionals.ClientCalendarAccess,
+    as: :scope
+
+  @doc """
+  The client's meals in a date range as the nutritionist may see them
+  (`ClientCalendarAccess.meals/5`): `%{consent?, opts, meals}`.
+  """
+  defdelegate client_calendar_meals(professional_id, client_id, from, to, shape \\ :calendar),
+    to: Mehungry.Professionals.ClientCalendarAccess,
+    as: :meals
+
+  @doc "Whether a meal is inside a `client_calendar_scope/2` (`ClientCalendarAccess.visible?/2`)."
+  defdelegate client_meal_visible?(scope, meal),
+    to: Mehungry.Professionals.ClientCalendarAccess,
+    as: :visible?
+
   # ── Planned meals marked eaten (outside review D-3) ─────────────────────────
 
   @doc """
   Per week, how many of the meals the nutritionist planned the client marked
-  as eaten in the app (`Mehungry.Professionals.PlanAdherence`).
+  as eaten in the app (`Mehungry.Professionals.PlanAdherence`) — only with the
+  client's health-data consent, else `{:consent_required, %{any_planned?}}`.
   """
   defdelegate plan_adherence(professional_id, client_id, today, weeks \\ 8),
     to: Mehungry.Professionals.PlanAdherence,

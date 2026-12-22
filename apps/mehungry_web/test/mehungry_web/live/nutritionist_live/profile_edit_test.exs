@@ -571,6 +571,11 @@ defmodule MehungryWeb.NutritionistLive.ProfileEditTest do
       assert html =~ "Follow-up reminders"
       assert has_element?(view, ~s(select[name="professional_profile[note_reminder_hours]"]))
       assert has_element?(view, ~s(select[name="professional_profile[logging_nudge_days]"]))
+
+      # The nudge goes only to clients who gave health-data consent.
+      assert html =~
+               "Only clients who have given consent to share health information get it."
+
       refute has_element?(view, "#follow-up-reminders option[selected][value=\"2\"]")
       refute has_element?(view, "#quiet-digest input[type=checkbox][checked]")
     end

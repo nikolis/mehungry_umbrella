@@ -365,11 +365,22 @@ Each is a day or a few. Ordered by value to a paying nutritionist.
       "nothing marked" and a client with no login. Counted only for the assigned nutritionist
       and only their own meals (`added_by_id`). Found in the code: the ticks were **already**
       reaching the assigned nutritionist (`consumed` on `/api/v1/nutritionist/clients/:id/meals`)
-      with no consent gate, so the figure follows the calendar's rule (assignment only). Not
+      with no consent gate, so the figure follows the calendar's rule (assignment only;
+      consent added by the follow-up below). Not
       done: day notes are not surfaced to the nutritionist at all; the figure counts phone-app
       ticks only — the web calendar has no tick, and meals of foods, exchanges or free-text
       foods cannot be ticked; a meal counts as eaten when any of its dishes is ticked; no
       `/api/v1` or client-side change.*
+      *Follow-up (owner's decision, 2026-12-22): the figure, the client calendar and its ticks
+      now need the client's **health-data consent**. Without it the card shows only "Shown
+      once the client gives consent…" with Request consent, and every view of the client's
+      week shows only the meals the nutritionist planned and the client never changed, with
+      no ticks (`Professionals.ClientCalendarAccess`; `client_records.md` § "The client's
+      calendar without consent"). `/api/v1/nutritionist/clients/:id/meals` gained an additive
+      `client_consent` flag. Limits: a planned meal the client changed or swapped is hidden
+      whole, not shown with its current food; replace modes clear only the nutritionist's own
+      untouched meals; a "skipped N" count after a fill-gaps copy or draft can still hint that
+      a hidden meal holds a slot; the consent text itself (version 2026-11) was not reworded.*
 - [x] **D-4** **Progress photos shared with the nutritionist**, by explicit client choice
       per photo or per period. — M
       *Shipped:* per photo. In the photo viewer on `/profile?tab=progress` a client with a
@@ -442,13 +453,17 @@ Each is a day or a few. Ordered by value to a paying nutritionist.
       phone push, no `/api/v1` or mobile-spec change (every emitted notification is pushed
       and the app shows unknown types as a generic row with no route); the **monthly
       progress summary to the client is not built**; "message to clients not seen for 30+
-      days" is a **digest to the nutritionist**, not an automatic message to clients; **no
-      health-data consent gate** on the client nudge (it says nothing about health, like
-      D-3); **no self-service opt-out** for the client — the email says to tell the
+      days" is a **digest to the nutritionist**, not an automatic message to clients; the
+      client nudge goes **only to clients who gave health-data consent** (owner's decision,
+      2026-12-22, replacing the first "no consent gate" choice: it rests on what they log);
+      **no self-service opt-out** for the client — the email says to tell the
       nutritionist, and it goes at most once per quiet spell; **fixed choices** (2/6/24/48 h,
       3/5/7/14 days) and the 09:00–19:59 window in the nutritionist's timezone; the
       nutritionist is **not told who was nudged** and the nudge is not on the Timeline; the
       settings live on the profile row (saving the Availability page creates it).
+      *Follow-up (2026-12-22): `clients_due_logging_nudge/1` checks the client's consent first,
+      before reading their logging; no consent → no email and no claim stamp; the Availability
+      page's help text says so.*
 - [x] **D-8** **Audit log** of who opened or changed a client file. — M
       *Shipped:* an **Access log** card under the client file's Timeline (and at the foot
       of a past client's record page), read on demand, 30 lines a page: when the file or

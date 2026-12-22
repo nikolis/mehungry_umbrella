@@ -3029,8 +3029,15 @@ surface is partly built already (`Api.V1.NutritionistController`, pipeline
 - `GET /api/v1/nutritionist/clients/:id/meals` (same meal shapes as §9, scoped to
   the client — reuse `NutritionistLive.ClientCalendar` logic in `Professionals` +
   `History`). A successful read writes an "opened the file" line (once per clock hour)
-  in the client file's access log, which the nutritionist reads on the web; the
-  response is unchanged.
+  in the client file's access log, which the nutritionist reads on the web.
+  **Health-data consent (2026-12-22):** the meals come from
+  `Professionals.client_calendar_meals/5` (`:full`), the loader the web Plan uses.
+  With the client's consent the response is as before. Without it `days` holds only
+  the meals this nutritionist planned that the client never changed (meals the client
+  added, meals another nutritionist added and planned meals the client changed or
+  swapped are left out) and every recipe's `consumed` is `false`. `data` gains a
+  `client_consent` boolean (additive; no key removed or retyped) so the app can say
+  why and offer to ask for consent.
 - `GET /api/v1/nutritionist/appointments`
 - `GET/POST /api/v1/nutritionist/invitations`
 

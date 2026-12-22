@@ -36,7 +36,9 @@ defmodule Mehungry.Professionals.SentPlans do
 
   @doc """
   Copies the week of `week_start` from the client's calendar into the history:
-  the meals `professional_id` put there. `source` is `"draft"` or `"calendar"`;
+  the meals `professional_id` put there (without the client's health-data
+  consent, only those the client never changed). `source` is `"draft"` or
+  `"calendar"`;
   `opts[:plan_draft_id]` links the approved draft.
 
   `{:ok, sent_plan}`, `{:ok, nil}` when the nutritionist has no meal in that
@@ -44,10 +46,13 @@ defmodule Mehungry.Professionals.SentPlans do
   """
   def record(professional_id, client_id, %Date{} = week_start, source, opts \\ []) do
     monday = Date.beginning_of_week(week_start)
+    # Without the client's health-data consent a meal they changed is theirs
+    # to see, not the nutritionist's (`Professionals.client_calendar_scope/2`).
+    %{opts: scope} = Professionals.client_calendar_scope(professional_id, client_id)
 
     entries =
       client_id
-      |> History.list_calendar_user_meals(monday, Date.add(monday, 6))
+      |> History.list_calendar_user_meals(monday, Date.add(monday, 6), scope)
       |> Enum.filter(&(&1.added_by_id == professional_id))
       |> Enum.sort_by(&{NaiveDateTime.to_iso8601(&1.start_dt), &1.id})
       |> Enum.map(&snapshot_entry(&1, monday))

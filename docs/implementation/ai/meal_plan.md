@@ -520,6 +520,18 @@ a growing child (`estimated_energy_requirement_kcal`, no BMR, "no weight-loss de
 
 ### Food preferences, allergens, fasting and kitchen (2026-12-05)
 
+**The client's own calendar in a nutritionist's draft (2026-12-22).** Without the
+client's health-data consent the `NutritionistMealPlanAgent` reads only the meals
+this nutritionist planned and the client never changed
+(`Professionals.client_calendar_scope/2` → `[planned_by: id]`, kept on the run as
+`calendar_scope`): `get_client_summary` / `get_recent_meals`
+(`MealPlanCore.recent_meal_entries/3`), the week's `get_assigned_plan` list and
+`existing_day_kcal` (also `PlanDrafts.check/3`'s `existing_kcal`), and the
+"week already has N meals" count. `occupied_cells` stays unscoped, so fill-gaps never
+writes over a slot it cannot see. Approving a `replace_week` draft clears only this
+nutritionist's untouched meals (`persist_entries_to_calendar/5` `:planned_by`), so a
+hidden client meal stays and a planned one may sit beside it.
+
 Both agents read the person's `Accounts.FoodPreferences.summary/1` — for a
 nutritionist's draft only once the client has granted health-data consent
 (`ClientMealContext.resolve/2` → `food_prefs_summary`, plus the nutritionist's own

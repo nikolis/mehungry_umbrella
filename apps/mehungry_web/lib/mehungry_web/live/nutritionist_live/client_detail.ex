@@ -302,7 +302,13 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
   # was sent, and the client's calorie range.
   defp load_plan_week(socket, week) do
     %{current_user: %{id: professional_id}, client_id: client_id} = socket.assigns
-    days = History.week_summary(client_id, week, Gettext.get_locale(MehungryWeb.Gettext))
+    # Without the client's health-data consent, only the meals this
+    # nutritionist planned and the client never changed.
+    %{opts: scope} = Professionals.client_calendar_scope(professional_id, client_id)
+
+    days =
+      History.week_summary(client_id, week, Gettext.get_locale(MehungryWeb.Gettext), scope)
+
     planned? = Enum.any?(days, &(&1.items != []))
 
     socket
@@ -1030,10 +1036,17 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
            socket.assigns.current_user.id,
            socket.assigns.client_id
          ) do
-      {:error, :already_granted} -> {:noreply, assign_food_safety(socket)}
-      {:error, :recently_requested} -> {:noreply, assign(socket, :consent_requested?, true)}
-      {:error, _} -> {:noreply, put_flash(socket, :error, gettext("Could not send the request."))}
-      _ -> {:noreply, assign(socket, :consent_requested?, true)}
+      {:error, :already_granted} ->
+        {:noreply, socket |> assign_food_safety() |> PlanAdherence.assign_adherence()}
+
+      {:error, :recently_requested} ->
+        {:noreply, assign(socket, :consent_requested?, true)}
+
+      {:error, _} ->
+        {:noreply, put_flash(socket, :error, gettext("Could not send the request."))}
+
+      _ ->
+        {:noreply, assign(socket, :consent_requested?, true)}
     end
   end
 
@@ -2132,6 +2145,7 @@ defmodule MehungryWeb.NutritionistLive.ClientDetail do
         <PlanAdherence.adherence
           adherence={@plan_adherence}
           no_login?={Mehungry.Accounts.managed_unclaimed?(@client)}
+          requested?={@consent_requested?}
         />
         <%!-- Only when there is something to show (P1-09). --%>
         <PlanHistory.history

@@ -1044,7 +1044,7 @@ defmodule MehungryWeb.NutritionistLive.ProfileEdit do
                 />
                 <p class="text-parchment-dim text-xs mt-1">
                   {gettext(
-                    "We email the client once, in their language, with a link to their calendar. Another one only after they log again and then stop."
+                    "We email the client once, in their language, with a link to their calendar. Another one only after they log again and then stop. Only clients who have given consent to share health information get it."
                   )}
                 </p>
               </.field>

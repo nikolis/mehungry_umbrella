@@ -163,7 +163,7 @@ REST API and the mobile app all fire them.
 | Nutritionist moves an accepted appointment | `appointment_rescheduled` to the client | At once, with the new time and a fresh calendar invite. |
 | Client moves their own appointment (C-5) | `appointment_rescheduled` to the **nutritionist** | At once, with the old and the new time, and whether the new time needs their answer. If it stays confirmed (instant booking), the client also gets a fresh calendar invite. |
 | Confirmed appointment starts within 24 hours | `appointment_reminder` to **both** sides | One each, from the hourly `AppointmentReminderWorker`; once per appointment (re-armed if it is moved). |
-| Client has logged nothing for N days (D-7, only if the nutritionist turned it on) | — (email only) | To the **client**, in their language: who it is from, how many days, a link to `/<locale>/calendar`, and "if you would rather not get these, tell <nutritionist>". Nothing clinical. See below. |
+| Client has logged nothing for N days (D-7, only if the nutritionist turned it on, and only with the client's health-data consent) | — (email only) | To the **client**, in their language: who it is from, how many days, a link to `/<locale>/calendar`, and "if you would rather not get these, tell <nutritionist>". Nothing clinical. See below. |
 
 Emails are written in the recipient's language. Addresses that cannot receive
 mail (a Facebook login's placeholder address, an unclaimed managed client) get
@@ -188,9 +188,11 @@ nutritionist added). One nudge per quiet spell: `tutor_client_assignments.loggin
 is claimed before sending, and another nudge comes only after the client logs again and then
 goes quiet for N days. Sent only between 09:00 and 19:59 in the nutritionist's timezone, by email
 only (no notification type, no phone push, no `/api/v1` change), and only while the nutritionist
-has an active Pro subscription and the client a real address. There is no health-data consent
-gate (it says nothing about health) and no self-service opt-out — the email asks the client to
-tell their nutritionist. The nutritionist is not told who was nudged, and it is not on the
+has an active Pro subscription and the client a real address. It goes **only to a client who
+has given health-data consent** (`Professionals.clinical_consent_granted?/1`, checked first,
+before their logging is read; owner's decision 2026-12-22): without consent the nutritionist
+does not see what the client logs, so nothing is sent and nothing is claimed. There is no
+self-service opt-out — the email asks the client to tell their nutritionist. The nutritionist is not told who was nudged, and it is not on the
 Timeline.
 
 The whole journey — profile, booking, invitation, file, messages, plan,

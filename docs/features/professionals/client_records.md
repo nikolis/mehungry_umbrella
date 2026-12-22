@@ -1140,11 +1140,53 @@ The Plan tab has a card **Planned meals marked eaten**, between the week's statu
 - **Who sees it.** Only the nutritionist the client is currently assigned to
   (`Professionals.get_assignment/2` in the context, and the query is scoped to that client **and**
   `added_by_id` = that nutritionist — the client's own meals and a previous nutritionist's meals
-  are never counted). The same rule as the client calendar, where the assigned nutritionist
-  already sees the meals and (on `/api/v1/nutritionist/clients/:id/meals`) the `consumed` ticks;
-  no health-data consent gate, like the calendar. A past client's record page shows no figure.
-  The client's day notes are never read. Nothing changes for the client, and there is no
-  `/api/v1` change.
+  are never counted), and **only with the client's health-data consent**
+  (`Professionals.clinical_consent_granted?/1`, the same rule as the client calendar — see
+  "The client's calendar without consent" below). Without consent `plan_adherence/4` returns
+  `{:consent_required, %{any_planned?}}`: the card shows its heading and "Shown once the client
+  gives consent to share health information." with **Request consent** (the shared
+  `NutritionistLive.ConsentNeeded` line), only when this nutritionist planned a recipe meal in
+  those weeks; the no-login line wins for a client with no login. A past client's record page
+  shows no figure. The client's day notes are never read. Nothing changes for the client, and
+  there is no `/api/v1` change.
+
+## The client's calendar without consent (D-3/D-7 follow-up)
+
+What the nutritionist sees of the client's own eating follows the client's **health-data
+consent** (`Professionals.clinical_consent_granted?/1`, global per user, the current consent
+version). With it, nothing changes. Without it the nutritionist sees and touches **only the
+meals they planned and the client never changed** — `added_by_id` = that nutritionist and
+`client_changed_at` empty (`History.planned_untouched?/2`) — and never an "I ate this" tick:
+
+- Hidden: meals the client added, meals another nutritionist (or nobody) added, and a planned
+  meal the client changed or swapped (hidden entirely, not shown with its current food; undoing
+  a swap keeps `client_changed_at`, so it stays hidden). A ticked planned meal stays visible
+  without its tick.
+- One scope, `Professionals.client_calendar_scope/2` → `%{consent?, opts}` (`opts` is `[]` or
+  `[planned_by: id]`), read again on every week load and on every single-meal guard, so a
+  withdrawal applies on the next load. `Professionals.client_calendar_meals/5` is the one loader
+  the web Plan (`:calendar`) and `GET /api/v1/nutritionist/clients/:id/meals` (`:full`) share; it
+  also empties every recipe's ticks without consent.
+- Every view of the week uses it: the Plan grid and its kcal, allergy / soft-avoid marks, limit
+  lines, vitamins & minerals and "changed / logged by the client" legends; the client file's plan
+  status (`week_summary/4`); the nutritionist's printout (`week_plan/4`, `NutrientLimitLines.week/5`,
+  allergy marks — the client's own printout `/my-nutritionist/plan` is unchanged); the plan
+  history snapshot (`SentPlans.record/5`); "Save week as template"; the counts before copying,
+  applying a template and drafting; and the AI draft (recent meals, the week's assigned meals,
+  existing kcal, the draft check's `existing_kcal`).
+- Guards: opening, deleting or adapting a hidden meal, or editing a hidden group, gives "Meal not
+  found."
+- Replace never deletes what the nutritionist cannot see: copy day/week in replace mode,
+  applying a template and approving a "replace week" AI draft clear only the nutritionist's own
+  untouched meals (`delete_user_meals_in_date_range/4` `:planned_by`). A new meal may then sit
+  beside a hidden one in the same slot. Fill gaps (copy, AI) still skips every taken slot,
+  seen or not.
+- A banner over the Plan says "Only the meals you planned are shown. Meals the client logs
+  themselves and changes they make to your meals show once they give consent to share health
+  information." with **Request consent** (`Professionals.request_clinical_consent/2`; already
+  granted reloads the week). No banner for a client with no login.
+- The client's swap flash says "Swapped." instead of "Your nutritionist will see the change."
+  while they have not consented; the withdraw-consent confirmation now names the meals they log.
 
 ## Timeline — everything in one list (outside review D-10)
 

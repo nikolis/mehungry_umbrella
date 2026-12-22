@@ -255,7 +255,10 @@ defmodule Mehungry.Professionals.PlanDrafts do
       %{date, draft_kcal, existing_kcal, total_kcal, fit, missing}
 
   In `fill_gaps` mode the client's existing meals stay, so they count towards the
-  day (`existing_kcal`) and a slot they already fill is not missing. `fit` is
+  day (`existing_kcal`) and a slot they already fill is not missing. Without the
+  client's health-data consent `existing_kcal` counts only the meals this
+  nutritionist planned and the client never changed
+  (`Professionals.client_calendar_scope/2`); any filled slot still counts. `fit` is
   `:below | :above | :within`, or nil without a band. `missing` lists the main
   meals (breakfast, lunch, dinner) the day will still lack.
   """
@@ -277,8 +280,12 @@ defmodule Mehungry.Professionals.PlanDrafts do
     {existing, occupied} =
       if fill_gaps?,
         do:
-          {MealPlanCore.existing_day_kcal(draft.client_id, first, last),
-           MealPlanCore.occupied_cells(draft.client_id, first, last)},
+          {MealPlanCore.existing_day_kcal(
+             draft.client_id,
+             first,
+             last,
+             Professionals.client_calendar_scope(draft.professional_id, draft.client_id).opts
+           ), MealPlanCore.occupied_cells(draft.client_id, first, last)},
         else: {%{}, MapSet.new()}
 
     planned =
@@ -696,7 +703,11 @@ defmodule Mehungry.Professionals.PlanDrafts do
                draft.client_id,
                draft.start_date,
                MealPlanGenerator.parse_mode(draft.mode),
-               from: Date.utc_today()
+               # Without the client's health-data consent, replace clears only
+               # the meals this nutritionist planned and the client never
+               # changed — never meals they cannot see.
+               [from: Date.utc_today()] ++
+                 Professionals.client_calendar_scope(draft.professional_id, draft.client_id).opts
              ) do
         # The nutritionist prescribed these (the client calendar tells them
         # apart from what the client logged).

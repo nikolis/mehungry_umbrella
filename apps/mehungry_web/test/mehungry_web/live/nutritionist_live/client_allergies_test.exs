@@ -25,10 +25,19 @@ defmodule MehungryWeb.NutritionistLive.ClientAllergiesTest do
     client = Repo.update!(Ecto.Changeset.change(client, name: "Aoife"))
     Repo.insert!(%TutorClientAssignment{professional_id: nutritionist.id, client_id: client.id})
 
+    # The nutritionist sees the client's own meals only with their
+    # health-data consent (D-3/D-7 follow-up).
+    {:ok, _} =
+      Mehungry.Professionals.grant_clinical_consent(
+        client.id,
+        Mehungry.Professionals.clinical_consent_version()
+      )
+
     %{conn: log_in_user(conn, nutritionist), nutritionist: nutritionist, client: client}
   end
 
   test "allergies are recorded without consent, and consent can be requested", ctx do
+    {:ok, _} = Mehungry.Professionals.withdraw_clinical_consent(ctx.client.id)
     {:ok, view, html} = live(ctx.conn, "/nutritionist/clients/#{ctx.client.id}")
 
     assert html =~ "Allergies you recorded"

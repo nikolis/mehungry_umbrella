@@ -10168,7 +10168,7 @@ msgstr ""
 
 #: lib/mehungry_web/components/clinical_consent.ex:0
 #, elixir-autogen, elixir-format
-msgid "Withdraw your consent? Your questionnaire and recorded progress will be hidden in the app until you agree again."
+msgid "Withdraw your consent? Your questionnaire, recorded progress and the meals you log will be hidden from your nutritionist in the app until you agree again."
 msgstr ""
 
 #: lib/mehungry_web/components/clinical_consent.ex:0

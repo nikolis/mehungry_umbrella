@@ -312,10 +312,14 @@ defmodule Mehungry.AI.Agents.NutritionistMealPlanAgent do
   def new_acc(professional_id, client_id, opts \\ []) do
     context = Professionals.resolve_client_meal_context(professional_id, client_id)
     start_date = Keyword.get(opts, :start_date) || default_start_date()
+    # Without the client's health-data consent the draft sees only the meals
+    # this nutritionist planned and the client never changed.
+    scope = Professionals.client_calendar_scope(professional_id, client_id).opts
 
     %{
       professional_id: professional_id,
       client_id: client_id,
+      calendar_scope: scope,
       start_date: start_date,
       # A client's past days hold what they actually ate; a draft never plans them.
       first_day: first_day(start_date),
@@ -326,9 +330,10 @@ defmodule Mehungry.AI.Agents.NutritionistMealPlanAgent do
       # The range each planned day must total inside (nil ⇒ no calorie check),
       # plus what is already on the calendar on days a fill-gaps draft adds to.
       calorie_band: context.calorie_band,
-      existing_day_kcal: existing_day_kcal(client_id, start_date, context, opts),
+      existing_day_kcal: existing_day_kcal(client_id, start_date, context, opts, scope),
       # Fill-gaps: cells already on the calendar stay; submit_plan drops any plan
       # entry for them before counting calories (they would be skipped anyway).
+      # Every meal counts here, seen or not: fill-gaps never writes over one.
       occupied_cells: occupied_cells(client_id, start_date, opts),
       guards: guards(professional_id, context),
       # Orthodox fasting dates in the plan (submit_plan keeps animal foods off them).
@@ -379,15 +384,30 @@ defmodule Mehungry.AI.Agents.NutritionistMealPlanAgent do
   end
 
   # Only a fill-gaps draft keeps existing meals, and only a banded one counts them.
-  defp existing_day_kcal(client_id, start_date, %{calorie_band: %{}}, opts) do
+  defp existing_day_kcal(client_id, start_date, %{calorie_band: %{}}, opts, scope) do
     if (Keyword.get(opts, :mode) || :fill_gaps) == :fill_gaps do
-      MealPlanCore.existing_day_kcal(client_id, first_day(start_date), Date.add(start_date, 6))
+      MealPlanCore.existing_day_kcal(
+        client_id,
+        first_day(start_date),
+        Date.add(start_date, 6),
+        scope
+      )
     else
       %{}
     end
   end
 
-  defp existing_day_kcal(_client_id, _start_date, _context, _opts), do: %{}
+  defp existing_day_kcal(_client_id, _start_date, _context, _opts, _scope), do: %{}
+
+  # The `History` scope of this run (`Professionals.client_calendar_scope/2`),
+  # worked out for an accumulator built without one.
+  defp calendar_scope(%{calendar_scope: scope}) when is_list(scope), do: scope
+
+  defp calendar_scope(%{professional_id: pid, client_id: cid})
+       when is_integer(pid) and is_integer(cid),
+       do: Professionals.client_calendar_scope(pid, cid).opts
+
+  defp calendar_scope(_acc), do: []
 
   defp occupied_cells(client_id, start_date, opts) do
     if (Keyword.get(opts, :mode) || :fill_gaps) == :fill_gaps,
@@ -432,7 +452,7 @@ defmodule Mehungry.AI.Agents.NutritionistMealPlanAgent do
         %{client_id: client_id, start_date: start_date} = acc
       ) do
     client = Mehungry.Accounts.get_user!(client_id)
-    recent = MealPlanCore.recent_meal_entries(client_id, start_date)
+    recent = MealPlanCore.recent_meal_entries(client_id, start_date, calendar_scope(acc))
     ratings = Professionals.list_ratings_for_client(client_id)
 
     avg_rating =
@@ -453,7 +473,7 @@ defmodule Mehungry.AI.Agents.NutritionistMealPlanAgent do
   end
 
   def handle_tool("get_recent_meals", _input, %{client_id: client_id, start_date: start} = acc) do
-    entries = MealPlanCore.recent_meal_entries(client_id, start)
+    entries = MealPlanCore.recent_meal_entries(client_id, start, calendar_scope(acc))
     {%{recent_meals: entries, count: length(entries)}, acc}
   end
 
@@ -492,7 +512,7 @@ defmodule Mehungry.AI.Agents.NutritionistMealPlanAgent do
       ) do
     entries =
       client_id
-      |> assigned_meals(first_day, Date.add(start_date, 6))
+      |> assigned_meals(first_day, Date.add(start_date, 6), calendar_scope(acc))
       |> Enum.map(&assigned_entry/1)
       |> Enum.sort_by(&{&1.date, &1.slot})
 
@@ -534,9 +554,9 @@ defmodule Mehungry.AI.Agents.NutritionistMealPlanAgent do
   defp first_name(_), do: "the client"
 
   # The client's calendar meals for the plan week that land in one of the 5 slots.
-  defp assigned_meals(client_id, first_day, end_date) do
+  defp assigned_meals(client_id, first_day, end_date, scope) do
     client_id
-    |> History.list_calendar_user_meals(first_day, end_date)
+    |> History.list_calendar_user_meals(first_day, end_date, scope)
     |> Enum.filter(
       &(MealType.label(&1.meal_type) in MealPlanCore.slots_for_phase("gestational_diabetes"))
     )

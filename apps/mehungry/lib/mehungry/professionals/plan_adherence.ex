@@ -9,8 +9,12 @@ defmodule Mehungry.Professionals.PlanAdherence do
   added and meals another nutritionist planned are never counted; day notes are
   never read.
 
-  Read only for the nutritionist the client is assigned to — the same rule as
-  the client calendar the ticks already show on.
+  Read only for the nutritionist the client is assigned to, and only with the
+  client's health-data consent (`Professionals.clinical_consent_granted?/1`) —
+  the same rule as the client calendar (`Professionals.ClientCalendarAccess`).
+  Without consent only whether this nutritionist planned anything in those
+  weeks is said (their own plan, not the client's data), so the file can ask
+  for consent.
   """
 
   alias Mehungry.{History, Professionals}
@@ -21,7 +25,9 @@ defmodule Mehungry.Professionals.PlanAdherence do
 
       {:ok, %{weeks: [%{monday, planned, eaten, current?}], any_planned?, any_eaten?}}
 
-  or `:not_assigned` when the client is not (or no longer) the nutritionist's.
+  `{:consent_required, %{any_planned?: boolean}}` when the client has not
+  given health-data consent, or `:not_assigned` when the client is not (or no
+  longer) the nutritionist's.
   """
   def weekly(professional_id, client_id, %Date{} = today, weeks \\ 8)
       when is_integer(weeks) and weeks > 0 do
@@ -39,19 +45,26 @@ defmodule Mehungry.Professionals.PlanAdherence do
             do: %{},
             else: History.planned_meals_marked_eaten(client_id, professional_id, from, to)
 
-        rows =
-          for i <- 0..(weeks - 1) do
-            monday = Date.add(this_monday, -7 * i)
-            {planned, eaten} = Map.get(counts, monday, {0, 0})
-            %{monday: monday, planned: planned, eaten: eaten, current?: i == 0}
-          end
-
-        {:ok,
-         %{
-           weeks: rows,
-           any_planned?: Enum.any?(rows, &(&1.planned > 0)),
-           any_eaten?: Enum.any?(rows, &(&1.eaten > 0))
-         }}
+        if Professionals.clinical_consent_granted?(client_id),
+          do: {:ok, summary(counts, this_monday, weeks)},
+          else:
+            {:consent_required,
+             %{any_planned?: Enum.any?(counts, fn {_monday, {planned, _}} -> planned > 0 end)}}
     end
+  end
+
+  defp summary(counts, this_monday, weeks) do
+    rows =
+      for i <- 0..(weeks - 1) do
+        monday = Date.add(this_monday, -7 * i)
+        {planned, eaten} = Map.get(counts, monday, {0, 0})
+        %{monday: monday, planned: planned, eaten: eaten, current?: i == 0}
+      end
+
+    %{
+      weeks: rows,
+      any_planned?: Enum.any?(rows, &(&1.planned > 0)),
+      any_eaten?: Enum.any?(rows, &(&1.eaten > 0))
+    }
   end
 end

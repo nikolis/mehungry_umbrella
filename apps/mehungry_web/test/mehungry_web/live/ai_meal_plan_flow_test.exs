@@ -215,6 +215,13 @@ defmodule MehungryWeb.AiMealPlanFlowTest do
 
       Repo.insert!(%TutorClientAssignment{professional_id: nutritionist.id, client_id: client.id})
 
+      # The client's own meals count only with their health-data consent.
+      {:ok, _} =
+        Mehungry.Professionals.grant_clinical_consent(
+          client.id,
+          Mehungry.Professionals.clinical_consent_version()
+        )
+
       %{
         conn: conn |> log_in_user(nutritionist) |> viewport(),
         nutritionist: nutritionist,

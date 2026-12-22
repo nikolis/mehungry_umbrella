@@ -8,16 +8,23 @@ defmodule MehungryWeb.NutritionistLive.PlanAdherence do
   Plain text, no percentages or colours: an unticked meal is not an uneaten
   one, and the card says so every time.
 
+  Shown only with the client's health-data consent; without it the card says
+  so and offers "Request consent" (`ConsentNeeded`), and only when this
+  nutritionist planned something in those weeks.
+
   A LiveView using it calls `assign_adherence/1` when the Plan tab opens and
-  renders `<.adherence adherence={@plan_adherence} no_login?={...} />`.
+  renders `<.adherence adherence={@plan_adherence} no_login?={...}
+  requested?={...} />`, and handles `"request_consent"`.
   """
   use MehungryWeb, :html
 
   alias Mehungry.Professionals
+  alias MehungryWeb.NutritionistLive.ConsentNeeded
 
   @doc """
   Loads the weeks into `:plan_adherence` for the signed-in nutritionist and
-  this client; nil when the client is not theirs.
+  this client: the weeks, `{:consent_required, %{any_planned?}}` without the
+  client's health-data consent, or nil when the client is not theirs.
   """
   def assign_adherence(socket) do
     %{current_user: %{id: professional_id}, client_id: client_id} = socket.assigns
@@ -26,6 +33,7 @@ defmodule MehungryWeb.NutritionistLive.PlanAdherence do
     adherence =
       case Professionals.plan_adherence(professional_id, client_id, today) do
         {:ok, adherence} -> adherence
+        {:consent_required, _info} = needed -> needed
         :not_assigned -> nil
       end
 
@@ -34,6 +42,27 @@ defmodule MehungryWeb.NutritionistLive.PlanAdherence do
 
   attr(:adherence, :any, default: nil, doc: "`Professionals.plan_adherence/3`, or nil")
   attr(:no_login?, :boolean, default: false, doc: "a managed client who has not logged in")
+  attr(:requested?, :boolean, default: false, doc: "consent was just requested")
+
+  # No consent: the weeks stay hidden; said only when something was planned.
+  def adherence(%{adherence: {:consent_required, %{any_planned?: true}}} = assigns) do
+    ~H"""
+    <.panel_card id="plan-adherence" class="mt-6">
+      <h2 class="mb-2 text-base font-semibold text-parchment">
+        {gettext("Planned meals marked eaten")}
+      </h2>
+      <p :if={@no_login?} id="plan-adherence-no-login" class="text-sm text-parchment-dim">
+        {gettext("This client has no login, so they can't mark meals as eaten.")}
+      </p>
+      <ConsentNeeded.consent_needed
+        :if={not @no_login?}
+        id="plan-adherence-consent"
+        message={gettext("Shown once the client gives consent to share health information.")}
+        requested?={@requested?}
+      />
+    </.panel_card>
+    """
+  end
 
   # Hidden when nothing with a recipe was planned in the weeks shown.
   def adherence(%{adherence: %{any_planned?: true}} = assigns) do

@@ -120,6 +120,7 @@ defmodule Mehungry.AI.Agents.NutritionistMealPlanAgentTest do
     test "fill-gaps mode lists the taken cells and tells the model to leave them" do
       professional = user_fixture()
       client = user_fixture()
+      consent(client)
 
       today = Date.utc_today()
       tomorrow = Date.add(today, 1)
@@ -140,6 +141,7 @@ defmodule Mehungry.AI.Agents.NutritionistMealPlanAgentTest do
     test "replace mode tells the model the listed meals will be replaced" do
       professional = user_fixture()
       client = user_fixture()
+      consent(client)
       today = Date.utc_today()
       assign_meal(client.id, today, "breakfast", ~T[08:00:00])
 
@@ -168,6 +170,52 @@ defmodule Mehungry.AI.Agents.NutritionistMealPlanAgentTest do
       assert acc.first_day == today
       {result, _acc} = NutritionistMealPlanAgent.handle_tool("get_assigned_plan", %{}, acc)
       assert result.assigned_count == 0
+    end
+  end
+
+  describe "without the client's health-data consent" do
+    test "the week and recent meals hold only this nutritionist's untouched meals" do
+      professional = user_fixture()
+      client = user_fixture()
+      today = Date.utc_today()
+      recipe = recipe_fixture(professional, %{title: "Pro soup", servings: 2})
+      own = recipe_fixture(client, %{title: "Client pie", servings: 2})
+
+      planned = assign_meal(client.id, today, "lunch", ~T[13:00:00], professional.id, recipe)
+      assign_meal(client.id, today, "breakfast", ~T[08:00:00], client.id, own)
+
+      changed =
+        assign_meal(client.id, today, "dinner", ~T[19:00:00], professional.id, recipe)
+
+      Repo.update!(Ecto.Changeset.change(changed, client_changed_at: ~N[2026-01-01 00:00:00]))
+
+      acc = NutritionistMealPlanAgent.new_acc(professional.id, client.id, start_date: today)
+
+      {plan, _acc} = NutritionistMealPlanAgent.handle_tool("get_assigned_plan", %{}, acc)
+      assert [%{slot: "Lunch"}] = plan.assigned_entries
+
+      {recent, _acc} = NutritionistMealPlanAgent.handle_tool("get_recent_meals", %{}, acc)
+      assert Enum.map(recent.recent_meals, & &1.recipe_title) == ["Pro soup"]
+
+      {summary, _acc} = NutritionistMealPlanAgent.handle_tool("get_client_summary", %{}, acc)
+      assert summary.recent_meal_count == 1
+
+      # Fill-gaps still leaves every taken slot alone, seen or not.
+      assert MapSet.size(acc.occupied_cells) == 3
+      assert planned.id
+    end
+
+    test "with consent everything is in play" do
+      professional = user_fixture()
+      client = user_fixture()
+      consent(client)
+      today = Date.utc_today()
+      own = recipe_fixture(client, %{title: "Client pie", servings: 2})
+      assign_meal(client.id, today, "breakfast", ~T[08:00:00], client.id, own)
+
+      acc = NutritionistMealPlanAgent.new_acc(professional.id, client.id, start_date: today)
+      {recent, _acc} = NutritionistMealPlanAgent.handle_tool("get_recent_meals", %{}, acc)
+      assert Enum.map(recent.recent_meals, & &1.recipe_title) == ["Client pie"]
     end
   end
 
@@ -494,19 +542,32 @@ defmodule Mehungry.AI.Agents.NutritionistMealPlanAgentTest do
     Repo.preload(recipe, :recipe_ingredients)
   end
 
-  defp assign_meal(user_id, %Date{} = date, meal_type, time) do
+  defp assign_meal(user_id, %Date{} = date, meal_type, time, added_by \\ nil, recipe \\ nil) do
     {:ok, start_dt} = NaiveDateTime.new(date, time)
     end_dt = NaiveDateTime.add(start_dt, 3600)
 
-    {:ok, meal} =
-      History.create_user_meal(%{
-        user_id: user_id,
-        meal_type: meal_type,
-        title: Mehungry.History.MealType.label(meal_type),
-        start_dt: start_dt,
-        end_dt: end_dt
-      })
+    attrs = %{
+      user_id: user_id,
+      meal_type: meal_type,
+      title: Mehungry.History.MealType.label(meal_type),
+      start_dt: start_dt,
+      end_dt: end_dt
+    }
 
+    attrs =
+      if recipe,
+        do:
+          Map.put(attrs, :recipe_user_meals, [
+            %{recipe_id: recipe.id, cooking: true, cooking_portions: 2, consume_portions: 1}
+          ]),
+        else: attrs
+
+    {:ok, meal} = History.create_user_meal(attrs, added_by: added_by)
     meal
+  end
+
+  defp consent(user) do
+    {:ok, _} =
+      Professionals.grant_clinical_consent(user.id, Professionals.clinical_consent_version())
   end
 end

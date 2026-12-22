@@ -253,6 +253,20 @@ in-memory sum rather than an N-recipe recomputation. See memory *Calendar Perfor
   day note's `updated_at` (the text is never read). A nutritionist's untouched meals do not
   count. Read by the nutritionist's logging nudge (outside review D-7,
   `Professionals.FollowUpReminders`).
+- **What a nutritionist may see (`:planned_by`, D-3/D-7 follow-up):** `planned_untouched?/2`
+  (`meal, professional_id`) is true when `added_by_id` is that professional and
+  `client_changed_at` is empty. The same rule as a query option, `planned_by: professional_id`,
+  on `list_calendar_user_meals/4`, `list_user_meals_in_range/4`, `count_user_meals_in_date_range/4`,
+  `week_summary/4`, `week_plan/4` (taken out before `format_user_meals/3`),
+  `delete_user_meals_in_date_range/4` (next to `keep_eaten`) and `copy_days/6` / `copy_week/5`
+  (the source and the replace delete are scoped; the "slot taken" set is not, so a slot held by a
+  hidden meal is skipped, never overwritten; `:planned_by` is not passed on to the copies).
+  `MealBlueprints.save_week_as_template/5`, `MealBlueprints.import_plan_to_calendar/4`,
+  `MealPlanGenerator.persist_entries_to_calendar/5` (`:replace_week`) and
+  `NutrientLimits.week_totals/4` take it too. Callers get it from
+  `Professionals.client_calendar_scope/2` (`[]` with the client's health-data consent, else
+  `[planned_by: pro_id]`); see `docs/features/professionals/client_records.md` § "The client's
+  calendar without consent". Without the option every function behaves as before.
 
 ## Calendar LiveView features (`CalendarLive`, `/calendar`)
 

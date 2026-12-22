@@ -800,7 +800,15 @@ defmodule MehungryWeb.CalendarLive.Index do
            current_language(socket)
          )
        )
-       |> put_flash(:info, gettext("Swapped. Your nutritionist will see the change."))}
+       # The nutritionist sees a client's changes only with their health-data
+       # consent (`Professionals.client_calendar_scope/2`).
+       |> put_flash(
+         :info,
+         if(Professionals.clinical_consent_granted?(user_id),
+           do: gettext("Swapped. Your nutritionist will see the change."),
+           else: gettext("Swapped.")
+         )
+       )}
     else
       _ ->
         {:noreply,

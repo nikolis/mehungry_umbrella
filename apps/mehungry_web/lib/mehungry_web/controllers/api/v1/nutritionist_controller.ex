@@ -8,7 +8,6 @@ defmodule MehungryWeb.Api.V1.NutritionistController do
 
   import MehungryWeb.Api.V1.JSON.Helpers
 
-  alias Mehungry.History
   alias Mehungry.Professionals
   alias MehungryWeb.Api.V1.MealJSON
 
@@ -32,8 +31,24 @@ defmodule MehungryWeb.Api.V1.NutritionistController do
       # The file's access log (D-8); once per clock hour.
       Professionals.log_client_access(uid(conn), to_int(client_id), "opened")
 
-      meals = History.list_user_meals_in_range(to_int(client_id), start_date, end_date)
-      json(conn, MealJSON.range(meals, start_date, end_date))
+      # Without the client's health-data consent: only the meals this
+      # nutritionist planned and the client never changed, and no ticks —
+      # the same loader as the web Plan calendar.
+      %{consent?: consent?, meals: meals} =
+        Professionals.client_calendar_meals(
+          uid(conn),
+          to_int(client_id),
+          start_date,
+          end_date,
+          :full
+        )
+
+      body =
+        meals
+        |> MealJSON.range(start_date, end_date)
+        |> put_in([:data, :client_consent], consent?)
+
+      json(conn, body)
     end
   end
 

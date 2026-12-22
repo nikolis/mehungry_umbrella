@@ -80,7 +80,7 @@ defmodule MehungryWeb.ClinicalConsent do
         phx-click="withdraw_clinical_consent"
         data-confirm={
           gettext(
-            "Withdraw your consent? Your questionnaire and recorded progress will be hidden in the app until you agree again."
+            "Withdraw your consent? Your questionnaire, recorded progress and the meals you log will be hidden from your nutritionist in the app until you agree again."
           )
         }
         class="text-parchment-dim hover:text-paprika underline underline-offset-2"

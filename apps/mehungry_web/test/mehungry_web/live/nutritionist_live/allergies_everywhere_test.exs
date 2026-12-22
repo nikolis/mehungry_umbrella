@@ -20,6 +20,15 @@ defmodule MehungryWeb.NutritionistLive.AllergiesEverywhereTest do
     {:ok, _} = Subscriptions.upsert_subscription(pro.id, %{tier: "pro", status: "active"})
     client = Mehungry.AccountsFixtures.user_fixture()
     Repo.insert!(%TutorClientAssignment{professional_id: pro.id, client_id: client.id})
+
+    # The nutritionist sees the client's own meals only with their
+    # health-data consent (D-3/D-7 follow-up).
+    {:ok, _} =
+      Mehungry.Professionals.grant_clinical_consent(
+        client.id,
+        Mehungry.Professionals.clinical_consent_version()
+      )
+
     {:ok, record} = Professionals.ensure_client_record(pro.id, client)
 
     {:ok, record} =

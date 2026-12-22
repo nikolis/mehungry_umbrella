@@ -37,11 +37,23 @@ defmodule Mehungry.Professionals.CalendarAllergens do
 
   `opts[:locale]` (7-C) names each `item` in the workspace language — recipe
   translations, food names verified or still AI drafts — and checks those names
-  too, next to the catalogue's.
+  too, next to the catalogue's. `opts[:planned_by]` checks only that person's
+  untouched meals (`History.list_calendar_user_meals/4`, a client without
+  health-data consent seen by their nutritionist).
   """
   def marks_for(allergies, client_id, %Date{} = from, %Date{} = to, opts \\ []) do
     if ClientAllergies.checkable?(allergies),
-      do: marks_for_meals(allergies, History.list_calendar_user_meals(client_id, from, to), opts),
+      do:
+        marks_for_meals(
+          allergies,
+          History.list_calendar_user_meals(
+            client_id,
+            from,
+            to,
+            Keyword.take(opts, [:planned_by])
+          ),
+          opts
+        ),
       else: []
   end
 

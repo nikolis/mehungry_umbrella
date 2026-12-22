@@ -21,6 +21,10 @@ defmodule Mehungry.Professionals.PlanAdherenceTest do
     pro = user_fixture()
     client = user_fixture()
     Repo.insert!(%TutorClientAssignment{professional_id: pro.id, client_id: client.id})
+    # The weeks are shown only with the client's health-data consent.
+    {:ok, _} =
+      Professionals.grant_clinical_consent(client.id, Professionals.clinical_consent_version())
+
     recipe = recipe_fixture(client, %{title: "Lentil soup"})
     salad = recipe_fixture(client, %{title: "Greek salad"})
 
@@ -147,5 +151,46 @@ defmodule Mehungry.Professionals.PlanAdherenceTest do
 
     {:ok, _} = Professionals.remove_client(ctx.pro.id, ctx.client.id)
     assert :not_assigned = Professionals.plan_adherence(ctx.pro.id, ctx.client.id, @today)
+  end
+
+  describe "without the client's health-data consent" do
+    setup ctx do
+      {:ok, _} = Professionals.withdraw_clinical_consent(ctx.client.id)
+      :ok
+    end
+
+    test "no weeks; only whether this nutritionist planned something", ctx do
+      meal(ctx, at(~D[2026-12-14]), ctx.pro.id, [ctx.recipe]) |> tick()
+
+      assert {:consent_required, %{any_planned?: true} = info} =
+               Professionals.plan_adherence(ctx.pro.id, ctx.client.id, @today)
+
+      refute Map.has_key?(info, :weeks)
+      refute Map.has_key?(info, :any_eaten?)
+    end
+
+    test "the client's own meals never make it planned", ctx do
+      meal(ctx, at(~D[2026-12-14]), ctx.client.id, [ctx.recipe]) |> tick()
+
+      assert {:consent_required, %{any_planned?: false}} =
+               Professionals.plan_adherence(ctx.pro.id, ctx.client.id, @today)
+    end
+
+    test "consent given again shows the weeks", ctx do
+      meal(ctx, at(~D[2026-12-14]), ctx.pro.id, [ctx.recipe]) |> tick()
+
+      {:ok, _} =
+        Professionals.grant_clinical_consent(
+          ctx.client.id,
+          Professionals.clinical_consent_version()
+        )
+
+      assert %{planned: 1, eaten: 1} = week(ctx, @monday)
+    end
+
+    test "still not for a nutritionist the client is not assigned to", ctx do
+      assert :not_assigned =
+               Professionals.plan_adherence(user_fixture().id, ctx.client.id, @today)
+    end
   end
 end

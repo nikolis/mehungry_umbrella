@@ -88,13 +88,15 @@ defmodule Mehungry.AI.MealPlanGenerator do
   @doc """
   How many meals `user_id` already has in the plan week (`start_date` + 6 days),
   counting from `from` — what a caller checks to decide whether to ask for an
-  existing-meals mode.
+  existing-meals mode. `opts[:planned_by]` counts only that person's untouched
+  meals (`History.count_user_meals_in_date_range/4`).
   """
-  def existing_meal_count(user_id, %Date{} = start_date, from \\ nil) do
+  def existing_meal_count(user_id, %Date{} = start_date, from \\ nil, opts \\ []) do
     History.count_user_meals_in_date_range(
       user_id,
       first_day(start_date, from),
-      Date.add(start_date, 6)
+      Date.add(start_date, 6),
+      opts
     )
   end
 
@@ -113,6 +115,10 @@ defmodule Mehungry.AI.MealPlanGenerator do
       (no entry is written there and `:replace_week` does not delete there). A
       nutritionist's draft passes today, so a client's past days — what they
       actually ate — are never rewritten.
+    * `:planned_by` — `:replace_week` deletes only that person's untouched
+      meals (`History.delete_user_meals_in_date_range/4`): a nutritionist
+      without the client's health-data consent never deletes meals they cannot
+      see.
   """
   def persist_entries_to_calendar(entries, user_id, start_date, mode \\ :fill_gaps, opts \\ []) do
     from = first_day(start_date, Keyword.get(opts, :from))
@@ -121,7 +127,7 @@ defmodule Mehungry.AI.MealPlanGenerator do
       Enum.reject(entries, &(Date.compare(Date.add(start_date, &1.day_index - 1), from) == :lt))
 
     entries
-    |> write_week(user_id, start_date, from, parse_mode(mode))
+    |> write_week(user_id, start_date, from, parse_mode(mode), Keyword.take(opts, [:planned_by]))
     |> tap(&poke_clients(&1, user_id))
   end
 
@@ -133,13 +139,13 @@ defmodule Mehungry.AI.MealPlanGenerator do
 
   defp poke_clients(_result, _user_id), do: :ok
 
-  defp write_week([], _user_id, _start_date, _from, _mode), do: {:ok, [], 0}
+  defp write_week([], _user_id, _start_date, _from, _mode, _scope), do: {:ok, [], 0}
 
   # :replace_week — delete + insert as one unit, so a failed insert can never
   # leave the week emptied.
-  defp write_week(entries, user_id, start_date, from, :replace_week) do
+  defp write_week(entries, user_id, start_date, from, :replace_week, scope) do
     Mehungry.Repo.transaction(fn ->
-      History.delete_user_meals_in_date_range(user_id, from, Date.add(start_date, 6))
+      History.delete_user_meals_in_date_range(user_id, from, Date.add(start_date, 6), scope)
 
       Enum.map(entries, fn entry ->
         case create_calendar_meal(entry, user_id, start_date) do
@@ -154,7 +160,7 @@ defmodule Mehungry.AI.MealPlanGenerator do
     end
   end
 
-  defp write_week(entries, user_id, start_date, from, :fill_gaps) do
+  defp write_week(entries, user_id, start_date, from, :fill_gaps, _scope) do
     results =
       entries
       |> prepare_week(user_id, start_date, from, :fill_gaps)

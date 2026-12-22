@@ -222,12 +222,15 @@ defmodule Mehungry.ObanWorkers.NutritionistAgentWorker do
   @doc """
   Meals already on the client's calendar in the part of the week a draft may
   touch (today onward) — what the page checks before asking fill-gaps vs replace.
+  `opts[:planned_by]` counts only that person's untouched meals (a client
+  without health-data consent, `Professionals.client_calendar_scope/2`).
   """
-  def existing_meal_count(client_id, %Date{} = start_date) do
+  def existing_meal_count(client_id, %Date{} = start_date, opts \\ []) do
     MealPlanGenerator.existing_meal_count(
       client_id,
       start_date,
-      NutritionistMealPlanAgent.first_day(start_date)
+      NutritionistMealPlanAgent.first_day(start_date),
+      opts
     )
   end
 

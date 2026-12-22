@@ -138,6 +138,14 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
          # when no copy is under way.
          |> assign(:copying, nil)
          |> assign(:template_preview, nil)
+         # Without the client's health-data consent only the meals this
+         # nutritionist planned and the client never changed are shown or
+         # touched; re-read with every week load (`load_week/2`).
+         |> assign(
+           :calendar_scope,
+           Professionals.client_calendar_scope(professional_id, client_id)
+         )
+         |> assign(:consent_requested?, false)
          |> assign(:add_days, nil)
          |> assign(:read_only, false)
          |> PlanDraftReview.assign_draft()
@@ -250,13 +258,15 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
   defp apply_action(socket, :edit_group, %{"group_id" => group_id}) do
     client_id = socket.assigns.client_id
 
-    case MealGroups.get(client_id, group_id) do
-      nil ->
+    group = MealGroups.get(client_id, group_id)
+
+    case group && Professionals.client_meal_visible?(fresh_scope(socket), group.template) do
+      falsy when falsy in [nil, false] ->
         socket
         |> put_flash(:error, gettext("Meal not found."))
         |> push_patch(to: "/nutritionist/clients/#{client_id}/plan")
 
-      group ->
+      true ->
         week = Date.beginning_of_week(hd(group.dates))
         days = Enum.map(0..6, &Date.add(week, &1))
 
@@ -295,7 +305,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
   defp apply_action(socket, :edit, %{"meal_id" => meal_id}) do
     # Scoped to the assigned client, and a missing meal (deleted, or a stale
     # link) is a flash, not a crash.
-    user_meal = find_client_meal(socket.assigns.client_id, meal_id)
+    user_meal = find_client_meal(socket, meal_id)
 
     cond do
       is_nil(user_meal) ->
@@ -458,7 +468,8 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
           end
 
         {:meal, meal_id, old_recipe_id} ->
-          with {:ok, _} = ok <-
+          with %UserMeal{} <- find_client_meal(socket, meal_id) || {:error, :not_found},
+               {:ok, _} = ok <-
                  History.replace_meal_recipe(client_id, meal_id, old_recipe_id, copy.id) do
             # Re-adapting an adapted meal: the copy it replaced is unused now.
             Food.delete_unused_meal_copies([old_recipe_id], client_id)
@@ -560,6 +571,9 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
       cond do
         meal.user_id != client_id ->
           {:noreply, put_flash(socket, :error, gettext("Not authorized."))}
+
+        not Professionals.client_meal_visible?(fresh_scope(socket), meal) ->
+          {:noreply, put_flash(socket, :error, gettext("Meal not found."))}
 
         past_date?(meal.start_dt) ->
           {:noreply, deny_past_date(socket)}
@@ -724,7 +738,8 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
              socket.assigns.current_user.id,
              socket.assigns.client_id,
              week,
-             name
+             name,
+             scope_opts(socket)
            ) do
       {:ok, _} ->
         {:noreply,
@@ -748,7 +763,8 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
            socket.assigns.current_user.id,
            socket.assigns.client,
            params["plan_id"],
-           params["start_date"]
+           params["start_date"],
+           scope_opts(socket)
          ) do
       {:ok, message} ->
         History.broadcast_meals_changed(socket.assigns.client_id)
@@ -918,7 +934,12 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
     request = %{
       prompt: params |> Map.get("prompt", "") |> String.trim(),
       start_date: start_date,
-      existing: NutritionistAgentWorker.existing_meal_count(socket.assigns.client_id, start_date)
+      existing:
+        NutritionistAgentWorker.existing_meal_count(
+          socket.assigns.client_id,
+          start_date,
+          scope_opts(socket)
+        )
     }
 
     if request.existing > 0 do
@@ -940,6 +961,27 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
   @impl true
   def handle_event("ai_plan_cancel", _params, socket) do
     {:noreply, assign(socket, :ai_plan_pending, nil)}
+  end
+
+  # "Request consent" on the banner (as on the client file's food card).
+  @impl true
+  def handle_event("request_consent", _params, socket) do
+    case Professionals.request_clinical_consent(
+           socket.assigns.current_user.id,
+           socket.assigns.client_id
+         ) do
+      {:error, :already_granted} ->
+        {:noreply, load_week(socket, viewed_week(socket.assigns))}
+
+      {:error, :recently_requested} ->
+        {:noreply, assign(socket, :consent_requested?, true)}
+
+      {:error, _} ->
+        {:noreply, put_flash(socket, :error, gettext("Could not send the request."))}
+
+      _ ->
+        {:noreply, assign(socket, :consent_requested?, true)}
+    end
   end
 
   @impl true
@@ -1167,6 +1209,20 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
             </nav>
           </:actions>
         </.page_header>
+        <%!-- Without health-data consent only the nutritionist's own,
+             unchanged meals are shown (D-3/D-7 follow-up). A client with no
+             login can't consent, and logs nothing themselves. --%>
+        <MehungryWeb.NutritionistLive.ConsentNeeded.consent_needed
+          :if={not @calendar_scope.consent? and not Accounts.managed_unclaimed?(@client)}
+          id="plan-consent"
+          class="mb-3 rounded-lg border border-line bg-ink-panel px-3 py-2"
+          message={
+            gettext(
+              "Only the meals you planned are shown. Meals the client logs themselves and changes they make to your meals show once they give consent to share health information."
+            )
+          }
+          requested?={@consent_requested?}
+        />
       </div>
 
       <!-- Week-grid plan editor -->
@@ -1798,12 +1854,30 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
 
   # A plain row (owner, day, group, title): the meal dialog loads the items
   # itself.
-  defp find_client_meal(client_id, meal_id) do
-    case Integer.parse(to_string(meal_id)) do
-      {id, ""} -> History.get_user_meal(client_id, id)
+  # Nil for a meal outside what the nutritionist may see (`fresh_scope/1`).
+  defp find_client_meal(socket, meal_id) do
+    with {id, ""} <- Integer.parse(to_string(meal_id)),
+         %UserMeal{} = meal <- History.get_user_meal(socket.assigns.client_id, id),
+         true <- Professionals.client_meal_visible?(fresh_scope(socket), meal) do
+      meal
+    else
       _ -> nil
     end
   end
+
+  # What the nutritionist may see of this client's calendar, read again now: a
+  # guard on a single meal must follow a consent withdrawn since the week loaded.
+  defp fresh_scope(socket),
+    do:
+      Professionals.client_calendar_scope(
+        socket.assigns.current_user.id,
+        socket.assigns.client_id
+      )
+
+  # The `History` option of the scope (`[]` or `[planned_by: id]`), read again
+  # now: a copy, template or draft started after a withdrawal must not copy or
+  # clear the client's own meals on the strength of the week loaded earlier.
+  defp scope_opts(socket), do: fresh_scope(socket).opts
 
   # After a change to the client's meals: the viewed week again, and a warning
   # when the change brought in an allergy or a food to avoid. The patch back to
@@ -1842,7 +1916,18 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
   # fills today onward, so a week that is over gets no "AI draft week" button.
   defp load_week(socket, %Date{} = week) do
     locale = Gettext.get_locale(MehungryWeb.Gettext)
-    meals = History.list_calendar_user_meals(socket.assigns.client_id, week, Date.add(week, 6))
+
+    # Without the client's health-data consent, only the meals this
+    # nutritionist planned and the client never changed (and no ticks).
+    %{meals: meals} =
+      access =
+      Professionals.client_calendar_meals(
+        socket.assigns.current_user.id,
+        socket.assigns.client_id,
+        week,
+        Date.add(week, 6),
+        :calendar
+      )
 
     if connected?(socket), do: History.request_translations_for_meals(meals, locale)
 
@@ -1853,6 +1938,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
       )
 
     socket
+    |> assign(:calendar_scope, Map.take(access, [:consent?, :opts]))
     |> assign(:client_record, record)
     |> assign(:limit_weight, limit_weight(record))
     |> assign(:user_meals, History.format_user_meals(meals, locale, workspace: true))
@@ -2121,7 +2207,7 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
   defp open_adapter(socket, meal_id, recipe_id) do
     client_id = socket.assigns.client_id
 
-    with %{} = user_meal <- Mehungry.Repo.get(UserMeal, meal_id),
+    with %{} = user_meal <- find_client_meal(socket, meal_id),
          true <- user_meal.user_id == client_id,
          false <- past_date?(user_meal.start_dt),
          # A day of a group changes only through its group.
@@ -2159,7 +2245,8 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
       History.count_user_meals_in_date_range(
         socket.assigns.client_id,
         from,
-        Date.add(from, copying.days - 1)
+        Date.add(from, copying.days - 1),
+        scope_opts(socket)
       )
     end
 
@@ -2188,9 +2275,14 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
   defp run_copy(socket, %{from: from, to: to, days: days} = copying, mode) do
     # A copied week keeps its groups (as new groups), like the client file's
     # copy; a single copied day is an ordinary meal.
-    case History.copy_days(socket.assigns.client_id, from, to, days, mode,
-           added_by: socket.assigns.current_user.id,
-           keep_groups: copying.span == :week
+    case History.copy_days(
+           socket.assigns.client_id,
+           from,
+           to,
+           days,
+           mode,
+           [added_by: socket.assigns.current_user.id, keep_groups: copying.span == :week] ++
+             scope_opts(socket)
          ) do
       {:ok, %{copied: copied}} ->
         copied_flash(socket, copying, to, copied)
@@ -2233,7 +2325,8 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendar do
           History.count_user_meals_in_date_range(
             socket.assigns.client_id,
             start,
-            Date.add(start, 6)
+            Date.add(start, 6),
+            scope_opts(socket)
           )
       }
     else

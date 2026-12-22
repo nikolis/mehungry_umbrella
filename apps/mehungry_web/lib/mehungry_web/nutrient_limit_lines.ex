@@ -13,10 +13,16 @@ defmodule MehungryWeb.NutrientLimitLines do
   `%{date => [%{text, over?, missing}]}` for `client_id`'s week from `monday`,
   or `%{}` when the file has no limits. `limits` is the file's
   `nutrient_limits`, `weight_kg` the weight protein per kg is counted on.
+  `opts` go to `NutrientLimits.week_totals/4` (`:planned_by`).
   """
-  def week(client_id, %Date{} = monday, limits, weight_kg) do
+  def week(client_id, %Date{} = monday, limits, weight_kg, opts \\ []) do
     if NutrientLimits.active?(limits),
-      do: lines(NutrientLimits.week_totals(client_id, monday), limits, weight_kg),
+      do:
+        lines(
+          NutrientLimits.week_totals(client_id, monday, NutrientLimits.nutrients(), opts),
+          limits,
+          weight_kg
+        ),
       else: %{}
   end
 

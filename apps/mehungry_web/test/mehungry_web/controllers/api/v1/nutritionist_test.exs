@@ -74,4 +74,91 @@ defmodule MehungryWeb.Api.V1.NutritionistTest do
       assert conn |> get(~p"/api/v1/nutritionist/clients/abc") |> json_response(404)
     end
   end
+
+  # D-3/D-7 follow-up: a client's calendar without health-data consent holds
+  # only the nutritionist's own, unchanged meals, and no "I ate this" ticks.
+  describe "GET /nutritionist/clients/:id/meals" do
+    setup %{user: user} do
+      {:ok, _} = Mehungry.Subscriptions.upsert_subscription(user.id, %{tier: "pro"})
+      client = AccountsFixtures.user_fixture()
+
+      Mehungry.Repo.insert!(%Mehungry.Professionals.TutorClientAssignment{
+        professional_id: user.id,
+        client_id: client.id
+      })
+
+      recipe = Mehungry.FoodFixtures.recipe_fixture(user, %{title: "Prescribed soup"})
+      day = Date.add(Date.utc_today(), 1)
+      iso = Date.to_iso8601(day)
+
+      meal = fn added_by, type ->
+        {:ok, m} =
+          Mehungry.History.create_user_meal(
+            %{
+              user_id: client.id,
+              title: "Meal",
+              meal_type: type,
+              start_dt: NaiveDateTime.new!(day, ~T[12:00:00]),
+              recipe_user_meals: [
+                %{recipe_id: recipe.id, cooking: true, cooking_portions: 2, consume_portions: 1}
+              ]
+            },
+            added_by: added_by
+          )
+
+        m = Mehungry.Repo.preload(m, :recipe_user_meals)
+        {:ok, _} = Mehungry.History.toggle_recipe_consumed(m, hd(m.recipe_user_meals))
+        m
+      end
+
+      planned = meal.(user.id, "dinner")
+      own = meal.(client.id, "lunch")
+      %{client: client, day: day, iso: iso, planned: planned, own: own}
+    end
+
+    defp client_meals(conn, ctx) do
+      conn
+      |> get(
+        ~p"/api/v1/nutritionist/clients/#{ctx.client.id}/meals?start=#{ctx.iso}&end=#{ctx.iso}"
+      )
+      |> json_response(200)
+    end
+
+    defp meals_by_id(body),
+      do: for(d <- body["data"]["days"], m <- d["meals"], into: %{}, do: {m["id"], m})
+
+    test "without consent: only the nutritionist's meals, never ticked", %{conn: conn} = ctx do
+      body = client_meals(conn, ctx)
+      assert body["data"]["client_consent"] == false
+
+      meals = meals_by_id(body)
+      assert Map.keys(meals) == [ctx.planned.id]
+      assert [%{"consumed" => false}] = meals[ctx.planned.id]["recipes"]
+    end
+
+    test "with consent: everything, ticks included", %{conn: conn} = ctx do
+      {:ok, _} =
+        Mehungry.Professionals.grant_clinical_consent(
+          ctx.client.id,
+          Mehungry.Professionals.clinical_consent_version()
+        )
+
+      body = client_meals(conn, ctx)
+      assert body["data"]["client_consent"] == true
+
+      meals = meals_by_id(body)
+      assert Enum.sort(Map.keys(meals)) == Enum.sort([ctx.planned.id, ctx.own.id])
+      assert [%{"consumed" => true}] = meals[ctx.planned.id]["recipes"]
+    end
+
+    test "another nutritionist's client is a 404", %{conn: conn} = ctx do
+      stranger = AccountsFixtures.user_fixture()
+
+      conn
+      |> get(
+        ~p"/api/v1/nutritionist/clients/#{stranger.id}/meals?start=#{ctx.iso}&end=#{ctx.iso}"
+      )
+      |> json_response(404)
+    end
+  end
 end

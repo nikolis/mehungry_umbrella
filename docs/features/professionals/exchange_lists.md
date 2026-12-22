@@ -140,7 +140,10 @@ recomputes the row's nutrients (the day totals and the shopping list follow the 
 the day out of its meal group, stamps the meal `client_changed_at`, and pokes the client's other
 screens. The nutritionist's Plan calendar marks the chip with ⇄ and "Swapped by the client · was
 Chicken breast (50 g)" beside the existing "changed by the client" pencil; going back to the
-planned food clears the swap record but keeps the pencil. No email, notification or push, and
+planned food clears the swap record but keeps the pencil. The nutritionist sees a swapped meal at all only
+with the client's health-data consent: without it the meal (a change the client made) is hidden
+from the Plan, and the client's flash says only "Swapped." (see `client_records.md` § "The
+client's calendar without consent"). No email, notification or push, and
 no `/api/v1` change — the phone app has no Swap yet.
 
 ## Data

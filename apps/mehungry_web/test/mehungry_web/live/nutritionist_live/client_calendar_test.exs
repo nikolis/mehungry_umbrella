@@ -36,6 +36,14 @@ defmodule MehungryWeb.NutritionistLive.ClientCalendarTest do
       })
       |> Repo.insert()
 
+    # The nutritionist sees the client's own meals only with their
+    # health-data consent (D-3/D-7 follow-up).
+    {:ok, _} =
+      Mehungry.Professionals.grant_clinical_consent(
+        client.id,
+        Mehungry.Professionals.clinical_consent_version()
+      )
+
     # The calendar widget only renders (instead of a loading spinner) once it
     # knows the viewport width, which is read from the LiveView connect params.
     conn =

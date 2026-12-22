@@ -192,6 +192,13 @@ defmodule Mehungry.ObanWorkers.NutritionistAgentWorkerTest do
     end
 
     test "replace mode rebuilds from today on but never deletes the client's past days", ctx do
+      # With health-data consent the client's own meals are in play too.
+      {:ok, _} =
+        Mehungry.Professionals.grant_clinical_consent(
+          ctx.client.id,
+          Mehungry.Professionals.clinical_consent_version()
+        )
+
       week_start = Date.add(ctx.today, -2)
       recipe = searchable_recipe(ctx.professional, "worker replace bowl")
       eaten = log_meal(ctx.client.id, week_start, "lunch")

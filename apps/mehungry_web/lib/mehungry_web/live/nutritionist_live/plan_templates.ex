@@ -21,15 +21,23 @@ defmodule MehungryWeb.NutritionistLive.PlanTemplates do
 
   @doc """
   Puts template plan `plan_id` (one of `professional_id`'s) on `client`'s
-  calendar from `start_date` (ISO). `{:ok, message}` or `{:error, message}`.
+  calendar from `start_date` (ISO). `scope_opts` (`[planned_by: id]` for a
+  client without health-data consent) limits what it replaces
+  (`MealBlueprints.import_plan_to_calendar/4`). `{:ok, message}` or
+  `{:error, message}`.
   """
-  def apply(professional_id, client, plan_id, start_date) do
+  def apply(professional_id, client, plan_id, start_date, scope_opts \\ []) do
     with {plan_id, ""} <- Integer.parse(to_string(plan_id || "")),
          {:ok, start} <- Date.from_iso8601(start_date || ""),
          :ok <- not_in_past(start),
          %_{} = plan <- get_plan(professional_id, plan_id) do
       {:ok, created, skipped, deleted} =
-        MealBlueprints.import_plan_to_calendar(client.id, plan, start, added_by: professional_id)
+        MealBlueprints.import_plan_to_calendar(
+          client.id,
+          plan,
+          start,
+          [added_by: professional_id] ++ scope_opts
+        )
 
       {:ok, message(created, skipped, deleted, client)}
     else

@@ -121,8 +121,12 @@ defmodule Mehungry.History do
 
   Distinct from `list_user_meals_in_range/3`, which keeps the heavy preloads its
   blueprint-compatibility consumer needs.
+
+  `opts[:planned_by]` (a professional's user id) keeps only the meals that
+  person planned and the client never changed (`planned_untouched?/2`) — what a
+  nutritionist sees of a client who has not given health-data consent.
   """
-  def list_calendar_user_meals(user_id, %Date{} = start_date, %Date{} = end_date) do
+  def list_calendar_user_meals(user_id, %Date{} = start_date, %Date{} = end_date, opts \\ []) do
     range_start = NaiveDateTime.new!(start_date, ~T[00:00:00])
     range_end = NaiveDateTime.new!(end_date, ~T[23:59:59])
 
@@ -133,8 +137,34 @@ defmodule Mehungry.History do
             meal.start_dt <= ^range_end
       )
 
-    Repo.all(query)
+    query
+    |> scope_meals(opts)
+    |> Repo.all()
     |> preload_calendar_meals()
+  end
+
+  @doc """
+  Whether `meal` is one `professional_id` planned and the client never changed
+  (`added_by_id` is the professional and `client_changed_at` is empty) — the
+  only meals a nutritionist sees or touches on the calendar of a client who has
+  not given health-data consent. The in-memory twin of the `:planned_by` option
+  the range loaders take.
+  """
+  def planned_untouched?(%UserMeal{} = meal, professional_id) when is_integer(professional_id),
+    do: meal.added_by_id == professional_id and is_nil(meal.client_changed_at)
+
+  def planned_untouched?(_meal, _professional_id), do: false
+
+  # `planned_by: professional_id` narrows a meal query to that person's
+  # untouched meals (`planned_untouched?/2`); anything else leaves it as is.
+  defp scope_meals(query, opts) do
+    case Keyword.get(opts, :planned_by) do
+      pid when is_integer(pid) ->
+        from(m in query, where: m.added_by_id == ^pid and is_nil(m.client_changed_at))
+
+      _ ->
+        query
+    end
   end
 
   # The light preload set the calendar surfaces need: recipe cards read the stored
@@ -573,9 +603,10 @@ defmodule Mehungry.History do
   which `MealBlueprints.PlanCompatibility` reads to compute calories).
 
   Used by `Mehungry.MealBlueprints.calendar_progress/3` to measure a calendar
-  week against a blueprint's targets.
+  week against a blueprint's targets. `opts[:planned_by]` as in
+  `list_calendar_user_meals/4`.
   """
-  def list_user_meals_in_range(user_id, %Date{} = start_date, %Date{} = end_date) do
+  def list_user_meals_in_range(user_id, %Date{} = start_date, %Date{} = end_date, opts \\ []) do
     range_start = NaiveDateTime.new!(start_date, ~T[00:00:00])
     range_end = NaiveDateTime.new!(end_date, ~T[23:59:59])
 
@@ -586,7 +617,9 @@ defmodule Mehungry.History do
             meal.start_dt <= ^range_end
       )
 
-    Repo.all(query)
+    query
+    |> scope_meals(opts)
+    |> Repo.all()
     |> Repo.preload(
       recipe_user_meals: [
         # Needed so the serialized recipe's `consumed` flag (spec §9) reflects
@@ -1068,7 +1101,10 @@ defmodule Mehungry.History do
   meal by meal — `copy_week/4` with any length (`1` is the client calendar's
   "Copy day"). `mode` as in `copy_week/4` (`:replace_week` clears only the
   target days). `opts[:added_by]` is recorded on the copies
-  (`create_user_meal/2`). Target days before today are never changed. Returns
+  (`create_user_meal/2`). `opts[:planned_by]` (`list_calendar_user_meals/4`)
+  copies only that person's untouched meals and, in `:replace_week`, clears
+  only those; a target slot held by any other meal is skipped, never
+  overwritten. Target days before today are never changed. Returns
   `copy_week/4`'s value, or `{:error, :overlap}` (copying onto itself),
   `{:error, :past_day}` (every target day is over) or `{:error, :copy_failed}`
   (a database error; nothing was changed).
@@ -1106,11 +1142,18 @@ defmodule Mehungry.History do
     result =
       try do
         Repo.transaction(fn ->
-          source = meals_in_range(user_id, from, Date.add(from, days - 1))
+          scope = Keyword.take(opts, [:planned_by])
+          source = meals_in_range(user_id, from, Date.add(from, days - 1), scope)
 
           deleted =
             if mode == :replace_week,
-              do: delete_user_meals_in_date_range(user_id, first_open, to_end, keep_eaten: true),
+              do:
+                delete_user_meals_in_date_range(
+                  user_id,
+                  first_open,
+                  to_end,
+                  [keep_eaten: true] ++ scope
+                ),
               else: 0
 
           taken =
@@ -1121,7 +1164,7 @@ defmodule Mehungry.History do
           # A copied week keeps its groups, each as a new group of its own
           # (never joining last week's); a single copied day is ordinary.
           keep_groups = Keyword.get(opts, :keep_groups, false)
-          copy_opts = Keyword.delete(opts, :keep_groups)
+          copy_opts = Keyword.drop(opts, [:keep_groups, :planned_by])
 
           {copied, skipped, _groups} =
             Enum.reduce(source, {0, 0, %{}}, fn meal, {copied, skipped, groups} ->
@@ -1194,11 +1237,15 @@ defmodule Mehungry.History do
   `%{kind: :ingredient, title, quantity, unit}`,
   `%{kind: :food, title, grams, portion_name, portions}`.
   Totals: `%{energy_kcal, protein_g, carbs_g, total_fat_g}` (nil for an empty day).
+  `opts[:planned_by]` as in `list_calendar_user_meals/4`; the other options go
+  to `format_user_meals/3`.
   """
   def week_plan(user_id, %Date{} = monday, locale \\ nil, opts \\ []) do
+    {scope, opts} = Keyword.split(opts, [:planned_by])
+
     meals =
       user_id
-      |> list_calendar_user_meals(monday, Date.add(monday, 6))
+      |> list_calendar_user_meals(monday, Date.add(monday, 6), scope)
       |> format_user_meals(locale, opts)
       |> Enum.group_by(&NaiveDateTime.to_date(&1.start_dt))
 
@@ -1328,12 +1375,13 @@ defmodule Mehungry.History do
   `[%{date: Date, items: [%{meal_id, meal_type, title}]}]`, one entry per day. A
   meal's title is its recipes, else its ingredients, else its free foods, else
   the meal's own title — in `locale` when given (the nutritionist's workspace:
-  foods still AI drafts count, 7-C).
+  foods still AI drafts count, 7-C). `opts[:planned_by]` as in
+  `list_calendar_user_meals/4`.
   """
-  def week_summary(user_id, %Date{} = monday, locale \\ nil) do
+  def week_summary(user_id, %Date{} = monday, locale \\ nil, opts \\ []) do
     meals =
       user_id
-      |> meals_in_range(monday, Date.add(monday, 6))
+      |> meals_in_range(monday, Date.add(monday, 6), opts)
       |> Repo.preload(
         recipe_user_meals: :recipe,
         ingredient_user_meals: :ingredient,
@@ -1396,7 +1444,7 @@ defmodule Mehungry.History do
     |> Enum.join(", ")
   end
 
-  defp meals_in_range(user_id, %Date{} = start_date, %Date{} = end_date) do
+  defp meals_in_range(user_id, %Date{} = start_date, %Date{} = end_date, opts \\ []) do
     from(m in UserMeal,
       where:
         m.user_id == ^user_id and
@@ -1404,6 +1452,7 @@ defmodule Mehungry.History do
           m.start_dt <= ^NaiveDateTime.new!(end_date, ~T[23:59:59]),
       order_by: [asc: m.start_dt]
     )
+    |> scope_meals(opts)
     |> Repo.all()
   end
 
@@ -1680,19 +1729,25 @@ defmodule Mehungry.History do
   How many `UserMeal`s `user_id` has whose `start_dt` falls in the inclusive
   `start_date..end_date` span. The cheap "is this week already populated?" check
   the AI planners use before asking whether to fill gaps or replace the week.
+  `opts[:planned_by]` counts only that person's untouched meals
+  (`list_calendar_user_meals/4`).
   """
-  def count_user_meals_in_date_range(user_id, %Date{} = start_date, %Date{} = end_date) do
+  def count_user_meals_in_date_range(
+        user_id,
+        %Date{} = start_date,
+        %Date{} = end_date,
+        opts \\ []
+      ) do
     range_start = NaiveDateTime.new!(start_date, ~T[00:00:00])
     range_end = NaiveDateTime.new!(end_date, ~T[23:59:59])
 
-    Repo.aggregate(
-      from(m in UserMeal,
-        where:
-          m.user_id == ^user_id and m.start_dt >= ^range_start and
-            m.start_dt <= ^range_end
-      ),
-      :count
+    from(m in UserMeal,
+      where:
+        m.user_id == ^user_id and m.start_dt >= ^range_start and
+          m.start_dt <= ^range_end
     )
+    |> scope_meals(opts)
+    |> Repo.aggregate(:count)
   end
 
   @doc """
@@ -1701,6 +1756,10 @@ defmodule Mehungry.History do
   meal-plan import overwrites it). Child `recipe_user_meals`/`ingredient_user_meals`
   cascade at the DB level; `consume_recipe_user_meals` have no FK cascade, so they
   are removed first inside the same transaction. Returns the number of meals deleted.
+
+  `opts[:planned_by]` deletes only that person's untouched meals
+  (`list_calendar_user_meals/4`): a nutritionist who cannot see the client's
+  own meals never deletes them.
   """
   def delete_user_meals_in_date_range(
         user_id,
@@ -1719,6 +1778,7 @@ defmodule Mehungry.History do
             m.start_dt <= ^range_end,
         select: m.id
       )
+      |> scope_meals(opts)
 
     # `keep_eaten: true`: meals the person already marked as eaten are a record
     # and stay (with their consumption rows). Only for callers that then skip

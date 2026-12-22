@@ -1150,14 +1150,17 @@ defmodule Mehungry.MealBlueprints do
   blueprint named `name` with one completed plan holding the week's meals —
   each recipe (a leftover keeps `cooking_portions: 0`) and loose food. A
   recipe that is a client's private adapted copy is saved as its original, so
-  the template can be applied to anyone.
+  the template can be applied to anyone. `opts[:planned_by]` saves only that
+  person's untouched meals (`History.list_calendar_user_meals/4`, a client
+  without health-data consent).
 
   `{:ok, %{blueprint: bp, plan: plan}}`, `{:error, :empty_week}` or `{:error, reason}`.
   """
-  def save_week_as_template(owner_id, client_id, %Date{} = week, name) when is_binary(name) do
+  def save_week_as_template(owner_id, client_id, %Date{} = week, name, opts \\ [])
+      when is_binary(name) do
     rows =
       client_id
-      |> Mehungry.History.list_calendar_user_meals(week, Date.add(week, 6))
+      |> Mehungry.History.list_calendar_user_meals(week, Date.add(week, 6), opts)
       |> Enum.flat_map(&calendar_meal_rows(&1, week))
 
     if rows == [] do
@@ -1265,10 +1268,22 @@ defmodule Mehungry.MealBlueprints do
   plan is written (the plan overwrites the week rather than piling onto it).
   Re-import is allowed. Sets `imported_at`. Returns
   `{:ok, created_count, skipped_count, deleted_count}`.
+
+  `opts[:planned_by]` clears only that person's untouched meals
+  (`History.delete_user_meals_in_date_range/4`): a nutritionist who cannot see
+  a client's own meals (no health-data consent) never deletes them, and the
+  plan's meals then sit beside them.
   """
   def import_plan_to_calendar(user_id, %BlueprintPlan{} = plan, start_date, opts \\ []) do
     end_date = Date.add(start_date, 6)
-    deleted = Mehungry.History.delete_user_meals_in_date_range(user_id, start_date, end_date)
+
+    deleted =
+      Mehungry.History.delete_user_meals_in_date_range(
+        user_id,
+        start_date,
+        end_date,
+        Keyword.take(opts, [:planned_by])
+      )
 
     results =
       plan.id

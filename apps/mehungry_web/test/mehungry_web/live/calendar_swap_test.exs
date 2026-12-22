@@ -35,6 +35,15 @@ defmodule MehungryWeb.CalendarSwapTest do
     pro = Mehungry.AccountsFixtures.user_fixture()
     client = Mehungry.AccountsFixtures.user_fixture()
     Repo.insert!(%TutorClientAssignment{professional_id: pro.id, client_id: client.id})
+
+    # The nutritionist sees the client's own meals only with their
+    # health-data consent (D-3/D-7 follow-up).
+    {:ok, _} =
+      Mehungry.Professionals.grant_clinical_consent(
+        client.id,
+        Mehungry.Professionals.clinical_consent_version()
+      )
+
     {:ok, record} = Professionals.ensure_client_record(pro.id, client)
     {:ok, record} = Professionals.set_exchange_plan(record, %{"meat_lean" => "4"})
     {:ok, _} = Professionals.set_client_allergies(record, %{"allergens" => ["crustaceans"]})
@@ -190,5 +199,41 @@ defmodule MehungryWeb.CalendarSwapTest do
     assert render(view) =~ ~r/Swapped by the client · was Chicken breast, roasted \d+ \(50 g\)/
     assert has_element?(view, ~s(button[aria-label*="swapped by the client from Chicken breast"]))
     assert has_element?(view, ~s(button[aria-label*="changed by the client"]))
+  end
+
+  describe "without the client's health-data consent" do
+    setup ctx do
+      {:ok, _} = Professionals.withdraw_clinical_consent(ctx.client.id)
+      :ok
+    end
+
+    test "the swap does not promise the nutritionist will see it", ctx do
+      view = open_calendar(ctx.conn, ctx.client)
+      view |> element(~s(button.swap-button[phx-value-id="#{ctx.ium.id}"])) |> render_click()
+
+      html =
+        view
+        |> element(~s(button.swap-option[phx-value-ingredient="#{ctx.cod.id}"]))
+        |> render_click()
+
+      assert html =~ "Swapped."
+      refute html =~ "Your nutritionist will see the change."
+    end
+
+    test "the nutritionist's calendar leaves the swapped meal out", ctx do
+      {:ok, _} = Professionals.swap_planned_food(ctx.client.id, ctx.ium.id, ctx.cod.id)
+      {:ok, _} = Subscriptions.upsert_subscription(ctx.pro.id, %{tier: "pro", status: "active"})
+
+      view = open_calendar(ctx.conn, ctx.pro, "/nutritionist/clients/#{ctx.client.id}/plan")
+
+      html = render(view)
+      refute html =~ "Swapped by the client"
+      refute has_element?(view, ~s(button[aria-label*="changed by the client"]))
+
+      # Back to the planned food: still changed by the client, still hidden.
+      {:ok, _} = Professionals.swap_planned_food(ctx.client.id, ctx.ium.id, ctx.chicken.id)
+      view = open_calendar(ctx.conn, ctx.pro, "/nutritionist/clients/#{ctx.client.id}/plan")
+      refute render(view) =~ "Chicken breast"
+    end
   end
 end

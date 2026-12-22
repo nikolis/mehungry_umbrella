@@ -109,6 +109,17 @@ defmodule MehungryWeb.NutritionistLive.PlanPrint do
     Gettext.put_locale(MehungryWeb.Gettext, lang)
     monday = week_param(params["week"])
 
+    # The nutritionist sees only the meals they planned and the client never
+    # changed until the client gives health-data consent; the client sees all.
+    scope =
+      if socket.assigns.viewer == :professional,
+        do:
+          Professionals.client_calendar_scope(
+            socket.assigns.professional_id,
+            socket.assigns.client_id
+          ).opts,
+        else: []
+
     # Foods with no name in the printed language are sent for translation (5-C).
     if connected?(socket),
       do: History.request_week_translations(socket.assigns.client_id, monday, lang)
@@ -122,12 +133,16 @@ defmodule MehungryWeb.NutritionistLive.PlanPrint do
      socket
      |> assign(:lang, lang)
      |> assign(:week, monday)
+     |> assign(:calendar_scope, scope)
      # "Print only the exchanges" (10-B), for a week with hardly any meals.
      |> assign(
        :exchanges_only,
        socket.assigns.viewer == :professional and params["exchanges_only"] == "1"
      )
-     |> assign(:days, History.week_plan(socket.assigns.client_id, monday, lang, workspace: true))
+     |> assign(
+       :days,
+       History.week_plan(socket.assigns.client_id, monday, lang, [workspace: true] ++ scope)
+     )
      |> assign_pregnancy()
      |> assign_gdm()
      |> assign_allergies(lang)
@@ -141,7 +156,8 @@ defmodule MehungryWeb.NutritionistLive.PlanPrint do
          MehungryWeb.NutrientLimitLines.weight(
            socket.assigns.record &&
              Professionals.get_current_intake(socket.assigns.record.id)
-         )
+         ),
+         scope
        )
      )
      |> assign(:today, MehungryWeb.LocalTime.today(socket.assigns[:tz]))
@@ -571,7 +587,7 @@ defmodule MehungryWeb.NutritionistLive.PlanPrint do
         socket.assigns.client_id,
         socket.assigns.week,
         Date.add(socket.assigns.week, 6),
-        locale: lang
+        [locale: lang] ++ socket.assigns.calendar_scope
       )
       |> Map.new(&{{&1.meal_id, &1.ref}, &1})
 
@@ -595,7 +611,7 @@ defmodule MehungryWeb.NutritionistLive.PlanPrint do
           socket.assigns.client_id,
           socket.assigns.week,
           Date.add(socket.assigns.week, 6),
-          locale: lang
+          [locale: lang] ++ socket.assigns.calendar_scope
         )
       else
         _ -> []

@@ -15,7 +15,10 @@ defmodule Mehungry.Professionals.FollowUpReminders do
     * **Logging nudge** (`logging_nudge_days`) — to a connected client who has
       logged nothing on their calendar for that many days
       (`Mehungry.History.last_logged_at/3`), once per quiet spell: another one
-      only after they log again and then go quiet again.
+      only after they log again and then go quiet again. Only clients who have
+      given health-data consent (`Professionals.clinical_consent_granted?/1`):
+      the nudge rests on what they log, which the nutritionist may only act on
+      with that consent.
     * **Quiet-clients digest** (`quiet_digest_enabled`) — to the nutritionist,
       once per month in their timezone: every client with no visit in 30+ days
       (`Professionals.list_quiet_clients/2`).
@@ -131,10 +134,11 @@ defmodule Mehungry.Professionals.FollowUpReminders do
   Connected clients due a logging nudge at `now`:
   `[%{assignment: assignment (client preloaded), profile: profile}]`.
 
-  A client is due when the connection is older than the nutritionist's
-  `logging_nudge_days`, nothing was logged in that many days, and — if they
-  were nudged before — they logged something after that nudge (one nudge per
-  quiet spell).
+  A client is due when they have given health-data consent, the connection is
+  older than the nutritionist's `logging_nudge_days`, nothing was logged in
+  that many days, and — if they were nudged before — they logged something
+  after that nudge (one nudge per quiet spell). Consent is checked first, so
+  without it the client's logging is never read.
   """
   def clients_due_logging_nudge(%NaiveDateTime{} = now) do
     from(t in TutorClientAssignment,
@@ -145,6 +149,9 @@ defmodule Mehungry.Professionals.FollowUpReminders do
       select: {t, p}
     )
     |> Repo.all()
+    |> Enum.filter(fn {t, _p} ->
+      Mehungry.Professionals.clinical_consent_granted?(t.client_id)
+    end)
     |> Enum.filter(fn {t, p} ->
       since = NaiveDateTime.add(now, -p.logging_nudge_days * 86_400, :second)
 

@@ -36,7 +36,15 @@ defmodule Mehungry.ObanWorkers.FollowUpRemindersWorkerTest do
       updated_at: ~N[2026-01-01 09:00:00]
     })
 
+    # The logging nudge goes only to a client who gave health-data consent.
+    consent(client)
+
     %{pro: pro, client: client, profile: profile}
+  end
+
+  defp consent(user) do
+    {:ok, _} =
+      Professionals.grant_clinical_consent(user.id, Professionals.clinical_consent_version())
   end
 
   defp settings(ctx, attrs) do
@@ -143,6 +151,42 @@ defmodule Mehungry.ObanWorkers.FollowUpRemindersWorkerTest do
     assert email.text_body =~ "for 3 days"
     assert email.text_body =~ "/en/calendar"
     assert email.text_body =~ "If you would rather not get these, tell Dr. Follow."
+  end
+
+  test "no nudge to a client without health-data consent, and no claim", ctx do
+    {:ok, _} = Professionals.withdraw_clinical_consent(ctx.client.id)
+    settings(ctx, %{logging_nudge_days: 7})
+
+    assert :ok = run()
+    assert sent() == []
+
+    assert %{logging_nudge_sent_at: nil} =
+             Repo.get_by!(TutorClientAssignment, client_id: ctx.client.id)
+
+    # Consent given: the nudge goes out.
+    consent(ctx.client)
+    assert :ok = run()
+    assert [%{subject: "A quick check-in from Dr. Follow"}] = sent()
+  end
+
+  test "consent withdrawn after a nudge: no further nudge", ctx do
+    settings(ctx, %{logging_nudge_days: 7})
+    assert :ok = run()
+    assert [_] = sent()
+
+    {:ok, _} = Professionals.withdraw_clinical_consent(ctx.client.id)
+
+    # A later quiet spell (logged after the nudge, then quiet again).
+    Repo.insert!(%Mehungry.History.DayNote{
+      user_id: ctx.client.id,
+      date: ~D[2026-12-16],
+      body: "busy week",
+      inserted_at: ~N[2026-12-16 10:00:00],
+      updated_at: ~N[2026-12-16 10:00:00]
+    })
+
+    assert :ok = run("2026-12-30T10:00:00")
+    assert sent() == []
   end
 
   test "nudge and digest wait for the nutritionist's daytime", ctx do

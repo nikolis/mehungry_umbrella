@@ -170,10 +170,12 @@ defmodule Mehungry.Professionals.NutrientLimits do
   Each day of `client_id`'s week from `monday`: `%{date => totals}` (see
   `total/1`), from the calendar's own meals and nutrient pipeline. A recipe
   whose ingredients lack a nutrient counts that nutrient as missing.
+  `opts[:planned_by]` counts only that person's untouched meals
+  (`History.list_calendar_user_meals/4`).
   """
-  def week_totals(client_id, %Date{} = monday, tracked \\ @nutrients) do
+  def week_totals(client_id, %Date{} = monday, tracked \\ @nutrients, opts \\ []) do
     client_id
-    |> History.list_calendar_user_meals(monday, Date.add(monday, 6))
+    |> History.list_calendar_user_meals(monday, Date.add(monday, 6), opts)
     |> History.format_user_meals(nil)
     |> week_totals_for_meals(monday, tracked)
   end

@@ -130,6 +130,14 @@ defmodule MehungryWeb.NutritionistLive.PregnancyTest do
       client = user_fixture()
       Repo.insert!(%TutorClientAssignment{professional_id: pro.id, client_id: client.id})
 
+      # The nutritionist sees the client's own meals only with their
+      # health-data consent (D-3/D-7 follow-up).
+      {:ok, _} =
+        Mehungry.Professionals.grant_clinical_consent(
+          client.id,
+          Mehungry.Professionals.clinical_consent_version()
+        )
+
       {:ok, record} =
         Professionals.create_client_record(%{
           professional_id: pro.id,
@@ -356,6 +364,14 @@ defmodule MehungryWeb.NutritionistLive.PregnancyTest do
       client = user_fixture()
       Repo.insert!(%TutorClientAssignment{professional_id: pro.id, client_id: client.id})
 
+      # The nutritionist sees the client's own meals only with their
+      # health-data consent (D-3/D-7 follow-up).
+      {:ok, _} =
+        Mehungry.Professionals.grant_clinical_consent(
+          client.id,
+          Mehungry.Professionals.clinical_consent_version()
+        )
+
       {:ok, record} =
         Professionals.create_client_record(%{
           professional_id: pro.id,
@@ -472,6 +488,14 @@ defmodule MehungryWeb.NutritionistLive.PregnancyTest do
       client = user_fixture()
       Repo.insert!(%TutorClientAssignment{professional_id: pro.id, client_id: client.id})
 
+      # The nutritionist sees the client's own meals only with their
+      # health-data consent (D-3/D-7 follow-up).
+      {:ok, _} =
+        Mehungry.Professionals.grant_clinical_consent(
+          client.id,
+          Mehungry.Professionals.clinical_consent_version()
+        )
+
       {:ok, record} =
         Professionals.create_client_record(%{
           professional_id: pro.id,
@@ -534,6 +558,7 @@ defmodule MehungryWeb.NutritionistLive.PregnancyTest do
       record: record
     } do
       # Without clinical-data consent nothing is read.
+      {:ok, _} = Professionals.withdraw_clinical_consent(client.id)
       assert Professionals.reported_pregnancy(record.id) == nil
 
       {:ok, _} =
@@ -597,6 +622,14 @@ defmodule MehungryWeb.NutritionistLive.PregnancyTest do
       {:ok, _} = Subscriptions.upsert_subscription(pro.id, %{tier: "pro", status: "active"})
       client = user_fixture()
       Repo.insert!(%TutorClientAssignment{professional_id: pro.id, client_id: client.id})
+
+      # The nutritionist sees the client's own meals only with their
+      # health-data consent (D-3/D-7 follow-up).
+      {:ok, _} =
+        Mehungry.Professionals.grant_clinical_consent(
+          client.id,
+          Mehungry.Professionals.clinical_consent_version()
+        )
 
       {:ok, record} =
         Professionals.create_client_record(%{

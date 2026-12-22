@@ -160,7 +160,8 @@ availability page's Save leaves it untouched.
 whether or not online payment is on, saved with the page's Save (no separate event): two selects —
 *Remind me to write the visit note* (Off / 2 / 6 / 24 / 48 hours after the session,
 `note_reminder_hours`) and *Nudge a client who has logged nothing* (Off / 3 / 5 / 7 / 14 days,
-`logging_nudge_days`) — and a checkbox, *Monthly list of clients not seen in 30+ days*
+`logging_nudge_days`; its help text says only clients who have given consent to share health
+information get it) — and a checkbox, *Monthly list of clients not seen in 30+ days*
 (`quiet_digest_enabled`). All off by default; any other value is refused by the changeset, and a
 blank pick is Off (nil). The public page form does not post them, so its saves leave them alone.
 They live on the profile row (migration `20261221180000`), so a nutritionist needs a profile

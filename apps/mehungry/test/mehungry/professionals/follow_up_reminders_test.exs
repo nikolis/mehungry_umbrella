@@ -27,6 +27,11 @@ defmodule Mehungry.Professionals.FollowUpRemindersTest do
     {:ok, _} = Subscriptions.upsert_subscription(pro.id, %{tier: "pro", status: "active"})
     {:ok, profile} = profile(pro)
     assignment = connect(pro, client)
+
+    # The logging nudge goes only to a client who gave health-data consent.
+    {:ok, _} =
+      Professionals.grant_clinical_consent(client.id, Professionals.clinical_consent_version())
+
     %{pro: pro, client: client, profile: profile, assignment: assignment}
   end
 
@@ -287,6 +292,20 @@ defmodule Mehungry.Professionals.FollowUpRemindersTest do
       meal(ctx, %{inserted_at: NaiveDateTime.add(@now, 2 * 86_400)})
       assert due_nudge_ids(NaiveDateTime.add(@now, 5 * 86_400)) == []
       assert due_nudge_ids(NaiveDateTime.add(@now, 10 * 86_400)) == [ctx.client.id]
+    end
+
+    test "not for a client without health-data consent", ctx do
+      settings(ctx, %{logging_nudge_days: 7})
+      {:ok, _} = Professionals.withdraw_clinical_consent(ctx.client.id)
+      assert due_nudge_ids() == []
+
+      {:ok, _} =
+        Professionals.grant_clinical_consent(
+          ctx.client.id,
+          Professionals.clinical_consent_version()
+        )
+
+      assert due_nudge_ids() == [ctx.client.id]
     end
 
     test "sends nothing for a lapsed subscription", ctx do

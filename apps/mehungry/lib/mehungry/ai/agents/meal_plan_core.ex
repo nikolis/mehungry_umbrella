@@ -1524,10 +1524,12 @@ defmodule Mehungry.AI.Agents.MealPlanCore do
   kcal already on `user_id`'s calendar per day in `first_day..last_day`, keyed by
   ISO date — the same aggregation the calendar shows (`History.format_user_meals`
   → `NutrientUtils.summarize_meals_nutrients` → `macro_summary`).
+  `opts[:planned_by]` counts only that person's untouched meals
+  (`History.list_calendar_user_meals/4`).
   """
-  def existing_day_kcal(user_id, %Date{} = first_day, %Date{} = last_day) do
+  def existing_day_kcal(user_id, %Date{} = first_day, %Date{} = last_day, opts \\ []) do
     user_id
-    |> Mehungry.History.list_calendar_user_meals(first_day, last_day)
+    |> Mehungry.History.list_calendar_user_meals(first_day, last_day, opts)
     |> Enum.group_by(&(&1.start_dt |> NaiveDateTime.to_date() |> Date.to_string()))
     |> Map.new(fn {date, meals} ->
       kcal =
@@ -1602,15 +1604,19 @@ defmodule Mehungry.AI.Agents.MealPlanCore do
 
   @doc """
   The recipe meals `user_id` logged in the #{@history_days} days up to
-  `start_date`, as `%{date, slot, recipe_title}` maps.
+  `start_date`, as `%{date, slot, recipe_title}` maps. `opts[:planned_by]`
+  keeps only that person's untouched meals (`History.planned_untouched?/2`): a
+  nutritionist's draft for a client without health-data consent.
   """
-  def recent_meal_entries(user_id, start_date) do
+  def recent_meal_entries(user_id, start_date, opts \\ []) do
     lookback_start = Date.add(start_date, -@history_days)
     {:ok, start_dt} = NaiveDateTime.new(lookback_start, ~T[00:00:00])
     {:ok, end_dt} = NaiveDateTime.new(start_date, ~T[23:59:59])
+    planned_by = Keyword.get(opts, :planned_by)
 
     user_id
     |> Mehungry.History.list_history_user_meals_for_user(start_dt, end_dt)
+    |> Enum.filter(&(is_nil(planned_by) or Mehungry.History.planned_untouched?(&1, planned_by)))
     |> Enum.flat_map(fn meal ->
       date_str = meal.start_dt |> NaiveDateTime.to_date() |> Date.to_string()
 
