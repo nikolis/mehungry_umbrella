@@ -1068,8 +1068,15 @@ assignment row goes but the `ProfessionalClient` file stays, stamped with `archi
   condition links; a current client's file can't be deleted this way.
 - **Client:** the "My nutritionist" hub lists *Files kept by past nutritionists*
   (`past_files_for_client/1`) with **Download a copy** — `GET /my-nutritionist/files/:id/download`,
-  a JSON of the file, every intake, every visit and the linked conditions
-  (`client_record_export/2`, only for the person the file is about) — and **Request deletion**
+  a JSON of the file, every intake, every visit, the linked conditions, the **lab values** (marker,
+  localized name, value, unit, date, the visit they belong to) and the **documents** (title, kind,
+  dates, type, size and a private download link that works **7 days**; a `notice` in the reader's
+  language says until when and to download the file again for new links)
+  (`client_record_export/2`, only for the person the file is about; sent with
+  `cache-control: private, no-store` because it carries links). Nothing the nutritionist wrote is
+  held back: visit notes and to-dos are in it in full, as before; only internal ids are dropped.
+  The copy is **per file** and is
+  linked only for **past** nutritionists' files — and **Request deletion**
   (`request_record_deletion/2`: stamps `deletion_requested_at` once and sends the nutritionist a
   `record_deletion_requested` notification). Deletion stays the nutritionist's decision, because
   health records may have to be kept for a legal period.
@@ -1325,9 +1332,14 @@ The nutritionist keeps lab results, referrals and other documents with the clien
   deleting need a **current** client (`{:error, :not_current}` otherwise). A **past** client's
   record page (`/nutritionist/records/:id`) lists the documents read-only to open (no upload, no
   delete), off the paper (`no-print print:hidden`).
-- **Never on client surfaces.** Not on the client's hub, not in the client's "Download a copy"
-  (`client_record_export/2`), not on any printout (record, plan, progress report), no `/api/v1`
-  surface.
+- **Not on client surfaces.** Not on the client's hub, not on any printout (record, plan, progress
+  report), no `/api/v1` surface.
+- **In the client's own copy.** The client's "Download a copy" of the file
+  (`client_record_export/2` → `ClientAttachments.export_entries/1`, GDPR Art. 15) lists each
+  document with a private link signed for **7 days** (`export_url_ttl/0`, one bulk
+  `Storage.signed_urls/3` call; no storage key in the file; a signing failure leaves the link
+  `null` and the copy still downloads). The copy's own `client_downloaded_copy` access-log line
+  covers it; no line per document.
 - **Timeline and access log.** The Timeline lists "Document added: title" (D-10). The access log
   writes "Added a document" and "Deleted a document" with the document's date, and "Opened a
   document" once per hour (D-8) — never the title.
@@ -1383,17 +1395,18 @@ and `MehungryWeb.LabLabels`, trend drawn by `MehungryWeb.MeasurementChart.lab_tr
   re-checked with its file's owner. Adding and deleting need a **current** client. A past client's
   record page (`/nutritionist/records/:id`) shows the card read-only (no form, no delete), off the
   paper (`no-print print:hidden`), with "Download lab values (CSV)".
-- **Never on client surfaces.** Not on the client's hub or `/my-nutritionist`, not in the client's
-  "Download a copy" (`client_record_export/2`), not on any printout (record, plan, progress report),
-  not in the AI planner's context, no `/api/v1` surface. The intake's free-text medications and
+- **Not on client surfaces.** Not on the client's hub or `/my-nutritionist`, not on any printout
+  (record, plan, progress report), not in the AI planner's context, no `/api/v1` surface. They
+  **are** in the client's own "Download a copy" of the file (`client_record_export/2`, GDPR
+  Art. 15): marker, localized name, value, unit, date measured, the visit's number and date, and
+  when it was recorded. The intake's free-text medications and
   blood-test fields stay as they were.
 - **Timeline and access log.** The Timeline has one row per date measured (D-10). The access log
   writes "Added lab values" (one line per save) and "Deleted a lab value", each with the date
   measured — never the marker or value — and "Exported the lab values (CSV)" (D-8).
 - **Deleting.** A visit deleted keeps its values, without the link (the card re-reads). Deleting the
   file or either account removes the values (FK cascade); there is nothing in storage.
-- **Not built:** structured medications, SI units for UK/Ireland practices, the values in the
-  client's "Download a copy", time of day on a reading (pre- vs post-meal GDM readings are told
+- **Not built:** structured medications, SI units for UK/Ireland practices, time of day on a reading (pre- vs post-meal GDM readings are told
   apart only by the marker).
 
 ## Packages on the client file (outside review C-4)

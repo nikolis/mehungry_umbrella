@@ -178,6 +178,34 @@ defmodule MehungryWeb.TrustLiveTest do
     end
   end
 
+  # D-1/D-2 follow-up: lab values and documents in the client's own copy.
+  describe "the client's copy (D-1/D-2 follow-up)" do
+    test "the privacy and records facts say the copy holds lab values and documents" do
+      for {locale, privacy_text, records_text} <- [
+            {"en", "including lab values and documents",
+             "as links that work for 7 days, in the copy of the file a past client downloads"},
+            {"el", "μαζί με τις εργαστηριακές τιμές και τα έγγραφα",
+             "ως σύνδεσμοι που λειτουργούν για 7 ημέρες, στο αντίγραφο του φακέλου"}
+          ] do
+        privacy = Enum.find(MehungryWeb.ProductFacts.facts(locale), &(&1.id == "privacy"))
+        assert privacy.answer =~ privacy_text
+
+        privacy_group =
+          Enum.find(MehungryWeb.ProductFacts.practice_features(locale), &(&1.id == "privacy"))
+
+        assert Enum.any?(privacy_group.points, &(&1 =~ privacy_text))
+
+        records = Enum.find(MehungryWeb.ProductFacts.facts(locale), &(&1.id == "records"))
+        assert records.answer =~ records_text
+
+        group =
+          Enum.find(MehungryWeb.ProductFacts.practice_features(locale), &(&1.id == "records"))
+
+        assert Enum.any?(group.points, &(&1 =~ records_text))
+      end
+    end
+  end
+
   describe "ProductFacts.practice_features/1 (the list on /for-nutritionists)" do
     setup do
       payments = Application.get_env(:mehungry, :consultation_payments_enabled)

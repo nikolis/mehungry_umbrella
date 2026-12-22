@@ -51,6 +51,10 @@ media bucket):
   on each load or open. A client-file document is signed for 10 minutes only
   when the nutritionist clicks **Open** (`GET /nutritionist/client-documents/:id`
   → `Professionals.client_attachment_url/2`), never while a page renders.
+  The private bucket's one longer TTL is **7 days**, used only for the
+  documents in the data subject's own "Download a copy" of a file kept about
+  them (`ClientAttachments.export_entries/1`; the JSON says when the links end
+  and is sent `no-store`).
 
   Deletion: deleting a client-file document deletes its object; deleting the
   whole client file (`Professionals.delete_client_record/1`) or an account

@@ -94,7 +94,7 @@ defmodule MehungryWeb.PrivacyPolicyLive do
             {"Shared shopping lists",
              "If you share a shopping list, the people you invite who accept can see and change its items, and see your display name and profile picture next to what you add or tick off (never your email). If you invite someone by email, we use that address to send the invitation and keep it with the invitation so you can see and revoke it."},
             {"Nutritionist client records",
-             "If you are (or are a client of) a nutritionist: intake data such as height, weight, BMI/BMR/TDEE, goals, free-text notes and consultation notes."},
+             "If you are (or are a client of) a nutritionist: intake data such as height, weight, BMI/BMR/TDEE, goals, free-text notes and consultation notes, and the lab values and documents (such as lab reports) your nutritionist records or attaches."},
             {"Google Calendar (nutritionists, only if you connect it)",
              "Access and refresh tokens for your Google Calendar, and the start and end times of the busy periods in it. See \"Google Calendar\" below."},
             {"Moderation records",

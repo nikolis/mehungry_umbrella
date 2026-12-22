@@ -15,7 +15,8 @@ defmodule Mehungry.Professionals.ClientLabs do
       only — never the marker or the value.
 
   They are the nutritionist's own record: never on a client surface, a
-  printout, the client's "Download a copy" or the AI planner's context.
+  printout or the AI planner's context. The person the file is about gets
+  them in their own "Download a copy" of the file (GDPR Art. 15).
   Deleting the file or an account removes them (FK cascade).
   """
 

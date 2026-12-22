@@ -282,7 +282,16 @@ defmodule MehungryWeb.NutritionistLive.ClientLabsTest do
     assert html =~ "Γλυκόζη νηστείας"
   end
 
-  test "never on the client's pages, their copy or the printouts", ctx do
+  test "in the client's own copy of the file", ctx do
+    record = record(ctx)
+    labs(ctx, record, "2026-03-02", %{"ferritin" => "4321"})
+
+    copy = Professionals.client_record_export(ctx.client.id, record.id)
+    assert [%{marker: "ferritin", measured_on: ~D[2026-03-02]} = lab] = copy.lab_values
+    assert inspect(lab.value) =~ "4321"
+  end
+
+  test "never on the client's pages or the printouts", ctx do
     record = record(ctx)
     labs(ctx, record, "2026-03-02", %{"ferritin" => "4321"})
 
@@ -290,10 +299,6 @@ defmodule MehungryWeb.NutritionistLive.ClientLabsTest do
     {:ok, _view, html} = live(client_conn, "/en/my-nutritionist")
     refute html =~ "4321"
     refute html =~ "Ferritin"
-
-    copy = Professionals.client_record_export(ctx.client.id, record.id)
-    refute inspect(copy) =~ "4321"
-    refute inspect(copy) =~ "ferritin"
 
     {:ok, _view, html} = live(ctx.conn, ~p"/nutritionist/clients/#{ctx.client.id}/plan/print")
     refute html =~ "4321"

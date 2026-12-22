@@ -6,8 +6,10 @@ defmodule Mehungry.Professionals.ClientAttachments do
     * The bytes go straight from the browser to the **private** bucket under
       `key_prefix/2` (`client_files/<professional_id>/<client_user_id>/`); the
       row keeps the key, never a URL.
-    * They are read only by the file's nutritionist, through a 10-minute
-      signed link (`signed_url/2`), never on a client surface or a printout.
+    * They are opened by the file's nutritionist through a 10-minute signed
+      link (`signed_url/2`), never on a client surface or a printout. The
+      person the file is about gets them, as 7-day links, in their own
+      "Download a copy" of the file (`export_entries/1`, GDPR Art. 15).
     * Every read is scoped by the nutritionist; another nutritionist's id is
       answered exactly like a missing one.
     * Adding and deleting need a current client; a past client's documents can
@@ -29,6 +31,7 @@ defmodule Mehungry.Professionals.ClientAttachments do
   alias Mehungry.Professionals.{AccessLog, ClientAttachment, ProfessionalClient}
 
   @url_ttl 600
+  @export_url_ttl 7 * 24 * 3600
 
   @doc "The kinds of document."
   def kinds, do: ClientAttachment.kinds()
@@ -41,6 +44,9 @@ defmodule Mehungry.Professionals.ClientAttachments do
 
   @doc "How long a link to a document works, in seconds."
   def url_ttl, do: @url_ttl
+
+  @doc "How long a link to a document in the client's own copy works, in seconds."
+  def export_url_ttl, do: @export_url_ttl
 
   @doc "Where the documents of one nutritionist ↔ client pair are stored."
   def key_prefix(professional_id, client_user_id),
@@ -97,6 +103,49 @@ defmodule Mehungry.Professionals.ClientAttachments do
   end
 
   def get(_professional_id, _id), do: nil
+
+  @doc """
+  The documents of `record` for the client's own "Download a copy" of the
+  file, each with a link that works for `export_url_ttl/0` seconds:
+
+      %{title, kind, document_date, uploaded_at, content_type, byte_size,
+        download_url}
+
+  No storage key. `download_url` is nil when the link could not be signed;
+  Storage is not called for a file with no documents.
+  """
+  def export_entries(%ProfessionalClient{} = record) do
+    case list(record.professional_id, record.id) do
+      [] ->
+        []
+
+      attachments ->
+        urls = export_urls(Enum.map(attachments, & &1.storage_key))
+
+        Enum.map(attachments, fn a ->
+          %{
+            title: a.title,
+            kind: a.kind,
+            document_date: a.document_date,
+            uploaded_at: a.inserted_at,
+            content_type: a.content_type,
+            byte_size: a.byte_size,
+            download_url: Map.get(urls, a.storage_key)
+          }
+        end)
+    end
+  end
+
+  defp export_urls(keys) do
+    case Storage.signed_urls(keys, @export_url_ttl, bucket: :private) do
+      {:ok, urls} when is_map(urls) ->
+        urls
+
+      {:error, reason} ->
+        Logger.warning("client copy: document links not signed (#{inspect(reason)})")
+        %{}
+    end
+  end
 
   # ── Writing ───────────────────────────────────────────────────────────────────
 

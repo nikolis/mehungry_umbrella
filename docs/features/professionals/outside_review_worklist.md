@@ -345,15 +345,20 @@ Each is a day or a few. Ordered by value to a paying nutritionist.
       bucket with signed URLs; later in messages. Already open in the usability worklist,
       Phase 4. — L
       *Shipped as "Documents" on the Record tab (see `client_records.md` § "Documents"). Limits:
-      no HEIC, no client uploads or message attachments, not in the client's "Download a copy";
+      no HEIC, no client uploads or message attachments;
       `application/pdf` must be added to the `mehungry-private` bucket before deploy.*
+      *2026-12-22: in the client's Download a copy of a file (owner decision, GDPR Art. 15).
+      Lab values with their visit, documents as private links that work 7 days (the file says
+      so); per file, linked for past nutritionists' files.*
 - [x] **D-2** **Structured lab values with trends.** Labs and medications are free text.
       Usability worklist 9-H. — L
       *Shipped as "Lab values" on the Record tab (see `client_records.md` § "Lab values"): 15
       markers in fixed Greek conventional units, by date, optional visit, a trend per marker, adult
       ranges as text only, Timeline + access log + CSV; never on client surfaces or printouts. Not
-      done: medications stay free text; no SI units for UK/Ireland; not in the client's "Download a
-      copy"; no time of day on a reading.*
+      done: medications stay free text; no SI units for UK/Ireland; no time of day on a reading.*
+      *2026-12-22: in the client's Download a copy of a file (owner decision, GDPR Art. 15).
+      Lab values with their visit, documents as private links that work 7 days (the file says
+      so); per file, linked for past nutritionists' files.*
 - [x] **D-3** **Adherence.** A planned-vs-eaten figure per week on the client file. Needs
       the client's "eaten" ticks and day notes to reach the nutritionist first (day notes
       need the client's consent). — M–L

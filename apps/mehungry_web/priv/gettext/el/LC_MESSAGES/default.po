@@ -12792,6 +12792,10 @@ msgid "File not found."
 msgstr "Ο φάκελος δεν βρέθηκε."
 
 #, elixir-autogen, elixir-format
+msgid "Document links in this file work for 7 days, until %{date} (UTC). Download the file again for new links."
+msgstr "Οι σύνδεσμοι των εγγράφων σε αυτό το αρχείο λειτουργούν για 7 ημέρες, έως τις %{date} (UTC). Κατεβάστε ξανά το αρχείο για νέους συνδέσμους."
+
+#, elixir-autogen, elixir-format
 msgid "Disconnect from this nutritionist? Your appointments and messages stay. They keep your file read-only; you can download a copy or ask them to delete it."
 msgstr "Αποσύνδεση από αυτόν τον διατροφολόγο; Τα ραντεβού και τα μηνύματά σας παραμένουν. Ο φάκελός σας μένει σε αυτόν μόνο για ανάγνωση· μπορείτε να κατεβάσετε αντίγραφο ή να ζητήσετε τη διαγραφή του."
 

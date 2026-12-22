@@ -1339,8 +1339,11 @@ defmodule Mehungry.Professionals do
 
   @doc """
   A copy of a file kept about `user_id`, as plain maps for a JSON download: the
-  file's details, every intake, every visit and the linked conditions. `nil`
-  when the file isn't about this user.
+  file's details, every intake, every visit, the linked conditions, the lab
+  values and the documents (as private links that work for
+  `ClientAttachments.export_url_ttl/0` seconds; `documents_links_expire_at`
+  says until when, nil when no link was signed). `nil` when the file isn't about
+  this user.
   """
   def client_record_export(user_id, record_id) do
     case Repo.get_by(ProfessionalClient, id: record_id, user_id: user_id) do
@@ -1349,6 +1352,7 @@ defmodule Mehungry.Professionals do
 
       record ->
         AccessLog.log_record(record, "client_downloaded_copy", actor_id: user_id)
+        documents = ClientAttachments.export_entries(record)
 
         %{
           file: export_fields(record, [:deletion_requested_at, :last_visit, :nutritionist_name]),
@@ -1360,8 +1364,33 @@ defmodule Mehungry.Professionals do
             Enum.map(
               list_consultation_notes(record.id),
               &export_fields(&1, [:professional_client_id, :appointment_id])
-            )
+            ),
+          lab_values: Enum.map(ClientLabs.list(record.professional_id, record.id), &lab_export/1),
+          documents: documents,
+          documents_links_expire_at: documents_expiry(documents)
         }
+    end
+  end
+
+  defp lab_export(lv) do
+    %{
+      marker: lv.marker,
+      value: lv.value,
+      unit: lv.unit,
+      measured_on: lv.measured_on,
+      visit_number: lv.visit_number,
+      visit_date: lv.visit_date,
+      recorded_at: lv.inserted_at
+    }
+  end
+
+  # Nil when no document link was signed (none, or signing failed), so the
+  # copy never promises links it doesn't carry.
+  defp documents_expiry(documents) do
+    if Enum.any?(documents, &is_binary(&1.download_url)) do
+      DateTime.utc_now()
+      |> DateTime.add(ClientAttachments.export_url_ttl())
+      |> DateTime.truncate(:second)
     end
   end
 
