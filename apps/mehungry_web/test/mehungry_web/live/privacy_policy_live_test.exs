@@ -26,4 +26,12 @@ defmodule MehungryWeb.PrivacyPolicyLiveTest do
     assert html =~ "does not send the rest of the page"
     assert html =~ "Chrome Web Store User Data Policy"
   end
+
+  # The layout's VisitEngagement hook pushes this on the first interaction.
+  test "survives the reader's first interaction", %{conn: conn} do
+    {:ok, view, _html} = live(conn, "/privacy_policy")
+
+    render_hook(view, "mh:visit_engaged", %{})
+    assert render(view) =~ "Privacy Policy"
+  end
 end

@@ -1,6 +1,12 @@
 defmodule MehungryWeb.PrivacyPolicyLive do
   use MehungryWeb, :live_view
 
+  # This route is outside every live_session, so it attaches the visit counter
+  # itself. Without it the layout's VisitEngagement hook pushes
+  # "mh:visit_engaged" at a view with no handler and the page crashes on the
+  # reader's first click or scroll.
+  on_mount MehungryWeb.SessionMetrics
+
   # NOTE FOR THE OPERATOR: this is a GDPR Art. 13/14 privacy notice drafted from
   # the codebase (operator details filled: Nikolaos Galerakis, Greece). It should
   # still be reviewed by a qualified data-protection lawyer before being relied

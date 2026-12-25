@@ -132,7 +132,13 @@ Password: <reviewer account password>
 6. The notes are also at https://www.m3hungry.com/nutritionist/research/notes
 ```
 
+## Before submitting for review
+
+The item gets its id when the zip is uploaded (the console's address bar). Put that id in the Fly
+secret `BROWSER_EXTENSION_IDS` **before** pressing Submit: the reviewer follows the test
+instructions above, and the server refuses to connect a build whose id it does not know.
+
 ## After approval
 
-Put the listing's id in the Fly secret `BROWSER_EXTENSION_IDS` and its link in
-`BROWSER_EXTENSION_STORE_URL`, then redeploy. Until the id is set, the store build cannot connect.
+Publish the item, then put its link in the Fly secret `BROWSER_EXTENSION_STORE_URL` (this shows the
+install button in the workspace).
